@@ -8,7 +8,8 @@
   -webkit-font-smoothing:antialiased;
 }
 .pps *,.pps *::before,.pps *::after{box-sizing:border-box}
-.pps :where(h1,h2,h3,h4,p,table){margin:0}
+.pps :where(.pp-h1,.pp-h2,.pp-h3,.pp-h4,p,table){margin:0}
+.pps :where(.pp-h1,.pp-h2,.pp-h3){font-weight:700}
 .pps b{font-weight:600}
 .pps .pp-muted{color:var(--p-muted)}
 .pps svg.pp-i{width:20px;height:20px;flex:none}
@@ -32,7 +33,7 @@
 
 /* The chart and the alert. */
 .pps .pp-chart{padding:20px}
-.pps .pp-chart h3{font-size:16px;font-weight:650;margin-bottom:2px}
+.pps .pp-chart .pp-h3{font-size:16px;font-weight:650;margin-bottom:2px}
 .pps .pp-chart .pp-s{font-size:14px;margin-bottom:14px}
 .pps .pp-bars{display:grid;gap:10px}
 .pps .pp-bar-row{display:grid;grid-template-columns:86px 1fr 52px;gap:10px;align-items:center;font-size:14px}
@@ -53,7 +54,7 @@
 .pp-app aside > span.pp-on{background:var(--p-tint);color:var(--p-text);font-weight:600}
 .pp-app main{padding:32px 36px;display:grid;grid-template-columns:1fr 380px;gap:24px;align-content:start}
 .pp-hd{grid-column:1/-1;display:flex;align-items:flex-end;gap:12px}
-.pp-hd h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.pp-hd .pp-h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
 .pp-hd p{font-size:15px;margin-top:6px}
 .pp-tabsx{display:flex;gap:24px;border-bottom:1px solid var(--p-line);margin-bottom:14px}
 .pp-tabsx span{padding:0 0 12px;font-size:15px;color:var(--p-muted)}
@@ -70,7 +71,7 @@
 .pp-fld small{display:block;font-size:13px;margin-top:6px}
 .pp-col{display:flex;flex-direction:column;gap:16px}
 .pp-exports{margin-top:28px}
-.pp-exports h2{font-size:17px;line-height:1.2;font-weight:700;margin-bottom:12px}
+.pp-exports .pp-h2{font-size:17px;line-height:1.2;font-weight:700;margin-bottom:12px}
 .pp-erow{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--p-line)}
 .pp-erow:last-child{border-bottom:0}
 .pp-erow .pp-n{flex:1;display:flex;flex-direction:column;gap:2px;font-size:15px}
@@ -83,33 +84,33 @@
 .pp-web nav > span.pp-on{color:var(--p-text);font-weight:600;box-shadow:inset 0 -2px 0 var(--p-primary);padding:26px 0}
 .pp-web .pp-hero{background:var(--p-deep);color:var(--p-on-deep);padding:64px 56px 56px}
 .pp-web .pp-hero small{font-size:14px;opacity:.85}
-.pp-web .pp-hero h1{font-size:56px;line-height:1.04;letter-spacing:-.03em;max-width:15ch;margin:10px 0 18px;font-weight:700}
+.pp-web .pp-hero .pp-h1{font-size:56px;line-height:1.04;letter-spacing:-.03em;max-width:15ch;margin:10px 0 18px;font-weight:700}
 .pp-web .pp-hero p{font-size:19px;max-width:60ch;opacity:.9}
 .pp-web .pp-body{display:grid;grid-template-columns:220px 1fr 300px;gap:48px;padding:48px 56px}
 .pp-toc span{display:block;padding:8px 0 8px 14px;border-left:2px solid var(--p-line);font-size:15px;color:var(--p-muted)}
 .pp-toc span.pp-on{border-color:var(--p-accent-ui);color:var(--p-text);font-weight:600}
-.pp-web article h2{font-size:30px;letter-spacing:-.02em;line-height:1.15;margin-bottom:14px}
+.pp-web article .pp-h2{font-size:30px;letter-spacing:-.02em;line-height:1.15;margin-bottom:14px}
 .pp-web article p{font-size:17px;line-height:1.65;max-width:62ch;margin-bottom:16px}
 .pp-callout{background:var(--p-tint);border-radius:14px;padding:20px 22px;font-size:16px}
 .pp-callout b{display:block;font-size:18px;margin-bottom:4px}
 .pp-check{padding:20px;align-self:start}
-.pp-check h3{font-size:17px;margin-bottom:8px}
+.pp-check .pp-h3{font-size:17px;margin-bottom:8px}
 .pp-check p{font-size:15px;margin-bottom:14px}
 
 /* The same article at 390: one column. */
 .pp-web-ph nav{height:56px;padding:0 16px;gap:12px}
 .pp-web-ph nav .pp-wm{font-size:17px;margin-right:0}
 .pp-web-ph .pp-hero{padding:32px 16px 28px}
-.pp-web-ph .pp-hero h1{font-size:34px;max-width:none;margin:8px 0 14px}
+.pp-web-ph .pp-hero .pp-h1{font-size:34px;max-width:none;margin:8px 0 14px}
 .pp-web-ph .pp-hero p{font-size:17px}
 .pp-web-ph .pp-body{grid-template-columns:minmax(0,1fr);gap:20px;padding:28px 16px}
-.pp-web-ph article h2{font-size:24px}
+.pp-web-ph article .pp-h2{font-size:24px}
 .pp-web-ph article p{font-size:16px}
 
 /* Social card, 1200 by 630. */
 .pps.pp-soc{width:1200px;height:630px;min-height:0;background:var(--p-deep);color:var(--p-on-deep);padding:72px 80px;display:flex;flex-direction:column}
 .pp-soc .pp-wm{font-size:28px;align-self:flex-start}
-.pp-soc h1{font-size:92px;line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:auto;max-width:12ch}
+.pp-soc .pp-h1{font-size:92px;line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:auto;max-width:12ch}
 .pp-soc .pp-rule{display:block;position:static;border:0;height:10px;width:180px;background:var(--p-accent);border-radius:5px;margin:36px 0 26px}
 .pp-soc p{font-size:28px;opacity:.85}
 
@@ -117,7 +118,7 @@
 .pp-ph .pp-top{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--p-line);background:var(--p-surface)}
 .pp-ph .pp-top b{font:700 17px/1 'Geist',var(--font);flex:1;letter-spacing:-.02em}
 .pp-ph .pp-pad{padding:20px 16px;display:flex;flex-direction:column;gap:16px}
-.pp-ph h1{font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.pp-ph .pp-h1{font-size:26px;letter-spacing:-.02em;line-height:1.1}
 .pp-ph .pp-sub{font-size:15px;margin-top:4px}
 .pp-krow{padding:14px 16px;display:flex;align-items:center;gap:12px}
 .pp-krow + .pp-krow{border-top:1px solid var(--p-line)}

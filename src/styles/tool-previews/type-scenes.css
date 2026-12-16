@@ -12,9 +12,9 @@
   -webkit-font-smoothing:antialiased;
 }
 .tv *,.tv *::before,.tv *::after{box-sizing:border-box}
-.tv :where(h1,h2,h3,p,table,blockquote){margin:0}
-.tv :where(h1,h2,h3,.tv-hf){font-family:var(--sf);font-weight:var(--sfw)}
-.tv :where(h1,h2,h3,p,blockquote,span,label,div){position:relative}
+.tv :where(.tv-h1,.tv-h2,.tv-h3,p,table,blockquote){margin:0}
+.tv :where(.tv-h1,.tv-h2,.tv-h3,.tv-hf){font-family:var(--sf);font-weight:var(--sfw)}
+.tv :where(.tv-h1,.tv-h2,.tv-h3,p,blockquote,span,label,div){position:relative}
 .tv-b{color:var(--p-text)}
 /* Step labels: hidden until the check is on. The Font Pair faces are traced one at a time by the stage ring. */
 .tv-m{display:none}
@@ -31,27 +31,27 @@
 .tv-art nav .tv-on,.tv-a.tv-on{color:var(--p-text);font-weight:var(--sbs)}
 .tv-art header{padding:56px 64px 40px;border-bottom:1px solid var(--p-line)}
 .tv-art header small{font-size:15px;color:var(--p-muted)}
-.tv-art header h1{font-size:64px;line-height:1.02;letter-spacing:-.03em;margin:12px 0 18px;overflow-wrap:anywhere}
+.tv-art header .tv-h1{font-size:64px;line-height:1.02;letter-spacing:-.03em;margin:12px 0 18px;overflow-wrap:anywhere}
 .tv-art .tv-lead{font-size:21px;line-height:1.5;max-width:58ch}
 .tv-cols{display:grid;grid-template-columns:minmax(0,680px) 260px;gap:72px;padding:44px 64px 56px}
-.tv-art h2{font-size:30px;line-height:1.15;margin:0 0 14px;letter-spacing:-.02em}
+.tv-art .tv-h2{font-size:30px;line-height:1.15;margin:0 0 14px;letter-spacing:-.02em}
 .tv-art .tv-h2b{margin-top:30px}
 .tv-art .tv-b{font-size:18px;line-height:1.65;margin:0 0 18px}
 .tv-art blockquote{font-family:var(--sf);font-weight:var(--sfw);font-size:32px;line-height:1.15;letter-spacing:-.02em;padding:6px 0 6px 22px;border-left:4px solid var(--p-primary);margin:26px 0}
 .tv-art table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
 .tv-art td,.tv-art th{padding:12px 0;border-bottom:1px solid var(--p-line);text-align:left}
 .tv-art th{font-size:14px;font-weight:var(--sbs);color:var(--p-muted)}
-.tv-art aside h3{font-size:16px;margin-bottom:12px}
+.tv-art aside .tv-h3{font-size:16px;margin-bottom:12px}
 .tv-art .tv-a{display:block;font-size:15px;padding:7px 0;color:var(--p-muted)}
 .tv-try{margin-top:28px;padding:20px;border:1px solid var(--p-line);border-radius:14px}
 .tv-try p{font-size:15px;line-height:1.5;margin:6px 0 14px;color:var(--p-muted)}
 .tv-btn{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--p-primary);color:var(--p-on-primary);font-size:15px;font-weight:var(--sbs);white-space:nowrap}
 .tv-btn.tv-sec{background:none;color:var(--p-text);box-shadow:inset 0 0 0 1px var(--p-line-strong)}
 .tv-ph header{padding:28px 18px 22px;border-bottom:1px solid var(--p-line)}
-.tv-ph header h1{font-size:40px;line-height:1.04;margin:8px 0 12px}
+.tv-ph header .tv-h1{font-size:40px;line-height:1.04;margin:8px 0 12px}
 .tv-ph .tv-lead{font-size:18px}
 .tv-ph .tv-bw{padding:22px 18px}
-.tv-ph h2{font-size:24px;margin:6px 0 10px}
+.tv-ph .tv-h2{font-size:24px;margin:6px 0 10px}
 .tv-ph .tv-b{font-size:17px;line-height:1.6;margin-bottom:14px}
 .tv-ph blockquote{font-size:26px}
 
@@ -63,9 +63,9 @@
 .tv-nav.tv-on{background:var(--p-tint);color:var(--p-text);font-weight:var(--sbs)}
 .tv-ui main{padding:32px 40px;display:grid;grid-template-columns:400px 1fr;gap:40px;align-content:start}
 .tv-ui .tv-hd{grid-column:1/-1}
-.tv-ui .tv-hd h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.tv-ui .tv-hd .tv-h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .tv-ui .tv-hd p{font-size:15px;color:var(--p-muted);margin-top:6px}
-.tv-ui h2{font-size:18px;margin-bottom:14px}
+.tv-ui .tv-h2{font-size:18px;margin-bottom:14px}
 .tv-ui label{display:block;font-size:14px;font-weight:var(--sbs);margin:0 0 6px}
 .tv-in{height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--p-line-strong);border-radius:10px;font-size:15px;margin-bottom:16px;background:var(--p-surface)}
 .tv-help{font-size:13px;color:var(--p-muted);margin:-8px 0 18px}
@@ -80,12 +80,12 @@
 /* Font Pair: poster */
 .tv-pos{height:1191px;padding:72px 64px 56px;display:flex;flex-direction:column}
 .tv-pos .tv-k{font-size:20px;color:var(--p-muted)}
-.tv-pos h1{font-size:132px;line-height:.94;letter-spacing:-.045em;margin:48px 0 0;overflow-wrap:anywhere}
+.tv-pos .tv-h1{font-size:132px;line-height:.94;letter-spacing:-.045em;margin:48px 0 0;overflow-wrap:anywhere}
 .tv-pos p{font-size:24px;line-height:1.5;max-width:30ch;margin-top:auto}
 .tv-ft{display:flex;justify-content:space-between;margin-top:48px;padding-top:20px;border-top:2px solid var(--p-text);font-size:18px;font-weight:var(--sbs)}
 .tv-pos--ph{height:700px;padding:28px 22px 22px}
 .tv-pos--ph .tv-k{font-size:15px}
-.tv-pos--ph h1{font-size:60px;margin-top:22px}
+.tv-pos--ph .tv-h1{font-size:60px;margin-top:22px}
 .tv-pos--ph p{font-size:17px}
 .tv-pos--ph .tv-ft{font-size:14px;margin-top:22px}
 

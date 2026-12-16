@@ -46,11 +46,11 @@ export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
       <Root theme={theme} fonts={fonts} className="tv-art tv-ph" name="Article">
         <header>
           <small>Learn, type</small>
-          <h1 data-role="heading">{title}</h1>
+          <div className="tv-h1" data-role="heading">{title}</div>
           <p className="tv-lead" data-role="body">{lead}</p>
         </header>
         <div className="tv-bw">
-          <h2 data-role="heading">The formula</h2>
+          <div className="tv-h2" data-role="heading">The formula</div>
           <p className="tv-b" data-role="body line" ref={bodyRef}>{p1}</p>
           <blockquote data-role="heading">{quote}</blockquote>
           <p className="tv-b" data-role="body">{p2}</p>
@@ -66,26 +66,26 @@ export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
       </nav>
       <header>
         <small>Learn, type</small>
-        <h1 data-role="heading">{title}</h1>
+        <div className="tv-h1" data-role="heading">{title}</div>
         <p className="tv-lead" data-role="body">{lead}</p>
       </header>
       <div className="tv-cols">
         <div>
-          <h2 data-role="heading">The formula</h2>
+          <div className="tv-h2" data-role="heading">The formula</div>
           <p className="tv-b" data-role="body line" ref={bodyRef}>{p1}</p>
           <blockquote data-role="heading">{quote}</blockquote>
           <p className="tv-b" data-role="body">{p2}</p>
-          <h2 className="tv-h2b" data-role="heading">Choosing a ratio</h2>
+          <div className="tv-h2 tv-h2b" data-role="heading">Choosing a ratio</div>
           <table data-role="body">
             <thead><tr><th>Ratio</th><th>Name</th><th>Suits</th></tr></thead>
             <tbody>{RATIO_ROWS.map(([r, n, s]) => <tr key={r}><td>{r}</td><td>{n}</td><td>{s}</td></tr>)}</tbody>
           </table>
         </div>
         <aside>
-          <h3 data-role="heading">On this page</h3>
+          <div className="tv-h3" data-role="heading">On this page</div>
           {CONTENTS.map((c, i) => <span key={c} className={i === 0 ? 'tv-a tv-on' : 'tv-a'} data-role="body">{c}</span>)}
           <div className="tv-try">
-            <h3 data-role="heading">Try it</h3>
+            <div className="tv-h3" data-role="heading">Try it</div>
             <p>Set a base and a ratio and copy the CSS.</p>
             <span className="tv-btn">Open Type Scale</span>
           </div>
@@ -108,11 +108,11 @@ export function AppScene({ theme, fonts, text, phone, scale }) {
       )}
       <main>
         <div className="tv-hd">
-          <h1 data-role="heading">{text || 'Type scale'}</h1>
+          <div className="tv-h1" data-role="heading">{text || 'Type scale'}</div>
           <p data-role="body">Set a base and a ratio. Every step is worked out for you.</p>
         </div>
         <div>
-          <h2 data-role="heading">Scale</h2>
+          <div className="tv-h2" data-role="heading">Scale</div>
           <label data-role="strong">Base size</label>
           <div className="tv-in" data-role="body">{scale.base} px</div>
           <label data-role="strong">Ratio</label>
@@ -121,7 +121,7 @@ export function AppScene({ theme, fonts, text, phone, scale }) {
           <div className="tv-btns"><span className="tv-btn" data-role="strong">Copy CSS</span><span className="tv-btn tv-sec" data-role="strong">Save to project</span></div>
         </div>
         <div>
-          <h2 data-role="heading">Steps</h2>
+          <div className="tv-h2" data-role="heading">Steps</div>
           <table data-role="body">
             <thead><tr><th>Step</th><th>Size</th><th>Line height</th><th /></tr></thead>
             <tbody>
@@ -146,7 +146,7 @@ export function PosterScene({ theme, fonts, text, phone }) {
   return (
     <Root theme={theme} fonts={fonts} className={phone ? 'tv-pos tv-pos--ph' : 'tv-pos'} name="Poster">
       <span className="tv-k" data-role="body">UI L4B Learn</span>
-      <h1 data-role="heading">{head}</h1>
+      <div className="tv-h1" data-role="heading">{head}</div>
       <p data-role="body">{para}</p>
       <div className="tv-ft" data-role="strong"><span>Modular type scales</span><span>uil4b.com/learn</span></div>
     </Root>
