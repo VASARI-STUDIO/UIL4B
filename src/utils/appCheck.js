@@ -23,6 +23,8 @@
 // This module imports no Firebase SDK statically. `firebase/app-check` is a
 // dynamic import, and the Firebase app is handed in by utils/firebase.js.
 
+import { readSessionHint } from './sessionHint'
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TOKEN_WAIT_MS = 3000
 
@@ -30,9 +32,13 @@ let resolveApp = null
 const appReady = new Promise((resolve) => { resolveApp = resolve })
 let started = null
 
-/** Called by utils/firebase.js once the Firebase app exists. Does not start App Check. */
+/** Called by utils/firebase.js once the Firebase app exists. Starts App Check only for a saved session. */
 export function registerAppCheckApp(app) {
   if (resolveApp) resolveApp(app)
+  // A browser with a saved session has already used auth, so it starts at once,
+  // right after the app exists. The import is async, so this lands just after
+  // getAuth() and before the first request (the auth listener waits for it).
+  if (readSessionHint()) ensureAppCheck()
 }
 
 function skipReason() {
@@ -63,6 +69,7 @@ export function ensureAppCheck() {
   }
   started = appReady
     .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      // Debug token only on a local host, so one set in a deployed env does nothing.
       if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN && LOCAL_HOSTS.has(window.location.hostname)) {
         self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
       }
