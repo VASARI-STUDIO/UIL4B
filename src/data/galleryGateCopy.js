@@ -130,8 +130,10 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
 
   if (variant === 'account') {
     return {
-      heading: `${n(S)} of ${n(T)} ${nounFor(T)}`,
-      body: `Log in free to see ${n(A)}.`,
+      heading: `Showing ${n(S)} of ${n(T)} ${nounFor(T)}`,
+      // What is on screen now, then what each step opens. When a free account
+      // already opens every match, there is nothing more for Pro to name.
+      body: A < T ? `A free account opens ${n(A)}. Pro opens all ${n(T)}.` : `A free account opens ${n(A)}.`,
       primary: { label: 'Create a free account', action: 'signup' },
       secondary: login,
     }

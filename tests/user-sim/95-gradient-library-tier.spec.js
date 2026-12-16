@@ -236,11 +236,11 @@ for (const rung of RUNGS) {
       await expect(gate).toBeVisible()
       const head = gate.getByRole('heading')
       // Both rungs say where the viewer stands: what they have, out of how many exist.
-      await expect(head).toHaveText(`${rung.cap} of ${GALLERY_GRADIENTS.length} gradients`)
+      await expect(head).toHaveText(`${rung.wall === 'account' ? 'Showing ' : ''}${rung.cap} of ${GALLERY_GRADIENTS.length} gradients`)
       // The body is the one next step for this rung: a free account for a signed-out
       // visitor (and what it opens), Pro for a free account.
       await expect(gate.locator('.geg-p')).toHaveText(rung.wall === 'account'
-        ? `Log in free to see ${GALLERY_TIER_LIMITS.free}.`
+        ? `A free account opens ${GALLERY_TIER_LIMITS.free}. Pro opens all ${GALLERY_GRADIENTS.length}.`
         : 'Pro shows every gradient.')
 
       if (rung.wall === 'account') {

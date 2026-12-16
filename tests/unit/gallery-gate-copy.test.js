@@ -47,10 +47,16 @@ const COUNTS = { S: SHOWN, A: OPENS, T: TOTAL, P: MORE, opens: OPENS, nounFor }
 for (const kind of ['palettes', 'gradients']) {
   test(`${kind}: the signed-out account gate states the counts it is given`, () => {
     const copy = libraryGateCopy(kind, { variant: 'account', anonymous: true, ...COUNTS })
-    assert.equal(copy.heading, '7,311 of 9,127 things')
-    assert.equal(copy.body, 'Log in free to see 8,419.')
+    assert.equal(copy.heading, 'Showing 7,311 of 9,127 things')
+    assert.equal(copy.body, 'A free account opens 8,419. Pro opens all 9,127.')
     assert.deepEqual(copy.primary, { label: 'Create a free account', action: 'signup' })
     assert.deepEqual(copy.secondary, { label: 'Log in', action: 'login' })
+  })
+
+  test(`${kind}: when a free account opens every match, the account gate names no Pro step`, () => {
+    const copy = libraryGateCopy(kind, { variant: 'account', anonymous: true, ...COUNTS, A: 30, T: 30, S: 12 })
+    assert.equal(copy.heading, 'Showing 12 of 30 things')
+    assert.equal(copy.body, 'A free account opens 30.')
   })
 
   test(`${kind}: the Pro gate states the counts it is given and links to the plans`, () => {
