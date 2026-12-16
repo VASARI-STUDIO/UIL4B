@@ -55,7 +55,7 @@ export default function HomeHero() {
 
       <div className="hh-copy">
         <h1 className="hh-h1">
-          {SPECTRUM_HERO.lead}{' '}
+          {SPECTRUM_HERO.lead.replace('brand kit,', 'brand\u00A0kit,')}{' '}
           <span className="hh-h1-mark">{SPECTRUM_HERO.mark}</span>
           {SPECTRUM_HERO.tail}
         </h1>
@@ -71,6 +71,7 @@ export default function HomeHero() {
           </Link>
           <Link className="hh-ghost ui-pill-out" to="/plans">View plans</Link>
         </div>
+        <p className="hh-note">Free to start. No account needed.</p>
         <p className="sr-only" id="hh-search-label">Search every tool</p>
         <div className="hh-search">
           <SpectrumSearch labelledBy="hh-search-label" />

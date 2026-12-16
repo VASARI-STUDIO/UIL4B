@@ -35,6 +35,7 @@ const SLOW_AFTER = 400
 // id (name plus weight suffix) -> checked drawing. Kept for the session.
 const BODIES = new Map(Object.entries(UIL4B_BODIES))
 const ASKED = new Set()
+const HELD_CHUNK = { p: null }
 
 const MAGNIFIER = 'm229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32M40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72'
 
@@ -134,10 +135,22 @@ export default function IconTool() {
   }, [])
 
   // The selected icon and the grid, at the chosen weight, once the frame is near.
+  // The starting set is held as data in its own chunk, so the first paint asks Iconify
+  // for nothing. Only names outside it (search results) are read from the network.
   useEffect(() => {
-    if (!near) return
+    if (!near) return undefined
+    let off = false
     const suffix = WEIGHTS[weight][1]
-    ensure([sel + suffix, ...results.map((n) => n + suffix)])
+    const ids = [sel + suffix, ...results.map((n) => n + suffix)]
+    HELD_CHUNK.p = HELD_CHUNK.p || import('./uil4bIconBodies.js')
+      .then((m) => { Object.entries(m.ICON_START_BODIES).forEach(([id, body]) => BODIES.set(id, body)) })
+      .catch(() => {})
+    HELD_CHUNK.p.then(() => {
+      if (off) return
+      ensure(ids)
+      if (!dead.current) repaint((n) => n + 1)
+    })
+    return () => { off = true }
   }, [near, weight, sel, results, ensure])
 
   const run = (raw) => {
