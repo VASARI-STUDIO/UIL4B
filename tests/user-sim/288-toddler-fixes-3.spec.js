@@ -178,7 +178,7 @@ test.describe('palette gallery: tab stops', () => {
     expect(stops).toBe(1 + await tile.locator('.vpt-like').count())
 
     await open.click()
-    const dialog = page.locator('.gpd')
+    const dialog = page.locator('.gpg-card')
     await expect(dialog).toBeVisible()
     const builder = dialog.locator('a[href^="/create/palette"]:visible')
     await expect(builder, 'one link to the builder in the preview').toHaveCount(1)

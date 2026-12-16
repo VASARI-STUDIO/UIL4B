@@ -67,7 +67,7 @@ test.describe('palette gallery: Save to project', () => {
     await expect(open).toBeVisible({ timeout: 20000 })
     await open.focus()
     await page.keyboard.press('Enter')
-    const save = page.locator('.gpd-action').filter({ hasText: 'Save to project' })
+    const save = page.locator('.gpg-action').filter({ hasText: 'Save to project' })
     await expect(save).toBeVisible()
     await save.focus()
     await frames(page)

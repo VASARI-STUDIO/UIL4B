@@ -35,11 +35,13 @@ test.describe('preview dialog, desktop', () => {
       await tile.focus()
       await page.keyboard.press('Enter')
 
-      const dialog = page.getByRole('dialog', { name: tileName.replace(/^Preview /, '') })
+      const itemName = tileName.replace(/^Preview /, '')
+      const dialog = page.getByRole('dialog', { name: `${itemName}, ${lib.noun} preview` })
       await expect(dialog).toBeVisible()
       expect(await dialog.evaluate((d) => d.contains(document.activeElement)), 'focus is inside the dialog').toBe(true)
 
       // The head reads count, Previous, Next, Close; walk Tab from Previous to the editor link.
+      await expect(dialog.getByRole('button', { name: 'Close preview' }), 'the stage has loaded').toBeVisible()
       await dialog.getByRole('button', { name: `Previous ${lib.noun}` }).focus()
       const order = [`Previous ${lib.noun}`]
       for (let i = 0; i < 40; i += 1) {
@@ -47,17 +49,18 @@ test.describe('preview dialog, desktop', () => {
         order.push(await page.evaluate(nameOf))
         if (order[order.length - 1] === lib.editor) break
       }
-      expect(order.slice(0, 3)).toEqual([`Previous ${lib.noun}`, `Next ${lib.noun}`, 'Close'])
-      expect(order[3], 'the first stop after Close is a colour row').toMatch(/^Copy /)
+      expect(order.slice(0, 2)).toEqual([`Previous ${lib.noun}`, `Next ${lib.noun}`])
+      expect(order, 'the frame Close is reached before the foot actions').toContain('Close preview')
+      expect(order.indexOf('Close preview'), 'Close comes before the editor link').toBeLessThan(order.length - 1)
       expect(order[order.length - 1], 'the editor link is last').toBe(lib.editor)
 
-      await expect(dialog.getByText(/^1 of \d+$/)).toBeVisible()
+      await expect(dialog.locator('.gpg-count')).toHaveText(/^1 of \d+$/)
       await dialog.getByRole('button', { name: `Next ${lib.noun}` }).focus()
       await page.keyboard.press('ArrowRight')
       // The dialog takes the next item's name, so find it by role from here on.
       const moved = page.getByRole('dialog')
-      await expect(moved.getByText(/^2 of \d+$/)).toBeVisible()
-      await expect(moved).not.toHaveAccessibleName(tileName.replace(/^Preview /, ''))
+      await expect(moved.locator('.gpg-count')).toHaveText(/^2 of \d+$/)
+      await expect(moved).not.toHaveAccessibleName(`${itemName}, ${lib.noun} preview`)
 
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -70,7 +73,7 @@ test.describe('preview dialog, phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   for (const lib of LIBS) {
-    test(`${lib.noun}: it is a bottom sheet with a 52px primary and 44px controls`, async ({ page }) => {
+    test(`${lib.noun}: it is the full-screen frame with a 44px editor link and 44px controls`, async ({ page }) => {
       watch(page, `a visitor previewing a ${lib.noun} on a phone`)
       await go(page, lib.route)
       await page.locator(OPEN_TILE).first().tap()
@@ -83,14 +86,38 @@ test.describe('preview dialog, phone', () => {
 
       const primary = dialog.getByRole('link', { name: lib.editor })
       const pb = await primary.boundingBox()
-      expect(Math.round(pb.height), 'the primary is 52 tall').toBe(52)
+      expect(Math.round(pb.height), 'the primary is a thumb-sized target').toBeGreaterThanOrEqual(44)
       expect(pb.y, 'the primary is in the bottom quarter').toBeGreaterThan(844 * 0.75)
 
-      for (const name of ['Close', `Previous ${lib.noun}`, `Next ${lib.noun}`]) {
+      for (const name of ['Close preview', `Previous ${lib.noun}`, `Next ${lib.noun}`]) {
         const b = await dialog.getByRole('button', { name }).boundingBox()
         expect(b.width, `${name} is at least 44 wide`).toBeGreaterThanOrEqual(44)
         expect(b.height, `${name} is at least 44 tall`).toBeGreaterThanOrEqual(44)
       }
     })
   }
+})
+
+test.describe('preview dialog, phone More sheet and Back', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('palette: two pills and More, the sheet holds Copy CSS and Copy all hex, and Back closes the dialog', async ({ page }) => {
+    watch(page, 'a visitor copying a palette on a phone')
+    await go(page, '/discover/palettes')
+    await page.locator(OPEN_TILE).first().tap()
+    const dialog = page.getByRole('dialog').first()
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('.gpg-actions .gpg-action'), 'two pills plus More').toHaveCount(3)
+    await expect(dialog.getByRole('button', { name: /^Copy .* as CSS/ }), 'Copy CSS is behind More').toHaveCount(0)
+    await dialog.getByRole('button', { name: 'More', exact: true }).tap()
+    const sheet = page.getByRole('dialog', { name: 'More actions' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /^Copy .* as CSS/ })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /^Copy all \d+ hex codes/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(dialog, 'Escape closes the sheet only').toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
