@@ -3643,6 +3643,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   disabled={!baseSvgText}
                   loading={!baseSvgText && !loadErr}
                   isPro={isPro}
+                  signedOut={!user}
                   folded={footFolded}
                   onPick={pickDownloadFormat}
                   onDownload={handleDownload}

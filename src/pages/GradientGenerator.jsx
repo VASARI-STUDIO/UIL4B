@@ -2179,7 +2179,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 <SaveShareItem
                   icon="download"
                   onClick={downloadSvg}
-                  hint={user ? undefined : 'Needs a free account'}
+                  hint={user ? undefined : 'Free account'}
                 >
                   {styledFill ? 'Download base gradient SVG' : 'Download SVG'}
                 </SaveShareItem>
