@@ -17,9 +17,9 @@
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 import { openSemanticPairs } from './tool-views.js'
+import { FRAME, pickScene as pickSceneShared, modeBtn, toolbarBtn } from './semantic-stage.js'
 
-const SCENES = ['Orders', 'Checkout', 'Status page', 'States']
-const FRAME = '.stc-frame:not(.is-thumb)'
+const SCENES = ['App screen', 'Form', 'States']
 
 /** A fresh context on the built page: one theme, optional plan, console errors collected. */
 async function openPage(browser, { width = 1440, height = 900, plan = null, theme = 'light', beforeGo = null } = {}) {
@@ -42,16 +42,8 @@ async function openPage(browser, { width = 1440, height = 900, plan = null, them
   return { ctx, page, errors }
 }
 
-/** Pick a scene. Under 768 the bar holds two scenes and a More sheet holds the rest. */
-async function pickScene(page, label, width) {
-  const inline = page.locator('.stc-bar .stc-seg-btn', { hasText: new RegExp(`^${label}$`) })
-  if (width >= 768 || (await inline.count())) await inline.first().click()
-  else {
-    await page.locator('.stc-bar .stc-bar-more').click()
-    await page.locator('.tl-sheet .stc-mi', { hasText: label }).click()
-  }
-  await expect(page.locator(FRAME)).toHaveAttribute('data-scene', { Orders: 'orders', Checkout: 'checkout', 'Status page': 'status', States: 'states' }[label])
-}
+/** Pick a scene: the tablist on desktop, the dock's Previews sheet on a phone. */
+const pickScene = (page, label) => pickSceneShared(page, label)
 
 const overflowOf = (page) => page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }))
 
@@ -152,8 +144,8 @@ test.describe('Semantic Colour overhaul', () => {
     await expect(page.locator('tr[data-pair]')).toHaveCount(20)
     await expect(page.locator('.stc-pt tr.stc-pt-group')).toHaveCount(4)
     for (const mode of ['light', 'dark']) {
-      await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: mode === 'light' ? 'Light' : 'Dark' }).click()
-      await expect(page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: mode === 'light' ? 'Light' : 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+      await modeBtn(page, mode === 'light' ? 'Light' : 'Dark').click()
+      await expect(modeBtn(page, mode === 'light' ? 'Light' : 'Dark')).toHaveAttribute('aria-pressed', 'true')
       const read = await page.evaluate((m) => {
         const cell = (role, id) => document.querySelector(`tr[data-pair="${role}-${id}"] .stc-pt-ratio[data-mode="${m}"] .stc-pt-num`).textContent
         const chip = (role, id) => document.querySelector(`.stc-rb[data-role="${role}"] [data-chip="${id}"] .stc-chip-ratio`).textContent
@@ -221,7 +213,7 @@ test.describe('Semantic Colour overhaul', () => {
     const { ctx, page } = await openPage(browser, { plan: 'free' })
     const filter = () => page.locator(FRAME).evaluate((el) => getComputedStyle(el).filter)
     expect(await filter(), 'no filter at rest').toBe('none')
-    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await toolbarBtn(page, 'See as').click()
     const popup = page.locator('.pg-dialog')
     await expect(popup, 'the Pro popup opens').toBeVisible()
     expect(await filter(), 'the stage is tried under the colour-blind filter').not.toBe('none')
@@ -238,11 +230,11 @@ test.describe('Semantic Colour overhaul', () => {
   // `BOTH_MODES.slice(0, 1)`: the frame count goes red.
   test('7 · Pro: Both themes shows two frames, one in each mode, and no popup', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { plan: 'pro' })
-    await page.locator('.stc-bar button', { hasText: 'Both themes' }).click()
+    await toolbarBtn(page, 'Both themes').click()
     await expect(page.locator(FRAME)).toHaveCount(2)
     expect(await page.locator(FRAME).evaluateAll((els) => els.map((e) => e.dataset.theme))).toEqual(['light', 'dark'])
     await expect(page.locator('.pg-dialog'), 'Pro is not asked to upgrade').toHaveCount(0)
-    await page.locator('.stc-bar button', { hasText: 'Both themes' }).click()
+    await toolbarBtn(page, 'Both themes').click()
     await expect(page.locator(FRAME), 'pressing again returns to one frame').toHaveCount(1)
     await ctx.close()
   })
@@ -281,8 +273,8 @@ test.describe('Semantic Colour overhaul', () => {
       if (width >= 768) {
         await page.locator('.stc-rb[data-role="info"]').getByRole('button', { name: 'Purple', exact: true }).click()
         await page.locator('.stc-base .tl-pill', { hasText: '400' }).click()
-        await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: 'Dark' }).click()
-        await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+        await modeBtn(page, 'Dark').click()
+        await toolbarBtn(page, 'See as').click()
         await expect(page.locator('.pg-dialog')).toBeVisible()
         await page.keyboard.press('Escape')
       } else {
@@ -342,9 +334,9 @@ test.describe('Semantic Colour fix round 1', () => {
   // stay on after sign-out and this goes red.
   test('2 · Pro views are dropped when the viewer stops being Pro', async ({ browser }) => {
     const { ctx, page } = await openPage(browser, { plan: 'pro' })
-    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await toolbarBtn(page, 'See as').click()
     await page.locator('.stc-mi', { hasText: 'Green-weak' }).click()
-    await page.locator('.stc-bar button', { hasText: 'Both themes' }).click()
+    await toolbarBtn(page, 'Both themes').click()
     await expect(page.locator(FRAME)).toHaveCount(2)
     expect(await filterOf(page)).toContain('stc-vision-')
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
@@ -352,7 +344,7 @@ test.describe('Semantic Colour fix round 1', () => {
     expect(await filterOf(page), 'no filter').toBe('none')
     await expect(page.locator('.stc-seeas-line')).toHaveCount(0)
     // A trial now snapshots the plain stage, not the Pro views that were left behind.
-    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await toolbarBtn(page, 'See as').click()
     await expect(page.locator('.pg-dialog')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.pg-dialog')).toHaveCount(0)
@@ -367,7 +359,7 @@ test.describe('Semantic Colour fix round 1', () => {
     await page.locator('.stc-start').click()
     await page.locator('.stc-mi', { hasText: 'Material' }).click()
     await page.locator('.stc-base .tl-pill', { hasText: '500' }).click()
-    await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: 'Light' }).click()
+    await modeBtn(page, 'Light').click()
     await openSemanticPairs(page)
     await expect(page.locator('.stc-rb[data-role="warning"] .stc-status')).toContainText('to fix')
     await expect(page.locator('.stc-pt tbody[data-role="warning"] .stc-status')).toContainText('to fix')
@@ -446,7 +438,7 @@ test.describe('Semantic Colour fix round 1', () => {
     const { ctx, page } = await openPage(browser, { plan: 'pro' })
     await pickScene(page, 'Status page', 1440)
     await expect(page.locator('.sc-chk')).toHaveCount(1)
-    await page.locator('.stc-bar button', { hasText: 'See as' }).click()
+    await toolbarBtn(page, 'See as').click()
     await page.locator('.stc-mi', { hasText: 'Green-weak' }).click()
     await expect(page.locator('.stc-seeas-line')).toHaveCount(1)
     await expect(page.locator('.sc-chk'), 'the scene stays quiet while a view is on').toHaveCount(0)

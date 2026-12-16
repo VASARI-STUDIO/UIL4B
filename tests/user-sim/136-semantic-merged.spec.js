@@ -142,7 +142,7 @@ test.describe('Semantic Colour, rebuilt', () => {
     const other = pageTheme === 'light' ? 'dark' : 'light'
     test(`the Light / Dark control repaints only the stage, with the page in ${pageTheme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { theme: pageTheme })
-      const group = page.getByRole('group', { name: 'Preview mode' })
+      const group = page.getByRole('group', { name: 'Preview theme' })
       const snapshot = () => page.evaluate(() => {
         const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor
         const frame = document.querySelector('.stc-frame:not(.is-thumb)')
@@ -151,7 +151,7 @@ test.describe('Semantic Colour, rebuilt', () => {
             htmlTheme: document.documentElement.getAttribute('data-theme'),
             stored: localStorage.getItem('vs-t'),
             page: bg('body'),
-            bar: bg('.stc-bar'),
+            bar: bg('[data-tool-toolbar]'),
             start: bg('.stc-start'),
             rail: bg('.stc-rb'),
           },
