@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
+import useVerifyResend from './useVerifyResend'
+import { verifyResendStore } from '../utils/verifyResendStore'
+import { verifyResendBlocked } from '../utils/emailVerification'
 import { loadFirestore, whenFirestore } from '../utils/firebaseAccess'
 import { classifyFailure, readCounts, readVoted, setVote, voteBlock } from '../utils/toolVotesApi'
 import { orderIds } from '../utils/roadmapItems'
@@ -119,14 +122,16 @@ export function useToolVotes(list) {
     return verified ? write(id, want) : false
   }, [write, refreshEmailVerified])
 
+  // Shares the in-flight guard and cooldown with the reminder bar and the AI
+  // tools' verify prompt, so a link sent from one shows its cooldown in the others.
+  const { state: sendState, left: sendLeft, resend } = useVerifyResend(uid, sendVerificationEmail)
+  const resendBlocked = verifyResendBlocked(sendState, sendLeft)
   const resendLink = useCallback(async (id) => {
-    try {
-      await sendVerificationEmail()
-      setStatus((s) => ({ ...s, [id]: { kind: 'resent' } }))
-    } catch {
-      setStatus((s) => ({ ...s, [id]: { kind: 'unverified', resendFailed: true } }))
-    }
-  }, [sendVerificationEmail])
+    if (resendBlocked) return
+    await resend()
+    const ok = verifyResendStore.view(uid).state === 'sent'
+    setStatus((s) => ({ ...s, [id]: ok ? { kind: 'resent' } : { kind: 'unverified', resendFailed: true } }))
+  }, [resendBlocked, resend, uid])
 
   const press = useCallback((id) => {
     if (authLoading) return
@@ -171,7 +176,7 @@ export function useToolVotes(list) {
   return {
     items: open,
     shipped: list.shipped.map(view),
-    phase, loadFailed, total, asOf, press, retryLoad, resendLink,
+    phase, loadFailed, total, asOf, press, retryLoad, resendLink, resendBlocked,
     authKnown: !authLoading,
     signedIn: !!uid,
     votesKnown: !uid || !!voted,

@@ -281,7 +281,18 @@ test('queue-limits is deferred until after launch: the planner skips it and the 
   assert.equal((await patchStates()).get('queue-limits'), 'deferred')
   // The applier says so in its summary, and the by-id helper can still reach it.
   assert.match(read('scripts/apply-gated-patches.mjs'), /Deferred until \$\{patch\.deferred\}/)
-  assert.ok((await fileTextThrough('queue-limits')).includes('function postLimitsOk(kind, id)'))
+  assert.ok((await fileTextThrough('queue-limits', 'firestore.rules', { includeDeferred: true })).includes('function postLimitsOk(kind, id)'))
+})
+
+test('fileTextThrough skips deferred entries unless asked, so tests run on the text the owner will apply', async () => {
+  const UNIQUE = 'function postLimitsOk(kind, id)'
+  const votes = await fileTextThrough('tool-votes')
+  assert.ok(!votes.includes(UNIQUE), 'the tool-votes tests would run against queue-limits text that is not applied')
+  const plan = await planGatedPatches()
+  assert.equal(votes, lf(plan.after.get('firestore.rules')), 'not the text the real apply plan produces')
+  const lifted = await fileTextThrough('tool-votes', 'firestore.rules', { includeDeferred: true })
+  assert.ok(lifted.includes(UNIQUE))
+  assert.notEqual(lifted, votes)
 })
 
 test('the queue limits land in firestore.rules and flip the client flag with them (when un-deferred)', async () => {

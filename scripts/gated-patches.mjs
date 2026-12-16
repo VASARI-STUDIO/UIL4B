@@ -620,12 +620,13 @@ export async function planGatedPatches(opts = {}) {
  *
  * LF, unconditionally. The emulator does not care and every caller compares.
  */
-export async function fileTextThrough(id, file = 'firestore.rules') {
+export async function fileTextThrough(id, file = 'firestore.rules', { includeDeferred = false } = {}) {
   const index = GATED_PATCHES.findIndex((p) => p.id === id)
   if (index === -1) throw new Error(`there is no gated patch called "${id}"`)
-  // Deferred entries are included: asking for a patch by id is how the tests
-  // prove what it grants, whether or not the owner's command applies it yet.
-  const plan = await planGatedPatches({ upTo: index + 1, includeDeferred: true })
+  // Deferred entries are skipped by default, exactly as the owner's command skips
+  // them, so a test of one patch runs against the text that will really be applied.
+  // A test about a deferred patch itself passes { includeDeferred: true }.
+  const plan = await planGatedPatches({ upTo: index + 1, includeDeferred })
   if (plan.failed) {
     const bad = plan.steps.find((s) => s.status === 'failed')
     throw new Error(

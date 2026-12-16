@@ -46,7 +46,7 @@ function Status({ t, votes }) {
     case 'closed': body = <>Voting on {t.label} has closed because it&rsquo;s now live. <Link to={t.route}>Open {t.label}</Link></>; break
     case 'unverified':
       err = true
-      body = <>Verify your email to vote. {s.resendFailed ? 'We couldn’t send the link just now. ' : ''}<button type="button" onClick={() => votes.resendLink(t.id)}>{s.resendFailed ? 'Try again' : 'Send the link again'}</button></>
+      body = <>Verify your email to vote. {s.resendFailed ? 'We couldn’t send the link just now. ' : ''}<button type="button" disabled={votes.resendBlocked} onClick={() => votes.resendLink(t.id)}>{s.resendFailed ? 'Try again' : 'Send the link again'}</button></>
       break
     case 'resent': body = 'Link sent. Open it, then press Vote again.'; break
     default: err = true; body = <>{s.retry === 'takeback' ? 'We couldn’t take your vote back.' : 'Your vote didn’t save.'} {again}</>
