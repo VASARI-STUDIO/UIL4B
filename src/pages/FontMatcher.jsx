@@ -290,8 +290,9 @@ export default function FontMatcher({ onCopy, toast }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // A sheet belongs to the phone layout; widening past it closes the sheet.
-  useEffect(() => { if (!phone) setSheet(null) }, [phone])
+  // The family sheets belong to everything under the desktop layout (a phone and a tablet);
+  // widening to the desktop closes the sheet.
+  useEffect(() => { if (desktop) setSheet(null) }, [desktop])
 
   // With a phone sheet open, the page scrolls so the specimen's headline sits
   // just under the sticky toolbar, clear of the sheet, and goes back to where it
@@ -439,8 +440,8 @@ export default function FontMatcher({ onCopy, toast }) {
     setFonts({ heading: { family: font.family, weight: w, category: font.category } })
     // The phone has no room to see the pair change under the sheet, so it
     // confirms a new heading the way a new body is confirmed.
-    if (phone && font.family !== headingName) pairToast(snapshot, font.family, bodyName)
-  }, [headingW, headingName, bodyName, phone, snapshot, remember, setFonts, pairToast])
+    if (!desktop && font.family !== headingName) pairToast(snapshot, font.family, bodyName)
+  }, [headingW, headingName, bodyName, desktop, snapshot, remember, setFonts, pairToast])
 
   const chooseBody = useCallback((font) => {
     const w = font.variants.includes(bodyW) ? bodyW : bodyWeight(font)
@@ -705,7 +706,11 @@ export default function FontMatcher({ onCopy, toast }) {
         ...allItems.filter((it) => ['ttb-back', 'ttb-chip', 'ttb-switcher'].includes(it.id)),
         ...phoneItems,
       ]
-      : allItems.map((it) => (it.id === 'gallery' || it.id === 'import' ? { ...it, inline: false } : it))
+      : [
+        ...allItems.map((it) => (it.id === 'gallery' || it.id === 'import' ? { ...it, inline: false } : it)),
+        // The tablet's panel is the family sheet now, so the preview text, Shuffle and Reset sit in More.
+        ...phoneItems.filter((it) => ['preview', 'shuffle', 'reset'].includes(it.id)),
+      ]
   const primary = (
     <ToolButton variant="accent" icon="copy" iconSize={14} className="fpr-copy-primary" onClick={() => onCopy?.(cssExport)} disabled={!cssExport}>
       Copy CSS
@@ -1013,15 +1018,15 @@ export default function FontMatcher({ onCopy, toast }) {
       />
 
       <ToolGrid className="fpr-grid">
-        {phone ? (
+        {!desktop ? (
           <>
-            {/* A phone opens on the specimen; the dock pills open
-                the family sheets. */}
+            {/* A phone and a tablet open on the specimen alone, so the page never
+                scrolls; the dock pills open the family sheets. */}
             <ToolMain className="fpr-output">
               {stage}
             </ToolMain>
           </>
-        ) : desktop ? (
+        ) : (
           <>
             {/* From 1024 the work leads in the source as well as on the left, so
                 Tab reaches the presets and the preview field before the panel.
@@ -1031,28 +1036,18 @@ export default function FontMatcher({ onCopy, toast }) {
             </ToolMain>
             {panelWith(suggest, delivery)}
           </>
-        ) : (
-          <>
-            {/* A tablet reads the families, then the preview text, then the
-                specimen, so the panel comes first. */}
-            {panelWith(suggest)}
-            <ToolMain className="fpr-output">
-              {stage}
-              {delivery}
-            </ToolMain>
-          </>
         )}
       </ToolGrid>
 
       {/* The docked bar: one stack above the tab bar on a phone. */}
       <div className="fpr-dock" role="group" aria-label="Pair actions">
-        {!phone && (
+        {desktop && (
           <p className="fpr-dock-note">
             {canSaveProjects ? 'Keeps both families with your project' : 'Kept in this browser. Log in to save it to a project.'}
           </p>
         )}
-        {phone && dockPill('heading', 'Heading', headingFont, headingW)}
-        {phone && dockPill('body', 'Body', bodyFont, bodyW)}
+        {!desktop && dockPill('heading', 'Heading', headingFont, headingW)}
+        {!desktop && dockPill('body', 'Body', bodyFont, bodyW)}
         {saveButton}
         {phone && (
           <ToolButton variant="accent" className="fpr-copy-primary fpr-copy-primary--disc" onClick={() => onCopy?.(cssExport)} disabled={!cssExport}>
@@ -1062,7 +1057,7 @@ export default function FontMatcher({ onCopy, toast }) {
         )}
       </div>
 
-      {phone && sheet && (
+      {!desktop && sheet && (
         <FamilySheet title={sheet === 'heading' ? 'Heading family' : 'Body family'} onClose={() => setSheet(null)}>
           {sheet === 'heading' ? headingCard : <>{bodyCard}{suggest}{delivery}</>}
         </FamilySheet>

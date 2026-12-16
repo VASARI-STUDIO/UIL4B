@@ -40,8 +40,8 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
         return { px: parseFloat(el.dataset.px), fs: parseFloat(getComputedStyle(text).fontSize), label: el.querySelector('.tsc-row-num').textContent, transforms }
       }))
       expect(rows, 'four steps up, the base and one down').toHaveLength(6)
-      if (w < 768) {
-        // A phone prints the scale's own size, the one the code keeps ("102.8px"
+      if (w < 1024) {
+        // A phone or a tablet prints the scale's own size, the one the code keeps ("102.8px"
         // down to "9.27px"), whatever width the preview is drawn at. The rows are
         // drawn at the Mobile width it opens on (top step 31.1), never above their
         // printed size, and nothing is fitted yet, so there is no note.
@@ -51,7 +51,7 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
           expect(r.fs, `${w}px: no step is larger on a phone than on desktop`).toBeLessThanOrEqual(r.px)
           expect(r.transforms, 'nothing is scaled with transform or zoom').toEqual([])
         }
-        expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the Mobile width's size`).toBe(LARGEST[390])
+        expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the width the window opens on`).toBe(Math.round(LARGEST[w < 768 ? 390 : 768] * 10) / 10)
         await expect(page.locator('.tsc-fit-note')).toHaveCount(0)
         // Desktop width puts the 102.8 step past the cap: drawn at 96, still printed 102.8px.
         // The settings sheet is a modal over the width pills, so close it to switch, then open it again.
@@ -228,7 +228,7 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
 //
 // MUTATION: move Save back into the toolbar and the dock check goes red; drop the
 // dock's sticky position and the "stays on screen" check goes red.
-const DOCK_SIZES = [[768, 700], [1024, 700], [1200, 700], [1440, 900]]
+const DOCK_SIZES = [[1024, 700], [1200, 700], [1440, 900]]
 
 test.describe('Type Scale · where Save to a project lives', () => {
 
@@ -267,7 +267,7 @@ test.describe('Type Scale · where Save to a project lives', () => {
     })
   }
 
-  for (const [w, h] of [[768, 700], [1200, 700]]) {
+  for (const [w, h] of [[1024, 700], [1200, 700]]) {
     test(`Save opens its menu upward from the docked button, whole on the screen, at ${w}`, async ({ page }) => {
       watch(page, 'signed in designer keeping a scale')
       await signIn(page, { plan: 'free', projects: 1 })
@@ -305,74 +305,50 @@ test.describe('Type Scale · where Save to a project lives', () => {
 // `.tsc-config` / `.tsc-sec-scale` an `order`, and the source and Tab checks
 // go red at 768 and 1023 while the screen check stays green.
 test.describe('Type Scale · source order, Tab order and screen order agree below 1024', () => {
+  // 768 to 1023 is the phone pattern: the page is the stage alone, and the scale (Base, Ratio, families)
+  // is in the settings sheet the toolbar's ratio trigger opens. The panel is not on the page.
   for (const [w, h] of [[768, 1024], [1023, 800]]) {
-    test(`at ${w}`, async ({ page }) => {
-      watch(page, 'keyboard designer on a phone and a tablet')
+    test(`at ${w} the page is the stage, the scale is in the sheet from the toolbar's ratio trigger, and the closed sheet is out of reach`, async ({ page }) => {
+      watch(page, 'keyboard designer on a tablet')
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
-      // The screen opens on Page; the ladder rows are the Scale view.
-      await showTypeScaleLadder(page)
-
-      // 1. Source order: the panel's first section, then the work column.
-      const source = await page.evaluate(() => {
-        const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-        const cfg = document.querySelector('.tsc-config')
-        const scale = document.querySelector('.tsc-sec-scale')
-        const out = document.querySelector('.tsc-output')
-        const tabs = document.querySelector('.tsc-view-switch')
-        const dock = document.querySelector('[data-tl-dock]')
-        return {
-          panelThenWork: follows(cfg, out),
-          scaleThenTabs: follows(scale, tabs),
-          // Only a phone has a bar at the foot below 1024.
-          hasDock: !!dock,
-          workThenDock: dock ? follows(out, dock) : null,
-          orders: [...document.querySelectorAll('.tsc-config, .tsc-config *, .tsc-output')].filter(el => getComputedStyle(el).order !== '0').map(el => el.className),
-        }
-      })
-      expect(source.panelThenWork, 'the panel comes before the ladder in the source').toBe(true)
-      expect(source.scaleThenTabs).toBe(true)
-      expect(source.hasDock, 'a bar at the foot is a phone thing, and a phone has its own test below').toBe(false)
-      expect(source.workThenDock).toBeNull()
-      // The one `order` left is the value beside a slider's track, inside one control.
-      expect(source.orders.filter(c => !/snapv-value/.test(c)), 'nothing is reordered with CSS').toEqual([])
-
-      // 2. Screen order: Base and Ratio, then the view switch, then the ladder.
-      const tops = await page.evaluate(() => {
-        const top = sel => document.querySelector(sel).getBoundingClientRect().top + window.scrollY
-        return { scale: top('.tsc-sec-scale'), tabs: top('.tsc-view-switch'), row: top('.tsc-row') }
-      })
-      expect(tops.scale, 'Base and Ratio are above the view switch').toBeLessThan(tops.tabs)
-      expect(tops.tabs, 'the view switch is above the ladder').toBeLessThan(tops.row)
-
-      // 3. Tab order: from the last toolbar button, Tab goes through the panel,
-      // then the view switch, then the first ladder row, and each stop is no
-      // higher on the page than the one before (14px for controls that share a row).
-      await page.locator('[data-tool-toolbar] button:visible').last().focus()
-      const stops = []
-      for (let i = 0; i < 80; i += 1) {
-        await page.keyboard.press('Tab')
-        const stop = await page.evaluate(() => {
-          const el = document.activeElement
-          const zone = el.closest('.tsc-row') ? 'row' : el.closest('.tsc-view-switch') ? 'tabs' : el.closest('.tsc-config') ? 'panel' : 'other'
-          const fam = el.closest('.tsc-fam')
-          return { zone, fam: fam ? fam.getBoundingClientRect().top + window.scrollY : null, famId: fam ? [...document.querySelectorAll('.tsc-fam')].indexOf(fam) : -1, top: el.getBoundingClientRect().top + window.scrollY, name: (el.getAttribute('aria-label') || el.textContent || el.id).trim().slice(0, 40) }
-        })
-        stops.push(stop)
-        if (stop.zone === 'row') break
-      }
-      const seen = stops.filter(s => s.zone !== 'other')
-      const zones = seen.map(s => s.zone).filter((z, i, all) => z !== all[i - 1])
-      expect(zones, `Tab walked ${stops.map(s => `${s.zone}:${s.name}`).join(' > ')}`).toEqual(['panel', 'tabs', 'row'])
-      for (let i = 1; i < seen.length; i += 1) {
-        // Family cards side by side are read one card at a time: stepping into
-        // the next card, which starts on the same line, goes back up to its top.
-        const nextCard = seen[i].famId >= 0 && seen[i - 1].famId >= 0 && seen[i].famId !== seen[i - 1].famId
-        if (nextCard && Math.abs(seen[i].fam - seen[i - 1].fam) <= 1) continue
-        expect(seen[i].top, `${seen[i].name} is higher on the page than ${seen[i - 1].name}, which Tab visited first`).toBeGreaterThanOrEqual(seen[i - 1].top - 14)
-      }
+      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+      expect(await settleTypeScaleView(page)).toBe('stack')
+      await expect(page.locator('.tsc-config:visible'), 'the inline panel is not on a tablet page').toHaveCount(0)
+      await expect(page.locator('.tsc-view-switch')).toHaveCount(0)
+      const trigger = page.locator('[data-tool-toolbar] .tsc-dock-ratio:visible').first()
+      await expect(trigger, 'the ratio trigger is on the toolbar').toBeVisible()
+      const sheet = page.locator('#tsc-sheet')
+      await expect(sheet, 'the closed sheet is out of reach').toBeHidden()
+      // Reached by keyboard, the trigger opens the sheet, and Base and Ratio are in it.
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(sheet).toBeVisible()
+      await expect(sheet.locator('.tsc-sec-scale')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+      await expect(trigger, 'focus returns to the trigger').toBeFocused()
     })
   }
+
+  // From 1024 the panel is on the page, first in the source with no CSS `order`.
+  test('at 1024 the panel comes before the work in the source, and nothing is reordered with CSS', async ({ page }) => {
+    watch(page, 'keyboard designer on a laptop')
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await go(page, '/create/type-scale')
+    await settleTypeScaleView(page)
+    const source = await page.evaluate(() => {
+      const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+      const cfg = document.querySelector('.tsc-config')
+      const out = document.querySelector('.tsc-output')
+      return {
+        panelThenWork: follows(cfg, out),
+        orders: [...document.querySelectorAll('.tsc-config, .tsc-config *, .tsc-output')].filter(el => getComputedStyle(el).order !== '0').map(el => el.className),
+      }
+    })
+    expect(source.panelThenWork, 'the panel comes before the work in the source').toBe(true)
+    expect(source.orders.filter(c => !/snapv-value/.test(c)), 'nothing is reordered with CSS').toEqual([])
+  })
 
   // A phone shows the width segment, then the page preview, then the dock. The ladder,
   // Base, Ratio and the families are in the settings sheet the dock opens, which stays

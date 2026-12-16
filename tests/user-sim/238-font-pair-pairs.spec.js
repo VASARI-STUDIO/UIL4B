@@ -338,8 +338,8 @@ test.describe('Font Pair · typed text', () => {
     expect(before).not.toContain(words)
   })
 
-  test('on a tablet the field sits in the panel, between the cards and the suggestions', async ({ page }) => {
-    await open(page, 768)
+  test('at 1024 the field sits in the panel, between the cards and the suggestions', async ({ page }) => {
+    await open(page, 1024)
     await expect(page.locator('#fpr-text-stage')).toHaveCount(0)
     const field = page.locator('.fpr-panel #fpr-text')
     await expect(field).toBeVisible()
