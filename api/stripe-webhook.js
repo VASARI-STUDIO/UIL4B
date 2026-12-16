@@ -16,6 +16,7 @@ import {
   writeSubscriptionDoc,
   isWithdrawalRefundOf,
   keepProUntilPeriodEnd,
+  scheduleCancelAtPeriodEnd,
   finishWithdrawalRefund,
   withdrawalMarkerFor,
   writeSubscriptionForEvent,
@@ -427,7 +428,8 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
   // A subscription already revoked by a dispute stays revoked: it falls through to
   // the stamp below, which rewrites only the reason to `full_refund` so that a
   // later won dispute cannot lift it (restoreSubscriptionAfterDisputeWon refuses
-  // that reason). Nothing is scheduled with Stripe in that case.
+  // that reason). The plan is also set not to renew (after the stamp, below), so a
+  // customer on Free is never charged again; Pro is not given back.
   const db = adminDb()
   if (reason === 'full_refund') {
     const stored = (await db.collection('users').doc(uid).get()).data()?.subscription
@@ -460,7 +462,13 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     }, { merge: true })
   })
 
-  console.warn('stripe-webhook: subscription access revoked — the Stripe subscription itself was left alone', {
+  // A dispute alone leaves the Stripe subscription as it is. A full refund of an
+  // already revoked subscription stops renewal: no refundedAt is recorded, because
+  // nothing is kept to the period end. A Stripe failure throws, so Stripe retries.
+  const stoppedRenewal = reason === 'full_refund'
+    && await scheduleCancelAtPeriodEnd(stripe, { sub, paymentIntentId, chargeId })
+
+  console.warn(`stripe-webhook: subscription access revoked — the Stripe subscription ${stoppedRenewal ? 'was set not to renew' : 'itself was left alone'}`, {
     uid, reason, paymentIntentId, subscriptionId: sub.id, stripeStatus: sub.status,
   })
   return true

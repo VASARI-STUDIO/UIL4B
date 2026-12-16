@@ -219,6 +219,17 @@ test('a withdrawal refund still reconciles revoked, with no period-end call', as
   assert.equal(stripe.calls.updates.length, 0)
 })
 
+test('a charge both disputed and fully refunded reconciles revoked but stops renewing, once', async () => {
+  const db = fakeDb()
+  const stripe = fakeStripe({ charge: { ...REFUNDED, disputed: true } })
+  const { result } = await quiet(() => reconcileSubscriptionCheckout({
+    stripe, db, uid: 'uid_1', session: session(), ...DELETED,
+  }))
+  assert.equal(result.isPro, false)
+  assert.equal(stripe.calls.updates.length, 1, 'a Free user was left to be charged again')
+  assert.deepEqual(stripe.calls.updates[0].params, { cancel_at_period_end: true })
+})
+
 test('a disputed charge still reconciles revoked, with no period-end call', async () => {
   const db = fakeDb()
   const stripe = fakeStripe({ charge: DISPUTED })

@@ -1308,7 +1308,7 @@ test('a full refund of a lifetime purchase still revokes it at once', async (t) 
   assert.equal(updates.length, 0)
 })
 
-test('dispute created, then a full refund, then the dispute won: access stays revoked and nothing is scheduled', async (t) => {
+test('dispute created, then a full refund, then the dispute won: access stays revoked and renewal is stopped once', async (t) => {
   const db = fakeDb(userDoc())
   const updates = []
   const stripe = webhookStripe({ sub: activeSub(), updates })
@@ -1321,7 +1321,36 @@ test('dispute created, then a full refund, then the dispute won: access stays re
   const stored = db.store['users/u1'].subscription
   assert.equal(stored.accessRevoked, true, 'a won dispute gave Pro back to a buyer who was refunded')
   assert.equal(planForSubscription(stored).id, 'free')
+  assert.equal(updates.length, 1, 'a revoked, refunded subscription was left to renew')
+  assert.deepEqual(updates[0].params, { cancel_at_period_end: true })
+  assert.equal(updates[0].opts.idempotencyKey, 'uil4b:refund-period-end:sub_1:ch_1')
+})
+
+test('dispute then full refund: access stays revoked as full_refund, no refundedAt, one stop-renewal call, none on redelivery', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  await deliver(t, db, disputeEvent(), { stripe: webhookStripe({ sub: activeSub(), updates }) })
   assert.equal(updates.length, 0)
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub(), updates }) })
+  const stored = db.store['users/u1'].subscription
+  assert.equal(stored.accessRevoked, true)
+  assert.equal(stored.accessRevokedReason, 'full_refund')
+  assert.equal(stored.refundedAt, undefined)
+  assert.equal(updates.length, 1)
+  assert.deepEqual(updates[0].params, { cancel_at_period_end: true })
+  // Redelivery: Stripe now reports the end as set.
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ cancel_at_period_end: true }), updates }) })
+  assert.equal(updates.length, 1)
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
+})
+
+test('dispute then full refund on an already ended subscription makes no Stripe call', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  await deliver(t, db, disputeEvent(), { stripe: webhookStripe({ sub: activeSub({ status: 'canceled' }), updates }) })
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ status: 'canceled' }), updates }) })
+  assert.equal(updates.length, 0)
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
 })
 
 test('a dispute on a subscription charge still revokes at once and does not touch the plan', async (t) => {
