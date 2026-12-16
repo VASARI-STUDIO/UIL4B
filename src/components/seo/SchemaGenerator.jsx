@@ -137,8 +137,8 @@ export default function SchemaGenerator({ onCopy, toast }) {
 
         {type === 'LocalBusiness' && (
           <>
-            <Field label="Business name" value={f.name} onChange={set('name')} placeholder="Acme Studio" />
-            <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://acme.studio" />
+            <Field label="Business name" value={f.name} onChange={set('name')} placeholder="Your business name" />
+            <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://example.com" />
             <Field label="Telephone" value={f.telephone} onChange={set('telephone')} placeholder="+61 2 1234 5678" />
             <Field label="Street address" value={f.streetAddress} onChange={set('streetAddress')} placeholder="123 King St" />
             <Field label="Suburb / city" value={f.addressLocality} onChange={set('addressLocality')} placeholder="Sydney" />
@@ -150,7 +150,7 @@ export default function SchemaGenerator({ onCopy, toast }) {
         {type === 'Article' && (
           <>
             <Field label="Headline" value={f.name} onChange={set('name')} placeholder="How to pick a brand palette" />
-            <Field label="Author" value={f.author} onChange={set('author')} placeholder="Jane Doe" />
+            <Field label="Author" value={f.author} onChange={set('author')} placeholder="Author name" />
             <Field label="Date published" value={f.datePublished} onChange={set('datePublished')} inputType="date" />
             <Field label="Image URL" value={f.image} onChange={set('image')} placeholder="https://…/cover.jpg" />
           </>
