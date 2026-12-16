@@ -152,7 +152,10 @@ test('every gated patch still applies to the files they were written for', async
   // could not be judged — which is a failure of the run, not of this patch, and
   // is reported as such rather than hidden.
   const states = await patchStates()
-  const bad = [...states].filter(([, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial')
+  // A deferred entry is expected to be reported as deferred, and only that one.
+  assert.equal(states.get('queue-limits'), 'deferred')
+  const bad = [...states].filter(([id, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial'
+    && !(id === 'queue-limits' && s === 'deferred'))
   assert.deepEqual(
     bad, [],
     'these gated patches no longer apply to the tree they were written for. An approved patch that '
@@ -160,6 +163,10 @@ test('every gated patch still applies to the files they were written for', async
     + 'the diff from its pull request — do not weaken what it grants to make it fit.',
   )
   assert.equal(states.size, EXPECTED_IDS.length)
+  // Deferred is not stale: planned with the deferral lifted, queue-limits still applies.
+  const lifted = await patchStates({ includeDeferred: true })
+  assert.deepEqual([...lifted].filter(([, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial'), [],
+    'queue-limits no longer applies, so lifting the deferral would fail on the day')
 })
 
 test('each patch actually grants its rule — applying cleanly is not enough', async () => {
@@ -423,9 +430,10 @@ test('the plan is deterministic — two runs produce the same bytes', async () =
   const b = await planGatedPatches({ seed: (f) => a.after.get(f) })
   assert.equal(b.failed, false)
   assert.deepEqual(
-    b.steps.map((s) => s.status), EXPECTED_IDS.map(() => 'skipped'),
-    'a second run must find every change already applied and do nothing',
+    b.steps.map((s) => s.status), EXPECTED_IDS.map((id) => (id === 'queue-limits' ? 'deferred' : 'skipped')),
+    'a second run must find every live change already applied, and queue-limits still deferred',
   )
+  assert.equal(a.steps.find((s) => s.id === 'queue-limits').status, 'deferred', 'the first run defers it too')
   for (const file of TARGET_FILES) {
     assert.equal(lf(b.after.get(file)), lf(a.after.get(file)),
       `${file} is not byte-identical after a second run — the command is not idempotent`)
