@@ -50,7 +50,7 @@ export async function showTypeScaleCode(page) {
   const layout = await settleTypeScaleView(page)
   if (layout === 'stack') {
     const sheet = page.locator('#tsc-sheet')
-    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tl-dock .tsc-dock-ratio').click()
+    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tsc-dock-ratio:visible').first().click()
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: 'Code', exact: true }).click()
     await expect(page.locator('#tsc-export')).toBeVisible()
@@ -99,7 +99,7 @@ export async function showTypeScaleLadder(page) {
   if (layout === 'switch') await page.getByRole('tab', { name: 'Scale' }).click()
   if (layout === 'stack') {
     const sheet = page.locator('#tsc-sheet')
-    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tl-dock .tsc-dock-ratio').click()
+    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tsc-dock-ratio:visible').first().click()
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: 'Settings', exact: true }).click()
   }

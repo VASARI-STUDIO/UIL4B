@@ -34,21 +34,17 @@ const TOOLS = [
     title: 'Font Pair',
     output: '.fpr-page .tpv-host',
     // A phone opens on the inline preview (it is the first thing in the DOM), so the
-    // default rule applies: the output starts on the first screen. At 768 the
-    // two family cards and the preview text lead (the panel sits above the
-    // preview until 1024), so the first screen must hold the cards themselves.
-    outputAt: { 768: '.fpr-page .fpr-fams' },
+    // default rule applies: the output starts on the first screen. Below 1024 (a
+    // tablet too) the page is the stage alone and the cards are in the family
+    // sheets, so the same rule holds at 768.
   },
   {
     route: '/create/type-scale',
     title: 'Type Scale',
     output: '.tsc-page .tpv-host',
-    // The preview is inline on the page now (no ladder). At 768 the panel card leads, so the first preview
-    // may start below the fold. What
-    // must be on the first screen there is the work itself: Base and Ratio.
-    // On a phone the preview is the first thing on the page, so the default
-    // rule applies.
-    outputAt: { 768: '.tsc-page .tsc-sec-scale' },
+    // The preview is inline on the page now (no ladder). Below 1024 the page is
+    // the stage alone and the scale lives in the settings sheet, so the default
+    // rule (the output starts on the first screen) holds at 768 too.
   },
   {
     route: '/create/font-gallery',

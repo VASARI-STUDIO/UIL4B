@@ -31,17 +31,14 @@ for (const { route, stage } of TOOLS) {
         await go(page, route)
         const box = page.locator(stage).first()
         await expect(box).toBeVisible()
-        // Let the first layout settle: two frames, then read.
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-
-        const over = await page.evaluate(() => {
+        // Wait for fonts and the first layout to settle: poll until the page and the stage meet the bar.
+        await page.evaluate(() => document.fonts.ready)
+        const pageOver = () => page.evaluate(() => {
           const el = document.scrollingElement || document.documentElement
           return el.scrollHeight - el.clientHeight
         })
-        expect(over, `the page scrolls by ${over}px`).toBeLessThanOrEqual(0)
-
-        const sh = (await box.boundingBox()).height
-        expect(sh, `the stage is ${sh}px tall`).toBeGreaterThanOrEqual(280)
+        await expect.poll(pageOver, { message: 'the page scrolls' }).toBeLessThanOrEqual(0)
+        await expect.poll(async () => (await box.boundingBox()).height, { message: 'the stage is under 280px tall' }).toBeGreaterThanOrEqual(280)
 
         const centres = await page.locator('.tl-toolbar').first().evaluate((bar) =>
           [...bar.children]

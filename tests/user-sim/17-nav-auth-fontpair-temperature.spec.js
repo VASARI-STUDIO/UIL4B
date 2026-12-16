@@ -252,17 +252,17 @@ test.describe('Font Pair · the sticky config panel is bounded by the viewport',
     expect(panel.scrollHeight, 'the extra height went into the scroller').toBeGreaterThan(panel.clientHeight)
   })
 
-  test('below 901px it goes back to a plain stacked panel with no inner scroller', async ({ page }) => {
+  test('below 1024 there is no panel on the page, so nothing sticky and no inner scroller', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 })
     watch(page, 'designer pairing fonts on a tablet')
     await go(page, '/create/font-pair')
-    await expect(page.locator('.fpr-config')).toBeVisible()
-
-    const panel = await measurePanel(page, '.fpr-config')
-    expect(panel.position).toBe('static')
-    // A stacked panel scrolls with the page; a nested scrollbar here would be
-    // the fix leaking into the layout it does not apply to.
-    expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight + 1)
+    await expect(page.locator('.fpr-dock .fpr-pill')).toHaveCount(2)
+    await expect(page.locator('.fpr-config'), 'a tablet has the dock and the family sheets, not the panel').toHaveCount(0)
+    // The family sheet is where the cards live: it opens from the dock and scrolls in itself.
+    await page.locator('.fpr-dock .fpr-pill').first().click()
+    await expect(page.locator('.fpr-sheet .fpr-fam')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fpr-sheet')).toHaveCount(0)
   })
 })
 
