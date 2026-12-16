@@ -548,19 +548,19 @@ test.describe('a cadence with no live price', () => {
       await route.fulfill({
         status: 409,
         contentType: 'application/json',
-        body: JSON.stringify({ error: 'Checkout cannot be opened in AUD for this account right now. No payment session was created and nothing was charged.' }),
+        body: JSON.stringify({ error: 'Checkout cannot be opened in AUD for this account right now. Nothing has been charged.' }),
       })
     })
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
     const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
-    const refused = page.locator('.ck-fp', { hasText: 'nothing was charged' })
+    const refused = page.locator('.ck-fp', { hasText: 'Nothing has been charged' })
     await expect(notConfigured.or(refused)).toBeVisible()
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
 
     await expect(refused).toContainText('Checkout unavailable')
     // The refusal is announced and its heading focused, so it is not missed below the fold.
-    const alert = page.getByRole('alert').filter({ hasText: 'nothing was charged' })
+    const alert = page.getByRole('alert').filter({ hasText: 'Nothing has been charged' })
     await expect(alert).toBeVisible()
     await expect(alert.getByRole('heading', { name: 'Checkout unavailable' }), 'the refusal was not given focus').toBeFocused()
     await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible()

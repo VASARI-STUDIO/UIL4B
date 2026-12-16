@@ -51,7 +51,7 @@ test('an unverified account gets 403 email-unverified, with no Stripe call and n
   assert.equal(res.statusCode, 403)
   assert.equal(res.body.code, 'email-unverified')
   assert.match(res.body.error, /verify your email/i)
-  assert.match(res.body.error, /No payment session was created/)
+  assert.match(res.body.error, /Nothing has been charged/)
   assert.deepEqual(stripeCalls, [], 'Stripe was called for an unverified account')
   assert.deepEqual(rateDocs(db), [], 'an unverified refusal used up the account\'s allowance')
 })

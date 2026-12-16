@@ -5,10 +5,11 @@ import MenuSelect from '../../tool/MenuSelect'
 import { route } from '../../spectrum/spectrumFacts'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
+import { HOME_FACES_URL } from '../homeFaces'
 import { FONT_SAMPLE } from '../uil4bKit'
 
 // FONT GALLERY. Thirteen families in one list, the UI L4B kit's two first, set in the
-// visitor's own words. All of the faces come in one stylesheet request once the
+// visitor's own words. All of the faces come in one stylesheet request, from our own origin, once the
 // frame is near the window; until a family's face is in, its row shows a skeleton
 // block, never fallback text. "Open in Font Gallery" carries the first picked
 // family as ?font=, which the full tool reads.
@@ -33,7 +34,7 @@ const FAMILIES = [
   { f: 'Kalam', c: 4, n: 3, w: [400, 700] },
 ]
 const WEIGHT_NAMES = { 200: 'ExtraLight', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' }
-const STYLESHEET = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Bricolage+Grotesque:wght@200;400;500;700;800&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@400;500;600;700&family=Young+Serif&family=Gloock&family=Big+Shoulders:wght@400;500;600;700;800&family=Abril+Fatface&family=Bungee&family=Caveat:wght@400;500;600;700&family=Dancing+Script:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap'
+const STYLESHEET = HOME_FACES_URL
 
 const SAMPLE = FONT_SAMPLE
 const MAX_COMPARE = 3

@@ -151,6 +151,13 @@ const MUST_SHIP = new Set([
   'support@uil4b.com',
 ])
 
+// A font's own SIL Open Font License file names the foundry that published it,
+// sometimes with a contact address, and the licence has to ship beside the font.
+// Only a file called OFL.txt directly inside a family folder under fonts/ is
+// exempt here, and only from the third-party sweep. The owner's address is
+// still searched for in every file, these included.
+const FONT_LICENCE = /^fonts\/[^/]+\/OFL\.txt$/
+
 function allowed(address) {
   const lower = address.toLowerCase()
   if (ALLOWED.has(lower)) return true
@@ -756,7 +763,8 @@ test('the probe is holding the real build', { skip }, () => {
 test('no personal or third-party email address ships in dist/', { skip }, () => {
   const { addresses } = scan(DIST)
   const offenders = [...addresses]
-    .filter(([address]) => !allowed(address))
+    .map(([address, where]) => [address, where.filter((rel) => !FONT_LICENCE.test(rel))])
+    .filter(([address, where]) => where.length > 0 && !allowed(address))
     .map(([address, where]) =>
       `${address}  <- dist/${where.slice(0, 3).join(', dist/')}${where.length > 3 ? ` (+${where.length - 3} more)` : ''}`)
   assert.deepEqual(offenders, [],

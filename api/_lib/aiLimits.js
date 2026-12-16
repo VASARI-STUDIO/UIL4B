@@ -45,10 +45,33 @@ export const SITE_DAY_LIMIT_PRO = 180
 export const AI_ABUSE_LIMITS = Object.freeze({
   perUidMinute: Object.freeze({ limit: 6, windowMs: MINUTE_MS }),
   perUidHour: Object.freeze({ limit: 60, windowMs: HOUR_MS }),
+  // A non-Pro account younger than NEW_ACCOUNT_AGE_MS. Stricter than the hour
+  // limit, so a scripted sign-up cannot spend its allowance in one burst.
+  newAccount: Object.freeze({ limit: 8, windowMs: 10 * MINUTE_MS }),
   perIpDay: Object.freeze({ limit: 30, windowMs: DAY_MS }),
   siteDay: Object.freeze({ limit: SITE_DAY_LIMIT_NON_PRO, windowMs: DAY_MS }),
   siteDayPro: Object.freeze({ limit: SITE_DAY_LIMIT_PRO, windowMs: DAY_MS }),
 })
+
+// How long an account counts as new for the AI limits.
+export const NEW_ACCOUNT_AGE_MS = 10 * MINUTE_MS
+
+/**
+ * How old the account is in ms, or null when that is not worth a lookup or the
+ * lookup failed. An ID token carries no creation time, but its `auth_time` (the
+ * last sign-in) is never earlier than the account's creation, so a last sign-in
+ * more than NEW_ACCOUNT_AGE_MS ago already proves the account is old and skips
+ * the Admin SDK call. `auth` is the Admin Auth instance.
+ */
+export async function accountAgeFor(auth, { uid, authTimeMs, now = Date.now() }) {
+  if (!authTimeMs || now - authTimeMs >= NEW_ACCOUNT_AGE_MS) return null
+  try {
+    const created = Date.parse((await auth.getUser(uid)).metadata?.creationTime)
+    return Number.isFinite(created) ? Math.max(0, now - created) : null
+  } catch {
+    return null
+  }
+}
 
 // The one key every request in a site bucket shares.
 const SITE_KEY = 'site'
@@ -95,7 +118,7 @@ const contended = (verdict) => ({
  * so letting it through would exempt it from the address limit. Vercel always
  * supplies an address.
  */
-export async function aiAccountRefusal(db, { uid, req, planId, now = Date.now() }) {
+export async function aiAccountRefusal(db, { uid, req, planId, now = Date.now(), accountAgeMs = null }) {
   if (planId !== 'pro' && !clientIp(req)) return NO_ADDRESS
 
   const minute = await consume(db, { bucket: 'ai-uid-minute', key: uid, ...AI_ABUSE_LIMITS.perUidMinute, now, failOpen: false })
@@ -109,6 +132,24 @@ export async function aiAccountRefusal(db, { uid, req, planId, now = Date.now() 
         retryAfter: minute.retryAfter,
         rateLimited: 'minute',
       },
+    }
+  }
+
+  // A brand-new, unpaid account gets a short burst allowance on top of the
+  // per-minute and per-hour limits. `accountAgeMs` is null when the age is not
+  // known or the account is old enough, and then this is skipped.
+  if (planId !== 'pro' && Number.isFinite(accountAgeMs) && accountAgeMs < NEW_ACCOUNT_AGE_MS) {
+    const fresh = await consume(db, { bucket: 'ai-uid-new', key: uid, ...AI_ABUSE_LIMITS.newAccount, now, failOpen: false })
+    if (!fresh.allowed) {
+      if (fresh.contended) return contended(fresh)
+      return {
+        status: 429,
+        retryAfter: fresh.retryAfter,
+        body: {
+          error: `New accounts have a lower AI allowance for the first few minutes. Try again in about ${waitPhrase(fresh.retryAfter)}.`,
+          rateLimited: 'new-account',
+        },
+      }
     }
   }
 

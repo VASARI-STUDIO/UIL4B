@@ -2,7 +2,7 @@
 //
 // 1. Undo and redo are the toolbar's own round icon buttons, the same shape as
 //    the back button, with no boxed tray around them.
-// 2. Suggest and Explore each open their own panel. At 1440 it is a docked
+// 2. Explore opens one panel (on Suggested). At 1440 it is a docked
 //    region at the right of the board (beside it, below the toolbar, inside the
 //    viewport, not a popup under the button). On a phone it stays a bottom sheet.
 //    The full geometry is pinned by 147-palette-suggest-explore.
@@ -38,7 +38,7 @@ test.describe('palette toolbar pills and anchored gallery', () => {
     })
   }
 
-  for (const [name, dialog] of [['Explore palettes and brands', 'Explore palettes and brands'], ['Suggest variations', 'Suggest']]) {
+  for (const [name, dialog] of [['Explore palettes and brands', 'Explore palettes and brands']]) {
     test(`1440px: ${name} opens as a docked panel beside the board, below the toolbar`, async ({ page }) => {
       watch(page, 'someone opening the palette gallery')
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -65,13 +65,13 @@ test.describe('palette toolbar pills and anchored gallery', () => {
     watch(page, 'someone exploring palettes on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, ROUTE)
-    const suggest = page.getByRole('button', { name: 'Suggest variations' })
+    const suggest = page.getByRole('button', { name: 'Explore palettes and brands' })
     if (await suggest.isVisible()) await suggest.click()
     else {
       await page.getByRole('button', { name: /^Extra tools/ }).click()
-      await page.getByRole('button', { name: 'Suggest', exact: true }).click()
+      await page.getByRole('button', { name: 'Explore palettes and brands', exact: true }).click()
     }
-    const panel = page.getByRole('dialog', { name: 'Suggest', exact: true })
+    const panel = page.getByRole('dialog', { name: 'Explore palettes and brands', exact: true })
     await expect(panel).toBeVisible()
     const p = await panel.boundingBox()
     expect(Math.round(p.x)).toBe(0)

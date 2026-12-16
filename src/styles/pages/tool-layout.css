@@ -348,8 +348,8 @@
 :is(.tl, .tl-sheet-layer) .tl-btn-ico { flex: 0 0 auto; }
 :is(.tl, .tl-sheet-layer) .tl-kbd {
   font-family: var(--mono);
-  font-size: 9.5px;
-  padding: 3px 7px;
+  font-size: 12px;
+  padding: 2px 7px;
   border-radius: 6px;
   background: var(--v3-wash);
   color: var(--tl-dim);

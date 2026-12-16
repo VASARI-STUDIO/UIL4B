@@ -5,7 +5,7 @@ import { IMAGES } from './loopData'
 // style values (width, height, position) that differ; the rest is fixed here.
 
 const FONT = "'Geist', system-ui, sans-serif"
-const INK = '#EFEEEA'
+const INK = 'var(--hl-ink)'
 const EASE = 'cubic-bezier(.23,1,.32,1)'
 
 export function PauseButton({ loop, v, box }) {
@@ -22,7 +22,7 @@ export function PauseButton({ loop, v, box }) {
     >
       <span
         style={{
-          flex: 'none', width: 36, height: 36, boxSizing: 'border-box', borderRadius: 999, border: '1px solid rgba(239,238,234,.2)',
+          flex: 'none', width: 36, height: 36, boxSizing: 'border-box', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.2)',
           display: 'grid', placeItems: 'center', transition: `background-color 120ms ${EASE}`,
         }}
       >
@@ -43,7 +43,7 @@ export function PauseButton({ loop, v, box }) {
           </svg>
         )}
       </span>
-      <span style={{ color: 'rgba(239,238,234,.86)' }}>{v.toggleText}</span>
+      <span style={{ color: 'rgba(var(--hl-ink-rgb),.86)' }}>{v.toggleText}</span>
     </button>
   )
 }
@@ -63,7 +63,7 @@ export function ChapterButtons({ loop, v, box }) {
       }}
     >
       <span className="lp-seg-l" style={{ color: ch.c, transition: `color 160ms ${EASE}` }}>{ch.n}</span>
-      <span style={{ display: 'block', height: 2, borderRadius: 999, overflow: 'hidden', background: 'rgba(239,238,234,.14)' }}>
+      <span style={{ display: 'block', height: 2, borderRadius: 999, overflow: 'hidden', background: 'rgba(var(--hl-ink-rgb),.14)' }}>
         <span
           style={{
             display: 'block', height: '100%', transformOrigin: '0 50%', transform: `scaleX(${ch.fill})`,
@@ -99,7 +99,7 @@ export function NextButton({ loop, v, box }) {
       onClick={onClick}
       aria-label={v.nextAria}
       style={{
-        '--hd': v.nextHd, padding: '0 12px 0 16px', border: '1px solid rgba(239,238,234,.2)', borderRadius: 999, color: INK,
+        '--hd': v.nextHd, padding: '0 12px 0 16px', border: '1px solid rgba(var(--hl-ink-rgb),.2)', borderRadius: 999, color: INK,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, font: `500 13px ${FONT}`,
         whiteSpace: 'nowrap', cursor: 'pointer', ...box,
       }}
@@ -154,7 +154,7 @@ export function ExportRows({ rows, m }) {
         <span
           style={{
             height: m.tagH, padding: `0 ${m.tagPadX}px`, borderRadius: 999, background: f.tierBg, fontSize: m.tagFont,
-            color: 'rgba(239,238,234,.72)', display: 'grid', placeItems: 'center',
+            color: 'rgba(var(--hl-ink-rgb),.72)', display: 'grid', placeItems: 'center',
           }}
         >
           {f.tier}

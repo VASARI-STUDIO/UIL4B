@@ -138,6 +138,7 @@ const LIMITS_FILE = 'src/utils/communityLimits.js'
 const LIMITS_OFF = 'export const COMMUNITY_LIMITS_ENABLED = false'
 const LIMITS_ON = 'export const COMMUNITY_LIMITS_ENABLED = true'
 const VOTES_PATCH = 'docs/design/tool-votes-rules.patch'
+const SWEEP_ROUTE_PATCH = 'docs/design/admin-claim-sweep-verify-admin.patch'
 const VOTES_FILE = 'src/data/toolVotes.js'
 const VOTES_OFF = 'export const TOOL_VOTES_ENABLED = false'
 const VOTES_ON = 'export const TOOL_VOTES_ENABLED = true'
@@ -404,6 +405,29 @@ export const GATED_PATCHES = [
           if (!lf(text).includes(LIMITS_OFF)) throw new Error(`${LIMITS_OFF} is no longer in ${LIMITS_FILE}`)
           await ctx.write(LIMITS_FILE, lf(text).replace(LIMITS_OFF, LIMITS_ON))
         },
+      },
+    ],
+  },
+  {
+    // Only edits api/verify-admin.js, after the moderator and profile parts and
+    // before the tool votes, which must stay last.
+    // The sweep itself lives in api/_lib/adminClaimSweep.js, which is not gated.
+    id: 'admin-claim-sweep',
+    title: 'Removed admins lose the claim',
+    source: SWEEP_ROUTE_PATCH,
+    grants:
+      'when you open Admin, the site checks every account at most once every six hours and '
+      + 'takes the admin sign-in away from anyone no longer on your admin email list, and '
+      + 'signs them out, so removing someone from the list is enough on its own. Your own '
+      + 'account is never touched, and nothing happens if the list is empty',
+    files: ['api/verify-admin.js'],
+    parts: [
+      {
+        name: 'the sweep on a verified admin call',
+        file: 'api/verify-admin.js',
+        detect: (text) => lf(text).includes("import { sweepIfDue } from './_lib/adminClaimSweep.js'"),
+        apply: async (ctx) => { await gitApplyInto(abs(SWEEP_ROUTE_PATCH), ctx) },
+        check: async (ctx) => { await gitApplyInto(abs(SWEEP_ROUTE_PATCH), ctx, { check: true }) },
       },
     ],
   },
