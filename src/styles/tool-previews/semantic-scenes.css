@@ -12,7 +12,7 @@
 .stc .stc-frame.ss .ss-fig-in { position: relative; }
 .stc .stc-frame.ss--states > .sc { flex: 1; }
 .stc .stc-frame.ss * { box-sizing: border-box; }
-.stc .stc-frame.ss :where(h2, p) { margin: 0; }
+.stc .stc-frame.ss :where(.ss-h2, .ss-h3, p) { margin: 0; }
 .stc .stc-frame.ss svg { flex: none; }
 .stc .ss-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 

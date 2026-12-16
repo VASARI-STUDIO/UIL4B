@@ -60,7 +60,7 @@ function AppScene({ phone }) {
   const body = (
     <main className="ss-main">
       <div className="ss-head">
-        <h2 className="ss-h">Brand kits</h2>
+        <div className="ss-h2 ss-h">Brand kits</div>
         {!phone && <span className="ss-btn ss-btn--out">New kit</span>}
       </div>
       <div className="ss-banner r-error" data-role="error">
@@ -86,7 +86,7 @@ function AppScene({ phone }) {
       <p className="ss-infoline r-info" data-role="info"><Glyph role="info" size={16} />Daybook has 2 of 4 parts set.</p>
       {!phone && (
         <section className="ss-exp">
-          <h3 className="ss-exp-h">Export formats</h3>
+          <div className="ss-h3 ss-exp-h">Export formats</div>
           <div className="ss-exp-row">
             {FORMATS.map((f) => <span key={f} className="ss-btn ss-btn--out">{f}</span>)}
           </div>
@@ -113,7 +113,7 @@ function FormScene({ phone }) {
       <div className="ss-body">
         {!phone && <Side />}
         <main className="ss-main ss-main--form">
-          <h2 className="ss-h">Export Fieldwork</h2>
+          <div className="ss-h2 ss-h">Export Fieldwork</div>
           <div className="ss-fd is-fail r-error">
             <span className="ss-lab">Kit name</span>
             <span className="ss-in" data-role="error"><span className="ss-caret" aria-hidden="true" /></span>
