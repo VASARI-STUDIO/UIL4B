@@ -57,4 +57,4 @@ export function quotableAmount({ amount, live, displayCurrency, sessionCurrency 
  * from the first charge (the day a free trial ends), which is how the billing
  * code and the Terms (section 6A) count it.
  */
-export const WITHDRAWAL_LINE = 'If you are in the EU or the UK, you can withdraw within 14 days of your first charge, without giving a reason.'
+export const WITHDRAWAL_LINE = 'You can withdraw within 14 days of your first charge, without giving a reason.'

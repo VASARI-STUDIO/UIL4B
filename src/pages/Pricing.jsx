@@ -78,7 +78,7 @@ const FAQS = [
   },
   {
     q: 'Can I get a refund?',
-    a: 'Cancelling stops the next payment. It doesn’t refund the period you’re in, and you keep Pro until that period ends. Cancel during the free trial and you’re never charged. If you think a charge is wrong, ask support.',
+    a: 'Cancelling stops the next payment. It doesn’t refund the period you’re in, and you keep Pro until that period ends. Within 14 days of your first payment you can instead withdraw from Pro in Settings and get a full refund, but Pro ends straight away. Cancel during the free trial and you’re never charged. If you think a charge is wrong, ask support.',
   },
   {
     q: 'Do prices include tax?',
