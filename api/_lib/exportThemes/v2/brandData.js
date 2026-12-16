@@ -368,7 +368,7 @@ export function downloadList(paths) {
   if (ttf.length) out.push({ group: 'Fonts for your computer', links: [...ttf.map((p) => link(`${p.slice(14, -4)} TTF`, p)), ...lic.map((p) => link(p.slice(6, -4), p))] })
   if (has('code/tokens.json')) out.push({ group: 'Code', links: [link('tokens.json', 'code/tokens.json')] })
   // What the links above leave out, named by group (each links one real file that explains the group; `covers` is the folder it stands for).
-  if (paths.some((p) => /^fonts\/[^/]+\.woff2$/.test(p)) && has('fonts/FONTS.txt')) out.push({ group: 'Web fonts', covers: ['fonts/'], note: 'The .woff2 files for websites', links: [link('Web fonts, .woff2 (listed in FONTS)', 'fonts/FONTS.txt')] })
+  if (paths.some((p) => /^fonts\/[^/]+\.woff2$/.test(p)) && has('fonts/FONTS.txt')) out.push({ group: 'Web fonts', covers: ['fonts/'], note: 'The .woff2 files for websites, each font listed in FONTS.txt', links: [link('Web fonts guide', 'fonts/FONTS.txt')] })
   return out.filter((g) => g.links.length)
 }
 
