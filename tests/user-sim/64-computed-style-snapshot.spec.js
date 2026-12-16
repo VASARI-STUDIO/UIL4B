@@ -152,10 +152,44 @@ const ADDED_SELECTORS = {
     '.stc-main', '.stc-stage', '.stc-stagewrap', '.stc-bar', '.stc-seg', '.stc-seg-btn', '.stc-frames', '.stc-frame', '.stc-fig',
     '.stc-rail', '.stc-rail-top', '.stc-h2', '.stc-linkbtn', '.stc-rb', '.stc-rb-head', '.stc-rb-id', '.stc-rb-name', '.stc-rb-hex',
     '.stc-rb-row', '.stc-rb-toggle', '.stc-status', '.stc-well', '.stc-hex', '.stc-icon-btn', '.stc-hues', '.stc-hue', '.stc-chips-list',
-    '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock'],
+    '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock',
+    // Re-derived from the rendered page after the preview rebuild: the preview frame (`.ps-*`, `.tp-*`),
+    // the scene (`.ss-*`), the toolbar (`.tl-*`) and the page nav. State classes (`.is-*`, `.r-*`), the
+    // toast and the in-scene toast are left out.
+    '.stc', '.stc-menu', '.stc-pill-k', '.stc-pill-v', '.stc-pill-caret', '.stc-base-btn', '.stc-frame-box', '.stc-rolesbtn',
+    '.stc-hint', '.stc-well--pick', '.stc-bar-pro',
+    '.ps', '.ps--phone', '.ps--tabs', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage',
+    '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab', '.ps-stagewrap', '.ps-tog', '.ps-pick', '.ps-quiet', '.ps-info', '.ps-dock',
+    '.ps-dock-act', '.ps-foot', '.ps-legend', '.ps-lg', '.ps-flag', '.ps-label',
+    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport',
+    '.ss', '.ss--app', '.ss--phone', '.ss-fig', '.ss-fig-in', '.ss-top', '.ss-wm', '.ss-top-l', '.ss-menu', '.ss-body', '.ss-side',
+    '.ss-main', '.ss-head', '.ss-h2', '.ss-h', '.ss-h3', '.ss-btn', '.ss-btn--out', '.ss-banner', '.ss-gl', '.ss-link', '.ss-tbl',
+    '.ss-tr', '.ss-kit', '.ss-parts', '.ss-st', '.ss-bdg', '.ss-act', '.ss-open', '.ss-infoline', '.ss-exp', '.ss-exp-h', '.ss-exp-row',
+    '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent', '.tl-back-sq',
+    '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse', '.tl-pills', '.tl-pill',
+    '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act', '.pnav-export',
+    '.pnav-dests', '.pnav-dest'],
   '/create/gradient': ['.tl-dock'],
   '/create/tint': ['.tl-dock'],
-  '/create/contrast': ['.tl-dock'],
+  // Contrast: the field row and hint, the preview frame (`.ps-*`, `.tp-*`), the scene (`.cs-*`), the
+  // toolbar (`.tl-*`), the tests and fixes panels (`.cc-*`) and the page nav. State classes (`.is-*`),
+  // pass/fail tones and the toast are left out because they follow the colours entered.
+  '/create/contrast': ['.tl-dock', '.cc', '.cc-field-short', '.cc-field-full', '.cc-field-row', '.cc-hint', '.cc-ratio--strip',
+    '.cc-ratio-unit', '.cc-ratio-note', '.cc-frame', '.cc-stage', '.cc-details',
+    '.cc-tests-sec', '.cc-tests', '.cc-explain', '.cc-note-link', '.cc-fixes-sec', '.cc-fixes-body', '.cc-lede', '.cc-fixes',
+    '.cc-fix-desc', '.cc-fix-line', '.cc-fix-ratio', '.cc-fix-use', '.cc-fix-copy', '.cc-fix-apply',
+    '.ps', '.ps--phone', '.ps--tabs', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage',
+    '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab', '.ps-stagewrap', '.ps-tog', '.ps-pick', '.ps-dock', '.ps-foot', '.ps-legend',
+    '.ps-lg', '.ps-flag', '.ps-label',
+    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport',
+    '.cs', '.cs-text', '.cs--phone', '.cs-top', '.cs-wm', '.cs-top-l', '.cs-menu', '.cs-body', '.cs-side', '.cs-col', '.cs-row',
+    '.cs-tag', '.cs-cell', '.cs-t', '.cs-t--large', '.cs-t--body', '.cs-t--bold', '.cs-fill', '.cs-gutter', '.cs-note', '.cs-n',
+    '.cs-res',
+    '.tl', '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent',
+    '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse',
+    '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
+    '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
+    '.pnav-export', '.pnav-dests', '.pnav-dest'],
   '/create/alt-text': ['.tl-dock', '.alt-dropzone', '.ai-image-consent', '.alt-brief', '.alt-guide'],
   // Font Gallery: the phone's single filter bar (`.fg-bar2`) and the desktop's second row of
   // category pills, preview field and selects (`.fg-row2`), plus the grid and the title.
@@ -169,7 +203,7 @@ const ADDED_SELECTORS = {
   // column instead of the panel and the cards. On the desktop width the panel, family cards and
   // suggestion rows are mounted. The stage head (title, presets), the Street specimen and the delivery block
   // are painted at both widths.
-  '/create/font-pair': ['.fpr-fampair', '.fpr-frow', '.fpr-frow-t', '.fpr-frow-n', '.fpr-frow-w', '.fpr-frow-chev',
+  '/create/font-pair': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.fpr-fam', '.fpr-fam-name', '.fpr-delivery', '.fpr-fampair', '.fpr-frow', '.fpr-frow-t', '.fpr-frow-n', '.fpr-frow-w', '.fpr-frow-chev',
     '.fpr-pill', '.fpr-pill-l', '.fpr-pill-n', '.fpr-presets', '.fpr-input--stage', '.fpr-street', '.fpr-street-photo',
     '.fpr-plate', '.fpr-plate--cap', '.fpr-plate--tag', '.fpr-street-page', '.fpr-street-lead', '.fpr-street-h',
     '.fpr-street-voice', '.fpr-street-p', '.fpr-specimen--street', '.fpr-chev', '.tl-code', '.tl-pills', '.tl-pill',
@@ -177,7 +211,8 @@ const ADDED_SELECTORS = {
     '.fpr-sug-group', '.fpr-reason', '.fpr-card-cta', '.svt-trigger-label'],
   // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
   // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
-  '/create/type-scale': ['.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
+  // The inline preview stage (frame, scene tabs, panes, flag, dock) replaced the Kerbside screen / presets; the Scale / Page switch and width bar frame it.
+  '/create/type-scale': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.tsc-view-bar', '.tsc-view-switch', '.tsc-width-bar', '.tsc-width-seg', '.tsc-page-view', '.tsc-page-col', '.tsc-strip', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
     '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-kerb', '.tsk-hdr', '.tsk-ln', '.tsk-pt', '.tsk-tag', '.tsk-track',
     '.tsk-route', '.tsk-rider', '.tsk-foot'],
   // /sitemap now wears the /tools shell and none of its old class names exist, so the

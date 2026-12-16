@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { semanticPairs, stateTokens, rr } from '../../src/utils/semanticRoleModel.js'
-import { roleLegend, roleFlag, lowestRatio } from '../../src/components/tool-previews/semantic/frame.js'
+import { roleLegend, roleFlag } from '../../src/components/tool-previews/semantic/frame.js'
 
 const states = (baseStep, extra = {}) => ({ states: { success: 1, warning: 0, error: 0, info: 0, infoHue: 'blue', baseStep, ...extra } })
 const chips = (design, mode) => roleLegend(semanticPairs(design, mode), stateTokens(design, mode), (r) => r)

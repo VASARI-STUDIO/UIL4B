@@ -25,8 +25,9 @@
     grid-row: 1;
     position: sticky;
     top: var(--fpr-sticky-top);
-    max-height: calc(100vh - var(--fpr-sticky-top) - 16px);
-    max-height: calc(100dvh - var(--fpr-sticky-top) - 16px);
+    /* Ends where the stage ends, above the docked bar: the list scrolls inside the panel. useFitPanel sets --tpv-h from the panel's real top (a notice above it moves it). */
+    max-height: calc(100vh - var(--fpr-sticky-top) - 84px);
+    max-height: var(--tpv-h, calc(100dvh - var(--fpr-sticky-top) - 84px));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -253,8 +254,8 @@
   border-top: 1px solid var(--tl-hair);
   background: var(--bg-0);
 }
-/* The bar is out of the flow: keep its height clear at the foot of the page. */
-body:has(.fpr-page .fpr-dock) { padding-bottom: calc(65px + env(safe-area-inset-bottom, 0px)); }
+/* The bar is out of the flow, but it sits over the foot of the tool's own box (the tool fits the
+   screen, see useFitHeight), so the page adds no room for it: a tool page does not scroll. */
 /* The dock covers the foot of the screen, so a control that takes focus there
    scrolls clear of it. On phones it sits on the tab bar, so both are counted. */
 html:has(.fpr-page) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
@@ -398,3 +399,10 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 
 /* The caption under the headline reads at body size, not as small print. */
 .fpr-page .fpr-street-voice { font-size: 16px; line-height: 24px; }
+
+/* A phone: the tool's own box clears the docked bar and the tab bar, so the page adds no room
+   of its own and does not scroll. */
+@media (max-width: 767px) {
+  html.has-tabbar body:has(.fpr-page) { padding-bottom: 0; }
+  .fpr-page .tl-body { padding-bottom: calc(12px + 65px + var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
+}

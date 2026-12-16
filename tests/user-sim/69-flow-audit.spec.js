@@ -158,7 +158,7 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
 
       // New project goes straight into the Palette Builder on a new, unsaved
       // project, named when it is saved.
-      await page.getByRole('button', { name: 'New project' }).focus()
+      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).focus()
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/\/create\/palette$/)
 
@@ -169,7 +169,7 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       await expect(page.locator('.toast.show')).toContainText('Project saved')
 
       await go(page, '/projects')
-      await expect(page.getByRole('region', { name: 'Brand v1, latest project' })).toHaveCount(1)
+      await expect(page.getByTestId('brand-rows').getByRole('link', { name: 'Brand v1', exact: true })).toHaveCount(1)
       await context.close()
     })
   }
@@ -189,7 +189,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
       watch(page, `a free account at the cap (${size[0]}px)`)
       const account = await signIn(page, { plan: 'free', projects: CAP })
       await go(page, '/projects')
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New project' }).click()
+      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
 
       const refusal = page.getByTestId('project-create-refusal')
       await expect(refusal).toBeVisible()
@@ -217,7 +217,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/projects')
     // The title row's button: the other projects' list has a New project tile of its own while there is room.
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New project' }).click()
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
     await context.close()
@@ -511,9 +511,20 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
       await page.getByTestId('brand-starter-open-fonts').click()
       await expect(page).toHaveURL(/\/create\/font-pair$/)
       // THE ARRIVAL: the tool shows the pairing the visitor asked to open.
-      const pair = page.getByRole('group', { name: 'Current font pair' })
-      await expect(pair).toContainText('Manrope')
-      await expect(pair).toContainText('Lora')
+      // The "Current font pair" group was removed in the preview redesign. The pair is now
+      // named by the dock's two pills on a phone, and by the panel's family cards and the
+      // frame's "Faces" legend from 768.
+      if (size[0] < 768) {
+        const dock = page.locator('.fpr-dock')
+        await expect(dock.getByRole('button', { name: /^Heading family, Manrope,/ })).toBeVisible()
+        await expect(dock.getByRole('button', { name: /^Body family, Lora,/ })).toBeVisible()
+      } else {
+        await expect(page.locator('.fpr-fam-name').first()).toHaveText('Manrope')
+        await expect(page.locator('.fpr-fam-name').last()).toHaveText('Lora')
+        const faces = page.getByRole('group', { name: 'Faces in this scene' })
+        await expect(faces).toContainText('Manrope')
+        await expect(faces).toContainText('Lora')
+      }
       await context.close()
     })
   }

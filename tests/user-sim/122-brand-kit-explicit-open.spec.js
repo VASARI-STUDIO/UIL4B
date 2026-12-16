@@ -7,13 +7,16 @@ import { kitRail as rail, helpCard as card } from './kit-bar.js'
 
 async function pressEntry(page, width, label) {
   if (width === 390) {
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
-    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Tools' })
-    if (await create.getAttribute('aria-expanded') !== 'true') await create.click()
-  } else {
-    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
+    // On a phone the entry is the first row of /tools, where the Tools tab lands.
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
+    await expect(page).toHaveURL(/\/tools$/)
+    const row = page.locator('.tm-kit-row')
+    await expect(row).toContainText(label)
+    await row.click()
+    return
   }
-  const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-promo-cta')
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
+  const cta = page.locator('#pnav-mega .mx-promo-cta')
   await expect(cta).toHaveText(label)
   await cta.click()
 }

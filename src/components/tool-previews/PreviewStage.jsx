@@ -162,6 +162,7 @@ function LegendChips({ legend, active, onTrace }) {
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
  *   button); on phones it moves into the dock when a 44 px control fits, otherwise it is hidden
+ * @param {string} [props.legendLabel] the phone dock button that opens the legend (default "Colours")
  * @param {boolean} [props.inline] no dialog title, no close button, no scrim: the stage fills its parent
  * @param {string} [props.note] the line under the rail
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
@@ -171,7 +172,7 @@ function LegendChips({ legend, active, onTrace }) {
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false,
+  defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
 }) {
   const phone = layout === 'phone'
@@ -378,7 +379,7 @@ export default function PreviewStage({
           )}
           {hasColours && (
             <button ref={coloursBtn} type="button" className="ps-quiet" aria-haspopup="dialog" aria-expanded={coloursOpen} onClick={() => setColoursOpen(true)}>
-              <ToolIcon name="swatches" size={20} />Colours
+              <ToolIcon name="swatches" size={20} />{legendLabel}
             </button>
           )}
         </div>

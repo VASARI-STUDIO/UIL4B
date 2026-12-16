@@ -8,7 +8,7 @@
 //   4  in tokens.js delete the `settle(` call on the light bg: "status colours hold 4.5:1" fails
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contrast, luminance, mix, onColour, ratioText } from '../../src/components/tool-previews/contrast.js'
+import { contrast, floorRatio, luminance, mix, onColour, ratioText } from '../../src/components/tool-previews/contrast.js'
 import { slotColours, tokens, paintVars, chartRows, worstColour, legendEntries } from '../../src/components/tool-previews/palette/tokens.js'
 
 // A small seeded generator, so a failure names the same palette every run.
@@ -104,4 +104,12 @@ test('the dark chart leaves Deep out, because Deep is the page colour there', ()
   const p = slotColours(['#1F5FBF', '#7A5AF8', '#E7D54A', '#E8F0FE', '#0B1F3A'])
   assert.ok(chartRows(tokens(p, false)).some((r) => r.key === 'deep'))
   assert.ok(!chartRows(tokens(p, true), { dark: true }).some((r) => r.key === 'deep'))
+})
+
+test('ratios are floored to one decimal, never rounded up', () => {
+  assert.equal(floorRatio(4.46), '4.4')
+  assert.equal(floorRatio(4.49999), '4.4')
+  assert.equal(floorRatio(4.5), '4.5')
+  assert.equal(floorRatio(4.5 - 1e-12), '4.5')
+  assert.equal(floorRatio(21), '21.0')
 })

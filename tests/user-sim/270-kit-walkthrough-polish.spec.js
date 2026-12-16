@@ -51,19 +51,20 @@ async function seed(page, { guide = true, seen = true } = {}) {
 /** The Create menu's brand kit button, reached and pressed with the keyboard. */
 async function pressBrandKitByKeyboard(page, width) {
   if (width === 390) {
-    const open = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
-    await open.focus()
+    // On a phone the entry is the first row of /tools, where the Tools tab lands.
+    const tools = page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true })
+    await tools.focus()
     await page.keyboard.press('Enter')
-    const create = page.locator('.pnav-acc-trigger').filter({ hasText: 'Tools' })
-    if (await create.getAttribute('aria-expanded') !== 'true') {
-      await create.focus()
-      await page.keyboard.press('Enter')
-    }
-  } else {
-    await page.getByRole('button', { name: 'Tools menu', exact: true }).focus()
+    await expect(page).toHaveURL(/\/tools$/)
+    const row = page.locator('.tm-kit-row')
+    await expect(row).toContainText('Build a brand kit')
+    await row.focus()
     await page.keyboard.press('Enter')
+    return
   }
-  const cta = page.locator(width === 390 ? '.mx-sh-foot button' : '#pnav-mega .mx-promo-cta')
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  const cta = page.locator('#pnav-mega .mx-promo-cta')
   await expect(cta).toHaveText('Build a brand kit')
   await cta.focus()
   await page.keyboard.press('Enter')

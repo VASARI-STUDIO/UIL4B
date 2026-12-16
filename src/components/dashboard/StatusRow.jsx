@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -122,7 +122,7 @@ export function StatusRow({ resolving, signedOut, offline }) {
 
 // "Sunday 1 November, 9:12 am." then the allowances, in one line. The date is the viewer's own machine's and
 // is only set in an effect, so a prerendered shell never carries the build's date.
-export function TodayLine({ meters, offline, atCap }) {
+export function TodayLine({ meters, offline, atCap, showProjects = true }) {
   const [now, setNow] = useState(null)
   useEffect(() => {
     setNow(new Date())
@@ -147,14 +147,15 @@ export function TodayLine({ meters, offline, atCap }) {
       parts.push(<span key="ai" className="db-ts" data-testid="ai-meter-note">{`AI generations ${ai.used} of ${ai.limit} today${month}.`}</span>)
     }
     if (isPro) parts.push(<span key="plan" className="db-ts">Pro plan.</span>)
-    else if (slots) {
+    else if (slots && showProjects) {
       const text = offline ? `Projects ${slots.used} of ${slots.limit}, as last saved.` : `Projects ${slots.used} of ${slots.limit}${atCap ? ', the Free limit' : ''}.`
       parts.push(<span key="proj" className="db-ts" data-testid="project-quota-note">{text}</span>)
     }
   }
   return (
     <p className="db-today">
-      {parts}
+      {parts.map((p, i) => <Fragment key={p.key}>{i > 0 && ' '}{p}</Fragment>)}
+      {atCap && !offline && ' '}
       {atCap && !offline && <Link className="db-tl see" to="/plans">See plans</Link>}
     </p>
   )

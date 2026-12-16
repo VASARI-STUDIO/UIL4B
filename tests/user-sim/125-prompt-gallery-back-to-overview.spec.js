@@ -59,7 +59,16 @@ for (const [width, height, where] of [[1440, 900, 'top'], [390, 844, 'bottom']])
     const viewMore = page.locator(`#pl-shelf-ui-components .pl-viewmore--${where}`)
     await expect(viewMore, 'UI Components has no View more to return to — the test needs a section that does').toBeVisible()
     await expect(viewMore, 'focus did not return to that section\'s View more').toBeFocused()
-    await expect(viewMore).toBeInViewport()
+    // The scroll to the section is a smooth Lenis animation that starts after focus lands; wait for the page to
+    // stop moving, then check the button is on screen, so a busy renderer is not read as "never scrolled".
+    let lastY = -1
+    await expect.poll(async () => {
+      const y = await page.evaluate(() => Math.round(window.scrollY))
+      const still = y === lastY
+      lastY = y
+      return still
+    }, { message: 'the page never stopped scrolling after Back', timeout: 15_000, intervals: [100, 200, 300] }).toBe(true)
+    await expect(viewMore, 'the View more is not on screen after Back').toBeInViewport({ timeout: 10_000 })
     await context.close()
   })
 }

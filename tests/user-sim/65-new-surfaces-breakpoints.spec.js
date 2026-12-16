@@ -486,6 +486,8 @@ test('/projects · the open-project control is at least 24px tall at 390 and 144
     watch(page, `a designer opening a project card on a ${width}px screen`)
     await signIn(page, { plan: 'free', projects: 2 })
     await go(page, '/projects')
+    // The latest sheet sits in a folded "Latest brand: parts and links" disclosure; a person opens it first.
+    await page.locator('details.dc-kitd > summary').click()
     const name = page.locator('a[aria-label^="Open project"]:visible').first()
     await expect(name).toBeVisible()
     await settle(page)
