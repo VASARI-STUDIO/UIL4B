@@ -15,7 +15,7 @@ import {
 } from './_lib/altText.js'
 import { classifyGeminiFinish, emptyReplyError, MAX_TOKENS_EMPTY_MESSAGE } from './_lib/geminiFinish.js'
 import { mailFrom, REPLY_TO, sendingDomainConfigured } from './_lib/mail.js'
-import { aiAccountRefusal, aiSharedRefusal, imagePayloadProblem } from './_lib/aiLimits.js'
+import { accountAgeFor, aiAccountRefusal, aiSharedRefusal, imagePayloadProblem } from './_lib/aiLimits.js'
 import {
   geminiRegionBlocked,
   REGION_BLOCKED_STATUS,
@@ -1174,13 +1174,14 @@ async function serveBacklog(req, res) {
 // use up an allowance other people rely on; refuseSharedAttempt spends them
 // inside the metered run.
 // Sends the refusal itself and returns true, or returns false to carry on.
-async function refuseBeforeMeter(req, res, { task, db, uid, plan }) {
+async function refuseBeforeMeter(req, res, { task, db, uid, plan, authTimeMs }) {
   const invalid = task.validate ? task.validate(req.body) : null
   if (invalid) {
     res.status(400).json({ error: invalid })
     return true
   }
-  const refused = await aiAccountRefusal(db, { uid, req, planId: plan.id })
+  const accountAgeMs = plan.id === 'pro' ? null : await accountAgeFor(adminAuth(), { uid, authTimeMs })
+  const refused = await aiAccountRefusal(db, { uid, req, planId: plan.id, accountAgeMs })
   if (!refused) return false
   sendRefusal(res, refused)
   return true
@@ -1404,7 +1405,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Authentication required' })
   }
 
-  let uid, email, emailVerified
+  let uid, email, emailVerified, authTimeMs
   try {
     const decoded = await adminAuth().verifyIdToken(authHeader.slice(7))
     uid = decoded.uid
@@ -1412,6 +1413,7 @@ export default async function handler(req, res) {
     // an unverified signup could otherwise claim someone else's address.
     email = decoded.email_verified ? decoded.email : null
     emailVerified = decoded.email_verified === true
+    authTimeMs = (Number(decoded.auth_time) || 0) * 1000
   } catch {
     // This 500 reports the state of FIREBASE_SERVICE_ACCOUNT_KEY to a caller who
     // has not proved anything, and that is deliberate rather than an oversight
@@ -1478,7 +1480,7 @@ export default async function handler(req, res) {
     const unverified = emailGateBody({ emailVerified, subscription, lifetimeEntitlement })
     if (unverified) return res.status(403).json(unverified)
 
-    if (await refuseBeforeMeter(req, res, { task, db: fireDb, uid, plan })) return
+    if (await refuseBeforeMeter(req, res, { task, db: fireDb, uid, plan, authTimeMs })) return
 
     const bucket = generationBucket(plan.id, monthStr())
     const ref = fireDb.doc(`daily-usage/${uid}_${bucket.suffix}`)
@@ -1542,7 +1544,7 @@ export default async function handler(req, res) {
   const blocked = emailGateBody({ emailVerified, subscription, lifetimeEntitlement })
   if (blocked) return res.status(403).json(blocked)
 
-  if (await refuseBeforeMeter(req, res, { task, db: fireDb, uid, plan })) return
+  if (await refuseBeforeMeter(req, res, { task, db: fireDb, uid, plan, authTimeMs })) return
 
   // BOTH ceilings are reserved in ONE transaction, month first. The order is the
   // reporting order: whichever is reached first is the one the message names,

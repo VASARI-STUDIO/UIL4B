@@ -21,9 +21,11 @@
 /* Location: a 28 x 3 capsule under the label text, flush with the bar's
    bottom edge, with a 34%-41% slit. No fill. */
 .pnav-dest.is-active{background:none}
-.pnav-dest.is-active .pnav-label::after,.pnav.pnav .pnav-avatar-btn.is-active::after{content:"";position:absolute;left:calc(50% - 14px);bottom:-22px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
+.pnav-dest.is-active .pnav-label::after,.pnav.pnav .pnav-avatar-btn.is-active::before{content:"";position:absolute;left:calc(50% - 14px);bottom:-22px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
 .pnav.pnav .pnav-avatar-btn.is-active{background:none}
-.pnav.pnav .pnav-avatar-btn.is-active::after{bottom:-10px}
+/* The avatar's capsule is its ::before: on touch its ::after is the 44px hit area
+   (global.css), and sharing it put the capsule across the avatar. */
+.pnav.pnav .pnav-avatar-btn.is-active::before{bottom:-10px}
 
 /* Split pair: link 16 left / 4 right, then a 44 square chevron, no gap. */
 .pnav-dest--menu{border-radius:var(--btn-radius)}

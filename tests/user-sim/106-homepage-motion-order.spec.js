@@ -186,6 +186,9 @@ for (const [label, opts] of [
   test(`the footer stays in normal flow on ${label}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, opts)
     await go(page, '/')
+    // Every below-fold section in first. They mount after the first paint and grow the page,
+    // so a footer top measured before they arrive is stale by the time the scroll lands.
+    await homeSectionsLoaded(page)
     const footer = page.locator('footer.sp-footer')
     // Give the measurement every chance to switch the curtain on before checking it did not.
     await page.waitForTimeout(500)
@@ -193,6 +196,11 @@ for (const [label, opts] of [
     expect(await footer.evaluate((el) => getComputedStyle(el).position), 'the footer is not in normal flow').not.toBe('sticky')
     // Scrolled so the footer's top is halfway down the window (clear of the
     // fixed nav), its top is the footer, not hidden under anything.
+    // The page only has its final height once every section has replaced its stand-in and the
+    // fonts are in (self-hosted faces land after first paint). Measured before that, the footer's
+    // top is a stale number and the scroll below lands somewhere else, so wait for both first.
+    await homeSectionsLoaded(page)
+    await page.evaluate(() => document.fonts.ready)
     const footerTop = await footer.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
     const endY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
     await scrollToY(page, Math.min(footerTop - Math.round(opts.height / 2), endY))

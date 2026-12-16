@@ -43,10 +43,14 @@ test('Type lists four options in order, Any type selected, and the keyboard sele
   await expect(list.getByRole('option')).toHaveText(TYPES.map((t) => new RegExp(`^${t}`)))
   await expect(list.getByRole('option', { selected: true })).toHaveText(/^Any type/)
   await page.keyboard.press('Escape')
+  // The first list must be gone before the keyboard reopens it; otherwise the lookup below can land on
+  // the closing list and Enter selects an option that is being unmounted.
+  await expect(list).toHaveCount(0)
 
   // MUTATION: render the options as <div onClick> instead of <button> -> they take no focus and Enter does nothing.
   await chip(page, 'Type').focus()
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('listbox', { name: 'Type' })).toBeVisible()
   const flags = page.getByRole('listbox', { name: 'Type' }).getByRole('option', { name: /^Flags/ })
   await flags.focus()
   await page.keyboard.press('Enter')

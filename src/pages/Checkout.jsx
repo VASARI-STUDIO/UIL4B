@@ -55,6 +55,9 @@ const CADENCE_WORDS = (() => {
   return labels.length > 1 ? `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}` : labels.join('')
 })()
 
+// The cadences for the "which plan?" panel, best value first.
+const PICK_ORDER = [...BILLING_OPTIONS].sort((a, b) => Number(Boolean(b.best)) - Number(Boolean(a.best)))
+
 // The shared outage sentence the unavailable panel closes on, read from the
 // price copy rather than typed here.
 const PRICE_UNDER = priceStateCopy('unreachable', {}).under
@@ -547,11 +550,23 @@ export default function Checkout() {
     return (
       <div className="ck">
         <section className="ck-ret ck-ret--solo">
-          <h1 className="ck-rh" data-errfocus="1" tabIndex={-1} ref={invalidRef}>Invalid checkout selection</h1>
+          <h1 className="ck-rh" data-errfocus="1" tabIndex={-1} ref={invalidRef}>We couldn&apos;t tell which plan you wanted</h1>
           {/* The cadences are read from the plan ladder, not typed. */}
-          <p className="ck-rp" role="status">Choose {CADENCE_WORDS} from Plans. No payment session was created.</p>
+          <p className="ck-rp" role="status">Pick {CADENCE_WORDS} to carry on. Nothing has been charged.</p>
+          {/* Each cadence links straight back here with a valid ?plan=, so the
+              visitor picks on this page; the best-value one leads. */}
           <div className="ck-ract">
-            <NavLink to="/plans" className="ck-go">Back to Plans<GoArrow /></NavLink>
+            {PICK_ORDER.map((option, at) => (
+              <NavLink
+                key={option.id}
+                to={`/checkout?plan=${option.checkoutPlan}${from ? `&from=${encodeURIComponent(from)}` : ''}`}
+                className={at === 0 ? 'ck-go' : 'ck-ghost'}
+              >
+                {`Pro ${option.label}`}
+                {at === 0 && <GoArrow />}
+              </NavLink>
+            ))}
+            <NavLink to="/plans" className="ck-ghost">Compare plans</NavLink>
           </div>
         </section>
       </div>

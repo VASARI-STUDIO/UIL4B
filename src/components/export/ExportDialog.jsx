@@ -102,12 +102,12 @@ export default function ExportDialog({ onClose, projectId }) {
   const dialogRef = useModalDialog(requestClose, { initialFocus: '.xd-title' })
   // The guidelines menu's Export: the same runner and the same sign-in. A kit the plan cannot export goes to the Pro offer, as the
   // file view's button does, and the kit is saved with the pick so the way back from checkout finds it.
-  const onKitRun = async (file, kit) => {
+  const onKitRun = async (file, kit, _blocked, page) => {
     if (busy || runner.retryIn > 0) return
     if (runner.done) { onCloseRef.current(); return }
     if (signingIn) return
     storeLastPick({ type: 'branding', category: 'slides', file }, { theme: kit })
-    const result = await runner.run(file, { projectId, theme: kit, signIn: askToSignIn })
+    const result = await runner.run(file, { projectId, theme: kit, signIn: askToSignIn, page })
     if (result?.status === 'upgrade') onCloseRef.current()
   }
   const onKitPick = (id) => { kitTouched.current = true; setKitPick(id) }

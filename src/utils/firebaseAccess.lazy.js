@@ -53,6 +53,7 @@ import { readSessionHint } from './sessionHint'
 export const DEFERRED = true
 
 const IDLE_BACKSTOP_MS = 2500
+const VISIBLE_BACKSTOP_MS = 8000
 
 let firebasePromise = null
 let firestorePromise = null
@@ -120,20 +121,35 @@ function armGate() {
   let done = false
   const fire = () => { if (done) return; done = true; openFirebaseGate() }
 
-  // After LCP — plus one frame, so the entry is recorded before we compete
-  // with anything for the main thread again.
+  // After LCP — plus a frame and then an idle moment, so the entry is recorded
+  // before we compete with anything for the main thread again.
+  const idle = window.requestIdleCallback
+  let lcpWatched = false
   try {
     const po = new PerformanceObserver(() => {
       po.disconnect()
-      requestAnimationFrame(() => requestAnimationFrame(fire))
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (typeof idle === 'function') idle(fire, { timeout: 1500 })
+        else fire()
+      }))
     })
     po.observe({ type: 'largest-contentful-paint', buffered: true })
+    lcpWatched = true
   } catch { /* no LCP support — the backstop below still fires */ }
 
-  // LCP never arrives in a background tab. Idle, then a hard backstop.
-  const idle = window.requestIdleCallback
-  if (typeof idle === 'function') idle(fire, { timeout: IDLE_BACKSTOP_MS })
-  setTimeout(fire, IDLE_BACKSTOP_MS)
+  // LCP never arrives in a background tab, so a hidden tab keeps the early
+  // idle / 2.5 s backstop. A visible tab waits for LCP: on a throttled phone
+  // that lands after 2.5 s, and the SDK fetch would otherwise run before it.
+  // The long backstop only covers a visible page that never reports LCP.
+  if (!lcpWatched || document.visibilityState === 'hidden') {
+    if (typeof idle === 'function') idle(fire, { timeout: IDLE_BACKSTOP_MS })
+    setTimeout(fire, IDLE_BACKSTOP_MS)
+  } else {
+    setTimeout(fire, VISIBLE_BACKSTOP_MS)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') setTimeout(fire, IDLE_BACKSTOP_MS)
+    }, { once: true })
+  }
 
   // FIRST TOUCH. The catch-all that makes "nobody ever waits on this" true by
   // construction rather than by remembering to call an urgent loader at every

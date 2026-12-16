@@ -50,16 +50,6 @@
 :where(.fg-page) .fg-compare-input:focus-visible{outline:2px solid var(--tl-focus);outline-offset:2px}
 :where(.fg-page) .fg-compare-control{display:flex;align-items:center;gap:8px;font-family:var(--font);font-size:max(var(--fs-caption),11px);color:var(--tl-dim);font-weight:600;font-variant-numeric:tabular-nums}
 :where(.fg-page) .fg-compare-control input[type=range]{width:120px;accent-color:var(--tl-ink)}
-:where(.fg-page) .fg-compare-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-:where(.fg-page) .fg-compare-col{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border:1px solid var(--tl-line);border-radius:12px;background:var(--tl-card)}
-:where(.fg-page) .fg-compare-col-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-:where(.fg-page) .fg-compare-col-name{min-width:0;padding:0;font-size:calc(13px * var(--ws-t,1));font-weight:700;color:var(--tl-ink);background:none;border:none;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color var(--t)}
-:where(.fg-page) .fg-compare-col-name:hover{color:var(--tl-ink);text-decoration:underline;text-underline-offset:3px}
-:where(.fg-page) .fg-compare-col-remove{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tl-card2);border:1px solid var(--tl-line);color:var(--tl-dim);cursor:pointer;transition:color var(--t),border-color var(--t)}
-:where(.fg-page) .fg-compare-col-remove:hover{border-color:var(--err);color:var(--err-strong)}
-:where(.fg-page) .fg-compare-meta{font-family:var(--font);font-size:max(var(--fs-caption),10px);color:var(--tl-dim);text-transform:none}
-:where(.fg-page) .fg-compare-sample{min-height:96px;color:var(--tl-ink);font-family:var(--fg-ff);font-size:var(--fg-size);font-weight:var(--fg-fw-h);line-height:1.25;letter-spacing:-.01em;word-break:break-word;overflow:hidden}
-:where(.fg-page) .fg-compare-charset{padding-top:8px;border-top:1px solid var(--tl-line);color:var(--tl-soft);font-family:var(--fg-ff);font-weight:var(--fg-fw-b);font-size:calc(15px * var(--ws-t,1));line-height:1.5}
 :where(.fg-page) .fg-compare-copy{margin-top:auto;min-height:34px;padding:7px;font-size:max(var(--fs-caption),11px);font-weight:600;background:var(--tl-card2);border:1px solid var(--tl-line);border-radius:999px;color:var(--tl-soft);cursor:pointer;transition:color var(--t),border-color var(--t)}
 :where(.fg-page) .fg-compare-copy:hover{border-color:var(--tl-line-on);background:var(--tl-wash-2);color:var(--tl-ink)}
 :where(.fg-page) .fg-loading-note{display:flex;gap:10px;align-items:center;margin:0 0 24px;padding:12px 16px;border-radius:12px;background:var(--tl-card2);border:1px solid var(--tl-line);font-size:max(var(--fs-caption),12.5px);color:var(--tl-soft);line-height:1.5}
@@ -178,25 +168,113 @@
 
 .fg-page .fg-compare-input:focus { box-shadow: none; }
 
-.fg-page .fg-compare-col { border-radius: 12px; }
+/* ── Compare: specimen rows ───────────────────────────────────────────────── */
+/* One row per face on a hairline, no cards. The name is the loudest thing on
+   the row, the category sits on its own line under it (so it never jumps with
+   the name's length), and the sample takes the free height: 3 lines on a
+   phone, 2 from 768. */
 
-.fg-page .fg-compare-col-name { font-weight:560; }
+.fg-page .fg-rows { --fg-clamp: 3; margin: 0; padding: 0; list-style: none; }
 
-.fg-page .fg-compare-col-remove {
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border-color: var(--tl-line-on);
-  border-radius: 999px;
+.fg-page .fg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "meta" "sample" "acts";
+  gap: var(--s-2);
+  min-width: 0;
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--tl-line);
+  transition: opacity 150ms var(--ease-exit), transform 150ms var(--ease-exit);
 }
+
+.fg-page .fg-row:last-child { border-bottom: 0; }
+.fg-page .fg-row.is-leaving { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+
+.fg-page .fg-row-meta { grid-area: meta; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+
+.fg-page .fg-row-name {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tl-ink);
+  font-family: var(--fg-ff);
+  font-size: 28px;
+  font-weight: var(--fg-fw-h);
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) { .fg-page .fg-row-name:hover { text-decoration: underline; } }
+
+.fg-page .fg-row-cat { font-family: var(--font); font-size: 13px; line-height: 1.3; color: var(--tl-dim); }
+
+.fg-page .fg-row-sample {
+  grid-area: sample;
+  margin: 0;
+  min-width: 0;
+  color: var(--tl-ink);
+  font-family: var(--fg-ff);
+  font-size: var(--fg-size);
+  font-weight: var(--fg-fw-h);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--fg-clamp);
+  line-clamp: var(--fg-clamp);
+  overflow: hidden;
+}
+
+.fg-page .fg-row-acts { grid-area: acts; display: flex; align-items: center; justify-content: flex-start; gap: var(--s-2); }
+
+.fg-page .fg-row .fg-compare-copy { min-height: 44px; margin: 0; padding: 0 var(--s-4); }
+
+.fg-page .fg-row-remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tl-dim);
+  cursor: pointer;
+  transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
+}
+
+@media (hover: hover) { .fg-page .fg-row-remove:hover { color: var(--tl-ink); background: var(--tl-wash-2); } }
+
+@media (min-width: 768px) {
+  .fg-page .fg-rows { --fg-clamp: 2; }
+  .fg-page .fg-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "meta acts" "sample sample";
+    column-gap: var(--s-4);
+  }
+  .fg-page .fg-row-acts { justify-content: flex-end; align-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .fg-page .fg-row { transition: none; }
+}
+html[data-reduced-motion="true"] .fg-page .fg-row { transition: none; }
 
 /* ── Focus: the tool-shell rules for these are still `--brand` ────────────── */
 
 .fg-page .fg-more-btn:focus-visible,
 .fg-page .fg-compare-chip:focus-visible,
 .fg-page .fg-compare-copy:focus-visible,
-.fg-page .fg-compare-col-name:focus-visible,
-.fg-page .fg-compare-col-remove:focus-visible,
+.fg-page .fg-row-name:focus-visible,
+.fg-page .fg-row-remove:focus-visible,
 .fg-page .fg-detail-close:focus-visible {
   outline: 2px solid var(--tl-focus);
   outline-offset: 2px;
@@ -208,7 +286,6 @@
 
 @media (pointer: coarse) {
   .fg-page .fg-detail-close { width: 44px; height: 44px; }
-  .fg-page .fg-compare-col-remove { width: 44px; height: 44px; }
   .fg-page .fg-more-btn,
   .fg-page .fg-compare-copy,
   .fg-page .fg-compare-chip { min-height: 44px; }
@@ -618,6 +695,17 @@ html.fg-tray { --fg-tray-h: 60px; }
 .fg-page .fg-compare-tray-names { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size:calc(13px * var(--ws-t,1)); line-height: 1.3; color: var(--tl-soft); }
 .fg-page .fg-compare-tray-name { font-family: var(--fg-ff, var(--font)); font-size:calc(15px * var(--ws-t,1)); color: var(--tl-ink); }
 .fg-page .fg-compare-head-actions { display: flex; align-items: center; gap: 8px; }
+/* On a phone the title reads "3 typefaces" so it stays on one line beside Clear and
+   Close; "Comparing" stays in the accessible name, hidden visually only. */
+.fg-page .fg-compare-title { white-space: nowrap; }
+@media (max-width: 559px) {
+  .fg-page .fg-compare-head { align-items: center; }
+  .fg-page .fg-compare-title { margin-top: 0; }
+  .fg-page .fg-compare-title-lead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
 .fg-page .fg-compare-clear { border-radius: 999px; }
 
 /* The tray's parts. Chips and buttons are 36px on desktop and 44px on a phone. */
@@ -1101,6 +1189,17 @@ html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 12
 }
 .fg-page .fg-chips { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .fg-page .fg-chips::-webkit-scrollbar { display: none; }
+/* The same edge fade as .rail-overflow (global.css), whose --rail-l / --rail-r
+   the scroll timeline drives: a fade on a side only while chips continue past it. */
+.fg-page .fg-chips {
+  --rail-fade: 34px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 calc(var(--rail-l) * var(--rail-fade)), #000 calc(100% - var(--rail-r) * var(--rail-fade)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 calc(var(--rail-l) * var(--rail-fade)), #000 calc(100% - var(--rail-r) * var(--rail-fade)), transparent 100%);
+}
+@supports (animation-timeline: scroll()) {
+  .fg-page .fg-chips { --rail-r: 0; animation: rail-edges linear both; animation-timeline: scroll(self inline); }
+}
+html .fg-page .fg-chips { animation-duration: auto !important; }
 .fg-page .fg-chip {
   flex: none;
   min-width: 44px;
@@ -1219,3 +1318,8 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
 @media (pointer: coarse), (max-width: 600px) {
   .fg-page :is(.fg-bar2, .fg-row2) :is(button, a):not(.fg-card-open) { min-height: 44px; }
 }
+
+/* The More button follows the same rule as the rest of the row: a fill at rest
+   (as on Font Pair), so it reads as a control rather than a bare glyph. */
+.fg-page .tl-toolbar .tl-more-btn { background: var(--fg-fill); }
+.fg-page .tl-toolbar .tl-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--fg-fill-sel); }

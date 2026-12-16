@@ -42,9 +42,9 @@ const TOOLS = [
     phoneDock: true,
     overflow: 'Extra tools',
     actions: [
-      { row: 'Suggest variations', menu: 'Suggest' },
       // Lower-priority buttons (icon-only below 768px): on the row where there is room, else in Extra tools.
-      'Explore palettes and brands',
+      // Explore (it opens on Suggested) is the one gallery button; there is no separate Suggest.
+      { row: 'Explore palettes and brands', menu: 'Explore palettes and brands' },
       'Preview',
       'Undo',
       'Redo',

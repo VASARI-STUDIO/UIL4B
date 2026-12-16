@@ -354,8 +354,8 @@ const valueRow = (label) => PRO_VALUE.flatMap((g) => g.rows).find((r) => r.label
 
 test('PRO_VALUE rows quote the limits the product enforces', () => {
   const { AI_LIMITS } = PLAN_CONFIG
-  assert.equal(valueRow('AI generations').free, `${AI_LIMITS.free.daily} a day, ${AI_LIMITS.free.monthly} a month`)
-  assert.equal(valueRow('AI generations').pro, `${AI_LIMITS.pro.daily} a day, ${AI_LIMITS.pro.monthly} a month`)
+  assert.equal(valueRow('AI generations (Alt Text)').free, `${AI_LIMITS.free.daily} a day, ${AI_LIMITS.free.monthly} a month`)
+  assert.equal(valueRow('AI generations (Alt Text)').pro, `${AI_LIMITS.pro.daily} a day, ${AI_LIMITS.pro.monthly} a month`)
   assert.equal(valueRow('Colour systems').free, `${COLOUR_SYSTEMS.filter((s) => s.free).length} of ${COLOUR_SYSTEMS.length}`)
   assert.equal(valueRow('Brand palettes').free, `${LIBRARY_TOTALS.freeBrandPalettes} of ${LIBRARY_TOTALS.brandPalettes}`)
   assert.equal(valueRow('Icon export size').free, `${ICON_SIZE_PRESETS.slice(0, -1).join(', ')} and ${ICON_SIZE_PRESETS.at(-1)}px`)
@@ -443,4 +443,14 @@ test('the homepage plans section reads its lines from planFacts and its amounts 
   // The exported themes always carry the two-page figure.
   assert.match(section, /<PlanFigure \/>/, 'the theme figure is missing')
   assert.match(section, /themeById/, 'the figure\'s alt text is not read from the theme data')
+})
+
+test('the plan AI row names the listed tools that spend AI, and only those', async () => {
+  const { AI_TOOL_NAMES } = await import('../../src/config/planFacts.js')
+  const { createTools } = await import('../../src/data/toolTree.js')
+  const listed = new Set(createTools().filter((t) => !t.soon).map((t) => t.label))
+  assert.ok(AI_TOOL_NAMES.length > 0, 'no AI tool named on the plan row')
+  for (const name of AI_TOOL_NAMES) assert.ok(listed.has(name), `${name} is named on the plan row but is not a listed tool`)
+  assert.ok(!AI_TOOL_NAMES.includes('Image Prompt'), 'a hidden AI tool is named on the plan row')
+  assert.ok(valueRow(`AI generations (${AI_TOOL_NAMES.join(', ')})`), 'the AI row label does not carry the tool names')
 })

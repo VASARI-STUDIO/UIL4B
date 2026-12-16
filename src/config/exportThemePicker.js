@@ -7,11 +7,11 @@ import { fileName } from '../utils/exportFileName.js'
 
 // Page counts of the two documents, checked against the engine's page lists by tests/unit/export-theme-picker.test.js.
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
-// A guideline kit (v2) declares its own page lists and always draws all of PRO. The counts are those of a customer's book (a kit's sample book is longer: 32, 35 and 30 for Foundry, Fieldwork and Daybook); FREE is no longer drawn and no count
+// A guideline kit (v2) declares its own page lists and always draws all of PRO. The counts are those of a customer's book (a kit's sample book is longer: 32, 35 and 31 for Foundry, Fieldwork and Daybook); FREE is no longer drawn and no count
 // reads KIT_FREE_PAGES. Both tables are checked against each kit's lists (v2PageCounts) by tests/unit/export-theme-picker.test.js,
 // so a change to a kit's lists fails there until they match it. Every count in the dialog's copy reads KIT_PRO_PAGES.
-export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 25, '42-fieldwork': 25, '43-daybook': 22, '45-uil4b': 19 })
-export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '42-fieldwork': 7, '43-daybook': 6, '45-uil4b': 19 })
+export const KIT_PRO_PAGES = Object.freeze({ '38-foundry': 25, '42-fieldwork': 25, '43-daybook': 30, '45-uil4b': 19 })
+export const KIT_FREE_PAGES = Object.freeze({ '38-foundry': 7, '42-fieldwork': 7, '43-daybook': 7, '45-uil4b': 19 })
 
 /**
  * Every theme in the picker's order: { id, name, rows, brand, shape, free, guidePages }. free: the UI kit is free in it (Standards

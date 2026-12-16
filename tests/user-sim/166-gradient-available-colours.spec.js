@@ -835,7 +835,13 @@ test.describe('Palette row · From a project', () => {
     await signIn(page, { plan: 'free', projects: [PROJECT] })
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    expect(await optionsOf(page)).toEqual(['Current palette', 'Starter colours', 'Harbour rebrand'])
+    // The saved project arrives after the page's first paint, so the menu opened at once can list one
+    // fewer. Open it again until it has settled; the expected list itself is unchanged.
+    await expect(async () => {
+      const options = await optionsOf(page)
+      await page.keyboard.press('Escape')
+      expect(options).toEqual(['Current palette', 'Starter colours', 'Harbour rebrand'])
+    }).toPass({ timeout: 10_000 })
   })
 
   for (const [name, setup] of [

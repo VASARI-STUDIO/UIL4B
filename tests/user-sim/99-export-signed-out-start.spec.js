@@ -42,7 +42,7 @@ for (const size of SIZES) {
       await expect(kitCard(panel, 'Toolbook'), 'Toolbook is the kit it opens on').toHaveAttribute('aria-pressed', 'true')
       await expect(panel.locator('.xk-gate'), 'no gate on the free kit').toHaveCount(0)
       await expect(primaryButton(panel)).toHaveText('Log in to export')
-      await expect(dockStatus(panel)).toHaveText('Toolbook is free. Log in to download it.')
+      await expect(dockStatus(panel)).toHaveText('Log in to download Toolbook. It’s free.')
       await expect(panel.locator('#ui-login-title'), 'the sign-in is not asked for until a free file is exported').toHaveCount(0)
 
       await kitCard(panel, 'Foundry').click()

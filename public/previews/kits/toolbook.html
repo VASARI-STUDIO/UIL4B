@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-DQFs+6bkIWXaBPrEBQhl4o+Y8daTQ9H6Y/L5z97RDDc='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-uJXJYjikWI9+uRxkCUWnvowilHFCu5UJAyhzx1angMg='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -39,6 +39,7 @@ h2.d{font-size:var(--s-title);letter-spacing:-.045em;line-height:.9;margin-left:
 .btn:active{transform:scale(.97)}
 @media (hover:hover){.btn:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}}
 .btns{display:flex;flex-wrap:wrap;gap:12px}
+.file .btn{white-space:normal;overflow-wrap:anywhere;min-width:0;padding-top:10px;padding-bottom:10px}
 
 .lockup{display:flex;align-items:center;gap:.42em;font-weight:var(--dw);letter-spacing:-.025em;line-height:1.05}
 .lockup svg{height:1.05em;width:auto;flex:none;fill:currentColor}
@@ -264,7 +265,7 @@ footer span:last-child{margin-left:auto}
 const guard = (b = {}) => {
   const S = (v, n = 600) => (typeof v === 'string' ? v : '').slice(0, n), A = v => (Array.isArray(v) ? v : []), O = v => (v && typeof v === 'object' ? v : {});
   const N = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), HEX = v => (/^#[0-9A-Fa-f]{6}$/.test(v) ? v : '#808080'), PD = v => (/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/.test(v) ? v : '');
-  const HREF = v => (/^(?:fonts|logos|book|figma|adobe|code)\/[A-Za-z0-9._\/-]{1,120}$/.test(v) && !v.includes('..') ? v : '');
+  const HREF = v => (v === 'README.txt' ? v : v === 'INSTALL FONTS FIRST.txt' ? 'INSTALL%20FONTS%20FIRST.txt' : /^(?:fonts|logos|book|figma|adobe|code)\/[A-Za-z0-9._\/-]{1,120}$/.test(v) && !v.includes('..') ? v : '');
   const FAM = v => (/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,59}$/.test(v) ? v : 'sans-serif'), W = v => (/^[0-9]{1,3}( [0-9]{1,3})?$/.test(String(v)) ? String(v) : '400');
   const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
   const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };
@@ -279,7 +280,7 @@ const guard = (b = {}) => {
     contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
     paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
     voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })),
-    files: A(b.files).slice(0, 10).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
+    files: A(b.files).slice(0, 16).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
 };
 const B = guard(JSON.parse(document.getElementById('brand').textContent));
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

@@ -10,3 +10,9 @@
 .lart .lart-faq-tool a{display:inline-block;min-height:24px;line-height:24px;color:var(--la-ink);text-underline-offset:3px}
 .lart .lart-faq-tool a:focus-visible{outline:2px solid var(--la-ink);outline-offset:3px}
 .lart .lart-faq-tool a{border-radius:2px}
+/* The link is the paragraph's only content, not a link inside a sentence, so on a
+   touch screen it gets the full 44px row. The words stay where they are. */
+@media(pointer:coarse){
+  .lart .lart-faq-tool{margin-top:calc(var(--s-6) - 10px)}
+  .lart .lart-faq-tool a{display:inline-flex;align-items:center;min-height:44px;line-height:1.5}
+}

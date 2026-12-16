@@ -44,31 +44,14 @@ test('the homepage boots through the Firebase access broker and renders real con
   expect(pageErrors, `the page threw while booting: ${pageErrors.join(' | ')}`).toEqual([])
 })
 
-test('the One Tap mount seam is live — the app still injects Google Identity Services', async ({ page }) => {
-  // `src/components/oneTapMount.jsx` is the seam that lets a deferred build hold
-  // One Tap back until the Firebase gate opens, WITHOUT editing the
-  // approval-gated `GoogleOneTap.jsx`. On the default build it must be a
-  // transparent re-export, and the only way to see that from the browser is
-  // that One Tap still does the one thing it does on a signed-out page: inject
-  // the GIS script.
-  //
-  // The request never leaves the machine — `base.js` serves an empty script
-  // from a browser-level stub — so this asserts the app's own behaviour, not
-  // Google's. It deliberately waits for the app to inject the tag rather than
-  // injecting one itself: a tag this spec added would prove nothing about the
-  // seam. That is the opposite choice to `26-one-tap-stub.spec.js`, which is
-  // guarding the stub rather than the mount and must not depend on auth.
-  //
-  // One Tap mounts only on the routes in src/components/oneTapRoutes.js, so the
-  // sign-in page is where it must load, and a tool page is where it must not.
-  watch(page, 'a signed-out visitor whose browser should be offered One Tap')
+test('Google\'s sign-in script stays off the sign-in page until someone clicks', async ({ page }) => {
+  // The script sends the visitor's IP address and sets a Google cookie, which in
+  // the EU and UK needs consent. oneTapRoutes.js is empty, so nothing loads it.
+  // "Continue with Google" uses Firebase's popup, not this script.
+  watch(page, 'a signed-out visitor on the sign-in page, who has not clicked anything')
   await go(page, '/login')
-
-  await expect(
-    page.locator(GIS_SCRIPT),
-    'the app never injected the Google Identity Services script on /login, so the One Tap mount seam did not render '
-    + 'GoogleOneTap. Automatic sign-in is silently gone for every returning Google user.',
-  ).toHaveCount(1, { timeout: 20000 })
+  await page.waitForTimeout(3000)
+  await expect(page.locator(GIS_SCRIPT), 'the Google sign-in script loaded on /login with no click').toHaveCount(0)
 })
 
 test('One Tap stays off a page someone is only browsing', async ({ page }) => {
