@@ -174,3 +174,73 @@ test('a shared list link opens Community without overwriting a saved My Prompts 
   await expect(tabButton(page, 'My Prompts')).toHaveAttribute('aria-pressed', 'true')
   await context.close()
 })
+
+// Back lands on the section's View more while the smooth scroller (Lenis) has not
+// mounted: it mounts on a requestIdleCallback, so holding those callbacks keeps the
+// page on the native fallback. The scroller can then arrive at any moment, including
+// mid-scroll, and a smooth native scroll in flight gets cut short when it does.
+// Releasing the held callbacks at several delays after Back covers that window.
+for (const delay of [0, 150, 600]) {
+  test(`Back to the overview still reaches the section's View more when the smooth scroller mounts ${delay}ms later — 390px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await context.addInitScript(() => {
+      window.__heldIdle = []
+      window.requestIdleCallback = (cb) => { window.__heldIdle.push(cb); return window.__heldIdle.length }
+      window.cancelIdleCallback = () => {}
+    })
+    const page = await context.newPage()
+    await signIn(page, { admin: true })
+    watch(page, `a visitor going back to the overview with the smooth scroller mounting ${delay}ms late`)
+    await go(page, '/discover/prompts')
+    await expect(page.locator('.pl-overview')).toBeVisible()
+    await page.locator('#pl-shelf-website .pl-viewmore--bottom').click()
+    await expect(page.locator('.pl-gallery')).toBeVisible()
+    await page.getByRole('button', { name: /^Filters/ }).click()
+    await page.getByRole('radio', { name: /^UI Components( \d+ prompts?)?$/ }).click()
+    await expect(page.locator('#pl-results-h')).toHaveText('UI Components')
+
+    await page.goBack()
+    // The delay is the variable under test: how far into the scroll the scroller arrives.
+    await page.waitForTimeout(delay)
+    const released = await page.evaluate(() => {
+      const held = window.__heldIdle.splice(0)
+      held.forEach((cb) => cb({ didTimeout: true, timeRemaining: () => 50 }))
+      return held.length
+    })
+    expect(released, 'no idle callback was held, so the stub is not what gates the smooth scroller').toBeGreaterThan(0)
+    await expect(page.locator('html'), 'the smooth scroller did not mount after the held callbacks were released').toHaveClass(/lenis/)
+
+    // Wait for the page to stop: the same scrollY on consecutive polls.
+    let lastY = -1
+    await expect.poll(async () => {
+      const y = await page.evaluate(() => Math.round(window.scrollY))
+      const still = y === lastY
+      lastY = y
+      return still
+    }, { timeout: 15_000, intervals: [200, 300, 400], message: 'the page never stopped scrolling' }).toBe(true)
+    await expect(page.locator('#pl-shelf-ui-components .pl-viewmore--bottom'), `the page stopped at y=${lastY}, short of the section's View more`).toBeInViewport({ timeout: 3000 })
+    await context.close()
+  })
+}
+
+// The gallery turns the browser's own scroll restoration off while it is mounted, so
+// Back cannot undo the scroll to the section's View more. Every other page keeps the
+// browser's default, so leaving the gallery must put it back.
+test('leaving the prompt gallery for another page puts the browser scroll restoration back', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
+  await signIn(page, { admin: true })
+  watch(page, 'a visitor leaving the prompt gallery for another page')
+  await go(page, '/discover/prompts')
+  await expect(page.locator('.pl-overview')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => history.scrollRestoration), { message: 'the gallery did not take over scroll restoration' }).toBe('manual')
+
+  // An in-app route change, the way the router handles Back or a link.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/plans')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.locator('.pl-overview')).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => history.scrollRestoration), { message: 'scroll restoration stayed manual after leaving the gallery' }).toBe('auto')
+  await context.close()
+})
