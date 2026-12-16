@@ -8,9 +8,11 @@
 //   open a row, Back, scroll down, leave by a link, Back  -> lands where they were
 //   open a row, return through a nav link, scroll, leave, Back -> lands where they were
 //   open a row, Back                                      -> that row is centred and focused
+//   open a row and press Back before the map has gone     -> no marker is left behind
 //
-// Mutation check: take the marker clearing out of ToolsMap.jsx (back to a
-// marker that is written on a row open and never removed) and the first two fail.
+// Mutation check: with a marker that is written on a row open and never removed,
+// the first fails; without the clear on a Back that arrives while the map is still
+// mounted, the last fails.
 import { test, expect } from './base.js'
 import { go, restingScrollY, watch } from './helpers.js'
 
