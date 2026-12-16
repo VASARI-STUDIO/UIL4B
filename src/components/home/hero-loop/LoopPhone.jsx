@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { derivePhoneVals, touchPositions } from './loopValsPhone'
 import { LoopImage } from './LoopParts'
 import { PhoneChapters, PhonePause } from './PhoneParts'
 import { PHOTO_META } from './photoMeta'
-import { BLUE, BRAND, HOME_PAGE_LABEL, INK as KIT_INK, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
+import { BLUE, BRAND, HOME_PAGE_LABEL, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 // The colour picker sheet, in panel pixels: its thumbs ride the pad and the hue bar.
@@ -56,7 +56,7 @@ const TL = [
   [5, 'hAlt', 1300, 0, 0, 0],
   [5, 'aExp', APPROACH, 330, 26, 1], [5, 'pExp', TAP, 330, 26, 2],
 
-  // Export, last: the payoff. The saved style guide opens as a sheet and holds long enough to read.
+  // Export, last: the payoff. The saved book opens as a sheet and holds long enough to read.
   [1, 'e0', 400, 0, 0, 0],
   [1, 'aSG', APPROACH, 179, 178, 1], [1, 'pSG', TAP, 179, 178, 2], [1, 'e1', 600, 0, 0, 0],
   [1, 'aGo', APPROACH, 179, 404, 1], [1, 'pGo', TAP, 179, 404, 2], [1, 'prog', 800, 0, 0, 0], [1, 'saved', 900, 0, 0, 0],
@@ -238,7 +238,7 @@ export default function LoopPhone({ active }) {
           }}
         >
           <p style={{ position: 'absolute', left: 16, top: 10, margin: 0, fontSize: 15, fontWeight: 600 }}>
-            Export your design system
+            {EXPORT_TITLE}
           </p>
           <div
             style={{
@@ -277,38 +277,17 @@ export default function LoopPhone({ active }) {
                       opacity: f.swOp, transition: 'opacity 200ms cubic-bezier(.23,1,.32,1)',
                     }}
                   >
-                    <span
-                      style={{
-                        padding: '0 7px', borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.16)',
-                        display: 'grid', placeItems: 'center', lineHeight: 1,
-                      }}
-                    >
-                      HTML
-                    </span>
-                    <span
-                      style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
-                        lineHeight: 1,
-                      }}
-                    >
-                      PNG
-                    </span>
-                    <span
-                      style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
-                        lineHeight: 1,
-                      }}
-                    >
-                      JPEG
-                    </span>
-                    <span
-                      style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
-                        lineHeight: 1,
-                      }}
-                    >
-                      Markdown
-                    </span>
+                    {EXPORT_SWITCH.map((o, i) => (
+                      <span
+                        key={o}
+                        style={{
+                          padding: '0 7px', borderRadius: 999, display: 'grid', placeItems: 'center', lineHeight: 1,
+                          ...(i === 0 ? { background: 'rgba(var(--hl-ink-rgb),.16)' } : { color: 'rgba(var(--hl-ink-rgb),.62)' }),
+                        }}
+                      >
+                        {o}
+                      </span>
+                    ))}
                   </span>
                 </span>
             ))}
@@ -420,7 +399,7 @@ export default function LoopPhone({ active }) {
               <span
                 style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}
               >
-                {STYLE_GUIDE_FILE}
+                {EXPORT_FILE}
               </span>
             </span>
             <span
@@ -434,7 +413,7 @@ export default function LoopPhone({ active }) {
               Open
             </span>
           </span>
-          {/* The saved style guide, opened: a sheet with its first three pages, rendered by the app's own exporter for this kit */}
+          {/* The saved book, opened: a sheet with its first three pages, rendered by the app's own exporter for this kit */}
           <div
             style={{
               position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden',
@@ -448,7 +427,7 @@ export default function LoopPhone({ active }) {
                 color: '#5F5F69',
               }}
             >
-              {STYLE_GUIDE_FILE}
+              {EXPORT_FILE}
             </span>
             <div
               style={{
