@@ -4,7 +4,7 @@
 //
 // `g` is the gradient: { paint (CSS background), stops, type, angle, oklch, mesh, cssCode }.
 import { useLayoutEffect, useRef } from 'react'
-import { contrast } from '../contrast.js'
+import { contrast, floorRatio } from '../contrast.js'
 import { specStrip, specHexes, specTypeLine, specSampledNote } from '../../../utils/gradientPreviewStyles.js'
 import { ICON_SIZES } from './sceneList.js'
 import '../../../styles/tool-previews/gradient-scenes.css'
@@ -19,7 +19,7 @@ const themeVars = (theme) => {
 }
 
 const ICON_RADIUS = 0.2237
-const ratioText = (hex) => `${contrast('#FFFFFF', hex).toFixed(1)}:1`
+const ratioText = (hex) => `${floorRatio(contrast('#FFFFFF', hex))}:1`
 
 const Icon = ({ g, size, font }) => (
   <div className="gp-ic" style={{ width: size, height: size, borderRadius: size * ICON_RADIUS, fontSize: font ?? size * 0.34, background: g.paint }}>L4B</div>

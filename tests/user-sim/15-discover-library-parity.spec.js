@@ -569,11 +569,10 @@ test.describe('the Palette Library carries the brand systems', () => {
     await pickCollection(page, 'All palettes')
     const gate = page.locator('.geg[data-gate="free"]')
     await expect(gate).toHaveCount(1)
-    // The remainder as a NUMBER: a substring check for "91" is satisfied by
-    // "191" and by any other figure that happens to contain it.
-    const remaining = LIBRARY_PALETTES.length - GALLERY_TIER_LIMITS.free
+    // The heading names the shown and the total figures as NUMBERS: a substring
+    // check for "40" is satisfied by "140" and by any other figure containing it.
     expect((await gate.locator('.geg-h').innerText()).match(/\d+/g).map(Number))
-      .toContain(remaining)
+      .toEqual([GALLERY_TIER_LIMITS.free, LIBRARY_PALETTES.length])
     const fade = gate.locator('[data-gate-fade]')
     expect(await fade.locator('.vpt--locked').count(), 'the gate has no faded tiles - the check below would be vacuous').toBeGreaterThan(0)
     const fadedHtml = (await fade.evaluate((el) => el.innerHTML)).toLowerCase()
@@ -629,17 +628,21 @@ test.describe('the Icon Library is reachable from Discover', () => {
     const desktopRow = page.locator('a[href="/create/icons"]', { hasText: 'Icon Library' }).first()
     await expect(desktopRow).toBeVisible()
 
-    // Phone: the same entry, inside the full-screen sheet.
+    // Phone: there is no menu sheet to open on Discover any more. The Discover tab goes to /discover, and the
+    // library is a card on that page.
     await page.setViewportSize({ width: 390, height: 844 })
-    await go(page, '/discover')
-    await page.getByRole('button', { name: 'Menu' }).first().click()
-    const sheet = page.locator('.pnav-sheet')
-    await expect(sheet).toBeVisible()
-    await sheet.getByRole('button', { name: /Discover/ }).first().click()
-    const sheetRow = sheet.locator('a[href="/create/icons"]').first()
+    await go(page, '/create/palette')
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Discover', exact: true }).click()
+    await expect(page).toHaveURL(/\/discover$/)
+    const sheetRow = page.locator('main a[href="/create/icons"]').first()
     await expect(sheetRow).toBeVisible()
-    // A tap target, not a hover target.
-    const box = await sheetRow.boundingBox()
+    // A tap target, not a hover target: the title link stretches over its whole card, so a tap at the middle of
+    // the card lands on the link and the card is at least 44px tall.
+    const card = page.locator('.srf-door--ico')
+    await card.scrollIntoViewIfNeeded()
+    const box = await card.boundingBox()
     expect(box.height).toBeGreaterThanOrEqual(44)
+    const lands = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href'), { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    expect(lands, 'a tap in the middle of the card hits the Icon Library link').toBe('/create/icons')
   })
 })

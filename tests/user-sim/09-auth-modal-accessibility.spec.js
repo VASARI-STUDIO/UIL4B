@@ -101,7 +101,7 @@ test('closing the dialog restores focus even when its opener was in a menu that 
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/learn/help')
 
-  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
   const menuLogin = page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true })
   await menuLogin.click()
 
@@ -238,7 +238,7 @@ test.describe('the sign-in form titles itself for the context it appears in', ()
 
     expect(seen.titleTag, 'the form title on /login is not an h1').toBe('H1')
     expect(seen.titleInMain, 'the h1 is not inside main').toBe(true)
-    expect(seen.h1s, 'exactly one h1, and it is the form title').toEqual(['Log in to UI L4B'])
+    expect(seen.h1s, 'exactly one h1, and it is the form title').toEqual(['Log in or create an account'])
     expect(seen.dialogs, 'the page is not a dialog').toBe(0)
   })
 

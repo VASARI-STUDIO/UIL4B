@@ -146,6 +146,9 @@ for (const size of SIZES) {
 const PHONE = SIZES[0]
 for (const account of [SIGNED_OUT, FREE, PRO]) {
   test.describe(`phone menu sheet, ${account.name}`, () => {
+    // The sheet's tab ring: every visible control in it, in document order (Close first).
+    const ringSize = (page) => page.evaluate(() => [...document.querySelectorAll('.pnav-sheet button:not([disabled]),.pnav-sheet a[href]')]
+      .filter((el) => el.getClientRects().length).length)
     const focusInfo = (page) => page.evaluate(() => {
       const a = document.activeElement
       return { close: a.matches('.mx-close'), inSheet: !!a.closest('.pnav-sheet') && !a.matches('.mx-close') }
@@ -153,38 +156,41 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
 
     test('Tab and Shift+Tab ring through Close and the sheet, wrapping both ways', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await expect(opener).toHaveAttribute('aria-expanded', 'true')
-      // The sheet moves focus to its first control on open.
-      await expect.poll(() => focusInfo(page)).toEqual({ close: false, inSheet: true })
-      await page.evaluate(() => { window.__ringFirst = document.activeElement })
-
-      await page.keyboard.press('Shift+Tab')
-      expect(await focusInfo(page), 'Shift+Tab off the first control reaches Close').toEqual({ close: true, inSheet: false })
-      await expect(page.locator('.mx-close'), 'the sheet\'s own Close button').toBeFocused()
+      // The You sheet has no pressed section segment, so focus lands on Close, the first control.
+      await expect(page.locator('.mx-close'), 'focus moves into the sheet on open').toBeFocused()
+      const count = await ringSize(page)
+      expect(count, 'precondition: Close plus the sheet\'s own controls').toBeGreaterThan(4)
 
       await page.keyboard.press('Shift+Tab')
       expect(await focusInfo(page), 'Shift+Tab off Close wraps to the sheet\'s last control').toEqual({ close: false, inSheet: true })
-      expect(await page.evaluate(() => document.activeElement === window.__ringFirst), 'the last control is not the first').toBe(false)
       await page.evaluate(() => { window.__ringLast = document.activeElement })
+      await page.keyboard.press('Tab')
+      await expect(page.locator('.mx-close'), 'Tab off the last control reaches Close').toBeFocused()
 
+      // One full lap forward visits every control once and comes back to Close.
+      const seen = new Set()
+      for (let i = 0; i < count - 1; i += 1) {
+        await page.keyboard.press('Tab')
+        seen.add(await page.evaluate(() => document.activeElement.className + '|' + document.activeElement.textContent.trim()))
+        expect(await page.evaluate(() => !!document.activeElement.closest('.pnav-sheet')), 'focus never leaves the sheet').toBe(true)
+      }
+      expect(seen.size, 'every control was reached').toBe(count - 1)
+      expect(await page.evaluate(() => document.activeElement === window.__ringLast), 'the lap ends on the last control').toBe(true)
       await page.keyboard.press('Tab')
-      expect(await focusInfo(page), 'Tab off the last control reaches Close').toEqual({ close: true, inSheet: false })
-      await page.keyboard.press('Tab')
-      expect(await focusInfo(page)).toEqual({ close: false, inSheet: true })
-      expect(await page.evaluate(() => document.activeElement === window.__ringFirst), 'Tab off Close re-enters at the first control').toBe(true)
+      await expect(page.locator('.mx-close'), 'and wraps to Close').toBeFocused()
       await ctx.close()
     })
 
-    test('Enter on Close closes the sheet and focus stays on the menu button', async ({ browser }) => {
+    test('Enter on Close closes the sheet and focus returns to the You tab', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
-      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
+      const opener = page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true })
       await opener.tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
-      await page.keyboard.press('Shift+Tab')
-      await expect(page.locator('.mx-close'), 'the sheet\'s own Close button').toBeFocused()
+      await expect(page.locator('.mx-close'), 'the sheet\'s own Close button holds focus on open').toBeFocused()
       await page.keyboard.press('Enter')
       await expect(page.locator('.pnav-sheet')).toHaveCount(0)
       await expect(opener).toBeFocused()
@@ -195,7 +201,7 @@ for (const account of [SIGNED_OUT, FREE, PRO]) {
     test('#main is inert while the sheet is open and the header is not', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, '/create/palette')
       expect(await page.evaluate(() => document.querySelector('#main').inert), 'precondition: #main is live before').toBe(false)
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       expect(await page.evaluate(() => document.querySelector('#main').inert)).toBe(true)
       expect(await page.evaluate(() => document.querySelector('.pnav').closest('[inert]'))).toBeNull()

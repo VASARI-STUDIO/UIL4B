@@ -283,7 +283,7 @@ const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour sys
 const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
 
 /** What every tool gives Free to export, in one place for the cards and llms.txt. */
-export const FREE_TOOL_EXPORT_LINE = 'One image format or code snippet from each tool'
+export const FREE_TOOL_EXPORT_LINE = 'Every code copy, and one image download from each tool'
 
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
 export const freeLines = () => Object.freeze([
@@ -320,7 +320,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('export-themes', 'layers', `All ${THEME_COUNT} kits`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
   proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
-  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles, and no daily copy limit.`),
+  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles.`),
   proRow(
     'ai', 'sparkles',
     Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',
@@ -328,7 +328,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
   ),
   proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus HCT editing.`),
   proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`),
-  proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library, up from ${LIBRARY_CAP}.`),
+  proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library.`),
   proRow('saves', 'infinity', 'Unlimited saves', 'Projects and custom icons, kept in your account with no cap.'),
 ].map((row) => [row.id, row])))
 

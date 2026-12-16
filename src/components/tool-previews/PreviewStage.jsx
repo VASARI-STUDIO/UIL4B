@@ -14,6 +14,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import SceneFrame from './SceneFrame.jsx'
 import ToolIcon from '../tool/ToolIcon'
 import { useEscapeLayer } from '../palette/escapeLayer'
+import useToolSheet from '../../hooks/useToolSheet'
 import '../../styles/tool-previews/stage.css'
 
 const PIN_MS = 3000
@@ -159,6 +160,7 @@ function LegendChips({ legend, active, onTrace }) {
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
  *   button); on phones it moves into the dock when a 44 px control fits, otherwise it is hidden
+ * @param {string} [props.legendLabel] the phone dock button that opens the legend (default "Colours")
  * @param {boolean} [props.inline] no dialog title, no close button, no scrim: the stage fills its parent
  * @param {string} [props.note] the line under the rail
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
@@ -166,7 +168,7 @@ function LegendChips({ legend, active, onTrace }) {
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, check, onCheckChange, overlay, footerActions, inline = false,
+  defaultCheck = false, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
 }) {
   const phone = layout === 'phone'
@@ -248,6 +250,8 @@ export default function PreviewStage({
   const closeColours = useCallback(() => setColoursOpen(false), [])
   useEscapeLayer(scenesOpen, closeScenes)
   useEscapeLayer(coloursOpen, closeColours)
+  useToolSheet(scenesOpen && phone, closeScenes, { ref: scenesSheet, escape: false })
+  useToolSheet(coloursOpen && phone, closeColours, { ref: coloursSheet, escape: false })
   const scenesWas = useRef(false)
   const coloursWas = useRef(false)
   useEffect(() => {
@@ -357,12 +361,12 @@ export default function PreviewStage({
           )}
           {hasColours && (
             <button ref={coloursBtn} type="button" className="ps-quiet" aria-haspopup="dialog" aria-expanded={coloursOpen} onClick={() => setColoursOpen(true)}>
-              <ToolIcon name="swatches" size={20} />Colours
+              <ToolIcon name="swatches" size={20} />{legendLabel}
             </button>
           )}
         </div>
         {scenesOpen && (
-          <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-label="Previews">
+          <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="Previews" tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close previews" onClick={closeScenes}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">Previews</p>
             <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
@@ -370,7 +374,7 @@ export default function PreviewStage({
           </div>
         )}
         {coloursOpen && (
-          <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-label={legendTitle || 'Colours'}>
+          <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label={legendTitle || 'Colours'} tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close colours" onClick={closeColours}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{legendTitle}</p>
             <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} /></div>

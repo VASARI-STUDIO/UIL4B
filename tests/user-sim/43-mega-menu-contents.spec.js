@@ -557,14 +557,21 @@ test.describe('layout: the stage answers the row, and every row has its own glyp
   // (SPEC.md:93). Its intent, nothing cut off at tablet width, is the 768 drawer check in 262-mega-menu-polish.
 })
 
-test.describe('layout: the phone sheet is three segments over one list of 52px rows', () => {
+test.describe('layout: the phone sheet, opened on a section, is three segments over one list of 52px rows', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
+  // No phone control opens the sheet on a Tools / Discover / Learn segment any more: the header "Open menu" is
+  // hidden at every width, the Tools and Discover tabs are links, and You opens the account section with the
+  // segment row hidden. The sheet still answers the header's `uil4b:open-menu` event on a phone by opening on
+  // the section it names, so its layout is driven through that event until the segments are reached a
+  // different way or removed.
   async function openSheet(page) {
     await go(page, '/create/palette')
     await hydrated(page, '.pnav-tabs .pnav-tab--menu')
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Open menu', exact: true })).toBeHidden()
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
     await expect(page.locator('.pnav-sheet .pnav-acc-trigger')).toHaveCount(3)
+    await expect(page.locator('.pnav-sheet .pnav-acc-trigger').filter({ hasText: 'Tools' })).toHaveAttribute('aria-pressed', 'true')
   }
   const segs = (page) => page.locator('.pnav-sheet .pnav-acc-trigger')
   const tops = (page) => segs(page).evaluateAll((els) => els.map((el) => {

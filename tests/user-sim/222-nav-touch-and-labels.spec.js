@@ -279,7 +279,7 @@ test.describe('account menu rows', () => {
   test('390: the phone sheet says "Plans" (signed out) and "Account and settings" (signed in)', async ({ browser }) => {
     const visitor = await open(browser, PHONE, 'a signed-out visitor')
     await go(visitor.page, '/create/palette')
-    await visitor.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
+    await visitor.page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
     const sheet = visitor.page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Plans', exact: true })).toHaveAttribute('href', '/plans')
@@ -289,7 +289,7 @@ test.describe('account menu rows', () => {
     const member = await open(browser, PHONE, 'a free member')
     await signIn(member.page, { projects: 1 })
     await go(member.page, '/create/palette')
-    await member.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).tap()
+    await member.page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
     const memberSheet = member.page.locator('.pnav-sheet')
     await expect(memberSheet.getByRole('link', { name: 'Account and settings', exact: true })).toHaveAttribute('href', '/settings')
     await expect(memberSheet).not.toContainText('Account & settings')

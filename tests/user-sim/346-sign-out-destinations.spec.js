@@ -41,8 +41,8 @@ const signedIn = (page) => page.evaluate(() => window.__UIL4B_TEST_AUTH__.signed
 
 async function openAccountMenu(page, size) {
   if (size.touch) {
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click() // no You tab: the account is in the Menu sheet
-    const sheet = page.locator('#pnav-sheet-account')
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click() // the You tab opens the account sheet
+    const sheet = page.locator('.pnav-sheet') // Sign out is the sheet's last row, below the account block
     await expect(sheet).toBeVisible()
     return sheet
   }

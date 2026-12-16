@@ -5224,3 +5224,9 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
   --hm-shadow:0 1px 2px rgba(15,15,16,.06),0 12px 32px -16px rgba(15,15,16,.18);
   --hm-scrim-rgb:245,245,242;
 }
+
+/* The You sheet: the account group leads, Learn and help follows. */
+.mx-sheet-scroll.is-account{display:flex;flex-direction:column}
+.mx-sheet-scroll.is-account>.pnav-sheet-acct{order:-1;margin-top:0;padding-top:0;border-top:0}
+.pnav-sheet-glabel{margin:0;padding:4px 8px 6px;font:600 13px/1.4 var(--font);color:var(--t2)}
+.pnav-sheet-note{margin:0;font-size:13px;line-height:1.4;color:var(--t2)}

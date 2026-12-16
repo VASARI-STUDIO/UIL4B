@@ -22,7 +22,7 @@ const YEARLY = LADDER.find((p) => p.id === 'yearly')
 const MONTHLY = LADDER.find((p) => p.id === 'monthly')
 
 const GATE = 'palette-harmony-system'
-const TITLE = /Unlock every colour system/i
+const TITLE = /Keep the Analogous system/i
 
 const stubPrices = (page, body = LIVE, status = 200) =>
   page.route('**/api/get-prices*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
@@ -74,7 +74,7 @@ test.describe('desktop, 1440', () => {
     expect(Math.round(box.width), 'the two-pane dialog is 880px').toBe(880)
     const pane = await dialog.locator('.pg-pane').boundingBox()
     const main = await dialog.locator('.pg-main').boundingBox()
-    expect(pane.x, 'the pane sits left of the offer').toBeLessThan(main.x)
+    expect(pane.x, 'the try-first catch puts its picture to the right of the offer').toBeGreaterThan(main.x)
     await expect(dialog.locator('.pg-pane .pg-cap')).toContainText('Also Pro:')
     await ctx.close()
   })
@@ -105,18 +105,26 @@ test.describe('desktop, 1440', () => {
     const { ctx, page, dialog } = await open(browser, DESK)
     await dialog.locator('[data-seg="monthly"]').click()
     const pill = pillOf(dialog)
-    // The dialog stays up, busy, only until the /plans chunk arrives. Hold that chunk so the busy state lasts as
-    // long as the assertions need; on a fast runner it otherwise unmounts the dialog between two of them.
-    let release
-    const held = new Promise((resolve) => { release = resolve })
-    await page.route('**/assets/Pricing-*.js', async (route) => { await held; await route.continue() })
-    await pill.click()
-    await expect(pill).toHaveText('Opening plans…')
-    await expect(pill).toHaveAttribute('aria-busy', 'true')
-    await expect(pill).toHaveAttribute('aria-disabled', 'true')
-    expect(await pill.evaluate((el) => el.disabled), 'a busy pill is never disabled').toBe(false)
-    await expect(pill, 'a busy pill keeps focus').toBeFocused()
-    release()
+    await pill.focus()
+    // The router commits /plans about a tenth of a second after the press, whether or not the page's chunk has
+    // arrived, and the dialog fades out then. Holding the chunk does not hold the dialog, so the busy state is
+    // read inside the page, one frame after the press, rather than across several round trips that can land
+    // after the fade.
+    const busy = await pill.evaluate((el) => new Promise((resolve) => {
+      el.click()
+      requestAnimationFrame(() => resolve({
+        text: el.textContent.trim(),
+        ariaBusy: el.getAttribute('aria-busy'),
+        ariaDisabled: el.getAttribute('aria-disabled'),
+        disabled: el.disabled,
+        focused: document.activeElement === el,
+      }))
+    }))
+    expect(busy.text).toBe('Opening plans…')
+    expect(busy.ariaBusy).toBe('true')
+    expect(busy.ariaDisabled).toBe('true')
+    expect(busy.disabled, 'a busy pill is never disabled').toBe(false)
+    expect(busy.focused, 'a busy pill keeps focus').toBe(true)
     await page.waitForURL(/\/plans\?plan=monthly&gate=palette-harmony-system/)
     await ctx.close()
   })
@@ -179,9 +187,9 @@ test.describe('closing, focus and the keyboard', () => {
     await ctx.close()
   })
 
-  test('Maybe later closes it', async ({ browser }) => {
+  test('Undo, the catch\'s dismiss, closes it', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK)
-    await dialog.getByRole('button', { name: 'Maybe later' }).click()
+    await dialog.getByRole('button', { name: 'Undo' }).click()
     await expect(dialog).toHaveCount(0)
     await ctx.close()
   })

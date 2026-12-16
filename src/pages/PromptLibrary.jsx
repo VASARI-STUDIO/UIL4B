@@ -44,8 +44,10 @@ const SUBMIT_SURFACE = 'prompt'
 const ALL_SLUG = 'all'
 
 // Move the page to an element the way the rest of the app does: through Lenis
-// when it owns the scroll, otherwise natively with `behavior: 'auto'`, which
-// follows the stylesheet (smooth, or instant under reduced motion).
+// when it owns the scroll, otherwise with a native instant jump. Lenis mounts on
+// an idle callback, so it can arrive while a native smooth scroll is still under
+// way; it then takes over from the old position and the page parks short of the
+// target. An instant jump has nothing in flight to interrupt.
 function scrollToElement(el, block = 'start') {
   if (!el) return
   const rect = el.getBoundingClientRect()
@@ -62,7 +64,7 @@ function scrollToElement(el, block = 'start') {
     lenis.resize()
     lenis.scrollTo(y)
   }
-  else window.scrollTo({ top: y, behavior: 'auto' })
+  else window.scrollTo({ top: y, behavior: 'instant' })
 }
 
 // A section has two View more buttons and only one is displayed at a given
@@ -441,6 +443,19 @@ export default function PromptLibrary({ onCopy, toast }) {
   const resultsHeadRef = useRef(null)
   const listSlugRef = useRef(null)
   const wasListRef = useRef(false)
+
+  // This page puts the scroll back itself when Back leaves a list. The browser's
+  // own restore would then smooth-scroll to the overview's saved position and
+  // undo it. The cleanup puts the old value back only if it is still ours, so a
+  // setting another part of the app has since taken over is left alone.
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      if (window.history.scrollRestoration === 'manual') window.history.scrollRestoration = previous
+    }
+  }, [])
+
   useEffect(() => {
     const was = wasListRef.current
     wasListRef.current = inList

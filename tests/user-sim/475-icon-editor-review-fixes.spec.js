@@ -41,6 +41,8 @@ test('Tab inside the Pro popup stays in the popup', async ({ browser }) => {
   await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
   const dialog = page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })
   await expect(dialog).toBeVisible()
+  // The popup takes focus a beat after it shows; a Tab sent before that starts from the editor behind it.
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement)), { message: 'focus never moved into the Pro popup' }).toBe(true)
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Tab')
     expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} left the popup`).toBe(true)

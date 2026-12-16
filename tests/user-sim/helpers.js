@@ -1186,9 +1186,17 @@ const waitForRest = (page) => page.evaluate(({ needed, backstop }) => new Promis
   // costing a frame callback for the life of the page, once per call.
   let done = false
   const finish = (value) => { done = true; clearTimeout(timer); resolve(value) }
-  const timer = setTimeout(() => finish(null), backstop)
+  // The backstop is for a page that has stopped producing frames, not one that is slow to produce them: on a starved
+  // runner a frame can take a second, so eight still frames can need more than the backstop. While fewer than a
+  // few times the needed frames have arrived, the page is starved rather than moving, so the backstop is re-armed (four times at most).
+  let frames = 0
+  let rearms = 0
+  let timer
+  const arm = () => { timer = setTimeout(() => { if (frames < needed * 4 && ++rearms <= 4) arm(); else finish(null) }, backstop) }
+  arm()
   const tick = () => {
     if (done) return
+    frames += 1
     const y = window.scrollY
     still = y === last ? still + 1 : 0
     last = y
@@ -1407,32 +1415,29 @@ export async function openChosenDialog(page, entry = 'Log in') {
 }
 
 /**
- * Open a saved project's own page from /projects, the way a person does: the latest project is the kit
- * sheet's "Open project" link, every other one is a mini sheet under it (behind "Show all" past the first
- * four). Matches the project's exact name, so "Seeded Project 1" never opens "Seeded Project 10".
+ * Open a saved project's own page from /projects, the way a person does: every brand is a row in the Brands
+ * block (five show at first, the rest behind "Show all N"). Matches the brand's exact name, so "Seeded Project 1"
+ * never opens "Seeded Project 10".
  */
 export async function openProjectFromDashboard(page, name) {
-  const { lead, mini } = dashboardProjectLinks(page, name)
-  const showAll = page.getByTestId('other-projects').locator('..').getByRole('button', { name: /^Show all \d+$/ })
-  await expect(lead.or(mini).or(showAll).first(), `neither the latest sheet nor a mini names "${name}"`).toBeVisible()
-  if (await lead.count()) return lead.click()
-  if (!(await mini.count())) await showAll.click()
-  return mini.click()
+  const { row } = dashboardProjectLinks(page, name)
+  const showAll = page.getByRole('button', { name: /^Show all \d+$/ })
+  await expect(row.or(showAll).first(), `no brand row names "${name}"`).toBeVisible()
+  if (!(await row.count()) && (await showAll.count())) await showAll.click()
+  const archivedBtn = page.getByRole('button', { name: /^Archived \(\d+\)$/ })
+  if (!(await row.count()) && (await archivedBtn.count())) await archivedBtn.click()
+  return row.click()
 }
 
-/** The two places a saved project's name can be a link on /projects: { lead, mini }. */
+/** The place a saved project's name is a link on /projects: { row } (the Brands block's row for it; lead and mini are the same row). */
 export function dashboardProjectLinks(page, name) {
-  const exact = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return {
-    lead: page.getByRole('link', { name: `Open project, ${name}`, exact: true }),
-    mini: page.getByTestId('other-projects').locator('a.db-mini').filter({ has: page.locator('.nm').filter({ hasText: new RegExp(`^${exact}$`) }) }),
-  }
+  const row = page.locator('.dc-brands').getByRole('link', { name, exact: true })
+  return { row, lead: row, mini: row, item: page.locator('.dc-brands li.dc-b').filter({ has: page.getByRole('link', { name, exact: true }) }) }
 }
 
 /** One locator for a project's link on /projects, wherever it sits (the latest sheet or a mini). */
 export function projectLink(page, name) {
-  const { lead, mini } = dashboardProjectLinks(page, name)
-  return lead.or(mini)
+  return dashboardProjectLinks(page, name).row
 }
 
 /**
@@ -1532,6 +1537,21 @@ export async function closeIconMenus(page) {
   }
 }
 
+/** Resolves once the window's scrollY has held still for 5 frames in a row (smooth scrolling has finished). */
+async function pageScrollSettled(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    let last = window.scrollY
+    let still = 0
+    const tick = () => {
+      still = window.scrollY === last ? still + 1 : 0
+      last = window.scrollY
+      if (still >= 5) resolve()
+      else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }))
+}
+
 /**
  * Chooses an option in one of the icon library's chips (Style, Type, Pack, Corners, Sort): the chip on a wide
  * screen, a row under More on a tablet, a row in the Filters sheet on a phone. `option` is a RegExp or the start
@@ -1544,7 +1564,15 @@ export async function chooseIconFacet(page, facet, option) {
   await bar.waitFor({ state: 'visible' })
   const chip = bar.getByRole('button', { name: new RegExp(`^${facet}\\b`) })
   if (await chip.isVisible()) {
-    await chip.click()
+    await pageScrollSettled(page)
+    // Open the chip and wait for what opening means: aria-expanded and the list on screen. A click that lands while
+    // the page is still moving, or while the results re-render, can leave the chip focused with its list shut, so
+    // look at the state first and click only a closed chip (a second click on an open one would close it).
+    await expect(async () => {
+      if ((await chip.getAttribute('aria-expanded')) !== 'true') await chip.click({ timeout: 2_000 })
+      await expect(chip).toHaveAttribute('aria-expanded', 'true', { timeout: 1_500 })
+      await expect(list).toBeVisible({ timeout: 1_500 })
+    }).toPass({ intervals: [100, 250, 500], timeout: 15_000 })
     await list.getByRole('option', { name: re }).first().click()
     return
   }

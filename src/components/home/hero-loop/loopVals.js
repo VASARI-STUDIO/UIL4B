@@ -1,9 +1,9 @@
 import {
-  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
+  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, EXPORT_FILE, EXPORT_KIT_ROWS, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
   PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, ROLES, SEARCH_KEYS, TONES,
   fgFor, hsvHex, lerp3, tone,
-} from './loopData'
-import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit.js'
+} from './loopData.js'
+import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, TYPE } from '../uil4bKit.js'
 
 // WHAT EACH PANEL DRAWS AT A BEAT.
 //
@@ -28,18 +28,14 @@ const ON_INK = 'var(--hl-pill-ink)'
 const dim = (a) => `rgba(var(--hl-ink-rgb),${a})`
 const segment = (n, on) => ({ n, bg: on ? INK : 'transparent', c: on ? ON_INK : dim('.72'), border: dim('.12'), sc: 1 })
 
-/** Offsets for a single column of export rows, the Pro run set apart by a gap. */
-export const stackedRows = ({ row, gap, run, shift }) => (i, sg) => [0, i * (row + gap) + (i >= 3 ? run : 0) + (sg && i >= 2 ? shift : 0)]
+/** Offsets for a single column of export rows: the free row first, the Pro run set apart by a gap, the switch's room opened under the free row. */
+export const stackedRows = ({ row, gap, run, shift }) => (i, sg) => [0, i * (row + gap) + (i >= 1 ? run : 0) + (sg && i >= 1 ? shift : 0)]
 
-/** Offsets for two columns of three: the free rows left, the Pro rows right. */
-export const splitRows = ({ row, shift, x }) => (i, sg) => {
-  const col = i >= 3 ? 1 : 0
-  const r = i % 3
-  return [col ? x : 0, r * row + (!col && sg && r >= 2 ? shift : 0)]
-}
+/** Offsets for two columns: the free row alone on the left (its switch opens under it), the Pro rows stacked on the right. */
+export const splitRows = ({ row, x }) => (i) => (i >= 1 ? [x, (i - 1) * row] : [0, 0])
 
-// The six exports, with the export dialog's names. A row is Pro when its files are.
-const FORMATS = [['UI kit', ''], ['Style guide', ''], ['Code', ''], ['Book', 'Pro'], ['Slides', 'Pro'], ['App-ready', 'Pro']]
+// The export dialog's kits, in its order. A row is Pro when its kit is.
+const FORMATS = EXPORT_KIT_ROWS
 const TOOLS = [[0, 'Palette'], [1, 'Font Pair'], [2, 'Type Scale'], [3, 'Icon Library'], [4, 'Export'], [6, 'Alt Text']]
 const LADDER = [['--text-4xl', 6], ['--text-3xl', 5], ['--text-2xl', 4], ['--text-xl', 3], ['--text-lg', 2], ['--text-base', 0]]
 const CHIPS = ['All', 'Sans', 'Serif', 'Display', 'Script', 'Mono']
@@ -143,11 +139,11 @@ export function deriveVals(loop, model, geo) {
   // Export
   const sg = P('pSG')
   const formats = FORMATS.map(([n, tier], i) => {
-    const on = i === (sg ? 1 : 0)
+    const on = i === 0
     const [x, y] = geo.rows(i, sg)
     return {
       n, tier, x, y, on: on ? 1 : 0, dot: on ? INK : dim('.4'), bg: on ? dim('.08') : 'transparent',
-      c: tier === 'Pro' ? dim('.72') : INK, tierBg: tier ? dim('.1') : 'transparent', sc: pressed('pSG') && i === 1 ? 0.97 : 1,
+      c: tier === 'Pro' ? dim('.72') : INK, tierBg: tier ? dim('.1') : 'transparent', sc: pressed('pSG') && i === 0 ? 0.97 : 1,
     }
   })
   // Export keeps its finished frame through the closing rewind, so nothing in it snaps back while it fades out.
@@ -241,14 +237,14 @@ export function deriveVals(loop, model, geo) {
 
     formats,
     kitOp: sg ? 0 : 1, sgOp: sg ? 1 : 0, sgY: sg ? '0px' : '8px',
-    fileName: ['ui-l4b-ui-kit.html', STYLE_GUIDE_FILE][sg ? 1 : 0], fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
+    fileName: ['ui-l4b-ui-kit.html'][sg ? 1 : 0], fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
     chipBg: at('goOpen', 'pOpen') ? 'rgba(11,12,14,.92)' : 'rgba(11,12,14,.78)',
     chipRing: at('goOpen', 'pOpen') ? '0 0 0 1px rgba(239,238,234,.45)' : '0 0 0 1px rgba(239,238,234,0)', chipScale: pressed('pOpen') ? 0.97 : 1,
     guideOp: opened ? 1 : 0, guideSc: opened ? 1 : 0.97,
     guideTr: opened ? `opacity 260ms ${EASE}, transform 420ms ${EASE}` : 'opacity 90ms ease-out, transform 0ms linear 90ms',
     gOp: opened ? 1 : 0, gY: opened ? '0px' : '10px', gD0: opened ? '180ms' : '0ms', gD1: opened ? '260ms' : '0ms', gD2: opened ? '340ms' : '0ms',
     goOp: exported ? 0 : 1, goScale: pressed('pGo') ? 0.97 : 1,
-    prog: exporting ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting ? 'Exporting…' : sg ? 'Export style guide' : 'Export UI kit',
+    prog: exporting ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting ? 'Exporting…' : `Export ${FORMATS[0][0]}`,
     swOp: sg ? 1 : 0, swY: sg ? 0 : -6,
     doneOp: exported ? 1 : 0, doneY: exported ? '0px' : '6px',
 

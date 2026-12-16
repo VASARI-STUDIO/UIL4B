@@ -57,6 +57,8 @@ const KEEP = {
     'xk-card', 'xk-tile', 'xk-pg',
     // the template card's shared class
     'xd-theme-opt',
+    // the /tools brand kit entry on phones: a button drawn as one of the map's tool rows (.tm-row, a link), same 12px row corners
+    'tm-kit-row',
     // the preview dialog's State menu: one row per state in a popover or sheet, like pvd-opt
     'pvd-state',
     // the preview dialog's legend: a role chip and its "+N more" are 8px-cornered chips in one row, drawn flat

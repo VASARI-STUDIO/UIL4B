@@ -59,7 +59,14 @@ async function usedToday(page, tool, n) {
 
 const sheetOf = (page, name) => page.getByRole('region', { name })
 const shelfOf = (page) => page.getByRole('region', { name: 'Tools and library' })
-const othersOf = (page) => page.getByTestId('other-projects')
+const brandRows = (page) => page.getByTestId('brand-rows').getByRole('listitem')
+/** The newest project's kit sheet is folded under "Latest brand: parts and links"; open it, then hand back the sheet. */
+async function latestSheet(page, name) {
+  const folded = page.locator('.dc-kitd')
+  await folded.waitFor()
+  if (!(await folded.evaluate((el) => el.open))) await folded.locator('summary').click()
+  return sheetOf(page, `${name}, latest project`)
+}
 const storedProjects = (page, email) => page.evaluate((e) => JSON.parse(localStorage.getItem('vs-projects') || '{}')[e] || [], email)
 
 const PART_LINKS = [
@@ -85,7 +92,7 @@ test.describe('the front door', () => {
     await expect(page).toHaveURL(/\/$/)
     // The hero, not the dashboard. Asserted on the landing's own root so shared chrome cannot satisfy it.
     await expect(page.locator('.spectrum-home')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toHaveCount(0)
   })
 
   test('a returning visitor is taken to the workspace, and never sees the sales page', async ({ page }) => {
@@ -98,7 +105,7 @@ test.describe('the front door', () => {
     // render, from the hint, before Firebase has loaded at all. `.spectrum-home` is the sales page's own root;
     // a zero count of an element the page no longer has would pass on every page, so the workspace's own
     // heading is asserted to be there as well.
-    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
     await expect(page.locator('.spectrum-home')).toHaveCount(0)
   })
 
@@ -153,7 +160,7 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
     const sheet = sheetOf(page, 'Example brand kit')
     await expect(sheet.getByRole('heading', { level: 2, name: 'Every kit has four parts' })).toBeVisible()
     await expect(sheet, 'it says it is an example, and that no account is needed').toContainText('This one is an example: the UI L4B kit. No account needed to start.')
@@ -172,7 +179,9 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await expect(page.getByTestId('project-quota-note')).toHaveCount(0)
     await expect(page.getByTestId('ai-meter-note')).toHaveCount(0)
     // A visitor has no list of projects to find one in.
-    await expect(page.getByRole('heading', { level: 2, name: 'Other projects' })).toHaveCount(0)
+    // Signed out there are no brand rows, only the line that asks for a sign-in (and a Log in button beside the header's).
+    await expect(page.getByTestId('brand-rows'), 'no brand rows to list').toHaveCount(0)
+    await expect(page.getByText('Sign in to keep brands here.')).toBeVisible()
     await expect(page.getByTestId('first-palette-card')).toHaveCount(0)
     await expect(page.getByTestId('starter-card')).toHaveCount(0)
   })
@@ -215,7 +224,7 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('button', { name: 'New project' }).click()
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(page.locator('#ui-login-title'), 'starting a project asks for no account').toHaveCount(0)
     const current = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}'))
@@ -252,7 +261,7 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(sheetOf(page, 'Violet Lime, latest project')).toBeVisible()
+    await expect((await latestSheet(page, 'Violet Lime'))).toBeVisible()
     await expect(page.getByText("You’re on Free.")).toBeVisible()
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
@@ -260,7 +269,9 @@ test.describe('a signed-out visitor gets a workspace they can use', () => {
     await expect(page.locator('body')).not.toContainText('Violet Lime')
     await expect(page.locator('body')).not.toContainText('Harbour Rebrand')
     await expect(page.getByText(/You.re on (Free|Pro)/)).toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 2, name: 'Other projects' })).toHaveCount(0)
+    // Signed out there are no brand rows, only the line that asks for a sign-in (and a Log in button beside the header's).
+    await expect(page.getByTestId('brand-rows'), 'no brand rows to list').toHaveCount(0)
+    await expect(page.getByText('Sign in to keep brands here.')).toBeVisible()
     await expect(page.getByTestId('project-quota-note'), 'the previous account’s allowance is gone').toHaveCount(0)
     await expect(page.getByTestId('greeting')).toContainText('Hey, you look new around here.')
   })
@@ -312,7 +323,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     await expectRendered(page, '/projects')
 
     // The newest project that is not archived leads (Old Harbour was touched more recently but is archived).
-    const sheet = sheetOf(page, 'Violet Lime, latest project')
+    const sheet = (await latestSheet(page, 'Violet Lime'))
     await expect(sheet.getByRole('heading', { level: 2, name: 'Violet Lime' })).toBeVisible()
     await expect(sheet.getByText('4 of 4 parts set. Edited 2 hours ago.')).toBeVisible()
     await expect(sheet.getByRole('img', { name: `Palette: ${COMPLETE_COLOURS.join(', ')}` }), 'the plate is the project’s own five colours').toBeVisible()
@@ -336,7 +347,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    const sheet = sheetOf(page, 'Harbour Rebrand, latest project')
+    const sheet = (await latestSheet(page, 'Harbour Rebrand'))
     await expect(sheet.getByText('1 of 4 parts set. Edited 1 day ago.')).toBeVisible()
     await expect(sheet.getByRole('img', { name: `Palette: ${HALF_COLOURS.join(', ')}` })).toBeVisible()
     await expect(sheet.getByText('Not set')).toHaveCount(3)
@@ -365,7 +376,7 @@ test.describe('the kit sheet is read off the newest project', () => {
       const current = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}'))
 
       // Work on B through its own Continue, then walk back to the workspace inside the app.
-      await page.getByTestId('other-projects').getByRole('link', { name: /Harbour Rebrand/ }).first().click()
+      await page.getByTestId('brand-rows').getByRole('link', { name: 'Harbour Rebrand', exact: true }).click()
       await expect(page).toHaveURL(/\/projects\/p-half$/)
       await page.locator('a.pjv-go').click()
       await expect.poll(async () => (await current()).source?.projectId, 'B is loaded after its Continue').toBe('p-half')
@@ -373,7 +384,7 @@ test.describe('the kit sheet is read off the newest project', () => {
       await page.goBack()
       await expect(page).toHaveURL(/\/projects$/)
 
-      await open(sheetOf(page, 'Violet Lime, latest project')).click()
+      await open(await latestSheet(page, 'Violet Lime')).click()
       await expect.poll(async () => (await current()).source?.projectId, `${how} must load the lead project`).toBe('p-done')
       expect((await current()).palette.colors, 'the tool is holding the lead project’s colours').toEqual(COMPLETE_COLOURS)
     })
@@ -384,7 +395,7 @@ test.describe('the kit sheet is read off the newest project', () => {
     await signIn(page, { plan: 'free', projects: [blank('p-new', 'Fresh Start', ago(HOUR))] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const sheet = sheetOf(page, 'Fresh Start, latest project')
+    const sheet = (await latestSheet(page, 'Fresh Start'))
     await expect(sheet.getByText('0 of 4 parts set. Edited 1 hour ago.')).toBeVisible()
     await expect(sheet.getByText('Not set')).toHaveCount(4)
     await expect(sheet).toContainText('Set success, warning, error and info.')
@@ -396,38 +407,43 @@ test.describe('the kit sheet is read off the newest project', () => {
     await signIn(page, { plan: 'free', projects: [half(), complete()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await sheetOf(page, 'Violet Lime, latest project').getByRole('link', { name: 'Open project, Violet Lime' }).click()
+    await (await latestSheet(page, 'Violet Lime')).getByRole('link', { name: 'Open project, Violet Lime' }).click()
     await expect(page).toHaveURL(/\/projects\/p-done$/)
   })
 
-  test('the minis list the other projects newest first, archived last, each a link to its page', async ({ page }) => {
-    watch(page, 'a returning designer scanning the rest of their work')
+  test('the brand rows list every live project newest first, each a link to its page, with archived ones put away', async ({ page }) => {
+    watch(page, 'a returning designer scanning their work')
     const old = archived(half('p-old', 'Old Harbour', ago(6 * DAY)))
     await signIn(page, { plan: 'free', projects: [old, half(), complete()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    await expect(page.getByRole('heading', { level: 2, name: 'Other projects' })).toBeVisible()
-    const minis = othersOf(page).getByRole('link')
-    await expect(minis).toHaveText([/^Harbour Rebrand/, /^Old Harbour/])
-    await expect(minis.nth(0)).toHaveAttribute('href', '/projects/p-half')
-    await expect(minis.nth(0)).toContainText('1 of 4 parts set. Edited 1 day ago.')
-    await expect(minis.nth(0)).toContainText('Next: set the type scale')
-    await expect(minis.nth(1)).toHaveAttribute('href', '/projects/p-old')
-    await expect(minis.nth(1), 'an archived project says so instead of suggesting a next step').toContainText('Archived')
-    await expect(minis.nth(1)).not.toContainText('Next:')
-    await expect(minis.nth(1)).toContainText('1 of 4 parts set. Edited 6 days ago.')
+    await expect(page.getByRole('heading', { level: 2, name: 'Brands', exact: true })).toBeVisible()
+    const rows = brandRows(page)
+    await expect(rows).toHaveText([/^Violet Lime/, /^Harbour Rebrand/])
+    await expect(rows.nth(1).locator('a.bn')).toHaveAttribute('href', '/projects/p-half')
+    await expect(rows.nth(1)).toContainText('Next: the type scale')
+    // Archived is put away behind its own button, and says so instead of suggesting a next step.
+    const archivedBtn = page.getByRole('button', { name: 'Archived (1)' })
+    await expect(archivedBtn).toHaveAttribute('aria-expanded', 'false')
+    await archivedBtn.click()
+    const put = page.getByRole('list', { name: 'Archived brands' }).getByRole('listitem')
+    await expect(put).toHaveText([/^Old Harbour/])
+    await expect(put.getByRole('link')).toHaveAttribute('href', '/projects/p-old')
+    await expect(put).toContainText('Archived')
+    await expect(put).not.toContainText('Next:')
   })
 
-  test('a mini with nothing set says so, instead of drawing the default colour', async ({ page }) => {
+  test('a brand row with nothing set says so, instead of drawing the default colour', async ({ page }) => {
     watch(page, 'a designer with an untouched project')
     await signIn(page, { plan: 'free', projects: [complete(), blank()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const mini = othersOf(page).getByRole('link', { name: /Default Project/ })
-    await expect(mini).toContainText('No palette yet')
-    await expect(mini).toContainText('0 of 4 parts set. Edited 6 days ago.')
-    await expect(mini).toContainText('Next: build the palette')
+    const row = brandRows(page).filter({ has: page.getByRole('link', { name: 'Default Project', exact: true }) })
+    await expect(row).toContainText('Next: the palette')
+    // No colour is drawn for it: its four swatches have no background of their own.
+    const painted = await row.locator('.sw i').evaluateAll((els) => els.filter((el) => el.getAttribute('style')).length)
+    expect(painted, 'a default colour was drawn for a project with no palette').toBe(0)
   })
 
   test('the icon is chosen on the project’s page, and reaches the account', async ({ page }) => {
@@ -486,8 +502,8 @@ test.describe('the kit sheet is read off the newest project', () => {
 
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(sheetOf(page, 'Violet Lime, latest project'), 'the icon made it the lead').toBeVisible()
-    await expect(othersOf(page).getByRole('link', { name: /Harbour Rebrand/ })).toContainText('1 of 4 parts set. Edited 1 day ago.')
+    await expect((await latestSheet(page, 'Violet Lime')), 'the icon made it the lead').toBeVisible()
+    await expect(brandRows(page), 'the older project stays second: its edit time did not move').toHaveText([/^Violet Lime/, /^Harbour Rebrand/])
   })
 
   test('an edit that is not an icon still moves "last edited": renaming a project takes the lead', async ({ page }) => {
@@ -503,7 +519,7 @@ test.describe('the kit sheet is read off the newest project', () => {
 
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const sheet = sheetOf(page, 'Harbour Two, latest project')
+    const sheet = (await latestSheet(page, 'Harbour Two'))
     await expect(sheet, 'a rename is an edit, so it leads').toBeVisible()
     await expect(sheet.getByText('1 of 4 parts set. Edited just now.')).toBeVisible()
     const stored = await page.evaluate(() => (JSON.parse(localStorage.getItem('vs-projects') || '{}')['free.user@uil4b.test'] || []).find((p) => p.id === 'p-half'))
@@ -519,7 +535,7 @@ test.describe('a project with everything but the semantic colours', () => {
     await signIn(page, { plan: 'free', projects: [noSemantic()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const sheet = sheetOf(page, 'Offcut, latest project')
+    const sheet = (await latestSheet(page, 'Offcut'))
     await expect(sheet.getByText('3 of 4 parts set. Edited 2 hours ago.')).toBeVisible()
     await expect(sheet.getByText('Not set')).toHaveCount(1)
     await expect(sheet).toContainText('Set success, warning, error and info.')
@@ -536,7 +552,7 @@ test.describe('a project with everything but the semantic colours', () => {
     await signIn(page, { plan: 'free', projects: [noSemantic()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('link', { name: 'Open project, Offcut' }).click()
+    await (await latestSheet(page, 'Offcut')).getByRole('link', { name: 'Open project, Offcut' }).click()
     await expect(page).toHaveURL(/\/projects\/p-nosemantic$/)
     await expect(page.locator('#pjv-semantic .pjv-bm')).toHaveText('Not set')
     await expect(page.locator('#pjv-semantic').getByRole('link', { name: 'Set the semantic colours' })).toHaveAttribute('href', '/create/semantic-color')
@@ -547,54 +563,30 @@ test.describe('a project with everything but the semantic colours', () => {
 /* ── Reaching every project: Find and Show all ────────────────────────────── */
 
 test.describe('every project is reachable from the page', () => {
-  test('four others show at first, with no Find; at four or fewer there is nothing to search', async ({ page }) => {
+  test('three brands show at first; at three or fewer there is no Show all', async ({ page }) => {
     watch(page, 'a Pro designer with a handful of projects')
-    await signIn(page, { plan: 'pro', projects: many(5) })
+    await signIn(page, { plan: 'pro', projects: many(3) })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(othersOf(page).getByRole('link')).toHaveCount(4)
-    await expect(page.getByTestId('project-find')).toHaveCount(0)
+    await expect(brandRows(page)).toHaveCount(3)
     await expect(page.getByRole('button', { name: /^Show all/ })).toHaveCount(0)
   })
 
-  test('past four, Find and Show all appear; Show all lists them all and Show fewer goes back', async ({ page }) => {
+  test('past five, Show all appears; Show all lists them all and Show fewer goes back', async ({ page }) => {
     watch(page, 'a Pro designer with a dozen projects')
     await signIn(page, { plan: 'pro', projects: many(12) })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    // Offcut is the newest, so it leads; the other eleven are the minis.
-    await expect(sheetOf(page, 'Offcut, latest project')).toBeVisible()
-    await expect(othersOf(page).getByRole('link')).toHaveCount(4)
-    await expect(page.getByTestId('project-find')).toBeVisible()
-
-    await page.getByRole('button', { name: 'Show all 11' }).click()
-    await expect(othersOf(page).getByRole('link')).toHaveCount(11)
+    // Offcut is the newest, so it is the first row.
+    await expect(brandRows(page)).toHaveCount(3)
+    await expect(brandRows(page).first()).toContainText('Offcut')
+    await page.getByRole('button', { name: 'Show all 12' }).click()
+    await expect(brandRows(page)).toHaveCount(12)
     // The last in the list is the oldest, and it is a way into that project.
-    await expect(othersOf(page).getByRole('link', { name: /Dovetail/ })).toHaveAttribute('href', '/projects/m-12')
+    await expect(page.getByTestId('brand-rows').getByRole('link', { name: 'Dovetail', exact: true })).toHaveAttribute('href', '/projects/m-12')
     await page.getByRole('button', { name: 'Show fewer' }).click()
-    await expect(othersOf(page).getByRole('link')).toHaveCount(4)
-  })
-
-  test('Find narrows by name, says when nothing matches, and Clear brings the list back', async ({ page }) => {
-    watch(page, 'a Pro designer looking for one project among a dozen')
-    await signIn(page, { plan: 'pro', projects: many(12) })
-    await go(page, '/projects')
-    await expectRendered(page, '/projects')
-
-    const find = page.getByRole('searchbox', { name: 'Find a project' })
-    await find.fill('quarry')
-    await expect(othersOf(page).getByRole('link'), 'matches by name, ignoring case, across all of them, not just the four shown').toHaveText([/^Quarry Road/])
-    await expect(othersOf(page).getByRole('link')).toHaveAttribute('href', '/projects/m-5')
-    await expect(page.getByRole('status').filter({ hasText: '1 project' }), 'the count is announced').toHaveCount(1)
-
-    await find.fill('zzz')
-    await expect(page.getByText('No project called “zzz”.')).toBeVisible()
-    await expect(othersOf(page).getByRole('link')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Clear' }).click()
-    await expect(find).toHaveValue('')
-    await expect(find, 'Clear gives focus back to the field').toBeFocused()
-    await expect(othersOf(page).getByRole('link')).toHaveCount(4)
+    await expect(brandRows(page)).toHaveCount(3)
   })
 
   test('a Free account with archived projects still reaches them, and all-archived does not strand it', async ({ page }) => {
@@ -602,10 +594,12 @@ test.describe('every project is reachable from the page', () => {
     await signIn(page, { plan: 'free', projects: [archived(half('a-1', 'Old Harbour', ago(2 * DAY))), archived(complete('a-2', 'Old Violet', ago(3 * DAY)))] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    // No live project to lead, so the example kit starts the next one and the archived ones are listed.
+    // No live project to lead, so the example kit starts the next one and the archived ones are behind their button.
     await expect(sheetOf(page, 'Start your first brand kit')).toBeVisible()
-    await expect(othersOf(page).getByRole('link')).toHaveText([/^Old Harbour/, /^Old Violet/])
-    await expect(othersOf(page).getByRole('link', { name: /Old Harbour/ })).toHaveAttribute('href', '/projects/a-1')
+    await page.getByRole('button', { name: 'Archived (2)' }).click()
+    const put = page.getByRole('list', { name: 'Archived brands' })
+    await expect(put.getByRole('listitem')).toHaveText([/^Old Harbour/, /^Old Violet/])
+    await expect(put.getByRole('link', { name: 'Old Harbour', exact: true })).toHaveAttribute('href', '/projects/a-1')
   })
 })
 
@@ -625,10 +619,14 @@ test.describe('a new account', () => {
     await expect(page.getByText('No projects yet')).toHaveCount(0)
     await expect(page.getByTestId('starter-card')).toHaveCount(0)
     await expect(page.getByTestId('first-palette-card')).toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 2, name: 'Other projects' })).toHaveCount(0)
+    // The Brands section holds one row that says what a brand keeps, with no swatch and no Show all.
+    await expect(brandRows(page), 'one starter row, not a list of brands').toHaveCount(1)
+    await expect(brandRows(page).first()).toContainText('Start your first brand')
+    await expect(brandRows(page).first().locator('.sw'), 'no swatch box for a brand that does not exist').toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Show all/ })).toHaveCount(0)
     await expect(page.locator('main'), 'projects sync to an account, so nothing "stays in the browser"').not.toContainText('Nothing leaves the browser')
     // One New project, and it is the sheet's: the title row does not repeat it.
-    await expect(page.getByRole('button', { name: 'New project' })).toHaveCount(1)
+    await expect(page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })).toHaveCount(1)
     await expect(sheet.getByRole('button', { name: 'New project' })).toBeVisible()
   })
 
@@ -680,12 +678,12 @@ test.describe('the sheet says what is happening while the list is not there', ()
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(page.getByTestId('project-quota-note')).toHaveText('Projects 2 of 3.')
+    await expect(page.locator('.dc-meter')).toHaveText('2 of 3 brands on Free')
 
     await context.setOffline(true)
     await expect(page.getByRole('status').filter({ hasText: /You.re offline\. Showing the copy saved in this browser\./ })).toBeVisible()
-    await expect(sheetOf(page, 'Violet Lime, latest project'), 'the saved copy is still the page').toBeVisible()
-    await expect(page.getByTestId('project-quota-note')).toHaveText('Projects 2 of 3, as last saved.')
+    await expect((await latestSheet(page, 'Violet Lime')), 'the saved copy is still the page').toBeVisible()
+    await expect(page.locator('.dc-meter'), 'the count is a saved number and does not claim to be live').toHaveText('2 of 3 brands on Free')
     await expect(page.getByTestId('ai-meter-note'), 'an AI allowance can’t be read offline').toHaveCount(0)
 
     await context.setOffline(false)
@@ -788,7 +786,7 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     const account = await signIn(page, { plan: 'free', projects: FREE_SAVE_LIMITS.projects })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const button = page.getByRole('button', { name: 'New project' })
+    const button = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
     await expect(page.getByTestId('project-create-refusal'), 'nothing is said until it is asked').toHaveCount(0)
     await button.click()
 
@@ -809,7 +807,7 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     await signIn(page, { plan: 'free', projects: FREE_SAVE_LIMITS.projects })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const button = page.getByRole('button', { name: 'New project' })
+    const button = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
     const refusal = page.getByTestId('project-create-refusal')
 
     await button.click()
@@ -820,7 +818,7 @@ test.describe('at the free cap, New project explains the cap instead of opening'
 
     await button.click()
     await expect(refusal).toBeVisible()
-    await page.getByRole('heading', { level: 1, name: 'Your workspace' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Your tools' }).click()
     await expect(refusal, 'a press elsewhere closes it').toHaveCount(0)
 
     await button.click()
@@ -834,8 +832,8 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     await signIn(page, { plan: 'free', projects: FREE_SAVE_LIMITS.projects })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(page.getByTestId('project-quota-note')).toHaveText(`Projects ${FREE_SAVE_LIMITS.projects} of ${FREE_SAVE_LIMITS.projects}, the Free limit.`)
-    await expect(othersOf(page).getByText(/Room for/), 'no room, so no "New project" row').toHaveCount(0)
+    await expect(page.getByTestId('project-quota-note'), 'the Today line leaves the count to the Brands block').toHaveCount(0)
+    await expect(page.locator('.dc-meter'), 'the Brands block says the plan is full').toHaveText(`${FREE_SAVE_LIMITS.projects} of ${FREE_SAVE_LIMITS.projects} brands on Free`)
     await expect(page.locator('.db-today').getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
   })
 
@@ -844,19 +842,10 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     await signIn(page, { plan: 'free', projects: FREE_SAVE_LIMITS.projects - 1 })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(page.getByText('Room for one more project on Free.')).toBeVisible()
-    await page.getByRole('button', { name: 'New project', exact: true }).click()
+    await expect(page.locator('.dc-meter'), 'the Brands block says how much room is left').toHaveText(`${FREE_SAVE_LIMITS.projects - 1} of ${FREE_SAVE_LIMITS.projects} brands on Free`)
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand', exact: true }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
-  })
-
-  test('the "New project" row among the minis starts a project too', async ({ page }) => {
-    watch(page, 'a free account using the row beside its other projects')
-    await signIn(page, { plan: 'free', projects: [complete(), half()] })
-    await go(page, '/projects')
-    await expectRendered(page, '/projects')
-    await othersOf(page).getByRole('button', { name: /^New project/ }).click()
-    await expect(page).toHaveURL(/\/create\/palette$/)
   })
 
   test('Pro has no cap: New project opens the Palette Builder with a dozen projects saved', async ({ page }) => {
@@ -864,7 +853,7 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     await signIn(page, { plan: 'pro', projects: many(12) })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('button', { name: 'New project' }).click()
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
   })
 })
@@ -895,7 +884,7 @@ test.describe('the Today line', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
     await expect(page.getByTestId('ai-meter-note')).toContainText(`AI generations 2 of ${AI_LIMITS.free.daily} today`)
-    await expect(page.getByTestId('project-quota-note')).toHaveText(`Projects 2 of ${FREE_SAVE_LIMITS.projects}.`)
+    await expect(page.locator('.dc-meter')).toHaveText(`2 of ${FREE_SAVE_LIMITS.projects} brands on Free`)
   })
 
   test('Pro: no project meter (there is no limit), its own AI cap', async ({ page }) => {
@@ -1053,7 +1042,7 @@ test.describe('a project’s own page', () => {
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('link', { name: 'Open project, Violet Lime' }).click()
+    await (await latestSheet(page, 'Violet Lime')).getByRole('link', { name: 'Open project, Violet Lime' }).click()
     await expect(page).toHaveURL(/\/projects\/p-done$/)
 
     await expect(page.getByRole('heading', { level: 1, name: 'Violet Lime' })).toBeVisible()
@@ -1075,12 +1064,12 @@ test.describe('a project’s own page', () => {
     await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
   })
 
-  test('a mini opens its project’s page', async ({ page }) => {
+  test('a brand row opens its project’s page', async ({ page }) => {
     watch(page, 'a designer opening one of their other projects')
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await othersOf(page).getByRole('link', { name: /Harbour Rebrand/ }).click()
+    await page.getByTestId('brand-rows').getByRole('link', { name: 'Harbour Rebrand', exact: true }).click()
     await expect(page).toHaveURL(/\/projects\/p-half$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Harbour Rebrand' })).toBeVisible()
   })
@@ -1110,7 +1099,7 @@ test.describe('a project’s own page', () => {
     await signIn(page, { plan: 'free', projects: [half()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('link', { name: 'Open project, Harbour Rebrand' }).tap()
+    await (await latestSheet(page, 'Harbour Rebrand')).getByRole('link', { name: 'Open project, Harbour Rebrand' }).tap()
     await expect(page).toHaveURL(/\/projects\/p-half$/)
     await page.getByRole('link', { name: 'Continue: set the scale' }).tap()
     await expect(page).toHaveURL(/\/create\/type-scale$/)
@@ -1142,7 +1131,7 @@ test.describe('a project’s own page', () => {
     await expect(page).toHaveURL(/\/projects\/not-a-project$/)
     await page.getByRole('link', { name: 'Open your workspace' }).click()
     await expect(page).toHaveURL(/\/projects$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
   })
 })
 

@@ -21,6 +21,7 @@ async function load(name) {
   source = source.replace(/from ['"]\.\.\/tool\/ToolIcon['"]/, `from '${stub(
     `import React from '${react}'; export default function ToolIcon({ name }) { return React.createElement('svg', { 'data-icon': name }) }`)}'`)
   source = source.replace(/from ['"]\.\.\/palette\/escapeLayer['"]/, `from '${stub('export function useEscapeLayer() {}')}'`)
+  source = source.replace(/from ['"]\.\.\/\.\.\/hooks\/useToolSheet['"]/, `from '${stub('export default function useToolSheet() { return { current: null } }')}'`)
   for (const match of [...source.matchAll(/from ['"]\.\/([^'"]+)\.jsx['"]/g)]) {
     const dependency = await load(match[1])
     source = source.replace(match[0], `from '${dependency.url}'`)
@@ -243,4 +244,14 @@ test('overlay renders its children inside the stage panel', async () => {
   const stage = out.slice(out.indexOf('role="tabpanel"'), out.indexOf('class="ps-foot"'))
   assert.match(stage, /class="ps-overlay"><button id="fix">Fix it<\/button><\/div>/)
   assert.doesNotMatch(await html(), /ps-overlay/)
+})
+
+test('legendLabel names the phone dock button that opens the legend, "Colours" by default', async () => {
+  // Seen to fail: change `{legendLabel}` in the dock button back to the literal "Colours".
+  const dock = (out) => out.slice(out.indexOf('class="ps-dock"'))
+  const fallback = dock(await html({ layout: 'phone' }))
+  assert.match(fallback, /data-icon="swatches"[^>]*><\/svg>Colours<\/button>/)
+  const custom = dock(await html({ layout: 'phone', legendLabel: 'Steps' }))
+  assert.match(custom, /data-icon="swatches"[^>]*><\/svg>Steps<\/button>/)
+  assert.doesNotMatch(custom, />Colours</)
 })
