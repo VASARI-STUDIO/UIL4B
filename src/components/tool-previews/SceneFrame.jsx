@@ -109,8 +109,10 @@ export default function SceneFrame({
           {inspect ? 'Fit preview' : 'Inspect at logical size'}
         </button>
       </div>}
+      {/* A scroll container with no focusable content is a tab stop of its own in Chromium. An explicit
+          -1 keeps a stage that fits out of the tab order; one that scrolls is a named stop. */}
       <div ref={stage} className="tp-stage" data-inspect={inspect} data-scrolls={scroll}
-        {...(scroll && scrolls ? { tabIndex: 0, role: "region", "aria-label": `${label}, scrolls` } : {})} aria-busy={Boolean(loading)}>
+        {...(scroll && scrolls ? { tabIndex: 0, role: "region", "aria-label": `${label}, scrolls` } : scroll ? { tabIndex: -1 } : {})} aria-busy={Boolean(loading)}>
         <div className="tp-fitted" style={{ width: width * scale, height: logicalHeight * scale }}>
           <div ref={viewportEl} className="tp-viewport" role="group" aria-label={label}
             hidden={Boolean(loading || error)}
