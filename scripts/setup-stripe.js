@@ -19,6 +19,7 @@
  */
 import Stripe from 'stripe'
 import { proProductDescription } from '../api/_lib/plans.js'
+import { fromMinorUnits } from '../src/utils/currencyUnits.js'
 
 const SECRET = process.env.STRIPE_SECRET_KEY
 if (!SECRET) {
@@ -78,7 +79,7 @@ async function findOrCreatePrice(product, spec) {
     lookup_key: spec.lookup_key,
     nickname: `${PRODUCT_NAME} ${spec.label}`,
   })
-  console.log(`✓ Created ${spec.label} price: ${price.id} ($${(spec.amount / 100).toFixed(2)} ${CURRENCY.toUpperCase()}/${spec.interval})`)
+  console.log(`✓ Created ${spec.label} price: ${price.id} ($${fromMinorUnits(spec.amount, CURRENCY).toFixed(2)} ${CURRENCY.toUpperCase()}/${spec.interval})`)
   return price
 }
 

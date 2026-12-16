@@ -3,6 +3,7 @@
 // `message` only when nothing was refunded; when money was refunded the line is
 // built here from `refunded` (minor units) and `currency`.
 import { formatMoney } from '../config/planLadder.js'
+import { fromMinorUnits } from './currencyUnits.js'
 
 export const WITHDRAW_COPY = {
   label: '14-day withdrawal',
@@ -24,7 +25,8 @@ export const WITHDRAW_COPY = {
 
 /** The line shown when money went back. `refunded` is in minor units. */
 export function refundedLine(refunded, currency) {
-  const amount = formatMoney(refunded / 100, String(currency || 'aud').toLowerCase())
+  const code = String(currency || 'aud').toLowerCase()
+  const amount = formatMoney(fromMinorUnits(refunded, code), code)
   return `Your subscription has ended and Pro has stopped. We have refunded ${amount} to the payment method you used.`
 }
 

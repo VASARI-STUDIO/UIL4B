@@ -95,9 +95,9 @@ async function readPrices(stripe) {
     })
     if (!found.data.length) { result[interval] = null; continue }
     const p = found.data[0]
-    const currencies = { [p.currency]: fromCents(p.unit_amount) }
+    const currencies = { [p.currency]: fromCents(p.unit_amount, p.currency) }
     for (const [cur, opt] of Object.entries(p.currency_options || {})) {
-      currencies[cur] = fromCents(opt.unit_amount)
+      currencies[cur] = fromCents(opt.unit_amount, cur)
     }
     result[interval] = { id: p.id, currencies }
   }
@@ -230,8 +230,8 @@ export function describePriceChanges(before, prices) {
     const live = before?.[interval]?.currencies || {}
     out[LOOKUP_KEYS[interval]] = {}
     for (const [cur, amt] of Object.entries(prices[interval])) {
-      const newCents = toCents(amt)
-      out[LOOKUP_KEYS[interval]][cur] = { old: live[cur] ?? null, new: fromCents(newCents), newCents }
+      const newCents = toCents(amt, cur)
+      out[LOOKUP_KEYS[interval]][cur] = { old: live[cur] ?? null, new: fromCents(newCents, cur), newCents }
     }
   }
   return out
@@ -367,13 +367,13 @@ export default async function handler(req, res) {
       const currency_options = {}
       for (const [cur, amt] of Object.entries(amounts)) {
         if (cur === BASE_CURRENCY) continue
-        currency_options[cur] = { unit_amount: toCents(amt) }
+        currency_options[cur] = { unit_amount: toCents(amt, cur) }
       }
 
       const priceParams = {
         product: product.id,
         currency: BASE_CURRENCY,
-        unit_amount: toCents(amounts[BASE_CURRENCY]),
+        unit_amount: toCents(amounts[BASE_CURRENCY], BASE_CURRENCY),
         lookup_key: lk,
         transfer_lookup_key: true,
         currency_options,
