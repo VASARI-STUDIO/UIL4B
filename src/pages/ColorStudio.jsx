@@ -72,7 +72,10 @@ function useFitFrame(ref) {
 export default function ColorStudio({ onCopy, toast }) {
   const { design, setPalette, setStates, setTints, setGradient, canSaveProjects, projects } = useProject()
   const { theme } = useTheme()
-  const phone = useMediaQuery('(max-width: 767px)')
+  // Below 1200px the roles rail leaves the page for the Roles sheet and the toolbar keeps its actions in
+  // the dock row, so the page never scrolls; the stage keeps its desktop tabs from 768px.
+  const phone = useMediaQuery('(max-width: 1199px)')
+  const narrow = useMediaQuery('(max-width: 767px)')
   const api = useSemanticRoles(design, setStates)
   useStudioSync({ design, setPalette, setTints, setGradient, toast })
 
@@ -137,7 +140,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const panes = (shownBoth ? ['light', 'dark'] : [mode]).map((m) => ({
     key: `${sceneId}-${m}`,
     label: shownBoth ? (m === 'dark' ? 'Dark' : 'Light') : undefined,
-    node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} />,
+    node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={narrow} />,
   }))
   const legend = useMemo(
     () => roleLegend(measured, stateTokens(api.live, mode), api.baseOf),
@@ -216,12 +219,12 @@ export default function ColorStudio({ onCopy, toast }) {
               {showPairs ? (
                 <div className="stc-pairs-view">
                   <button type="button" className="ps-quiet stc-back" onClick={() => setShowPairs(false)}>Back to preview</button>
-                  <PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />
+                  <PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={narrow} />
                 </div>
               ) : (
                 <PreviewStage
                   inline
-                  layout={phone ? 'phone' : 'tabs'}
+                  layout={narrow ? 'phone' : 'tabs'}
                   scenes={SCENES}
                   sceneId={sceneId}
                   sceneName={scene.name}
@@ -229,12 +232,12 @@ export default function ColorStudio({ onCopy, toast }) {
                   theme={mode}
                   onTheme={setPickedMode}
                   checkLabel="Show roles"
-                  legendTitle={phone ? 'Roles' : undefined}
-                  legend={shownBoth ? [] : legend}
+                  legendTitle={narrow ? 'Roles' : undefined}
+                  legend={shownBoth || (phone && !narrow) ? [] : legend}
                   flag={flag}
                   footerActions={footerActions}
                   panes={panes}
-                  viewport={phone ? PHONE_VIEWPORT : VIEWPORTS[sceneId]}
+                  viewport={narrow ? PHONE_VIEWPORT : VIEWPORTS[sceneId]}
                 />
               )}
               {popup}
