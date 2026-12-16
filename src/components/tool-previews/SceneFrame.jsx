@@ -70,12 +70,14 @@ export default function SceneFrame({
   }, [scroll])
   // The "More below" cue: shown while the stage scrolls and is not within 8px of its bottom.
   const [moreBelow, setMoreBelow] = useState(false)
+  const [scrolls, setScrolls] = useState(false)
   useEffect(() => {
     const element = stage.current
     if (!scroll || !element) return undefined
     const check = () => {
       const scrolls = /auto|scroll/.test(getComputedStyle(element).overflowY)
       const left = element.scrollHeight - element.clientHeight - element.scrollTop
+      setScrolls(scrolls && element.scrollHeight - element.clientHeight > 1)
       setMoreBelow(scrolls && element.scrollHeight - element.clientHeight > 8 && left > 8)
     }
     check()
@@ -107,7 +109,8 @@ export default function SceneFrame({
           {inspect ? 'Fit preview' : 'Inspect at logical size'}
         </button>
       </div>}
-      <div ref={stage} className="tp-stage" data-inspect={inspect} data-scrolls={scroll} aria-busy={Boolean(loading)}>
+      <div ref={stage} className="tp-stage" data-inspect={inspect} data-scrolls={scroll}
+        {...(scroll && scrolls ? { tabIndex: 0, role: "region", "aria-label": `${label}, scrolls` } : {})} aria-busy={Boolean(loading)}>
         <div className="tp-fitted" style={{ width: width * scale, height: logicalHeight * scale }}>
           <div ref={viewportEl} className="tp-viewport" role="group" aria-label={label}
             hidden={Boolean(loading || error)}
@@ -117,6 +120,11 @@ export default function SceneFrame({
           </div>
         </div>
         {overlay && <div className="tp-overlay">{overlay}</div>}
+        {scroll && scrolls && (
+          <div className="tp-more-anchor" aria-hidden="true">
+            <i className="tp-ring" style={{ height: available.height }} />
+          </div>
+        )}
         {scroll && moreBelow && (
           <div className="tp-more-anchor">
             <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
