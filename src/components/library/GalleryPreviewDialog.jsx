@@ -180,7 +180,7 @@ export default function GalleryPreviewDialog({ kind, items, index, onIndex, onCl
             />
           </Suspense>
         )}
-        <div className="gpg-foot">
+        <div className={actions.length > 1 ? "gpg-foot gpg-foot--many" : "gpg-foot"}>
           <div className="gpg-actions">
             {actions.map((a) => (
               <button key={a.key} type="button" className="gpg-action" onClick={a.onClick} aria-label={a.ariaLabel}>

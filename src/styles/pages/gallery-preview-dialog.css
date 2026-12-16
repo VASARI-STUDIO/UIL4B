@@ -33,3 +33,10 @@
 @media (prefers-reduced-motion:reduce){
   .gpg-icon,.gpg-action,.gpg-primary{transition:none}
 }
+
+/* The frame's Copy CSS is a filled pill here too, whatever the host surface does to bare buttons. */
+.gpg .gpv-copy{background:var(--v3-ink);color:var(--v3-on-ink)}
+/* On a phone, several actions take their own row (scrolling sideways) above the primary. */
+.gpg[data-layout="strip"] .gpg-foot--many{flex-wrap:wrap}
+.gpg[data-layout="strip"] .gpg-foot--many .gpg-actions{flex:1 0 100%}
+.gpg[data-layout="strip"] .gpg-foot--many .gpg-primary{flex:1 0 100%}
