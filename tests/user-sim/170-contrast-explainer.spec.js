@@ -49,9 +49,15 @@ async function open(browser, { width, height, theme = 'light', phone = false }) 
   return { ctx, page }
 }
 
+// On a phone the Details sheet is a modal over the colour fields, so a pair is set
+// with the sheet closed and read with it open again.
 async function setPair(page, fg) {
+  const sheet = page.getByRole('dialog', { name: 'Details' })
+  const wasOpen = await sheet.isVisible()
+  if (wasOpen) { await page.keyboard.press('Escape'); await expect(sheet).toBeHidden() }
   await page.locator('#cc-fg').fill(fg)
   await page.locator('#cc-bg').fill('#FFFFFF')
+  if (wasOpen) await openContrastDetails(page)
 }
 
 for (const theme of ['light', 'dark']) {

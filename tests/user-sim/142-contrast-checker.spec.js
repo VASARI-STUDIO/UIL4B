@@ -546,8 +546,12 @@ test.describe('Contrast Checker · a thumb on a phone', () => {
     await fgInput(page).fill('#777777')
     await openContrastDetails(page)
     await expect(page.locator('.cc-fixes-live .cc-fix')).toHaveCount(2)
+    // The Details sheet is a modal over the colour fields: close it to type, then open it again.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden()
     await bgInput(page).fill('#12345Z')
     await expect(page.locator('#cc-bg-hint')).not.toHaveText('')
+    await openContrastDetails(page)
 
     const read = await page.evaluate(() => {
       const vw = window.innerWidth

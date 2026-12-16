@@ -24,6 +24,7 @@ import useProTry from '../components/semantic/ProTry'
 import { SeeAsControl, TRY_VISION, VisionDefs, ViewsMore, seeAsFlag, seeAsTry, visionFilter } from '../components/semantic/SeeAs'
 import { BothControl, bothTry } from '../components/semantic/BothThemes'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
+import useToolSheet from '../hooks/useToolSheet'
 import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
 import { INTRO, SCENES } from '../components/semantic/config'
@@ -152,6 +153,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const rolesWas = useRef(false)
   const closeRoles = useCallback(() => setRolesOpen(false), [])
   useEscapeLayer(rolesOpen && phone, closeRoles)
+  useToolSheet(rolesOpen && phone, closeRoles, { ref: rolesSheet, escape: false })
   useEffect(() => {
     if (rolesOpen) rolesSheet.current?.querySelector('button')?.focus()
     else if (rolesWas.current) rolesBtn.current?.focus()
@@ -242,7 +244,7 @@ export default function ColorStudio({ onCopy, toast }) {
         </div>
       </div>
       {phone && rolesOpen && (
-        <div ref={rolesSheet} className="stc-sheet" role="dialog" aria-label="Roles">
+        <div ref={rolesSheet} className="stc-sheet" role="dialog" aria-modal="true" aria-label="Roles" tabIndex={-1}>
           <button type="button" className="stc-sheet-x" aria-label="Close roles" onClick={closeRoles}><SemIcon name="x" size={20} /></button>
           <p className="stc-sheet-t">Roles</p>
           <div className="stc-sheet-body">
