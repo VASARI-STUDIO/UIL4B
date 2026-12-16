@@ -1,9 +1,14 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
 import TintPreview from '../components/tool/TintPreview'
+import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
+import { useEscapeLayer } from '../components/palette/escapeLayer'
+import useMediaQuery from '../hooks/useMediaQuery'
+import { useTheme } from '../contexts/ThemeContext'
+import { tintFlag } from '../utils/tintPreview'
 import { useGatedDownload } from '../components/converter/shared'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import {
@@ -70,6 +75,11 @@ function normaliseHex(raw) {
 const CURVES = ['Even', 'Soft ends', 'High contrast']
 // Each curve option's icon, plotted from the ramp's own lightness function.
 const CURVE_ICONS = CURVES.map((_, i) => curveIconPath(i))
+// The preview is one scene on the shared frame, so the frame hides its tabs and scene list.
+const TINT_SCENES = [{ id: 'page', name: 'Page' }]
+const noop = () => {}
+// The page lays out at this logical width on desktop (the stage's width at 1440, to the 8) and at the phone's own.
+const TINT_VIEWPORT = { wide: { width: 896, height: 560 }, phone: { width: 390, height: 640 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
@@ -257,6 +267,25 @@ export default function TintTool({ onCopy, toast }) {
   // `swapped` turns the fade-in on once the person has changed it (not on open).
   const [view, setView] = useState('ramp')
   const [swapped, setSwapped] = useState(false)
+  // The preview is one scene on the shared frame: its theme follows the site until flipped, and
+  // "Show steps" (the step tags) starts on.
+  const { theme: siteTheme } = useTheme()
+  const [sceneTheme, setSceneTheme] = useState(null)
+  const previewTheme = sceneTheme || (siteTheme === 'dark' ? 'dark' : 'light')
+  const [showSteps, setShowSteps] = useState(true)
+  // On a phone the chart, the contrast notes and the controls live in one bottom sheet.
+  const phone = useMediaQuery('(max-width: 767px)')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetBtn = useRef(null)
+  const sheetRef = useRef(null)
+  const sheetWas = useRef(false)
+  const closeSheet = useCallback(() => setSheetOpen(false), [])
+  useEscapeLayer(sheetOpen && phone, closeSheet)
+  useEffect(() => {
+    if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
+    else if (sheetWas.current) sheetBtn.current?.focus()
+    sheetWas.current = sheetOpen
+  }, [sheetOpen])
   // Where hover cards are drawn (see ContrastTip): a node inside `.tt`.
   const [tipHost, setTipHost] = useState(null)
   const listRef = useRef(null)
@@ -664,67 +693,7 @@ export default function TintTool({ onCopy, toast }) {
   const lightnessTrack = `linear-gradient(90deg,${oklchToHex(0.3, trackChroma, scale.hue)},${oklchToHex(0.93, trackChroma, scale.hue)})`
   const saturationTrack = `linear-gradient(90deg,${oklchToHex(0.62, 0, scale.hue)},${oklchToHex(0.62, Math.max(0.04, scale.chroma * 1.5), scale.hue)})`
 
-  const pickView = (v) => { setSwapped(true); setView(v) }
-  const viewPills = (onPick) => <ToolPills label="View" className="tt-view" options={VIEWS} value={view} onChange={onPick} />
-
-  return (
-    <ToolLayout
-      className="tt"
-      title="Tint"
-      titleId="tt-title"
-      items={[{
-        id: 'tt-view',
-        render: () => viewPills(pickView),
-        menu: (close) => viewPills((v) => { pickView(v); close() }),
-        priority: 10,
-      }]}
-      primary={<ExportMenu items={exportItems} />}
-    >
-      {saveOpen && (
-        <SaveToProjectDialog
-          title="Save tints to a project"
-          summary={`The project keeps the ${steps}-step ramp of ${selected.hex}${multi ? ` (scale ${selIndex + 1} of ${sources.length})` : ''}.`}
-          defaultName={`Tint ${selected.hex}`}
-          onSave={saveTints}
-          onClose={() => setSaveOpen(false)}
-        />
-      )}
-      {exportOpen && createPortal(
-        <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={TINT_EXPORT_PRESET} />
-        </Suspense>,
-        document.querySelector('.app-shell') || document.body,
-      )}
-      <ToolGrid>
-        <ToolMain>
-          <div className="tt-stage" data-view={view} data-swapped={swapped ? 'true' : undefined}>
-            {view === 'preview' ? (
-              <TintPreview
-                ramp={scale.steps}
-                count={steps}
-                source={selIndex + 1}
-                sourceCount={sources.length}
-                sourceHex={selected.hex}
-              />
-            ) : (
-              <div className="tt-cols" data-steps={steps} role="group" aria-label={`${multi ? `Scale ${selIndex + 1}, ` : ''}${steps} steps`}>
-                {scale.steps.map((t) => (
-                  <button
-                    key={t.label}
-                    type="button"
-                    className="tt-cell"
-                    ref={cellRef(t.hex)}
-                    onClick={() => copyHex(t.hex)}
-                    title={`${t.label} · ${t.hex}`}
-                    aria-label={`Copy ${t.label} swatch ${t.hex}`}
-                  >
-                    <span className="tt-cell-step">{t.label}</span>
-                    <span className="tt-cell-l" aria-hidden="true">L {Math.round(t.L * 100)}%</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+  const chartEl = (
           <div className="tt-chart">
             <div className="tt-chart-head">
               <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
@@ -747,8 +716,8 @@ export default function TintTool({ onCopy, toast }) {
               {where ? `. Your colour: ${Math.round(where.baseL * 100)}%` : ''}
             </span>
           </div>
-        </ToolMain>
-
+  )
+  const notesEl = (
         <div className="tt-notes" role="group" aria-labelledby="tt-notes-label">
           <div className="tt-notes-head">
             <span className="tl-sec-label" id="tt-notes-label">Contrast notes</span>
@@ -832,7 +801,8 @@ export default function TintTool({ onCopy, toast }) {
             })}
           </div>
         </div>
-
+  )
+  const panelEl = (
         <ToolPanel label="Tint controls" className="tt-panel">
           <ToolSection label={multi ? 'Sources' : 'Source'}>
             <div className="tt-srcs" role="radiogroup" aria-label="Select the scale to show">
@@ -965,8 +935,116 @@ export default function TintTool({ onCopy, toast }) {
             </span>
           </ToolSection>
         </ToolPanel>
+  )
+  const flag = tintFlag(scale.steps, steps, previewTheme === 'dark')
+  const sheetPill = phone && (
+    <button ref={sheetBtn} type="button" className="tt-sheet-pill" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
+      <ToolIcon name="sliders-horizontal" size={18} />Controls
+    </button>
+  )
+
+  const pickView = (v) => { setSwapped(true); setView(v) }
+  const viewPills = (onPick) => <ToolPills label="View" className="tt-view" options={VIEWS} value={view} onChange={onPick} />
+
+  return (
+    <ToolLayout
+      className="tt"
+      title="Tint"
+      titleId="tt-title"
+      items={[{
+        id: 'tt-view',
+        render: () => viewPills(pickView),
+        menu: (close) => viewPills((v) => { pickView(v); close() }),
+        priority: 10,
+      }]}
+      primary={sheetPill ? <>{sheetPill}<ExportMenu items={exportItems} /></> : <ExportMenu items={exportItems} />}
+    >
+      {saveOpen && (
+        <SaveToProjectDialog
+          title="Save tints to a project"
+          summary={`The project keeps the ${steps}-step ramp of ${selected.hex}${multi ? ` (scale ${selIndex + 1} of ${sources.length})` : ''}.`}
+          defaultName={`Tint ${selected.hex}`}
+          onSave={saveTints}
+          onClose={() => setSaveOpen(false)}
+        />
+      )}
+      {exportOpen && createPortal(
+        <Suspense fallback={null}>
+          <ExportDialog onClose={() => setExportOpen(false)} preset={TINT_EXPORT_PRESET} />
+        </Suspense>,
+        document.querySelector('.app-shell') || document.body,
+      )}
+      <ToolGrid>
+        <ToolMain>
+          <div className="tt-stage" data-view={view} data-swapped={swapped ? 'true' : undefined}>
+            {view === 'preview' ? (
+              <PreviewStage
+                inline
+                layout={phone ? 'phone' : 'tabs'}
+                scenes={TINT_SCENES}
+                sceneId="page"
+                sceneName="Page"
+                onScene={noop}
+                theme={previewTheme}
+                siteTheme={siteTheme === 'dark' ? 'dark' : 'light'}
+                onTheme={setSceneTheme}
+                checkLabel="Show steps"
+                check={showSteps}
+                onCheckChange={setShowSteps}
+                flag={flag}
+                viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
+                panes={[{
+                  key: 'page',
+                  node: (
+                    <TintPreview
+                      ramp={scale.steps}
+                      count={steps}
+                      source={selIndex + 1}
+                      sourceCount={sources.length}
+                      sourceHex={selected.hex}
+                      dark={previewTheme === 'dark'}
+                      showSteps={showSteps}
+                    />
+                  ),
+                }]}
+              />
+            ) : (
+              <div className="tt-cols" data-steps={steps} role="group" aria-label={`${multi ? `Scale ${selIndex + 1}, ` : ''}${steps} steps`}>
+                {scale.steps.map((t) => (
+                  <button
+                    key={t.label}
+                    type="button"
+                    className="tt-cell"
+                    ref={cellRef(t.hex)}
+                    onClick={() => copyHex(t.hex)}
+                    title={`${t.label} · ${t.hex}`}
+                    aria-label={`Copy ${t.label} swatch ${t.hex}`}
+                  >
+                    <span className="tt-cell-step">{t.label}</span>
+                    <span className="tt-cell-l" aria-hidden="true">L {Math.round(t.L * 100)}%</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+{!phone && chartEl}
+        </ToolMain>
+
+{!phone && notesEl}
+{!phone && panelEl}
         <div ref={setTipHost} className="tt-tips" />
       </ToolGrid>
+      {phone && sheetOpen && (
+        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-label="Tint controls">
+          <button type="button" className="tt-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
+          <p className="tt-sheet-t">Controls</p>
+          <div className="tt-sheet-body">
+            {panelEl}
+            {chartEl}
+            {notesEl}
+          </div>
+        </div>
+      )}
     </ToolLayout>
   )
 }
