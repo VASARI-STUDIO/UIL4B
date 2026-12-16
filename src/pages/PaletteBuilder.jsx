@@ -71,6 +71,9 @@ import useModalDialog from '../hooks/useModalDialog'
 import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
+import ChunkBoundary from '../components/home/ChunkBoundary'
+import NearestMatchPanel from '../components/palette/NearestMatchPanel'
+import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import useExportGate from '../hooks/useExportGate'
@@ -88,13 +91,19 @@ import { appendPicks, averageHex, clusterImage, colourShares, isCutShort, MIN_VI
 // The preview dialog, as its own chunk. The Preview button warms it on hover and
 // focus, so a click usually finds it already loaded.
 const PalettePreviewDialog = lazy(() => loadPreviewDialog())
-// Opened by a press, or only for first-time visitors: their own chunks, so the
-// route's first load does not fetch or preload them.
-const NearestMatchPanel = lazy(() => import('../components/palette/NearestMatchPanel'))
+// Opened by a press, or only for first-time visitors: their own chunks, kept out
+// of the route's first load and fetched when the browser is idle, so they are
+// cached before anyone opens them (an offline first open would otherwise fail).
+// Dialogs whose focus or trap is set up by this page on open stay static.
 const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
 const SaveShareMenu = lazy(() => import('../components/tool/SaveShareMenu'))
-const FromImageDialog = lazy(() => import('../components/palette/FromImageDialog'))
 const SaveColourDialog = lazy(() => import('../components/palette/SaveColourDialog'))
+if (typeof window !== 'undefined') {
+  const prefetch = () => {
+    for (const load of [() => import('../components/tool/SaveShareMenu'), () => import('../components/palette/SaveColourDialog'), () => import('../components/PaletteCoach')]) load().catch(() => {})
+  }
+  if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 }); else setTimeout(prefetch, 3000)
+}
 const warm = () => { loadPreviewDialog().catch(() => {}) }
 const warmPreview = { onPointerEnter: warm, onFocus: warm }
 
@@ -3886,7 +3895,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
                 {matchIdx === i && (
                   // The same slot, anchoring and dismissal as Tints and Colour values.
-                  <Suspense fallback={null}><NearestMatchPanel
+                  <NearestMatchPanel
                     hex={adjusted[i]}
                     isPro={isPro}
                     planKnown={planKnown}
@@ -3895,7 +3904,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                     closeIcon={<IcoX />}
                     copyIcon={<IcoCopy />}
                   />
-                  </Suspense>
                 )}
 
                 {pickerIdx === i && (
@@ -4241,7 +4249,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {colourSaveIdx != null && adjusted[colourSaveIdx] && (
-        <Suspense fallback={null}><SaveColourDialog
+        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveColourDialog
           hex={adjusted[colourSaveIdx].toUpperCase()}
           name={columnNames[colourSaveIdx]}
           projects={projects}
@@ -4251,7 +4259,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onSavePalette={() => { setColourSaveIdx(null); coachSave() }}
           onClose={closeSaveColour}
         />
-        </Suspense>
+        </Suspense></ChunkBoundary>
       )}
 
       {histOpen && (
@@ -4300,7 +4308,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {saveOpen && (
-        <Suspense fallback={null}><SaveShareMenu
+        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveShareMenu
           label="Save, share and export this palette"
           name={saveName}
           onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
@@ -4345,7 +4353,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             </>
           )}
         />
-        </Suspense>
+        </Suspense></ChunkBoundary>
       )}
 
       {/* ── From image ──
@@ -4354,7 +4362,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           marker is a normalised coordinate in the SOURCE and the stage takes the
           photo's own ratio, so the two coordinate spaces are the same space. */}
       {imgOpen && (
-        <Suspense fallback={null}><FromImageDialog
+        <FromImageDialog
           dialogRef={imageDialogRef}
           onClose={closeImageDialog}
           phone={imgPhone}
@@ -4399,7 +4407,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onAdd={() => applyImagePalette('add')}
           onReplace={() => applyImagePalette('replace')}
         />
-        </Suspense>
       )}
 
       {/* ── Preview dialog ── */}
@@ -4595,14 +4602,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       <UIKitGuide step="color" linked={initial.source === 'query' || initial.source === 'handoff'} />
 
       {coachOn && (
-        <Suspense fallback={null}><PaletteCoach
+        <ChunkBoundary fallback={null}><Suspense fallback={null}><PaletteCoach
           beat={coachBeat}
           onNext={() => setCoachBeat(1)}
           onSave={coachSave}
           onDismiss={closeCoach}
           anchorSelector=".plb-adjust"
         />
-        </Suspense>
+        </Suspense></ChunkBoundary>
       )}
     </ToolLayout>
   )
