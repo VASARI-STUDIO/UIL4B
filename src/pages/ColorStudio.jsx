@@ -142,14 +142,9 @@ export default function ColorStudio({ onCopy, toast }) {
     () => roleLegend(measured, stateTokens(api.live, mode), api.baseOf),
     [measured, api.live, api.baseOf, mode],
   )
-  const footerActions = phone ? (
-    <ViewsMore pro={pro} />
-  ) : (
-    <>
-      <SeeAsControl isPro={proUser} vision={shownVision} onPick={setVision} onTry={tryVision} />
-      <BothControl isPro={proUser} both={shownBoth} onToggle={pro.onBoth} onTry={tryBoth} />
-    </>
-  )
+  // On a desktop See as and Both themes sit in the toolbar, so the footer keeps one row for the
+  // legend, the verdict and the scale label. A phone keeps them in the dock's Views menu.
+  const footerActions = phone ? <ViewsMore pro={pro} /> : null
 
   // The roles rail rides in a bottom sheet on a phone, so the page never scrolls.
   const rolesBtn = useRef(null)
@@ -179,6 +174,10 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'pairs', priority: 1, render: () => <ToolButton variant="quiet" aria-pressed={showPairs} onClick={() => setShowPairs(!showPairs)}>Pairs table</ToolButton>, menu: { label: 'Pairs table', icon: 'swatches', pressed: showPairs, onSelect: () => setShowPairs(!showPairs) } },
     // On a phone Copy CSS sits in the dock beside Export, so the toolbar does not repeat it.
     ...(phone ? [] : [{ id: 'copy-css', priority: 5, render: () => <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>, menu: { label: 'Copy CSS', icon: 'copy', onSelect: copyCss } }]),
+    ...(phone ? [] : [
+      { id: 'see-as', priority: 3, render: () => <span className="stc-bar-pro"><SeeAsControl isPro={proUser} vision={shownVision} onPick={setVision} onTry={tryVision} /></span>, menu: { label: 'See as', icon: 'swatches', pressed: shownVision !== 'typical', onSelect: () => (proUser ? setVision(shownVision === 'typical' ? TRY_VISION : 'typical') : tryVision()) } },
+      { id: 'both', priority: 4, render: () => <span className="stc-bar-pro"><BothControl isPro={proUser} both={shownBoth} onToggle={pro.onBoth} onTry={tryBoth} /></span>, menu: { label: 'Both themes', icon: 'swatches', pressed: shownBoth, onSelect: () => (proUser ? pro.onBoth() : tryBoth()) } },
+    ]),
     ...(canSaveProjects ? [{ id: 'save', inline: false, menu: { label: 'Save', icon: 'bookmark-simple', onSelect: () => setPanel('save') } }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', inline: false, menu: { label: 'Open', icon: 'arrow-square-out', onSelect: () => setPanel('open') } }] : []),
     { id: 'reset', inline: false, menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset } },
@@ -228,7 +227,7 @@ export default function ColorStudio({ onCopy, toast }) {
                   theme={mode}
                   onTheme={setPickedMode}
                   checkLabel="Show roles"
-                  legendTitle="Roles"
+                  legendTitle={phone ? 'Roles' : undefined}
                   legend={shownBoth ? [] : legend}
                   flag={flag}
                   footerActions={footerActions}

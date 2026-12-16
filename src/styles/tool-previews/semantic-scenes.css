@@ -84,3 +84,8 @@
 .stc .ss--phone .ss-btn { flex: 1; padding: 0 12px; }
 
 @media (forced-colors: active) { .stc .stc-frame.ss { forced-color-adjust: none; } }
+
+/* App screen: the export formats under the table, so the main column is not empty above the toast. */
+.stc .ss-exp { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.stc .ss-exp-h { margin: 0; font-size: 16px; line-height: 1.2; font-weight: 600; color: var(--t0); }
+.stc .ss-exp-row { display: flex; flex-wrap: wrap; gap: 12px; }

@@ -684,3 +684,7 @@
   .stc .ps--phone .ps-pick { white-space: nowrap; padding: 0 12px; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
 }
+
+/* See as and Both themes in the toolbar: the stage's quiet pill at the toolbar's own height. */
+.stc .stc-bar-pro .ps-quiet { height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; }
+.stc .stc-bar-pro .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }

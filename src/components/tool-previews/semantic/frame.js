@@ -57,18 +57,22 @@ export function useFrameTokens(live, mode, frameRef) {
 export const lowestRatio = (m) => (m?.measurable && m.pairs.length ? Math.min(...m.pairs.map((p) => p.ratio)) : null)
 
 /**
- * One legend chip per role: the swatch is the role's fill, the ratio the lowest of its five pairs
- * in this mode, and the trace tag reads "Error #B3261E used in 5 places" (the hex is the base step).
+ * One legend chip per role: the swatch is the role's fill, the number the text step on the scene
+ * ground (the pair the role panel prints as "Text 800 6.3:1"), and a pair under its threshold
+ * carries a "×" ahead of its number. The trace tag reads "Error #B3261E used in 5 places".
  * `measured` is semanticPairs(); `tk` is stateTokens(); `baseOf(role)` the role's base hex.
  */
 export function roleLegend(measured, tk, baseOf) {
   return measured.map((m) => {
-    const low = lowestRatio(m)
+    // The lower of the text step on the page and on the wash: the role panel's "Text 800 6.3:1".
+    const tp = m.measurable
+      ? m.pairs.filter((p) => p.id === 'text-page' || p.id === 'text-wash').sort((a, b) => a.ratio - b.ratio)[0]
+      : null
     return {
       key: m.role,
       name: STATE_META[m.role].label,
       swatch: tk[m.role]?.rest.fill || baseOf?.(m.role),
-      ratio: low == null ? null : `· ${rr(low)}`,
+      ratio: tp ? `${needsFix(tp) ? '× ' : ''}${rr(tp.ratio)}` : null,
       hex: baseOf?.(m.role),
     }
   })

@@ -84,6 +84,14 @@ function AppScene({ phone }) {
         ))}
       </div>
       <p className="ss-infoline r-info" data-role="info"><Glyph role="info" size={16} />Daybook has 2 of 4 parts set.</p>
+      {!phone && (
+        <section className="ss-exp">
+          <h3 className="ss-exp-h">Export formats</h3>
+          <div className="ss-exp-row">
+            {FORMATS.map((f) => <span key={f} className="ss-btn ss-btn--out">{f}</span>)}
+          </div>
+        </section>
+      )}
     </main>
   )
   return (
