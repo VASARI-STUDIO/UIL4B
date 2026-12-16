@@ -38,8 +38,10 @@ const openDialogs = []
 // Inside a closed <details> only its summary takes focus: the rest still has a
 // layout box, so the visibility check alone would count it as the trap's last stop.
 function inClosedDetails(el) {
-  const closed = el.closest('details:not([open])')
-  return !!closed && !(el.tagName === 'SUMMARY' && el.parentElement === closed)
+  for (let c = el.parentElement; c; c = c.parentElement) {
+    if (c.tagName === 'DETAILS' && !c.hasAttribute('open')) return !(el.tagName === 'SUMMARY' && el.parentElement === c)
+  }
+  return false
 }
 
 export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external } = {}) {
