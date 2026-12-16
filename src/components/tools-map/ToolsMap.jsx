@@ -45,6 +45,10 @@ function visibleBand() {
   return { top: probe('--chrome-h'), bottom: window.innerHeight - dock }
 }
 
+function clearReturn() {
+  try { sessionStorage.removeItem(RETURN_KEY) } catch { /* private mode */ }
+}
+
 function readReturn(search) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null')
@@ -91,9 +95,16 @@ export default function ToolsMap() {
   // scroll to the top in its own effect after this one runs, so a single scroll can be undone. Check
   // every frame for up to 500ms and scroll again whenever the row is off the centre of the visible band; stop at once if the
   // visitor scrolls, presses a key or touches the page.
+  //
+  // The return marker serves one Back and is then removed. App's own scroll restore stands down
+  // while a marker for this query exists, so one left behind would make a later Back to /tools, by
+  // a different route, skip that restore and re-centre the old row instead. It goes when the restore
+  // finishes, when the visitor takes over, and when /tools is reached any way but Back.
   const restored = useRef(false)
   useEffect(() => {
-    if (restored.current || !viaBack || inputSinceNavigation()) return undefined
+    if (restored.current) return undefined
+    if (!viaBack) { clearReturn(); return undefined }
+    if (inputSinceNavigation()) return undefined
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
@@ -115,12 +126,16 @@ export default function ToolsMap() {
         }
       }
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
+      clearReturn()
       row?.focus({ preventScroll: true })
     }
+    // Only input ends the marker here; the cleanup below stops the loop without clearing it, so a
+    // re-run of this effect (the same visit mounting twice) still finds it.
+    const takeOver = () => { stop(); clearReturn() }
     const events = ['wheel', 'touchstart', 'keydown', 'pointerdown']
-    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
+    events.forEach((e) => window.addEventListener(e, takeOver, { passive: true, once: true }))
     raf = requestAnimationFrame(tick)
-    return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); restored.current = false }
+    return () => { stop(); events.forEach((e) => window.removeEventListener(e, takeOver)); restored.current = false }
   }, [viaBack])
 
   const onOpen = (id) => {
