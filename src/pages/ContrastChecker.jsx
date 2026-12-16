@@ -19,27 +19,23 @@ import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightn
 // The page's own sheet; every rule is scoped under `.cc`, the page root.
 import '../styles/pages/contrast.css'
 
-const FRAME_BELOW = 84
+const FRAME_GAP = 40
 const FRAME_MIN = 360
+const FRAME_MIN_PHONE = 560
 
-// Sizes the preview frame to the room under its top, so the first screen never scrolls: the
-// viewport's bottom, less what follows the frame in the page and the body's own bottom padding.
+// Sizes the preview frame to the room under its top, so the first screen does not scroll from
+// 768px: the viewport's bottom, less the body's own bottom padding. On a phone the stage needs
+// more than the room left under the fields, so it takes a floor and the page scrolls (the colour
+// strip and the result card follow it there anyway).
 function useFitFrame(ref, phone) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return undefined
     const run = () => {
       const body = el.closest('.tl-body')
-      let below = body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : FRAME_BELOW
-      if (phone) {
-        for (let node = el; node && node !== body; node = node.parentElement) {
-          for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
-            if (getComputedStyle(next).position !== 'fixed') below += next.getBoundingClientRect().height
-          }
-        }
-      } else below = Math.max(below, FRAME_BELOW)
+      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--cc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
+      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? FRAME_MIN_PHONE : FRAME_MIN, room)}px`)
     }
     run()
     window.addEventListener('resize', run)
@@ -727,7 +723,7 @@ export default function ContrastChecker({ onCopy, toast }) {
                 flag={isText ? textFlag(ratio) : formFlag(ratio)}
                 footerActions={previewActs}
                 panes={[{ key: sceneId, node: previewNode }]}
-                viewport={tabsLayout ? { width: 960, height: 560 } : { width: 390, height: 720 }}
+                viewport={tabsLayout ? { width: 960, height: 560 } : { width: 360, height: 720 }}
               />
             </div>
             {pairsOpen && (

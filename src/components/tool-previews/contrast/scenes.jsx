@@ -59,7 +59,7 @@ function Verdict({ r }) {
   )
 }
 
-function Note({ results, extra }) {
+function Note({ results }) {
   return (
     <div className="cs-note">
       {results.map((r) => (
@@ -68,7 +68,6 @@ function Note({ results, extra }) {
           <Verdict r={r} />
         </p>
       ))}
-      {extra && <p className="cs-n-x">{extra}</p>}
     </div>
   )
 }
@@ -138,20 +137,20 @@ export function TextScene({ fg, bg, ratio, theme, check, phone, chrome }) {
 
 export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
   const heading = partResult('Heading', LARGE_NEEDS, ratio, false)
-  const text = partResult('Labels, values and hint', TEXT_NEEDS, ratio)
-  const edge = partResult('Edges and focus ring', LARGE_NEEDS, ratio)
+  const text = partResult('Text', TEXT_NEEDS, ratio)
+  const edge = partResult('Edge and ring', LARGE_NEEDS, ratio)
   const label = partResult('Button labels', TEXT_NEEDS, ratio)
   const outline = partResult('Cancel edge', LARGE_NEEDS, ratio, false)
   const rows = [
     { key: 'h', notes: [heading] },
     { key: 'a', notes: [text, edge] },
-    { key: 'b', notes: [text, edge] },
-    { key: 'c', notes: [label, outline], extra: 'The fill itself needs no ratio of its own when its label and shape make it clear.' },
+    { key: 'b', notes: [edge] },
+    { key: 'c', notes: [label, outline] },
   ]
   const note = (key) => {
     const r = rows.find((x) => x.key === key)
     if (!check) return null
-    return phone ? <Tag results={r.notes} /> : <Note results={r.notes} extra={r.extra} />
+    return phone ? <Tag results={r.notes} /> : <Note results={r.notes} />
   }
   const row = (key, children) => (
     <div className="cs-row">
@@ -169,14 +168,14 @@ export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
           {row('a', (
             <div className="cs-field">
               <span className="cs-lab" data-role="text">Kit name</span>
-              <span className="cs-in is-focus" data-role="edge"><span data-role="text">Fieldwork</span></span>
+              <span className="cs-in is-focus" data-role="text edge">Fieldwork</span>
               <span className="cs-hint" data-role="text">Shown on the cover of the exported book.</span>
             </div>
           ))}
           {row('b', (
             <div className="cs-field">
               <span className="cs-lab" data-role="text">Copy from</span>
-              <span className="cs-in" data-role="edge"><span data-role="text">Toolbook</span></span>
+              <span className="cs-in" data-role="text edge">Toolbook</span>
             </div>
           ))}
           {row('c', (
