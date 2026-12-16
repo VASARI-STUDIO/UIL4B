@@ -371,6 +371,12 @@ export const GATED_PATCHES = [
   },
   {
     id: 'queue-limits',
+    // Held back until after launch (founder decision). The planner and the
+    // applier skip it, so it stays out of firestore.rules and the client flag
+    // stays off. The patch, the backfill note and the client file are kept so it
+    // can be switched back on by deleting this line. Tests that prove what it
+    // grants still reach it through fileTextThrough.
+    deferred: 'after launch',
     title: 'Community posts limited',
     source: 'docs/design/queue-limits-rules.patch + src/utils/communityLimits.js',
     grants:
@@ -515,6 +521,8 @@ export async function openWorkspace(seed) {
  * @param {object} [opts]
  * @param {(file: string) => string} [opts.seed] file contents to start from,
  *   instead of what is on disk. Used by the tests to plan against HEAD.
+ * @param {boolean} [opts.includeDeferred] plan entries marked `deferred` too.
+ *   The applier never sets it; fileTextThrough does, for the tests.
  * @param {number} [opts.upTo] apply only the first N entries. The dirty-tree
  *   check uses it to ask "is this tree HEAD plus a prefix of what I do?".
  * @returns {Promise<{ steps: object[], after: Map<string,string>, before: Map<string,string> }>}
@@ -530,6 +538,11 @@ export async function planGatedPatches(opts = {}) {
   try {
     for (const patch of GATED_PATCHES.slice(0, limit)) {
       const step = { id: patch.id, patch, status: 'pending', done: [], missing: [], error: null }
+      if (patch.deferred && !opts.includeDeferred) {
+        step.status = 'deferred'
+        steps.push(step)
+        continue
+      }
       for (const part of patch.parts) {
         const text = await ws.read(part.file)
         if (part.detect(text)) step.done.push(part.name)
@@ -565,6 +578,10 @@ export async function planGatedPatches(opts = {}) {
         // Everything after a failure is unreachable: the remaining rules
         // patches are written against the result of this one.
         for (const rest of GATED_PATCHES.slice(GATED_PATCHES.indexOf(patch) + 1, limit)) {
+          if (rest.deferred && !opts.includeDeferred) {
+            steps.push({ id: rest.id, patch: rest, status: 'deferred', done: [], missing: [], error: null })
+            continue
+          }
           steps.push({ id: rest.id, patch: rest, status: 'not-reached', done: [], missing: [], error: null })
         }
         return { steps, before, after: null, failed: true }
@@ -606,7 +623,9 @@ export async function planGatedPatches(opts = {}) {
 export async function fileTextThrough(id, file = 'firestore.rules') {
   const index = GATED_PATCHES.findIndex((p) => p.id === id)
   if (index === -1) throw new Error(`there is no gated patch called "${id}"`)
-  const plan = await planGatedPatches({ upTo: index + 1 })
+  // Deferred entries are included: asking for a patch by id is how the tests
+  // prove what it grants, whether or not the owner's command applies it yet.
+  const plan = await planGatedPatches({ upTo: index + 1, includeDeferred: true })
   if (plan.failed) {
     const bad = plan.steps.find((s) => s.status === 'failed')
     throw new Error(
@@ -665,6 +684,7 @@ export async function patchStates(opts = {}) {
   const out = new Map()
   const map = {
     skipped: 'applied',
+    deferred: 'deferred',
     applied: 'pending',
     completed: 'partial',
     failed: 'stale',

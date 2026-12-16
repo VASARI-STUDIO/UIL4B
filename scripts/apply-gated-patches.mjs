@@ -67,13 +67,18 @@ function describe() {
   out('tree yet, because the tool that wrote them is not allowed to save these')
   out('files. This command saves them for you.')
   out()
-  for (const [i, patch] of GATED_PATCHES.entries()) {
+  const live = GATED_PATCHES.filter((p) => !p.deferred)
+  for (const [i, patch] of live.entries()) {
     out(`  ${i + 1}. ${patch.title}`)
     out(`     ${patch.grants}.`)
     out(`     files: ${patch.files.join(', ')}`)
     out(`     from:  ${patch.source}`)
     if (patch.before) out(`     FIRST: ${patch.before}.`)
     if (patch.notCovered) out(`     NOTE:  ${patch.notCovered}`)
+    out()
+  }
+  for (const patch of GATED_PATCHES.filter((p) => p.deferred)) {
+    out(`  Deferred until ${patch.deferred}: ${patch.title} (not applied by this run)`)
     out()
   }
   out('Afterwards it runs, in this order and stopping at the first failure:')
@@ -229,6 +234,7 @@ const WORD = {
   applied: 'APPLIED',
   completed: 'APPLIED (the other half was already in)',
   skipped: 'SKIPPED — already in, nothing to do',
+  deferred: 'DEFERRED until after launch, not applied',
   failed: 'FAILED',
   'not-reached': 'NOT REACHED — an earlier patch failed',
 }
@@ -237,7 +243,7 @@ function summarise(steps, verifications, { dryRun = false } = {}) {
   heading(dryRun ? 'DRY RUN — nothing was changed' : 'WHAT HAPPENED')
   out()
   for (const [i, step] of steps.entries()) {
-    const word = dryRun && step.status !== 'skipped' ? 'WOULD APPLY' : WORD[step.status] || step.status
+    const word = dryRun && step.status !== 'skipped' && step.status !== 'deferred' ? 'WOULD APPLY' : WORD[step.status] || step.status
     out(`  ${i + 1}. ${step.patch.title.padEnd(46)} ${word}`)
     if (step.error) out(`     ${step.error.message}`)
   }

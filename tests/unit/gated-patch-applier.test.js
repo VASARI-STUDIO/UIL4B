@@ -34,7 +34,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  GATED_PATCHES, TARGET_FILES, ROOT, planGatedPatches, patchStates, undoCommand, lf,
+  GATED_PATCHES, TARGET_FILES, ROOT, planGatedPatches, patchStates, undoCommand, lf, fileTextThrough,
 } from '../../scripts/gated-patches.mjs'
 import { RULE_MATCHER } from '../../scripts/per-project-rules-patch.mjs'
 
@@ -254,8 +254,31 @@ test('the upload limits land in storage.rules, and reviewers keep read and gain 
   assert.doesNotMatch(storage, /allow (write|create|update|delete)[^;]*isReviewer/, 'a reviewer can write or delete media')
 })
 
-test('the queue limits land in firestore.rules and flip the client flag with them', async () => {
+test('queue-limits is deferred until after launch: the planner skips it and the rest still plan in order', async () => {
+  const patch = GATED_PATCHES.find((p) => p.id === 'queue-limits')
+  assert.equal(patch.deferred, 'after launch')
   const plan = await planGatedPatches()
+  assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
+  assert.deepEqual(plan.steps.map((s) => s.id), EXPECTED_IDS, 'every entry is still reported, in order')
+  const step = plan.steps.find((s) => s.id === 'queue-limits')
+  assert.equal(step.status, 'deferred')
+  assert.deepEqual(plan.steps.filter((s) => s.status !== 'deferred').map((s) => s.id),
+    EXPECTED_IDS.filter((id) => id !== 'queue-limits'))
+  // Nothing of it reaches the output: no rule, and the client flag stays off.
+  assert.ok(!lf(plan.after.get('firestore.rules')).includes('function postLimitsOk(kind, id)'))
+  assert.ok(!lf(plan.after.get('src/utils/communityLimits.js')).includes('COMMUNITY_LIMITS_ENABLED = true'))
+  // The later patches apply without it.
+  for (const id of ['admin-claim-sweep', 'tool-votes']) {
+    assert.notEqual(plan.steps.find((s) => s.id === id).status, 'failed', id)
+  }
+  assert.equal((await patchStates()).get('queue-limits'), 'deferred')
+  // The applier says so in its summary, and the by-id helper can still reach it.
+  assert.match(read('scripts/apply-gated-patches.mjs'), /Deferred until \$\{patch\.deferred\}/)
+  assert.ok((await fileTextThrough('queue-limits')).includes('function postLimitsOk(kind, id)'))
+})
+
+test('the queue limits land in firestore.rules and flip the client flag with them (when un-deferred)', async () => {
+  const plan = await planGatedPatches({ includeDeferred: true, upTo: EXPECTED_IDS.indexOf('queue-limits') + 1 })
   assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
   const rules = lf(plan.after.get('firestore.rules'))
   const flat = rules.replace(/\s+/g, ' ')
