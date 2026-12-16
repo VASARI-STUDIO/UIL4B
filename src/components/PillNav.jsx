@@ -1032,7 +1032,7 @@ function AppHeader() {
       {presentSheet && (
         <>
         <div className="mx-scrim" data-closing={!sheet || undefined} onClick={closeSheet} aria-hidden="true" />
-        <div ref={sheetRef} className="pnav-sheet mx-sheet" data-closing={!sheet || undefined} inert={!sheet || undefined} aria-hidden={!sheet || undefined} role="dialog" aria-modal="true" aria-labelledby="mx-sheet-title">
+        <div ref={sheetRef} className={'pnav-sheet mx-sheet' + (accountMode ? ' mx-sheet--account' : '')} data-closing={!sheet || undefined} inert={!sheet || undefined} aria-hidden={!sheet || undefined} role="dialog" aria-modal="true" aria-labelledby="mx-sheet-title">
           <div className="mx-sh-head">
             <div className="mx-tt">
               <h2 id="mx-sheet-title">{sheetMenu?.label || 'Your account'}</h2>
