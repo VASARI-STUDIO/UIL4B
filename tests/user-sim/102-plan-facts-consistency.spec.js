@@ -90,7 +90,7 @@ test('every cadence, amount, billed total and plan figure on Settings matches /p
     for (const line of planLines) {
       const ai = line.match(/^(\d+) AI generations a day, (\d+) a month$/)
       if (ai) {
-        expect(await plansCell('AI generations', plan), `Settings says "${line}" and the ${plan} cell on /plans differs`)
+        expect(await plansCell('AI generations (Alt Text)', plan), `Settings says "${line}" and the ${plan} cell on /plans differs`)
           .toBe(`${ai[1]} a day, ${ai[2]} a month`)
         claimed.add(line)
       }

@@ -2,7 +2,7 @@
 // tokens), Tokens Studio, an Adobe ASE with groups, an Adobe ACO, the install note for the desktop fonts and the README.
 //   appFiles({ theme, ttf, notShipped, edition }) -> { 'figma/primitives.tokens.json': string, 'adobe/x.ase': Buffer, ... }
 // Paths are relative to the kit folder. Nothing here reads the disk: the caller finds the TTF files and passes them in.
-import { hex2rgb } from '../tones.js';
+import { hex2rgb, cmykText } from '../tones.js';
 import { slug } from './facts.js';
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
@@ -22,7 +22,7 @@ export function appModel(theme) {
     let key = kebab(c.name), n = 1;
     while (seen.has(key)) { n += 1; key = `${kebab(c.name)}-${n}`; }
     seen.add(key);
-    brand.push({ key, name: String(c.name), hex: c.hex.toUpperCase(), ...(Array.isArray(c.cmyk) && c.cmyk.length === 4 && c.cmyk.every((v) => Number.isFinite(v) && v >= 0 && v <= 100) ? { cmyk: c.cmyk } : {}) });
+    brand.push({ key, name: String(c.name), hex: c.hex.toUpperCase(), cmyk: Array.isArray(c.cmyk) && c.cmyk.length === 4 && c.cmyk.every((v) => Number.isFinite(v) && v >= 0 && v <= 100) ? c.cmyk : cmykText(c.hex).split(' ').map(Number) });  // a theme's own CMYK wins; else the plain sRGB conversion (a starting point, not a press proof)
   }
   const mix = (hex, pct) => '#' + hex2rgb(hex).map((v) => Math.round(255 - (255 - v) * (pct / 100)).toString(16).padStart(2, '0')).join('').toUpperCase();
   const tints = brand.flatMap((c) => TINTS.map((p) => ({ key: `${c.key}-${p}`, name: `${c.name} ${p}`, hex: mix(c.hex, p) })));
@@ -178,7 +178,7 @@ export function readme({ name, s, hasFonts, notShipped, logos = false, book = fa
 ${'='.repeat(name.length + 13)}
 
 figma/       Variables for Figma (primitives, light and dark), Tokens Studio, and HOW-TO-figma.txt
-adobe/       ${s}-palette.ase (Illustrator, InDesign, Photoshop, Affinity) and ${s}-palette.aco (Photoshop). Brand, role and tint swatches, in groups
+adobe/       ${s}-palette.ase (Illustrator, InDesign, Photoshop, Affinity) and ${s}-palette.aco (Photoshop). Brand, role and tint swatches, in groups. The .ase also holds a CMYK group, one swatch per brand colour. CMYK values are a starting conversion from the screen colour, not a press proof: your printer should match them against their own profile. The .aco is RGB only.
 code/        tokens.json, the same values as plain data for code
 fonts/       The web fonts (.woff2), each font's licence and FONTS.txt${hasFonts ? '\nfonts/desktop/  The fonts to install on your computer (.ttf)' : ''}${logos ? '\nlogos/      The logo as outlined SVG, PNG (512, 1024, 2048) and vector PDF, no font needed' : ''}${book ? '\nbook/       The brand book as a vector PDF, fonts embedded' : ''}
 index.html   The guidelines, as a web page

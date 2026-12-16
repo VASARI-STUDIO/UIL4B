@@ -183,18 +183,28 @@ function PlaceholderShape({ kind }) {
     </svg>
   )
 }
+// The whole card is the link to /plans (there is no separate button), and it
+// has the open group card's shape: preview, then a footer of name over meta.
 export function LockedIconGroupCard({ preview, gate = 'icon-group-locked-card' }) {
+  const slots = Math.max(1, Number(preview.slots) || 1)
   return (
-    <div className="lockt-card lockt-card--blur lockt-card--group">
+    <Link
+      className="lockt-card lockt-card--blur lockt-card--group"
+      to="/plans"
+      aria-label={`${preview.label}, ${slots} icons. Pro: see plans`}
+      onClick={() => { reportUpgradeGate(gate) }}
+    >
       <div className="lockt-glyphs" aria-hidden="true">
         {GROUP_SHAPES.map((kind, i) => <PlaceholderShape key={i} kind={kind} />)}
       </div>
       <div className="lockt-foot">
         <span className="lockt-name">{preview.label}</span>
-        <span className="lockt-tag"><LockGlyph /> Pro</span>
+        <span className="lockt-metarow">
+          <span className="lockt-meta">{slots} icons</span>
+          <span className="lockt-tag"><LockGlyph /> Pro</span>
+        </span>
       </div>
-      <UpgradeLink gate={gate} name={preview.label} />
-    </div>
+    </Link>
   )
 }
 

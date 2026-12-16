@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { derivePhoneVals, touchPositions } from './loopValsPhone'
 import { LoopImage } from './LoopParts'
 import { PhoneChapters, PhonePause } from './PhoneParts'
 import { PHOTO_META } from './photoMeta'
-import { BLUE, BRAND, HOME_PAGE_LABEL, INK as KIT_INK, PHOTO, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
+import { BLUE, BRAND, HOME_PAGE_LABEL, INK as KIT_INK, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 // The colour picker sheet, in panel pixels: its thumbs ride the pad and the hue bar.
@@ -90,7 +90,7 @@ export default function LoopPhone({ active }) {
       {...loop.rootProps}
       style={{
         position: 'relative', width: '100%', height: '100%', overflow: 'hidden', borderRadius: 21,
-        background: '#0B0C0E', color: '#EFEEEA', fontFamily: "'Geist', system-ui, sans-serif",
+        background: 'var(--hl-frame)', color: 'var(--hl-ink)', fontFamily: "'Geist', system-ui, sans-serif",
         boxSizing: 'border-box', isolation: 'isolate',
       }}
     >
@@ -107,13 +107,13 @@ export default function LoopPhone({ active }) {
         <div
           style={{
             position: 'absolute', left: 0, right: 0, top: 0, height: 52,
-            borderBottom: '1px solid rgba(239,238,234,.08)', zIndex: 3, background: '#0B0C0E',
+            borderBottom: '1px solid rgba(var(--hl-ink-rgb),.08)', zIndex: 3, background: 'var(--hl-frame)',
           }}
         >
           <span
             style={{
               position: 'absolute', left: 10, top: 8, height: 36, padding: '0 14px', boxSizing: 'border-box',
-              borderRadius: 999, border: '1px solid rgba(239,238,234,.14)', display: 'flex',
+              borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex',
               alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap',
             }}
           >
@@ -132,7 +132,7 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 196, top: 8, width: 104, height: 36, boxSizing: 'border-box',
-              borderRadius: 999, border: '1px solid rgba(239,238,234,.14)', background: v.actionBg,
+              borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.actionBg,
               display: 'grid', placeItems: 'center', fontSize: 13, opacity: v.actionOp,
               transform: `scale(${v.actionScale})`,
               transition: `background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1) ${v.actionDelay}`,
@@ -143,13 +143,13 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 312, top: 8, width: 36, height: 36, boxSizing: 'border-box',
-              borderRadius: 999, border: '1px solid rgba(239,238,234,.14)', background: v.exportBg,
+              borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.exportBg,
               display: 'grid', placeItems: 'center', opacity: v.exportOp, transform: `scale(${v.exportScale})`,
               transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1)',
             }}
           >
             <svg
-              aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA"
+              aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
               strokeWidth="2" strokeLinecap="round"
             >
               <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />
@@ -218,8 +218,8 @@ export default function LoopPhone({ active }) {
           <div
             style={{
               position: 'absolute', left: 0, right: 0, top: 299, bottom: 0,
-              borderTop: '1px solid rgba(239,238,234,.08)', display: 'flex', alignItems: 'center', gap: 8,
-              padding: '0 16px', fontSize: 13, color: 'rgba(239,238,234,.72)',
+              borderTop: '1px solid rgba(var(--hl-ink-rgb),.08)', display: 'flex', alignItems: 'center', gap: 8,
+              padding: '0 16px', fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.72)',
             }}
           >
             <svg
@@ -263,23 +263,23 @@ export default function LoopPhone({ active }) {
                   >
                     <span
                       style={{
-                        position: 'absolute', inset: 2, borderRadius: 999, background: '#EFEEEA',
+                        position: 'absolute', inset: 2, borderRadius: 999, background: 'var(--hl-ink)',
                         opacity: f.dot, transition: 'opacity 120ms ease',
                       }}
                     />
                   </span>
                   <span style={{ flex: 1, whiteSpace: 'nowrap' }}>{f.n}</span>
-                  <span style={{ fontSize: 12, color: 'rgba(239,238,234,.62)' }}>{f.tag}</span>
+                  <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}>{f.tag}</span>
                   <span
                     style={{
                       display: f.swDisp, height: 22, boxSizing: 'border-box', padding: 2, gap: 0,
-                      borderRadius: 999, border: '1px solid rgba(239,238,234,.16)', fontSize: 12,
+                      borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)', fontSize: 12,
                       opacity: f.swOp, transition: 'opacity 200ms cubic-bezier(.23,1,.32,1)',
                     }}
                   >
                     <span
                       style={{
-                        padding: '0 7px', borderRadius: 999, background: 'rgba(239,238,234,.16)',
+                        padding: '0 7px', borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.16)',
                         display: 'grid', placeItems: 'center', lineHeight: 1,
                       }}
                     >
@@ -287,7 +287,7 @@ export default function LoopPhone({ active }) {
                     </span>
                     <span
                       style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(239,238,234,.62)',
+                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
                         lineHeight: 1,
                       }}
                     >
@@ -295,7 +295,7 @@ export default function LoopPhone({ active }) {
                     </span>
                     <span
                       style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(239,238,234,.62)',
+                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
                         lineHeight: 1,
                       }}
                     >
@@ -303,7 +303,7 @@ export default function LoopPhone({ active }) {
                     </span>
                     <span
                       style={{
-                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(239,238,234,.62)',
+                        padding: '0 7px', display: 'grid', placeItems: 'center', color: 'rgba(var(--hl-ink-rgb),.62)',
                         lineHeight: 1,
                       }}
                     >
@@ -387,7 +387,7 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 285, height: 44, borderRadius: 999,
-              overflow: 'hidden', background: '#EFEEEA', color: '#0B0C0E', display: 'grid',
+              overflow: 'hidden', background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid',
               placeItems: 'center', fontSize: 14, fontWeight: 500, opacity: v.goOp,
               transform: `scale(${v.goScale})`,
               transition: 'transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1)',
@@ -404,7 +404,7 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 285, height: 44, boxSizing: 'border-box',
-              paddingLeft: 18, borderRadius: 999, background: 'rgba(239,238,234,.1)', display: 'flex',
+              paddingLeft: 18, borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.1)', display: 'flex',
               alignItems: 'center', gap: 8, fontSize: 14, opacity: v.doneOp,
               transition: 'opacity 200ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -418,7 +418,7 @@ export default function LoopPhone({ active }) {
             <span style={{ display: 'grid', gap: 2, lineHeight: 1.15 }}>
               Downloaded
               <span
-                style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(239,238,234,.62)' }}
+                style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}
               >
                 {STYLE_GUIDE_FILE}
               </span>
@@ -499,14 +499,14 @@ export default function LoopPhone({ active }) {
           >
             <svg
               aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
-              stroke="rgba(239,238,234,.62)" strokeWidth="2" strokeLinecap="round"
+              stroke="rgba(var(--hl-ink-rgb),.62)" strokeWidth="2" strokeLinecap="round"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
             <span style={{ color: v.searchC }}>{v.searchText}</span>
             <span
-              style={{ width: 1.5, height: 18, marginLeft: -7, background: '#EFEEEA', opacity: v.searchCaret }}
+              style={{ width: 1.5, height: 18, marginLeft: -7, background: 'var(--hl-ink)', opacity: v.searchCaret }}
             />
           </span>
           <div
@@ -558,20 +558,20 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', left: 16, top: 140, fontFamily: "'Geist Mono', monospace", fontSize: 12,
-                color: 'rgba(239,238,234,.62)',
+                color: 'rgba(var(--hl-ink-rgb),.62)',
               }}
             >
               {SEARCH}
             </span>
             <span
-              style={{ position: 'absolute', left: 164, top: 4, fontSize: 12, color: 'rgba(239,238,234,.62)' }}
+              style={{ position: 'absolute', left: 164, top: 4, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}
             >
               Colour
             </span>
             <span
               style={{
                 position: 'absolute', left: 164, top: 24, width: 28, height: 28, borderRadius: 999,
-                background: '#EFEEEA', boxShadow: v.whiteRing,
+                background: 'var(--hl-ink)', boxShadow: v.whiteRing,
               }}
             />
             <span
@@ -584,7 +584,7 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', left: 164, right: 16, top: 66, fontSize: 12,
-                color: 'rgba(239,238,234,.62)',
+                color: 'rgba(var(--hl-ink-rgb),.62)',
               }}
             >
               Flip
@@ -608,7 +608,7 @@ export default function LoopPhone({ active }) {
               <span
                 style={{
                   flex: 1, boxSizing: 'border-box', borderRadius: 999,
-                  border: '1px solid rgba(239,238,234,.12)', color: 'rgba(239,238,234,.72)', display: 'grid',
+                  border: '1px solid rgba(var(--hl-ink-rgb),.12)', color: 'rgba(var(--hl-ink-rgb),.72)', display: 'grid',
                   placeItems: 'center', fontSize: 12,
                 }}
               >
@@ -618,7 +618,7 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', left: 164, right: 16, top: 134, height: 36, borderRadius: 999,
-                background: '#EFEEEA', color: '#0B0C0E', display: 'grid', placeItems: 'center', fontSize: 13,
+                background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid', placeItems: 'center', fontSize: 13,
                 fontWeight: 500, transform: `scale(${v.copyScale})`,
                 transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
@@ -635,7 +635,7 @@ export default function LoopPhone({ active }) {
           <div
             style={{
               position: 'absolute', left: 0, right: 0, top: 99, height: 248, boxSizing: 'border-box',
-              border: '1px solid rgba(239,238,234,.14)', borderBottom: 0, borderRadius: '22px 22px 0 0',
+              border: '1px solid rgba(var(--hl-ink-rgb),.14)', borderBottom: 0, borderRadius: '22px 22px 0 0',
               background: '#18191C', transform: `translateY(${v.pkY})`,
               transition: 'transform 320ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -643,7 +643,7 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', left: '50%', top: 8, width: 36, height: 4, marginLeft: -18,
-                borderRadius: 999, background: 'rgba(239,238,234,.24)',
+                borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.24)',
               }}
             />
             <p
@@ -656,7 +656,7 @@ export default function LoopPhone({ active }) {
               <span
                 style={{
                   width: 16, height: 16, borderRadius: 999, background: v.pkHex,
-                  boxShadow: 'inset 0 0 0 1px rgba(239,238,234,.2)',
+                  boxShadow: 'inset 0 0 0 1px rgba(var(--hl-ink-rgb),.2)',
                   transition: `background-color ${v.pkMs}ms linear`,
                 }}
               />
@@ -664,7 +664,7 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', right: 16, top: 14, width: 64, height: 30, borderRadius: 999,
-                background: '#EFEEEA', color: '#0B0C0E', display: 'grid', placeItems: 'center', fontSize: 13,
+                background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid', placeItems: 'center', fontSize: 13,
                 fontWeight: 500, transform: `scale(${v.doneScale})`,
                 transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
@@ -714,13 +714,13 @@ export default function LoopPhone({ active }) {
             <span
               style={{
                 position: 'absolute', left: 16, top: 192, width: 220, height: 32, boxSizing: 'border-box',
-                padding: '0 14px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
+                padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 fontFamily: "'Geist Mono', monospace", fontSize: 13,
               }}
             >
               {v.pkHex}
-              <span style={{ fontSize: 12, color: 'rgba(239,238,234,.62)' }}>HEX</span>
+              <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}>HEX</span>
             </span>
           </div>
         </div>
@@ -740,7 +740,7 @@ export default function LoopPhone({ active }) {
           </p>
           <p
             style={{
-              position: 'absolute', left: 16, top: 146, margin: 0, fontSize: 12, color: 'rgba(239,238,234,.62)',
+              position: 'absolute', left: 16, top: 146, margin: 0, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)',
             }}
           >
             Heading family
@@ -748,18 +748,18 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 166, height: 44, boxSizing: 'border-box',
-              padding: '0 16px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)',
+              padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
               background: v.famBg, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               transform: `scale(${v.famScale})`,
               transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1)',
             }}
           >
             <span style={{ fontFamily: v.headFont, fontWeight: v.headWeight, fontSize: 17 }}>{v.headName}</span>
-            <span style={{ fontSize: 12, color: 'rgba(239,238,234,.62)' }}>{v.headMeta}</span>
+            <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}>{v.headMeta}</span>
           </span>
           <p
             style={{
-              position: 'absolute', left: 16, top: 222, margin: 0, fontSize: 12, color: 'rgba(239,238,234,.62)',
+              position: 'absolute', left: 16, top: 222, margin: 0, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)',
             }}
           >
             Preview text
@@ -773,7 +773,7 @@ export default function LoopPhone({ active }) {
           >
             <span style={{ color: v.fieldC, whiteSpace: 'nowrap' }}>{v.fieldText}</span>
             <span
-              style={{ width: 1.5, height: 18, marginLeft: 1, background: '#EFEEEA', opacity: v.caretOp }}
+              style={{ width: 1.5, height: 18, marginLeft: 1, background: 'var(--hl-ink)', opacity: v.caretOp }}
             />
           </span>
         </div>
@@ -786,16 +786,16 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 14, display: 'flex',
-              justifyContent: 'space-between', fontSize: 12, color: 'rgba(239,238,234,.62)',
+              justifyContent: 'space-between', fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)',
             }}
           >
             Scale ratio
-            <span style={{ color: '#EFEEEA' }}>{v.ratioName}</span>
+            <span style={{ color: 'var(--hl-ink)' }}>{v.ratioName}</span>
           </span>
           <div
             style={{
               position: 'absolute', left: 16, right: 16, top: 36, height: 44, padding: 4,
-              boxSizing: 'border-box', borderRadius: 999, border: '1px solid rgba(239,238,234,.14)',
+              boxSizing: 'border-box', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
               display: 'flex', gap: 2,
             }}
           >
@@ -817,13 +817,13 @@ export default function LoopPhone({ active }) {
                 <div key={idx}
                   style={{
                     height: 36, display: 'flex', alignItems: 'center', gap: 12,
-                    borderBottom: '1px solid rgba(239,238,234,.06)', boxSizing: 'content-box',
+                    borderBottom: '1px solid rgba(var(--hl-ink-rgb),.06)', boxSizing: 'content-box',
                   }}
                 >
                   <span
                     style={{
                       width: 68, fontFamily: "'Geist Mono', monospace", fontSize: 12,
-                      color: 'rgba(239,238,234,.62)',
+                      color: 'rgba(var(--hl-ink-rgb),.62)',
                     }}
                   >
                     {l.tag}
@@ -880,30 +880,31 @@ export default function LoopPhone({ active }) {
           <p
             style={{
               position: 'absolute', left: 16, right: 16, top: 8, margin: 0, fontSize: 11, lineHeight: 1.4,
-              color: 'rgba(239,238,234,.62)',
+              color: 'rgba(var(--hl-ink-rgb),.62)',
             }}
           >
             Images you upload here are sent to Google Gemini to generate the text, and Google may use them to improve its products.
           </p>
           <span style={{ position: 'absolute', left: 16, top: 46, width: 132, height: 80, borderRadius: 10,
               overflow: 'hidden', background: '#3A3936' }}>
-<LoopImage name="riders" width={1600} height={974} drawn={132} loading="lazy" fetchPriority="low" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+<LoopImage name="hallway" width={1536} height={1024} drawn={132} loading="lazy" fetchPriority="low" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: '30% 50%' }} />
+<span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: 'inset 0 0 0 1px var(--hl-img-line)', pointerEvents: 'none' }} />
 </span>
           <span
             style={{
               position: 'absolute', left: 160, top: 62, fontFamily: "'Geist Mono', monospace", fontSize: 13,
             }}
           >
-            {PHOTO.file}
+            {LOOP_PHOTO.file}
           </span>
           <span
-            style={{ position: 'absolute', left: 160, top: 86, fontSize: 12, color: 'rgba(239,238,234,.62)' }}
+            style={{ position: 'absolute', left: 160, top: 86, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)' }}
           >
             {PHOTO_META}
           </span>
           <p
             style={{
-              position: 'absolute', left: 16, top: 132, margin: 0, fontSize: 12, color: 'rgba(239,238,234,.62)',
+              position: 'absolute', left: 16, top: 132, margin: 0, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.62)',
             }}
           >
             Page context
@@ -911,7 +912,7 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 150, height: 36, boxSizing: 'border-box',
-              padding: '0 16px', borderRadius: 999, border: '1px solid rgba(239,238,234,.16)', display: 'flex',
+              padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)', display: 'flex',
               alignItems: 'center', fontSize: 13.5, whiteSpace: 'nowrap',
             }}
           >
@@ -920,7 +921,7 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 196, height: 40, borderRadius: 999,
-              background: '#EFEEEA', color: '#0B0C0E', display: 'grid', placeItems: 'center', fontSize: 14,
+              background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)', display: 'grid', placeItems: 'center', fontSize: 14,
               fontWeight: 500, transform: `scale(${v.genScale})`,
               transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -930,12 +931,12 @@ export default function LoopPhone({ active }) {
           <span
             style={{
               position: 'absolute', left: 16, right: 16, top: 244, height: 85, boxSizing: 'border-box',
-              padding: '12px 14px', borderRadius: 16, border: `1px solid ${v.resBorder}`, background: '#111215',
+              padding: '12px 14px', borderRadius: 16, border: `1px solid ${v.resBorder}`, background: 'var(--hl-card)',
               fontSize: 13, lineHeight: 1.5, transition: 'border-color 200ms cubic-bezier(.23,1,.32,1)',
             }}
           >
             <span
-              style={{ opacity: v.emptyOp, color: 'rgba(239,238,234,.62)', transition: 'opacity 120ms ease' }}
+              style={{ opacity: v.emptyOp, color: 'rgba(var(--hl-ink-rgb),.62)', transition: 'opacity 120ms ease' }}
             >
               Alt text appears here.
             </span>
@@ -960,9 +961,9 @@ export default function LoopPhone({ active }) {
                 opacity: v.shimOp, transition: 'opacity 120ms ease',
               }}
             >
-              <span style={{ width: 260, height: 8, borderRadius: 999, background: 'rgba(239,238,234,.14)' }} />
-              <span style={{ width: 220, height: 8, borderRadius: 999, background: 'rgba(239,238,234,.14)' }} />
-              <span style={{ width: 150, height: 8, borderRadius: 999, background: 'rgba(239,238,234,.14)' }} />
+              <span style={{ width: 260, height: 8, borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.14)' }} />
+              <span style={{ width: 220, height: 8, borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.14)' }} />
+              <span style={{ width: 150, height: 8, borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.14)' }} />
             </span>
           </span>
         </div>
@@ -984,7 +985,7 @@ export default function LoopPhone({ active }) {
         role="group" aria-label="Animation controls"
         style={{
           position: 'absolute', zIndex: 6, left: 0, right: 0, top: 52, height: 45, boxSizing: 'border-box',
-          borderBottom: '1px solid rgba(239,238,234,.08)', background: '#0B0C0E', display: 'flex',
+          borderBottom: '1px solid rgba(var(--hl-ink-rgb),.08)', background: 'var(--hl-frame)', display: 'flex',
           alignItems: 'flex-start', padding: '0 4px',
         }}
       >
@@ -993,7 +994,7 @@ export default function LoopPhone({ active }) {
           aria-hidden="true"
           style={{
             flex: 'none', display: v.pauseDisplay, width: 1, height: 20, margin: '12px 8px 0 8px',
-            background: 'rgba(239,238,234,.16)',
+            background: 'rgba(var(--hl-ink-rgb),.16)',
           }}
         />
         <PhoneChapters loop={loop} v={v} />

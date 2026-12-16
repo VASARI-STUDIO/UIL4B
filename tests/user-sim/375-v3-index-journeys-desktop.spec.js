@@ -52,7 +52,27 @@ const centre = async (locator) => {
 
 /** A real click in the middle of an element the stretched link covers (Playwright's own click refuses: the link, not the plate, takes the hit). */
 const clickMiddle = async (page, locator) => {
-  await locator.scrollIntoViewIfNeeded()
+  // After Back the browser restores the scroll and the smooth-scroll layer can pull the page back to
+  // where it was, so a plate brought into view a moment ago is off screen again (a box at y=1877 in a
+  // 900px window, where a click lands on nothing). Bring it in, wait in frames until its box has
+  // stopped moving, click only once its middle is inside the window, and otherwise go round again.
+  await expect(async () => {
+    await locator.scrollIntoViewIfNeeded()
+    const inView = await locator.evaluate((el) => new Promise((resolve) => {
+      let last = ''
+      let still = 0
+      const tick = () => {
+        const r = el.getBoundingClientRect()
+        const key = `${r.x},${r.y},${r.width},${r.height}`
+        still = key === last ? still + 1 : 0
+        last = key
+        if (still >= 8) resolve(r.top + r.height / 2 > 0 && r.top + r.height / 2 < window.innerHeight)
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    }))
+    expect(inView, 'the middle of the plate is settled inside the window').toBe(true)
+  }).toPass({ timeout: 10_000 })
   const { x, y } = await centre(locator)
   await page.mouse.click(x, y)
 }
@@ -362,6 +382,10 @@ test.describe('Discover: what is ready today', () => {
       await clickMiddle(page, items.nth(3).locator('.srf-plate'))
       await expect(page).toHaveURL((u) => `${u.pathname}${u.search}` === href)
       await page.goBack()
+      // Back remounts Discover; the doors are only clickable once it has drawn again, as in test 2.
+      await expect(page).toHaveURL((u) => u.pathname === '/discover')
+      await expect(todayItems(page)).toHaveCount(4)
+      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(5)
       const door = doorFor(page, 'Icon Library')
       await clickMiddle(page, door.locator('.srf-plate'))
       await expect(page).toHaveURL((u) => u.pathname === '/create/icons')

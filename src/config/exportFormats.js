@@ -2,6 +2,8 @@
 import { EXPORT_THEMES } from '../data/exportThemes.js'
 export { EXPORT_THEMES } from '../data/exportThemes.js'
 
+// `pro: true` on the guideline files is the plan-wide default (isGroupPro, freeFormats, proOnlyFormats and the plan tables read it).
+// The one free kit is the exception, decided per kit by FREE_KIT in data/exportThemes.js; do not read this flag to lock a single kit.
 export const EXPORT_FORMATS = Object.freeze([
   Object.freeze({ id: 'guidelines', name: 'Brand guidelines (presentation)', desc: 'A 16:9 landscape deck: cover, numbered sections, named swatches, alphabet grids, and your own logo on every brand ground with its clear-space rule. Opens ready to save as PDF.', live: true, pro: true, logo: true, group: 'guidelines', option: 'PDF', action: 'Export guidelines' }),
   Object.freeze({ id: 'guidelines-html', name: 'Brand guidelines (offline HTML)', desc: 'The same deck as one HTML file. Opens offline in any browser.', live: true, pro: true, logo: true, variantOf: 'guidelines', group: 'guidelines', option: 'HTML', action: 'Export HTML' }),

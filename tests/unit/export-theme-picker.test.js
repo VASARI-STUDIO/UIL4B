@@ -215,7 +215,7 @@ test('a guideline kit is locked for a Free account unless it is the free kit; th
   // Toolbook is the free kit: its book is whole (up to 19 pages, fewer with less filled in), with the credit. With no kit free (null) there is no free line. Every kit's description counts its PRO list.
   assert.equal(themeLines('guidelines', '38-foundry').desc, 'The Foundry brand guidelines: up to 25 pages, 16:9.')
   assert.equal(themeLines('guidelines', '42-fieldwork').desc, 'The Fieldwork brand guidelines: up to 25 pages, 16:9.')
-  assert.equal(themeLines('guidelines', '43-daybook').desc, 'The Daybook brand guidelines: up to 22 pages, 16:9.')
+  assert.equal(themeLines('guidelines', '43-daybook').desc, 'The Daybook brand guidelines: up to ' + KIT_PRO_PAGES['43-daybook'] + ' pages, 16:9.')
   assert.equal(themeLines('guidelines', '45-uil4b').desc, 'The Toolbook brand guidelines: up to 19 pages, 16:9.')
   assert.deepEqual(PICKER_THEMES.filter((t) => t.freePages !== null).map((t) => [t.id, t.freePages]), [['45-uil4b', 19]])
   assert.equal(freeEditionKitLine(), 'Free accounts get the full Toolbook brand kit.')

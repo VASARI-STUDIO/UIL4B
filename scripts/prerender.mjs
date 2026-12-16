@@ -446,6 +446,16 @@ async function main() {
     card: DEFAULT_CARD,
   })
   notFound.misses.forEach(m => allMisses.add(m))
+  // The private routes have no shell of their own (this file serves them), so a
+  // static <link> cannot name their page chunk. A small script, run before the
+  // entry downloads, writes the same links for the path being loaded.
+  const privateLinks = {}
+  for (const r of ['/projects', '/settings', '/checkout']) {
+    const links = preloadLinks(manifest, routePageFiles(r))
+    if (links) privateLinks[r] = links
+  }
+  const privateScript = `<script>(function(){var m=${JSON.stringify(privateLinks).replace(/</g, '\\u003c')},l=m[location.pathname.replace(/\\/+$/,'')];if(l)document.head.insertAdjacentHTML('beforeend',l)})()</script>`
+  notFound.html = notFound.html.replace('</head>', () => `${privateScript}\n</head>`)
   await writeFile(path.join(dist, '404.html'), stripHtmlComments(notFound.html), 'utf8')
 
   if (allMisses.size) {

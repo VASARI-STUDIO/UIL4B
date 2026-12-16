@@ -187,7 +187,7 @@ test.describe('the comparison table, the questions and the closing call', () => 
     await expectRendered(page)
     const table = page.getByRole('table', { name: 'Free and Pro compared' })
     await expect(table).toBeVisible()
-    await expect(table.getByRole('rowheader', { name: 'AI generations' })).toBeVisible()
+    await expect(table.getByRole('rowheader', { name: 'AI generations (Alt Text)' })).toBeVisible()
     await expect(table.getByRole('rowheader', { name: 'Same on both plans' })).toHaveCount(1)
     await expect(table).not.toContainText(/quarterly|every 3 months|every three months/i)
     const rows = await table.locator('tbody:not(.pl-same) tr:has(td)').evaluateAll((trs) => trs.map((tr) => {
@@ -327,9 +327,13 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     await signIn(page, { plan: 'free' })
     await stubPrices(page)
     await go(page, '/checkout?plan=quarterly')
-    await expect(page.getByRole('heading', { name: 'Invalid checkout selection' })).toBeVisible()
-    await expect(page.getByText(/Choose Monthly or Yearly from Plans/)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to Plans' })).toHaveAttribute('href', '/plans')
+    await expect(page.getByRole('heading', { name: "We couldn't tell which plan you wanted" })).toBeVisible()
+    await expect(page.getByText(/Pick Monthly or Yearly to carry on\. Nothing has been charged\./)).toBeVisible()
+    // The two plans are picked right here, best value first; /plans stays one link away.
+    const picks = page.locator('.ck-ract a')
+    await expect(picks.nth(0)).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(picks.nth(1)).toHaveAttribute('href', '/checkout?plan=monthly')
+    await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/plans')
     await expect(page.getByRole('radiogroup', { name: 'Billing period' }), 'a plan summary rendered for a quarterly link').toHaveCount(0)
   })
 

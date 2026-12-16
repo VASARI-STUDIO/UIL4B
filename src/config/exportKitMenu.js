@@ -82,18 +82,18 @@ export const KIT_MENU = Object.freeze([
     }),
   }),
   Object.freeze({
-    id: '43-daybook', slug: 'daybook', name: 'Daybook', sampleBrand: 'Cold Prove',
+    id: '43-daybook', slug: 'daybook', name: 'Daybook', sampleBrand: 'Marlow Studio',
     sample: {
-      lead: 15, three: [22, 8, 19],
-      loud: [22, 19, 8, 18, 7, 10, 23, 3, 1, 24],
-      first: [16, 4, 20, 5, 25, 6],
-      names: 'Cover|Contents|Who we are|The mark|Colours|Colour pairs|Bake scale|Type|Type roles|Space|Misuse|Cabinet cards|Allergens|Tag|Bags|Boxes|Trays|Menu board|Cups|Signs|Receipt|Window|Uniform|Social|Preorder|Newsletter|Photographs|Rules|Files|Contact'.split('|'),
+      lead: 15, three: [24, 8, 21],
+      loud: [24, 21, 8, 18, 7, 10, 22, 3, 1, 25],
+      first: [16, 4, 23, 5, 26, 6],
+      names: 'Cover|Contents|Who we are|The mark|Colours|Colour pairs|Tone scale|Type|Type roles|Space|Misuse|Stamp|Status labels|Labels|Bags|Boxes|Job sheet|Price board|Receipt|Stationery|Merch|Uniform|Signs|Door and window|Social|Booking|Newsletter|Event|Rules|Files|Contact'.split('|'),
     },
     own: ownBook({
-      lead: 'bags', three: ['cups', 'type', 'cabinet'],
-      loud: ['cups', 'type', 'cabinet', 'window', 'pairs', 'bake-scale', 'who', 'space', 'cover'],
+      lead: 'bags', three: ['merch', 'type', 'status'],
+      loud: ['merch', 'type', 'status', 'window', 'pairs', 'tone-scale', 'who', 'space', 'cover'],
       first: ['signs', 'mark', 'uniform', 'socials', 'palette', 'newsletter'],
-      names: 'cover:Cover|contents:Contents|who:Who we are|mark:The mark|palette:Colours|pairs:Colour tags|bake-scale:Five steps|type:Type|type-roles:Type roles|space:Space|misuse:Misuse|cabinet:Status labels|tag:Tag|bags:Bags|cups:On the counter|signs:Signs|window:Window|uniform:Uniform|socials:Social|newsletter:Email|photos:Photographs|rules:Rules|files:Files',
+      names: 'cover:Cover|contents:Contents|who:Who we are|mark:The mark|palette:Colours|pairs:Colour tags|tone-scale:Five steps|type:Type|type-roles:Type roles|space:Space|misuse:Misuse|stamp:Stamp|status:Status labels|labels:Labels|bags:Bags|boxes:Boxes|job-sheet:Job sheet|price-board:Price board|receipt:Receipt|stationery:Stationery|merch:Merch|signs:Signs|window:Window|uniform:Uniform|socials:Social|booking:Booking|newsletter:Email|event:Event|rules:Rules|files:Files',
     }),
   }),
 ])

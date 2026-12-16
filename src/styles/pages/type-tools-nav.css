@@ -29,7 +29,8 @@
 .ttn-link:active { transform: scale(.97); }
 .ttn-link[aria-current="page"] { background: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
 .ttn-link:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
-.ttn-l { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 56%, var(--v3-ground)); }
+.ttn-l { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
+.ttn-link[aria-current="page"] .ttn-l { color: color-mix(in srgb, var(--v3-ink) 82%, var(--v3-ground)); }
 .ttn-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; line-height: 20px; color: color-mix(in srgb, var(--v3-ink) 72%, var(--v3-ground)); }
 .ttn-link[aria-current="page"] .ttn-v { color: var(--v3-ink); }
 .ttn-mono { font-family: var(--mono, 'Geist Mono', ui-monospace, monospace); font-size: 14px; font-weight: 400; }
@@ -48,7 +49,7 @@
   .ttn-link::after { inset: 0; }
   .ttn-lw, .ttn-vw { display: none; }
   .ttn-ls, .ttn-vs { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .ttn-ls { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 56%, var(--v3-ground)); }
+  .ttn-ls { font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
   .ttn-vs { font-size: 12px; line-height: 16px; }
   .ttn-link[aria-current="page"] .ttn-ls { color: var(--v3-ink); }
   .ttn-l, .ttn-v { display: contents; }
@@ -109,7 +110,7 @@ html[data-reduced-motion="true"] .ttn-link:active { transform: none; }
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: color-mix(in srgb, var(--v3-ink) 56%, var(--v3-ground));
+  color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground));
   font-family: var(--font);
   font-size: 14px;
   line-height: 20px;
