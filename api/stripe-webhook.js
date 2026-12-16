@@ -121,6 +121,14 @@ export async function writeSubscription(uid, sub, db = null, stripe = null, even
       console.warn('stripe-webhook: latest charge refunded by a 14-day withdrawal — no revocation stamped', {
         uid, subscriptionId: sub?.id, stripeStatus: sub?.status,
       })
+    } else if (health.dirty && health.reason === 'full_refund') {
+      // A full refund of a subscription charge ends the plan at the period's end
+      // (keepProUntilPeriodEnd), it does not remove access now. The update that
+      // follows that cancel lands here with the refunded charge still the latest,
+      // so stamping the sticky flag would undo it. A dispute still stamps below.
+      console.warn('stripe-webhook: latest charge fully refunded — access runs to the period end, no revocation stamped', {
+        uid, subscriptionId: sub?.id, stripeStatus: sub?.status,
+      })
     } else if (health.dirty) {
       console.warn('stripe-webhook: subscription written with access REVOKED — its latest charge has gone back', {
         uid, subscriptionId: sub?.id, stripeStatus: sub?.status, reason: health.reason,
@@ -361,6 +369,41 @@ export async function subscriptionForPaymentIntent(stripe, paymentIntentId) {
   }
 }
 
+// A full refund of a subscription charge that is not a withdrawal: the period is
+// paid for and ends where it was always going to, so access is left alone and the
+// subscription is set to end there instead of renewing. Nothing sticky is stamped;
+// the ordinary subscription.updated / deleted deliveries end Pro at the period end.
+// Safe on redelivery: the Stripe call is skipped once the end is already set or the
+// subscription has ended, and carries an idempotency key besides. A Stripe failure
+// throws, so the event is retried rather than recorded as handled.
+async function keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId }) {
+  const ended = sub.status === 'canceled' || sub.status === 'incomplete_expired'
+  const endScheduled = sub.cancel_at_period_end === true || !!sub.cancel_at
+  let setCancel = false
+  if (!ended && !endScheduled) {
+    await stripe.subscriptions.update(
+      sub.id,
+      { cancel_at_period_end: true },
+      { idempotencyKey: `uil4b:refund-period-end:${sub.id}:${chargeId || paymentIntentId}` },
+    )
+    setCancel = true
+  }
+
+  const db = adminDb()
+  const ref = db.collection('users').doc(uid)
+  await db.runTransaction(async (tx) => {
+    const existing = (await tx.get(ref)).data()?.subscription
+    // Recorded once: a redelivery keeps the first time and charge.
+    if (Number.isFinite(existing?.refundedAt) && existing.refundChargeId === (chargeId || null)) return
+    tx.set(ref, {
+      subscription: { refundedAt: Date.now(), refundChargeId: chargeId || null, updatedAt: Date.now() },
+    }, { merge: true })
+  })
+  console.warn('stripe-webhook: full refund of a subscription charge — Pro kept to the period end, plan set not to renew', {
+    uid, paymentIntentId, subscriptionId: sub.id, stripeStatus: sub.status, setCancel,
+  })
+}
+
 // Revoke access bought by a subscription payment that has gone back.
 //
 // `accessRevoked` is a SEPARATE, STICKY field and not a status, because
@@ -415,6 +458,14 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     if (await sendWithdrawalConfirmedEmail(sub, uid, chargeId, { db: adminDb, stripe }) === 'retry') {
       console.error(`legal-email-resend-needed ${JSON.stringify({ kind: 'withdrawal', subscriptionId: sub.id })}`)
     }
+    return false
+  }
+
+  // Any other full refund of a subscription charge: the buyer keeps Pro to the end
+  // of the period already paid for, and the plan does not renew. Only a dispute
+  // takes access away at once.
+  if (reason === 'full_refund') {
+    await keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId })
     return false
   }
 
@@ -1014,6 +1065,9 @@ async function dispatchStripeEvent(stripe, event, { db = null } = {}) {
           chargeId: charge.id || null,
           reason: 'full_refund',
         }
+        // A one-off or lifetime purchase has no period to run to, so a full refund
+        // revokes it at once (revokeByPaymentIntent). A subscription charge keeps
+        // Pro to the period end (keepProUntilPeriodEnd, via revokeSubscriptionAccess).
         // Both, not either. A charge belongs to exactly one of the two — a
         // one-off purchase or a subscription invoice — and each call is a no-op
         // for the other, so running both removes the need to guess which kind of
