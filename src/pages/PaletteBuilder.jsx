@@ -1870,14 +1870,23 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useBackClosesDialog(imgOpen && imgPhone, closeImageDialog)
   const submitDialogRef = useModalDialog(closeSubmit, { enabled: Boolean(submitOpen && uid) })
 
-  // Spacebar = randomise only from the idle Palette canvas. Buttons, links and
-  // popovers own Space for activation or copy.
+  // Spacebar = randomise from the idle Palette canvas. Space is never ours in an
+  // editable field, a summary, an open menu, listbox or dialog, or while a
+  // popover is open. On a button, link or widget role Space keeps its native
+  // activation only for keyboard focus (:focus-visible). After a mouse or tap
+  // the button is still focused but nobody is "using" it, so that element is
+  // blurred (its keyup click then has no target) and Space randomises.
   useEffect(() => {
     const onKey = (e) => {
       if (e.code !== 'Space' || e.defaultPrevented || e.repeat || anyPopover) return
       if (document.querySelector('[aria-modal="true"]')) return
       const target = e.target instanceof Element ? e.target : null
-      if (target?.closest('input,textarea,select,button,a,summary,[contenteditable="true"],[role="button"],[role="menuitem"],[role="option"],[role="tab"],[role="gridcell"]')) return
+      if (target?.closest('input,textarea,select,summary,[contenteditable="true"],[role="menu"],[role="listbox"],[role="dialog"]')) return
+      const control = target?.closest('button,a,[role="button"],[role="menuitem"],[role="option"],[role="tab"],[role="gridcell"]')
+      if (control) {
+        if (control.matches(':focus-visible')) return
+        control.blur()
+      }
       e.preventDefault()
       randomize()
     }
