@@ -31,8 +31,9 @@
   .gpg-primary:hover{background:var(--v3-ink-hover,var(--v3-ink))}
 }
 @media (prefers-reduced-motion:reduce){
-  .gpg-icon,.gpg-action,.gpg-primary{transition:none}
+  html:not([data-reduced-motion="false"]) .gpg-icon,html:not([data-reduced-motion="false"]) .gpg-action,html:not([data-reduced-motion="false"]) .gpg-primary{transition:none}
 }
+html[data-reduced-motion="true"] .gpg-icon,html[data-reduced-motion="true"] .gpg-action,html[data-reduced-motion="true"] .gpg-primary{transition:none}
 
 /* The frame's Copy CSS is a filled pill here too, whatever the host surface does to bare buttons. */
 .gpg .gpv-copy{background:var(--v3-ink);color:var(--v3-on-ink)}

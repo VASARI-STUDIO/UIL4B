@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
