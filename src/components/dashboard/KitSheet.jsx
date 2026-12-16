@@ -51,6 +51,7 @@ function FontPlate({ part }) {
     <div className="db-plate l2 fp" aria-hidden="true">
       <p className="db-fname" style={{ fontFamily: stack(part.heading.family), fontWeight: part.heading.weight }}>{part.heading.family}</p>
       <p className="db-fm">{part.hLabel}</p>
+      <p className="db-fbody" style={{ fontFamily: stack(part.body.family), fontWeight: part.body.weight }}>{part.body.family}</p>
       <p className="db-fsample" style={{ fontFamily: stack(part.body.family), fontWeight: part.body.weight }}>{part.sample}</p>
       <p className="db-fm last">{part.bLabel}</p>
     </div>

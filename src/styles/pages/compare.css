@@ -26,6 +26,10 @@
 .cmp a{color:var(--link);text-underline-offset:3px}
 .cmp a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .cmp a{border-radius:2px;padding-block:3px}
+/* Links that stand alone in a list (Sources, Try it) are targets in their own right:
+   24px for a mouse, 44px on touch, with the gap between rows folded into the target. */
+.cmp li>a{display:inline-flex;align-items:center;min-height:24px}
+@media (pointer:coarse){.cmp ul{gap:0}.cmp li>a{min-height:44px}}
 @media (hover:hover){.cmp a:hover{color:var(--link-hover)}}
 @media (max-width:700px){
   .cmp{padding:40px 16px 120px;gap:48px}
