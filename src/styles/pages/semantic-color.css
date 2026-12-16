@@ -447,9 +447,9 @@
   .stc .sc-one-l { font-size: 12px; font-weight: 500; color: var(--t1); }
   .stc .sc-one-try .sc-try { height: 44px; padding: 0 20px; font-size: 14px; }
 }
-:where(html[data-reduced-motion="true"]) .stc .sc-try,
+:where(html[data-reduced-motion="true"]) .stc .sc-try { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .stc .sc-try,
+  :where(html:not([data-reduced-motion="false"])) .stc .sc-try { transition: none; }
 }
 
 /* ── Phone: intro moves to More, Start from and Base share one row ──────── */
@@ -681,5 +681,6 @@
   .stc .stc-frame-box { border-radius: 14px; }
   .stc .ps--phone .ps-head { height: 52px; }
   .stc .ps--phone .ps-dock { padding: 6px 12px; }
+  .stc .ps--phone .ps-pick { white-space: nowrap; padding: 0 12px; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
 }

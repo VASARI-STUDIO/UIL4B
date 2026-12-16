@@ -39,9 +39,9 @@ const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 const EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
 
 // The stage's logical size per scene, and the phone's actual-size column.
-const VIEWPORTS = { app: { width: 1280, height: 800 }, form: { width: 960, height: 640 }, states: { width: 960, height: 640 } }
+const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
 const PHONE_VIEWPORT = { width: 360, height: 720 }
-const FRAME_GAP = 40
+const FRAME_GAP = 48
 const FRAME_MIN = 360
 
 // Sizes the preview to the room under its top, so the page never scrolls: the viewport's bottom,
@@ -52,7 +52,7 @@ function useFitFrame(ref) {
     if (!el) return undefined
     const run = () => {
       const body = el.closest('.tl-body')
-      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
+      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0) + (window.innerWidth < 768 ? 24 : 0)
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
       el.style.setProperty('--stc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
     }
