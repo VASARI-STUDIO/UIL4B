@@ -103,8 +103,7 @@ export default function ToolsMap() {
   const restored = useRef(false)
   useEffect(() => {
     if (restored.current) return undefined
-    if (!viaBack) { clearReturn(); return undefined }
-    if (inputSinceNavigation()) return undefined
+    if (!viaBack || inputSinceNavigation()) { clearReturn(); return undefined }
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
