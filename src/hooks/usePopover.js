@@ -263,7 +263,7 @@ function focusableAfter(trigger, panel) {
   return all.slice(at + 1).find(el => !panel.contains(el)) || null
 }
 
-export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false } = {}) {
+export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false, modal = false } = {}) {
   const triggerRef = useRef(null)
   const popRef = useRef(null)
   const closeRef = useRef(onClose)
@@ -391,7 +391,8 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
           return
         }
       }
-      if (e.key !== 'Tab') return
+      // A modal panel (a phone's bottom sheet) holds Tab inside; useToolSheet owns the trap.
+      if (e.key !== 'Tab' || modal) return
       const list = focusablesIn(panel)
       if (!list.length) return
       const active = document.activeElement
@@ -435,7 +436,7 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       document.removeEventListener('keydown', onKey, true)
       unmark()
     }
-  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, closeToTrigger])
+  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, modal, closeToTrigger])
 
   return { triggerRef, popRef, closeToTrigger }
 }
