@@ -1168,15 +1168,9 @@ html[data-reduced-motion="true"] .lib-surface .lbry-card{animation:none}
 .lib-surface :is(.ig,.ig-free-row) .ic:focus-visible{background:var(--v3-rowh);outline:2px solid var(--v3-ink);outline-offset:-2px}
 .lib-surface :is(.ig,.ig-free-row) .ic:active{background:var(--v3-rowh);transform:scale(.97)}
 .lib-surface :is(.ig,.ig-free-row) .ic.is-picked{background:var(--v3-rowc);border-color:var(--v3-hl20)}
-.lib-surface :is(.ig,.ig-free-row) .ic span.ic-alts{
-  position:absolute;top:4px;right:4px;bottom:auto;display:block;margin:0;padding:2px 4px;
-  border:1px solid var(--v3-hair);border-radius:var(--radius-s);
-  background:var(--v3-rowc);color:var(--v3-ink);font-size:11px;line-height:12px;font-variant-numeric:tabular-nums;
-}
-.lib-surface :is(.ig,.ig-free-row) .ic:is(:focus-visible,:active,.is-picked) span.ic-alts{opacity:0}
-@media (hover:hover){
-  .lib-surface :is(.ig,.ig-free-row) .ic:hover span.ic-alts{opacity:0}
-}
+/* The editor's "N other styles" row: one pill per other pack's drawing of the glyph. */
+.ied-alts-row{display:flex;flex-wrap:wrap;gap:8px}
+.ied-alts-pill{height:44px;padding:0 16px;border-radius:var(--radius-control)}
 /* The C key hint, only while the tile has keyboard focus. Decorative (aria-hidden); the shortcut is
    on the tile (aria-keyshortcuts). */
 .lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key{

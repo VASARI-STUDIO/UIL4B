@@ -1241,7 +1241,6 @@ const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, pac
       onMouseLeave={warmCancel}
       onFocus={() => onWarm(icon, true)}
     >
-      {!ghost && icon.alts?.length > 0 && <span key="a" className="ic-alts" title={`${icon.alts.length} alternatives`} aria-label={`${icon.alts.length} alternatives`}>+{icon.alts.length}</span>}
       {!ghost && <Fragment key="g">{cellGlyph(icon, src, onGlyphError, gone, cellRef, idx)}</Fragment>}
       {/* A saved icon is named by the icon it was made from, with its project beneath; the
           "Custom (name n)" record name stays in the text for find-in-page and the accessible name. */}
@@ -1573,6 +1572,34 @@ function StyleArt({ pack, name, px, ink }) {
   }, [text, px, ink])
   if (!src) return <span className="ied-wait" style={{ width: px, height: px }} aria-hidden="true" data-failed={failed ? 'true' : undefined} />
   return <img src={src} width={px} height={px} alt="" />
+}
+
+// The other drawings of this glyph: other packs' versions the grid folded into one tile. Quiet: a
+// count line, then one pill per version that opens it in the editor (the same swap a Similar tile makes).
+function AltsSection({ alts, onPick }) {
+  return (
+    <div className="ied-alts" id="ied-sec-alts">
+      <div className="ied-lblrow">
+        <span className="ied-lbl" id="ied-alts-label">{alts.length === 1 ? '1 other style' : `${alts.length} other styles`}</span>
+      </div>
+      <div className="ied-alts-row" role="group" aria-labelledby="ied-alts-label">
+        {alts.map(id => {
+          const i = id.indexOf(':')
+          const pack = id.slice(0, i), name = id.slice(i + 1)
+          return (
+            <button
+              key={id}
+              type="button"
+              className="ied-tn ied-alts-pill"
+              data-alt={id}
+              aria-label={`Open ${name} from ${packLabel(pack)}`}
+              onClick={() => onPick?.({ id, pack, name, cdn: true })}
+            >{packLabel(pack)}</button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 function StylesSection({ tiles, packLabel, fullName, ink, onPick }) {
@@ -3163,6 +3190,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   onPick={onPick}
                 />
               )}
+              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection alts={icon.alts} onPick={onPick} />}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
