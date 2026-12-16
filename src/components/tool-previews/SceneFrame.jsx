@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- Contract maths also used by node tests. */
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import ToolIcon from '../tool/ToolIcon'
 import '../../styles/tool-previews/shared.css'
 
 export function validateViewport(viewport) {
@@ -39,9 +40,11 @@ export function sceneScale(fit, viewport, available, fill = false) {
  */
 export default function SceneFrame({
   viewport, children, label = 'Scene preview', caption, loading, error, attribution, overlay,
-  fit = 'contain', fill = false, bare = false, scroll = false, onScale,
+  fit = 'contain', fill = false, bare = false, scroll: scrollProp = false, onScale,
 }) {
   const { width, height } = validateViewport(viewport)
+  // A host-chrome stage fitted to width always scrolls rather than cutting a tall scene off.
+  const scroll = scrollProp || (bare && fit === 'width')
   const stage = useRef(null)
   const captionId = useId()
   const [available, setAvailable] = useState({ width: 0, height: 0 })
@@ -65,6 +68,31 @@ export default function SceneFrame({
     observer.observe(element)
     return () => observer.disconnect()
   }, [scroll])
+  // The "More below" cue: shown while the stage scrolls and is not within 8px of its bottom.
+  const [moreBelow, setMoreBelow] = useState(false)
+  useEffect(() => {
+    const element = stage.current
+    if (!scroll || !element) return undefined
+    const check = () => {
+      const scrolls = /auto|scroll/.test(getComputedStyle(element).overflowY)
+      const left = element.scrollHeight - element.clientHeight - element.scrollTop
+      setMoreBelow(scrolls && element.scrollHeight - element.clientHeight > 8 && left > 8)
+    }
+    check()
+    element.addEventListener('scroll', check, { passive: true })
+    const observer = new ResizeObserver(check)
+    observer.observe(element)
+    if (viewportEl.current) observer.observe(viewportEl.current)
+    return () => { element.removeEventListener('scroll', check); observer.disconnect() }
+  }, [scroll, children, available.height, contentHeight])
+  const scrollDown = () => {
+    const element = stage.current
+    if (!element) return
+    const reduced = document.documentElement.dataset.reducedMotion === 'true' ||
+      (document.documentElement.dataset.reducedMotion !== 'false' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    element.scrollBy({ top: element.clientHeight * 0.8, behavior: reduced ? 'auto' : 'smooth' })
+  }
   const scale = inspect ? 1 : sceneScale(fit, { width, height }, available, fill)
   const filled = fit === 'width' && fill && !inspect && scale > 0
     ? Math.max(height, Math.ceil(available.height / scale)) : height
@@ -79,7 +107,7 @@ export default function SceneFrame({
           {inspect ? 'Fit preview' : 'Inspect at logical size'}
         </button>
       </div>}
-      <div ref={stage} className="tp-stage" data-inspect={inspect} aria-busy={Boolean(loading)}>
+      <div ref={stage} className="tp-stage" data-inspect={inspect} data-scrolls={scroll} aria-busy={Boolean(loading)}>
         <div className="tp-fitted" style={{ width: width * scale, height: logicalHeight * scale }}>
           <div ref={viewportEl} className="tp-viewport" role="group" aria-label={label}
             hidden={Boolean(loading || error)}
@@ -89,6 +117,13 @@ export default function SceneFrame({
           </div>
         </div>
         {overlay && <div className="tp-overlay">{overlay}</div>}
+        {scroll && moreBelow && (
+          <div className="tp-more-anchor">
+            <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
+              <span aria-hidden="true">More below</span><ToolIcon name="caret-down" size={16} />
+            </button>
+          </div>
+        )}
       </div>
       {loading && <div role="status">{loading === true ? 'Loading preview...' : loading}</div>}
       {error && <div role="alert">{error}</div>}
