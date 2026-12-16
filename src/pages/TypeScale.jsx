@@ -700,7 +700,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width' })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn' })
   // On a phone the open sheet holds the page still: the sheet scrolls on its own.
   useEffect(() => {
     if (!sheetOpen || !phone) return undefined

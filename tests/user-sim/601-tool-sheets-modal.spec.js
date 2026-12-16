@@ -90,6 +90,15 @@ const SHEETS = [
     trigger: (p) => p.locator('.tt-sheet-pill'),
     sheet: (p) => p.getByRole('dialog', { name: 'Tint controls' }),
   },
+  // The toolbar's More sheet. MUTATION: let usePopover close a modal panel on
+  // pointerdown again; the scrim goes mid-tap, the click lands on the page below
+  // and focus falls to <main>, so the tap-behind test goes red.
+  ...['/create/type-scale', '/create/font-pair'].map((route) => ({
+    name: `More sheet on ${route}`,
+    route,
+    trigger: (p) => p.locator('.tl-more-btn').first(),
+    sheet: (p) => p.getByRole('dialog', { name: 'More' }),
+  })),
   ...['Heading', 'Body'].map((side, i) => ({
     name: `Font Pair ${side.toLowerCase()} family sheet`,
     route: '/create/font-pair',
@@ -177,8 +186,13 @@ function behaviours(entry, config) {
       const box = await sheet.boundingBox()
       const y = Math.max(8, Math.round(box.y / 2))
       expect(box.y, 'there is page above the sheet to tap').toBeGreaterThan(16)
+      await page.evaluate(() => {
+        window.__stray = []
+        document.addEventListener('click', (e) => { if (!e.defaultPrevented) window.__stray.push(String(e.target.className || e.target.tagName)) }, { once: false })
+      })
       await page.touchscreen.tap(195, y)
       await expect(sheet).toBeHidden()
+      expect(await page.evaluate(() => window.__stray), 'the tap did not reach the page below').toEqual([])
       await expect(trigger, 'focus is back on the trigger, not on the page it fell to').toBeFocused()
     })
 
@@ -211,6 +225,14 @@ test.describe('Type Scale settings sheet at 390: width pills above it', () => {
     await expect(tablet).toHaveAttribute('aria-pressed', 'true')
     await expect(sheet, 'the sheet stays open').toBeVisible()
     expect(await page.evaluate(() => !!document.querySelector('a.pnav-logo')?.closest('[inert]')), 'the rest of the page is still inert').toBe(true)
+    // The pill took the tap without taking focus: a tap behind still hands focus back to the trigger.
+    expect(await sheet.evaluate((el) => el.contains(document.activeElement)), 'focus stays in the sheet').toBe(true)
+    const box = await sheet.boundingBox()
+    const pills = await page.locator('#tsc-width').boundingBox()
+    await page.touchscreen.tap(195, Math.round((pills.y + pills.height + box.y) / 2))
+    await expect(sheet).toBeHidden()
+    await expect(page.locator('.tsc-dock-ratio'), 'focus is back on the trigger').toBeFocused()
+    await expect(tablet).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

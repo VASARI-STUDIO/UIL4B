@@ -60,8 +60,10 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     // sheet reaches one of the sheet's own ancestors (or <body>), or a branch the
     // walk stepped into around a kept control, and nothing else; a kept control,
     // a colour picker's scrim or another layer above the sheet is not one of them.
+    // The sheet's own scrim (.tl-sheet-scrim) closes it here too, on the click.
     const sheet = inner.current
-    const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && (e.target.contains(sheet) || steppedInto.has(e.target))
+    const scrim = (e) => e.target instanceof Element && !!e.target.closest('.tl-sheet-scrim')
+    const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && (e.target.contains(sheet) || steppedInto.has(e.target) || scrim(e))
     const onClick = (e) => {
       if (!behind(e)) return
       e.preventDefault()
@@ -71,10 +73,17 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     // The press itself would move focus to the ancestor it landed on (a focusable
     // <main>), and the sheet would then hand focus back to nothing. Holding focus
     // where it is lets the close return it to the trigger.
-    const onPress = (e) => { if (behind(e)) e.preventDefault() }
+    // The same holds for a kept control outside the sheet (a width pill, the
+    // scrim): it answers the tap, focus stays in the sheet, and the trap and the
+    // hand-back to the trigger keep working.
+    const kept = (e) => !!keep && !!sheet && e.target instanceof Element && !sheet.contains(e.target) && !!e.target.closest(keep)
+    const onPress = (e) => { if (behind(e) || kept(e)) e.preventDefault() }
+    // On pointerdown too, so the press never moves focus before the click closes the sheet.
+    document.addEventListener('pointerdown', onPress, true)
     document.addEventListener('mousedown', onPress, true)
     document.addEventListener('click', onClick, true)
     return () => {
+      document.removeEventListener('pointerdown', onPress, true)
       document.removeEventListener('mousedown', onPress, true)
       document.removeEventListener('click', onClick, true)
       for (const el of marked) el.removeAttribute('inert')
