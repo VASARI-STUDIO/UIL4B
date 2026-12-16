@@ -54,7 +54,7 @@ test('picking a Pro system still gates explicitly rather than silently', () => {
   const src = stripComments(BUILDER)
   // Try first, then catch: the branch applies the system and raises the catch through
   // tryPro, and still falls back to the plain openProModal wall when it cannot try.
-  const branch = src.match(/if \(!h\.free && !isPro\) \{[\s\S]{0,1600}?\n      return\n    \}/)
+  const branch = src.match(/if \(!h\.free && !isPro\) \{[\s\S]{0,1600}?\n {6}return\n {4}\}/)
   assert.ok(branch, 'the Pro-system branch of pickHarmony is gone')
   assert.match(branch[0], /openProModal\(\{ gate: 'palette-harmony-system'/, 'the plain wall fallback is gone')
   assert.match(branch[0], /tryPro\(\{ gate: 'palette-harmony-system'/, 'the try-first catch is gone')
