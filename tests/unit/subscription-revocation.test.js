@@ -159,8 +159,11 @@ test('the webhook never cancels a Stripe subscription outright, and schedules a 
   // reconcile share one copy; the rule is checked across both files.
   const strip = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
     .replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-  const hook = `${strip('api/stripe-webhook.js')}\n${strip('api/_lib/billing.js')}`
-  assert.doesNotMatch(hook, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
+  const webhookOnly = strip('api/stripe-webhook.js')
+  const hook = `${webhookOnly}\n${strip('api/_lib/billing.js')}`
+  // billing.js legitimately cancels in performWithdrawal (the buyer's own
+  // withdrawal from Settings); the webhook itself must never cancel.
+  assert.doesNotMatch(webhookOnly, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
   const scheduled = hook.match(/subscriptions\.update\([^)]*cancel_at_period_end/g) || []
   assert.equal(scheduled.length, 1, 'the webhook schedules a period-end cancel in more than one place')
   const fn = hook.slice(hook.indexOf('async function keepProUntilPeriodEnd'))

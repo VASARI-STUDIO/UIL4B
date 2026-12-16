@@ -33,7 +33,11 @@ test('refundedLine uses the currency exponent', () => {
 })
 
 test('email money() uses the Stripe exponent, not Intl digits', () => {
-  assert.match(money(500, 'jpy', 'en-AU'), /¥500/)
+  // The email formatter is Intl, which writes the code (JPY 500) in en-AU; what
+  // matters is 500 whole yen, never 5.
+  const jpy = money(500, 'jpy', 'en-AU')
+  assert.match(jpy, /(JPY|¥)\s?500\b/)
+  assert.doesNotMatch(jpy, /\b5\.00\b/)
   const isk = money(10000, 'isk', 'en-AU')
   assert.match(isk, /ISK\s?100\b/)
   assert.doesNotMatch(isk, /10,000/)
