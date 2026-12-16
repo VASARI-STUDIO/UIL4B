@@ -148,7 +148,6 @@
 .tpv-host>.ps--phone .ps-dock{padding-block:6px calc(6px + env(safe-area-inset-bottom))}
 .tpv-host>.ps--phone .ps-pick{white-space:nowrap;padding-inline:var(--s-3)}
 .tpv-host>.ps--phone .ps-dock :is(.ps-pick,.ps-quiet,.ps-tog){height:44px}
-@media (max-width:767px){.tsc-page .tsc-view:has(.tpv-host)>.tsc-strip{padding-block:8px 0}}
 @media (max-width:767px){.tpv-host{--tpv-h:min(720px,calc(100dvh - 170px))}}
 
 /* On the Type Scale page the stage is the page: the Scale / Page switch and the Preview width
