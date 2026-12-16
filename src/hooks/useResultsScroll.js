@@ -11,8 +11,8 @@ import { getLenis } from './useSmoothScroll'
 // The move happens only when the heading's top sits above that line; a heading
 // that is already clear, or a page at the top, is left alone, and the first
 // render never scrolls. The move itself follows PromptLibrary's scrollToElement:
-// through Lenis when it owns the scroll, otherwise native `behavior: 'auto'`,
-// which the stylesheet makes instant under reduced motion.
+// through Lenis when it owns the scroll, otherwise a native instant jump: a smooth
+// native scroll, restarted on every keystroke while the list shrinks, stops short.
 //
 //   sectionRef  the results <section>; its aria-labelledby names the heading
 //               whose scroll-margin-top is the line.
@@ -33,7 +33,7 @@ export default function useResultsScroll(sectionRef, deps) {
       // Lenis measures the page height on a delay; a shorter page is not in it yet.
       lenis.resize()
       lenis.scrollTo(y)
-    } else window.scrollTo({ top: y, behavior: 'auto' })
+    } else window.scrollTo({ top: y, behavior: 'instant' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller's filter values are the whole trigger
   }, deps)
 }
