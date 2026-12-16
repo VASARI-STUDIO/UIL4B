@@ -52,6 +52,8 @@ export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onSc
   const legend = steps.map((s) => ({
     key: s.name,
     name: s.name,
+    // On a phone the Steps sheet carries each step's size, as the page's strip used to.
+    ratio: phone ? `${s.px}` : undefined,
     swatch: s.previewPx < MIN_TEXT_PX ? colours.err : s.role === 'heading' ? colours.text : colours.muted,
   }))
   const problem = stepFlag(steps, { phone: phone || width < 700, lines })
