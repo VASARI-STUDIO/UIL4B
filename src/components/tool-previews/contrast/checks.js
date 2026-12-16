@@ -68,11 +68,11 @@ export function formFlag(ratio) {
 
 /** Legend chips for a scene: swatch is the text colour, the ratio slot says what each needs. */
 export function textLegend(fg) {
-  return TEXT_ROWS.map((r) => ({ key: r.key, name: r.name, swatch: fg, ratio: `needs ${needsLabel(r.needs)}` }))
+  return TEXT_ROWS.map((r) => ({ key: r.key, name: r.name, swatch: fg, ratio: `· ${needsLabel(r.needs)}` }))
 }
 export function formLegend(fg) {
   return [
-    { key: 'text', name: 'Text', swatch: fg, ratio: `needs ${needsLabel(TEXT_NEEDS)}` },
-    { key: 'edge', name: 'Edges and ring', swatch: fg, ratio: `needs ${needsLabel(LARGE_NEEDS)}` },
+    { key: 'text', name: 'Text', swatch: fg, ratio: `· ${needsLabel(TEXT_NEEDS)}` },
+    { key: 'edge', name: 'Edges and ring', swatch: fg, ratio: `· ${needsLabel(LARGE_NEEDS)}` },
   ]
 }

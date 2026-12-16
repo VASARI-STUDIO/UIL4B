@@ -144,6 +144,9 @@ function LegendChips({ legend, active, onTrace }) {
  * @param {(theme: string) => void} props.onTheme
  * @param {string} [props.checkLabel] names the check toggle; defaults to "Show roles"
  * @param {boolean} [props.defaultCheck] the check starts on (uncontrolled); defaults to false
+ * @param {boolean} [props.traceOnCheck] true by default: turning the check on traces the first legend
+ *   colour at once. False: the check shows the scene's own notes only, and a ring and tag appear
+ *   only once someone taps a legend chip (tap the same chip again to clear it).
  * @param {boolean} [props.check] the check's state, when the host owns it (pair with onCheckChange)
  * @param {(on: boolean) => void} [props.onCheckChange] called whenever the check turns on or off
  * @param {{key: string, label?: string, node: import('react').ReactNode}[]} props.panes one scene, or
@@ -166,7 +169,7 @@ function LegendChips({ legend, active, onTrace }) {
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, check, onCheckChange, overlay, footerActions, inline = false,
+  defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false,
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
 }) {
   const phone = layout === 'phone'
@@ -185,6 +188,7 @@ export default function PreviewStage({
   // The dock has room for the picker plus one more 44 px control at 390 px.
   const dockActions = phone && footerActions && !(dockCheck && hasColours)
   const [role, setRole] = useState(legend[0]?.key)
+  const [picked, setPicked] = useState(false)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
   const [rings, setRings] = useState({ boxes: [], tag: null })
   const [scenesOpen, setScenesOpen] = useState(false)
@@ -201,7 +205,7 @@ export default function PreviewStage({
   }, [])
 
   const traced = legend.find((r) => r.key === role) || legend[0]
-  const showing = rolesOn && !compare && traced
+  const showing = rolesOn && !compare && traced && (traceOnCheck || picked)
 
   // The ring layer: one box per element the traced colour paints, measured from the scaled scene.
   const [tick, setTick] = useState(0)
@@ -220,7 +224,9 @@ export default function PreviewStage({
       .filter((n) => n.dataset.role.split(' ').includes(traced.key))
     const boxes = nodes.map((n) => {
       const r = n.getBoundingClientRect()
-      return { left: r.left - hr.left - 3, top: r.top - hr.top - 3, width: r.width + 6, height: r.height + 6 }
+      // A scene may set --ps-ring-pad (px, on its root) to hold the ring further off its content.
+      const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
+      return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
     const first = boxes[0]
     const tag = first ? {
@@ -236,6 +242,8 @@ export default function PreviewStage({
 
   const trace = (key) => {
     window.clearTimeout(pinTimer.current)
+    if (!traceOnCheck && picked && showing && key === role) { setPicked(false); return }
+    setPicked(true)
     setRole(key)
     setRolesOn(true)
     if (phone) {
@@ -308,7 +316,7 @@ export default function PreviewStage({
   )
 
   const roleToggle = checkLabel && !compare && (
-    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn(!rolesOn)}>
+    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn) }}>
       <i aria-hidden="true" />{checkLabel}
     </button>
   )

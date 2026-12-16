@@ -448,3 +448,66 @@
 .cc .cc-pairs-view .cc-back { justify-self: start; height: 44px; }
 .cc .ps-acts .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }
 .cc .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
+
+/* ── Phone: Details pill in the dock, and the bottom sheet it opens ─────── */
+/* The sheet holds the WCAG list, the nearest passing colours and the colour strip, so the page
+   itself never scrolls. It rides above the dock; the tab bar sits under it. */
+.cc .cc-details {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: 999px;
+  border: 1px solid var(--tl-line);
+  background: transparent;
+  color: var(--tl-ink, inherit);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cc .cc-details[aria-expanded="true"] { background: var(--tl-line); }
+.cc .cc-sheet {
+  --cc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--cc-sheet-bottom);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(72dvh, 560px);
+  border: 1px solid var(--tl-line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--tl-card);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
+}
+.cc .cc-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.cc .cc-sheet-x {
+  position: absolute; top: var(--s-2); right: var(--s-2);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
+}
+.cc .cc-sheet-body {
+  display: grid;
+  gap: var(--s-5);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s-4) var(--s-5);
+}
+
+/* Phone: the frame is the only thing under the result line, so its own chrome is kept slim. The
+   scale and result words are already in the result line above, so the info row is dropped. */
+@media (max-width: 767px) {
+  .cc .ps--phone .ps-info { display: none; }
+  .cc .ps--phone .ps-head { height: 52px; }
+  .cc .ps--phone .ps-dock { padding: 6px var(--s-3); }
+}
+@media (max-width: 767px) {
+  /* The tool already clears the tab bar itself (the dock rides above it), so the page does not
+     add the bar's height again below it: that was the page scroll. */
+  html.has-tabbar:has(.cc) body { padding-bottom: 0; }
+}

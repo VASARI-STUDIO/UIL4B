@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
@@ -10,6 +10,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandoff'
 import { failuresFirstGroups, roleName, worstFailingPair } from '../utils/contrastStrip'
 import { useTheme } from '../contexts/ThemeContext'
+import { useEscapeLayer } from '../components/palette/escapeLayer'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { TextScene, FormScene, CONTRAST_SCENES, chromeFor } from '../components/tool-previews/contrast/scenes.jsx'
 import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-previews/contrast/checks.js'
@@ -21,7 +22,7 @@ import '../styles/pages/contrast.css'
 
 const FRAME_GAP = 40
 const FRAME_MIN = 360
-const FRAME_MIN_PHONE = 560
+const FRAME_MIN_PHONE = 320
 
 // Sizes the preview frame to the room under its top, so the first screen does not scroll from
 // 768px: the viewport's bottom, less the body's own bottom padding. On a phone the stage needs
@@ -317,6 +318,18 @@ export default function ContrastChecker({ onCopy, toast }) {
   // ("Colours and pairs"), so the tool fits one screen. Narrower, they stay under the frame.
   const wide = useMediaQuery('(min-width: 901px)')
   const [showPairs, setShowPairs] = useState(false)
+  // On a phone the result card and the colour strip live in one bottom sheet, opened from Details.
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const detailsBtn = useRef(null)
+  const detailsSheet = useRef(null)
+  const detailsWas = useRef(false)
+  const closeDetails = useCallback(() => setDetailsOpen(false), [])
+  useEscapeLayer(detailsOpen && !tabsLayout, closeDetails)
+  useEffect(() => {
+    if (detailsOpen) detailsSheet.current?.querySelector('button')?.focus()
+    else if (detailsWas.current) detailsBtn.current?.focus()
+    detailsWas.current = detailsOpen
+  }, [detailsOpen])
   const pairsOpen = wide && showPairs
   const frameRef = useRef(null)
   useFitFrame(frameRef, !tabsLayout)
@@ -563,16 +576,32 @@ export default function ContrastChecker({ onCopy, toast }) {
   const previewNode = (
     <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!tabsLayout} chrome={previewChrome} />
   )
-  const previewActs = (wide || hasPalette) ? (
-    <>
-      {wide && <button type="button" className="ps-quiet" onClick={() => setShowPairs(true)}>Colours and pairs</button>}
-      {hasPalette && (
-        <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
-          {aroundOn ? 'On your palette' : 'On UI L4B'}
-        </button>
-      )}
-    </>
+  const previewActs = hasPalette ? (
+    <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
+      {aroundOn ? 'On your palette' : 'On UI L4B'}
+    </button>
   ) : null
+  // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
+  const toolbarItems = wide ? [{
+    id: 'pairs',
+    priority: 1,
+    render: () => (
+      <ToolButton variant="quiet" aria-pressed={pairsOpen} onClick={() => setShowPairs(!pairsOpen)}>Colours and pairs</ToolButton>
+    ),
+    menu: { label: 'Colours and pairs', icon: 'swatches', pressed: pairsOpen, onSelect: () => setShowPairs(!pairsOpen) },
+  }] : []
+  const detailsPill = !tabsLayout && (
+    <button
+      ref={detailsBtn}
+      type="button"
+      className="cc-details"
+      aria-haspopup="dialog"
+      aria-expanded={detailsOpen}
+      onClick={() => setDetailsOpen(!detailsOpen)}
+    >
+      <ToolIcon name="info" size={18} />Details
+    </button>
+  )
 
   const stripEl = (
     <div className="cc-strip">
@@ -661,6 +690,121 @@ export default function ContrastChecker({ onCopy, toast }) {
     </div>
   )
 
+  const panelBody = (
+    <>
+    <ToolSection label="WCAG 2.2" className="cc-tests-sec">
+      <ul className="cc-tests">
+        {TESTS.map((t) => {
+          const pass = passes(t.min)
+          return (
+            <li key={t.label} className={pass ? 'cc-check cc-check--pass' : 'cc-check cc-check--fail'}>
+              <ToolIcon name={pass ? 'check-circle' : 'x-circle'} size={16} className={`cc-check-ico cc-ico--${pass ? 'ok' : 'err'}`} />
+              <span className="cc-check-name">{t.label}</span>
+              <span className="cc-check-need">{t.min}:1</span>
+              <span className={`cc-check-mark cc-tone--${pass ? 'ok' : 'err'}`}>{pass ? 'Pass' : 'Fail'}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="cc-note">
+        <ul className="cc-explain">
+          <li><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</li>
+          <li><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI components have no AAA level.</li>
+          <li><strong>Large text</strong> is 24px and up, or 18.66px and up if bold.</li>
+        </ul>
+        {/* A plain anchor: a router Link adds nothing to a new tab. The visible
+            words stay the accessible name, with the new-tab hint appended. */}
+        <a className="cc-note-link" href="/learn/colour-contrast" target="_blank" rel="noopener">
+          How contrast is measured
+          <ToolIcon name="arrow-square-out" size={14} />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
+    </ToolSection>
+
+    <ToolSection label="Nearest passing colours" className="cc-fixes-sec">
+      {/* The section reserves a fixed height, so the page does not change
+          height as the pair changes: a hidden copy of the fullest state shares
+          the cell with what is showing. Its rows use the real classes and
+          buttons at the longest real wording ("Lighten", the 4.5:1 lede, and
+          the longest of "background" and the palette's role names), so it
+          wraps wherever a live row wraps. From 901px
+          it holds the lede and one row (the page is as tall as its main
+          column there, so the panel does not set it); below that it holds
+          the lede and two rows, because the panel sits in the page flow.
+          Below 901px the panel's bottom edge stays still; from 901px it
+          moves down one row (about 69px) when a pair needs two fixes, and
+          the page height does not change. Two rows there would leave a
+          blank under the usual single fix.
+          Its words are CSS generated content, so they are in no one's page
+          text: not a screen reader's, a find, or a test's. */}
+      <div className="cc-fixes-body">
+        <div className="cc-fixes-live">
+          {goal ? (
+            fixes.length > 0 ? (
+              <>
+                <p className="cc-lede">
+                  {goal.level === 'AA' ? 'To reach AA (4.5:1) for body text, change one colour:' : 'To reach AAA (7:1), change one colour:'}
+                </p>
+                <div className="cc-fixes">
+                  {shownFixes.map((fix) => (
+                    <div key={fix.key} className="cc-fix">
+                      <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">Aa</span>
+                      <span className="cc-fix-desc">
+                        {fix.tint ? (
+                          <span className="cc-fix-line">Use {fix.name} {fix.tint} (<strong>{fix.hex}</strong>)</span>
+                        ) : (
+                          <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
+                        )}
+                        <span className="cc-fix-ratio cc-tone--ok">{ratioStr(fix.ratio)}:1</span>
+                      </span>
+                      <ToolButton variant="quiet" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}`} title="Use this colour in the checker only" onClick={() => applyFix(fix)}>Use</ToolButton>
+                      {fix.column >= 0 && (narrowActions ? (
+                        <ToolButton variant="square" icon="check" className="cc-fix-apply" aria-label={`Apply to palette: ${fix.name} ${fix.hex}`} title="Apply to palette" onClick={() => applyToPalette(fix)} />
+                      ) : (
+                        <ToolButton variant="quiet" className="cc-fix-apply" onClick={() => applyToPalette(fix)}>Apply to palette</ToolButton>
+                      ))}
+                      <ToolButton variant="square" icon="copy" className="cc-fix-copy" aria-label={`Copy ${fix.hex}`} title={`Copy ${fix.hex}`} onClick={() => onCopy?.(fix.hex)} />
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="cc-hint cc-unfixable">
+                Neither colour can reach {goal.min}:1 on its own here: they sit
+                too close in lightness. Change both, or start from a palette pair.
+              </p>
+            )
+          ) : (
+            <p className="cc-hint cc-nothing">Passes every WCAG 2.2 check. Nothing to change.</p>
+          )}
+        </div>
+        <div className="cc-fixes-ghost" aria-hidden="true">
+          <p className="cc-lede" data-t="To reach AA (4.5:1) for body text, change one colour:" />
+          <div className="cc-fixes">
+            {['text', 'background'].map((side) => (
+              <div key={side} className="cc-fix">
+                <span className="cc-fix-chip" />
+                <span className="cc-fix-desc">
+                  <span className="cc-fix-line"><span data-t={`Lighten ${reserveWord(side)} to `} /><strong data-t="#DDDDDD" /></span>
+                  <span className="cc-fix-ratio" data-t="4.50:1" />
+                </span>
+                <ToolButton variant="quiet" className="cc-fix-use" tabIndex={-1}><span data-t="Use" /></ToolButton>
+                {narrowActions ? (
+                  <ToolButton variant="square" icon="check" className="cc-fix-apply" tabIndex={-1} />
+                ) : (
+                  <ToolButton variant="quiet" className="cc-fix-apply" tabIndex={-1}><span data-t="Apply to palette" /></ToolButton>
+                )}
+                <ToolButton variant="square" icon="copy" className="cc-fix-copy" tabIndex={-1} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </ToolSection>
+    </>
+  )
+
   return (
     <ToolLayout
       className="cc"
@@ -670,7 +814,8 @@ export default function ContrastChecker({ onCopy, toast }) {
       data-from={handoff.from || undefined}
       data-fg-role={fgRole || undefined}
       data-bg-role={bgRole || undefined}
-      primary={<ExportMenu label="Copy" icon="copy" items={copyItems} />}
+      items={toolbarItems}
+      primary={detailsPill ? <>{detailsPill}<ExportMenu label="Copy" icon="copy" items={copyItems} /></> : <ExportMenu label="Copy" icon="copy" items={copyItems} />}
     >
       <ToolGrid>
         <ToolMain>
@@ -717,6 +862,7 @@ export default function ContrastChecker({ onCopy, toast }) {
                 onTheme={setSceneTheme}
                 checkLabel={isText ? 'Check sizes' : 'Check parts'}
                 check={check}
+                traceOnCheck={false}
                 onCheckChange={setCheck}
                 legendTitle={isText ? 'Sizes' : 'Parts'}
                 legend={tabsLayout ? (isText ? textLegend(fg) : formLegend(fg)) : []}
@@ -740,123 +886,27 @@ export default function ContrastChecker({ onCopy, toast }) {
             result panel comes after it; on desktop it sits under the preview, beside
             the panel. Row 1 picks a colour for a side; row 2 lists the pairs worth
             checking, by the job each does. */}
-        {!wide && stripEl}
+        {!wide && tabsLayout && stripEl}
 
-        <ToolPanel label="Contrast result" className="cc-panel">
-          {!ratioInStrip && ratioBlock}
+        {tabsLayout && (
+          <ToolPanel label="Contrast result" className="cc-panel">
+            {!ratioInStrip && ratioBlock}
 
-          <ToolSection label="WCAG 2.2" className="cc-tests-sec">
-            <ul className="cc-tests">
-              {TESTS.map((t) => {
-                const pass = passes(t.min)
-                return (
-                  <li key={t.label} className={pass ? 'cc-check cc-check--pass' : 'cc-check cc-check--fail'}>
-                    <ToolIcon name={pass ? 'check-circle' : 'x-circle'} size={16} className={`cc-check-ico cc-ico--${pass ? 'ok' : 'err'}`} />
-                    <span className="cc-check-name">{t.label}</span>
-                    <span className="cc-check-need">{t.min}:1</span>
-                    <span className={`cc-check-mark cc-tone--${pass ? 'ok' : 'err'}`}>{pass ? 'Pass' : 'Fail'}</span>
-                  </li>
-                )
-              })}
-            </ul>
-            <div className="cc-note">
-              <ul className="cc-explain">
-                <li><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</li>
-                <li><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI components have no AAA level.</li>
-                <li><strong>Large text</strong> is 24px and up, or 18.66px and up if bold.</li>
-              </ul>
-              {/* A plain anchor: a router Link adds nothing to a new tab. The visible
-                  words stay the accessible name, with the new-tab hint appended. */}
-              <a className="cc-note-link" href="/learn/colour-contrast" target="_blank" rel="noopener">
-                How contrast is measured
-                <ToolIcon name="arrow-square-out" size={14} />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </div>
-          </ToolSection>
-
-          <ToolSection label="Nearest passing colours" className="cc-fixes-sec">
-            {/* The section reserves a fixed height, so the page does not change
-                height as the pair changes: a hidden copy of the fullest state shares
-                the cell with what is showing. Its rows use the real classes and
-                buttons at the longest real wording ("Lighten", the 4.5:1 lede, and
-                the longest of "background" and the palette's role names), so it
-                wraps wherever a live row wraps. From 901px
-                it holds the lede and one row (the page is as tall as its main
-                column there, so the panel does not set it); below that it holds
-                the lede and two rows, because the panel sits in the page flow.
-                Below 901px the panel's bottom edge stays still; from 901px it
-                moves down one row (about 69px) when a pair needs two fixes, and
-                the page height does not change. Two rows there would leave a
-                blank under the usual single fix.
-                Its words are CSS generated content, so they are in no one's page
-                text: not a screen reader's, a find, or a test's. */}
-            <div className="cc-fixes-body">
-              <div className="cc-fixes-live">
-                {goal ? (
-                  fixes.length > 0 ? (
-                    <>
-                      <p className="cc-lede">
-                        {goal.level === 'AA' ? 'To reach AA (4.5:1) for body text, change one colour:' : 'To reach AAA (7:1), change one colour:'}
-                      </p>
-                      <div className="cc-fixes">
-                        {shownFixes.map((fix) => (
-                          <div key={fix.key} className="cc-fix">
-                            <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">Aa</span>
-                            <span className="cc-fix-desc">
-                              {fix.tint ? (
-                                <span className="cc-fix-line">Use {fix.name} {fix.tint} (<strong>{fix.hex}</strong>)</span>
-                              ) : (
-                                <span className="cc-fix-line">{fix.verb} {sideNames[fix.side]} to <strong>{fix.hex}</strong></span>
-                              )}
-                              <span className="cc-fix-ratio cc-tone--ok">{ratioStr(fix.ratio)}:1</span>
-                            </span>
-                            <ToolButton variant="quiet" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}`} title="Use this colour in the checker only" onClick={() => applyFix(fix)}>Use</ToolButton>
-                            {fix.column >= 0 && (narrowActions ? (
-                              <ToolButton variant="square" icon="check" className="cc-fix-apply" aria-label={`Apply to palette: ${fix.name} ${fix.hex}`} title="Apply to palette" onClick={() => applyToPalette(fix)} />
-                            ) : (
-                              <ToolButton variant="quiet" className="cc-fix-apply" onClick={() => applyToPalette(fix)}>Apply to palette</ToolButton>
-                            ))}
-                            <ToolButton variant="square" icon="copy" className="cc-fix-copy" aria-label={`Copy ${fix.hex}`} title={`Copy ${fix.hex}`} onClick={() => onCopy?.(fix.hex)} />
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <p className="cc-hint cc-unfixable">
-                      Neither colour can reach {goal.min}:1 on its own here: they sit
-                      too close in lightness. Change both, or start from a palette pair.
-                    </p>
-                  )
-                ) : (
-                  <p className="cc-hint cc-nothing">Passes every WCAG 2.2 check. Nothing to change.</p>
-                )}
-              </div>
-              <div className="cc-fixes-ghost" aria-hidden="true">
-                <p className="cc-lede" data-t="To reach AA (4.5:1) for body text, change one colour:" />
-                <div className="cc-fixes">
-                  {['text', 'background'].map((side) => (
-                    <div key={side} className="cc-fix">
-                      <span className="cc-fix-chip" />
-                      <span className="cc-fix-desc">
-                        <span className="cc-fix-line"><span data-t={`Lighten ${reserveWord(side)} to `} /><strong data-t="#DDDDDD" /></span>
-                        <span className="cc-fix-ratio" data-t="4.50:1" />
-                      </span>
-                      <ToolButton variant="quiet" className="cc-fix-use" tabIndex={-1}><span data-t="Use" /></ToolButton>
-                      {narrowActions ? (
-                        <ToolButton variant="square" icon="check" className="cc-fix-apply" tabIndex={-1} />
-                      ) : (
-                        <ToolButton variant="quiet" className="cc-fix-apply" tabIndex={-1}><span data-t="Apply to palette" /></ToolButton>
-                      )}
-                      <ToolButton variant="square" icon="copy" className="cc-fix-copy" tabIndex={-1} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </ToolSection>
-        </ToolPanel>
+            {panelBody}
+          </ToolPanel>
+        )}
       </ToolGrid>
+
+      {!tabsLayout && detailsOpen && (
+        <div ref={detailsSheet} className="cc-sheet" role="dialog" aria-label="Details">
+          <button type="button" className="cc-sheet-x" aria-label="Close details" onClick={closeDetails}><ToolIcon name="x" size={20} /></button>
+          <p className="cc-sheet-t">Details</p>
+          <div className="cc-sheet-body">
+            {panelBody}
+            {stripEl}
+          </div>
+        </div>
+      )}
     </ToolLayout>
   )
 }

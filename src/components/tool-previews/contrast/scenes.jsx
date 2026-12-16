@@ -155,7 +155,7 @@ export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
   const row = (key, children) => (
     <div className="cs-row">
       {phone && note(key)}
-      <div className="cs-cell">{children}</div>
+      <div className="cs-cell" data-fail={check && rows.find((x) => x.key === key).notes.some((n) => !n.pass) ? 'on' : undefined}>{children}</div>
       {!phone && <div className="cs-gutter">{note(key)}</div>}
     </div>
   )
