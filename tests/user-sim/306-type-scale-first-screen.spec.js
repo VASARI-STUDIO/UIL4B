@@ -330,10 +330,17 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(sheet.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     const ratio = sheet.locator('#tsc-ratio')
     await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Golden\s*1\.618$/)
-    // The ground moved out of Settings into the preview frame's own Light / Dark switch.
-    await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
+    // The ground moved out of Settings into the preview frame's Light / Dark switch.
+    // On an inline phone host the frame has no head row: the switch sits in the
+    // frame's own scene picker sheet, so open that (the Settings sheet first goes away).
+    await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    const pick = page.locator('.tpv-host .ps-pick')
+    await expect(pick, 'the frame has a scene picker button').toBeVisible()
+    await pick.tap()
+    await expect(page.locator('.tpv-host').getByRole('dialog').getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
   })
 
   // MUTATION: make the Code tab a page-level view again, unmount Settings behind

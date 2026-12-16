@@ -20,7 +20,7 @@
 //   the swatch hit area drops under 44px on a phone           -> "on a phone"
 //   the group row sets its own width and spills the panel     -> "stays inside the panel"
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const PALETTE = ['#e4572e', '#17bebb', '#ffc914']
 // A Success the person chose; the untouched defaults show no Semantic group.
@@ -53,6 +53,7 @@ const open = async (page, tool, width, height, value) => {
   await page.setViewportSize({ width, height })
   await seed(page, value)
   await go(page, tool.route)
+  if (tool.route === '/create/tint') await openTintControls(page)
   const trigger = tool.trigger(page)
   await trigger.click()
   const panel = page.locator('.cpk-pop')
