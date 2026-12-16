@@ -444,7 +444,8 @@
 .stc .sc-key li { display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 8px; align-items: center; min-width: 0; }
 .stc .sc-key i { width: 12px; height: 12px; border-radius: 3px; background: var(--c-b); box-shadow: inset 0 0 0 1px var(--bh); }
 .stc .sc-key b { font-weight: 600; }
-.stc .sc-key span { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--t1); font-variant-numeric: tabular-nums; }
+.stc .sc-key span { grid-column: 2; min-width: 0; font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--t1); font-variant-numeric: tabular-nums; }
+.stc .sc-key span em { font-style: normal; white-space: nowrap; }
 
 /* Orders */
 .stc .sc-tb { display: flex; flex-direction: column; min-height: 0; }

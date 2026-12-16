@@ -152,7 +152,7 @@
 .db-sk{background:var(--raised);display:block}
 
 /* the kit strip: four parts in the next-step order, widths set by content, no boxes around them */
-.db-kit{margin-top:24px;height:348px;display:grid;grid-template-columns:400fr 200fr 256fr 224fr;column-gap:32px}
+.db-kit{margin-top:24px;min-height:348px;display:grid;grid-template-columns:400fr 200fr 256fr 224fr;column-gap:32px}
 .db-part{position:relative;min-width:0;border-radius:12px;transition:transform 120ms var(--ease)}
 .db-part:has(.db-link:active){transform:scale(.97)}
 .db-part:has(.db-link:focus-visible){outline:2px solid var(--ink);outline-offset:6px}
@@ -175,7 +175,9 @@
 .db-plate.sc .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;white-space:nowrap;letter-spacing:-.01em}
 .db-plate.sc .px{flex:none;font-family:var(--mono);font-size:13px;line-height:20px;font-weight:400;letter-spacing:0;color:var(--t62);font-variant-numeric:tabular-nums}
 .db-plate.fp{padding:24px;display:flex;flex-direction:column}
-.db-fname{font-size:40px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.db-plate.fp{container-type:inline-size}
+/* the name wraps by whole words and steps down with the card, so the longest word still fits one line */
+.db-fname{font-size:clamp(20px,16cqw,40px);line-height:1.1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;letter-spacing:-.01em}
 .db-fm{margin-top:4px;font-size:14px;line-height:20px;color:var(--t62);font-variant-numeric:tabular-nums}
 .db-fbody{display:none}
 .db-fsample{margin-top:24px;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -183,6 +185,9 @@
 .db-cap{height:24px;margin-top:12px;display:flex;align-items:center;gap:8px;font-size:15px;line-height:24px;min-width:0}
 .db-cap .n{flex:none;font-weight:500;color:var(--ink)}
 .db-cap .m{min-width:0;font-size:14px;color:var(--t62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.db-cap:has(.m.fnt){height:auto;min-height:24px;align-items:flex-start}
+.db-cap .m.fnt{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:20px}
+@media (min-width:768px){.db-cap .m.fnt{margin-top:2px}.db-cap:has(.m.fnt) .db-tick{margin-top:4px}}
 .db-cap .m .db-mono{font-size:13px}
 .db-tick{flex:none;display:block}
 .db-circle{flex:none;width:14px;height:14px;margin:1px;border-radius:999px;border:1.5px solid var(--hl40);display:block}
@@ -373,7 +378,7 @@
   .db-head { height: auto; min-height: 44px; gap: 12px; }
   .db-head .db-go { display: none; }
   .db-head .db-ghost { height: 44px; flex: none; }
-  .db-name { font-size: 36px; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .db-name { padding-bottom: .08em; font-size: 36px; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   .db-name.wrap { display: block; -webkit-line-clamp: none; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; overflow: visible; }
   .db-parked + .db-sheet { margin-top: 16px; }
   .db-meta { margin-top: 4px; height: auto; text-wrap: pretty; }
@@ -497,7 +502,7 @@
   .db-name:not(.wrap) { -webkit-line-clamp: 3; }
   /* The Font pair kit card: both names wrap whole (never cut mid-word) and the body font is named, in
      place of the sample sentence that was cut off. */
-  .db-kit .db-plate.fp .db-fname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 22px; line-height: 1.1; }
+  .db-kit .db-plate.fp .db-fname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 22px; line-height: 1.1; padding-bottom: .08em; }
   .db-kit .db-plate.fp .db-fsample { display: none; }
   .db-kit .db-plate.fp .db-fbody { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 8px; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; }
 }
