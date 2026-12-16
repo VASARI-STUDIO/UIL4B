@@ -1066,12 +1066,32 @@ export default function Settings({ toast }) {
   const [withdrawError, setWithdrawError] = useState('')
   const [withdrawNotice, setWithdrawNotice] = useState(null)
   const showWithdraw = !isAdmin && canShowWithdrawal({ subscription, lifetimeEntitlement })
+  // Where focus goes when the confirm closes. The hook restores focus to the
+  // opener by itself, but on the Keep Pro click it was seen to land on <body>,
+  // so Settings names the target too: the row button, or the result notice
+  // once a withdrawal has happened (the row may be gone by then).
+  const withdrawBtnRef = useRef(null)
+  const withdrawNoticeRef = useRef(null)
+  const withdrawWasOpen = useRef(false)
+  const withdrawDone = useRef(false)
+  useEffect(() => {
+    if (withdrawOpen) { withdrawWasOpen.current = true; return undefined }
+    if (!withdrawWasOpen.current) return undefined
+    withdrawWasOpen.current = false
+    const frame = requestAnimationFrame(() => {
+      const el = withdrawDone.current ? withdrawNoticeRef.current : withdrawBtnRef.current
+      withdrawDone.current = false
+      el?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [withdrawOpen])
   const confirmWithdraw = async () => {
     if (withdrawBusy) return
     setWithdrawBusy(true)
     setWithdrawError('')
     try {
       const data = await withdraw()
+      withdrawDone.current = true
       setWithdrawNotice(withdrawSuccess(data))
     } catch (e) {
       setWithdrawError(withdrawFailure(e))
@@ -1705,7 +1725,7 @@ export default function Settings({ toast }) {
             </div>
 
             {withdrawNotice && (
-              <p className={`stg-withdraw-note stg-withdraw-note--${withdrawNotice.tone}`} role="status">{withdrawNotice.text}</p>
+              <p ref={withdrawNoticeRef} tabIndex={-1} className={`stg-withdraw-note stg-withdraw-note--${withdrawNotice.tone}`} role="status">{withdrawNotice.text}</p>
             )}
 
             {planPending ? (
@@ -1769,7 +1789,7 @@ export default function Settings({ toast }) {
                             <div className="settings-row-label">{WITHDRAW_COPY.label}</div>
                             <div className="settings-row-meta">{subscription?.status === 'trialing' ? WITHDRAW_COPY.helpTrial : WITHDRAW_COPY.helpPaid}</div>
                           </div>
-                          <button type="button" className="btn btn-s" onClick={() => setWithdrawOpen(true)} disabled={!!portalBusy || withdrawBusy}>{WITHDRAW_COPY.button}</button>
+                          <button type="button" ref={withdrawBtnRef} className="btn btn-s" onClick={() => setWithdrawOpen(true)} disabled={!!portalBusy || withdrawBusy}>{WITHDRAW_COPY.button}</button>
                         </div>
                       )}
                       {withdrawError && <div className="settings-field-err sub-portal-err" role="alert">{withdrawError}</div>}

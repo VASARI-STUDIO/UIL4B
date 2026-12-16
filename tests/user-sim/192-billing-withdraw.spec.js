@@ -92,6 +92,37 @@ test.describe('the confirm step and its answer', () => {
     expect(calls).toBe(0)
   })
 
+  test('Keep Pro returns focus to the Withdraw from Pro button', async ({ page }) => {
+    const section = await arrive(page, sub())
+    await rowButton(section).click()
+    const dialog = page.getByRole('dialog', { name: 'Withdraw and get a full refund?' })
+    await dialog.getByRole('button', { name: 'Keep Pro' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(rowButton(section)).toBeFocused()
+  })
+
+  test('Escape returns focus to the Withdraw from Pro button', async ({ page }) => {
+    const section = await arrive(page, sub())
+    await rowButton(section).click()
+    const dialog = page.getByRole('dialog', { name: 'Withdraw and get a full refund?' })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(rowButton(section)).toBeFocused()
+  })
+
+  test('the Withdraw from Pro button is a filled pill at rest in the light theme', async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('vs-t', 'light') } catch { /* private mode */ } })
+    const section = await arrive(page, sub())
+    const look = await rowButton(section).evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { bg: cs.backgroundColor, shadow: cs.boxShadow, theme: document.documentElement.dataset.theme }
+    })
+    expect(look.theme).toBe('light')
+    const transparent = look.bg === 'rgba(0, 0, 0, 0)' || look.bg === 'transparent'
+    expect(!transparent || look.shadow !== 'none').toBe(true)
+  })
+
   test('the trial variant has its own words and no refund line', async ({ page }) => {
     const section = await arrive(page, sub({ status: 'trialing', withdrawUntil: null }))
     await rowButton(section).click()
