@@ -1649,12 +1649,12 @@
 }
 .grd .grd-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 
-/* ── TABLET (768 to 1279): the tool fits the screen, the page never scrolls ─────
+/* ── TABLET (768 to 1279, and a touch screen up to 1439): the tool fits the screen, the page never scrolls ─────
    The body is exactly the room under the nav and the toolbar. The geometry bar keeps the desktop's
    own sizing from 901, the grid takes the rest, and the panel scrolls inside itself.
    From 768 to 900 the panel stands beside the preview, as it does from 901, instead of stacking
    under it. */
-@media (min-width: 768px) and (max-width: 1279px) {
+@media (min-width: 768px) and (max-width: 1279px), (min-width: 1280px) and (max-width: 1439px) and (pointer: coarse) {
   .grd .tl-body {
     display: flex;
     flex-direction: column;
@@ -1677,9 +1677,10 @@
   .grd .grd-code { order: 0; }
 }
 
-/* From 768 to 900 the shape row has no room for the angle and interpolation beside the type
-   pills, so they sit behind the same More toggle the phone uses and the bar stays one row. */
-@media (min-width: 768px) and (max-width: 900px) {
+/* From 768 to 900, and on a touch tablet up to 1439 (where 44px targets make the bar two tall
+   rows), the angle and interpolation sit behind the same More toggle the phone uses, and the bar
+   stays one row whatever the type. */
+@media (min-width: 768px) and (max-width: 900px), (min-width: 901px) and (max-width: 1439px) and (pointer: coarse) {
   .grd .grd-geometry-bar .grd-geo { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; align-items: center; min-height: 52px; }
   .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 8px; }
   .grd .grd-geom-more { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
@@ -1690,7 +1691,7 @@
 }
 
 /* Behind the More toggle the wheel goes, and the angle and centre rows keep a 44px minimum. */
-@media (min-width: 768px) and (max-width: 900px) {
+@media (min-width: 768px) and (max-width: 900px), (min-width: 901px) and (max-width: 1439px) and (pointer: coarse) {
   .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
   .grd .grd-geometry-bar .grd-wheel { display: none; }
 }
