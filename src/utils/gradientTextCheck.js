@@ -39,6 +39,27 @@ export function darkestStop(stops) {
   return stops.reduce((best, s) => (contrastRatio(WHITE, s.color) > contrastRatio(WHITE, best.color) ? s : best), stops[0]).color
 }
 
+/** The scrim colour when no stop is dark enough to carry white text: the tool's near-black. */
+const SCRIM_INK = '#0F0F10'
+const SCRIM_MAX = 0.9
+
+/**
+ * The scrim for the hero text: the darkest stop when white text reads on it, else near-black,
+ * at the lightest opacity (from SCRIM_OPACITY up to 90%) that lifts every colour under `box`
+ * to 4.5:1. A near-white gradient therefore gets a visibly darker, stronger scrim; it always
+ * reaches 4.5:1 because near-black at 90% is darker than any text bar needs.
+ */
+export function chooseScrim(g, box, aspect) {
+  const dark = darkestStop(g.stops)
+  const colour = contrastRatio(WHITE, dark) >= TEXT_NEEDS ? dark : SCRIM_INK
+  const under = boxColours(g, box, aspect)
+  for (let o = SCRIM_OPACITY; o < SCRIM_MAX; o += 0.05) {
+    const opacity = Math.round(o * 100) / 100
+    if (under.every((c) => contrastRatio(WHITE, underScrim(c, colour, opacity)) >= TEXT_NEEDS)) return { colour, opacity }
+  }
+  return { colour, opacity: SCRIM_MAX }
+}
+
 /** `colour` under a scrim of `scrim` at `opacity`. */
 export const underScrim = (colour, scrim, opacity = SCRIM_OPACITY) => mixHex(colour, scrim, opacity)
 
@@ -88,17 +109,20 @@ const ALONG = { Linear: 'along the line', Radial: 'out from the centre', Conic: 
 
 /** The tag beside the ring and the plain words the footer flag sits on. */
 export function checkMessage(res, type) {
-  const head = `White text: lowest ${res.lowest.toFixed(1)}:1 behind the headline.`
-  const drops = res.failFrom == null
-    ? (res.ok ? ' At least 4.5:1 along the whole fill.' : ' Under 4.5:1 across the text.')
-    : ` Under 4.5:1 from ${res.failFrom}% ${ALONG[type] || 'along the fill'}.`
+  const head = `White text: lowest ${res.lowest.toFixed(1)}:1 behind the hero text.`
+  // A passing check never says "under": the tag and the flag come from the same ratio.
+  const drops = res.ok
+    ? ' Passes 4.5:1.'
+    : res.failFrom == null
+      ? ' Under 4.5:1 across the text.'
+      : ` Under 4.5:1 from ${res.failFrom}% ${ALONG[type] || 'along the fill'}.`
   const how = res.sampled ? ' Sampled under the text.' : ''
   const approx = res.approximate ? ' Approximate: an sRGB sample of an OKLCH blend.' : ''
   return head + drops + how + approx
 }
 
-/** The footer flag: "Headline 5.8:1" when it passes, else what it needs. */
-export const flagText = (res) => (res.ok ? `Headline ${res.lowest.toFixed(1)}:1` : `Headline ${res.lowest.toFixed(1)}:1, needs 4.5:1`)
+/** The footer flag: "Hero text 5.8:1" when it passes, else what it needs. The ring covers the headline, sub copy and buttons. */
+export const flagText = (res) => (res.ok ? `Hero text ${res.lowest.toFixed(1)}:1` : `Hero text ${res.lowest.toFixed(1)}:1, needs 4.5:1`)
 
 /**
  * Where to put the text block so its lowest ratio is best. `block` is { width, height } of the

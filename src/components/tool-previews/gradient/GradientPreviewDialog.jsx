@@ -10,7 +10,7 @@ import PreviewStage from '../PreviewStage.jsx'
 import ToolIcon from '../../tool/ToolIcon'
 import { HeroScene, SocialScene, IconScene, SpecScene } from './scenes.jsx'
 import { GRADIENT_SCENES } from './sceneList.js'
-import { SCRIM_OPACITY, darkestStop, textCheck, checkMessage, flagText, bestTextTop, scrimCss } from '../../../utils/gradientTextCheck.js'
+import { chooseScrim, textCheck, checkMessage, flagText, bestTextTop, scrimCss } from '../../../utils/gradientTextCheck.js'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
 import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
@@ -54,13 +54,14 @@ export default function GradientPreviewDialog({ preview, onChange, onClose, g, n
     setGeom((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [])
 
-  const scrim = useMemo(() => (scrimOn ? { colour: darkestStop(g.stops), opacity: SCRIM_OPACITY } : null), [scrimOn, g.stops])
-  const result = useMemo(() => {
+  const heroBox = useMemo(() => {
     if (!hero || !geom) return null
     const b = geom.block
-    const box = { x: b.left / geom.width, y: b.top / geom.height, w: b.width / geom.width, h: b.height / geom.height }
-    return textCheck(g, box, geom.width / geom.height, scrim)
-  }, [hero, geom, g, scrim])
+    return { x: b.left / geom.width, y: b.top / geom.height, w: b.width / geom.width, h: b.height / geom.height }
+  }, [hero, geom])
+  const aspect = geom ? geom.width / geom.height : 1
+  const scrim = useMemo(() => (scrimOn && heroBox ? chooseScrim(g, heroBox, aspect) : null), [scrimOn, heroBox, aspect, g])
+  const result = useMemo(() => (heroBox ? textCheck(g, heroBox, aspect, scrim) : null), [heroBox, aspect, g, scrim])
 
   const nav = phone ? NAV.phone : NAV.desktop
   const toggleMove = () => {
