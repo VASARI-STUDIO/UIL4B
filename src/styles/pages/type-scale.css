@@ -565,16 +565,16 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   .tsc-page .tl-dock .tsc-copy-primary { flex: 0 0 auto; }
   .tsc-page .tl-dock { gap: 8px; }
   /* Save is the bookmark alone: the label stays in the DOM as the button's name. */
-  .tsc-page .tl-dock .tsc-dock-save { flex: none; display: flex; }
-  .tsc-page .tl-dock .tsc-dock-save .svt-wrap { width: auto; }
-  .tsc-page .tl-dock .svt-trigger {
+  .tsc-page .tsc-dock-save { flex: none; display: flex; }
+  .tsc-page .tsc-dock-save .svt-wrap { width: auto; }
+  .tsc-page .tsc-dock-save .svt-trigger {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center;
     border: 0; border-radius: 999px; background: var(--tl-wash); color: var(--tl-ink);
     transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
   }
-  .tsc-page .tl-dock .svt-trigger:active { transform: scale(.97); }
-  .tsc-page .tl-dock .svt-trigger svg { width: 20px; height: 20px; }
-  .tsc-page .tl-dock .svt-trigger .svt-trigger-label {
+  .tsc-page .tsc-dock-save .svt-trigger:active { transform: scale(.97); }
+  .tsc-page .tsc-dock-save .svt-trigger svg { width: 20px; height: 20px; }
+  .tsc-page .tsc-dock-save .svt-trigger .svt-trigger-label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
@@ -800,4 +800,10 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
     transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
   }
   .tsc-page .tsc-dock-ratio:active { transform: scale(.97); }
+}
+/* In the toolbar the two neutral controls rest like More: a hairline on the bare ground. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tsc-page .tsc-dock-ratio, .tsc-page .tsc-dock-save .svt-trigger { border: 1px solid var(--tl-line-2); background: transparent; }
+  .tsc-page .tsc-dock-ratio { margin-right: 8px; }
+  .tsc-page .tsc-dock-save { margin-right: 8px; }
 }
