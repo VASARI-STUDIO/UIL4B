@@ -210,6 +210,7 @@ function loadAi({
     aiAccountRefusal: () => { throw new Error('not modelled here') },
     aiSharedRefusal: () => { throw new Error('not modelled here') },
     imagePayloadProblem: () => null,
+    accountAgeFor: async () => null,
     // The real, pure thinking-config picker the Gemini calls use.
     thinkingConfigFor,
     // api/_lib/geoBlock.js — the real, pure region gate.

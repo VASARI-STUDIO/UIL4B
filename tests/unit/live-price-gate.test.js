@@ -353,7 +353,7 @@ test('a currency Stripe refuses is a clear 409, and no session opens without the
   assert.equal(result.session, undefined, 'a session was opened after the currency failed')
   assert.equal(result.refusal.status, 409)
   assert.match(result.refusal.error, /AUD/)
-  assert.match(result.refusal.error, /No payment session was created/)
+  assert.match(result.refusal.error, /Nothing has been charged/)
   assert.equal(stripe.calls.length, 1, 'the request was retried')
   assert.equal(stripe.calls[0].currency, 'aud')
 })

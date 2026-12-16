@@ -12,9 +12,12 @@ const themes = {
   '43-daybook': () => import('../../api/_lib/exportThemes/fonts/v2/03_themes/43_daybook/index.js'),
 }
 const checkOnly = process.argv.includes('--check')
+const kitArg = process.argv.indexOf('--kit')
+const onlyKit = kitArg > 0 ? process.argv[kitArg + 1] : null
 const browser = checkOnly ? null : await chromium.launch({ headless: true })
 try {
   for (const kit of KIT_MENU) {
+    if (onlyKit && kit.slug !== onlyKit) continue
     const theme = (await themes[kit.id]()).default
     for (const [shape, spec] of Object.entries(KIT_SHAPES)) {
       const doc = buildDoc(theme, { size: shape === 'a4-portrait' ? 'a4' : 'wide', edition: 'pro' })

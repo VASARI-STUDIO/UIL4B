@@ -240,6 +240,12 @@
   align-items: center;
   min-height: 24px;
 }
+/* On touch each destination row is a 44px target. The rows close up (no gap) so the list grows
+   by the target, not by target plus gap. */
+@media (pointer: coarse) {
+  .ic-acc-body-inner ul:has(> li > a:only-child) { gap: 0; }
+  .ic-acc-body-inner li > a:only-child { min-height: 44px; }
+}
 /* The closing "Still stuck?" line: its link is a 44px-high target, the one thing on the row
    a reader came here to find. */
 .ic-acc-body-inner .ic-still-stuck { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }

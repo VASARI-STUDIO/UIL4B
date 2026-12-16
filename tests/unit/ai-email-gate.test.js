@@ -108,6 +108,7 @@ function loadAi({ decoded, user = {} }) {
     aiAccountRefusal: async () => null,
     aiSharedRefusal: async () => null,
     imagePayloadProblem: () => null,
+    accountAgeFor: async () => null,
   }
   const api = vm.runInNewContext(`(function(){\n${out}\n;return { handler, TASKS };\n})()`, sandbox, { filename: AI_PATH })
 

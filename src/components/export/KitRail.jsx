@@ -1,5 +1,6 @@
 import { KIT_MENU, KIT_SHAPES, KIT_SWITCHES, samplePageUrl } from '../../config/exportKitMenu'
 import { ContentFields } from './ExportSteps'
+import { FREE_KIT } from '../../data/exportThemes'
 
 // The choices of the Export menu: the four kits (2 x 2), the shape, the file, and the quiet way to the other files. All of them are
 // plain buttons that say what they are; the menu holds the state.
@@ -37,7 +38,7 @@ export function KitCards({ kitId, onKit, isPro, loading }) {
               <img key={n} alt="" decoding="async" loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
             ))}
           </span>
-          <span className="xk-nm">{k.name}{!isPro && (k.slug === 'toolbook' ? <span className="xk-tag xk-free">Free</span> : <ProTag />)}</span>
+          <span className="xk-nm">{k.name}{!isPro && (k.id === FREE_KIT ? <span className="xk-tag xk-free">Free</span> : <ProTag />)}</span>
         </button>
       ))}
     </div>

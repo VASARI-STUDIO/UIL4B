@@ -149,9 +149,11 @@ test('a free account’s search finds the new packs’ icons and drops Fluent’
   await openLibrary(page, 1440, 'designer on the free plan searching', 'free')
   await page.locator('.lbry-search input').first().fill('packbatchprobe')
   await expect(page.locator('#ig-result-count')).toHaveText('1 icon', { timeout: 15000 })
-  // One glyph in four packs (-24-regular is Fluent's Regular style): ONE tile. Its badge counts every candidate the search returned (fluent's 16px twin included, as an alternative), so +4; the grid still never draws the 16px tile.
+  // One glyph in four packs (-24-regular is Fluent's Regular style): ONE tile. Its editor counts every candidate the search returned (fluent's 16px twin included, as an alternative), so 4 other styles; the grid still never draws the 16px tile.
   expect((await cellNames(page)).sort()).toEqual(['packbatchprobe'])
-  await expect(page.locator('.ig .ic .ic-alts')).toHaveText('+4')
+  await expect(page.locator('.ig .ic .ic-alts')).toHaveCount(0)
+  await page.locator('.ig .ic').first().click()
+  await expect(page.locator('#ied-alts-label')).toHaveText('4 other styles')
 })
 
 test.describe('the licence file', () => {

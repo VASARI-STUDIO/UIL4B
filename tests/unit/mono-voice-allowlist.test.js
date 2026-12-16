@@ -323,7 +323,7 @@ const ALLOWED = {
     '.stc-menu-note code': 'code',
     '.stc .stc-rb-hex': 'hex',
     '.stc .stc-hex': 'hex',
-    '.stc .sc-key span': 'hex',
+    '.stc .sc-key li > span': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',

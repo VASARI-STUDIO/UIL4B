@@ -8,6 +8,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { read, stripComments } from './helpers/source-text.js'
 
 register('./helpers/api-stub-loader.mjs', import.meta.url)
@@ -200,4 +203,143 @@ test('the sweep prints the Firebase project id before it acts, and exits non-zer
   assert.ok(projectAt > 0, 'the project id must be printed')
   assert.ok(projectAt < src.indexOf('await sweepAdminClaims(adminAuth()'), 'before the sweep starts')
   assert.match(src, /process\.exitCode = 1/)
+})
+
+// ── The route sweeps for removed administrators on its own ───────────────────
+// api/verify-admin.js is a gated file, so the route's call to the sweep ships as
+// the 'admin-claim-sweep' gated patch. These tests run the route as it will be
+// once that patch is applied: the applier's own part, in a scratch workspace,
+// with the route's './_lib/' imports pointed back at the real api/_lib.
+
+async function sweptRoute() {
+  const { GATED_PATCHES, openWorkspace } = await import('../../scripts/gated-patches.mjs')
+  const ws = await openWorkspace()
+  try {
+    const entry = GATED_PATCHES.find((p) => p.id === 'admin-claim-sweep')
+    for (const part of entry.parts) await part.apply(ws)
+    await ws.refresh('api/verify-admin.js')
+    const lib = pathToFileURL(fileURLToPath(new URL('../../api/_lib/', import.meta.url))).href
+    const text = (await ws.read('api/verify-admin.js')).replaceAll("from './_lib/", `from '${lib}`)
+    assert.match(text, /if \(isAdmin\) await sweepIfDue\(/, 'the patch calls the sweep only for a verified administrator')
+    const file = path.join(ws.dir, 'verify-admin.swept.mjs')
+    await writeFile(file, text, 'utf8')
+    return (await import(pathToFileURL(file).href)).default
+  } finally { await ws.close() }
+}
+const sweptVerifyAdmin = await sweptRoute()
+
+test('the live route does not sweep until the gated patch is applied', async () => {
+  const route = stripComments(read('api/verify-admin.js'))
+  assert.doesNotMatch(route, /sweepIfDue/, 'api/verify-admin.js is gated: the sweep call ships as docs/design/admin-claim-sweep-verify-admin.patch')
+})
+
+const staleUsers = () => ({
+  boss: { email: ADMIN, emailVerified: true, customClaims: { admin: true } },
+  gone: { email: 'gone@example.com', emailVerified: true, customClaims: { admin: true, beta: 'yes' } },
+})
+const bossToken = { uid: 'boss', email: ADMIN, email_verified: true, admin: true }
+
+test('an administrator calling the route clears the claim of an account that has left the allowlist', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers() })
+  const res = fakeRes()
+  await sweptVerifyAdmin(req('t'), res)
+  assert.equal(res.body.isAdmin, true)
+  assert.equal('admin' in auth.accounts.get('gone').customClaims, false)
+  assert.equal(auth.accounts.get('gone').customClaims.beta, 'yes')
+  assert.equal(auth.accounts.get('boss').customClaims.admin, true)
+  assert.deepEqual(auth.calls.revoke, ['gone'])
+})
+
+test('the sweep runs once per interval, not on every call', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers() })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  auth.accounts.get('gone').customClaims.admin = true
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true, 'the second call is inside the interval')
+})
+
+test('a non-administrator calling the route starts no sweep', async () => {
+  const auth = setup({
+    tokens: { t: token('plain') },
+    users: { ...staleUsers(), plain: { email: 'plain@example.com', customClaims: {} } },
+  })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true)
+})
+
+test('an empty allowlist sweeps nothing', async () => {
+  const auth = setup({ tokens: { t: bossToken }, users: staleUsers(), admins: '' })
+  await sweptVerifyAdmin(req('t'), fakeRes())
+  assert.equal(auth.accounts.get('gone').customClaims.admin, true)
+})
+
+// ── The route's sweep is capped, and a failed sweep does not spend the slot ───
+
+const lib = await import('../../api/_lib/adminClaimSweep.js')
+const adminUser = (uid, email = ADMIN) => ({ email, emailVerified: true, customClaims: { admin: true } })
+const staleUser = (uid) => ({ email: `${uid}@example.com`, emailVerified: true, customClaims: { admin: true } })
+function cappedSetup(staleCount, { otherAdmins = 0 } = {}) {
+  process.env.ADMIN_EMAILS = [ADMIN, ...Array.from({ length: otherAdmins }, (_, i) => `admin${i}@example.com`)].join(',')
+  const users = { boss: adminUser('boss') }
+  for (let i = 0; i < otherAdmins; i += 1) users[`admin${i}`] = adminUser(`admin${i}`, `admin${i}@example.com`)
+  for (let i = 0; i < staleCount; i += 1) users[`gone${i}`] = staleUser(`gone${i}`)
+  return { auth: fakeAuth({ users }), db: fakeDb() }
+}
+const quietly = async (fn) => { const e = console.error; console.error = () => {}; try { return await fn() } finally { console.error = e } }
+
+test('the route clears nothing when a run would clear more than three claims', async () => {
+  const { auth, db } = cappedSetup(4, { otherAdmins: 6 })
+  const result = await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss' }))
+  assert.equal(result.refused, true)
+  assert.equal(result.stale.length, 4)
+  assert.deepEqual(auth.calls.revoke, [], 'no session was revoked')
+  assert.deepEqual(auth.calls.setClaims, [], 'no claim was cleared')
+  for (let i = 0; i < 4; i += 1) assert.equal(auth.accounts.get(`gone${i}`).customClaims.admin, true)
+})
+
+test('the route clears nothing when a run would clear more than half of the claim holders', async () => {
+  const { auth, db } = cappedSetup(2)
+  const result = await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss' }))
+  assert.equal(result.refused, true)
+  assert.deepEqual(auth.calls.revoke, [])
+  assert.equal(auth.accounts.get('gone0').customClaims.admin, true)
+})
+
+test('within the cap the route clears every stale claim', async () => {
+  const { auth, db } = cappedSetup(2, { otherAdmins: 2 })
+  const result = await lib.sweepIfDue(db, auth, { keepUid: 'boss' })
+  assert.equal(result.refused, false)
+  assert.deepEqual([...auth.calls.revoke].sort(), ['gone0', 'gone1'])
+})
+
+test('the owner script has no cap: it clears however many are stale', async () => {
+  const { auth } = cappedSetup(5)
+  const result = await lib.sweepAdminClaims(auth, { apply: true })
+  assert.equal(result.cleared.length, 5)
+})
+
+test('a sweep that throws does not spend the slot: the next call sweeps', async () => {
+  const { auth, db } = cappedSetup(1, { otherAdmins: 2 })
+  const listUsers = auth.listUsers
+  auth.listUsers = async () => { throw new Error('listUsers unavailable') }
+  const now = 1_800_000_000_000
+  assert.equal(await quietly(() => lib.sweepIfDue(db, auth, { keepUid: 'boss', nowMs: now })), null)
+  auth.listUsers = listUsers
+  const result = await lib.sweepIfDue(db, auth, { keepUid: 'boss', nowMs: now + 60_000 })
+  assert.ok(result, 'the call a minute later ran a sweep')
+  assert.deepEqual(auth.calls.revoke, ['gone0'])
+})
+
+test('a sweep cut off mid-run holds the slot only for the lease, and a finished one for the interval', async () => {
+  const { auth, db } = cappedSetup(0)
+  const now = 1_800_000_000_000
+  assert.equal(await lib.claimSweepSlot(db, now), true, 'the first call takes the lease')
+  assert.equal(await lib.claimSweepSlot(db, now + 1000), false, 'a second call during the lease waits')
+  assert.equal(await lib.claimSweepSlot(db, now + lib.SWEEP_LEASE_MS + 1), true, 'an abandoned lease runs out')
+  const done = await lib.sweepIfDue(fakeDb(), auth, { keepUid: 'boss', nowMs: now })
+  assert.ok(done)
+  const db2 = fakeDb()
+  await lib.sweepIfDue(db2, auth, { keepUid: 'boss', nowMs: now })
+  assert.equal(await lib.claimSweepSlot(db2, now + lib.SWEEP_LEASE_MS + 1), false, 'a completed sweep holds the full interval')
+  assert.equal(await lib.claimSweepSlot(db2, now + lib.SWEEP_INTERVAL_MS), true)
 })

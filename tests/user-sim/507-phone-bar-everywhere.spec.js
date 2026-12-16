@@ -247,13 +247,25 @@ test.describe('phone bar everywhere, 390', () => {
     expect(r.barTop - r.dbBottom, 'a gap, not touching').toBeGreaterThanOrEqual(6)
   })
 
-  test('/projects: the bar takes the dashboard\'s dark ground', async ({ page }) => {
+  test('/projects: the bar takes the dashboard\'s ground in both themes', async ({ page }) => {
+    const ground = () => page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      bar: getComputedStyle(document.querySelector('nav.pnav-tabs')).backgroundColor,
+      db: getComputedStyle(document.querySelector('.db')).backgroundColor,
+    }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await phone(page, '/projects')
-    const bg = await page.locator('nav.pnav-tabs').evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(bg).toBe('rgb(6, 6, 7)')
-    await go(page, '/tools')
-    const other = await page.locator('nav.pnav-tabs').evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(other, 'off /projects it is the light page ground, not the dashboard dark').not.toBe('rgb(6, 6, 7)')
+    const dark = await ground()
+    expect(dark.theme).toBe('dark')
+    expect(dark.bar).toBe('rgb(6, 6, 7)')
+    expect(dark.db).toBe('rgb(6, 6, 7)')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await phone(page, '/projects')
+    const light = await ground()
+    expect(light.theme).toBe('light')
+    // The dashboard follows the light theme, and the bar with it: no black page under a cream header.
+    expect(light.db).toBe('rgb(245, 245, 242)')
+    expect(light.bar, 'in light the bar keeps the theme ground, not the dark dashboard ground').not.toBe('rgb(6, 6, 7)')
   })
 })
 

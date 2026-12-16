@@ -17,6 +17,7 @@ import { EXPORT_FORMATS } from '../config/exportFormats'
 import { needsNetwork, resolveUpgradeTarget } from '../config/dialogExport'
 import { requestThemeExport, printInWindow } from '../utils/exportThemeRequest'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
+import { FAILED_LINE, refusalOf } from '../utils/exportRefusal'
 import { formatFileName } from '../utils/exportFileName'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 export const PRO_GATE = {
@@ -34,7 +35,6 @@ export const PLAN_WAIT_MS = 8000
 
 // What the dock says when the build needs the network and there is none.
 export const OFFLINE_LINE = 'You’re offline. Nothing was exported. Your project is saved; try again when you’re back online.'
-const FAILED_LINE = 'That file didn’t build.'
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 export const gateOf = (formatId) => {
@@ -173,7 +173,7 @@ export default function useExportRunner() {
     return { status: 'upgrade', to: target.to }
   }
 
-  const runExport = async (format, projectId, theme, signIn) => {
+  const runExport = async (format, projectId, theme, signIn, page) => {
     // The name the dialog shows on the file: the open project's, else the design's own.
     // `fileProject` is that name as typed ('' for an unnamed project), which the file
     // names are made from; `projectName` is what the documents print, with a stand-in.
@@ -259,13 +259,14 @@ export default function useExportRunner() {
         labelPrintWindow(printWin, 'Preparing your document…')
         // A Pro kit is named for the identity name typed in the panel, in the request and on the zip; any other file keeps the project's name.
 
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName }, { loadAuth: loadAuthSdk })
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName, page }, { loadAuth: loadAuthSdk })
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.
-          if (answer.retryAfter) { limitLine.current = answer.line; setRetryIn(answer.retryAfter) }
-          if (answer.code === 'pro-required') throw proRefusal(answer.line)
-          throw new Error(answer.line)
+          const refusal = refusalOf(answer, theme)
+          if (answer.retryAfter) { limitLine.current = refusal.line; setRetryIn(answer.retryAfter) }
+          if (refusal.proRequired) throw proRefusal(refusal.line)
+          throw new Error(refusal.line)
         }
         if (answer.zip) {
           savedFile = download(answer.zip, themedZipName(fileProject, format, theme) || answer.name)
@@ -332,13 +333,13 @@ export default function useExportRunner() {
   // second window and send a second request. The ref is set synchronously, so
   // the second call sees it at once; state would not be updated yet.
   const exporting = useRef(false)
-  const run = async (formatId, { projectId, theme, signIn } = {}) => {
+  const run = async (formatId, { projectId, theme, signIn, page } = {}) => {
     if (exporting.current) return { status: 'busy' }
     exporting.current = true
     // Signed out, the account gate may create a new account; onboarding waits
     // until this export has saved its file.
     const release = user ? null : holdOnboardingForExport()
-    try { return await runExport(formatId, projectId, theme, signIn) } finally {
+    try { return await runExport(formatId, projectId, theme, signIn, page) } finally {
       exporting.current = false
       if (release) release()
     }

@@ -46,8 +46,8 @@ test.describe('Suggest variations: the Pro button', () => {
         await page.setViewportSize({ width, height: 900 })
         if (who === 'free') await signIn(page, { plan: 'free' })
         await go(page, BOARD)
-        await clickPaletteAction(page, 'Suggest variations', 'Suggest')
-        const panel = page.getByRole(width >= 1024 ? 'complementary' : 'dialog', { name: 'Suggest', exact: true })
+        await clickPaletteAction(page, 'Explore palettes and brands')
+        const panel = page.getByRole(width >= 1024 ? 'complementary' : 'dialog', { name: 'Explore palettes and brands', exact: true })
         await expect(panel).toBeVisible()
 
         const block = panel.locator('.plb-sw-problock')

@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EVENTS, cleanProps, clearOldMarkers, sendEvent, sendOnce } from '../../src/utils/productEvents.js'
 import { read, stripComments } from './helpers/source-text.js'
+import { ONE_TAP_ROUTES } from '../../src/components/oneTapRoutes.js'
 
 function memoryStorage() {
   const m = new Map()
@@ -64,8 +65,9 @@ test('`from` is kept only for our own surfaces', () => {
   assert.deepEqual(cleanProps({ plan: 'yearly', from: 'https://example.test/x' }), { plan: 'yearly' })
 })
 
-test('One Tap mounts only on the sign-in and paying routes, in both seams', () => {
+test('One Tap mounts on no route, so Google\'s sign-in script never loads on a page view', () => {
   for (const file of ['src/components/oneTapMount.jsx', 'src/components/oneTapMount.lazy.jsx']) {
     assert.match(stripComments(read(file)), /oneTapAllowed\(pathname\)/, `${file} mounts One Tap on every route again`)
   }
+  assert.deepEqual([...ONE_TAP_ROUTES], [], 'a route was added to oneTapRoutes.js: Google\'s script now loads on a page view, which needs a consent choice first')
 })

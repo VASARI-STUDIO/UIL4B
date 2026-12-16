@@ -116,7 +116,7 @@ test('an archived configured price with no active lookup price is refused with a
   const res = await checkout()
   assert.equal(res.statusCode, 503)
   assert.match(res.body.error, /monthly price is temporarily unavailable/)
-  assert.match(res.body.error, /No payment session was created/)
+  assert.match(res.body.error, /Nothing has been charged/)
   assert.equal(calls.customersCreate.length, 0, 'a Stripe customer was created for a refused checkout')
   assert.equal(calls.sessionsCreate.length, 0, 'a checkout session was created on an archived price')
   assert.deepEqual(calls.retrieve, ['price_archived'])

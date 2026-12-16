@@ -504,7 +504,7 @@ export default function HomeExports() {
       {near && <link rel="stylesheet" href={FACES_URL} />}
       <div className="hx-wrap">
         <div className="hx-head">
-          <h2 id="exports-h" className="hx-h2" tabIndex={-1}>For All Your Design Tasks</h2>
+          <h2 id="exports-h" className="hx-h2" tabIndex={-1}>For all your design tasks</h2>
         </div>
 
         <div className="hx-stack">

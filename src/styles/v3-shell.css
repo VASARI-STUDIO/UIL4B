@@ -81,8 +81,8 @@
 
 /* ── The bar ───────────────────────────────────────────────────────────── */
 .pnav{background:var(--v3-ground);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--v3-hair)}
-/* The dashboard is dark in both themes (dashboard.css .db), so the header over it takes the dark roles too, as the phone bar does below. */
-html:has(.db) .pnav{background:#060607;border-bottom-color:rgba(239,238,234,.08);--v3-ground:#060607;--v3-l2:#131416;--v3-on-ink:#060607;--v3-ink:#EFEEEA;--v3-ink-hover:#F7F6F2;--v3-ink-rgb:239,238,234;--v3-sec:rgba(239,238,234,.68);--v3-t62:rgba(239,238,234,.62);--v3-t56:rgba(239,238,234,.56);--v3-hair:rgba(239,238,234,.08);--v3-wash:rgba(239,238,234,.06)}
+/* In the dark theme the header over the dashboard takes the dashboard's own near-black roles, as the phone bar does below. In the light theme both follow the theme. */
+html:not([data-theme="light"]):has(.db) .pnav{background:#060607;border-bottom-color:rgba(239,238,234,.08);--v3-ground:#060607;--v3-l2:#131416;--v3-on-ink:#060607;--v3-ink:#EFEEEA;--v3-ink-hover:#F7F6F2;--v3-ink-rgb:239,238,234;--v3-sec:rgba(239,238,234,.68);--v3-t62:rgba(239,238,234,.62);--v3-t56:rgba(239,238,234,.56);--v3-hair:rgba(239,238,234,.08);--v3-wash:rgba(239,238,234,.06)}
 .pnav-inner{gap:20px;padding:0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
 @media(max-width:819px){.pnav-inner{gap:12px}}
 .pnav-logo{min-height:36px;padding:0 4px;border-radius:8px;color:var(--v3-ink)}
@@ -230,8 +230,8 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
   .pnav-tab.is-current{color:var(--v3-ink);font-weight:600}
   .pnav-tab.is-current::before{top:0;width:16px;margin-left:-8px;height:2px;background:var(--v3-ink)}
   .pnav-tab[aria-expanded="true"]{box-shadow:inset 0 0 0 1px var(--border);color:var(--v3-ink)}
-  /* The dashboard is dark in both themes (its own ground, dashboard.css .db), so the bar under it takes that ground instead of the theme's. */
-  html:has(.db) .pnav-tabs{--v3-ink:#EFEEEA;--v3-t56:rgba(239,238,234,.56);background:#060607;box-shadow:inset 0 1px 0 rgba(239,238,234,.08)}
+  /* In the dark theme the bar under the dashboard takes its near-black ground instead of the theme's. */
+  html:not([data-theme="light"]):has(.db) .pnav-tabs{--v3-ink:#EFEEEA;--v3-t56:rgba(239,238,234,.56);background:#060607;box-shadow:inset 0 1px 0 rgba(239,238,234,.08)}
   .pnav-tab:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
   /* A virtual keyboard is up: the bar and the room it reserves step aside. */
   html.tabbar-kb{--tabbar-h:0px}

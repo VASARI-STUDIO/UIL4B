@@ -58,7 +58,10 @@
   position: absolute;
   inset: 0;
   border-radius: 18px;
-  border: 1px solid var(--tl-line);
+  /* The hairline sits outside the paint. A translucent border would be drawn
+     over the gradient (the inline background shorthand resets background-clip),
+     so the edge read as a ring of the gradient's own colour. */
+  box-shadow: 0 0 0 1px var(--tl-line);
 }
 
 /* ── THE FRAME (901px and up) ───────────────────────────────────────────────
@@ -912,6 +915,7 @@
   .grd .grd-wheel-knob,
   .grd .grd-wheel-hand::before,
   .grd .grd-wheel-hand::after { background: CanvasText; forced-color-adjust: none; }
+  .grd .grd-stage > .grd-canvas { border: 1px solid CanvasText; }
   .grd .grd-canvas,
   .grd .grd-rail,
   .grd .grd-preset-swatch,
@@ -1155,7 +1159,7 @@
   transition: box-shadow var(--dur-1) var(--ease-standard);
 }
 .grd .grd-fill-thumb .grd-canvas,
-.grd .grd-fill-thumb .grd-fx { position: absolute; inset: 0; border: 0; border-radius: 0; }
+.grd .grd-fill-thumb .grd-fx { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
 .grd .grd-fill-tile.is-on .grd-fill-thumb { box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 4px var(--tl-ink); }
 /* A tile is too small for the Waves caption; the full preview shows it. */
 .grd .grd-fill-thumb .grd-fx > .grd-fx-cap { display: none; }
