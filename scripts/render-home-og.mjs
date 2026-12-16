@@ -30,9 +30,9 @@ const QUALITY = Number(args.quality || 92)
 // Every unfurler crops to 1200x630.
 const W = 1200
 const H = 630
-// The hero's own ground (index.html's critical dark block), which the page
-// paints behind the headline and which the panel sits on.
-const GROUND = '#060607'
+// The ground the card is set on is read from the page: the first painted
+// background behind the headline, so the captured headline and panel sit on
+// the colour they were drawn on, whichever theme the page opens in.
 // Where the headline sits, how wide the panel is drawn, and where its top edge
 // starts, in card pixels.
 const H1_TOP = 52
@@ -91,6 +91,13 @@ async function main() {
     await page.waitForTimeout(1500)
 
     const h1 = await page.locator('h1.hh-h1').screenshot()
+    const ground = await page.locator('h1.hh-h1').evaluate((el) => {
+      for (let n = el; n; n = n.parentElement) {
+        const bg = getComputedStyle(n).backgroundColor
+        if (bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) return bg
+      }
+      return getComputedStyle(document.documentElement).backgroundColor || '#060607'
+    })
     const loop = await panel.screenshot()
 
     // Composed in a blank page so the downscale and the JPEG encode are the
@@ -102,7 +109,7 @@ async function main() {
     const url = (buf) => `data:image/png;base64,${buf.toString('base64')}`
     await card.setContent(`<!doctype html><meta charset="utf-8">
 <style>
-  html, body { margin: 0; width: ${W}px; height: ${H}px; background: ${GROUND}; overflow: hidden }
+  html, body { margin: 0; width: ${W}px; height: ${H}px; background: ${ground}; overflow: hidden }
   img { position: absolute; left: 50%; transform: translateX(-50%); display: block }
   .h1 { top: ${H1_TOP}px; width: ${H1_WIDTH}px }
   .loop { top: ${PANEL_TOP}px; width: ${PANEL_WIDTH}px }

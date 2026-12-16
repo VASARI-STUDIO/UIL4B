@@ -298,7 +298,7 @@ export default function LoopStandard({ active }) {
                       />
                     </span>
                     <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 14, whiteSpace: 'nowrap' }}>{c.hex}</span>
-                    <span style={{ fontSize: 12.5, opacity: 0.8, whiteSpace: 'nowrap' }}>{c.role}</span>
+                    <span style={{ fontSize: 12.5, opacity: 0.92, whiteSpace: 'nowrap' }}>{c.role}</span>
                   </div>
                 </div>
             ))}
@@ -1175,7 +1175,7 @@ export default function LoopStandard({ active }) {
               style={{
                 position: 'absolute', zIndex: 3, left: 182, top: 136, width: 240, height: 210,
                 boxSizing: 'border-box', borderRadius: 18, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
-                background: '#18191C', boxShadow: '0 18px 40px rgba(0,0,0,.55)', opacity: v.pkOp,
+                background: 'var(--hl-pop)', boxShadow: '0 18px 40px rgba(0,0,0,.55)', opacity: v.pkOp,
                 transform: `scale(${v.pkScale})`, transformOrigin: '120px -10px',
                 transition: 'opacity 200ms cubic-bezier(.23,1,.32,1), transform 200ms cubic-bezier(.23,1,.32,1)',
               }}
