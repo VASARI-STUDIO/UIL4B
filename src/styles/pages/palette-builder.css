@@ -321,6 +321,11 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 @media (min-width: 768px) and (max-width: 900px) {
   .plb .plb-col { padding-inline: 4px; }
 }
+/* Under 1024px the columns are too narrow for the one-line chip: icon and ratio
+   only. The words stay in the chip's aria-label for screen readers. */
+@media (max-width: 1023px) {
+  .plb .plb-aa-words { display: none; }
+}
 .plb .plb-aa {
   display: inline-flex;
   align-self: center;
@@ -694,9 +699,6 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
      hex, as a one-line name always did. */
   .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; }
   .plb .plb-aa { margin-top: 0; order: 2; align-self: center; white-space: nowrap; }
-  /* Phones: icon and ratio only, so the chip can't crowd the hex button. The
-     words stay in the chip's aria-label for screen readers. */
-  .plb .plb-aa-words { display: none; }
   .plb .plb-tool--more { opacity: 1; }
   .plb .plb-gap { display: none; }
   .plb .plb-add {

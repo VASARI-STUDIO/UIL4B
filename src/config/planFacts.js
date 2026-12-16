@@ -320,7 +320,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('export-themes', 'layers', `All ${THEME_COUNT} kits`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
   proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
-  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles, and no daily copy limit.`),
+  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles.`),
   proRow(
     'ai', 'sparkles',
     Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',
