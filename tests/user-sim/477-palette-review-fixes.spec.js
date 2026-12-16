@@ -126,9 +126,13 @@ test.describe('The colour system starts from the first colour', () => {
     },
   ]
 
-  test('R2 after the first colour changes by a drag or a remove, Monochromatic starts from the new first colour', async ({ page }) => {
-    watch(page, 'a designer reordering the board, then changing the colour system')
-    for (const { what, act, order } of cases) {
+  // One test per case, not a loop in one test: the page keeps the working design (including
+  // the colour system) between loads in the same browser context, so a later case could open
+  // already on Monochromatic, choosing it was then a no-op, and nothing regenerated. A fresh
+  // context per case starts each one on the default system.
+  for (const { what, act, order } of cases) {
+    test(`R2 ${what}, Monochromatic starts from the new first colour`, async ({ page }) => {
+      watch(page, 'a designer reordering the board, then changing the colour system')
       await go(page, FIVE_URL)
       await settled(page)
       expect(await boardHexes(page), `${what}: the board starts as the link says`).toEqual(asHex(FIVE))
@@ -142,8 +146,8 @@ test.describe('The colour system starts from the first colour', () => {
       const regenerated = generateHarmony(`#${order[0]}`, 'monochromatic').map((h) => h.toLowerCase()).slice(0, order.length)
       await expect.poll(() => boardHexes(page), `${what}: the system regenerated from the new first colour`).toEqual(regenerated)
       expect((await boardHexes(page))[0], `${what}: not from the colour that used to lead`).not.toBe(`#${FIVE[0]}`.toLowerCase())
-    }
-  })
+    })
+  }
 })
 
 // ── R3 · A save pressed straight after an edit saves the edit ──────────────────
