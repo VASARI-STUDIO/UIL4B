@@ -53,6 +53,8 @@ test.describe('/projects: the stage band and the Brands section', () => {
   test('no box taller than 80px on the page is empty', async ({ page }) => {
     watch(page, 'a designer looking for holes in the first screen')
     await openDashboard(page, { width: 1440, height: 900 }, 'light')
+    // Skeleton placeholders are empty boxes by design; look for holes only once the page has swapped them for content.
+    await expect(page.locator('#main .db-sk')).toHaveCount(0)
     const holes = await page.evaluate(() => [...document.querySelectorAll('#main *')].filter((el) => {
       const r = el.getBoundingClientRect()
       if (r.height <= 80 || !el.getClientRects().length) return false
@@ -150,7 +152,9 @@ test.describe('the phone bar and the You sheet at 390', () => {
       }
       expect(await sheet.innerText(), 'no em dash in the sheet').not.toContain('\u2014')
       if (who) {
-        // Sign out is the last row of the sheet in reading order and on the page.
+        // Sign out is the last row of the sheet in reading order and on the page. The account row arrives once the
+        // signed-in state resolves, so wait for it before reading which row is last.
+        await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
         const last = await sheet.evaluate((el) => {
           const items = [...el.querySelectorAll('button:not([disabled]),a[href]')].filter((n) => n.getClientRects().length)
           const tail = items[items.length - 1]
@@ -234,6 +238,8 @@ test.describe('/projects: fix round 2', () => {
   test('the chips fit their column and no name is cut mid-letter', async ({ page }) => {
     watch(page, 'a designer reading the Shown with chips')
     await openWithThreeBrands(page, { width: 1440, height: 900 }, 'light')
+    // The chips draw once the brands have loaded; measure them only then.
+    await expect(page.locator('.dc-onbrand button .bnm')).toHaveCount(2)
     const out = await page.evaluate(() => {
       const group = document.querySelector('.dc-onbrand')
       const g = group.getBoundingClientRect()
