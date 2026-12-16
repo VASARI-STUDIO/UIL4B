@@ -23,6 +23,7 @@
 // to 390px still reports `hover: hover` and hides this entire class of defect.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openRoles } from './semantic-stage.js'
 
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -851,7 +852,8 @@ const ROLE_HUE_COUNTS = [3, 3, 3, 4]
 test('S1 · every role on Semantic Colour is on screen, inside its block, with its ratios in the name', async ({ browser }) => {
   const damage = []
   for (const [w, h] of STC_VIEWPORTS) {
-    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-rb')
+    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-start')
+    await openRoles(page)
     const blocks = page.locator('.stc-rb')
     expect(await blocks.count(), `${w}x${h}: expected one block per role`).toBe(4)
     const seen = []
@@ -885,8 +887,8 @@ test('S1 · every role on Semantic Colour is on screen, inside its block, with i
     }
     const page_ = await page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth - window.innerWidth,
-      bar: (() => { const b = document.querySelector('.stc-bar'); return b.scrollWidth - b.clientWidth })(),
-      frameOutside: (() => { const f = document.querySelector('.stc-frames').getBoundingClientRect(); return f.left < -0.5 || f.right > window.innerWidth + 0.5 })(),
+      bar: (() => { const b = document.querySelector('[data-tool-toolbar]'); return b.scrollWidth - b.clientWidth })(),
+      frameOutside: (() => { const f = document.querySelector('.stc-frame-box').getBoundingClientRect(); return f.left < -0.5 || f.right > window.innerWidth + 0.5 })(),
     }))
     await ctx.close()
     seen.forEach((r, i) => {

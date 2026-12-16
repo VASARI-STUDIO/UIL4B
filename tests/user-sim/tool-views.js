@@ -45,6 +45,15 @@ export async function openSemanticAbout(page) {
   return about
 }
 
+/** On a phone, open the Contrast Checker's Details sheet (WCAG list, explainer, nearest colours). A no-op from 901px, where they are on the page. */
+export async function openContrastDetails(page) {
+  const pill = page.locator('.cc-details')
+  if (!(await pill.isVisible())) return
+  const sheet = page.getByRole('dialog', { name: 'Details' })
+  if (!(await sheet.isVisible())) await pill.click()
+  await expect(sheet).toBeVisible()
+}
+
 /** From 901px the Contrast Checker keeps its swatches and pairs in the Colours and pairs view; on a phone they sit in the Details sheet. */
 export async function openContrastPairs(page) {
   const view = page.locator('.cc-pairs-view')

@@ -23,7 +23,7 @@
 // rebuilt, and the named test watched go red; the source was then restored.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openContrastPairs } from './tool-views.js'
+import { openContrastPairs, openContrastDetails } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -150,12 +150,12 @@ test.describe('Contrast Checker · the first screen of a phone', () => {
     await go(page, '/create/contrast')
     await expect(page.locator('.cc-ratio-num')).toBeVisible()
     // The view is a lazy chunk: measure once it has drawn, not while it loads.
-    await expect(page.locator('.cc-pv')).toBeVisible()
+    await expect(page.locator('.cc-frame')).toBeVisible()
     const read = await page.evaluate(() => {
       const box = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) } }
       const tabs = document.querySelector('.pnav-tabs')
       return {
-        fg: box('#cc-fg'), bg: box('#cc-bg'), pv: box('.cc-pv'), ratio: box('.cc-ratio-num'),
+        fg: box('#cc-fg'), bg: box('#cc-bg'), pv: box('.cc-frame'), ratio: box('.cc-ratio-num'),
         pairbar: box('.cc-pairbar'),
         floor: Math.round(tabs ? tabs.getBoundingClientRect().top : window.innerHeight),
         tabHeight: tabs ? Math.round(tabs.getBoundingClientRect().height) : 0,
@@ -512,17 +512,18 @@ test.describe('Contrast Checker · a thumb on a phone', () => {
     // A failing pair, so the fix rows (Use, Copy) are on the page too.
     await go(page, '/create/contrast')
     await fgInput(page).fill('#777777')
+    await openContrastDetails(page)
     await expect(page.locator('.cc-fixes-live .cc-fix')).toHaveCount(2)
     const read = await page.evaluate(() => ({
       coarse: matchMedia('(pointer: coarse)').matches,
       boxes: [
         '.cc-picker', '.cc-hex-input', '.cc-swap', '.cc-fixes-live .cc-fix-use', '.cc-fixes-live .cc-fix-copy', '.cc-pair', '.cc-swatch', '.cc-swatch-chip',
-        '.tl-export-btn', '.cc-note-link', '.cc-lg-chip',
+        '.tl-export-btn', '.cc-note-link', '.ps-dock button',
       ].flatMap((sel) => [...document.querySelectorAll(sel)].map((el, i) => {
         const r = el.getBoundingClientRect()
         return { sel: `${sel}[${i}]`, w: Math.round(r.width), h: Math.round(r.height) }
       })),
-      counts: ['.cc-picker', '.cc-hex-input', '.cc-swap', '.cc-fixes-live .cc-fix-use', '.cc-fixes-live .cc-fix-copy', '.cc-pair', '.cc-swatch', '.cc-swatch-chip', '.cc-note-link', '.cc-lg-chip']
+      counts: ['.cc-picker', '.cc-hex-input', '.cc-swap', '.cc-fixes-live .cc-fix-use', '.cc-fixes-live .cc-fix-copy', '.cc-pair', '.cc-swatch', '.cc-swatch-chip', '.cc-note-link', '.ps-dock button']
         .map((sel) => [sel, document.querySelectorAll(sel).length]),
     }))
     expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
@@ -543,6 +544,7 @@ test.describe('Contrast Checker · a thumb on a phone', () => {
     watch(page, 'someone on the narrowest phone')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#777777')
+    await openContrastDetails(page)
     await expect(page.locator('.cc-fixes-live .cc-fix')).toHaveCount(2)
     await bgInput(page).fill('#12345Z')
     await expect(page.locator('#cc-bg-hint')).not.toHaveText('')
