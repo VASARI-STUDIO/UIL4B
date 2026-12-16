@@ -16,8 +16,11 @@ export function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** The ratio as the scenes print it: one decimal and ":1". */
-export const ratioText = (a, b) => `${contrast(a, b).toFixed(1)}:1`
+/** A ratio floored to one decimal, never rounded up, so a failing pair cannot read as passing. */
+export const floorRatio = (r) => (Math.floor(r * 10 + 1e-9) / 10).toFixed(1)
+
+/** The ratio as the scenes print it: floored to one decimal and ":1". */
+export const ratioText = (a, b) => `${floorRatio(contrast(a, b))}:1`
 
 /** `a` moved `t` (0 to 1) of the way towards `b`, as #RRGGBB. */
 export function mix(a, b, t) {
