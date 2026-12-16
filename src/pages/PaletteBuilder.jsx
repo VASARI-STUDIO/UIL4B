@@ -246,7 +246,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navig
 
 // The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the modifier key's name.
 const shortcutRows = (mod) => [
-  ['Space', 'New palette (when no control has focus)'],
+  ['Space', 'New palette (when no menu or text field is open)'],
   [`${mod}+Z`, 'Undo'],
   [`${mod}+Shift+Z or Ctrl+Y`, 'Redo'],
   ['Left, Right', 'Adjust slider by 1'],
