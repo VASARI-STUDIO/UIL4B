@@ -24,7 +24,7 @@ test.describe('the sliding pill', () => {
 
   test('the selected pill slides to the clicked option', async ({ page }) => {
     watch(page, 'designer switching a pill group')
-    await go(page, '/create/contrast')
+    await go(page, '/create/semantic-color')
     const group = page.locator('.tl-pills[data-slide]').first()
     await expect(group).toBeVisible()
     const before = await pillIndicator(page)
@@ -40,7 +40,7 @@ test.describe('the sliding pill', () => {
 
   test('reduced motion: the pill moves with no transition', async ({ page }) => {
     watch(page, 'designer with reduced motion on')
-    await go(page, '/create/contrast')
+    await go(page, '/create/semantic-color')
     await page.evaluate(() => { document.documentElement.dataset.reducedMotion = 'true' })
     await expect(page.locator('.tl-pills[data-slide]').first()).toBeVisible()
     const ind = await pillIndicator(page)

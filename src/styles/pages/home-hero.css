@@ -251,6 +251,7 @@
   --hl-frame: #0B0C0E;
   --hl-card: #111215;
   --hl-raise: #141518;
+  --hl-pop: #18191C;
   --hl-ink: #EFEEEA;
   --hl-ink-rgb: 239, 238, 234;
   --hl-pill: #EFEEEA;
@@ -261,6 +262,7 @@
   --hl-frame: var(--bg-1);
   --hl-card: var(--bg-2);
   --hl-raise: var(--bg-2);
+  --hl-pop: var(--bg-1);
   --hl-ink: var(--t0);
   --hl-ink-rgb: 15, 15, 16;
   --hl-pill: var(--t0);

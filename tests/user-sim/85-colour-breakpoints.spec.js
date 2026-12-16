@@ -413,20 +413,20 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
       const { ctx, page } = await at(browser, 1280, { theme })
       await go(page, '/create/contrast')
       await expect(page.locator('.cc-frame')).toBeVisible()
-      await expect(page.locator('.cc-pv[data-scene="interface"] .ro-title')).toBeVisible()
+      await expect(page.locator('.cc-frame [role="img"] .cs-t').first()).toBeVisible()
       await settled(page)
 
       const read = await page.evaluate(() => ({
         headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.trim()),
-        specimenTags: [...document.querySelectorAll('.cc-pv .ro-title, .cc-pv .ro-lab, .cc-pv .ro-help, .cc-pv .ro-meta')].map((e) => e.tagName),
-        inViewHeadings: document.querySelectorAll('.cc-pv h1, .cc-pv h2, .cc-pv h3, .cc-pv h4, .cc-pv h5, .cc-pv h6').length,
+        specimenTags: [...document.querySelectorAll('.cc-frame .cs-t')].map((e) => e.tagName),
+        inViewHeadings: document.querySelectorAll('.cc-frame [role="img"] :is(h1,h2,h3,h4,h5,h6)').length,
         specimenText: [...document.querySelectorAll('.cc-frame')].map((e) => e.innerText).join(' '),
         body: document.body.innerText,
       }))
 
       // POSITIVE CONTROL. Every assertion under this line is an absence, and a
       // page that never rendered has an empty body that satisfies all of them.
-      expect(read.headings.length, `${theme}: the page has headings`).toBeGreaterThanOrEqual(2)
+      expect(read.headings.length, `${theme}: the page has a heading`).toBeGreaterThanOrEqual(1)
       expect(read.specimenTags.length, `${theme}: the preview's text rows painted`).toBeGreaterThanOrEqual(4)
       expect(read.specimenText.length, `${theme}: the preview has text in it`).toBeGreaterThan(60)
 
@@ -434,11 +434,11 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
       // a heading, not an h2. The legend's own heading is the page's, so it is listed.
       expect(read.specimenTags, `${theme}: no preview row is a heading`).not.toContain('H2')
       expect(read.inViewHeadings, `${theme}: no heading inside the preview`).toBe(0)
-      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker', 'Where each test lands'])
+      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker'])
       // The pairs are a view now: opened, its heading joins the outline and still nothing from the preview does.
       await openContrastPairs(page)
       expect(await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.trim())), `${theme}: the outline with the pairs view open`)
-        .toEqual(['Contrast Checker', 'Where each test lands', 'Pairs to check'])
+        .toEqual(['Contrast Checker', 'Pairs to check'])
 
       // The claim that was retired, and the tagline beside it.
       expect(read.body, `${theme}`).not.toContain('Free while in beta')
@@ -456,7 +456,7 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
     await go(page, '/create/contrast')
     await expect(page.locator('.cc-frame')).toBeVisible()
     const instrument = page.getByRole('complementary', { name: 'Contrast result' })
-    const specimen = page.getByRole('img', { name: /^Interface example painted in your text and background colours/ })
+    const specimen = page.getByRole('img', { name: /^Text sizes preview in your colours, (light|dark) theme$/ })
     await expect(instrument).toHaveCount(1)
     await expect(specimen).toHaveCount(1)
     const fields = page.getByRole('group', { name: 'Colours to check' })
@@ -466,7 +466,7 @@ test.describe('the contrast checker says nothing it cannot stand behind', () => 
     await expect(instrument.locator('.cc-ratio-num')).toHaveCount(1)
     await expect(instrument.locator('.cc-check')).toHaveCount(5)
     await expect(instrument.locator('#cc-fg')).toHaveCount(0)
-    await expect(specimen.locator('.ro-title')).toHaveCount(1)
+    await expect(specimen.locator('.cs-t').first()).toBeVisible()
     // The fields come first: above the specimen in the page.
     const [fieldsTop, specimenTop] = await Promise.all([fields, specimen].map((l) => l.evaluate((e) => e.getBoundingClientRect().top)))
     expect(fieldsTop, 'the colour fields sit above the preview').toBeLessThan(specimenTop)

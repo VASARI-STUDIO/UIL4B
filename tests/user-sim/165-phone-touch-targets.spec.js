@@ -96,17 +96,20 @@ test.describe('tool fixes with a mouse', () => {
     expect(border).toBe('0px')
     expect(shadow).not.toBe('none')
   })
-  test('the Semantic Colour key shows every ratio whole at 12px', async ({ page }) => {
+  // RETIRED wording: the old `.sc-key` line ("text 800 6.9:1 · icon 700 4.4:1") went with the scene
+  // redesign. The promise that survives is that the ratios the stage prints (its legend chips) are
+  // 12px and whole.
+  test('the Semantic Colour legend shows every ratio whole at 12px', async ({ page }) => {
     watch(page, 'someone checking status colours on a laptop')
     await go(page, '/create/semantic-color')
     await expectRendered(page)
-    await page.locator('.sc-key li > span').first().waitFor()
-    const rows = await page.$$eval('.sc-key li > span', (els) => els.filter((e) => e.offsetHeight > 0).map((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), over: e.scrollWidth - e.clientWidth, text: e.textContent })))
-    expect(rows.length).toBeGreaterThan(3)
+    await page.locator('.ps-lg').first().waitFor()
+    const rows = await page.$$eval('.ps-lg', (els) => els.filter((e) => e.offsetHeight > 0).map((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), over: e.scrollWidth - e.clientWidth, text: e.textContent })))
+    expect(rows.length).toBe(4)
     for (const r of rows) {
       expect(r.size).toBeGreaterThanOrEqual(12)
       expect(r.over).toBeLessThanOrEqual(1)
-      expect(r.text).toMatch(/icon \d+ [\d.]+:1$/)
+      expect(r.text).toMatch(/\d+\.\d:1$/)
     }
   })
   test('Tint slider values are 12px', async ({ page }) => {

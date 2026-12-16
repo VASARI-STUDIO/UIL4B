@@ -22,7 +22,7 @@ for (const { id, label, mobile, strength } of cases) {
     await go(page, '/create/gradient?gs=F5AB66-0_D84674-38_403174-68_173E50-100&gt=' + (id === 'mesh' ? 'mesh' : 'conic') + '&ga=48')
     await expect(page.getByRole('button', { name: `Fill style: ${id === 'mesh' ? 'Plain' : label}` })).toBeVisible()
     const stage = page.locator('.grd-stage')
-    const preview = await stage.screenshot({ style: '.grd-ctx,.grd-fx-cap { visibility:hidden }' })
+    const preview = await stage.screenshot({ style: '.grd-fx-cap { visibility:hidden }' })
     await page.getByRole('button', { name: 'Save or share' }).click()
     const pending = page.waitForEvent('download')
     await page.getByRole('button', { name: `Download ${label} PNG`, exact: false }).click()

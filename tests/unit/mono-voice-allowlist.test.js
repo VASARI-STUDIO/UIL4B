@@ -116,6 +116,11 @@ const ALLOWED = {
     '.ui-pro-rail-seed': 'hex',
     '.ui-pro-sub code': 'code',
   },
+  'tool-previews/gradient-scenes.css': {
+    '.gp-mono': 'hex',
+    '.gp-sw--hex span': 'hex',
+    '.gp-spec pre': 'code',
+  },
   'tool-previews/shared.css': {
     '.tp-code': 'code',
   },
@@ -318,7 +323,6 @@ const ALLOWED = {
     '.stc-menu-note code': 'code',
     '.stc .stc-rb-hex': 'hex',
     '.stc .stc-hex': 'hex',
-    '.stc .sc-key li > span': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',

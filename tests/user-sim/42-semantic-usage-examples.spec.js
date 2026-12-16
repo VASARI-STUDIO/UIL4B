@@ -14,11 +14,15 @@
 // screen ("exempt"); it is the one thing the walk leaves out.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
+import { FRAME, pickScene, modeBtn } from './semantic-stage.js'
 import { STATE_PRESETS, INFO_PURPLE } from '../../src/data/semanticPresets.js'
 
 const ROLES = ['success', 'warning', 'error', 'info']
-const SCENES = ['Orders', 'Checkout', 'Status page', 'States']
-const FRAME = '.stc-frame:not(.is-thumb)'
+// Scenes after the preview-frame redesign (PR 193): App screen, Form, States. The Orders, Checkout and
+// Status page scenes are gone.
+const SCENES = ['App screen', 'Form', 'States']
+// Roles each scene draws (the Form scene has no success element).
+const SCENE_ROLES = { 'App screen': ['success', 'warning', 'error', 'info'], Form: ['warning', 'error', 'info'], States: ['success', 'warning', 'error', 'info'] }
 
 // Every shade a role can be drawn from, by hue family (Information: Blue or Purple).
 const rampsOf = (role, hue) => (role === 'info' && hue === 'Purple' ? INFO_PURPLE : STATE_PRESETS[role])
@@ -95,13 +99,8 @@ async function open(page) {
 // middle of one is neither the old colour nor the new. Wait for them to finish.
 const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
 
-async function pickScene(page, label) {
-  await page.locator('.stc-bar .stc-seg-btn', { hasText: new RegExp(`^${label}$`) }).first().click()
-  await expect(page.locator(FRAME)).toHaveAttribute('data-scene', { Orders: 'orders', Checkout: 'checkout', 'Status page': 'status', States: 'states' }[label])
-}
-
 async function pickMode(page, name) {
-  await page.locator('.stc-bar [aria-label="Preview mode"] .stc-seg-btn', { hasText: name }).click()
+  await modeBtn(page, name).click()
   await expect(page.locator(FRAME)).toHaveAttribute('data-theme', name.toLowerCase())
 }
 
@@ -125,7 +124,7 @@ test.describe('semantic colours at work', () => {
     for (const scene of SCENES) {
       await pickScene(page, scene)
       const painted = await page.evaluate(READ_PAINTED)
-      for (const role of ROLES) expect(painted[role], `${scene}: no element is painted in the ${role} colours`).not.toHaveLength(0)
+      for (const role of SCENE_ROLES[scene]) expect(painted[role], `${scene}: no element is painted in the ${role} colours`).not.toHaveLength(0)
     }
   })
 
@@ -134,7 +133,7 @@ test.describe('semantic colours at work', () => {
     const shapes = new Set()
     for (const scene of SCENES) {
       await pickScene(page, scene)
-      shapes.add(await page.locator(`${FRAME} .sc`).evaluate((el) => el.className))
+      shapes.add(await page.locator(FRAME).evaluate((el) => `${el.querySelectorAll('*').length}`))
     }
     expect(shapes.size, 'each scene has its own layout').toBe(SCENES.length)
   })

@@ -46,7 +46,7 @@ const SURFACES = [
   ['/create/icons', ['.lbry-search', '.ibub', '.lib-switch-btn']],
   ['/create/font-gallery', ['.lbry-search']],
   ['/learn', ['.lbry-search']],
-  ['/create/contrast', ['.tl-pill']],
+  ['/create/contrast', ['.ps-seg']],
   ['/plans', ['.pl-switch']],
   ['/seo', ['.seo-seg']],
 ]

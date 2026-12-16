@@ -19,6 +19,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn } from './helpers.js'
+import { openRoles } from './semantic-stage.js'
 import { fixturePacks, isLiveIconify, refuseIconify } from './iconify-stub.js'
 import { visiblePacks } from '../../src/data/iconPackTiers.js'
 
@@ -397,7 +398,8 @@ test('/create/semantic-color · the Custom controls are 24px targets that still 
   const { ctx, page } = await at(browser, 390)
   watch(page, 'a designer dialling a custom colour on a phone')
   await go(page, '/create/semantic-color')
-  // On a phone each role is an accordion row; open Success, then choose Custom in its More menu.
+  // On a phone the role rail sits in the Roles sheet; open it, then Success, then choose Custom in its More menu.
+  await openRoles(page)
   const block = page.locator('.stc-rb[data-role="success"]')
   await block.locator('.stc-rb-toggle').click()
   await page.getByRole('button', { name: 'More options for Success' }).click()
