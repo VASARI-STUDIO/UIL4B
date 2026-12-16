@@ -106,7 +106,7 @@ const COPY = {
 
 export function TextScene({ fg, bg, ratio, theme, check, phone, chrome }) {
   const blocks = [
-    { row: TEXT_ROWS[0], el: 'h2', copy: COPY.large },
+    { row: TEXT_ROWS[0], el: 'div', copy: COPY.large },
     { row: TEXT_ROWS[1], el: 'p', copy: COPY.body },
     { row: TEXT_ROWS[2], el: 'p', copy: COPY.bold },
     { row: TEXT_ROWS[1], el: 'p', copy: COPY.rest, same: true },
@@ -164,7 +164,7 @@ export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
       <div className="cs-body">
         {!phone && <Side items={SIDE_FORM} current="Brand kits" />}
         <div className="cs-col">
-          {row('h', <h2 className="cs-h" data-role="text">New kit</h2>)}
+          {row('h', <div className="cs-h2 cs-h" data-role="text">New kit</div>)}
           {row('a', (
             <div className="cs-field">
               <span className="cs-lab" data-role="text">Kit name</span>

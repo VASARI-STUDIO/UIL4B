@@ -10,7 +10,7 @@
   --ps-ring-pad:6px; /* the frame holds its trace ring this far off the content */
 }
 .cs *,.cs *::before,.cs *::after{box-sizing:border-box}
-.cs :where(h2,p){margin:0}
+.cs :where(.cs-h2,p){margin:0}
 .cs svg{flex:none}
 
 .cs-top{display:flex;align-items:center;gap:16px;height:48px;flex:none;padding:0 20px;border-bottom:1px solid var(--cs-c-line)}
