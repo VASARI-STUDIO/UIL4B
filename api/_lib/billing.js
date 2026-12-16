@@ -266,6 +266,7 @@ const PAYMENT_RECOVERY_FIELDS = Object.freeze({
 
 export function subscriptionDocFields(sub, now = Date.now()) {
   const healthy = subscriptionStatusGrantsAccess(sub)
+  const start = withdrawalWindowStart(sub)
   const recovery = healthy
     ? { ...PAYMENT_RECOVERY_FIELDS }
     : {}
@@ -283,6 +284,9 @@ export function subscriptionDocFields(sub, now = Date.now()) {
     currentPeriodEnd: subscriptionPeriodEnd(sub),
     cancelAtPeriodEnd: sub?.cancel_at_period_end || false,
     trialEndsAt: sub?.trial_end ? sub.trial_end * 1000 : null,
+    // When the 14-day withdrawal window closes (ms), so Settings knows whether to
+    // show the button. The server still decides on every request.
+    withdrawUntil: start !== null ? withdrawalWindowClosesAtMs(start) : null,
     ...recovery,
     updatedAt: now,
   }

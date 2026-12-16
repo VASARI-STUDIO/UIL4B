@@ -17,8 +17,8 @@ const DEV_ORIGIN = 'http://localhost:5173'
 
 // The canonical site origin — the same string as SITE_ORIGIN in
 // src/utils/routeMeta.js (tests/unit/origins.test.js holds them together).
-// While www is the primary host on Vercel the apex 308s there with the query
-// string intact, so a Stripe return_url built from it still arrives.
+// The apex is the primary host on Vercel; www 308s to it with the query string
+// intact, and the apex serves /api/stripe-webhook directly (measured 17 Dec).
 export const DEFAULT_ORIGIN = 'https://uil4b.com'
 
 export function allowedOrigins() {

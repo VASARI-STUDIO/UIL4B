@@ -18,6 +18,7 @@
  *   STRIPE_PRICE_YEARLY=price_...
  */
 import Stripe from 'stripe'
+import { proProductDescription } from '../api/_lib/plans.js'
 
 const SECRET = process.env.STRIPE_SECRET_KEY
 if (!SECRET) {
@@ -32,8 +33,8 @@ const CURRENCY = 'aud'
 const PRODUCT_NAME = 'UI L4B Pro'
 // A product still under its earlier name is the same product: reused, never duplicated.
 const PREVIOUS_PRODUCT_NAMES = ['UIL4B Pro']
-const PRODUCT_DESCRIPTION =
-  '1,000 AI generations per day, higher-quality models, cross-device project sync, and advanced design-system exports.'
+// Derived, not typed: the same text api/setup-stripe.js sends.
+const PRODUCT_DESCRIPTION = proProductDescription()
 
 const PRICES = [
   { lookup_key: 'uil4b_pro_monthly', label: 'Monthly', amount: 499, interval: 'month' },
