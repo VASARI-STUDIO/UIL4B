@@ -6,6 +6,7 @@ import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
 import TintPreview from '../components/tool/TintPreview'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
+import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { useTheme } from '../contexts/ThemeContext'
 import { tintFlag } from '../utils/tintPreview'
@@ -296,6 +297,7 @@ export default function TintTool({ onCopy, toast }) {
   const sheetWas = useRef(false)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
   useEscapeLayer(sheetOpen && phone, closeSheet)
+  useToolSheet(sheetOpen && phone, closeSheet, { ref: sheetRef, escape: false })
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
     else if (sheetWas.current) sheetBtn.current?.focus()
@@ -1051,7 +1053,7 @@ export default function TintTool({ onCopy, toast }) {
         <div ref={setTipHost} className="tt-tips" />
       </ToolGrid>
       {phone && sheetOpen && (
-        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-label="Tint controls">
+        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-modal="true" aria-label="Tint controls" tabIndex={-1}>
           <button type="button" className="tt-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="tt-sheet-t">Controls</p>
           <div className="tt-sheet-body">

@@ -341,6 +341,8 @@ test.describe('390 · closing the sheet', () => {
     watch(page, 'designer tapping outside the colour sheet')
     await go(page, '/create/tint')
     await openTintControls(page)
+    // The Controls sheet holds its own lock, so the picker must hand back exactly what it found.
+    const before = await page.evaluate(() => document.documentElement.style.overflow)
     const picker = await openWithRecent(page)
     const scrim = page.locator('.cpk-scrim')
     await expect(scrim).toBeVisible()
@@ -362,6 +364,6 @@ test.describe('390 · closing the sheet', () => {
     await expect(picker).toHaveCount(0)
     expect(await page.evaluate(() => window.__strayClicks), 'nothing under the scrim was hit').toEqual([])
     expect(page.url()).toBe(url)
-    expect(await page.evaluate(() => document.documentElement.style.overflow), 'page scroll is released').toBe('')
+    expect(await page.evaluate(() => document.documentElement.style.overflow), 'page scroll is back as the picker found it').toBe(before)
   })
 })

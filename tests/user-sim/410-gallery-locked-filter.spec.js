@@ -31,13 +31,31 @@ const VIEWPORTS = [
   { name: '390', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
 ]
 
-// A palette mood none of the rows a free account opens carries, but some
-// palette in the library does: every match is behind the tier at both rungs.
+// A palette filter whose every match is behind the tier, worked out per tier from
+// the data. The free depth is forty rows, so no single mood is left without an
+// open match; a mood together with one palette's full name is. For each tier we
+// take the rows it opens (non-Pro, in library order, up to its limit), then the
+// first other palette whose name appears in no open row at all (the whole record
+// is searched, so an open row cannot match it through the search box) and pair
+// its first mood with that name.
 const openRows = LIBRARY_PALETTES.filter((p) => p.pro !== true)
-const lockedOnlyMood = MOOD_IDS.find((m) => (
-  !openRows.slice(0, GALLERY_TIER_LIMITS.free).some((p) => classifyPalette(p.colors)[m])
-  && LIBRARY_PALETTES.some((p) => classifyPalette(p.colors)[m])
-))
+function lockedOnlyFilter(limit) {
+  const open = openRows.slice(0, limit)
+  const openText = open.map((p) => JSON.stringify(p).toLowerCase())
+  for (const target of LIBRARY_PALETTES) {
+    if (open.includes(target)) continue
+    const query = String(target.name || '').toLowerCase()
+    const mood = MOOD_IDS.find((m) => classifyPalette(target.colors)[m])
+    if (!query || !mood) continue
+    if (openText.some((t) => t.includes(query))) continue
+    return { mood, query: target.name }
+  }
+  return null
+}
+const LOCKED_ONLY = {
+  'signed out': lockedOnlyFilter(GALLERY_TIER_LIMITS.anonymous),
+  free: lockedOnlyFilter(GALLERY_TIER_LIMITS.free),
+}
 
 const countLine = (page) => page.locator('.drh-head p')
 
@@ -71,7 +89,8 @@ for (const vp of VIEWPORTS) {
         await expect(countLine(page)).toHaveText(/^\d+ radial gradients? · \d+ shown$/)
         await expect(gate.getByRole('heading')).toHaveText(/radial gradients?/)
       } else {
-        await expect(gate.getByRole('heading')).toHaveText(/gradients/)
+        // The locked rows cannot answer the type, so the heading names what is open under it.
+        await expect(gate.getByRole('heading')).toHaveText(/^(Showing [\d,]+|No open) radial gradients?$/)
       }
       const fade = page.locator('[data-gate-fade]')
       await expect(fade).toHaveCount(1)
@@ -121,12 +140,14 @@ for (const vp of VIEWPORTS) {
     })
 
     for (const who of ['signed out', 'free']) {
-      test(`palettes, ${who}, a mood only locked palettes carry: the gate, no empty state, a fade`, async ({ page }) => {
-        expect(lockedOnlyMood, 'the data has a mood whose matches are all behind the tier').toBeTruthy()
+      test(`palettes, ${who}, a mood and a name only locked palettes match: the gate, no empty state, a fade`, async ({ page }) => {
+        const filter = LOCKED_ONLY[who]
+        expect(filter, `the data has a mood and name whose matches are all behind the ${who} tier`).toBeTruthy()
         watch(page, `a ${who} visitor filtering palettes to a locked-only mood`)
         if (who === 'free') await signIn(page, { plan: 'free' })
         await go(page, '/discover/palettes')
-        await pickPaletteMood(page, lockedOnlyMood)
+        await pickPaletteMood(page, filter.mood)
+        await page.getByPlaceholder('Search palettes').fill(filter.query)
 
         await expect(page.getByText('Nothing open to you')).toHaveCount(0)
         await expectNoZeroCount(page, 'palettes')

@@ -11,6 +11,7 @@ import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandof
 import { failuresFirstGroups, roleName, worstFailingPair } from '../utils/contrastStrip'
 import { useTheme } from '../contexts/ThemeContext'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
+import useToolSheet from '../hooks/useToolSheet'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { TextScene, FormScene, CONTRAST_SCENES, chromeFor } from '../components/tool-previews/contrast/scenes.jsx'
 import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-previews/contrast/checks.js'
@@ -325,6 +326,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const detailsWas = useRef(false)
   const closeDetails = useCallback(() => setDetailsOpen(false), [])
   useEscapeLayer(detailsOpen && !tabsLayout, closeDetails)
+  useToolSheet(detailsOpen && !tabsLayout, closeDetails, { ref: detailsSheet, escape: false })
   useEffect(() => {
     if (detailsOpen) detailsSheet.current?.querySelector('button')?.focus()
     else if (detailsWas.current) detailsBtn.current?.focus()
@@ -779,7 +781,7 @@ export default function ContrastChecker({ onCopy, toast }) {
             <p className="cc-hint cc-nothing">Passes every WCAG 2.2 check. Nothing to change.</p>
           )}
         </div>
-        <div className="cc-fixes-ghost" aria-hidden="true">
+        <div className="cc-fixes-ghost" aria-hidden="true" inert>
           <p className="cc-lede" data-t="To reach AA (4.5:1) for body text, change one colour:" />
           <div className="cc-fixes">
             {['text', 'background'].map((side) => (
@@ -898,7 +900,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       </ToolGrid>
 
       {!tabsLayout && detailsOpen && (
-        <div ref={detailsSheet} className="cc-sheet" role="dialog" aria-label="Details">
+        <div ref={detailsSheet} className="cc-sheet" role="dialog" aria-modal="true" aria-label="Details" tabIndex={-1}>
           <button type="button" className="cc-sheet-x" aria-label="Close details" onClick={closeDetails}><ToolIcon name="x" size={20} /></button>
           <p className="cc-sheet-t">Details</p>
           <div className="cc-sheet-body">

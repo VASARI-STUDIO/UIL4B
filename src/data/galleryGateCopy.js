@@ -96,20 +96,20 @@ const LIBRARY_COPY = {
 
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, S, A, T, P, opens, nounFor }) {
+export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, S, A, T, opens, nounFor }) {
   const lib = LIBRARY_COPY[kind]
   const total = LIBRARY_TOTALS[kind]
-  const word = (count) => (count === 1 ? lib.one : lib.many)
   const login = { label: 'Log in', action: 'login' }
 
   if (variant === 'unknown') {
     // Signed out, and a free account could open more under these filters.
     if (anonymous && accountAdds) {
       return {
-        heading: `Log in to access ${n(opens)} ${word(opens)}`,
-        // The locked rows cannot answer this filter yet, so no filtered count:
-        // the numbers are for the whole library and say so.
-        body: `Some ${lib.many} that match are locked. Of the ${n(total)} in the library, a free account opens ${n(opens)}; Pro opens all ${n(total)}.`,
+        // What is on screen under this filter, then what each step opens.
+        heading: S > 0 ? `Showing ${n(S)} ${nounFor(S)}` : `No open ${nounFor(0)}`,
+        // The locked rows cannot answer this filter yet, so no filtered count and
+        // no claim that any of them match: the numbers are for the whole library.
+        body: `A free account opens ${n(opens)} of the ${n(total)} ${lib.many} in the library; Pro opens all ${n(total)}.`,
         primary: { label: 'Create a free account', action: 'signup' },
         secondary: login,
       }
@@ -130,8 +130,11 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
 
   if (variant === 'account') {
     return {
-      heading: `Log in to access ${n(A)} ${nounFor(A)}`,
-      body: `You're seeing ${n(S)} of the ${n(T)} ${nounFor(T)}. A free account opens ${n(A)}; Pro opens all ${n(T)}.`,
+      // Nothing open matches: say so, rather than "Showing 0 of 2".
+      heading: S > 0 ? `Showing ${n(S)} of ${n(T)} ${nounFor(T)}` : `No open ${nounFor(T)}`,
+      // What is on screen now, then what each step opens. When a free account
+      // already opens every match, there is nothing more for Pro to name.
+      body: A < T ? `A free account opens ${n(A)}. Pro opens all ${n(T)}.` : `A free account opens ${n(A)}.`,
       primary: { label: 'Create a free account', action: 'signup' },
       secondary: login,
     }
@@ -143,8 +146,8 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
   const secondary = anonymous ? login : undefined
   if (variant === 'more') {
     return {
-      heading: `${n(P)} more ${nounFor(P)} with Pro`,
-      body: `You're seeing ${n(S)} of the ${n(T)} ${nounFor(T)}. Pro opens the remaining ${n(P)}${lib.proTail}.`,
+      heading: `${n(S)} of ${n(T)} ${nounFor(T)}`,
+      body: `Pro shows every ${nounFor(1)}.`,
       primary,
       secondary,
     }

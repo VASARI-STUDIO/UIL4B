@@ -21,6 +21,7 @@ async function load(name) {
   source = source.replace(/from ['"]\.\.\/tool\/ToolIcon['"]/, `from '${stub(
     `import React from '${react}'; export default function ToolIcon({ name }) { return React.createElement('svg', { 'data-icon': name }) }`)}'`)
   source = source.replace(/from ['"]\.\.\/palette\/escapeLayer['"]/, `from '${stub('export function useEscapeLayer() {}')}'`)
+  source = source.replace(/from ['"]\.\.\/\.\.\/hooks\/useToolSheet['"]/, `from '${stub('export default function useToolSheet() { return { current: null } }')}'`)
   for (const match of [...source.matchAll(/from ['"]\.\/([^'"]+)\.jsx['"]/g)]) {
     const dependency = await load(match[1])
     source = source.replace(match[0], `from '${dependency.url}'`)

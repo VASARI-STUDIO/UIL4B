@@ -8,7 +8,7 @@ import useExportGate from '../hooks/useExportGate'
 import ColorPickerPop from '../components/ColorPickerPop'
 import { LockedIconGroupCard } from '../components/library/LockedTease'
 import GalleryEndGate, { GateFadeCards, GateFadeRows } from '../components/library/GalleryEndGate'
-import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
+import { reportUpgradeGate } from '../contexts/ProModalContext'
 import { GALLERY_GATE_COPY } from '../data/galleryGateCopy'
 import {
   DEFAULT_GROUP_STROKE, GROUP_PREVIEW_COUNT, GROUP_STROKES, ICON_GROUPS_ROUTE,
@@ -23,7 +23,6 @@ import { partsPresent } from '../utils/userHome'
 import { normalizeHex } from '../utils/colorFormats'
 import { glyphFor, loadGroupGlyphs, missingGlyphs } from '../utils/iconGroupGlyphs'
 import { groupStrokable } from '../utils/iconGroupCaps'
-import { COPY_LIMIT_PROMPT, bumpCopyCount, copyLimitReached } from '../utils/iconCopyAllowance'
 import { groupIconLabels, iconLabel } from '../utils/iconGroupLabel'
 import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../utils/iconGroupSvg'
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
@@ -83,12 +82,15 @@ function Glyph({ iconRef, color, stroke }) {
    load, so these are the group card's own markup over neutral outline shapes and
    bars where the name and meta go: the same card, with nothing of any group in it. */
 const STANDIN_SHAPES = ['circle', 'square', 'arrow', 'circle', 'square', 'arrow', 'circle', 'square']
-const GROUP_STANDINS = Array.from({ length: 12 }, (_, i) => i)
+const GROUP_STANDINS = Array.from({ length: 12 }, (_, i) => ({ key: i }))
+// `items` are the groups this viewer cannot open: their own name and icon count
+// are already printed on the locked cards above, so the fade carries them too
+// (a real label, never a glyph). Past the real groups, a nameless stand-in fills in.
 function GroupStandinGrid({ items }) {
   return (
     <ul className="igp-cards">
-      {items.map((i) => (
-        <li key={i}>
+      {items.map((item) => (
+        <li key={item.key}>
           <span className="igp-card">
             <span className="igp-card-preview">
               {STANDIN_SHAPES.map((kind, k) => (
@@ -100,8 +102,17 @@ function GroupStandinGrid({ items }) {
               ))}
             </span>
             <span className="igp-card-foot">
-              <span className="igp-card-bar" />
-              <span className="igp-card-bar igp-card-bar--short" />
+              {item.label ? (
+                <>
+                  <span className="igp-card-name">{item.label}</span>
+                  <span className="igp-card-meta">{item.count} icons</span>
+                </>
+              ) : (
+                <>
+                  <span className="igp-card-bar" />
+                  <span className="igp-card-bar igp-card-bar--short" />
+                </>
+              )}
             </span>
           </span>
         </li>
@@ -137,7 +148,12 @@ function GroupIndexGate({ groups, tier }) {
   const shown = groups.filter((g) => !groupNeeds(g, tier)).length
   const opens = groups.filter((g) => !groupNeeds(g, 'free')).length
   if (shown >= total) return null
-  const fade = <GateFadeRows items={GROUP_STANDINS} render={(slice) => <GroupStandinGrid items={slice} />} />
+  const withheld = groups
+    .filter((g) => groupNeeds(g, tier))
+    .slice(0, GROUP_STANDINS.length)
+    .map((g) => ({ key: g.id, label: g.label, count: groupCount(g) }))
+  const fadeItems = [...withheld, ...GROUP_STANDINS.slice(withheld.length)]
+  const fade = <GateFadeRows items={fadeItems} render={(slice) => <GroupStandinGrid items={slice} />} />
   if (tier === 'anon' && opens > shown) {
     return (
       <GalleryEndGate
@@ -327,7 +343,6 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const requireExportAccount = useExportGate()
   const { user } = useAuth()
   const { isPro, plan } = useSubscription()
-  const { openProModal } = useProModal()
   const need = groupNeeds(group, tier)
   const projectColours = useProjectColours()
   const [color, setColor] = useState(() => projectColours[0] || '')
@@ -355,15 +370,12 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const owned = useMemo(() => new Set(icons), [icons])
   const customLimit = plan?.limits?.['custom-icons'] ?? Infinity
 
-  // The free daily allowance is the Icon Library's: the same tally, checked before the copy so a
-  // capped press writes nothing and opens the upgrade prompt, and counted only once the copy landed.
+  // Copying an icon is never capped: the copy goes out and onCopy raises its own toast.
   const copyIcon = useCallback(async (ref) => {
     const glyph = glyphFor(ref)
     if (!glyph) return
-    if (copyLimitReached(isPro)) { openProModal({ gate: 'icon-copies', ...COPY_LIMIT_PROMPT }); return }
-    const ok = (await onCopy?.(groupIconSvg(glyph, { color, stroke }))) === true
-    if (ok && !isPro) bumpCopyCount()
-  }, [color, stroke, onCopy, isPro, openProModal])
+    await onCopy?.(groupIconSvg(glyph, { color, stroke }))
+  }, [color, stroke, onCopy])
 
   const exportGroup = async () => {
     if (need || busy) return

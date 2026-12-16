@@ -645,6 +645,18 @@ export function subscriptionRevocationStamp(sub, health, now = Date.now()) {
 //     That stamp, not the marker, is how the webhook knows a full refund is ours:
 //     the marker is one slot that a later withdrawal overwrites.
 export const WITHDRAWAL_WINDOW_MS = 14 * 86_400_000
+const UTC_DAY_MS = 86_400_000
+
+/**
+ * The first millisecond at which a withdrawal is refused, for a window that opened
+ * at `startMs`. The 14 days are counted from the charge, and the last day is the
+ * UTC day that instant falls on; the window stays open to the end of that day.
+ * The trial-start email prints the same UTC date, so a customer is never told a
+ * day the server then refuses, and never gets less than 14 full days. Pure.
+ */
+export function withdrawalWindowClosesAtMs(startMs) {
+  return (Math.floor((startMs + WITHDRAWAL_WINDOW_MS) / UTC_DAY_MS) + 1) * UTC_DAY_MS
+}
 export const WITHDRAWAL_REASON = 'withdrawal_14_day'
 // A refund that failed or was cancelled at Stripe is replayed by the same key for
 // a day, so each failed attempt moves the key on and the next try is a fresh one.
@@ -756,7 +768,7 @@ export function withdrawalDecision({ sub, customerId, marker = null, now = Date.
   // A trial has had nothing charged, so ending it needs no window.
   if (sub.status === 'trialing') return { ok: true, action: 'new' }
   const startMs = withdrawalWindowStart(sub)
-  if (startMs === null || now - startMs > WITHDRAWAL_WINDOW_MS) {
+  if (startMs === null || now >= withdrawalWindowClosesAtMs(startMs)) {
     return withdrawalRefusal(409, 'withdraw_window_closed', 'The 14-day withdrawal period for this subscription has ended.')
   }
   return { ok: true, action: 'new' }
