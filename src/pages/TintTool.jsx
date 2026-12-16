@@ -78,8 +78,9 @@ const CURVE_ICONS = CURVES.map((_, i) => curveIconPath(i))
 // The preview is one scene on the shared frame, so the frame hides its tabs and scene list.
 const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
-// The page lays out at this logical width on desktop (the stage's width at 1440, to the 8) and at the phone's own.
-const TINT_VIEWPORT = { wide: { width: 1040, height: 320 }, phone: { width: 390, height: 640 } }
+// The page lays out at the stage's own width: 1046 at 1440 (smaller screens scale it down by width) and 360 on a phone. The height is
+// a floor: the stage grows it to fill, so the scene and stage are one block and the label reads "actual size".
+const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
@@ -1006,7 +1007,7 @@ export default function TintTool({ onCopy, toast }) {
                 check={showSteps}
                 onCheckChange={setShowSteps}
                 flag={flag}
-                fill={phone}
+                fill
                 viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
                 panes={[{
                   key: 'page',

@@ -31,6 +31,14 @@ export function previewColours(ramp, count, dark = false) {
   const steps = dark
     ? Object.fromEntries(Object.entries(base).map(([role, label]) => [role, role === 'button' || role === 'hover' ? label : mirror(label)]))
     : base
+  if (dark) {
+    // The footer is the page's opposite pole, so a plain mirror puts a light band (50) at the foot of a dark
+    // page. It takes the card step instead (the line step when that is the page itself, on a 9-step ramp)
+    // and keeps the light ink it has on the light page.
+    steps.dark = steps.card !== steps.page ? steps.card : steps.line
+    steps.darkInk = base.darkInk
+    steps.darkSub = base.darkSub
+  }
   const byLabel = new Map(ramp.map((t) => [t.label, t.hex]))
   const hex = {}
   for (const [role, label] of Object.entries(steps)) {
