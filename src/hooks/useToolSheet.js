@@ -25,10 +25,11 @@ import useModalDialog from './useModalDialog.js'
 //   returnFocusTo  a ref or element to focus on close when focus has fallen to <body>.
 //   initialFocus   forwarded to useModalDialog.
 //
-// What goes inert: every sibling on the path from the sheet up to <body>, or up to
-// the nearest enclosing aria-modal dialog, so a sheet inside the preview dialog
-// leaves that dialog's own trap and the page beneath it alone. The trigger and any
-// dock are inert too; focus returns to the trigger when the sheet closes.
+// What goes inert: every sibling on the path from the sheet up to <body>. A sheet
+// inside the preview dialog makes the rest of that dialog and the page beneath it
+// inert; the dialog itself stays live around the sheet, and anything already inert
+// is left as it was. The trigger and any dock are inert too; focus returns to the
+// trigger when the sheet closes.
 export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim', returnFocusTo, initialFocus } = {}) {
   const inner = useModalDialog(close, { enabled: open, escape, initialFocus, ref: external })
   const returnRef = useRef(returnFocusTo)
@@ -44,7 +45,6 @@ export default function useToolSheet(open, close, { ref: external, escape = true
         sib.setAttribute('inert', '')
         marked.push(sib)
       }
-      if (parent.matches('[role="dialog"][aria-modal="true"]')) break
     }
     return () => {
       for (const el of marked) el.removeAttribute('inert')

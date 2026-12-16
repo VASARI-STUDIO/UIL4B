@@ -35,6 +35,13 @@ const openDialogs = []
 // `ref` lets a caller that already owns the dialog's ref object (a popover's) share it.
 // `escape: false` leaves Escape to another owner (a popover's own handler, the
 // preview dialog's escape stack) so one sheet never answers the key twice.
+// Inside a closed <details> only its summary takes focus: the rest still has a
+// layout box, so the visibility check alone would count it as the trap's last stop.
+function inClosedDetails(el) {
+  const closed = el.closest('details:not([open])')
+  return !!closed && !(el.tagName === 'SUMMARY' && el.parentElement === closed)
+}
+
 export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external } = {}) {
   const own = useRef(null)
   const ref = external || own
@@ -126,8 +133,8 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
     // The dialog's element is read again on every key: a dialog that swaps its own view (the export menu and its file view) puts the ref on a
     // new element, and a trap that kept the first one would find nothing in it and let Tab out.
     const focusables = () => Array.from(
-      ref.current?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') || [],
-    ).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]'))
+      ref.current?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),details > summary:first-of-type,[tabindex]:not([tabindex="-1"])') || [],
+    ).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]') && !inClosedDetails(el))
 
     // Read once per open: the landing spot is decided when the dialog opens.
     // preventScroll on every focus() here and in the restore below: moving
