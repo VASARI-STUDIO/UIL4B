@@ -89,7 +89,7 @@
 .fg-more-btn:disabled{opacity:.5;cursor:not-allowed}
 .fg-compare{position:relative;width:100%;background:var(--bg-0);border:1px solid var(--border);border-radius:var(--radius-l);box-shadow:var(--shadow-l);animation:fg-rise var(--dur-3) var(--ease-entrance)}
 .fg-compare:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
-.fg-compare-col-name:focus-visible,.fg-compare-col-remove:focus-visible,.fg-detail-close:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
+.fg-row-name:focus-visible,.fg-row-remove:focus-visible,.fg-detail-close:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 
 /* Close button and label shared by the Compare dialog and the AI prompt page. */
 .fg-detail-close{flex-shrink:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--bg-2);border:1px solid var(--border);border-radius:50%;color:var(--t2);cursor:pointer;transition:background var(--t),color var(--t)}

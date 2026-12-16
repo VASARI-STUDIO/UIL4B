@@ -30,6 +30,12 @@ import { COMPLETE_COLOURS, HALF_COLOURS, DAY, HOUR, ago, archived, blank, comple
 // expectRendered(), because other specs assert that very state.
 async function projectRendered(page, path) {
   await expect(page.locator('.pjv-load')).toHaveCount(0)
+  // A zero count is also true before the loading card has mounted, and the card's own 21 characters
+  // ("Opening your project...") then read as a blank page. Wait for real content, not for the card's absence.
+  await expect.poll(async () => {
+    const t = await page.locator('main').innerText().catch(() => '')
+    return t.length > 40 && !/Opening your project/.test(t)
+  }, { message: `${path}: the project page never replaced its loading card` }).toBe(true)
   await expectRendered(page, path)
 }
 
@@ -975,6 +981,8 @@ test.describe('New in Discover shows the newest palettes', () => {
     await expectRendered(page, '/projects')
     const shelf = shelfOf(page)
     const locked = shelf.getByRole('link', { name: /Pro palette, opens with Pro$/ })
+    // The shelf fills after the page's first paint; wait for the first locked palette before counting.
+    await locked.first().waitFor({ state: 'visible' }).catch(() => {})
     expect(await locked.count(), 'no locked palette for a Free account: the label check measured nothing').toBeGreaterThan(0)
     for (const link of await locked.all()) {
       await expect(link.getByText('Pro palette')).toBeVisible()
@@ -1223,9 +1231,14 @@ test.describe('it is a project, not a kit', () => {
     await signIn(page, { plan: 'free', projects: [complete(), half()] })
     for (const path of ['/projects', '/projects/p-done', '/projects/p-half']) {
       await go(page, path)
-      await expectRendered(page, path)
+      // A project page shows its "Loading" card (.pjv-load) first; the 40-character floor must
+      // not be read until that card has gone, as on every other project route in this file.
+      if (path === '/projects') await expectRendered(page, path)
+      else await projectRendered(page, path)
+      // The page fills in after its first paint (185 characters was read mid-fill), so wait for the floor
+      // rather than read the text once.
+      await expect.poll(async () => (await page.locator('main').innerText()).length).toBeGreaterThan(200)
       const text = await page.locator('main').innerText()
-      expect(text.length).toBeGreaterThan(200)
       expect(text, `${path} still says "kit"`).not.toMatch(/\bkit\b/i)
     }
   })

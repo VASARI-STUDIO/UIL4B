@@ -30,7 +30,7 @@ import { timingSafeEqual as nodeTimingSafeEqual } from 'node:crypto'
 import { fakeDb } from './helpers/api-fakes.js'
 import {
   AI_ABUSE_LIMITS, MAX_IMAGE_BASE64_CHARS, SITE_DAY_LIMIT_NON_PRO, SITE_DAY_LIMIT_PRO,
-  aiAccountRefusal, aiSharedRefusal, imagePayloadProblem,
+  aiAccountRefusal, aiSharedRefusal, imagePayloadProblem, accountAgeFor,
 } from '../../api/_lib/aiLimits.js'
 import { runMeteredTask } from '../../api/_lib/aiGeneration.js'
 import { cleanKey } from '../../api/_lib/env.js'
@@ -345,7 +345,7 @@ function loadAi({ user = {}, db = fakeDb(), decoded = { uid: 'u1', email: 'a@exa
     }),
     altTextGenerationConfig: () => ({}), altTextOutcome: () => ({}), altTextCutoffReply: () => ({}),
     ALT_TEXT_CUTOFF_REFUND_CAP: { field: 'x', limit: 1 },
-    aiAccountRefusal, aiSharedRefusal, imagePayloadProblem,
+    aiAccountRefusal, aiSharedRefusal, imagePayloadProblem, accountAgeFor,
     geminiRegionBlocked, REGION_BLOCKED_STATUS, REGION_BLOCKED_CODE, REGION_BLOCKED_ERROR,
   }
   const api = vm.runInNewContext(`(function(){\n${out}\n;return { handler, TASKS };\n})()`, sandbox, { filename: 'api/ai.js' })
@@ -571,4 +571,37 @@ test('handler: the account checks never touch the shared counters', () => {
   const body = aiSource.slice(aiSource.indexOf('async function refuseBeforeMeter'), aiSource.indexOf('async function refuseSharedAttempt'))
   assert.ok(body.includes('aiAccountRefusal('))
   assert.ok(!body.includes('aiSharedRefusal('), 'refuseBeforeMeter must not spend the address or site counter')
+})
+
+// ── New-account burst limit ──────────────────────────────────────────────────
+
+const NEW = AI_ABUSE_LIMITS.newAccount
+
+test('a free account a few minutes old is refused after the new-account burst allowance', async () => {
+  const db = fakeDb()
+  for (let i = 0; i < NEW.limit; i += 1) {
+    // spread over time so the 6 a minute limit never fires first
+    assert.equal(await account(db, { now: T0 + i * 20_000, accountAgeMs: 60_000 }), null, `attempt ${i + 1}`)
+  }
+  const refused = await account(db, { now: T0 + NEW.limit * 20_000, accountAgeMs: 60_000 })
+  assert.equal(refused.status, 429)
+  assert.equal(refused.body.rateLimited, 'new-account')
+})
+
+test('an older account, an unknown age and a Pro account never meet the new-account limit', async () => {
+  for (const o of [{ accountAgeMs: 60 * 60_000 }, { accountAgeMs: null }, { planId: 'pro', accountAgeMs: 1000 }]) {
+    const db = fakeDb()
+    for (let i = 0; i < NEW.limit + 3; i += 1) {
+      assert.equal(await account(db, { now: T0 + i * 20_000, ...o }), null, JSON.stringify(o))
+    }
+  }
+})
+
+test('accountAgeFor only looks the account up when the last sign-in is recent', async () => {
+  let lookups = 0
+  const auth = { getUser: async () => { lookups += 1; return { metadata: { creationTime: new Date(T0 - 120_000).toUTCString() } } } }
+  assert.equal(await accountAgeFor(auth, { uid: 'u', authTimeMs: T0 - 60_000, now: T0 }), 120_000)
+  assert.equal(await accountAgeFor(auth, { uid: 'u', authTimeMs: T0 - 3_600_000, now: T0 }), null)
+  assert.equal(lookups, 1)
+  assert.equal(await accountAgeFor({ getUser: async () => { throw new Error('down') } }, { uid: 'u', authTimeMs: T0 - 1000, now: T0 }), null)
 })

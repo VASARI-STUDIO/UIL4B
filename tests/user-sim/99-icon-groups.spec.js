@@ -97,14 +97,16 @@ test.describe('icon groups', () => {
 
     // Weight: every glyph moves together.
     await page.getByRole('group', { name: 'Stroke weight' }).getByRole('button', { name: '1.5px stroke' }).click()
-    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes('stroke-width="1.5"'))).toBe(true)
+    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes('stroke-width="1.5"')), { timeout: 15000 }).toBe(true)
 
     // Colour: pick a preset in the shared colour picker; every glyph takes it.
     await page.getByRole('button', { name: 'Group colour' }).click()
     const swatch = page.locator('.cpk-pop .cpk-swatch').first()
     const hex = (await swatch.getAttribute('aria-label')).toLowerCase()
     await swatch.click()
-    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes(hex) && !s.includes('currentColor'))).toBe(true)
+    // Every glyph is re-requested with the new colour; on a loaded runner that takes longer than the
+    // default 5s poll, so give the repaint the same 15s the first paint gets above.
+    await expect.poll(async () => (await paintedSrcs(page)).every((s) => s.includes(hex) && !s.includes('currentColor')), { timeout: 15000 }).toBe(true)
   })
 
   test('the colour starts at the project palette when the project has one', async ({ page }) => {
@@ -173,11 +175,11 @@ test.describe('icon groups', () => {
     expect(await locked.locator('.lockt-glyphs').evaluate((e) => getComputedStyle(e).filter)).toMatch(/blur/)
     // Nothing of the group's own glyphs is on the card.
     await expect(locked.locator('img')).toHaveCount(0)
-    const upgrade = locked.getByRole('link', { name: `Upgrade to Pro to open ${COMMERCE.label}` })
-    await locked.hover()
-    await expect(upgrade).toBeVisible()
-    expect(Number(await upgrade.evaluate((e) => getComputedStyle(e).opacity))).toBe(1)
-    await expect(upgrade).toHaveAttribute('href', '/plans')
+    // The whole card is the link to /plans; there is no Upgrade to Pro button on it.
+    await expect(locked).toHaveAttribute('href', '/plans')
+    await expect(locked).toHaveAccessibleName(new RegExp(`^${COMMERCE.label}, \\d+ icons. Pro: see plans$`))
+    await expect(locked.locator('.lockt-upgrade')).toHaveCount(0)
+    await expect(locked.getByText('Pro', { exact: true })).toBeVisible()
 
     // A deep link to the locked group shows the wall and fetches nothing.
     await go(page, `${ROUTE}?group=commerce`)

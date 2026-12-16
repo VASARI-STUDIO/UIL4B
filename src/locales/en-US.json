@@ -498,6 +498,7 @@
     "resendWait": "Send again in {n}s",
     "notNow": "Not now",
     "checking": "Checking whether you're logged in…",
+    "exportReason": "export your brand kit",
     "wordmarkLabel": "UI L4B home",
     "wall": {
       "title": "Made with UI L4B's own tools",

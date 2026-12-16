@@ -98,6 +98,34 @@ const TIP_HOLD_MS = 300
 let seq = 0
 const mkSource = (hex) => ({ id: ++seq, hex, input: hex })
 
+// Where the typed colour sits on the ramp, in words. Steps run light to dark.
+// A step counts as the colour when it is the same hex or within ΔE 1 (OKLab
+// distance x 100); otherwise it falls between two steps, or past either end.
+function oklabOf([L, C, H]) {
+  const r = (H * Math.PI) / 180
+  return [L, C * Math.cos(r), C * Math.sin(r)]
+}
+function describeWhere(ramp, hex) {
+  if (!ramp?.length || !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test((hex || '').trim())) return null
+  const lch = hexToOklchRaw(hex)
+  const baseL = lch[0]
+  const a = oklabOf(lch)
+  for (const t of ramp) {
+    const b = oklabOf(hexToOklchRaw(t.hex))
+    const dE = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 100
+    if (t.hex.toLowerCase() === hex.toLowerCase() || dE < 1) return { baseL, text: `Your colour is step ${t.label}.` }
+  }
+  if (baseL > ramp[0].L) return { baseL, text: `Your colour is lighter than ${ramp[0].label}.` }
+  const last = ramp[ramp.length - 1]
+  if (baseL < last.L) return { baseL, text: `Your colour is darker than ${last.label}.` }
+  for (let i = 0; i < ramp.length - 1; i++) {
+    if (ramp[i].L >= baseL && baseL >= ramp[i + 1].L) {
+      return { baseL, text: `Your colour sits between ${ramp[i].label} and ${ramp[i + 1].label}.` }
+    }
+  }
+  return null
+}
+
 function cellRef(color) {
   return (el) => {
     if (!el) return
@@ -258,6 +286,7 @@ export default function TintTool({ onCopy, toast }) {
     return { id: s.id, hue: H, chroma: C, steps: buildRamp(H, C, steps, curve, { spacing, lightness, saturation }) }
   }), [sources, steps, curve, spacing, lightness, saturation])
   const scale = scales[selIndex] || scales[0]
+  const where = useMemo(() => describeWhere(scale.steps, selected.hex), [scale, selected.hex])
 
   // THE PROJECT'S TINTS PART. The ramp the project keeps is eleven stops (the
   // shape every reader of design.tints.scale labels by index) of the selected
@@ -697,16 +726,25 @@ export default function TintTool({ onCopy, toast }) {
             )}
           </div>
           <div className="tt-chart">
-            <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
+            <div className="tt-chart-head">
+              <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
+              <p className="tt-where" aria-live="polite">{where ? where.text : ''}</p>
+            </div>
             <div className="tt-bars" role="img" aria-labelledby="tt-chart-label" aria-describedby="tt-chart-desc">
               {scale.steps.map((t) => (
                 <span key={t.label} className="tt-bar-slot">
                   <span className="tt-bar" ref={barRef(t.hex, `${Math.round(t.L * 100)}%`)} />
                 </span>
               ))}
+              {where && (
+                <span className="tt-base" style={{ '--tt-b': `${Math.round(where.baseL * 100)}%` }} aria-hidden="true">
+                  <span>Yours</span>
+                </span>
+              )}
             </div>
             <span id="tt-chart-desc" className="sr-only">
               {scale.steps.map((t) => `${t.label} ${Math.round(t.L * 100)}%`).join(', ')}
+              {where ? `. Your colour: ${Math.round(where.baseL * 100)}%` : ''}
             </span>
           </div>
         </ToolMain>

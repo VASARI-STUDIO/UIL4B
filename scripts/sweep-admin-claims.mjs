@@ -23,52 +23,11 @@
 import { pathToFileURL } from 'node:url'
 import { getApp } from 'firebase-admin/app'
 import { adminAuth, credentialProblem } from '../api/_lib/firebase-admin.js'
-import { adminEmails, isAdminEmail } from '../api/_lib/adminEmails.js'
-
-/** Same rule as api/verify-admin.js. */
-export const isCurrentAdmin = (user) => !!user.email && user.emailVerified === true && isAdminEmail(user.email)
-
-/**
- * Walk every account. Returns `{ scanned, stale, cleared, failed }` where
- * `stale` lists the accounts holding the claim without being on the allowlist,
- * `cleared` those actually changed (always empty unless `apply`), and `failed`
- * the `{ uid, error }` of each account whose change threw.
- *
- * Each account is its own try/catch, so one failure does not abort the run. A
- * failed account keeps its claim unless only the second step failed, and a
- * second run picks it up again.
- *
- * `auth` is the Admin Auth instance; `log` receives one line per stale account.
- */
-export async function sweepAdminClaims(auth, { apply = false, isAdmin = isCurrentAdmin, log = () => {} } = {}) {
-  const stale = []
-  const cleared = []
-  const failed = []
-  let scanned = 0
-  let pageToken
-  do {
-    const page = await auth.listUsers(1000, pageToken)
-    for (const user of page.users) {
-      scanned += 1
-      if (user.customClaims?.admin !== true || isAdmin(user)) continue
-      stale.push({ uid: user.uid, email: user.email || '' })
-      log(`${apply ? 'clearing' : 'would clear'}: ${user.uid} ${user.email || '(no email)'}`)
-      if (!apply) continue
-      try {
-        // Revoke FIRST: a failure between the two calls then leaves the claim
-        // in place, so the account is still found as stale on the next run.
-        await auth.revokeRefreshTokens(user.uid)
-        const { admin: _removed, ...kept } = user.customClaims
-        await auth.setCustomUserClaims(user.uid, kept)
-        cleared.push(user.uid)
-      } catch (err) {
-        failed.push({ uid: user.uid, error: err?.message || String(err) })
-      }
-    }
-    pageToken = page.pageToken
-  } while (pageToken)
-  return { scanned, stale, cleared, failed }
-}
+import { adminEmails } from '../api/_lib/adminEmails.js'
+// The sweep itself is shared with /api/verify-admin, which runs it on its own
+// once an administrator calls the route (api/_lib/adminClaimSweep.js).
+import { isCurrentAdmin, sweepAdminClaims } from '../api/_lib/adminClaimSweep.js'
+export { isCurrentAdmin, sweepAdminClaims }
 
 async function main() {
   const apply = process.argv.includes('--apply')

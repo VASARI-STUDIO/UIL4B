@@ -3,7 +3,7 @@
 // making the strip look taller.
 
 const FONT = "'Geist', system-ui, sans-serif"
-const INK = '#EFEEEA'
+const INK = 'var(--hl-ink)'
 const EASE = 'cubic-bezier(.23,1,.32,1)'
 const icon = { position: 'absolute', transition: `opacity 200ms ${EASE}` }
 
@@ -22,7 +22,7 @@ export function PhonePause({ loop, v }) {
       <span
         style={{
           flex: 'none', position: 'relative', width: 32, height: 32, boxSizing: 'border-box', borderRadius: 999,
-          border: '1px solid rgba(239,238,234,.2)',
+          border: '1px solid rgba(var(--hl-ink-rgb),.2)',
         }}
       >
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ ...icon, left: 9, top: 9, opacity: v.showPause }}>
@@ -39,7 +39,7 @@ export function PhonePause({ loop, v }) {
           <path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" />
         </svg>
       </span>
-      <span style={{ color: 'rgba(239,238,234,.86)' }}>{v.toggleText}</span>
+      <span style={{ color: 'rgba(var(--hl-ink-rgb),.86)' }}>{v.toggleText}</span>
     </button>
   )
 }

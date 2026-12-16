@@ -10,8 +10,12 @@ import { BLUE, INK as KIT_INK, TYPE } from '../uil4bKit.js'
 //
 //   geo.pos   [x, y] per beat: where the finger last touched (touchPositions)
 
-const INK = '#EFEEEA'
-const dim = (a) => `rgba(239,238,234,${a})`
+// Theme-following ink from the --hl-* variables on .hh-slot (home-hero.css). SVG presentation
+// attributes do not resolve var(), so glyphs take currentColor and inherit the panel's ink.
+const INK = 'var(--hl-ink)'
+const SVG_INK = 'currentColor'
+const ON_INK = 'var(--hl-pill-ink)'
+const dim = (a) => `rgba(var(--hl-ink-rgb),${a})`
 
 // The three type scales offered on the phone: [ratio, name, label].
 const RATIOS = [[1.25, 'Major third', '1.25'], [1.5, 'Perfect fifth', '1.5'], [1.618, 'Golden ratio', '1.618']]
@@ -21,7 +25,7 @@ const FORMATS = [['UI kit', ''], ['Style guide', ''], ['Code', ''], ['Book', 'Pr
 const SG = 1
 const TOOLS = ['Palette', 'Export', 'Icon Library', 'Font Pair', 'Type Scale', 'Alt Text']
 const GENERIC = GRID.slice(0, 10)
-const RING = '0 0 0 2px #0B0C0E, 0 0 0 3.5px #EFEEEA'
+const RING = '0 0 0 2px var(--hl-frame), 0 0 0 3.5px var(--hl-ink)'
 // The colour picker sheet: the pad is 326 wide and 96 tall, the hue bar sits below it.
 const PAD = { x: 16, y: 58, w: 326, h: 96 }
 
@@ -68,15 +72,16 @@ export function derivePhoneVals(loop, model, geo) {
     return a
   }
   const pk = !P('dh0') ? PK_FROM : !P('dp0') ? stepOf('dh', 2, PK_FROM, PK_HUE) : stepOf('dp', 2, PK_HUE, PK_TO)
-  const pkHex = P('dh0') ? hsvHex(pk) : INK
+  // The picked colour is data, a real hex in both themes (it is read out as text too).
+  const pkHex = P('dh0') ? hsvHex(pk) : '#EFEEEA'
   const dragStep = /^d[ph](\d)$/.exec(beat)
   const dragN = dragStep ? 2 : 0
   const dEase = !dragStep ? EASE : +dragStep[1] === 0 ? 'cubic-bezier(.5,0,1,1)' : +dragStep[1] === dragN - 1 ? 'cubic-bezier(0,0,.3,1)' : 'linear'
   const pkOpen = s === 2 && P('pSw') && !P('pDone')
   const flipped = P('pFlip')
   const glyph = (r, d) => (r
-    ? { d: r[0], vb: r[1], fill: r[2] === 'fill' ? INK : 'none', stroke: r[2] === 'fill' ? 'none' : INK, sw: r[3] || 0, fr: r[4] }
-    : { d, vb: '0 0 24 24', fill: 'none', stroke: INK, sw: 1.6, fr: 'nonzero' })
+    ? { d: r[0], vb: r[1], fill: r[2] === 'fill' ? SVG_INK : 'none', stroke: r[2] === 'fill' ? 'none' : SVG_INK, sw: r[3] || 0, fr: r[4] }
+    : { d, vb: '0 0 24 24', fill: 'none', stroke: SVG_INK, sw: 1.6, fr: 'nonzero' })
 
   // Type
   const sansUp = P('pS')
@@ -146,11 +151,11 @@ export function derivePhoneVals(loop, model, geo) {
       op: filtered && (i >= RESULTS.length || (picked && i >= 5)) ? 0 : 1, delay: picked ? '0ms' : filtered ? `${i * 20}ms` : '0ms',
       border: picked && i === PICK ? INK : dim('.12'), sc: beat === 'pCup' && i === PICK ? 0.97 : 1,
     })),
-    custOp: picked ? 1 : 0, cupPath: PICKED_ICON, custColour: pkHex,
+    custOp: picked ? 1 : 0, cupPath: PICKED_ICON, custColour: P('dh0') ? pkHex : SVG_INK,
     whiteRing: P('pSw') ? 'none' : RING, customRing: P('pSw') ? RING : 'none', customScale: beat === 'pSw' ? 0.97 : 1,
     customBg: P('dh0') ? pkHex : 'conic-gradient(from 0deg, #E8503A, #F2B33D, #5CB85C, #3AA5C9, #8E6CE0, #E8503A)',
     flipDeg: flipped ? 180 : 0,
-    flipHBg: flipped ? INK : 'transparent', flipHC: flipped ? '#0B0C0E' : dim('.72'), flipHBorder: flipped ? INK : dim('.12'), flipHScale: beat === 'pFlip' ? 0.97 : 1,
+    flipHBg: flipped ? INK : 'transparent', flipHC: flipped ? ON_INK : dim('.72'), flipHBorder: flipped ? INK : dim('.12'), flipHScale: beat === 'pFlip' ? 0.97 : 1,
     copyLabel: P('pCopy') ? 'Copied!' : 'Copy SVG', copyScale: beat === 'pCopy' ? 0.97 : 1,
     pkOp: pkOpen ? 1 : 0, pkY: pkOpen ? '0px' : '270px', doneScale: beat === 'pDone' ? 0.97 : 1,
     pkHex, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 240, dEase,
@@ -164,7 +169,7 @@ export function derivePhoneVals(loop, model, geo) {
 
     op4: layer(4), tr4: trn(4),
     ratioName: RATIOS[ratioI][1],
-    segs: RATIOS.map(([, , n], i) => ({ n, bg: i === ratioI ? INK : 'transparent', c: i === ratioI ? '#0B0C0E' : dim('.72'), sc: beat === 'pRat' && i === 2 ? 0.97 : 1 })),
+    segs: RATIOS.map(([, , n], i) => ({ n, bg: i === ratioI ? INK : 'transparent', c: i === ratioI ? ON_INK : dim('.72'), sc: beat === 'pRat' && i === 2 ? 0.97 : 1 })),
     ladder: STEPS.map(([tag, n]) => { const px = Math.round(15 * Math.pow(ratio, n)); return { tag, px, sx: Math.min(1, px / 110).toFixed(3) } }),
     hScale: (Math.round(15 * Math.pow(ratio, 2)) / 24).toFixed(3),
 

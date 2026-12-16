@@ -67,7 +67,7 @@ test.describe('Preview is a main toolbar button', () => {
 
       // Preview leaves the row before these four do, so from 768 up they are all here.
       if (!PHONES.includes(width)) {
-        for (const name of ['Undo', 'Redo', 'Randomise', 'Suggest variations']) {
+        for (const name of ['Undo', 'Redo', 'Randomise', 'Explore palettes and brands']) {
           await expect(bar.getByRole('button', { name, exact: true }), `${width}px: ${name} stays on the row`).toBeVisible()
         }
       }
@@ -111,8 +111,10 @@ test.describe('Preview is a main toolbar button', () => {
     await bar.getByRole('button', { name: 'Extra tools' }).click()
     const panel = page.getByRole('dialog', { name: 'Extra tools' })
     await expect(panel).toBeVisible()
-    // Explore has left the row too, and Preview is named like its row.
-    await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toBeVisible()
+    // Explore keeps its place on the phone row (it opens on Suggested), so it is not
+    // repeated in Extra tools; Preview is named like its row.
+    await expect(bar.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toHaveCount(0)
     await panel.getByRole('button', { name: 'Preview', exact: true }).click()
     await expect(page.locator('[role=dialog][aria-label="Palette preview"]')).toBeVisible()
   })
