@@ -296,44 +296,63 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       })
     }
 
-    // Timing-bound: the hold after a name click is a 900 ms wall-clock timer (destTimer in
-    // HomeTry.jsx), so a slow runner can rarely see it lapse; a fake clock would make it exact.
+    // A name click holds the settle off with a 900 ms wall-clock timer (destTimer in HomeTry.jsx),
+    // or until the page lands on the tool. This test is about the click still being on its way, so
+    // the timer is stretched in the page: on a starved runner the wheel and its rest alone take longer
+    // than 900 ms, the click is then (rightly) no longer on its way, and no amount of retrying
+    // reads inside the hold. Only a timer of exactly 900 ms is stretched, which is that one.
+    const CLICK_HOLD_MS = 900
     for (const withClick of [true, false]) {
       test(withClick
         ? 'a name click still on its way keeps the settle off'
         : 'control: the same scroll with no name click is settled', async ({ page }) => {
+        await page.addInitScript((hold) => {
+          const real = window.setTimeout.bind(window)
+          window.setTimeout = (fn, ms, ...rest) => real(fn, ms === hold ? 120000 : ms, ...rest)
+        }, CLICK_HOLD_MS)
         // Park 130px short of tool 1 (beyond reach, so nothing settles), then click its name and,
         // before the click's own scroll has landed, wheel to 60px short of it. (The click's tween adds up to
         // ~45px of its own before the wheel takes over, so 30 could carry the page across the spot, which
         // counts as the click having landed and lets the settle run.)
-        //
-        // A name click holds the settle off for 900ms (destTimer in HomeTry.jsx). On a loaded machine the
-        // park, click and wheel can take longer than that, and then the click is no longer "on its way":
-        // the settle is right to run. So the click to wheel-rest time is measured, and the scenario is
-        // tried again until the wheel rested well inside the hold, or the test says the premise never held.
-        const CLICK_HOLD_MS = 900
-        // The hold is a wall-clock 900ms from the click, so the WHOLE reading (wheel, rest, and the stillness wait that
-        // finds where the name click's own scroll stopped) must finish inside it, with room to spare. It used to gate
-        // only the wheel's rest (650ms) and then wait 300ms more, which on a slow CI runner ran past the hold: the
-        // settle then (rightly) ate the page onto tool 1. Read inside the loop and retry until it all fit.
-        const READ_BY_MS = CLICK_HOLD_MS - 80
+        // The scenario needs the wheel to reach the page while the click's scroll is under way. On a starved
+        // runner the click's scroll can land before the wheel is even sent; the page is then simply on the
+        // tool, the settle is right to run after the wheel, and nothing is being tested. The page itself
+        // says whether the click had landed by the time the wheel arrived (the same test HomeTry's track()
+        // uses), and the scenario is run again until it had not, or the test says the premise never held.
+        test.setTimeout(90000)
         let rested
         let at = 0
-        let took = Infinity
-        for (let attempt = 0; attempt < 5 && took > READ_BY_MS; attempt++) {
+        let landedFirst = true
+        for (let attempt = 0; attempt < 4 && landedFirst; attempt++) {
           await arrive(page, 0)
           await aim(page, 1, 130)
-          const clickedAt = await page.evaluate(() => performance.now())
-          // An in-page click: a pointer click would first scroll the page to bring the name into view.
-          if (withClick) await page.locator('#ht-n-1').evaluate((el) => el.click())
+          await page.evaluate((isWide) => {
+            const s = document.getElementById('ht-s-1')
+            window.__landedBeforeWheel = false
+            let wheeled = false
+            const there = () => {
+              const r = s.getBoundingClientRect()
+              return isWide ? Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 3 : Math.abs(r.top - 60) < 3
+            }
+            const watch = () => { if (wheeled) return; if (there()) window.__landedBeforeWheel = true; requestAnimationFrame(watch) }
+            requestAnimationFrame(watch)
+            window.addEventListener('wheel', () => { if (there()) window.__landedBeforeWheel = true; wheeled = true }, { capture: true, once: true })
+          }, wide)
+          // An in-page click: a pointer click would first scroll the page to bring the name into view. The wheel
+          // is sent once the click's scroll has begun, so it can never reach the page before the click does.
+          if (withClick) {
+            const clickFrom = await scrollNow(page)
+            await page.locator('#ht-n-1').evaluate((el) => el.click())
+            await page.waitForFunction((y) => window.scrollY !== y, clickFrom, { polling: 'raf' })
+          }
           const target = Math.round((await spotY(page, 1, wide)) - 60)
           rested = await wheelToRest(page, target - (await scrollNow(page)), 'the page after the wheel')
           // Not for the control: there the settle itself moves the page inside that wait, and the wheel's own
           // resting place is the position to check.
           at = withClick ? await unmoving(page, 150) : rested
-          took = withClick ? (await page.evaluate(() => performance.now())) - clickedAt : 0
+          landedFirst = withClick && await page.evaluate(() => window.__landedBeforeWheel)
         }
-        expect(took, 'the wheel and the reading both finished while the name click still held the settle off').toBeLessThan(READ_BY_MS)
+        expect(landedFirst, 'the name click scroll landed before the wheel reached the page on every attempt, so the click was never on its way').toBe(false)
         const off = Math.abs((await spotY(page, 1, wide)) - at)
         expect(off, withClick
           ? 'the page ended on tool 1\'s spot: the settle eased it there while a name click was on its way (the wheel aims 60px short)'
