@@ -420,3 +420,9 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
 @media (min-width: 1440px) {
   .stg.stg .stg-title { font-size: 56px; letter-spacing: -.045em; }
 }
+
+/* 14-day withdrawal: a row at the foot of the billing card, and the answer as a plain line under the section heading */
+.stg.stg .stg-billing .stg-withdraw { margin-top: 24px; flex-wrap: wrap; }
+.stg.stg .stg-billing .stg-withdraw .btn { min-height: 44px; }
+.stg.stg .stg-withdraw-note { margin: 0 0 16px; padding: 16px 24px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.stg.stg .stg-withdraw-note--success { box-shadow: inset 0 0 0 1px var(--hl14); }

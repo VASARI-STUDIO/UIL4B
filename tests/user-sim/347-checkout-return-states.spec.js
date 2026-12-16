@@ -6,7 +6,8 @@
 //   status "open"   the payment was never finished. The buyer goes back to
 //                   /checkout on the SAME plan, and one who came from the export
 //                   gallery keeps `from=kit-gallery`. No error card in between.
-//   anything else   expired, an unpaid one-off, a 500, a dropped connection: the
+//   status "expired" goes to /plans with a calm note (192-billing-gaps-leave-checkout).
+//   anything else   an unpaid one-off, a 500, a dropped connection: the
 //                   page says it could not confirm, tells the buyer to look in Settings
 //                   before paying again, and offers the ways on: Back to settings, Back
 //                   to Plans and Report a problem, each of which works. The no-session_id
@@ -79,7 +80,6 @@ test.describe('a checkout that was never finished goes back to checkout', () => 
 })
 
 const FAILURES = [
-  { name: 'an expired session', status: 200, body: { status: 'expired' } },
   { name: 'an unpaid one-off', status: 200, body: { status: 'complete', mode: 'payment', paymentStatus: 'unpaid' } },
   { name: 'a 500 from the status check', status: 500, body: { error: 'Stripe is having a moment' } },
   { name: 'a 404 for a session that does not exist', status: 404, body: { error: 'No such session' } },
@@ -123,7 +123,7 @@ test.describe('a checkout that cannot be confirmed says so and offers the ways o
   })
 
   test('Back to Plans opens /plans and Back to settings opens /settings', async ({ page }) => {
-    await arrive(page, '/checkout/return?session_id=cs_test_links', 200, { status: 'expired' })
+    await arrive(page, '/checkout/return?session_id=cs_test_links', 404, { error: 'No such session' })
     const card = page.locator('.ck-ret')
     await card.getByRole('link', { name: 'Back to Plans' }).click()
     await expect.poll(() => pathOf(page)).toBe('/plans')

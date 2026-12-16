@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeFinalCall from '../components/home/HomeFinalCall'
@@ -168,6 +168,17 @@ export default function Pricing() {
   // The price swap animates only after the person has used the switch, so
   // first paint is still.
   const [switched, setSwitched] = useState(false)
+  // Arriving from an unpaid checkout (`?left=checkout`): say so once. The flag is
+  // read at mount and then taken off the URL, so a reload does not repeat it.
+  const navigate = useNavigate()
+  const [leftCheckout] = useState(() => new URLSearchParams(location.search).get('left') === 'checkout')
+  useEffect(() => {
+    if (!leftCheckout) return
+    const params = new URLSearchParams(window.location.search)
+    params.delete('left')
+    const search = params.toString()
+    navigate({ pathname: window.location.pathname, search: search ? `?${search}` : '', hash: window.location.hash }, { replace: true })
+  }, [leftCheckout, navigate])
   // The table head prints the Pro price and button once the pair's button has
   // scrolled up under the nav.
   const [stuck, setStuck] = useState(false)
@@ -527,6 +538,7 @@ export default function Pricing() {
         <header className="pa-wrap pa-head">
           <h1 className="pa-h1" id="pricing-h1">{HEADLINE}</h1>
           <p className="pa-lead">{HERO_LEAD}</p>
+          {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
         </header>
 
         <div className="pa-wrap">
