@@ -359,6 +359,55 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(page.locator('#tsc-export')).toHaveCount(0)
   })
 
+  // MUTATION: take lockScroll({ hold: true }) out of the phone settings sheet. The page then
+  // scrolls under the open sheet and the wheel moves it.
+  test('with the settings sheet open the page does not scroll under it', async ({ page }) => {
+    watch(page, 'someone adjusting the scale on a short phone')
+    await page.setViewportSize({ width: 390, height: 560 }) // short enough that the page itself scrolls
+    await go(page, ROUTE)
+    expect(await settleTypeScaleView(page)).toBe('stack')
+    const top = () => page.evaluate(() => (document.scrollingElement || document.documentElement).scrollTop)
+
+    // `overflow: hidden` only stops the user; script (focus, scrollIntoView, a driver) still moves
+    // the page, which is what `hold` pins. So the check scrolls by script, then lets two frames pass.
+    const nudge = () => page.evaluate(async () => {
+      window.scrollBy({ top: 300, behavior: 'instant' })
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    })
+
+    // Control: the page does scroll with the sheet shut, so "stays at 0" below means something.
+    await nudge()
+    expect(await top(), 'the page scrolls when the sheet is closed').toBeGreaterThan(0)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await expect.poll(top).toBe(0)
+
+    await page.locator('.tl-dock .tsc-dock-ratio').click()
+    await expect(page.locator('#tsc-sheet')).toBeVisible()
+    await nudge()
+    expect(await top(), 'the page moved under the open sheet').toBe(0)
+    await page.mouse.move(195, 80)
+    await page.mouse.wheel(0, 600)
+    await nudge()
+    expect(await top(), 'the wheel moved the page under the open sheet').toBe(0)
+  })
+
+  // MUTATION: drop the words and leave the warning colour and icon: the failing step is then
+  // told by colour alone.
+  test('the Steps sheet says which step fails in words, not by colour alone', async ({ page }) => {
+    watch(page, 'someone checking the type steps on a phone')
+    await go(page, ROUTE)
+    expect(await settleTypeScaleView(page)).toBe('stack')
+    await page.getByRole('button', { name: 'Steps', exact: true }).first().tap()
+    const entries = page.getByRole('dialog', { name: 'Steps in this scene' }).locator('.ps-lg')
+    await expect(entries, 'one entry per step').toHaveCount(6)
+    const failing = entries.filter({ hasText: 'under 12 px' })
+    await expect(failing, 'exactly the 9.27 step fails at this width').toHaveCount(1)
+    await expect(failing).toContainText('9.27, under 12 px')
+    await expect(failing.locator('svg'), 'the words come with a warning icon').toBeVisible()
+    await expect(entries.first(), 'a passing step has its size and no warning').toContainText('102.8')
+    await expect(entries.first()).not.toContainText('under 12 px')
+  })
+
   // MUTATION: leave the desktop wording on the phone, or print the previewed size in the rows.
   test('past the cap the fit note speaks plainly, and the rows still print the scale\'s own px', async ({ page }) => {
     watch(page, 'someone previewing the desktop sizes on a phone')

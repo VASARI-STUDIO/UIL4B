@@ -11,6 +11,7 @@ import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
+import useToolSheet from '../hooks/useToolSheet'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
 import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft } from '../utils/typeHandoff'
@@ -24,7 +25,6 @@ import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
 import '../styles/pages/type-scale-sample.css'
 import TypeScalePreview from '../components/tool-previews/type-scale/TypeScalePreview.jsx'
-import { ladderNote, litLineCount, usedStepNames } from '../components/typescale/sampleSteps'
 import { useAppearance } from '../contexts/AppearanceContext'
 import FamilyRow from '../components/typescale/FamilyRow'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
@@ -113,17 +113,6 @@ function deviceWidth() {
 }
 
 
-// The strip of the phone screen the page is read in: under the sticky toolbar,
-// above the dock.
-function readingBand() {
-  const bar = document.querySelector('.tsc-page .tl-toolbar')
-  const dock = document.querySelector('.tsc-page .tl-dock')
-  return {
-    top: bar ? bar.getBoundingClientRect().bottom : 0,
-    bottom: dock ? dock.getBoundingClientRect().top : window.innerHeight,
-  }
-}
-
 function useMedia(query) {
   const get = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false)
   const [match, setMatch] = useState(get)
@@ -208,8 +197,6 @@ function varsRef(vars) {
 export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const { design, projects, setFonts, setTypeScale } = useProject()
   const { user } = useAuth()
-  // The step pressed in the ladder; the page lights each line that uses it.
-  const [litStep, setLitStep] = useState('')
   // The step whose Copy label reads Copied, for a moment after it is pressed.
   const [copiedStep, setCopiedStep] = useState('')
   const copiedTimer = useRef(0)
@@ -285,12 +272,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // sheet. From 768 the Scale / Page / Code switch (or the split) takes over.
   const stackedView = phone && !split
   const { reducedMotion } = useAppearance() || {}
-  // Phone dock chip: whether the page is mostly out of the reading band, and
-  // which side of it the page lies on. `litSeen` marks the first lit step, the
-  // one press that brings the page into view by itself.
-  const [pageOff, setPageOff] = useState(false)
-  const [pageDir, setPageDir] = useState('up')
-  const [litSeen, setLitSeen] = useState(false)
   // From 768 Code is a drawer over the foot of the page, opened from the docked bar.
   const [codeOpen, setCodeOpen] = useState(false)
   const codeBtnRef = useRef(null)
@@ -516,7 +497,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       headingSpacing: DEFAULTS.headingTrack,
       bodySpacing: DEFAULTS.bodyTrack,
     })
-    setLitStep('')
     setTight(true)
     toast?.('Scale reset to a 15px golden ratio')
   }
@@ -670,26 +650,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     return () => ro.disconnect()
   }, [view, split, phone])
 
-  // The dock chip needs to know when the page has left the screen. The page
-  // counts as off once under half of it sits between the toolbar and the dock.
-  useEffect(() => {
-    const el = pageColRef.current?.querySelector('.tsc-kerb')
-    if (!stackedView || !el || typeof IntersectionObserver === 'undefined') return undefined
-    const band = readingBand()
-    const io = new IntersectionObserver(entries => {
-      const last = entries[entries.length - 1]
-      setPageOff(last.intersectionRatio < 0.5)
-      setPageDir(last.boundingClientRect.top > 0 ? 'down' : 'up')
-    }, {
-      threshold: [0, 0.25, 0.5, 0.75, 1],
-      // Clamped: with the dock in the page flow (short screens) its top can sit below the
-      // screen, and a negative number would make the margin `--Npx`, which throws.
-      rootMargin: `-${Math.max(0, Math.round(band.top))}px 0px -${Math.max(0, Math.round(window.innerHeight - band.bottom))}px 0px`,
-    })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [stackedView, status])
-
   // Measure the work column before it paints, then follow it as it resizes.
   useLayoutEffect(() => {
     if (!workEl) return undefined
@@ -738,10 +698,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     setSheetOpen(false)
     sheetOpenerRef.current?.focus({ preventScroll: true })
   }
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef })
   // On a phone the open sheet holds the page still: the sheet scrolls on its own.
   useEffect(() => {
     if (!sheetOpen || !phone) return undefined
-    return lockScroll()
+    return lockScroll({ hold: true })
   }, [sheetOpen, phone])
   // Escape closes the open sheet. Escape that belongs to a popup inside it (a
   // list, the font dialog, the Base value field) is left to that popup.
@@ -749,7 +710,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (!sheetOpen) return undefined
     const onKey = event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (event.target instanceof Element && event.target.closest('[aria-modal="true"], [role="listbox"], .snapv-input')) return
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]:not(.tsc-sheet), [role="listbox"], .snapv-input')) return
       setSheetOpen(false)
       sheetOpenerRef.current?.focus({ preventScroll: true })
     }
@@ -853,52 +814,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       <ToolIcon name="caret-down" size={14} />
     </button>
   )
-  // The dock chip: while a step is lit and the page is off screen, it says how
-  // many lines of the page the step sets, and a tap brings the page back.
-  const showPage = () => {
-    pageColRef.current?.querySelector('.tsc-kerb')?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
-  }
-  const pageHidden = () => {
-    const el = pageColRef.current?.querySelector('.tsc-kerb')
-    if (!el) return false
-    const rect = el.getBoundingClientRect()
-    const band = readingBand()
-    return Math.min(rect.bottom, band.bottom) - Math.max(rect.top, band.top) < rect.height * 0.5
-  }
-  // Pressing a step lights it (a second press clears it). The first lit step the
-  // page uses brings an off-screen page into view; after that the chip does it.
-  const lightStep = (name) => {
-    const on = litStep !== name
-    setLitStep(on ? name : '')
-    if (!stackedView || !on) return
-    const first = !litSeen && litLineCount(steps, up, !!user, name) > 0 && pageHidden()
-    if (first) {
-      setLitSeen(true)
-      showPage()
-    } else if (pageOff && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-      // At the very end of the page the chip is about to cover the last lines; the page gains 40px of room below them.
-      requestAnimationFrame(() => window.scrollBy({ top: 40, behavior: reducedMotion ? 'auto' : 'smooth' }))
-    }
-  }
-  const litUses = litStep ? litLineCount(steps, up, !!user, litStep) : 0
-  const litPlural = `${litUses} ${litUses === 1 ? 'line' : 'lines'}`
-  const chipRoom = stackedView && !!litStep && !sheetOpen
-  const litChip = chipRoom && pageOff && (litUses > 0 ? (
-    <button
-      type="button"
-      className="tsc-chip"
-      aria-label={`${litStep} is lit on ${litPlural} of the sample screen. Scroll to it`}
-      onClick={showPage}
-    >
-      <span className="tsc-chip-n">{litStep}</span>
-      <span>lit on {litPlural}</span>
-      <span className="tsc-chip-ico" data-down={pageDir === 'down'}><ToolIcon name="arrow-up" size={16} /></span>
-    </button>
-  ) : (
-    <p className="tsc-chip tsc-chip--quiet" role="status"><span className="tsc-chip-n">{litStep}</span><span>is not used on the page</span></p>
-  ))
   const layout = (body) => (
-    <ToolLayout className="tsc-page" data-chip={String(chipRoom)} back={false} title="Type Scale" titleId="tsc-title" showTitle={false} feedback={false} items={items} primary={phone ? <>{litChip}{dockRatio}<div className="tsc-dock-save"><SaveTypeSystem {...saveOptions} /></div>{primary}</> : primary}>
+    <ToolLayout className="tsc-page" back={false} title="Type Scale" titleId="tsc-title" showTitle={false} feedback={false} items={items} primary={phone ? <>{dockRatio}<div className="tsc-dock-save"><SaveTypeSystem {...saveOptions} /></div>{primary}</> : primary}>
       {body}
     </ToolLayout>
   )
@@ -922,8 +839,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
   const codeTab = stackedView && sheetTab === 'code'
   const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${steps[steps.length - 1].px}px to ${steps[0].px}px`
-  // The step pressed in the ladder, when the page never sets it.
-  const litUnused = litStep && !usedStepNames(steps, up, !!user).has(litStep)
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
   const widthNote = stackedView
@@ -968,7 +883,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     <div className="tsc-ladder" ref={ladderRef} data-ladder="" data-ground={ground}>
       <h2 className="sr-only">Read the scale</h2>
       {stackedView && <p className="tsc-steps-line" aria-live="polite">{stepsLine}</p>}
-      <p className="tsc-use" role="status">{stackedView ? ladderNote(steps, up, !!user, '') : ladderNote(steps, up, !!user, litStep)}</p>
+      <p className="tsc-use" role="status">Press a step to copy its CSS.</p>
       {previewIsFitted && (
         <p className="tsc-fit-note" role="status">
           {stackedView
@@ -1014,16 +929,14 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             className="tsc-row"
             data-step={s.name}
             data-px={s.px}
-            aria-pressed={litStep === s.name}
             onClick={() => {
-              lightStep(s.name)
               onCopy?.(`font-size: ${fluid ? s.css : `${trim(s.rem)}rem`};${fluid ? ` /* ${s.mobilePx}px → ${s.px}px */` : ` /* ${s.px}px */`}\nline-height: ${trim(s.lead, 3)};\nletter-spacing: ${trim(s.track, 3)}em;`)
               toast?.(`Copied --text-${s.name}`)
               setCopiedStep(s.name)
               clearTimeout(copiedTimer.current)
               copiedTimer.current = setTimeout(() => setCopiedStep(''), 1600)
             }}
-            aria-label={`Copy the ${s.name} step and light it on the page. ${s.mobilePx} pixels on mobile, ${s.px} pixels on desktop`}
+            aria-label={`Copy the ${s.name} step. ${s.mobilePx} pixels on mobile, ${s.px} pixels on desktop`}
           >
             <span className="tsc-row-l">
               <span className="tsc-row-name"><span className="tsc-row-prefix">--text-</span>{s.name}</span>
@@ -1104,7 +1017,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           />
         </div>
         {stackedView && !user && <p className="tsc-sample-line">{BRAND} &middot; sample screen</p>}
-        {stackedView && litUnused && <p className="tsc-lit-note" role="status">Nothing on this page uses {litStep}.</p>}
       </div>
     </div>
   )
@@ -1204,7 +1116,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" className="tsc-sheet" role="group" aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={sheetTab}>
@@ -1506,7 +1418,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             Scale / Page / Code switch shows one view at a time. On a phone
             there is no switch: the width, the page and the ladder are one
             scroll, and Code is a tab in the sheet. */}
-        <ToolMain className="tsc-output" ref={setWorkEl} data-sheet={String(phone && sheetOpen)}>
+        <ToolMain className="tsc-output" ref={setWorkEl}>
           {!stackedView && !split && (
             <div className="tsc-view-bar">
               <SlidePills className="tsc-view-switch tl-pills" role="tablist" aria-label="Output view" value={view}>
@@ -1550,10 +1462,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           >
             {stackedView && (
               <>
-                {/* The scale itself, ahead of the sample: the numbers are the result. */}
-                <p className="tsc-strip" role="group" aria-label="The scale">
-                  {steps.map((s) => <span key={s.exp} className="tsc-strip-step"><b>{s.name}</b> {s.px}</span>)}
-                </p>
                 {pageView}
               </>
             )}

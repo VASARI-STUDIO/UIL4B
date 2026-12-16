@@ -14,6 +14,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import SceneFrame from './SceneFrame.jsx'
 import ToolIcon from '../tool/ToolIcon'
 import { useEscapeLayer } from '../palette/escapeLayer'
+import useToolSheet from '../../hooks/useToolSheet'
 import '../../styles/tool-previews/stage.css'
 
 const PIN_MS = 3000
@@ -258,6 +259,8 @@ export default function PreviewStage({
   const closeColours = useCallback(() => setColoursOpen(false), [])
   useEscapeLayer(scenesOpen, closeScenes)
   useEscapeLayer(coloursOpen, closeColours)
+  useToolSheet(scenesOpen && phone, closeScenes, { ref: scenesSheet, escape: false })
+  useToolSheet(coloursOpen && phone, closeColours, { ref: coloursSheet, escape: false })
   const scenesWas = useRef(false)
   const coloursWas = useRef(false)
   useEffect(() => {
@@ -372,7 +375,7 @@ export default function PreviewStage({
           )}
         </div>
         {scenesOpen && (
-          <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-label="Previews">
+          <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="Previews" tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close previews" onClick={closeScenes}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">Previews</p>
             <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
@@ -380,7 +383,7 @@ export default function PreviewStage({
           </div>
         )}
         {coloursOpen && (
-          <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-label={legendTitle || 'Colours'}>
+          <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label={legendTitle || 'Colours'} tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close colours" onClick={closeColours}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{legendTitle}</p>
             <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} /></div>

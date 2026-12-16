@@ -124,11 +124,12 @@ export const LOCKED_TEASE = 3
 // Callers must therefore hand in the library, not a view of it. PromptLibrary
 // sorts the OPEN set afterwards, which can no longer move the boundary.
 export const GALLERY_TIER_LIMITS = Object.freeze({
-  // Four: one full desktop row of the panel grid, so the blurred row below reads
-  // as the next row, and enough to read the surface as a library that continues
-  // rather than as a stub.
-  anonymous: 4,
-  free: 10,
+  // Twelve: three full desktop rows of the panel grid, enough to read the surface
+  // as a library that continues rather than as a stub. Forty for a free account.
+  // Prompts follow the same numbers but only ten are flagged free (and the
+  // library is parked), so a prompt viewer never sees more than the flag allows.
+  anonymous: 12,
+  free: 40,
   pro: Infinity,
 })
 

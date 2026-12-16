@@ -69,18 +69,25 @@ const preview = (item) => ({ id: item.id, label: item.name, slots: 3 })
 // ── 0. The fixtures discriminate ────────────────────────────────────────────
 
 test('every gated library is bigger than the caps, or these assertions are vacuous', () => {
+  // The caps are 12 and 40 now, and the prompt library (20 rows, 10 flagged free) is
+  // smaller than both, so the guard applies only to libraries that are bigger than
+  // the caps. Palettes and gradients must still be bigger: they are the positive
+  // controls, and if either shrinks below a cap the test fails rather than going quiet.
+  const bigger = []
   for (const { name, items, isOpen } of LIBRARIES) {
     const eligible = items.filter(isOpen).length
-    assert.ok(items.length > GALLERY_TIER_LIMITS.free,
-      `${name} holds ${items.length} rows — no bigger than the free cap, so nothing here can fail`)
-    assert.ok(eligible > GALLERY_TIER_LIMITS.anonymous,
-      `${name} has only ${eligible} eligible rows — the anonymous cap would not bite`)
+    if (items.length <= GALLERY_TIER_LIMITS.free || eligible <= GALLERY_TIER_LIMITS.anonymous) continue
+    bigger.push(name)
+    assert.ok(items.length > GALLERY_TIER_LIMITS.free, `${name} is no bigger than the free cap`)
+    assert.ok(eligible > GALLERY_TIER_LIMITS.anonymous, `${name} would not feel the anonymous cap`)
   }
+  assert.ok(bigger.includes('palettes') && bigger.includes('gradients'),
+    `palettes and gradients must exceed the caps for the cap assertions to mean anything (checked: ${bigger})`)
 })
 
 // ── 1. The numbers, and the ladder ──────────────────────────────────────────
 
-test('the tier limits are the ones the founder set: a small signed-out cap, 10, everything', () => {
+test('the tier limits are the ones the founder set: a signed-out cap of 12, 40, everything', () => {
   // The free and Pro rungs are pinned as literals on purpose. These are a
   // PRICING decision, not an implementation detail, so changing one has to be a
   // deliberate edit to a test that says so. The signed-out cap is read from
@@ -88,7 +95,8 @@ test('the tier limits are the ones the founder set: a small signed-out cap, 10, 
   // only as a whole number the ladder climbs from.
   assert.ok(Number.isInteger(GALLERY_TIER_LIMITS.anonymous) && GALLERY_TIER_LIMITS.anonymous > 0,
     'a signed-out visitor gets a few, as a whole number')
-  assert.equal(GALLERY_TIER_LIMITS.free, 10, 'a free account gets ten')
+  assert.equal(GALLERY_TIER_LIMITS.anonymous, 12, 'a signed-out visitor gets twelve')
+  assert.equal(GALLERY_TIER_LIMITS.free, 40, 'a free account gets forty')
   assert.equal(GALLERY_TIER_LIMITS.pro, Infinity, 'a paid account gets all of it')
   assert.ok(GALLERY_TIER_LIMITS.anonymous < GALLERY_TIER_LIMITS.free,
     'the ladder must climb — an account that opens no more than no account is not a rung')
@@ -114,7 +122,7 @@ test('an unknown tier gets the tightest cap, not the loosest', () => {
     assert.equal(galleryLimit(tier), GALLERY_TIER_LIMITS.anonymous, `galleryLimit(${tier}) opened too much`)
   }
   assert.equal(galleryLimit('pro'), Infinity)
-  assert.equal(galleryLimit('free'), 10)
+  assert.equal(galleryLimit('free'), 40)
 })
 
 // ── 2. The cap, applied where the data is produced ──────────────────────────
@@ -220,11 +228,11 @@ test('with no limit the splitter behaves exactly as the two-tier callers expect'
   const free = BRAND_PALETTES.filter((b) => b.free === true)
   assert.equal(open.length, free.length, 'the default limit narrowed a caller that asked for no cap')
   assert.equal(remaining, BRAND_PALETTES.length - free.length)
-  assert.ok(free.length > GALLERY_TIER_LIMITS.anonymous,
-    'the free brand set is smaller than the anonymous cap, so this test could not see the difference')
+  // The free brand set (seven rows) is now smaller than both caps, so it cannot tell
+  // "no cap" from a cap on its own; the wide library below carries that check.
   // Checked again on a library BIGGER than the free cap, which is the only way
   // to tell "no cap" apart from "the free cap": the brand list has seven free
-  // rows, so a default of ten would look identical there and this test would
+  // rows, so a default of forty would look identical there and this test would
   // pass on a module that had silently started metering every caller.
   const wide = splitLockedLibrary(LIBRARY_PALETTES, {
     unlocked: false,
@@ -291,7 +299,9 @@ test('eligible is a fact about the library and never a row', () => {
 test('accountTierGain says how many more an ACCOUNT opens, never how many Pro opens', () => {
   // The untruth this prevents: a signed-out visitor told "another 98 with Pro"
   // when seven of those arrive with a free account that costs nothing.
-  assert.equal(accountTierGain({ tier: 'anonymous', eligible: 71, shown: 3 }), 7)
+  assert.equal(accountTierGain({ tier: 'anonymous', eligible: 71, shown: 3 }), 37)
+  assert.equal(accountTierGain({ tier: 'anonymous', eligible: 71, shown: 12 }), 28)
+  assert.equal(accountTierGain({ tier: 'anonymous', eligible: 20, shown: 12 }), 8)
   // Never more than exists. A library with five eligible rows cannot promise
   // seven more.
   assert.equal(accountTierGain({ tier: 'anonymous', eligible: 5, shown: 3 }), 2)

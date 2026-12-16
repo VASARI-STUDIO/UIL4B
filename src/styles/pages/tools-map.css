@@ -16,6 +16,7 @@
   transition: border-color 150ms var(--mk-ease);
 }
 .tm-input:focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
+.tm-input::placeholder { color: var(--sp-dim); opacity: 1; }
 .tm-chips {
   display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none;
   /* Block padding gives the chip's 2px outline and 2px offset room inside the scroller (overflow clips it); the negative margin takes it back so nothing moves. */

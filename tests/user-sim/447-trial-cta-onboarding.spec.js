@@ -93,13 +93,13 @@ for (const size of [{ name: '1440', width: 1440, height: 900 }, { name: '390', w
         if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
         await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
       }
-      const dialog = page.getByRole('dialog', { name: /Unlock every colour system/i })
+      const dialog = page.getByRole('dialog', { name: /Keep the Analogous system/i })
       await expect(dialog).toBeVisible()
       await dialog.locator('.pg-go').click()
       await expect(layerOf(page)).toBeVisible()
       await expect(page).toHaveURL(/\/create\/palette\?up=\d/)
       await expect(dialog).toHaveCount(0)
-      await expect(page.getByRole('dialog', { name: /Unlock every colour system/i })).toHaveCount(0)
+      await expect(page.getByRole('dialog', { name: /Keep the Analogous system/i })).toHaveCount(0)
     })
 
     test('5 the cadence survives a reload of the layer URL', async ({ page }) => {

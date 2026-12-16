@@ -51,7 +51,7 @@ const answerStatus = (page) => page.route('**/api/checkout-status*', (route) => 
 }))
 
 async function createAccount(page) {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Log in to /)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Log in (to |or create an account$)/)
   await page.getByRole('button', { name: /Create one$/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your free account')
   await page.locator('#ui-login-email').fill(EMAIL)
