@@ -201,15 +201,15 @@ for (const width of [390, 1440]) {
         await expectBrandMoodGate(page, 'free')
       })
 
-      test('a collection with open rows keeps its open tiles and gets the "more with Pro" gate, not the brand one (control)', async ({ page }) => {
+      test('a collection with open rows keeps its open tiles and gets the "N of M" gate, not the brand one (control)', async ({ page }) => {
         // The gate must come from what the collection withholds, not from the
         // page being in a filtered state: Curated still lists the ten open
-        // rows, and the gate over them counts the curated rest, not "part of Pro".
+        // rows, and the gate over them counts the curated shown and total, not "part of Pro".
         await pick(page, COLLECTION_TRIGGER, COLLECTION_TRAY, 'Curated')
         await expect(openTiles(page)).toHaveCount(GALLERY_TIER_LIMITS.free)
         const block = gate(page)
         await expect(block).toHaveCount(1)
-        await expect(block.getByRole('heading')).toHaveText(`${CURATED_TOTAL - GALLERY_TIER_LIMITS.free} more curated palettes with Pro`)
+        await expect(block.getByRole('heading')).toHaveText(`${GALLERY_TIER_LIMITS.free} of ${CURATED_TOTAL} curated palettes`)
         await expect(block.getByRole('heading')).not.toHaveText(HEADING)
       })
     })

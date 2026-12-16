@@ -569,11 +569,10 @@ test.describe('the Palette Library carries the brand systems', () => {
     await pickCollection(page, 'All palettes')
     const gate = page.locator('.geg[data-gate="free"]')
     await expect(gate).toHaveCount(1)
-    // The remainder as a NUMBER: a substring check for "91" is satisfied by
-    // "191" and by any other figure that happens to contain it.
-    const remaining = LIBRARY_PALETTES.length - GALLERY_TIER_LIMITS.free
+    // The heading names the shown and the total figures as NUMBERS: a substring
+    // check for "40" is satisfied by "140" and by any other figure containing it.
     expect((await gate.locator('.geg-h').innerText()).match(/\d+/g).map(Number))
-      .toContain(remaining)
+      .toEqual([GALLERY_TIER_LIMITS.free, LIBRARY_PALETTES.length])
     const fade = gate.locator('[data-gate-fade]')
     expect(await fade.locator('.vpt--locked').count(), 'the gate has no faded tiles - the check below would be vacuous').toBeGreaterThan(0)
     const fadedHtml = (await fade.evaluate((el) => el.innerHTML)).toLowerCase()
