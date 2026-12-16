@@ -17,7 +17,7 @@ test('the loop lists the dialog kits, in its order, the free one untagged', () =
 test('no removed export format is named anywhere in the loop', () => {
   for (const f of ['loopData.js', 'loopVals.js', 'loopValsPhone.js', 'LoopLarge.jsx', 'LoopStandard.jsx', 'LoopTablet.jsx', 'LoopPhone.jsx']) {
     const src = readFileSync(new URL(f, DIR), 'utf8')
-    assert.doesNotMatch(src, /UI kit|Style guide|App-ready|\['Slides'|\['Book'|\['Code'/, f)
+    assert.doesNotMatch(src, /UI kit|Style guide|App-ready|ui-kit\.html|\['Slides'|\['Book'|\['Code'/, f)
   }
 })
 
