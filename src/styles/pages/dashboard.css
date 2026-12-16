@@ -188,6 +188,8 @@
 .db-cap:has(.m.fnt){height:auto;min-height:24px;align-items:flex-start}
 .db-cap .m.fnt{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:20px}
 @media (min-width:768px){.db-cap .m.fnt{margin-top:2px}.db-cap:has(.m.fnt) .db-tick{margin-top:4px}}
+/* the four Open links share one baseline at the foot of the row, so a wrapped Font pair caption does not drop its link below the others */
+@media (min-width:1200px){.db-kit .db-part{display:flex;flex-direction:column}.db-kit .db-cap{margin-bottom:8px}.db-kit .db-open{margin-top:auto}}
 .db-cap .m .db-mono{font-size:13px}
 .db-tick{flex:none;display:block}
 .db-circle{flex:none;width:14px;height:14px;margin:1px;border-radius:999px;border:1.5px solid var(--hl40);display:block}
