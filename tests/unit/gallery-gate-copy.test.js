@@ -59,6 +59,12 @@ for (const kind of ['palettes', 'gradients']) {
     assert.equal(copy.body, 'A free account opens 30.')
   })
 
+  test(`${kind}: when nothing open matches, the account gate says so instead of "Showing 0"`, () => {
+    const copy = libraryGateCopy(kind, { variant: 'account', anonymous: true, ...COUNTS, S: 0, A: 2, T: 2 })
+    assert.equal(copy.heading, 'No open things')
+    assert.equal(copy.body, 'A free account opens 2.')
+  })
+
   test(`${kind}: the Pro gate states the counts it is given and links to the plans`, () => {
     const free = libraryGateCopy(kind, { variant: 'more', anonymous: false, ...COUNTS })
     assert.equal(free.heading, '7,311 of 9,127 things')
@@ -80,8 +86,9 @@ for (const kind of ['palettes', 'gradients']) {
   test(`${kind}: a filter the locked rows cannot answer speaks for the whole library`, () => {
     const total = LIBRARY_TOTALS[kind].toLocaleString('en-AU')
     const out = libraryGateCopy(kind, { variant: 'unknown', anonymous: true, ...COUNTS })
-    assert.equal(out.heading, 'Log in to access 8,419 ' + (kind === 'palettes' ? 'palettes' : 'gradients'))
-    assert.ok(out.body.includes(`all ${total}`) && out.body.includes('opens 8,419'), out.body)
+    assert.equal(out.heading, 'Showing 7,311 things')
+    assert.equal(out.body, `A free account opens 8,419 of the ${total} ${kind} in the library; Pro opens all ${total}.`)
+    assert.equal(libraryGateCopy(kind, { variant: 'unknown', anonymous: true, ...COUNTS, S: 0 }).heading, 'No open things')
     const free = libraryGateCopy(kind, { variant: 'unknown', anonymous: false, ...COUNTS })
     assert.deepEqual(free.primary, { label: 'Upgrade to Pro', action: 'plans' })
     assert.ok(free.body.includes('opens 7,311 that match') && free.body.includes(`all ${total} ${kind}`), free.body)
