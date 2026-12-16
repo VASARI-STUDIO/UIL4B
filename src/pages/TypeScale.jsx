@@ -11,6 +11,7 @@ import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
+import useToolSheet from '../hooks/useToolSheet'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
 import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft } from '../utils/typeHandoff'
@@ -697,6 +698,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     setSheetOpen(false)
     sheetOpenerRef.current?.focus({ preventScroll: true })
   }
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef })
   // On a phone the open sheet holds the page still: the sheet scrolls on its own.
   useEffect(() => {
     if (!sheetOpen || !phone) return undefined
@@ -708,7 +710,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (!sheetOpen) return undefined
     const onKey = event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (event.target instanceof Element && event.target.closest('[aria-modal="true"], [role="listbox"], .snapv-input')) return
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]:not(.tsc-sheet), [role="listbox"], .snapv-input')) return
       setSheetOpen(false)
       sheetOpenerRef.current?.focus({ preventScroll: true })
     }
@@ -1114,7 +1116,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" className="tsc-sheet" role="group" aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={sheetTab}>

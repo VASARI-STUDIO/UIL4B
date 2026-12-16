@@ -32,8 +32,12 @@ import { markScrollContainers } from '../utils/scrollContainment.js'
 // one beneath it and close both. Only the top entry answers Escape and Tab.
 const openDialogs = []
 
-export default function useModalDialog(onClose, { enabled = true, initialFocus = null } = {}) {
-  const ref = useRef(null)
+// `ref` lets a caller that already owns the dialog's ref object (a popover's) share it.
+// `escape: false` leaves Escape to another owner (a popover's own handler, the
+// preview dialog's escape stack) so one sheet never answers the key twice.
+export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external } = {}) {
+  const own = useRef(null)
+  const ref = external || own
   // The restore this hook still owes from its last cleanup — see the end of
   // the effect. Held on a ref so an effect re-run can take it over.
   const pendingRestore = useRef(null)
@@ -48,9 +52,11 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
   // current before the main effect runs and before any key arrives.
   const onCloseRef = useRef(onClose)
   const initialFocusRef = useRef(initialFocus)
+  const escapeRef = useRef(escape)
   useEffect(() => {
     onCloseRef.current = onClose
     initialFocusRef.current = initialFocus
+    escapeRef.current = escape
   })
 
   useEffect(() => {
@@ -138,6 +144,7 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
       // stopPropagation so a dialog opened from inside another surface closes
       // only itself rather than collapsing the whole stack.
       if (e.key === 'Escape') {
+        if (!escapeRef.current) return
         // A menu open inside the dialog takes this Escape: its own listener runs
         // after this one and closes just the menu, so the dialog stays.
         // Only a trigger on screen counts, so a stale attribute on a hidden one
