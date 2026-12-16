@@ -27,10 +27,14 @@ import { readSessionHint } from './sessionHint'
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TOKEN_WAIT_MS = 3000
+// Read only in a dev build: Vite inlines env values, so an unguarded read would
+// write the token into the shipped bundle. Production builds drop this branch.
+const DEBUG_TOKEN = import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined
 
 let resolveApp = null
 const appReady = new Promise((resolve) => { resolveApp = resolve })
 let started = null
+let retried = false
 
 /** Called by utils/firebase.js once the Firebase app exists. Starts App Check only for a saved session. */
 export function registerAppCheckApp(app) {
@@ -46,7 +50,7 @@ function skipReason() {
   if (import.meta.env.MODE === 'test') return 'test mode'
   if (!import.meta.env.VITE_APPCHECK_SITE_KEY) return 'no site key'
   const isLocal = LOCAL_HOSTS.has(window.location.hostname)
-  if (isLocal && !import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) return 'local without debug token'
+  if (isLocal && !DEBUG_TOKEN) return 'local without debug token'
   return null
 }
 
@@ -68,17 +72,26 @@ export function ensureAppCheck() {
     return started
   }
   started = appReady
-    .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
-      // Debug token only on a local host, so one set in a deployed env does nothing.
-      if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN && LOCAL_HOSTS.has(window.location.hostname)) {
-        self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
+    .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider, getToken }) => {
+      // Debug token: dev builds only (see DEBUG_TOKEN), and only on a local host as a second layer.
+      if (DEBUG_TOKEN && LOCAL_HOSTS.has(window.location.hostname)) {
+        self.FIREBASE_APPCHECK_DEBUG_TOKEN = DEBUG_TOKEN
       }
-      return initializeAppCheck(app, {
+      const appCheck = initializeAppCheck(app, {
         provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
         isTokenAutoRefreshEnabled: true,
       })
+      // Fetch a token now so the SDK has one cached for the user's next click
+      // (the Google popups cannot await one). Best effort.
+      getToken(appCheck, false).catch(() => {})
+      return appCheck
     }))
-    .catch((err) => { warn(err); return null })
+    .catch((err) => {
+      warn(err)
+      // A failed start is retried once by the next caller (e.g. the next auth form).
+      if (!retried) { retried = true; started = null }
+      return null
+    })
   return started
 }
 

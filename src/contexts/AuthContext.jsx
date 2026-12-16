@@ -417,8 +417,9 @@ export function AuthProvider({ children }) {
       const A = await loadAuthSdk()
       const provider = new A.GoogleAuthProvider()
       provider.setCustomParameters({ prompt: 'select_account' })
-      // Short wait: the popup must open while the click still counts as a user gesture.
-      const result = await withAppCheck(() => A.signInWithPopup(A.auth, provider), 800)
+      // No awaits before the popup: window.open must run inside the click. App Check
+      // is warmed earlier (auth form mount, saved session), so a token is cached.
+      const result = await A.signInWithPopup(A.auth, provider)
       try { if (A.getAdditionalUserInfo(result)?.isNewUser) setPendingOnboarding(true) } catch { /* ignore */ }
       try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
       return result
@@ -456,7 +457,7 @@ export function AuthProvider({ children }) {
     try {
       const provider = new A.GoogleAuthProvider()
       if (target.email) provider.setCustomParameters({ login_hint: target.email, prompt: 'select_account' })
-      const credential = await withAppCheck(() => A.signInWithPopup(A.auth, provider), 800)
+      const credential = await A.signInWithPopup(A.auth, provider)
       try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
       return accountSelectionOutcome(credential, target.uid)
     } catch (error) {
@@ -592,7 +593,7 @@ export function AuthProvider({ children }) {
     if (isGoogleOnlyAccount()) {
       const provider = new A.GoogleAuthProvider()
       if (firebaseUser.email) provider.setCustomParameters({ login_hint: firebaseUser.email })
-      await withAppCheck(() => A.reauthenticateWithPopup(firebaseUser, provider), 800)
+      await A.reauthenticateWithPopup(firebaseUser, provider)
     } else {
       await reauthenticate(password)
     }
