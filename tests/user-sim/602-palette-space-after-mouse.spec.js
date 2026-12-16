@@ -159,6 +159,34 @@ for (const vp of VIEWPORTS) {
       expect(await hexes(page)).toEqual(before)
     })
 
+    test('Space while the Save menu is open leaves the palette alone; closing it with the pointer brings Space back', async ({ page }) => {
+      await start(page, 'a user pressing Space with a toolbar menu open')
+      const save = page.getByRole('button', { name: 'Save or share' })
+      await press(save)
+      await expect(save).toHaveAttribute('aria-expanded', 'true')
+      const before = await hexes(page)
+      await page.keyboard.press('Space')
+      // Space belongs to the open menu: the palette is untouched and the menu is still open.
+      expect(await hexes(page)).toEqual(before)
+      await expect(save).toHaveAttribute('aria-expanded', 'true')
+      // Close it with the pointer, on the trigger or off it; the next Space randomises.
+      if (vp.touch) { const { x, y } = await neutralPoint(page); await page.touchscreen.tap(x, y) } else await press(save)
+      await expect(save).not.toHaveAttribute('aria-expanded', 'true')
+      await page.keyboard.press('Space')
+      await expect.poll(() => hexes(page), { message: 'Space after closing the Save menu with the pointer' }).not.toEqual(before)
+    })
+
+    test('Escape closes a pointer-opened menu, and Space then still randomises', async ({ page }) => {
+      await start(page, 'a user who opened a menu by pointer and closed it with Escape')
+      const list = await openMenu(page, 'Colour system')
+      await page.keyboard.press('Escape')
+      await expect(list).toBeHidden()
+      if (vp.touch) await closeSheet(page, 'item')
+      const before = await hexes(page)
+      await page.keyboard.press('Space')
+      await expect.poll(() => hexes(page), { message: 'Space after Escape closed a pointer-opened menu' }).not.toEqual(before)
+    })
+
     test('Space while a listbox is open does not randomise', async ({ page }) => {
       await start(page, 'a user pressing Space inside an open listbox')
       const list = await openMenu(page, 'Colour system')
