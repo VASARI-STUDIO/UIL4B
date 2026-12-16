@@ -1537,6 +1537,21 @@ export async function closeIconMenus(page) {
   }
 }
 
+/** Resolves once the window's scrollY has held still for 5 frames in a row (smooth scrolling has finished). */
+async function pageScrollSettled(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    let last = window.scrollY
+    let still = 0
+    const tick = () => {
+      still = window.scrollY === last ? still + 1 : 0
+      last = window.scrollY
+      if (still >= 5) resolve()
+      else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }))
+}
+
 /**
  * Chooses an option in one of the icon library's chips (Style, Type, Pack, Corners, Sort): the chip on a wide
  * screen, a row under More on a tablet, a row in the Filters sheet on a phone. `option` is a RegExp or the start
@@ -1549,7 +1564,15 @@ export async function chooseIconFacet(page, facet, option) {
   await bar.waitFor({ state: 'visible' })
   const chip = bar.getByRole('button', { name: new RegExp(`^${facet}\\b`) })
   if (await chip.isVisible()) {
-    await chip.click()
+    await pageScrollSettled(page)
+    // Open the chip and wait for what opening means: aria-expanded and the list on screen. A click that lands while
+    // the page is still moving, or while the results re-render, can leave the chip focused with its list shut, so
+    // look at the state first and click only a closed chip (a second click on an open one would close it).
+    await expect(async () => {
+      if ((await chip.getAttribute('aria-expanded')) !== 'true') await chip.click({ timeout: 2_000 })
+      await expect(chip).toHaveAttribute('aria-expanded', 'true', { timeout: 1_500 })
+      await expect(list).toBeVisible({ timeout: 1_500 })
+    }).toPass({ intervals: [100, 250, 500], timeout: 15_000 })
     await list.getByRole('option', { name: re }).first().click()
     return
   }
