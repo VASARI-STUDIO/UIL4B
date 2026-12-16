@@ -110,7 +110,7 @@
 .bm-mk-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bm-fav {
   flex: none; width: 16px; height: 16px; border-radius: 4px; color: var(--hm-on-fill);
-  display: grid; place-items: center; font-size: 9.5px; font-weight: 600;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600;
 }
 .bm-list.on .bm-mk { animation: bmLight 260ms var(--e) backwards; }
 .bm-list.on .bm-fav { animation: bmFav 260ms var(--e) backwards; }
@@ -311,7 +311,7 @@
 .bmp-mk-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmp-fav {
   flex: none; width: 16px; height: 16px; border-radius: 4px; color: var(--hm-on-fill);
-  display: grid; place-items: center; font-size: 9.5px; font-weight: 600;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600;
 }
 .bmp-tl {
   flex: none; height: 20px; padding-left: 26px; display: flex; align-items: center; gap: 6px;
@@ -445,6 +445,7 @@
 }
 .bmp-ctr { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .bmp-ctr b { font-weight: 600; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; color: #84BF9F; }
+[data-theme="light"] .bmp-ctr b { color: #276747; }
 .bmp-ctr b small { font-size: 13px; font-weight: 600; }
 .bmp-ctr > span { font-size: 12px; font-weight: 500; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-word { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1; color: var(--hm-ink); }

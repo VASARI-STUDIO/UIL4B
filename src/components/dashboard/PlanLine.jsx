@@ -40,7 +40,7 @@ export default function PlanLine({ loading, signedOut, isPro }) {
         <ul className="db-perks" id="db-perks">
           {PRO_PERKS.map((pk, i) => (
             <li key={pk.label}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EFEEEA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={PERK_ICONS[i]} /></svg>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={PERK_ICONS[i]} /></svg>
               <span><b>{pk.label}</b>. {pk.note}.</span>
             </li>
           ))}

@@ -67,7 +67,7 @@ test.describe('checkout states a price it cannot confirm', () => {
     watch(page, 'buyer asking for a one-off plan')
     await signIn(page, {})
     await go(page, '/checkout?plan=lifetime')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Invalid checkout selection')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("We couldn't tell which plan you wanted")
     await expect(page.locator('.ck-fig')).toHaveCount(0)
     await expect(page.locator('.ck')).not.toContainText(/one-off|Buy Pro once/i)
   })
@@ -87,7 +87,7 @@ test.describe('checkout states a price it cannot confirm', () => {
 test.describe('every account surface starts at heading 1', () => {
   const SURFACES = [
     ['/checkout/return', {}, 'This link has no payment attached'],
-    ['/checkout', {}, 'Invalid checkout selection'],
+    ['/checkout', {}, "We couldn't tell which plan you wanted"],
   ]
   for (const [url, opts, heading] of SURFACES) {
     test(`${url} carries the page's own h1`, async ({ page }) => {

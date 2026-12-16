@@ -207,7 +207,7 @@ test('a configured price on an archived product answers 503 and creates nothing'
 
   assert.equal(res.statusCode, 503)
   assert.match(res.body.error, /monthly price is temporarily unavailable/)
-  assert.match(res.body.error, /No payment session was created/)
+  assert.match(res.body.error, /Nothing has been charged/)
   assert.equal(calls.customers.length, 0, 'no Stripe customer is created')
   assert.equal(calls.sessions.length, 0, 'no checkout session is created')
 })
@@ -217,7 +217,7 @@ test('a lookup-key price on an archived product answers 503 and creates nothing'
   const res = await startCheckout('yearly')
 
   assert.equal(res.statusCode, 503)
-  assert.match(res.body.error, /No payment session was created/)
+  assert.match(res.body.error, /Nothing has been charged/)
   assert.equal(calls.customers.length, 0)
   assert.equal(calls.sessions.length, 0)
 })
@@ -258,7 +258,7 @@ test('a cached price Stripe now refuses answers 503, not 500, and is re-checked 
   assert.equal(calls.retrieve.length, 1, 'the second request used the cached price')
   assert.equal(calls.sessions.length, 2, 'the session create was attempted and rejected')
   assert.equal(refused.statusCode, 503)
-  assert.equal(refused.body.error, 'The monthly price is temporarily unavailable. No payment session was created.')
+  assert.equal(refused.body.error, 'The monthly price is temporarily unavailable. Nothing has been charged.')
   assert.match(refused.body.correlationId, /^[0-9a-z]+$/, 'the 503 carries the reference id the server log is filed under')
 
   // 3. The cache entry was dropped, so the next request asks Stripe again, finds
@@ -305,7 +305,7 @@ test('a currency the customer is locked out of answers 409, creates one attempt 
   const refused = await startCheckout('monthly', { currency: 'eur' })
   assert.equal(refused.statusCode, 409)
   assert.match(refused.body.error, /EUR/)
-  assert.match(refused.body.error, /No payment session was created/)
+  assert.match(refused.body.error, /Nothing has been charged/)
   assert.equal(refused.body.clientSecret, undefined, 'no session is handed back in another currency')
   assert.equal(calls.sessions.length, 2, 'one earlier success, then a single refused attempt with no retry')
   assert.equal(calls.sessions[1].currency, 'eur')
@@ -334,7 +334,7 @@ test('an unsellable price asked for in a currency answers 503 with a reference i
   archived = true
   const refused = await startCheckout('monthly', { currency: 'eur' })
   assert.equal(refused.statusCode, 503)
-  assert.equal(refused.body.error, 'The monthly price is temporarily unavailable. No payment session was created.')
+  assert.equal(refused.body.error, 'The monthly price is temporarily unavailable. Nothing has been charged.')
   assert.match(refused.body.correlationId, /^[0-9a-z]+$/)
   assert.equal(calls.sessions.length, 2, 'one earlier success, then a single refused attempt')
 

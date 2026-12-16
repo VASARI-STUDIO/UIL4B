@@ -1,33 +1,26 @@
 // THE HOME EXPORTS TILES: the project wordmark stays on one line, so the tile does not change height when
 // the web faces arrive.
 //
-// The wordmark is set in Instrument Sans and Geist Mono; homeExportsKit.js FACES_URL also asks Google for them. A fallback face
+// The wordmark is set in Instrument Sans and Geist Mono, which arrive in the home face stylesheet (/fonts/home-faces.css). A fallback face
 // is wider than the real one; without `white-space: nowrap` a long name wrapped to two lines, and the
 // `.hx-scrim` under it grew, then shrank when the face landed (128 -> 98px at 768).
 //
-// The faces are held back at the network edge, measured, then released as a local woff2 that is narrower than
-// any fallback (so the two states really do differ), and measured again. Nothing here reaches Google.
+// The face stylesheet is held back at the network edge, measured with the fallback face, then released
+// unchanged and measured again with the real faces. Nothing here reaches Google.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const FACE_FILE = '/fonts/big-shoulders-display-latin.woff2'
-const FAMILIES = ['Instrument Sans', 'Geist Mono']
-
-async function holdFaces(page, origin) {
+async function holdFaces(page) {
   let release
   const gate = new Promise((resolve) => { release = resolve })
-  await page.route('https://fonts.googleapis.com/css2**', async (route) => {
+  await page.route('**/fonts/home-faces.css', async (route) => {
     await gate
-    const css = FAMILIES.map((f) => `@font-face{font-family:'${f}';font-weight:100 900;font-stretch:50% 200%;font-display:swap;src:url(${origin}${FACE_FILE}) format('woff2')}`).join('\n')
-    await route.fulfill({ contentType: 'text/css', body: css })
+    await route.continue()
   })
-  await page.route('https://fonts.gstatic.com/**', (route) => route.abort())
   return release
 }
 
-// Instrument Sans and Geist Mono are also self-hosted, so the page already has a loaded face. What is held here is the Google
-// stylesheet that re-declares them: the scrim must not change height when it lands and swaps the face file under the words.
-const googleSheetApplied = () => [...document.styleSheets].some((s) => (s.href || '').includes('fonts.googleapis.com'))
+const faceSheetApplied = () => [...document.styleSheets].some((s) => (s.href || '').includes('/fonts/home-faces.css'))
 const scrimHeights = (page) => page.locator('.hx-scrim').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10))
 
 for (const width of [768, 390]) {
@@ -36,17 +29,17 @@ for (const width of [768, 390]) {
 
     test(`the scrim keeps its height when the web faces arrive`, async ({ page }) => {
       watch(page, 'a visitor scrolling to the exports section on a slow connection')
-      const release = await holdFaces(page, test.info().project.use.baseURL.replace(/\/$/, ''))
+      const release = await holdFaces(page)
       await go(page, '/home')
       await page.locator('#exports').scrollIntoViewIfNeeded()
       await expect(page.locator('.hx-word').first()).toBeAttached()
       // Precondition: the faces really are absent, so this is the fallback measurement.
-      expect(await page.evaluate(googleSheetApplied), 'the Google stylesheet is still held back').toBe(false)
+      expect(await page.evaluate(faceSheetApplied), 'the face stylesheet is still held back').toBe(false)
       const before = await scrimHeights(page)
       expect(before.length, 'one scrim per project tile').toBeGreaterThanOrEqual(3)
 
       release()
-      await expect.poll(() => page.evaluate(googleSheetApplied), 'the Google stylesheet lands').toBe(true)
+      await expect.poll(() => page.evaluate(faceSheetApplied), 'the face stylesheet lands').toBe(true)
       await page.evaluate(() => document.fonts.ready)
       const after = await scrimHeights(page)
       expect(after, 'every tile scrim is the same height before and after the faces load').toEqual(before)

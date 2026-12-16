@@ -175,11 +175,11 @@ test.describe('icon groups', () => {
     expect(await locked.locator('.lockt-glyphs').evaluate((e) => getComputedStyle(e).filter)).toMatch(/blur/)
     // Nothing of the group's own glyphs is on the card.
     await expect(locked.locator('img')).toHaveCount(0)
-    const upgrade = locked.getByRole('link', { name: `Upgrade to Pro to open ${COMMERCE.label}` })
-    await locked.hover()
-    await expect(upgrade).toBeVisible()
-    expect(Number(await upgrade.evaluate((e) => getComputedStyle(e).opacity))).toBe(1)
-    await expect(upgrade).toHaveAttribute('href', '/plans')
+    // The whole card is the link to /plans; there is no Upgrade to Pro button on it.
+    await expect(locked).toHaveAttribute('href', '/plans')
+    await expect(locked).toHaveAccessibleName(new RegExp(`^${COMMERCE.label}, \\d+ icons. Pro: see plans$`))
+    await expect(locked.locator('.lockt-upgrade')).toHaveCount(0)
+    await expect(locked.getByText('Pro', { exact: true })).toBeVisible()
 
     // A deep link to the locked group shows the wall and fetches nothing.
     await go(page, `${ROUTE}?group=commerce`)

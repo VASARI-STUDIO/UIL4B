@@ -1,6 +1,6 @@
 /* The Font Gallery family pop-up (FontDetailDialog.jsx).
 
-   A bottom sheet under 768px, a 560px dialog from 768px, a 1120px dialog from
+   A bottom sheet under 768px, a 560px dialog from 768px, an 880px dialog from
    1024px. Its height is fixed at each size, so nothing jumps between sections:
    the scroll region is the only part that moves, and the action bar stays on
    the foot. Everything is a token, so both themes follow. */
@@ -71,7 +71,7 @@
     --fgd-pad: var(--s-6);
     --fgd-cols: 10;
     --fgd-bar-pad: 16px;
-    width: min(1120px, 100%);
+    width: min(880px, 100%);
   }
 }
 
@@ -329,11 +329,12 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 /* Weights: one full-width line per real cut, drawn in that cut. */
 .fgd-weights { margin: 0; padding: 0; list-style: none; }
 
+/* Specimen rows: the weight's label on its own line, then the words in that cut. */
 .fgd-weight {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-5);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
   padding: var(--s-3) 0;
   border-bottom: 1px solid var(--v3-hair);
 }
@@ -341,24 +342,30 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 .fgd-weight:last-child { border-bottom: 0; }
 
 .fgd-weight-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--v3-ink);
   font-family: var(--fgd-ff);
   font-weight: var(--fgd-fw);
-  font-size: 21px;
-  line-height: 1.3;
+  font-size: 24px;
+  line-height: 1.25;
   letter-spacing: -.015em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .fgd-weight-tag {
-  flex: 0 0 auto;
   color: var(--v3-sec);
   font-size: 13px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
+
+.fgd-weights-more { margin: var(--s-2) 0 0; color: var(--v3-sec); font-size: 13px; line-height: 18px; }
 
 .fgd-weight-tag strong { color: rgba(var(--v3-ink-rgb), .86); font-weight: 560; }
 
@@ -562,17 +569,6 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 
 @media (max-width: 767px) {
   .fgd-sec { margin-top: var(--s-5); padding-top: var(--s-5); }
-  .fgd-weight { flex-direction: column-reverse; align-items: flex-start; gap: 2px; padding: 10px 0; }
-  /* A long line wraps rather than being cut off. */
-  .fgd-weight-line {
-    max-width: 100%;
-    font-size: 20px;
-    line-height: 1.25;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-  }
   .fgd-pair + .fgd-pair { padding-top: var(--s-5); border-top: 1px solid var(--v3-hair); }
 }
 
@@ -650,16 +646,9 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
   .fgd-spec .fgd-h { margin: 0 0 var(--s-2); color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; font-weight: 500; line-height: 18px; }
 
   /* A weight reads as its line, then its number and name under it. */
-  .fgd-spec .fgd-weight { flex-direction: column; gap: 0; padding: 10px 0; border-bottom: 0; }
-  .fgd-spec .fgd-weight-line {
-    overflow: hidden;
-    font-size: 24px;
-    line-height: 30px;
-    letter-spacing: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .fgd-spec .fgd-weight-tag { line-height: 18px; }
+  .fgd-spec .fgd-weight { gap: 0; padding: 10px 0; }
+  .fgd-spec .fgd-weight-line { font-size: 24px; line-height: 30px; letter-spacing: 0; }
+  .fgd-spec .fgd-weights-more { margin-top: var(--s-1); }
   .fgd-spec .fgd-weight-tag strong { font-family: var(--mono); font-weight: 400; }
 
   /* Which weights the CSS carries: five to a row, numerals in the mono face. */

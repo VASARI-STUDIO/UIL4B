@@ -27,7 +27,7 @@ const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
 const COUNTS = Object.fromEntries(await Promise.all(KITS.map(async (id) => [id, await v2PageCounts(id)])))
 // What this project (a name, no line, no about) draws, written out by hand: a customer's book is shorter than the most a kit holds (COUNTS,
 // from the picker's table) and varies with what they fill in. A page added or dropped for such a project changes these.
-const DRAWN = Object.freeze({ ...Object.fromEntries(KITS.map((id) => [id, COUNTS[id].pro])), '38-foundry': 24, '42-fieldwork': 22, '43-daybook': 21, '45-uil4b': 18 })
+const DRAWN = Object.freeze({ ...Object.fromEntries(KITS.map((id) => [id, COUNTS[id].pro])), '38-foundry': 24, '42-fieldwork': 22, '43-daybook': 29, '45-uil4b': 18 })
 for (const id of KITS) assert.ok(DRAWN[id] <= COUNTS[id].pro, `${id}: a short book is no longer than the most the kit holds`)
 const OLD_LAUNCH = ['33-flyleaf', '34-set-square', '35-dispatch', '36-doorlist', '37-market-day']
 // A project's own choices: five colours and a serif display face over a sans body, none of them any kit's sample brand.

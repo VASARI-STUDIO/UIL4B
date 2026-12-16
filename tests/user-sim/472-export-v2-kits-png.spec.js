@@ -27,7 +27,7 @@ const CASES = [
 ]
 // Written out here by hand: the pages this project has something to put on. It has no logo, so each is at or under the "up to" count the
 // dialog quotes (KIT_PRO_PAGES in exportThemePicker.js); a page with nothing of the project's to show is left out of the book.
-const PAGES = { '38-foundry': { pro: 24, free: 24 }, '42-fieldwork': { pro: 22, free: 22 }, '43-daybook': { pro: 21, free: 21 }, '45-uil4b': { pro: 18, free: 18 } }
+const PAGES = { '38-foundry': { pro: 24, free: 24 }, '42-fieldwork': { pro: 22, free: 22 }, '43-daybook': { pro: 29, free: 29 }, '45-uil4b': { pro: 18, free: 18 } }
 
 let E
 test.beforeAll(async () => { E = await loadEngine() })

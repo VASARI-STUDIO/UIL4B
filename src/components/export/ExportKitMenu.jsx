@@ -142,11 +142,11 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   else if (error) { label = 'Try again'; tone = 'err'; msg = /nothing was|wasn.t made/i.test(String(error)) ? error : `${error} Nothing was downloaded.` }
   else if (done) { label = 'Done'; tone = 'ok'; msg = notice ? `${notice.lead} ${notice.detail}` : doneInfo?.opened ? 'The print window is open. Choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.' }
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
-  else if (!user) { label = 'Log in to export'; msg = 'Toolbook is free. Log in to download it.' }
+  else if (!user) { label = 'Log in to export'; msg = 'Log in to download Toolbook. It’s free.' }
   else if (!isPro) msg = 'Free, with a small “Made with UI L4B” line.'
   if (!busy && !done && !error && notice) msg = `${notice.lead} ${notice.detail}`
 
-  const go = () => { if (disabled) return; onRun(fileId, kit.id, blocked) }
+  const go = () => { if (disabled) return; onRun(fileId, kit.id, blocked, web ? undefined : shape) }
 
   const showGate = blocked && !busy && !done
   const sub = phone && Boolean(view || one)

@@ -163,8 +163,17 @@ test.describe('premium homepage', () => {
       }
 
       await ready(page, '/')
-      const hydrated = await page.evaluate(HERO_GEOMETRY)
+      const measured = await page.evaluate(HERO_GEOMETRY)
       await page.unroute(/\/assets\/index-[^/]+\.js$/, hold)
+      // The shell's one text node and React's two can land a box a hundredth of a
+      // pixel apart on some font rasterisers (seen in CI at 664.91 against 664.92).
+      // That is not a shift anyone sees, so a box edge within 0.05px counts as the
+      // same; anything larger is still reported in full below.
+      const SUBPIXEL = 0.05
+      const settle = (got, want) => (got && want
+        ? Object.fromEntries(Object.entries(got).map(([k, v]) => [k, Math.abs(v - want[k]) <= SUBPIXEL ? want[k] : v]))
+        : got)
+      const hydrated = { ...measured, h1Box: settle(measured.h1Box, shell.h1Box), markBox: settle(measured.markBox, shell.markBox) }
 
       expect(
         hydrated,
@@ -183,7 +192,7 @@ test.describe('premium homepage', () => {
 
     // The headline names the output ("UI and brand kit"), not a category.
     const heading = page.getByRole('heading', { level: 1 })
-    await expect(heading).toContainText(/UI and brand kit/i)
+    await expect(heading).toContainText(/UI and brand\skit/i)
 
     // Absent on purpose: a category line above the headline, and a figure strip
     // under it. 70-anti-slop-marketing owns the rendered absence of invented
