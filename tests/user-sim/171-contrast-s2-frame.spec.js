@@ -66,8 +66,8 @@ test.describe('Contrast Checker · the first scene', () => {
   })
 })
 
+test.describe('Contrast Checker · the fixed frame keeps the page still', () => {
   for (const vp of [{ width: 1440, height: 900, phone: false }, { width: 390, height: 844, phone: true }]) {
-  for (const vp of [{ width: 1440, height: 900, phone: false }]) { // 390: the fixes live in the Details sheet, which is not in the page (N3 covers its height)
     test(`N3: the page is the same height for every scene and verdict at ${vp.width}, and never scrolls`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vp)
       watch(page, `a window ${vp.width}px wide`)

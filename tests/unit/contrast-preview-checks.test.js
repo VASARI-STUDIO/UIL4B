@@ -75,7 +75,7 @@ test('changing the pair changes every shown ratio and pass or fail', () => {
 test('the legend carries the foreground colour and what each chip needs', () => {
   const t = textLegend('#112233')
   assert.deepEqual(t.map((c) => c.key), ['large', 'body', 'bold'])
-  assert.deepEqual(t.map((c) => c.ratio), ['needs 3:1', 'needs 4.5:1', 'needs 3:1'])
+  assert.deepEqual(t.map((c) => c.ratio), ['· 3:1', '· 4.5:1', '· 3:1'])
   assert.ok(t.every((c) => c.swatch === '#112233'))
   assert.deepEqual(formLegend('#112233').map((c) => c.key), ['text', 'edge'])
 })
