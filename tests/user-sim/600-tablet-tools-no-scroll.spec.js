@@ -1,4 +1,4 @@
-// Font Pair, Type Scale and Gradient at tablet widths: the page is one screen, with no scroll.
+// Font Pair, Type Scale, Gradient, Contrast Checker, Color Studio and Tint at tablet widths: the page is one screen, with no scroll.
 //
 // At 768x1024 and 1024x768 each tool shows its stage with room to work (280px or more),
 // the page itself does not scroll, and no toolbar row wraps (every child shares one vertical centre).
@@ -12,19 +12,24 @@ const TOOLS = [
   { route: '/create/font-pair', stage: '.ps-pane-stage' },
   { route: '/create/type-scale', stage: '.ps-pane-stage' },
   { route: '/create/gradient', stage: '.grd-stage' },
+  { route: '/create/contrast', stage: '.ps-pane-stage' },
+  { route: '/create/semantic-color', stage: '.ps-pane-stage' },
+  { route: '/create/tint', stage: '.tt-stage' },
 ]
 const SIZES = [
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
+  // 12.9-inch iPad Pro, a touch screen (some rules only apply to touch).
+  { width: 1366, height: 1024, hasTouch: true },
 ]
 // Overridable so the mutation run can use a short screen without editing the table.
 const HEIGHT = process.env.TABLET_TEST_HEIGHT ? Number(process.env.TABLET_TEST_HEIGHT) : 0
 
 for (const { route, stage } of TOOLS) {
-  for (const { width, height: h } of SIZES) {
+  for (const { width, height: h, hasTouch = false } of SIZES) {
     const height = HEIGHT || h
     test.describe(`${route} at ${width}x${height}`, () => {
-      test.use({ viewport: { width, height } })
+      test.use({ viewport: { width, height }, hasTouch })
 
       test('the page does not scroll, the stage is at least 280px tall and the toolbar is one row', async ({ page }) => {
         watch(page, 'someone opening a tool on a tablet')
