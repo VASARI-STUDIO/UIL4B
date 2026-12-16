@@ -179,6 +179,7 @@ function behaviours(entry, config) {
       expect(box.y, 'there is page above the sheet to tap').toBeGreaterThan(16)
       await page.touchscreen.tap(195, y)
       await expect(sheet).toBeHidden()
+      await expect(trigger, 'focus is back on the trigger, not on the page it fell to').toBeFocused()
     })
 
     test('closes on Escape and returns focus to its trigger', async ({ page }) => {

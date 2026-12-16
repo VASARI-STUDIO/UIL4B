@@ -53,14 +53,21 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     // sheet reaches one of the sheet's own ancestors (or <body>) and nothing else;
     // a colour picker's scrim or another layer above the sheet is not one of them.
     const sheet = inner.current
+    const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && e.target.contains(sheet)
     const onClick = (e) => {
-      if (!sheet || !(e.target instanceof Node) || !e.target.contains(sheet) || e.target === sheet) return
+      if (!behind(e)) return
       e.preventDefault()
       e.stopPropagation()
       closeRef.current?.()
     }
+    // The press itself would move focus to the ancestor it landed on (a focusable
+    // <main>), and the sheet would then hand focus back to nothing. Holding focus
+    // where it is lets the close return it to the trigger.
+    const onPress = (e) => { if (behind(e)) e.preventDefault() }
+    document.addEventListener('mousedown', onPress, true)
     document.addEventListener('click', onClick, true)
     return () => {
+      document.removeEventListener('mousedown', onPress, true)
       document.removeEventListener('click', onClick, true)
       for (const el of marked) el.removeAttribute('inert')
       requestAnimationFrame(() => {
