@@ -45,6 +45,9 @@ test('Any type is selected at rest; Flags then Any type clears the type and keep
 
   const search = page.getByRole('searchbox', { name: /search icons/i })
   await search.fill('flag')
+  // The search runs on a debounce, and its answer redraws the toolbar and grid. Choose the type after
+  // that answer is on screen, so the menu is not rebuilt under the click.
+  await expect(page.locator(REAL_CELL).first().locator('.ic-name'), 'the flag search has not answered').toContainText(/flag/i)
   await chooseIconFacet(page, 'Type', 'Flags')
   await expect(chip(page, 'Type'), 'Flags is the type').toContainText('Flags')
 
