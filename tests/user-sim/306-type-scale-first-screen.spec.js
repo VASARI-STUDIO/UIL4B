@@ -330,7 +330,9 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(sheet.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     const ratio = sheet.locator('#tsc-ratio')
     await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Golden\s*1\.618$/)
-    await expect(sheet.getByText('Specimen ground'), 'Specimen ground is in Settings').toBeVisible()
+    // The ground moved out of Settings into the preview frame's own Light / Dark switch.
+    await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
   })
 

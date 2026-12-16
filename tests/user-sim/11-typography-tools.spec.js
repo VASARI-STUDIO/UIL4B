@@ -356,7 +356,7 @@ test.describe('Font Pair', () => {
     await expect(host).toHaveAttribute('data-scene', 'article')
 
     await page.getByLabel('Preview text').first().fill('Ship interfaces that hold up')
-    await expect(host.locator('.ps-pane-stage h1').first()).toContainText('Ship interfaces that hold up')
+    await expect(host.locator('.ps-pane-stage .tv-h1').first()).toContainText('Ship interfaces that hold up')
   })
 
   test('a developer copies one import and one block of CSS', async ({ page }) => {

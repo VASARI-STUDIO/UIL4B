@@ -53,7 +53,8 @@ const TOOLS = [
 ]
 
 const NO_PRIMARY_ON_A_PHONE = [
-  { route: '/create/font-pair', title: 'Font Pair' },
+  // ownBar: Font Pair has its own docked bar (.fpr-dock, not [data-tl-dock]) since the preview redesign, so the body keeps room for it.
+  { route: '/create/font-pair', title: 'Font Pair', ownBar: true },
   { route: '/create/file-converter', title: 'File Converter' },
 ]
 

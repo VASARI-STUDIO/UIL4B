@@ -331,7 +331,7 @@ test('/create/font-pair · a long word typed into the headline stays whole at 32
     await page.locator('[data-tool-toolbar]').getByRole('button', { name: /More/ }).click()
     await page.getByRole('textbox', { name: 'Preview text' }).fill('Typography')
     await page.keyboard.press('Escape')
-    for (const [preset, selector] of [['Article', '.tpv-host .ps-pane-stage h1'], ['App screen', '.tpv-host .ps-pane-stage h1']]) {
+    for (const [preset, selector] of [['Article', '.tpv-host .ps-pane-stage .tv-h1'], ['App screen', '.tpv-host .ps-pane-stage .tv-h1']]) {
       // The scene picker in the phone dock (the Street and Article presets are gone).
       await page.locator('.tpv-host .ps-pick').click()
       await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(preset) }).click()

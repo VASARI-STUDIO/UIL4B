@@ -27,7 +27,7 @@ test.describe('Font Pair · opening view', () => {
     await go(page, '/create/font-pair')
     await page.getByLabel('Preview text').fill('Ship interfaces that hold up')
     const scene = page.locator('.tpv-host[data-tool="font-pair"] .ps-pane-stage')
-    await expect(scene.locator('h1').first()).toContainText('Ship interfaces that hold up')
+    await expect(scene.locator('.tv-h1').first()).toContainText('Ship interfaces that hold up')
     await expect(scene).not.toContainText('Modular type scales')
   })
 
