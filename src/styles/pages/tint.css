@@ -432,6 +432,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 .tt .tt-pv {
   container: tt-pv / inline-size;
   min-width: 0;
+  height: 100%;
   border-radius: 18px;
   border: 1px solid var(--tl-line);
   overflow: hidden;
@@ -647,6 +648,8 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 }
 .tt .tt-sheet .tt-panel { border: 0; background: none; padding: 0; box-shadow: none; }
 @media (max-width: 767px) {
+  /* The dock rides above the tab bar itself, so the page does not add the bar's height again: that was the scroll. */
+  html.has-tabbar:has(.tt) body { padding-bottom: 0; }
   .tt .tt-stage { height: var(--tt-phone-frame, 480px); }
   .tt .tt-stage > * { height: 100%; }
   .tt .tt-stage .tt-cols { min-height: 0; grid-auto-rows: 1fr; }

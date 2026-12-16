@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
@@ -79,7 +79,7 @@ const CURVE_ICONS = CURVES.map((_, i) => curveIconPath(i))
 const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
 // The page lays out at this logical width on desktop (the stage's width at 1440, to the 8) and at the phone's own.
-const TINT_VIEWPORT = { wide: { width: 896, height: 560 }, phone: { width: 390, height: 640 } }
+const TINT_VIEWPORT = { wide: { width: 1040, height: 320 }, phone: { width: 390, height: 640 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
@@ -276,6 +276,20 @@ export default function TintTool({ onCopy, toast }) {
   // On a phone the chart, the contrast notes and the controls live in one bottom sheet.
   const phone = useMediaQuery('(max-width: 767px)')
   const [sheetOpen, setSheetOpen] = useState(false)
+  // On a phone the stage fills the room between its top and the dock, so the page never scrolls.
+  const stageRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el || !phone) return undefined
+    const run = () => {
+      const dock = document.querySelector('.tl-dock')
+      const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - el.getBoundingClientRect().top - 12
+      el.style.setProperty('--tt-phone-frame', `${Math.max(320, Math.round(room))}px`)
+    }
+    run()
+    window.addEventListener('resize', run)
+    return () => window.removeEventListener('resize', run)
+  }, [phone, view])
   const sheetBtn = useRef(null)
   const sheetRef = useRef(null)
   const sheetWas = useRef(false)
@@ -976,7 +990,7 @@ export default function TintTool({ onCopy, toast }) {
       )}
       <ToolGrid>
         <ToolMain>
-          <div className="tt-stage" data-view={view} data-swapped={swapped ? 'true' : undefined}>
+          <div className="tt-stage" ref={stageRef} data-view={view} data-swapped={swapped ? 'true' : undefined}>
             {view === 'preview' ? (
               <PreviewStage
                 inline
@@ -992,6 +1006,7 @@ export default function TintTool({ onCopy, toast }) {
                 check={showSteps}
                 onCheckChange={setShowSteps}
                 flag={flag}
+                fill={phone}
                 viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
                 panes={[{
                   key: 'page',
