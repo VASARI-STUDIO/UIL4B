@@ -211,7 +211,7 @@ footer span:last-child{margin-left:auto}
 const guard = (b = {}) => {
   const S = (v, n = 600) => (typeof v === 'string' ? v : '').slice(0, n), A = v => (Array.isArray(v) ? v : []), O = v => (v && typeof v === 'object' ? v : {});
   const N = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), HEX = v => (/^#[0-9A-Fa-f]{6}$/.test(v) ? v : '#808080'), PD = v => (/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]*$/.test(v) ? v : '');
-  const HREF = v => (/^(?:fonts|logos|book|figma|adobe|code)\/[A-Za-z0-9._\/-]{1,120}$/.test(v) && !v.includes('..') ? v : '');
+  const HREF = v => (v === 'README.txt' ? v : v === 'INSTALL FONTS FIRST.txt' ? 'INSTALL%20FONTS%20FIRST.txt' : /^(?:fonts|logos|book|figma|adobe|code)\/[A-Za-z0-9._\/-]{1,120}$/.test(v) && !v.includes('..') ? v : '');
   const FAM = v => (/^[A-Za-z0-9][A-Za-z0-9 .\-]{0,59}$/.test(v) ? v : 'sans-serif'), W = v => (/^[0-9]{1,3}( [0-9]{1,3})?$/.test(String(v)) ? String(v) : '400');
   const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
   const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };

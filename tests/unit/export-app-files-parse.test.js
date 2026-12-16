@@ -138,4 +138,18 @@ for (const id of KITS) {
     // the page itself carries the list: Read first is in its data, ahead of the logos
     assert.ok(html.includes('Read first') && html.indexOf('Read first') < html.indexOf('Logos, outlined'), 'the site data starts with Read first')
   })
+  test(`${id}: the page's own link filter keeps every link in its data, so the drawn page links both root files`, async () => {
+    const files = await kitZip(id), html = files['index.html'].toString('utf8')
+    const data = JSON.parse(/<script type="application\/json" id="brand">([\s\S]*?)<\/script>/.exec(html)[1])
+    // the page script runs every href through HREF before drawing an anchor; take that function from the shipped page and apply it
+    const src = /const HREF = (v => [^\n]*?);\n/.exec(html)
+    assert.ok(src, 'the page has its HREF filter')
+    const HREF = new Function(`return ${src[1]}`)()
+    assert.equal(data.files[0].group, 'Read first')
+    for (const g of data.files) for (const l of g.links) assert.notEqual(HREF(l.href), '', `${l.href} would be blanked, so its link would not be drawn`)
+    const drawn = data.files[0].links.map((l) => HREF(l.href))
+    assert.deepEqual(drawn, ['README.txt', 'INSTALL%20FONTS%20FIRST.txt'])
+    // nothing broader than those two names gets through
+    for (const bad of ['../README.txt', 'OTHER.txt', 'README.txt/x', 'index.html', 'INSTALL FONTS FIRST.txt ', '/README.txt']) assert.equal(HREF(bad), '', `${bad} stays blocked`)
+  })
 }
