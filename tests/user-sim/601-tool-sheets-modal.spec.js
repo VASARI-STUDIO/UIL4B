@@ -12,8 +12,8 @@
 // Sheets covered: Type Scale settings (dock ratio trigger), the shared preview
 // frame's scene picker and Colours/Steps legend sheets (on /create/type-scale,
 // /create/font-pair and the palette preview dialog), Color Studio Roles,
-// Contrast details, and the Font Pair family sheets. Tint's Controls sheet is not
-// on main yet and is left out.
+// Contrast details, Tint controls, and the Font Pair family sheets. A sheet that is
+// not on the build under test skips itself.
 //
 // Also: Type Scale's sheet at 768x1024 (tablets use the phone pattern), a 1440x900
 // check that nothing is inert and no aria-modal dialog is open by default, and a
@@ -82,6 +82,13 @@ const SHEETS = [
     route: '/create/contrast',
     trigger: (p) => p.getByRole('button', { name: /\bdetails\b/i }).first(),
     sheet: (p) => p.getByRole('dialog', { name: /\bdetails\b/i }),
+  },
+  {
+    name: 'Tint controls sheet',
+    optional: true,
+    route: '/create/tint',
+    trigger: (p) => p.locator('.tt-sheet-pill'),
+    sheet: (p) => p.getByRole('dialog', { name: 'Tint controls' }),
   },
   ...['Heading', 'Body'].map((side, i) => ({
     name: `Font Pair ${side.toLowerCase()} family sheet`,
