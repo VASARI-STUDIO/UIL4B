@@ -1,39 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import PreviewStage from '../tool-previews/PreviewStage.jsx'
+import { PALETTE_SCENES } from '../tool-previews/palette/scenes.jsx'
+import { paletteStage, gradientStage } from './galleryStage.js'
 import useModalDialog from '../../hooks/useModalDialog'
-import { hexToOklch } from '../../utils/colors'
-import { classifyPalette, MOOD_IDS, MOOD_LABELS } from '../../utils/paletteMood'
-import { gradientItemCss, gradientToolUrl } from '../../data/gradientGallery'
+import useBackClosesDialog from '../../hooks/useBackClosesDialog'
+import useMediaQuery from '../../hooks/useMediaQuery'
+import { useTheme } from '../../contexts/ThemeContext'
+import { gradientToolUrl } from '../../data/gradientGallery'
 import { paletteBuilderUrl } from '../../data/paletteGallery'
-import {
-  readablePairs, gradientTextContrast, floorRatio, verdictFor,
-} from '../../utils/galleryPreview'
+import '../../styles/tool-previews/gradient-preview-dialog.css'
+import '../../styles/pages/gallery-preview-dialog.css'
 
-// The dialog a library tile opens: the palette or gradient large, every colour
-// as a copy row, what it is good for, the pairs that read as text, and the way
-// into the editor. One dialog for both libraries; `kind` picks the rows.
+// The dialog a Discover tile opens: the community palette or gradient on the shared preview frame,
+// in the scenes the Palette and Gradient tools already use. A palette opens in App screen, Web page
+// and Social card with the roles legend; a gradient opens in Hero, Social card, App icon and Spec
+// card with the text check. Every number is worked out from the item's own colours.
 //
-// DOM order is the reading order and the tab order: Close, Previous, Next, the
-// "i of n" counter, the name, then the sections, with the editor link last.
-// Desktop lays it out as a split (preview left, panel right), a tablet stacks
-// it, and a phone gets the bottom sheet the toolbar's Mood sheet uses.
-//
-// Previous and Next wrap and are never disabled; with one item they are not
-// drawn. Left and Right move the same way, except while a control that owns
-// the arrows (an input, a menu) has focus.
+// Around the frame: a bar with the tile's meta line, the "i of n" count and Previous / Next, and a
+// foot with the tile's actions and the way into the editor. Previous and Next wrap and are never
+// disabled; with one item they are not drawn. Left and Right move the same way, except while a
+// control that owns the arrows (an input, a menu, the scene tabs) has focus. On a phone the frame
+// is its own full-screen layout and Back closes it.
 
-const COPIED_MS = 1600
-const SWIPE_PX = 60
-const DRAG_CLOSE_PX = 90
+const GradientStage = lazy(() => import('../tool-previews/gradient/GradientPreviewDialog.jsx').then((m) => ({ default: m.GradientPreviewStage })))
 
-function GlyphClose() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  )
-}
+const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from the colours.'
 
 function GlyphStep({ dir }) {
   return (
@@ -43,106 +36,34 @@ function GlyphStep({ dir }) {
   )
 }
 
-const oklchText = (hex) => {
-  const [l, c, h] = hexToOklch(hex)
-  return `oklch(${l}% ${c} ${h})`
-}
-
-function ColourRow({ hex, detail, copied, onCopy }) {
+function PaletteStage({ item, layout, mode, onMode, sceneId, onScene, onClose }) {
+  const dark = mode === 'dark'
+  const phone = layout === 'phone'
+  const scene = PALETTE_SCENES.find((s) => s.id === sceneId) || PALETTE_SCENES[0]
+  const { t, legend, flag } = useMemo(() => paletteStage(item.colors, dark), [item.colors, dark])
+  const viewport = phone && scene.id !== 'card' ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const Scene = scene.Scene
   return (
-    <li>
-      <button type="button" className="gpd-row" onClick={() => onCopy(hex)} aria-label={`Copy ${hex}`}>
-        <span className="gpd-row-swatch" style={{ background: hex }} aria-hidden="true" />
-        <span className="gpd-row-text" aria-hidden="true">
-          <span className="gpd-row-hex">{hex}</span>
-          <span className="gpd-row-detail">{detail}</span>
-        </span>
-        <span className="gpd-row-copy" aria-hidden="true">{copied ? 'Copied' : 'Copy'}</span>
-      </button>
-    </li>
-  )
-}
-
-function PaletteBody({ item, copied, onCopy }) {
-  const colours = item.colors.map((c) => c.toUpperCase())
-  const moods = classifyPalette(item.colors)
-  const moodNames = MOOD_IDS.filter((m) => moods[m]).map((m) => MOOD_LABELS[m])
-  const pairs = readablePairs(colours)
-  return (
-    <>
-      <section className="gpd-sec" aria-labelledby="gpd-colours">
-        <h3 className="gpd-sec-h" id="gpd-colours">Colours</h3>
-        <ul className="gpd-list">
-          {colours.map((hex) => <ColourRow key={hex} hex={hex} detail={oklchText(hex)} copied={copied === hex} onCopy={onCopy} />)}
-        </ul>
-      </section>
-      {(moodNames.length > 0 || item.use) && (
-        <section className="gpd-sec" aria-labelledby="gpd-mood">
-          <h3 className="gpd-sec-h" id="gpd-mood">Mood</h3>
-          {moodNames.length > 0 && <p className="gpd-text">{moodNames.join(', ')}</p>}
-          {item.use && <p className="gpd-text">Good for {item.use}.</p>}
-        </section>
-      )}
-      <section className="gpd-sec" aria-labelledby="gpd-pairs">
-        <h3 className="gpd-sec-h" id="gpd-pairs">Readable pairs</h3>
-        {pairs.any ? (
-          <ul className="gpd-pairs">
-            {pairs.shown.map((p) => (
-              <li key={`${p.a}-${p.b}`} className="gpd-pair">
-                <span className="gpd-pair-chip" style={{ background: p.a, color: p.b }} aria-hidden="true">Aa</span>
-                <span className="gpd-pair-text">{p.b} on {p.a}</span>
-                <span className="gpd-pair-ratio">{floorRatio(p.ratio)}:1 · {p.verdict}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="gpd-text">No two of these colours reach 3:1 against each other.</p>
-        )}
-        {pairs.moreText > 0 && (
-          <p className="gpd-text gpd-text--quiet">{pairs.moreText} more {pairs.moreText === 1 ? 'pair passes' : 'pairs pass'} for text.</p>
-        )}
-      </section>
-    </>
-  )
-}
-
-function GradientBody({ item, copied, onCopy }) {
-  const stops = [...item.stops].sort((a, b) => a.position - b.position)
-  const { white, black } = gradientTextContrast(stops)
-  const tags = Array.isArray(item.tags) ? item.tags : []
-  return (
-    <>
-      <section className="gpd-sec" aria-labelledby="gpd-colours">
-        <h3 className="gpd-sec-h" id="gpd-colours">Stops</h3>
-        <ul className="gpd-list">
-          {stops.map((s) => {
-            const hex = s.color.toUpperCase()
-            return <ColourRow key={`${hex}-${s.position}`} hex={hex} detail={`${oklchText(hex)} · ${Math.round(s.position)}%`} copied={copied === hex} onCopy={onCopy} />
-          })}
-        </ul>
-      </section>
-      {tags.length > 0 && (
-        <section className="gpd-sec" aria-labelledby="gpd-mood">
-          <h3 className="gpd-sec-h" id="gpd-mood">Mood</h3>
-          <p className="gpd-text">{tags.map((t) => t[0].toUpperCase() + t.slice(1)).join(', ')}</p>
-        </section>
-      )}
-      <section className="gpd-sec" aria-labelledby="gpd-pairs">
-        <h3 className="gpd-sec-h" id="gpd-pairs">Text over it</h3>
-        <ul className="gpd-pairs">
-          <li className="gpd-pair">
-            <span className="gpd-pair-chip" style={{ background: gradientItemCss(item), color: '#FFFFFF' }} aria-hidden="true">Aa</span>
-            <span className="gpd-pair-text">White text, lowest {floorRatio(white)}:1</span>
-            <span className="gpd-pair-ratio">{verdictFor(white)}</span>
-          </li>
-          <li className="gpd-pair">
-            <span className="gpd-pair-chip" style={{ background: gradientItemCss(item), color: '#000000' }} aria-hidden="true">Aa</span>
-            <span className="gpd-pair-text">Black text, lowest {floorRatio(black)}:1</span>
-            <span className="gpd-pair-ratio">{verdictFor(black)}</span>
-          </li>
-        </ul>
-      </section>
-    </>
+    <PreviewStage
+      title={item.name}
+      onClose={onClose}
+      layout={layout}
+      scenes={PALETTE_SCENES}
+      sceneId={scene.id}
+      sceneName={scene.name}
+      onScene={onScene}
+      theme={mode}
+      onTheme={onMode}
+      checkLabel="Show roles"
+      panes={[{ key: 'one', node: <Scene t={t} theme={mode} phone={phone && scene.id !== 'card'} /> }]}
+      viewport={viewport}
+      fill={scene.fill}
+      railHeading="This palette in use"
+      legendTitle="Where each colour lands"
+      legend={legend}
+      flag={flag}
+      note={NOTE}
+    />
   )
 }
 
@@ -151,122 +72,123 @@ function GradientBody({ item, copied, onCopy }) {
  * @param items     the rows the viewer is browsing, in order
  * @param index     which one is showing
  * @param onIndex   called with the new index
- * @param metaOf    the tile's meta line for a row, shown under the name
- * @param actionsOf rows -> [{ key, label, ariaLabel, onClick }] for the Actions grid
+ * @param metaOf    the tile's meta line for a row, shown in the bar
+ * @param actionsOf rows -> [{ key, label, ariaLabel, onClick }] for the foot
  */
 export default function GalleryPreviewDialog({ kind, items, index, onIndex, onClose, metaOf, actionsOf, toast }) {
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const mid = useMediaQuery('(min-width: 768px)')
+  const tall = useMediaQuery('(min-height: 500px)')
+  const layout = !tall || !mid ? 'phone' : wide ? 'rail' : 'tabs'
+  const phone = layout === 'phone'
+  useBackClosesDialog(phone, onClose)
   const ref = useModalDialog(onClose)
-  const [copied, setCopied] = useState(null)
-  const timer = useRef(null)
-  const drag = useRef(null)
-  const item = items[index]
-  const many = items.length > 1
-  const noun = kind === 'palette' ? 'palette' : 'gradient'
+  const { theme: siteTheme } = useTheme()
+  const [mode, setMode] = useState(siteTheme === 'dark' ? 'dark' : 'light')
+  const [paletteScene, setPaletteScene] = useState('app')
+  const [gradientScene, setGradientScene] = useState('hero')
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const item = items[index]
+  const itemName = item?.name
+  const many = items.length > 1
+  const isPalette = kind === 'palette'
+  const noun = isPalette ? 'palette' : 'gradient'
 
   const step = useCallback((dir) => {
     onIndex((index + dir + items.length) % items.length)
   }, [index, items.length, onIndex])
 
-  const copy = useCallback((hex) => {
-    navigator.clipboard.writeText(hex).then(() => {
-      setCopied({ id: item?.id, hex })
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(null), COPIED_MS)
-      toast?.(`Copied ${hex}`)
-    }).catch(() => toast?.('Failed to copy'))
-  }, [toast, item?.id])
-
   const onKeyDown = (event) => {
     if (!many || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
-    if (event.target.closest?.('input, textarea, select, [role="menu"], [role="listbox"]')) return
+    if (event.target.closest?.('input, textarea, select, [role="menu"], [role="listbox"], [role="tablist"]')) return
     event.preventDefault()
     step(event.key === 'ArrowLeft' ? -1 : 1)
   }
 
-  // A touch swipe across the preview steps; a pull down on the header closes the
-  // sheet. Every gesture has a button, so this is a shortcut and nothing else.
-  const down = (event) => {
-    if (event.pointerType === 'mouse') return
-    drag.current = { x: event.clientX, y: event.clientY, header: !!event.currentTarget.dataset.dragClose }
-  }
-  const up = (event) => {
-    const start = drag.current
-    drag.current = null
-    if (!start) return
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    if (start.header) {
-      if (dy > DRAG_CLOSE_PX && Math.abs(dx) < dy) onClose()
-    } else if (many && Math.abs(dx) > SWIPE_PX && Math.abs(dy) < Math.abs(dx)) {
-      step(dx < 0 ? 1 : -1)
+  const gradient = useMemo(() => (!isPalette && item ? gradientStage(item) : null), [isPalette, item])
+  const copyCss = useCallback(async (text) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast?.(`Copied ${itemName} CSS`)
+      return true
+    } catch {
+      toast?.('Failed to copy')
+      return false
     }
-  }
+  }, [toast, itemName])
 
   if (!item) return null
-  // A copied tick belongs to the row it was pressed on, not to the next item.
-  const copiedHex = copied && copied.id === item.id ? copied.hex : null
-  const isPalette = kind === 'palette'
   const to = isPalette ? (item.pro ? '/create/palette' : paletteBuilderUrl(item.colors)) : gradientToolUrl(item)
   const editor = isPalette ? 'Open in Palette Builder' : 'Open in Gradient Generator'
-  const actions = actionsOf ? actionsOf(item) : []
-  const previewStyle = isPalette ? undefined : { background: gradientItemCss(item) }
+  // The gradient frame carries its own Copy CSS (with the scrim, when one is on), so the foot drops the plain copy.
+  const actions = (actionsOf ? actionsOf(item) : []).filter((a) => isPalette || a.key !== 'css')
+  const meta = metaOf ? metaOf(item) : ''
 
   return createPortal(
-    <div className="lib-surface lib-v3 lbry-sheet-layer gpd-layer">
-      <div className="lbry-sheet-scrim" onClick={onClose} aria-hidden="true" />
+    <div
+      className="gpv gpg lib-v3"
+      data-layout={phone ? 'strip' : layout === 'rail' ? 'rail' : 'menu'}
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
       <div
         ref={ref}
-        className="gpd lbry-sheet"
+        className="gpv-card gpg-card"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="gpd-name"
-        aria-describedby="gpd-meta"
+        aria-label={`${item.name}, ${noun} preview`}
+        aria-describedby="gpg-meta"
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <div className="gpd-head" data-drag-close="true" onPointerDown={down} onPointerUp={up}>
-          {many ? (
+        <div className="gpg-bar">
+          <p className="gpg-meta" id="gpg-meta">{meta}</p>
+          {many && (
             <>
-              <span className="gpd-count" aria-hidden="true">{index + 1} of {items.length}</span>
+              <span className="gpg-count" aria-hidden="true">{index + 1} of {items.length}</span>
               <span className="sr-only" aria-live="polite">{item.name}, {index + 1} of {items.length}</span>
-              <button type="button" className="gpd-icon gpd-prev" onClick={() => step(-1)} aria-label={`Previous ${noun}`}>
-                <GlyphStep dir={-1} />
-              </button>
-              <button type="button" className="gpd-icon gpd-next" onClick={() => step(1)} aria-label={`Next ${noun}`}>
-                <GlyphStep dir={1} />
-              </button>
+              <button type="button" className="gpg-icon" onClick={() => step(-1)} aria-label={`Previous ${noun}`}><GlyphStep dir={-1} /></button>
+              <button type="button" className="gpg-icon" onClick={() => step(1)} aria-label={`Next ${noun}`}><GlyphStep dir={1} /></button>
             </>
-          ) : <span className="gpd-count" aria-hidden="true" />}
-          <button type="button" className="gpd-icon gpd-close" onClick={onClose} aria-label="Close">
-            <GlyphClose />
-          </button>
-        </div>
-        <div className="gpd-preview" style={previewStyle} aria-hidden="true" onPointerDown={down} onPointerUp={up}>
-          {isPalette && item.colors.map((hex, i) => <span key={`${hex}-${i}`} className="gpd-band" style={{ background: hex }} />)}
-        </div>
-        <div className="gpd-panel">
-          <h2 className="gpd-name" id="gpd-name">{item.name}</h2>
-          <p className="gpd-meta" id="gpd-meta">{metaOf ? metaOf(item) : ''}</p>
-          {isPalette
-            ? <PaletteBody item={item} copied={copiedHex} onCopy={copy} />
-            : <GradientBody item={item} copied={copiedHex} onCopy={copy} />}
-          {actions.length > 0 && (
-            <section className="gpd-sec" aria-labelledby="gpd-actions">
-              <h3 className="gpd-sec-h" id="gpd-actions">Actions</h3>
-              <div className="gpd-actions">
-                {actions.map((a) => (
-                  <button key={a.key} type="button" className="gpd-action" onClick={a.onClick} aria-label={a.ariaLabel}>
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </section>
           )}
         </div>
-        <div className="gpd-foot">
-          <Link className="gpd-primary" to={to}>{editor}</Link>
+        {isPalette ? (
+          <PaletteStage
+            key={item.id}
+            item={item}
+            layout={layout}
+            mode={mode}
+            onMode={setMode}
+            sceneId={paletteScene}
+            onScene={setPaletteScene}
+            onClose={onClose}
+          />
+        ) : (
+          <Suspense fallback={<div className="gpg-wait" role="status">Loading the preview</div>}>
+            <GradientStage
+              key={item.id}
+              layout={layout}
+              title={item.name}
+              preview={{ mode, scene: gradientScene }}
+              onChange={(patch) => {
+                if (patch.mode) setMode(patch.mode)
+                if (patch.scene) setGradientScene(patch.scene)
+              }}
+              onClose={onClose}
+              g={gradient}
+              name={item.name}
+              onCopy={copyCss}
+            />
+          </Suspense>
+        )}
+        <div className="gpg-foot">
+          <div className="gpg-actions">
+            {actions.map((a) => (
+              <button key={a.key} type="button" className="gpg-action" onClick={a.onClick} aria-label={a.ariaLabel}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+          <Link className="gpg-primary" to={to}>{editor}</Link>
         </div>
       </div>
     </div>,
