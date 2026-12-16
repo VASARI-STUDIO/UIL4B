@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { loadFirestore, whenFirestore } from '../utils/firebaseAccess'
-import { classifyFailure, readCounts, readVoted, setVote } from '../utils/toolVotesApi'
+import { classifyFailure, readCounts, readVoted, setVote, voteBlock } from '../utils/toolVotesApi'
 import { orderIds } from '../utils/roadmapItems'
 
 // A vote pressed while signed out waits here until sign-in finishes, including
@@ -21,7 +21,7 @@ const focusVote = (id) => requestAnimationFrame(() => document.querySelector(`#v
  * @param {{open: object[], shipped: object[]}} list from listTools()
  */
 export function useToolVotes(list) {
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, emailVerificationOwed, sendVerificationEmail, refreshEmailVerified } = useAuth()
   const { requireLogin, openLogin } = useLoginPrompt()
   const uid = user?.uid || null
   const [phase, setPhase] = useState('loading')
@@ -35,6 +35,8 @@ export function useToolVotes(list) {
   const [bumps, setBumps] = useState({})
   const [attempt, setAttempt] = useState(0)
   const busyRef = useRef(new Set())
+  const owedRef = useRef(false)
+  useEffect(() => { owedRef.current = !!emailVerificationOwed }, [emailVerificationOwed])
   const loadedCounts = useRef(false)
   const openIds = list.open.map((t) => t.id).join(',')
 
@@ -94,7 +96,7 @@ export function useToolVotes(list) {
         setStatus((s) => ({ ...s, [id]: { kind: want ? 'saved' : 'undone' } }))
         saved = true
       } catch (err) {
-        rollback(await classifyFailure(fs, id, err))
+        rollback(await classifyFailure(fs, id, err, { unverified: want && owedRef.current }))
       }
     } catch {
       rollback('failed')
@@ -104,6 +106,27 @@ export function useToolVotes(list) {
     }
     return saved
   }, [uid])
+
+  // Adding a vote needs a verified email, so an account that owes one never
+  // attempts the write. The account is re-read first, because the link is opened
+  // in another tab and this page would otherwise keep saying "verify" after it.
+  // Taking a vote back is always allowed.
+  const tryVote = useCallback(async (id, want) => {
+    if (!voteBlock(want, owedRef.current)) return write(id, want)
+    setStatus((s) => ({ ...s, [id]: { kind: 'unverified' } }))
+    let verified = false
+    try { verified = (await refreshEmailVerified()) === true } catch { /* still unverified */ }
+    return verified ? write(id, want) : false
+  }, [write, refreshEmailVerified])
+
+  const resendLink = useCallback(async (id) => {
+    try {
+      await sendVerificationEmail()
+      setStatus((s) => ({ ...s, [id]: { kind: 'resent' } }))
+    } catch {
+      setStatus((s) => ({ ...s, [id]: { kind: 'unverified', resendFailed: true } }))
+    }
+  }, [sendVerificationEmail])
 
   const press = useCallback((id) => {
     if (authLoading) return
@@ -117,8 +140,8 @@ export function useToolVotes(list) {
       return
     }
     if (phase !== 'ready' || !voted || busyRef.current.has(id)) return
-    write(id, !voted[id])
-  }, [authLoading, list, uid, requireLogin, phase, voted, write])
+    tryVote(id, !voted[id])
+  }, [authLoading, list, uid, requireLogin, phase, voted, tryVote])
 
   // Once the account's own votes are known, apply a vote pressed before sign-in.
   useEffect(() => {
@@ -129,9 +152,9 @@ export function useToolVotes(list) {
     const item = list.open.find((t) => t.id === pending.id)
     if (!item || Date.now() - pending.at > PENDING_MS) return
     if (voted[item.id]) setStatus((s) => ({ ...s, [item.id]: { kind: 'already' } }))
-    else write(item.id, true)
+    else tryVote(item.id, true)
     focusVote(item.id)
-  }, [uid, phase, voted, list, write])
+  }, [uid, phase, voted, list, tryVote])
 
   const ready = phase === 'ready'
   const view = (t) => ({
@@ -148,7 +171,7 @@ export function useToolVotes(list) {
   return {
     items: open,
     shipped: list.shipped.map(view),
-    phase, loadFailed, total, asOf, press, retryLoad,
+    phase, loadFailed, total, asOf, press, retryLoad, resendLink,
     authKnown: !authLoading,
     signedIn: !!uid,
     votesKnown: !uid || !!voted,

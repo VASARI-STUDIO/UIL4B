@@ -44,6 +44,11 @@ function Status({ t, votes }) {
     case 'already': body = <>You&rsquo;d already voted for {t.label}.</>; break
     case 'offline': err = true; body = <>You&rsquo;re offline, so your vote didn&rsquo;t save. {again}</>; break
     case 'closed': body = <>Voting on {t.label} has closed because it&rsquo;s now live. <Link to={t.route}>Open {t.label}</Link></>; break
+    case 'unverified':
+      err = true
+      body = <>Verify your email to vote. {s.resendFailed ? 'We couldn’t send the link just now. ' : ''}<button type="button" onClick={() => votes.resendLink(t.id)}>{s.resendFailed ? 'Try again' : 'Send the link again'}</button></>
+      break
+    case 'resent': body = 'Link sent. Open it, then press Vote again.'; break
     default: err = true; body = <>{s.retry === 'takeback' ? 'We couldn’t take your vote back.' : 'Your vote didn’t save.'} {again}</>
   }
   return <p className={err ? 'vr-status is-err' : 'vr-status'} role="status">{body}</p>
