@@ -34,12 +34,17 @@ import useModalDialog from './useModalDialog.js'
 // is left as it was. The trigger and any dock are inert too; focus returns to the
 // trigger when the sheet closes.
 export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim, .toast', returnFocusTo, initialFocus } = {}) {
-  const inner = useModalDialog(close, { enabled: open, escape, initialFocus, ref: external })
+  const own = useRef(null)
+  const inner = external || own
   const returnRef = useRef(returnFocusTo)
   const closeRef = useRef(close)
   useEffect(() => { returnRef.current = returnFocusTo; closeRef.current = close })
+  // Declared before useModalDialog on purpose: this effect runs first on open, so
+  // it still sees the control that opened the sheet, and its cleanup runs first on
+  // close, so the page is live again before anything tries to focus into it.
   useEffect(() => {
     if (!open) return undefined
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     const marked = []
     const steppedInto = new Set()
     // A branch that holds a kept control is not made inert whole: the walk steps
@@ -87,6 +92,13 @@ export default function useToolSheet(open, close, { ref: external, escape = true
       document.removeEventListener('mousedown', onPress, true)
       document.removeEventListener('click', onClick, true)
       for (const el of marked) el.removeAttribute('inert')
+      // Hand focus back now, not a frame later. The opener's own focus() ran while
+      // it was still inert and did nothing, and useModalDialog's restore waits a
+      // frame, so a key pressed in that frame (Space on the Palette canvas means
+      // randomise) would otherwise land on <body>.
+      const active = document.activeElement
+      const lost = !active || active === document.body || !active.isConnected || (sheet && sheet.contains(active))
+      if (lost && opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true })
       requestAnimationFrame(() => {
         const active = document.activeElement
         if (active && active !== document.body && active.isConnected) return
@@ -96,5 +108,6 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     }
   }, [open, inner, keep])
 
+  useModalDialog(close, { enabled: open, escape, initialFocus, ref: inner })
   return inner
 }
