@@ -61,7 +61,7 @@ function Collect() {
     <>
       <p className="lgl-p">We only collect what we need to run UI L4B.</p>
       <p className="lgl-p">
-        <strong>Without an account.</strong> Every tool except the four AI tools works signed out, and your work stays in your browser (see &quot;What we store on your device&quot;). The AI tools need an account, and section 3 says what they send. Some things still leave your device when you are signed out: Vercel&apos;s page-view analytics and named product events, Google&apos;s sign-in script, and automatic crash reports. Each is described below.
+        <strong>Without an account.</strong> Every tool except the four AI tools works signed out, and your work stays in your browser (see &quot;What we store on your device&quot;). The AI tools need an account, and section 3 says what they send. Some things still leave your device when you are signed out: Vercel&apos;s page-view analytics and named product events, Google&apos;s sign-in code and bot check (both only when you reach for signing in), and automatic crash reports. Each is described below.
       </p>
       <p className="lgl-p"><strong>When you create an account:</strong></p>
       <ul className="lgl-list">
@@ -84,7 +84,10 @@ function Collect() {
         <strong>Automatically:</strong> like every website, our host receives your IP address and browser details with each request. To limit abuse, our servers keep a scrambled (salted and hashed) form of your IP address for rate limiting, not the address itself.
       </p>
       <p className="lgl-p">
-        <strong>Google&apos;s sign-in script.</strong> Google&apos;s sign-in code loads only after you click Continue with Google. Until then, no page loads it, and we do not show Google&apos;s One Tap prompt. Once you click, Google receives your IP address, browser details and its own cookies. What Google does with them is covered by Google&apos;s own privacy policy.
+        <strong>Google&apos;s sign-in code.</strong> Google&apos;s sign-in code loads only after you click Continue with Google. Until then, no page loads it, and we do not show Google&apos;s One Tap prompt. Once you click, Google receives your IP address, browser details and its own cookies. What Google does with them is covered by Google&apos;s own privacy policy.
+      </p>
+      <p className="lgl-p">
+        <strong>Google&apos;s bot check (reCAPTCHA).</strong> To check that sign-up and sign-in requests come from a real browser and not a bot, we use Firebase App Check with Google reCAPTCHA Enterprise. Its script loads from Google when a sign-in or sign-up form opens, and straight away if your browser remembers an earlier sign-in. It does not load if you never open a sign-in form and have no saved sign-in. It loads only while the check is switched on. Google receives your IP address, browser details and its own cookies. reCAPTCHA Enterprise is covered by Google&apos;s privacy policy and terms.
       </p>
       <p className="lgl-p">
         <strong>Crash reports.</strong> If UI L4B hits an uncaught error, it can send us an automatic crash report, whether or not you are signed in. The report holds the page route (without any query string), the error message with email addresses removed, and the top lines of the error&apos;s stack trace (file names and line numbers). It does not hold your account details. We store it with feedback in our database (Google Firebase), receive it by email (Resend), and copy it to a spreadsheet (Google Sheets) if that is switched on. Sending it also creates the scrambled IP rate-limit record described above. A browser sends at most two a session, and the session storage remembers which ones it has sent.
@@ -201,7 +204,7 @@ function VercelSection() {
         We also send Vercel a few named product events, again for signed-out visitors too: <span className="storage-key">sign_up</span>, <span className="storage-key">checkout_started</span>, <span className="storage-key">upgrade_gate_shown</span>, <span className="storage-key">first_tool_used</span> and <span className="storage-key">first_copy_export</span>. An event can carry a tool name, a kind of result, a plan name or the name of the Pro prompt that opened. It never carries your name, email or account ID.
       </p>
       <p className="lgl-p">
-        <strong>Cookies.</strong> We set no advertising or cross-site tracking cookies. Stripe may set fraud-prevention cookies when you open checkout. Google&apos;s sign-in script loads for every signed-out visitor, so Google may use its own cookies on your device whether or not you use Google sign-in.
+        <strong>Cookies.</strong> We set no advertising or cross-site tracking cookies. Stripe may set fraud-prevention cookies when you open checkout. Google can also set its own cookies on your device when you use Continue with Google, and when its bot check loads (see above). A signed-out visitor who never opens a sign-in form gets neither.
       </p>
     </>
   )
@@ -230,6 +233,7 @@ function Sharing() {
     ['Vercel (Vercel Inc.)', 'Hosts the website and runs our server code; Web Analytics (page views and the named product events)', 'Every request, including your IP address, and anything you send to our server (AI requests, feedback, crash reports, checkout and account-deletion requests). Analytics events carry no personal identifiers', 'Our server functions run in Sydney, Australia. Vercel is a United States company, and requests also pass through its global edge network'],
     ['Google Firebase (Google LLC): Authentication, Firestore, Storage', 'Sign-in, your account, synced settings and work, feedback and crash reports, community submissions, usage counts', 'The account, work, feedback, submission and usage information described above. Not card details, and not the content of AI requests', 'Google data centres, which may be outside Australia, including in the United States. This covers the database, file storage and sign-in'],
     ['Google sign-in (Google LLC)', '“Continue with Google”. Google’s sign-in code loads only after you click it', 'Your IP address, browser details and Google cookies once you click. If you sign in with Google, also your Google account identity', 'United States and other Google locations'],
+    ['Google reCAPTCHA (Google LLC), via Firebase App Check', 'Checks that sign-up and sign-in requests come from a real browser, not a bot. Loads when a sign-in or sign-up form opens, or straight away if your browser remembers an earlier sign-in. Not loaded if you never open a sign-in form', 'Your IP address, browser details and Google cookies', 'United States and other Google locations'],
     ['Google Gemini API (Google LLC)', 'Alt Text, Scan Photo, and the AI fallback', 'Images and text you send to those tools', 'United States and other Google locations'],
     ['OpenRouter (OpenRouter, Inc.) and DeepInfra, the model host it routes to', 'AI text features, including Brand Starter', 'Text you send to those tools', 'United States (both companies are US-based)'],
     ['Stripe (Stripe Payments Australia Pty Ltd, with Stripe, Inc.)', 'Payments, subscriptions, invoices, customer billing portal', 'Your email, card and billing details, and your account ID', 'Australia and the United States'],
