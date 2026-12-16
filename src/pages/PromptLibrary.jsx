@@ -44,8 +44,10 @@ const SUBMIT_SURFACE = 'prompt'
 const ALL_SLUG = 'all'
 
 // Move the page to an element the way the rest of the app does: through Lenis
-// when it owns the scroll, otherwise natively with `behavior: 'auto'`, which
-// follows the stylesheet (smooth, or instant under reduced motion).
+// when it owns the scroll, otherwise with a native instant jump. Lenis mounts on
+// an idle callback, so it can arrive while a native smooth scroll is still under
+// way; it then takes over from the old position and the page parks short of the
+// target. An instant jump has nothing in flight to interrupt.
 function scrollToElement(el, block = 'start') {
   if (!el) return
   const rect = el.getBoundingClientRect()
@@ -62,7 +64,7 @@ function scrollToElement(el, block = 'start') {
     lenis.resize()
     lenis.scrollTo(y)
   }
-  else window.scrollTo({ top: y, behavior: 'auto' })
+  else window.scrollTo({ top: y, behavior: 'instant' })
 }
 
 // A section has two View more buttons and only one is displayed at a given
