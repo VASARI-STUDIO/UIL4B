@@ -67,7 +67,7 @@ test.describe('Gradient preview at 1440', () => {
     await expect(dialog.getByText('Start free').first()).toBeAttached()
     await expect(dialog.getByText('See the tools')).toBeAttached()
     const { text } = await flagRatio(dialog)
-    expect(text).toMatch(/^Headline \d+\.\d:1$/)
+    expect(text).toMatch(/^Hero text \d+\.\d:1$/)
     const colour = await dialog.locator('.ps-flag').first().evaluate((el) => getComputedStyle(el).color)
     const ok = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--ok-strong)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })
     expect(colour).toBe(ok)

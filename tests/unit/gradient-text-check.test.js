@@ -6,11 +6,13 @@
 //   lowest taking the first sample, not the minimum              -> "the lowest ratio is the minimum under the box"
 //   failFrom measured after the scrim                            -> "the drop is a property of the fill"
 //   the scrim mixing towards white                               -> "a scrim lifts the lowest ratio"
+//   chooseScrim returning the fixed SCRIM_OPACITY with the darkest stop   -> "a near-white gradient gets a near-black scrim"
+//   a passing checkMessage saying "Under 4.5:1" instead of "Passes 4.5:1"   -> "a passing check says it passes"
 //   bestTextTop returning the first place, not the best          -> "the best place for the text is the darkest part"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  colourAtT, whiteRatioAt, darkestStop, textCheck, checkMessage, flagText, bestTextTop, scrimCss, SCRIM_OPACITY, TEXT_NEEDS,
+  colourAtT, whiteRatioAt, darkestStop, chooseScrim, underScrim, boxColours, textCheck, checkMessage, flagText, bestTextTop, scrimCss, SCRIM_OPACITY, TEXT_NEEDS,
 } from '../../src/utils/gradientTextCheck.js'
 import { contrastRatio } from '../../src/utils/colors.js'
 
@@ -95,8 +97,8 @@ test('a scrim lifts the lowest ratio, and the drop is a property of the fill', (
 })
 
 test('the footer flag and the tag say what was measured', () => {
-  assert.equal(flagText({ ok: true, lowest: 5.8 }), 'Headline 5.8:1')
-  assert.equal(flagText({ ok: false, lowest: 3.2 }), 'Headline 3.2:1, needs 4.5:1')
+  assert.equal(flagText({ ok: true, lowest: 5.8 }), 'Hero text 5.8:1')
+  assert.equal(flagText({ ok: false, lowest: 3.2 }), 'Hero text 3.2:1, needs 4.5:1')
   const res = textCheck(DARK_TO_LIGHT, WHOLE, 1)
   assert.match(checkMessage(res, 'Linear'), new RegExp(`lowest ${res.lowest.toFixed(1)}:1.*from ${res.failFrom}% along the line`))
 })
@@ -120,4 +122,28 @@ test('the scrim CSS is its own rule, named, and carries the colour and opacity',
   assert.match(css, /opacity: 0.55;/)
   // The scrim is a flat fill: no gradient in the rule itself (the comment may say the word).
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//, ''), /gradient/)
+})
+
+test('a near-white gradient gets a near-black scrim, stronger than the default, that reaches 4.5:1', () => {
+  const pale = lin('Linear', 180, ['#FFFFFF', 0], ['#F4F4EE', 100])
+  const scrim = chooseScrim(pale, WHOLE, 1)
+  assert.equal(scrim.colour, '#0F0F10', 'no stop can carry white text, so the scrim is the near-black')
+  assert.ok(scrim.opacity > SCRIM_OPACITY, 'the fixed default is not enough on near-white')
+  assert.ok(scrim.opacity <= 0.9)
+  for (const c of boxColours(pale, WHOLE, 1)) {
+    assert.ok(contrastRatio('#FFFFFF', underScrim(c, scrim.colour, scrim.opacity)) >= TEXT_NEEDS, `under the scrim ${c}`)
+  }
+  // The old logic (darkest stop at the fixed opacity) leaves white text unreadable here.
+  const old = underScrim('#FFFFFF', darkestStop(pale.stops), SCRIM_OPACITY)
+  assert.ok(contrastRatio('#FFFFFF', old) < TEXT_NEEDS)
+})
+
+test('a dark gradient keeps the lightest scrim, in its own darkest stop', () => {
+  assert.deepEqual(chooseScrim(DARK_TO_LIGHT, WHOLE, 1), { colour: '#0F0F10', opacity: SCRIM_OPACITY })
+})
+
+test('a passing check says it passes, and a failing one says where it drops', () => {
+  assert.match(checkMessage({ ok: true, lowest: 5.8, failFrom: null }, 'Linear'), /Passes 4\.5:1\./)
+  assert.doesNotMatch(checkMessage({ ok: true, lowest: 5.8, failFrom: null }, 'Linear'), /Under/)
+  assert.match(checkMessage({ ok: false, lowest: 3.2, failFrom: 40 }, 'Linear'), /Under 4\.5:1 from 40%/)
 })
