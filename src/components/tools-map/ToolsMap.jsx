@@ -114,6 +114,18 @@ export default function ToolsMap() {
   // finishes, when the visitor takes over, and when /tools is reached any way but Back.
   const restored = useRef(false)
 
+  // The page puts the scroll back itself on Back (this row centring, or App's saved position), so the
+  // browser's own restore, which lands a frame after the first paint at the old position, would only
+  // undo it. It is set before paint so it is in place when the browser would restore. The cleanup puts
+  // the old value back only if it is still ours, leaving a setting another part of the app has taken over.
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      if (window.history.scrollRestoration === 'manual') window.history.scrollRestoration = previous
+    }
+  }, [])
+
   // The same centring once, before the first paint of a Back arrival. Without it the browser's own
   // restore leaves the page at the old position for one painted frame and the loop below corrects it
   // a frame later. This reads the marker and never clears it: App's restore stands down while the
