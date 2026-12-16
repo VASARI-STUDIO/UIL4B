@@ -407,9 +407,9 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .tl-body { padding-bottom: calc(12px + 65px + var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* From 768 the catalogue notice is a compact band: the retry button sits beside the two lines, so a
+/* From 768 to 1279 the catalogue notice is a compact band: the retry button sits beside the two lines, so a
    visitor whose font list did not load still gets a stage of 280px or more on a tablet. */
-@media (min-width: 768px) {
+@media (min-width: 768px) and (max-width: 1279px) {
   .fpr-page .typ-notice { margin-bottom: 8px; padding: 10px 16px; align-items: center; }
   .fpr-page .typ-notice > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; align-items: center; }
   .fpr-page .typ-notice > div > strong, .fpr-page .typ-notice > div > span { grid-column: 1; }

@@ -1650,8 +1650,8 @@
 .grd .grd-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 
 /* ── TABLET (768 to 1279): the tool fits the screen, the page never scrolls ─────
-   The body is exactly the room under the nav and the toolbar. The geometry bar keeps its one row
-   (and a second only when it must), the grid takes the rest, and the panel scrolls inside itself.
+   The body is exactly the room under the nav and the toolbar. The geometry bar keeps the desktop's
+   own sizing from 901, the grid takes the rest, and the panel scrolls inside itself.
    From 768 to 900 the panel stands beside the preview, as it does from 901, instead of stacking
    under it. */
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -1663,8 +1663,7 @@
     min-height: 0;
     overflow: hidden;
   }
-  .grd .grd-geometry-bar { flex: none; margin-bottom: 8px; }
-  .grd .grd-geometry-bar .grd-geo { min-height: 0; padding-bottom: 6px; }
+  .grd .grd-geometry-bar { flex: none; margin-bottom: 0; }
   .grd .tl-grid { flex: 1 1 0; height: auto; min-height: 0; }
 }
 @media (min-width: 768px) and (max-width: 900px) {
@@ -1690,21 +1689,8 @@
   .grd .grd-geometry-bar .grd-interp { margin-left: 0; justify-content: space-between; }
 }
 
-/* Under 1024 the wheel goes and the angle and centre rows keep a 44px minimum so the bar stays one row;
-   from 1024 the bar is the desktop's own. */
-@media (min-width: 768px) and (max-width: 1023px) {
+/* Behind the More toggle the wheel goes, and the angle and centre rows keep a 44px minimum. */
+@media (min-width: 768px) and (max-width: 900px) {
   .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
   .grd .grd-geometry-bar .grd-wheel { display: none; }
-}
-
-/* From 901 to 1099 a conic gradient's centre row does not fit beside the angle and interpolation, so
-   for that type they sit behind the same More toggle and the bar stays one row, as it does at 768. */
-@media (min-width: 901px) and (max-width: 1099px) {
-  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geo { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; align-items: center; min-height: 54px; }
-  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 8px; }
-  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geom-more { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
-  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
-  .grd .grd-geometry-bar.grd-geometry-bar:not(.is-expanded):has(.grd-row--centre) :is(.grd-row--angle, .grd-row--centre, .grd-interp) { display: none; }
-  .grd .grd-geometry-bar:has(.grd-row--centre) :is(.grd-geo-live, .grd-row--angle, .grd-row--centre, .grd-interp) { grid-column: 1 / -1; }
-  .grd .grd-geometry-bar:has(.grd-row--centre) .grd-interp { margin-left: 0; justify-content: space-between; }
 }
