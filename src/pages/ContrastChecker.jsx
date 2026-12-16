@@ -99,10 +99,10 @@ const ratioStr = (r) => floorTo(r, 2).toFixed(2)
 // The five tests, named as WCAG names them. Non-text contrast (1.4.11) is AA
 // only; there is no AAA row for it.
 const TESTS = [
-  { label: 'Normal text, AA', min: 4.5 },
-  { label: 'Normal text, AAA', min: 7 },
-  { label: 'Large text, AA', min: 3 },
-  { label: 'Large text, AAA', min: 4.5 },
+  { label: 'Normal text, AA', short: 'Normal AA', min: 4.5 },
+  { label: 'Normal text, AAA', short: 'Normal AAA', min: 7 },
+  { label: 'Large text, AA', short: 'Large AA', min: 3 },
+  { label: 'Large text, AAA', short: 'Large AAA', min: 4.5 },
   { label: 'UI components and graphics, AA', min: 3 },
 ]
 
@@ -565,6 +565,20 @@ export default function ContrastChecker({ onCopy, toast }) {
         <span>{verdict.head}</span>
       </p>
       <p className="cc-ratio-note" aria-hidden="true">{verdict.note}</p>
+      {ratioInStrip && (
+        // The four text levels as a compact grid beside the verdict, from 768px; the full list is in Details.
+        <ul className="cc-badges" aria-hidden="true">
+          {TESTS.filter((t) => t.short).map((t) => {
+            const pass = passes(t.min)
+            return (
+              <li key={t.short} className={`cc-badge cc-tone--${pass ? 'ok' : 'err'}`}>
+                <ToolIcon name={pass ? 'check-circle' : 'x-circle'} size={14} />
+                <span>{t.short}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 
