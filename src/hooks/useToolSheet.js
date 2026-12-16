@@ -67,7 +67,7 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     const onClick = (e) => {
       if (!behind(e)) return
       e.preventDefault()
-      e.stopPropagation()
+      e.stopImmediatePropagation()
       closeRef.current?.()
     }
     // The press itself would move focus to the ancestor it landed on (a focusable
