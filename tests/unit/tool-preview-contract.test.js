@@ -230,6 +230,24 @@ test('inline drops the title and close button in every layout; default keeps the
   }
 })
 
+// Seen to fail: drop `!inline &&` before the phone ps-head, or the `single` guards on the tabs and the list.
+test('an inline phone has no head row; the theme switch sits in the scene sheet, and the picker shows the state', async () => {
+  const two = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }]
+  const inline = await html({ layout: 'phone', inline: true, scenes: two, theme: 'dark', siteTheme: 'light' })
+  assert.doesNotMatch(inline, /class="ps-head"/)
+  assert.match(inline, /<span>Alpha, Dark<\/span>/)
+  assert.match(await html({ layout: 'phone', inline: true, scenes: two, theme: 'dark', siteTheme: 'dark' }), /<span>Alpha<\/span>/)
+  assert.match(await html({ layout: 'phone', scenes: two }), /class="ps-head"/)
+})
+
+test('one scene hides the tabs and the list; an inline phone picker becomes Theme', async () => {
+  assert.doesNotMatch(await html({ layout: 'tabs' }), /role="tablist"/)
+  assert.doesNotMatch(await html({ layout: 'rail' }), /role="tablist"/)
+  assert.match(await html({ layout: 'tabs', scenes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }), /role="tablist"/)
+  assert.match(await html({ layout: 'phone', inline: true }), /<span>Theme<\/span>/)
+  assert.doesNotMatch(await html({ layout: 'phone' }), /class="ps-pick"/)
+})
+
 test('footerActions render in the footer row, before the legend', async () => {
   const out = await html({ footerActions: React.createElement('button', { id: 'copy-css' }, 'Copy CSS') })
   const foot = out.slice(out.indexOf('class="ps-foot"'))

@@ -46,14 +46,14 @@ function Root({ t, name, theme, className, children, fixed }) {
 }
 
 /** The "Text on this background" chart: each colour as text on the page colour. */
-function Chart({ t }) {
+function Chart({ t, theme }) {
   const x = (v) => (Math.min(v, CHART_MAX) / CHART_MAX) * 100
   return (
     <div className="pp-card pp-chart" data-chart>
       <h3>Text on this background</h3>
       <p className="pp-s pp-muted">Each colour as text on the page colour.</p>
       <div className="pp-bars">
-        {chartRows(t).map((r) => (
+        {chartRows(t, { dark: theme === 'dark' }).map((r) => (
           <div className="pp-bar-row" key={r.key}>
             <span>{r.name}</span>
             <span className="pp-tr">
@@ -65,7 +65,7 @@ function Chart({ t }) {
           </div>
         ))}
       </div>
-      <p className="pp-muted pp-note">Dashed lines: 3:1 for large text, 4.5:1 for body text.</p>
+      <p className="pp-muted pp-note">Dashed lines: 3:1 for large text, 4.5:1 for body text.{theme === 'dark' && ' Deep is the page colour in dark, so it is left out.'}</p>
     </div>
   )
 }
@@ -150,7 +150,7 @@ export function AppScene({ t, theme, phone }) {
           </div>
         </div>
         <div className="pp-col">
-          <Chart t={t} />
+          <Chart t={t} theme={theme} />
           <Alert t={t} />
         </div>
       </main>
@@ -173,7 +173,7 @@ function PhoneApp({ t, theme }) {
             </div>
           ))}
         </div>
-        <Chart t={t} />
+        <Chart t={t} theme={theme} />
         <Alert t={t} />
       </div>
     </Root>
@@ -217,9 +217,12 @@ export function PageScene({ t, theme, phone }) {
   )
 }
 
-export function CardScene({ t, theme }) {
+// On a phone the card is drawn at the 4:5 social size, 390 by 488, so it reads at actual size.
+export const CARD_PHONE = { width: 390, height: 488 }
+
+export function CardScene({ t, theme, phone }) {
   return (
-    <Root t={t} theme={theme} name="Social card" className="pp-soc" fixed={{ width: 1200, height: 630 }}>
+    <Root t={t} theme={theme} name="Social card" className={phone ? 'pp-soc pp-soc-ph' : 'pp-soc'} fixed={phone ? CARD_PHONE : { width: 1200, height: 630 }}>
       <span className="pp-wm" data-role="deep">UI L4B</span>
       <h1>Body text needs 4.5:1.</h1>
       <i className="pp-rule" data-role="accent" />

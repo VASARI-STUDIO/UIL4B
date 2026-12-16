@@ -90,8 +90,9 @@ export const CHART_ROWS = [
 ]
 export const CHART_MAX = 12
 
-export function chartRows(t) {
-  return CHART_ROWS.map(([name, key]) => {
+/** `dark` leaves Deep out: in the dark set Deep is the page colour, so it is never text on it. */
+export function chartRows(t, { dark = false } = {}) {
+  return CHART_ROWS.filter(([, key]) => !(dark && key === 'deep')).map(([name, key]) => {
     const ratio = contrast(t[key], t.bg)
     return { name, key, colour: t[key], ratio, text: ratioText(t[key], t.bg), passes: ratio >= TEXT_NEEDS }
   })

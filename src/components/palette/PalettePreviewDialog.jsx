@@ -5,7 +5,7 @@
 // (useModalDialog); the phone sheet is closed by the system Back button.
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
-import { PALETTE_SCENES } from '../tool-previews/palette/scenes.jsx'
+import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
@@ -52,8 +52,9 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const worst = worstColour(t)
   const flag = worst.fails ? `${worst.name} ${worst.text} as text` : null
 
-  // The phone shows the 390 layout at actual size; the card is a fixed 1200 by 630 image.
-  const viewport = phone && scene.id !== 'card' ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  // The phone shows the 390 layout at actual size; the card is a 4:5 image there, 1200 by 630 elsewhere.
+  const viewport = phone ? (scene.id === 'card' ? CARD_PHONE : { width: 390, height: 700 }) : { width: scene.width, height: scene.height }
+  const sceneList = phone ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: `${CARD_PHONE.width} × ${CARD_PHONE.height}` } : s)) : PALETTE_SCENES
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
   const panes = compare
@@ -61,7 +62,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
       { key: 'a', label: 'Current', node: <Scene t={t} theme={theme} phone={false} /> },
       { key: 'b', label: compare.label, node: <Scene t={t2} theme={theme} phone={false} /> },
     ]
-    : [{ key: 'one', node: <Scene t={t} theme={theme} phone={phone && scene.id !== 'card'} /> }]
+    : [{ key: 'one', node: <Scene t={t} theme={theme} phone={phone} /> }]
 
   return (
     <div
@@ -85,7 +86,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           title={compare ? 'Compare palettes' : 'Preview'}
           onClose={onClose}
           layout={layout}
-          scenes={PALETTE_SCENES}
+          scenes={sceneList}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}

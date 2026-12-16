@@ -62,4 +62,7 @@ All optional; a host that leaves them out gets the previous behaviour.
 - `overlay?: ReactNode` renders over the scene, inside the stage's positioned box. The wrapper ignores pointer events; its children take them. Coordinates are in stage pixels.
 - `footerActions?: ReactNode` sits at the left of the footer row. On phones it moves into the dock when the dock has room for a 44 px control (the picker plus one other control); otherwise it is hidden.
 - `inline?: boolean` removes the dialog title, close button and scrim, and the stage fills its parent.
+- Inline on a phone has no head row. The Light / Dark switch lives in the scene picker sheet, as a "Scene theme" group under the scene list, at 44 px. The picker button reads "Article, Dark" when the scene theme differs from the site theme, and the scene name alone otherwise. Non-inline phone dialogs (Palette, Gradient) keep their head row.
+- One scene (`scenes.length < 2`): the tabs, the rail list and the phone scene list are hidden. An inline phone's picker becomes "Theme" and opens the sheet with only the theme group; a non-inline phone shows no picker.
+- `siteTheme?: 'light' | 'dark'` is the site's theme, used for that picker label. Read from the page's `data-theme` when not given.
 - The legend wraps to a second line at most. Beyond that it scrolls sideways with no scrollbar and a mask that fades each edge with more behind it.

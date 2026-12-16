@@ -112,6 +112,11 @@
 .pp-soc h1{font-size:92px;line-height:1;letter-spacing:-.035em;font-weight:700;margin-top:auto;max-width:12ch}
 .pp-soc .pp-rule{display:block;position:static;border:0;height:10px;width:180px;background:var(--p-accent);border-radius:5px;margin:36px 0 26px}
 .pp-soc p{font-size:28px;opacity:.85}
+.pps.pp-soc-ph{width:390px;height:488px;padding:32px 28px}
+.pp-soc-ph .pp-wm{font-size:18px}
+.pp-soc-ph h1{font-size:46px;max-width:9ch}
+.pp-soc-ph .pp-rule{height:6px;width:96px;border-radius:3px;margin:24px 0 16px}
+.pp-soc-ph p{font-size:17px}
 
 /* App screen, 390. */
 .pp-ph .pp-top{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--p-line);background:var(--p-surface)}
