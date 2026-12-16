@@ -17,6 +17,7 @@ import { EXPORT_FORMATS } from '../config/exportFormats'
 import { needsNetwork, resolveUpgradeTarget } from '../config/dialogExport'
 import { requestThemeExport, printInWindow } from '../utils/exportThemeRequest'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
+import { FAILED_LINE, refusalOf } from '../utils/exportFailure'
 import { formatFileName } from '../utils/exportFileName'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 export const PRO_GATE = {
@@ -34,7 +35,6 @@ export const PLAN_WAIT_MS = 8000
 
 // What the dock says when the build needs the network and there is none.
 export const OFFLINE_LINE = 'You’re offline. Nothing was exported. Your project is saved; try again when you’re back online.'
-const FAILED_LINE = 'That file didn’t build.'
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 export const gateOf = (formatId) => {
@@ -263,9 +263,10 @@ export default function useExportRunner() {
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.
-          if (answer.retryAfter) { limitLine.current = answer.line; setRetryIn(answer.retryAfter) }
-          if (answer.code === 'pro-required') throw proRefusal(answer.line)
-          throw new Error(answer.line)
+          const refusal = refusalOf(answer, theme)
+          if (answer.retryAfter) { limitLine.current = refusal.line; setRetryIn(answer.retryAfter) }
+          if (refusal.proRequired) throw proRefusal(refusal.line)
+          throw new Error(refusal.line)
         }
         if (answer.zip) {
           savedFile = download(answer.zip, themedZipName(fileProject, format, theme) || answer.name)

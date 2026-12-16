@@ -8,6 +8,7 @@ import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
+import { LIMIT_LINE, failureMessage } from '../../utils/exportFailure'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
 import ExportSignIn from './ExportSignIn'
@@ -137,9 +138,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   let disabled = false
   if (busy) { label = 'Exporting'; disabled = true; msg = counted ? 'Drawing your pages…' : isPdf ? 'Drawing your pages. A print window opens when they’re ready.' : 'Making your file…' }
   else if (checking) { label = 'Checking your plan…'; disabled = true }
-  else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true }
+  else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true; msg = error || LIMIT_LINE; tone = 'err' }
   else if (blocked) label = 'Upgrade to Pro'
-  else if (error) { label = 'Try again'; tone = 'err'; msg = /nothing was|wasn.t made/i.test(String(error)) ? error : `${error} Nothing was downloaded.` }
+  else if (error) { label = 'Try again'; tone = 'err'; msg = failureMessage(error, web) }
   else if (done) { label = 'Done'; tone = 'ok'; msg = notice ? `${notice.lead} ${notice.detail}` : doneInfo?.opened ? 'The print window is open. Choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.' }
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
   else if (!user) { label = 'Log in to export'; msg = 'Log in to download Toolbook. It’s free.' }
