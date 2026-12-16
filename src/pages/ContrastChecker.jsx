@@ -781,7 +781,7 @@ export default function ContrastChecker({ onCopy, toast }) {
             <p className="cc-hint cc-nothing">Passes every WCAG 2.2 check. Nothing to change.</p>
           )}
         </div>
-        <div className="cc-fixes-ghost" aria-hidden="true">
+        <div className="cc-fixes-ghost" aria-hidden="true" inert>
           <p className="cc-lede" data-t="To reach AA (4.5:1) for body text, change one colour:" />
           <div className="cc-fixes">
             {['text', 'background'].map((side) => (
