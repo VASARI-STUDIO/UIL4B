@@ -92,6 +92,8 @@ const KEEP = {
     'lbry-act-row', 'lbry-act-cancel',
     // the gallery preview popup's colour and stop rows: one full-width copy row (swatch, hex, detail) at 8px
     'gpd-row',
+    // the gallery preview's phone More sheet: each extra action is one full-width 12px row, like the library action sheet rows
+    'gpg-sheet-item',
     // the icon library's Pack popover rows: one full-width option, switch or nav row at the shared menu row corner (8px), like pop-item
     'ibub-row'],
   // selectable cards and tiles
