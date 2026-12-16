@@ -342,6 +342,9 @@ export function fontLicenceFiles(families) {
 // The preview has no files beside it and carries no list; the page shows the list only when it has one.
 export function downloadList(paths) {
   const has = (p) => paths.includes(p), out = [], link = (label, href) => ({ label, href })
+  // First: it is the file that explains the rest.
+  const readme = ['README.txt', 'INSTALL FONTS FIRST.txt'].filter(has)
+  if (readme.length) out.push({ group: 'Read first', links: readme.map((p) => link(p.slice(0, -4).replace('README', 'About these files').replace('INSTALL FONTS FIRST', 'Install the fonts first'), p)) })
   const logos = []
   for (const kind of ['symbol', 'wordmark', 'lockup']) {
     const svg = paths.find((p) => new RegExp(`^logos/svg/[^/]+-${kind}-[a-z]+\\.svg$`).test(p))
@@ -351,7 +354,10 @@ export function downloadList(paths) {
     if (has(`logos/pdf/${base}.pdf`)) logos.push(link(`${K} PDF`, `logos/pdf/${base}.pdf`))
     if (has(`logos/png/${base}-2048.png`)) logos.push(link(`${K} PNG`, `logos/png/${base}-2048.png`))
   }
-  if (logos.length) out.push({ group: 'Logos, outlined', note: 'The light version of each. The dark and brand-colour versions, and PNGs at 512 and 1024, are in the logos folder.', links: logos })
+  // One logo group: the outlined files are linked; the rest of the folder is covered by it and named in the note.
+  if (has('logos/README.txt')) logos.push(link('Logo folder guide', 'logos/README.txt'))
+  const anyLogo = paths.some((p) => /^logos\/(?:png|pdf|svg)\//.test(p))
+  if (logos.length) out.push({ group: 'Logos, outlined', ...(anyLogo ? { covers: ['logos/'] } : {}), note: 'The light version of each. The dark and brand-colour versions, the vector PDF and PNGs at 512, 1024 and 2048 are in the logos folder.', links: logos })
   const book = paths.find((p) => /^book\/[^/]+\.pdf$/.test(p))
   if (book) out.push({ group: 'Brand book', links: [link('Brand book PDF', book)] })
   const figma = paths.filter((p) => /^figma\/[^/]+\.(?:json|txt)$/.test(p))
@@ -361,7 +367,14 @@ export function downloadList(paths) {
   const ttf = paths.filter((p) => /^fonts\/desktop\/[^/]+\.ttf$/.test(p)), lic = paths.filter((p) => /^fonts\/(?:FONTS|OFL|UFL|LICENSE-[A-Za-z0-9.-]+)\.txt$/.test(p))
   if (ttf.length) out.push({ group: 'Fonts for your computer', links: [...ttf.map((p) => link(`${p.slice(14, -4)} TTF`, p)), ...lic.map((p) => link(p.slice(6, -4), p))] })
   if (has('code/tokens.json')) out.push({ group: 'Code', links: [link('tokens.json', 'code/tokens.json')] })
-  return out
+  // What the links above leave out, named by group (each links one real file that explains the group; `covers` is the folder it stands for).
+  if (paths.some((p) => /^fonts\/[^/]+\.woff2$/.test(p)) && has('fonts/FONTS.txt')) out.push({ group: 'Web fonts', covers: ['fonts/'], note: 'The .woff2 files for websites, each font listed in FONTS.txt', links: [link('Web fonts guide', 'fonts/FONTS.txt')] })
+  return out.filter((g) => g.links.length)
+}
+
+/** Does the list name this zip path, by a link or by a group's `covers` folder? index.html is the page itself. */
+export function listCovers(list, path) {
+  return path === 'index.html' || list.some((g) => (g.covers || []).some((c) => path.startsWith(c)) || g.links.some((l) => l.href === path))
 }
 
 /**

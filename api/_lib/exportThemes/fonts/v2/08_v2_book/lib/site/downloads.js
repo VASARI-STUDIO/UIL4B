@@ -164,7 +164,7 @@ export function buildDownloads(theme, { edition = 'pro', bookPdf = false } = {})
   const col = { name: 'Colour', rows: [] };
   fileRow(col, 'Palette, CSS', 'The brand colours as custom properties', 'CSS', add(`assets/colour/${s}-palette.css`, paletteCss(theme)));
   fileRow(col, 'Palette, JSON', 'Name, hex, RGB and OKLCH for each colour', 'JSON', add(`assets/colour/${s}-palette.json`, paletteJson(theme)));
-  fileRow(col, 'Palette, ASE', 'Swatches for Adobe apps and Affinity, in groups: brand, roles light and dark, tints', 'ASE', add(`assets/colour/${s}-palette.ase`, app[`adobe/${s}-palette.ase`]));
+  fileRow(col, 'Palette, ASE', 'Swatches for Adobe apps and Affinity, in groups: brand, roles light and dark, tints, and CMYK. The CMYK values are a starting conversion, not a press proof; your printer should match them against their own profile', 'ASE', add(`assets/colour/${s}-palette.ase`, app[`adobe/${s}-palette.ase`]));
   if (pro) {
     fileRow(col, 'Palette, ACO', 'Swatches for Photoshop, with names', 'ACO', add(`assets/colour/${s}-palette.aco`, app[`adobe/${s}-palette.aco`]));
     fileRow(col, 'tokens.css', 'Every colour role, light and dark, plus type and radii', 'CSS', add('assets/colour/tokens.css', tokensCss(theme)));
