@@ -139,7 +139,7 @@ export function deriveVals(loop, model, geo) {
   // Export
   const sg = P('pSG')
   const formats = FORMATS.map(([n, tier], i) => {
-    const on = sg && i === 0
+    const on = i === 0
     const [x, y] = geo.rows(i, sg)
     return {
       n, tier, x, y, on: on ? 1 : 0, dot: on ? INK : dim('.4'), bg: on ? dim('.08') : 'transparent',

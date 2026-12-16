@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, splitRows } from './loopVals'
 import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
@@ -1455,9 +1455,9 @@ export default function LoopTablet({ active }) {
             EXPORT
           </p>
           <p style={{ position: 'absolute', left: 24, top: 32, margin: 0, fontSize: 17, fontWeight: 600 }}>
-            Export your design system
+            {EXPORT_TITLE}
           </p>
-          <div style={{ position: 'absolute', left: 24, top: 64, width: 654, height: 104 }}>
+          <div style={{ position: 'absolute', left: 24, top: 72, width: 654, height: 104 }}>
             <ExportRows rows={v.formats} m={EXPORT_ROW} />
             {/* The chosen kit's switch: the page shapes, as the app shows them under the chosen kit (labels from exportKitMenu.js) */}
             <div

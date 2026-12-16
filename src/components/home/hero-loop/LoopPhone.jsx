@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_SWITCH, PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, PHONE_PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, SEARCH_KEYS_PHONE, FIELD_KEYS_PHONE, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { derivePhoneVals, touchPositions } from './loopValsPhone'
 import { LoopImage } from './LoopParts'
 import { PhoneChapters, PhonePause } from './PhoneParts'
@@ -238,7 +238,7 @@ export default function LoopPhone({ active }) {
           }}
         >
           <p style={{ position: 'absolute', left: 16, top: 10, margin: 0, fontSize: 15, fontWeight: 600 }}>
-            Export your design system
+            {EXPORT_TITLE}
           </p>
           <div
             style={{

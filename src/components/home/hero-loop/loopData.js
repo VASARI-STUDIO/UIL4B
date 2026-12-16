@@ -11,6 +11,8 @@ import { formatFileName } from '../../../utils/exportFileName.js';
 // The Export step's rows are the live Export dialog's kits, in its order: the free kit untagged, the rest Pro.
 export const EXPORT_KIT_ROWS = KIT_MENU.map((k) => [k.name, k.id === FREE_KIT ? '' : 'Pro']);
 // The page shapes the dialog offers under the chosen kit, with its own labels (Web is a tile of its own there).
+// The panel's heading, as the Export dialog words it (a literal in ExportKitMenu.jsx).
+export const EXPORT_TITLE = 'Export your brand';
 // The file the free kit saves, named as the dialog names it.
 export const EXPORT_FILE = formatFileName('UI L4B', 'guidelines-html');
 export const EXPORT_SWITCH = [KIT_SHAPES['16x9'].label, `${KIT_SHAPES['a4-portrait'].label} tall`, 'Web'];
@@ -148,9 +150,9 @@ export const tone = (hex, l) => {
 
 // The panel accessible name: what the loop shows, in words.
 export const PANEL_LABEL =
-  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: colours are randomised, one is locked, another is added and its tints opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the finished kit is saved as a Toolbook brand book and opened, showing its first three pages: the cover, the palette with its contrast checks, and the type scale."
+  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: colours are randomised, one is locked, another is added and its tints opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing its first three pages: the cover, the palette with its contrast checks, and the type scale."
 export const PHONE_PANEL_LABEL =
-  "UI L4B in use on a phone, building UI L4B's own brand kit in five short chapters: a palette is randomised with its accent locked, a search for palette is typed and the palette icon is recoloured with the colour picker and flipped, a display heading and type scale are set, alt text is written for a photo, and the finished kit is exported as a Toolbook brand book and opened on its first three pages: the cover, the palette with its contrast checks, and the type scale."
+  "UI L4B in use on a phone, building UI L4B's own brand kit in five short chapters: a palette is randomised with its accent locked, a search for palette is typed and the palette icon is recoloured with the colour picker and flipped, a display heading and type scale are set, alt text is written for a photo, and the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened on its first three pages: the cover, the palette with its contrast checks, and the type scale."
 
 // The panel pictures, in the widths the asset set holds (public/hero-loop).
 export const IMAGES = {

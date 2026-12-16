@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
 import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
@@ -1455,7 +1455,7 @@ export default function LoopLarge({ active }) {
             EXPORT
           </p>
           <p style={{ position: 'absolute', left: 28, top: 64, margin: 0, fontSize: 20, fontWeight: 600 }}>
-            Export your design system
+            {EXPORT_TITLE}
           </p>
           <div style={{ position: 'absolute', left: 28, top: 112, width: 320, height: 312 }}>
             <ExportRows rows={v.formats} m={EXPORT_ROW} />

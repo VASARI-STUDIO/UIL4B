@@ -56,7 +56,8 @@ export function derivePhoneVals(loop, model, geo) {
   })
 
   // Export
-  const fmt = P('pSG') ? SG : -1
+  const fmt = SG
+  const open = P('pSG')
   // Export keeps its finished frame through the closing rewind, so the sheet never drops while it fades out.
   const exporting = at('prog')
   const exported = P('saved')
@@ -127,10 +128,10 @@ export function derivePhoneVals(loop, model, geo) {
     formats: FORMATS.map(([n, tag], i) => ({
       n, tag, bg: i === fmt ? dim('.1') : 'transparent', c: tag ? dim('.72') : INK,
       dot: i === fmt ? 1 : 0, ring: i === fmt ? INK : dim('.4'), sc: beat === 'pSG' && i === SG ? 0.97 : 1,
-      mt: i === 1 ? 6 : 0, swDisp: i === SG ? 'flex' : 'none', swOp: i === fmt ? 1 : 0,
+      mt: i === 1 ? 6 : 0, swDisp: i === SG ? 'flex' : 'none', swOp: open ? 1 : 0,
     })),
-    kitOp: fmt === SG ? 0 : 1, sgOp: fmt === SG ? 1 : 0,
-    kitTr: fmt === SG ? 'opacity 90ms ease-out' : `opacity 200ms ${EASE} 100ms`, sgTr: fmt === SG ? `opacity 200ms ${EASE} 100ms` : 'opacity 90ms ease-out',
+    kitOp: open ? 0 : 1, sgOp: open ? 1 : 0,
+    kitTr: open ? 'opacity 90ms ease-out' : `opacity 200ms ${EASE} 100ms`, sgTr: open ? `opacity 200ms ${EASE} 100ms` : 'opacity 90ms ease-out',
     goLabel: exporting ? 'Exporting…' : `Export ${FORMATS[SG][0]}`,
     goScale: beat === 'pGo' ? 0.97 : 1, goOp: exported ? 0 : 1, prog: exporting ? 1 : 0, progMs: exporting ? 760 : 0,
     doneOp: exported ? 1 : 0, openBg: beat === 'pOpen' ? dim('.14') : 'transparent', openScale: beat === 'pOpen' ? 0.97 : 1,
