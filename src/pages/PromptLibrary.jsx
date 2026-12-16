@@ -443,6 +443,19 @@ export default function PromptLibrary({ onCopy, toast }) {
   const resultsHeadRef = useRef(null)
   const listSlugRef = useRef(null)
   const wasListRef = useRef(false)
+
+  // This page puts the scroll back itself when Back leaves a list. The browser's
+  // own restore would then smooth-scroll to the overview's saved position and
+  // undo it. The cleanup puts the old value back only if it is still ours, so a
+  // setting another part of the app has since taken over is left alone.
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      if (window.history.scrollRestoration === 'manual') window.history.scrollRestoration = previous
+    }
+  }, [])
+
   useEffect(() => {
     const was = wasListRef.current
     wasListRef.current = inList
