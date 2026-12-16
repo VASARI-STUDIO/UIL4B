@@ -1830,7 +1830,7 @@ function IedStroke({ id, value, onChange, reset = STROKE_PX.default }) {
 // spotlight "Stage" with live --ig-* preview, sanitised inline SVG, copy
 // serialisation, and a Pro-gated Save. Adopts ExportPanel's a11y verbatim.
 function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity, openerRef, onClose, onCopy, onPick }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { projects, saveProject, projectLimit } = useProject()
   const { openProModal } = useProModal()
   const { requireLogin } = useLoginPrompt()
