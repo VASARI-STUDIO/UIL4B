@@ -137,7 +137,7 @@ for (const size of SIZES) {
       const main = page.locator('main.pf')
 
       await expect(main.getByRole('heading', { level: 1 })).toHaveText('Log in or create an account')
-      await expect(main).toContainText('Your projects, palettes and kits are where you left them.')
+      await expect(main).toContainText('The tools are free without an account; an account keeps your projects on every device.')
       await expect(main.getByRole('link', { name: 'Back to plans' })).toHaveAttribute('href', '/plans')
       await expect(main.getByRole('link', { name: 'UI L4B home' })).toHaveAttribute('href', '/')
       await expect(main.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
