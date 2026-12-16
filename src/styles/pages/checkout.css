@@ -137,7 +137,7 @@
 /* ── The payment panel ─────────────────────────────────────────────────── */
 .ck-fp { border-radius: 24px; border: 1px solid var(--ck-plain); background: var(--v3-raised); padding: 16px; }
 .ck-twin > .checkout-renewal, .ck-renew { font-size: 15px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
-.ck .checkout-terms { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--v3-sec); }
+.ck .checkout-terms, .ck .checkout-withdrawal { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--v3-sec); }
 .ck .checkout-terms a { text-decoration: underline; text-decoration-color: rgba(var(--v3-ink-rgb), .4); text-underline-offset: 3px; transition: color 150ms ease, text-decoration-color 150ms ease; }
 @media (hover: hover) { .ck .checkout-terms a:hover { color: var(--v3-ink); text-decoration-color: var(--v3-ink); } }
 .ck-slot { margin-top: 16px; }

@@ -92,6 +92,12 @@
 .pnav-menu.mx-panel[data-swapping]{animation:none}
 .pnav-menu.mx-panel[data-closing]{animation:mx-panel-out 150ms var(--mx-ease-in) forwards;pointer-events:none}
 .pnav-sheet.mx-sheet[data-closing]{animation:mx-sheet-out 150ms var(--mx-ease-in) forwards;pointer-events:none}
+/* The You tab's account sheet rises from the bottom and is as tall as what it holds; the section menus stay full screen. */
+.pnav-sheet.mx-sheet.mx-sheet--account{top:auto;max-height:calc(100dvh - 24px);border-radius:var(--ov-r-pop,12px) var(--ov-r-pop,12px) 0 0;box-shadow:0 -1px 0 var(--mx-line);padding-bottom:env(safe-area-inset-bottom,0px);animation-name:mx-sheet-up}
+.pnav-sheet.mx-sheet.mx-sheet--account[data-closing]{animation-name:mx-sheet-down}
+.mx-sheet--account .mx-sheet-scroll{flex:0 1 auto;padding-top:16px}
+@keyframes mx-sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mx-sheet-down{from{transform:none}to{transform:translateY(100%)}}
 .mx-scrim[data-closing]{animation:mx-panel-out 150ms ease-in forwards;pointer-events:none}
 .mx-sh-head{display:flex;align-items:center;gap:16px;height:64px;min-height:64px;padding:0 16px;border-bottom:1px solid var(--mx-line)}
 .mx-sh-head h2{font-size:20px;font-weight:600;line-height:1.2;margin:0}

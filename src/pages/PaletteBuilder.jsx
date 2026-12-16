@@ -71,6 +71,7 @@ import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, r
 // The adjust lens contract — see utils/paletteAdjust.js for why the base
 // colours and the slider values are persisted separately.
 import useModalDialog from '../hooks/useModalDialog'
+import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -172,7 +173,7 @@ function scrollCue(el) {
 // and Escape close it; useModalDialog traps focus and returns it to the button
 // that opened the sheet.
 function PaletteCssSheet({ css, onCopy, onClose }) {
-  const ref = useModalDialog(onClose)
+  const ref = useToolSheet(true, onClose)
   useCloseOnBack(true, onClose)
   return createPortal(
     <div className="tl-sheet-layer">
@@ -524,7 +525,7 @@ function wcagLevel(ratio) {
 }
 
 // Contrast of a swatch against WHITE ink and against BLACK ink — the two
-// results the Pro contrast view shows side by side, so you can see at a glance
+// results the contrast view shows side by side, so you can see at a glance
 // whether a colour carries light text, dark text, or both.
 function contrastPair(hex) {
   const rate = (ink) => { const ratio = contrastRatio(hex, ink); return { level: wcagLevel(ratio), ratio } }
@@ -838,10 +839,26 @@ const SUBMIT_SURFACE = 'palette'
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
   const { registerExport, clearExport } = useExport()
-  const { isPro, planKnown } = useSubscription()
+  const { isPro, planKnown, planError } = useSubscription()
+  // Try, then catch: a Pro colour system or a colour past the free cap is applied to
+  // the board, then the Pro catch opens over it. Closing it (Undo, Esc, Get Pro) puts
+  // the board back as it was, so nothing unpaid is left behind. The catch is the app's
+  // own Pro popup (above the routes, so it stays up while /plans loads); its onClose
+  // runs the undo however it closes.
+  const [catching, setCatching] = useState(false)
+  const catchSnap = useRef(null)
   // The preview opens in the theme the site is showing.
   const { theme: siteTheme } = useTheme()
   const { openProModal: raiseProModal } = useProModal()
+  const catchFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(catchFrame.current), [])
+  // A frame later, so a menu the press came from has handed focus back first.
+  const tryPro = useCallback((spec, restore) => {
+    cancelAnimationFrame(catchFrame.current)
+    catchFrame.current = requestAnimationFrame(() => raiseProModal({
+      gate: spec.gate, title: spec.title, subtitle: spec.subtitle, visualRight: true, ...spec.modal, onClose: restore,
+    }))
+  }, [raiseProModal])
   // The gallery popup's two library tabs. The bundle holds the free brands and
   // the free curated palettes in full and a name-only stub for every Pro brand;
   // a Pro account's full set comes from the server (src/utils/proLibrary.js),
@@ -993,7 +1010,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // For a foot-in-the-door tier that is not just honesty, it is the entire
   // mechanism: a silent downgrade teaches the user nothing, while a named one
   // shows them exactly what Pro buys at the moment they wanted it.
-  const collapsedSystem = !isPro && !FREE_SYSTEMS.includes(harmony)
+  const collapsedSystem = !isPro && !catching && !FREE_SYSTEMS.includes(harmony)
     ? HARMONIES.find(h => h.id === harmony)?.label || harmony
     : null
   // A shared link carries finished colours, so it opens with the sliders at zero
@@ -1669,8 +1686,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     })
     return clearExport
   }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
+  const clampedRef = useRef(false)
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
+    // The free-cap trim on load is display only: it is never saved.
+    if (clampedRef.current) { clampedRef.current = false; return }
+    // A Pro trial is never saved: leaving the page, Back or a reload with the
+    // catch open would otherwise keep it, since the undo runs on this page only.
+    if (catching) return
     const t = setTimeout(() => {
       setPalette({
         ...persistedPalette(colors, adjust),
@@ -1683,7 +1706,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }, 200)
     return () => clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, harmony, colors.join(','), adjusted.join(','), JSON.stringify(adjust), locked])
+  }, [seed, harmony, colors.join(','), adjusted.join(','), JSON.stringify(adjust), locked, catching])
 
   // Regenerate the current system over the UNLOCKED role slots; extras stay.
   const regen = (fromSeed, type) => {
@@ -1722,9 +1745,54 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
   }
 
+  // What a free account may hold: History, the previous board and a saved board
+  // are all capped to it, so none of them hands back a Pro result unpaid.
+  const freeCap = () => (isPro ? HARD_MAX : PRO_MAX)
+  const freeSystem = (id) => {
+    const h = HARMONIES.find((x) => x.id === id)
+    return h && (isPro || h.free) ? h.id : DEFAULT_SYSTEM
+  }
+  // A board saved before (on Pro, or by an older build) opens within the free
+  // cap once the plan is known to be free. A ?c= link or a hand-off is left as it is.
+  // DISPLAY ONLY: the trim is never written back (see `clampedRef` in the save
+  // effect), so a plan read wrongly cannot delete a paying customer's colours; only
+  // a later edit of the person's own saves the shorter board. It waits for sign-in
+  // to settle (signed out reads as a known free plan while auth is still loading)
+  // and does nothing when the plan settled on free only because it could not be read.
+  const savedClampDone = useRef(false)
+  useEffect(() => {
+    if (savedClampDone.current || !planKnown || authLoading) return
+    savedClampDone.current = true
+    if (isPro || planError || initial.source !== 'saved' || colors.length <= PRO_MAX) return
+    clampedRef.current = true
+    setColors((prev) => prev.slice(0, PRO_MAX))
+    setLocked((prev) => (prev.size && [...prev].some((k) => k >= PRO_MAX) ? new Set([...prev].filter((k) => k < PRO_MAX)) : prev))
+    // A saved Pro system is left to the collapsed-system notice, which names it.
+  // Once, when the plan settles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planKnown, isPro, authLoading, planError])
+
+  const rollBackTrial = () => {
+    const snap = catchSnap.current
+    catchSnap.current = null
+    if (snap) { setColors(snap.colors); setLocked(snap.locked); setHarmony(snap.harmony) }
+    setCatching(false)
+  }
+
   const pickHarmony = (h) => {
     if (!h.free && !isPro) {
-      openProModal({ gate: 'palette-harmony-system', eyebrow: 'Pro colour tools', title: 'Unlock every colour system', subtitle: 'Analogous, complementary, triadic, tetradic and custom harmonies build richer palettes than the free Auto and Monochromatic systems.', system: h.id, name: h.label, caption: `Also Pro: ${HARMONIES.filter(x => !x.free && x.id !== h.id).map(x => x.label).join(', ')}` })
+      let gen = null
+      try { gen = generateHarmony(seed, h.id) } catch { gen = null }
+      const modal = { eyebrow: 'Pro colour tools', seed: shownSeed, system: h.id, name: h.label, dismissLabel: 'Undo', caption: `Also Pro: ${HARMONIES.filter(x => !x.free && x.id !== h.id).map(x => x.label).join(', ')}` }
+      if (!gen || catching) {
+        openProModal({ gate: 'palette-harmony-system', title: 'Unlock every colour system', subtitle: 'Analogous, complementary, triadic, tetradic and custom harmonies build richer palettes than the free Auto and Monochromatic systems.', ...modal })
+        return
+      }
+      catchSnap.current = { colors, locked, harmony }
+      setCatching(true)
+      setHarmony(h.id)
+      setColors(prev => prev.map((c, i) => (i < gen.length && !locked.has(i) ? normaliseHex(gen[i]) || c : c)))
+      tryPro({ gate: 'palette-harmony-system', title: `Keep the ${h.label} system`, subtitle: `Your palette is built on ${h.label}. It's part of Pro.`, modal }, rollBackTrial)
       return
     }
     setHarmony(h.id)
@@ -1918,7 +1986,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // Record the board into palette history. Debounced so slider scrubs and
   // rapid randomises collapse into one entry; identical heads are skipped.
+  // A Pro trial on the board (the catch is open) is never recorded: History must
+  // not hand back what Undo took away.
   useEffect(() => {
+    if (catching) return undefined
     const t = setTimeout(() => {
       setHistory(prev => {
         const snapshot = {
@@ -1943,7 +2014,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       })
     }, 900)
     return () => clearTimeout(t)
-  }, [colors, seed, seedInput, harmony, locked, adjust, vision, showContrast, importedGalleryId])
+  }, [colors, seed, seedInput, harmony, locked, adjust, vision, showContrast, importedGalleryId, catching])
 
   // Close the "…" menu after a choice and hand focus to the "…" of swatch `at`.
   const closeCtxMenu = (at) => { ctxReturnRef.current = at; setCtxMenu(null) }
@@ -2090,8 +2161,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const insertAt = (idx, hex) => {
     if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
     if (!isPro && colors.length >= PRO_MAX) {
-      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
-      return false
+      // The picture carries the colour being added: the free eight, then this one on the Pro side.
+      const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
+      if (catching) {
+        openProModal({ gate: 'palette-colour-cap', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, ...modal })
+        return false
+      }
+      // Try first: the colour is added, and the catch asks whether to keep it.
+      catchSnap.current = { colors, locked, harmony }
+      setCatching(true)
+      tryPro({ gate: 'palette-colour-cap', title: `Keep ${colors.length + 1} colours`, subtitle: `Your palette goes past the free ${PRO_MAX}. Pro keeps every colour you add.`, modal }, rollBackTrial)
     }
     setColors(prev => { const n = [...prev]; n.splice(idx, 0, hex); return n })
     setLocked(prev => {
@@ -2760,11 +2839,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const boardNow = () => ({ ...boardSettings(), at: Date.now() })
   const applySnapshot = (h) => {
     setColPanel(null)
-    const restored = h.colors.slice(0, HARD_MAX)
+    const restored = h.colors.slice(0, freeCap())
     setColors(restored)
     setSeed(h.seed || restored[0])
     setSeedInput(h.seedInput || h.seed || restored[0])
-    setHarmony(h.harmony || DEFAULT_SYSTEM)
+    setHarmony(freeSystem(h.harmony))
     setLocked(new Set(h.locked || []))
     setAdjust({ ...(h.adjust || ZERO_ADJUST) })
     setVision(h.vision || 'normal')
@@ -2828,11 +2907,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!entry) { setRedoStack((stack) => stack.slice(0, -1)); return }
     markRestore(entry)
     restoredSigRef.current = paletteSignature(entry)
-    const restored = entry.colors.slice(0, HARD_MAX)
+    const restored = entry.colors.slice(0, freeCap())
     setColors(restored)
     setSeed(entry.seed || restored[0])
     setSeedInput(entry.seedInput || entry.seed || restored[0])
-    setHarmony(entry.harmony || DEFAULT_SYSTEM)
+    setHarmony(freeSystem(entry.harmony))
     setAdjust({ ...(entry.adjust || ZERO_ADJUST) })
     setLocked(new Set(entry.locked || []))
     setVision(entry.vision || 'normal')
@@ -3750,27 +3829,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   </div>
                   <div className="plb-role">{role}</div>
                 </div>
-                {/* THE AA CHIP (D:1032-1034), in the design's visuals — and Pro, which
-                    is a Pro check. A free person sees the
-                    chip's place and what it would tell them, and it opens Pro. */}
-                {isPro ? (
-                  <span className="plb-aa" title={`${ratio.toFixed(2)}:1 with ${inkWord}`}>
-                    <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                    {ratio.toFixed(1)}:1 on {inkWord}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="plb-aa plb-aa--locked"
-                    title="Contrast check (Pro)"
-                    aria-label={`Contrast of ${role} (a Pro check)`}
-                    onClick={() => openProModal({ gate: 'palette-contrast-view', eyebrow: 'Pro colour tools', title: 'Check contrast, light and dark', subtitle: 'See WCAG contrast on every colour against both white and black text — so you know which colours carry legible text in light and dark UI.' })}
-                  >
-                    <span>
-                      AA<span className="plb-aa-pro"> · Pro</span>
-                    </span>
-                  </button>
-                )}
+                {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
+                <span
+                  className="plb-aa"
+                  title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
+                  aria-label={`${ratio.toFixed(1)}:1 contrast on ${inkWord}`}
+                  role="img"
+                >
+                  <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
+                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> on {inkWord}</span>
+                </span>
 
                 {tintsIdx === i && (
                   <div className="plb-pop plb-tintpop" role="dialog" aria-label={`Tints of ${adjusted[i]}`}>

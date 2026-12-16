@@ -279,6 +279,27 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
   // The brief grows to hold its text (or the example shown while it is empty), so
   // neither is ever cut off inside the field; CSS caps the height and it scrolls.
   const briefRef = useRef(null)
+  // Phone keyboard. While the brief is being typed, its keyboard covers the
+  // foot of the page, so the counter and Generate ride on top of the keyboard
+  // instead of sitting under it. The keyboard's height is read from the visual
+  // viewport; browser chrome sliding away (under 120px) does not count.
+  const [typingOnPhone, setTypingOnPhone] = useState(false)
+  const footRef = useRef(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv || !window.matchMedia('(max-width: 767px)').matches) return undefined
+    const update = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+      footRef.current?.style.setProperty('--bs-kb-inset', `${inset}px`)
+      setTypingOnPhone(inset > 120 && document.activeElement === briefRef.current)
+    }
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [])
   useEffect(() => {
     const el = briefRef.current
     if (!el) return undefined
@@ -452,7 +473,8 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
           onChange={(e) => setBrief(e.target.value)}
           disabled={status === 'working'}
         />
-        <div className="bs-composer-foot">
+        <div className="bs-foot-slot">
+        <div className={typingOnPhone ? 'bs-composer-foot is-kb' : 'bs-composer-foot'} ref={footRef} data-testid="brand-starter-foot">
           {/* The counter is a courtesy; the cap is enforced on the server. It is
               rendered rather than hidden in a maxLength because a field that
               silently stops accepting characters reads as broken. */}
@@ -468,6 +490,7 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
           >
             {status === 'working' ? 'Generating…' : 'Generate a starting point'}
           </button>
+        </div>
         </div>
 
         {/* Every reason the button is off, said in words next to it. A disabled

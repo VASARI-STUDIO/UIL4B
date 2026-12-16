@@ -1,10 +1,10 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
 import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
-import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, STYLE_GUIDE_FILE, TYPE } from '../uil4bKit'
+import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
 
 const PK_BOX = [976, 243]
@@ -63,7 +63,7 @@ const TL = [
   [6, 'goCopy6', 0, 728, 457, 0], [6, 'pCopy6', 200, 728, 457, 1], [6, 'h6c', 650, 720, 520, 0],
   [6, 'goExp', 0, 1228, 28, 0],
 
-  // Export, last: the finished kit, saved as one style guide, then opened from its file chip and held long enough to read.
+  // Export, last: the finished kit, saved as the free kit's book, then opened from its file chip and held long enough to read.
   [4, 'pExp', 200, 1228, 28, 1], [4, 'h17', 650, 780, 130, 0],
   [4, 'goSG', 0, 230, 233, 0], [4, 'pSG', 200, 230, 233, 1], [4, 'h18', 750, 480, 340, 0],
   [4, 'goGo', 0, 160, 531, 0], [4, 'pGo', 200, 160, 531, 1], [4, 'prog', 750, 168, 537, 0], [4, 'done', 900, 240, 545, 0],
@@ -1455,51 +1455,30 @@ export default function LoopLarge({ active }) {
             EXPORT
           </p>
           <p style={{ position: 'absolute', left: 28, top: 64, margin: 0, fontSize: 20, fontWeight: 600 }}>
-            Export your design system
+            {EXPORT_TITLE}
           </p>
           <div style={{ position: 'absolute', left: 28, top: 112, width: 320, height: 312 }}>
             <ExportRows rows={v.formats} m={EXPORT_ROW} />
-            {/* The Style guide row's switch: its formats, as the app shows them under the chosen row (option labels from exportFormats.js) */}
+            {/* The chosen kit's switch: the page shapes, as the app shows them under the chosen kit (labels from exportKitMenu.js) */}
             <div
               style={{
-                position: 'absolute', left: 44, top: 88, height: 32, boxSizing: 'border-box', padding: 2,
+                position: 'absolute', left: 44, top: 44, height: 32, boxSizing: 'border-box', padding: 2,
                 borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.12)', display: 'flex',
                 alignItems: 'stretch', fontSize: 13, opacity: v.swOp, transform: `translateY(${v.swY}px)`,
                 transition: 'opacity 200ms ease-out 60ms, transform 220ms cubic-bezier(.23,1,.32,1)',
               }}
             >
-              <span
-                style={{
-                  height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
-                }}
-              >
-                HTML
-              </span>
-              <span
-                style={{
-                  height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(var(--hl-ink-rgb),.72)',
-                }}
-              >
-                PNG
-              </span>
-              <span
-                style={{
-                  height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(var(--hl-ink-rgb),.72)',
-                }}
-              >
-                JPEG
-              </span>
-              <span
-                style={{
-                  height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
-                  color: 'rgba(var(--hl-ink-rgb),.72)',
-                }}
-              >
-                Markdown
-              </span>
+              {EXPORT_SWITCH.map((o, i) => (
+                <span
+                  key={o}
+                  style={{
+                    height: '100%', padding: '0 12px', borderRadius: 999, display: 'grid', placeItems: 'center',
+                    ...(i === 0 ? { background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)' } : { color: 'rgba(var(--hl-ink-rgb),.72)' }),
+                  }}
+                >
+                  {o}
+                </span>
+              ))}
             </div>
           </div>
           <span
@@ -1535,7 +1514,7 @@ export default function LoopLarge({ active }) {
             >
               <path d="M5 12l5 5L20 7" />
             </svg>
-            Downloaded {STYLE_GUIDE_FILE}
+            Downloaded {EXPORT_FILE}
           </span>
           <span
             style={{
@@ -1552,7 +1531,7 @@ export default function LoopLarge({ active }) {
               background: '#1B1C20', overflow: 'hidden',
             }}
           >
-            {/* The format previews, both built by the app's own exporters for this kit: the top of the free UI kit, and the style guide's cover */}
+            {/* The format previews, both built by the app's own exporters for this kit: a kit sample before a pick, and the chosen kit's cover */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
                 name="kit" width="870" height="402"
@@ -1573,7 +1552,7 @@ export default function LoopLarge({ active }) {
                 }}
               />
             </div>
-            {/* The saved style guide, opened from its file chip: its first three pages, rendered by the app's own exporter for this kit */}
+            {/* The saved book, opened from its file chip: its first three pages, rendered by the app's own exporter for this kit */}
             <div
               style={{
                 position: 'absolute', inset: 0, background: '#F4F4F6', opacity: v.guideOp,
