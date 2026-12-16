@@ -198,6 +198,7 @@ function PaletteCssSheet({ css, onCopy, onClose }) {
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/account.css'
+import { lastInputWasPointer } from '../utils/inputModality'
 import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 // This page's OWN sheet, and it must stay LAST. The `plb` family's base rules
@@ -1873,25 +1874,25 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Spacebar = randomise from the idle Palette canvas. Space is never ours in an
   // editable field, a summary, an open menu, listbox or dialog, or while a
   // popover is open. On a button, link or widget role Space keeps its native
-  // activation only for keyboard focus (:focus-visible). After a mouse or tap
-  // the button is still focused but nobody is "using" it, so that element is
-  // blurred (its keyup click then has no target) and Space randomises.
+  // activation only when the last input was the keyboard. After a mouse or tap
+  // the control is still focused but nobody is "using" it, so Space randomises
+  // instead. The listener runs in the capture phase, before React's handlers,
+  // so a menu trigger's own Space handler never sees that press.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code !== 'Space' || e.defaultPrevented || e.repeat || anyPopover) return
+      if (e.code !== 'Space' || e.repeat || anyPopover) return
       if (document.querySelector('[aria-modal="true"]')) return
       const target = e.target instanceof Element ? e.target : null
-      if (target?.closest('input,textarea,select,summary,[contenteditable="true"],[role="menu"],[role="listbox"],[role="dialog"]')) return
+      if (target?.closest('input,textarea,select,summary,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="listbox"],[role="dialog"]')) return
       const control = target?.closest('button,a,[role="button"],[role="menuitem"],[role="option"],[role="tab"],[role="gridcell"]')
-      if (control) {
-        if (control.matches(':focus-visible')) return
-        control.blur()
-      }
+      if (control && !lastInputWasPointer()) return
       e.preventDefault()
+      e.stopPropagation()
+      if (control) control.blur()
       randomize()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [randomize, anyPopover])
 
   // One dismiss layer for every popover: outside pointerdown or Escape closes
