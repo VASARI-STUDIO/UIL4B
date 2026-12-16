@@ -201,7 +201,7 @@ function VercelSection() {
         We also send Vercel a few named product events, again for signed-out visitors too: <span className="storage-key">sign_up</span>, <span className="storage-key">checkout_started</span>, <span className="storage-key">upgrade_gate_shown</span>, <span className="storage-key">first_tool_used</span> and <span className="storage-key">first_copy_export</span>. An event can carry a tool name, a kind of result, a plan name or the name of the Pro prompt that opened. It never carries your name, email or account ID.
       </p>
       <p className="lgl-p">
-        <strong>Cookies.</strong> We set no advertising or cross-site tracking cookies. Stripe may set fraud-prevention cookies when you open checkout. Google&apos;s sign-in script loads for every signed-out visitor, so Google may use its own cookies on your device whether or not you use Google sign-in.
+        <strong>Cookies.</strong> We set no advertising or cross-site tracking cookies. Stripe may set fraud-prevention cookies when you open checkout. Google&apos;s sign-in code loads only after you click Continue with Google (see above), so Google may use its own cookies on your device only if you use Google sign-in.
       </p>
     </>
   )
@@ -397,7 +397,7 @@ export default function Privacy() {
     <div className="pv3 lgl" lang={textLang}>
       <header className="lgl-head">
         <h1 className="cpg-h1 pv-h1">Privacy &amp; data.</h1>
-        <p className="lgl-updated">Last updated: 4 November 2026</p>
+        <p className="lgl-updated">Last updated: 17 December 2026</p>
       </header>
 
       <LegalContents items={SECTIONS.map((s) => ({ id: s.id, label: s.heading }))} />
