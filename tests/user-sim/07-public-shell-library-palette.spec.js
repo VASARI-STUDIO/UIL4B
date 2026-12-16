@@ -80,9 +80,9 @@ test.describe('public UI quality release', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/discover')
 
-    const menuButton = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }) // the phone bar's Menu replaced the header hamburger
+    const menuButton = page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }) // the phone bar's Menu replaced the header hamburger
     await menuButton.click()
-    await expect(page.getByRole('dialog', { name: /Tools|Discover|Learn/ })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Your account' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(menuButton).toBeFocused()
 
@@ -225,12 +225,16 @@ test.describe('public UI quality release', () => {
     await page.setViewportSize({ width: 320, height: 720 })
     await go(page, '/create/aspect-ratio')
     await expect(page.locator('.app-footer')).toHaveCount(0)
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet.locator('a[href="/plans"]').first()).toBeVisible()
-    await expect(sheet.locator('a[href="/create/font-gallery"]')).toHaveCount(1)
     const contained = await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
     expect(contained, 'the sheet should not overflow a 320px phone').toBe(true)
+    // Typography is one tap away through the Tools tab, which opens the tools list.
+    await page.keyboard.press('Escape')
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/tools')
+    await expect(page.locator('main a[href="/create/font-gallery"]').first()).toBeVisible()
   })
 
   test('Icon and Emoji modes switch from the keyboard and explain offline resilience', async ({ page, context }) => {

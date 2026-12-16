@@ -468,7 +468,7 @@ async function openLoginDialog(browser, width, height) {
   if (await pill.isVisible()) {
     await pill.click()
   } else {
-    await t.page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await t.page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     await t.page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true }).click()
   }
   await t.page.locator('.ui-modal').first().waitFor({ state: 'visible', timeout: 15000 })
@@ -935,6 +935,8 @@ test('S2 · all seven starting sets are listed inside the Start from menu withou
 
 // ─────────────────────────────────────────────────────────────────────────────
 // S16 · the Type Scale specimens are readable on a phone
+// (Rewritten for the shared preview frame: the specimens are now the Article scene's .tv-t blocks, which
+// wrap inside the scene. The old ladder rows are the Scale view and are measured by their own spec.)
 // ─────────────────────────────────────────────────────────────────────────────
 // The measurement has to cover BOTH axes. The specimen used to be clipped
 // horizontally (nowrap + ellipsis); a two-line clamp would clip it vertically
@@ -942,18 +944,20 @@ test('S2 · all seven starting sets are listed inside the Start from menu withou
 // scrollWidth OR scrollHeight exceeding the box, and the assertion is on the
 // FRACTION of the string that renders, not on whether an ellipsis appeared.
 
-test('S16 · no Type Scale specimen is reduced to a fragment on a phone', async ({ browser }) => {
+test('S16 · no Type Scale preview text is reduced to a fragment on a phone', async ({ browser }) => {
   const damage = []
   for (const [w, h] of [[320, 568], [360, 560], [390, 640], [390, 844], [430, 932], [768, 1024]]) {
-    const { ctx, page } = await openTouch(browser, w, h, '/typescale', w >= 700, '.tsc-row-text')
+    const { ctx, page } = await openTouch(browser, w, h, '/typescale', w >= 700, '.tv-t')
     // Heading rows draw at the base size until their face has loaded.
-    await page.waitForFunction(() => !document.querySelector('.tsc-row-text.is-loading'))
+    await page.waitForFunction(() => !document.querySelector('.tv-t.is-loading'))
     const r = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.tsc-row-text')]
+      const rows = [...document.querySelectorAll('.tv-t')]
       const hidden = []
       for (const el of rows) {
         // Horizontal clipping, and vertical clipping (a line clamp), in one number.
-        const vScale = el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
+        // Wrapped text is fine; what is not is a line cut off sideways, or a box that hides its own overflow.
+        const cs = getComputedStyle(el)
+        const vScale = cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
         const needs = el.scrollWidth * vScale
         const gets = el.clientWidth
         if (needs > gets + 1) {
@@ -963,8 +967,8 @@ test('S16 · no Type Scale specimen is reduced to a fragment on a phone', async 
       return { rows: rows.length, hidden }
     })
     await ctx.close()
-    expect(r.rows, `${w}x${h}: expected the 6 specimen rows`).toBe(6)
-    if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of 6 specimens cut — ${r.hidden.slice(0, 2).join(', ')}`)
+    expect(r.rows, `${w}x${h}: expected the preview text blocks`).toBeGreaterThanOrEqual(4)
+    if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of ${r.rows} preview blocks cut — ${r.hidden.slice(0, 2).join(', ')}`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })

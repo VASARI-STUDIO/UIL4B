@@ -5,7 +5,7 @@ import { INTENT_MS, MOMENT_OF, finePointer, warmFaces } from './menuMoments'
 import { useMenuBrand } from './menuBrand'
 import { MenuGlyph, MenuName, MenuStill } from './MenuVisuals'
 import { MenuPins } from './MenuStage'
-import ExportPreview from './ExportPreview'
+import KitSwatches from './KitSwatches'
 
 const ARROW = <svg className="mx-arr" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" /></svg>
 
@@ -40,7 +40,7 @@ export default function MegaMenu({ ref, section, closing, entrance, path, showSo
       <aside className="mx-promo">
         <h3>{promo.title}</h3>
         <p>{promo.blurb}</p>
-        {section.id === 'create' && <ExportPreview />}
+        {section.id === 'create' && <KitSwatches />}
         {promo.href
           ? <Link className="ui-pill ui-pill-out mx-promo-cta" to={promo.href} onClick={onPick} data-pnav-menuitem>{promo.cta}{ARROW}</Link>
           : <button type="button" className="ui-pill ui-pill-out mx-promo-cta" onClick={onBrandKit} data-pnav-menuitem>{promo.cta}{ARROW}</button>}

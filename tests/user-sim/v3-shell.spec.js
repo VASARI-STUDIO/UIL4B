@@ -287,7 +287,7 @@ test.describe('phone at 390 (touch)', () => {
     await ctx.close()
   })
 
-  test('menu sheet: the Menu tab opens it, a row routes, and Close menu closes it', async ({ browser }) => {
+  test('You sheet: the You tab opens it, a row routes, and Close menu closes it', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/projects' })
     await page.locator('nav.pnav-tabs .pnav-tab--menu').tap()
     const sheet = page.locator('.pnav-sheet')
@@ -297,8 +297,8 @@ test.describe('phone at 390 (touch)', () => {
     await sheet.getByRole('button', { name: 'Close menu' }).tap()
     await expect(sheet).toBeHidden()
     await page.locator('nav.pnav-tabs .pnav-tab--menu').tap()
-    await page.locator('.mx-sh-row', { hasText: 'Font Pair' }).tap()
-    await expect(page).toHaveURL(/\/create\/font-pair/)
+    await page.locator('.pnav-sheet-row', { hasText: 'Help centre' }).tap()
+    await expect(page).toHaveURL(/\/learn\/help/)
     await expect(sheet).toBeHidden()
     await ctx.close()
   })
@@ -306,7 +306,8 @@ test.describe('phone at 390 (touch)', () => {
   test('Start for free in the signed-out sheet draws the chroma ring, and a keyboard focus turns it', async ({ browser }) => {
     // A mouse context at phone width: a touch screen draws the turned ring at rest (hover:none), so it could not tell.
     const { ctx, page } = await open(browser, PHONE, { who: null })
-    await page.locator('nav.pnav-tabs .pnav-tab--menu').click()
+    // The You sheet has no Start for free; the sheet's tool sections do, and open on a phone for the open-menu event.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
     const up = page.locator('.pnav-sheet .pnav-upgrade')
     await expect(up).toBeVisible()
     const ring = () => up.evaluate((el) => {
@@ -332,9 +333,9 @@ test.describe('phone at 390 (touch)', () => {
     await ctx.close()
   })
 
-  test('the header avatar: signed in it opens the account menu with Sign out, and there is no You tab', async ({ browser }) => {
+  test('the header avatar: signed in it opens the account menu with Sign out, and the You tab is in the bar', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true })
-    await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveCount(0)
+    await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveCount(1)
     await page.locator('.pnav-avatar-btn').tap()
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
     await ctx.close()
@@ -347,7 +348,7 @@ test.describe('phone at 390 (touch)', () => {
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.pnav-sheet')).toBeHidden()
-    await expect(tab, 'focus returns to the Menu tab').toBeFocused()
+    await expect(tab, 'focus returns to the You tab').toBeFocused()
     await ctx.close()
   })
 

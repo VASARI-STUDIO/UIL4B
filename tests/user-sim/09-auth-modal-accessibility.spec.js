@@ -101,7 +101,7 @@ test('closing the dialog restores focus even when its opener was in a menu that 
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/learn/help')
 
-  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
   const menuLogin = page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true })
   await menuLogin.click()
 

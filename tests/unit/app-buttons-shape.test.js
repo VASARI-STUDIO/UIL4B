@@ -57,6 +57,8 @@ const KEEP = {
     'xk-card', 'xk-tile', 'xk-pg',
     // the template card's shared class
     'xd-theme-opt',
+    // the /tools brand kit entry on phones: a button drawn as one of the map's tool rows (.tm-row, a link), same 12px row corners
+    'tm-kit-row',
     // the preview dialog's State menu: one row per state in a popover or sheet, like pvd-opt
     'pvd-state',
     // the preview dialog's legend: a role chip and its "+N more" are 8px-cornered chips in one row, drawn flat
@@ -154,6 +156,8 @@ const KEEP = {
   // walkthrough bar's current-step indicator (.bkit-step.is-current::before) is a bar on a pseudo-element.
   // A rule that also names a real button class is still checked through that class.
   state: ['is-current'],
+  // a full-width list row in the preview frame's scene list: a row, not a pill
+  listRow: ['ps-tab'],
 }
 const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:

@@ -170,11 +170,6 @@ const WINDOW = 400
 // what we charge."
 const NOT_A_PLAN_PRICE = [
   {
-    file: 'src/pages/GradientGenerator.jsx',
-    context: /grd-booking-total|1 adult/,
-    why: 'Sample ticket total in a gradient preview scene (a made-up ferry booking), not a plan price.',
-  },
-  {
     file: 'src/utils/communityHandle.js',
     context: /\.replace\(\/\[\$5\]\/g, 's'\)|collapse repeated-character padding/,
     why: 'Regex syntax in the community-handle lookalike filter: "[$5]" is a character class '
@@ -204,17 +199,6 @@ const NOT_A_PLAN_PRICE = [
       + 'call-out fee, a restaurant\'s set menu, a builder\'s contract sums) and '
       + 'quote those businesses\' prices so the prompt yields a believable page. '
       + 'They are in the prompt text a user copies, not tiers of UIL4B.',
-  },
-  {
-    // The one entry keyed on a file PATTERN rather than a path, because the folder
-    // is a family: every preview scene keeps its invented shop's copy in a
-    // `<Scene>.data.js` beside it. The pattern is narrow on purpose: scene data
-    // files only, not the scenes' .jsx or any other file under palette/.
-    file: /^src\/components\/palette\/examples\/[A-Za-z]+\.data\.js$/,
-    context: /[\s\S]/,
-    why: 'Preview scenes draw invented shops and products (the Orra Workroom shop: "or 4 '
-      + 'payments of $60", "free over $150", "express is $14"). Those are set '
-      + 'dressing inside a picture of a palette, not tiers of UIL4B.',
   },
   {
     // A second file-pattern entry: the Semantic Colour stage keeps its invented

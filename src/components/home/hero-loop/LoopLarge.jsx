@@ -299,7 +299,7 @@ export default function LoopLarge({ active }) {
                       />
                     </span>
                     <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 17, whiteSpace: 'nowrap' }}>{c.hex}</span>
-                    <span style={{ fontSize: 13.5, opacity: 0.8, whiteSpace: 'nowrap' }}>{c.role}</span>
+                    <span style={{ fontSize: 13.5, opacity: 0.92, whiteSpace: 'nowrap' }}>{c.role}</span>
                   </div>
                 </div>
             ))}
@@ -1180,7 +1180,7 @@ export default function LoopLarge({ active }) {
               style={{
                 position: 'absolute', zIndex: 3, left: 200, top: 166, width: 276, height: 240,
                 boxSizing: 'border-box', borderRadius: 20, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
-                background: '#18191C', boxShadow: '0 18px 40px rgba(0,0,0,.55)', opacity: v.pkOp,
+                background: 'var(--hl-pop)', boxShadow: '0 18px 40px rgba(0,0,0,.55)', opacity: v.pkOp,
                 transform: `scale(${v.pkScale})`, transformOrigin: '138px -10px',
                 transition: 'opacity 200ms cubic-bezier(.23,1,.32,1), transform 200ms cubic-bezier(.23,1,.32,1)',
               }}

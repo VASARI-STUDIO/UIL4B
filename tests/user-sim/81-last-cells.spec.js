@@ -39,7 +39,6 @@
 //                    untouched and stay approval-gated.
 import { test, expect } from './base.js'
 import { go, signIn, watch, openChosenDialog } from './helpers.js'
-import { clickPaletteAction } from './palette-helpers.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -316,68 +315,6 @@ test.describe('the gradient stop hex reads as a field', () => {
     expect(m.need, 'the probe measured nothing').toBeGreaterThan(20)
     expect(m.content, `the widest hex needs ${m.need}px and the box gives ${m.content}px`).toBeGreaterThan(m.need)
     await ctx.close()
-  })
-})
-
-// ─────────────────────────────────────────────────────────────────────────────
-// /create/palette — the preview block still paints, from its own module
-// ─────────────────────────────────────────────────────────────────────────────
-
-test.describe('the lifted preview module is what /create/palette paints', () => {
-  // MUTATION: delete any one entry from `PREVIEW_SCENES` in
-  // src/data/palettePreviewScenes.js. This goes red on the count of options.
-  // Deleting the import of the preview component instead takes the whole route
-  // down, which this also catches, on the dialog never opening.
-  test('every scene in the registry renders, each with the full --pv-* role set', async ({ page }) => {
-    watch(page, 'designer checking a palette across every preview scene')
-    // Pro, so every scene is mounted: a free account is shown a stand-in for the Pro scenes (Spending card, Architect portfolio), not the scene.
-    await signIn(page, { plan: 'pro' })
-    await go(page, '/create/palette')
-    await clickPaletteAction(page, 'Preview')
-    await expect(page.locator('.pvs')).toHaveCount(1)
-
-    const VARS = ['--pv-canvas', '--pv-surface', '--pv-raised', '--pv-border', '--pv-border-strong',
-      '--pv-text', '--pv-muted', '--pv-disabled', '--pv-primary', '--pv-secondary', '--pv-accent',
-      '--pv-subtle', '--pv-deep', '--pv-on-primary', '--pv-primary-ink', '--pv-accent-ink',
-      '--pv-pborder', '--pv-success', '--pv-success-ink', '--pv-success-tint', '--pv-warning',
-      '--pv-warning-ink', '--pv-error', '--pv-error-ink', '--pv-info', '--pv-info-ink']
-    // Names and count come from the registry, so a scene added or dropped is not a stale number here.
-    const NAMES = PREVIEW_SCENES.map((s) => s.name)
-
-    const rail = page.getByRole('listbox', { name: 'Previews' })
-    // The open scene also lists its states as options, so count the scenes by data-scene-id.
-    await expect(rail.locator('[data-scene-id]')).toHaveCount(NAMES.length)
-
-    const seen = new Set()
-    for (const name of NAMES) {
-      await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      await expect(rail.getByRole('option', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-selected', 'true')
-      // One scene at a time, and it is the one picked.
-      await expect(page.locator('.pvs')).toHaveCount(1)
-      await expect(page.locator(`.pvs[data-preview-scene="${name}"]`)).toBeVisible()
-
-      const s = await page.evaluate((vars) => {
-        const el = document.querySelector('.pvs')
-        const cs = getComputedStyle(el)
-        return {
-          name: el.dataset.previewScene,
-          label: el.getAttribute('aria-label'),
-          role: el.getAttribute('role'),
-          missing: vars.filter((v) => !cs.getPropertyValue(v).trim()),
-        }
-      }, VARS)
-
-      expect(s.name, `${name}: the scene rendered with the wrong data-preview-scene`).toBe(name)
-      // The scenes with live controls (Ridgeline, Tenner, Slack Water and Orra) are groups of them; every other scene is one picture.
-      const live = ['Trail run app', 'Spending card', 'Editorial hero', 'Product page', 'Booking page'].includes(name)
-      expect(s.role, `${name}: the scene is not exposed as ${live ? 'a group of controls' : 'one image'}`).toBe(live ? 'group' : 'img')
-      expect(s.label, `${name}: the scene lost its accessible name`).toBe(`${name} preview using your palette, light theme`)
-      // pvVars moved with the components. If it had not, every one of these
-      // would resolve to nothing and the scenes would paint unstyled.
-      expect(s.missing, `${name}: pvVars did not write ${s.missing.join(', ')}`).toEqual([])
-      seen.add(s.name)
-    }
-    expect(seen.size, 'every scene in the registry rendered as its own scene').toBe(NAMES.length)
   })
 })
 

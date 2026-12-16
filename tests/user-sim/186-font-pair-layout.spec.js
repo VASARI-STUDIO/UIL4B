@@ -2,17 +2,18 @@
 //   6  Auto (the one-press body suggestion) sits with Browse on the Body
 //      family label line, at its right; it is never inside the weight menu.
 //   7  At 768 the panel (family cards, then the preview text) comes before the
-//      specimen, in the DOM and on screen. At 390 there is no panel: the specimen
-//      comes first, then two family rows, and each opens a sheet with that card.
+//      preview frame, in the DOM and on screen. At 390 there is no panel and no
+//      family rows (removed in the preview redesign): the dock's Heading and Body
+//      pills open the same two family sheets, one tap away, and the page never scrolls.
 //   8  At 1440 no family card text is cut (scrollWidth equals clientWidth).
 //   9  The weight control is one menu of weights (no pill row) at every width.
-//  10  The preview field is #fpr-text-stage in the stage head from 1024px,
-//      #fpr-text in the panel on a tablet, #fpr-text-more in More on a phone.
+//  10  The preview field is #fpr-text in the panel from 768px (the stage-head
+//      field was moved into the panel), #fpr-text-more in More on a phone.
 //
 // MUTATIONS (each should fail the spec named):
 //   - move Auto into .fpr-wmenu or before the label          -> 6
 //   - render the panel under the specimen at 768                   -> 7
-//   - render the panel instead of the family rows at 390           -> 7
+//   - render the panel instead of the dock pills at 390              -> 7
 //   - give .fpr-fam-name `white-space: nowrap; overflow: hidden`   -> long name test
 //   - render a .tl-pills weight row again                          -> 9
 //   - show the dock's Save label again on a phone                  -> dock fit (two pills shrink under 44px)
@@ -43,7 +44,7 @@ for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
       await go(page, '/create/font-pair')
       if (width < 768) {
-        await expect(page.locator('.fpr-frow')).toHaveCount(2)
+        await expect(page.locator('.fpr-dock .fpr-pill')).toHaveCount(2)
         await expect(page.locator('.fpr-fam'), 'a family card is on the page, not in a sheet').toHaveCount(0)
       } else {
         await expect(page.locator('.fpr-fam')).toHaveCount(2)
@@ -101,28 +102,34 @@ for (const width of WIDTHS) {
         await expect(card.getByRole('button', { name: `Heading weight: ${next}` })).toBeVisible()
       })
       // The pick reaches the specimen, not just the menu.
-      await expect.poll(() => page.locator('.fpr-street-h').evaluate((el) => getComputedStyle(el).fontWeight)).toBe(next)
+      await expect.poll(() => page.locator('.tpv-host .tv-h1').evaluate((el) => getComputedStyle(el).fontWeight)).toBe(next)
     })
 
     if (width === 390) {
-      test('on a phone the specimen comes before the family rows, in the DOM and on screen, and there is no panel', async ({ page }) => {
-        const order = await page.evaluate(() => {
-          const rows = document.querySelector('.fpr-fampair')
-          const specimen = document.querySelector('.fpr-specimen')
-          return {
-            domFirst: !!(specimen.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING),
-            specimenTop: specimen.getBoundingClientRect().top,
-            rowsTop: rows.getBoundingClientRect().top,
-            panels: document.querySelectorAll('.fpr-config, .fpr-panel').length,
-            names: [...document.querySelectorAll('.fpr-frow-n')].map((e) => e.textContent),
-          }
-        })
-        expect(order.panels, 'the panel is on a phone').toBe(0)
-        expect(order.domFirst, 'the specimen is not first in the DOM').toBe(true)
-        expect(order.specimenTop, 'the specimen starts below the first screen').toBeLessThan(844)
-        expect(order.specimenTop).toBeLessThan(order.rowsTop)
-        expect(order.names.length, 'two family rows, each named').toBe(2)
-        for (const n of order.names) expect(n.trim().length).toBeGreaterThan(0)
+      test('on a phone the dock reaches each family in one tap, and there is no panel, no family row and no scroll', async ({ page }) => {
+        const read = await page.evaluate(() => ({
+          panels: document.querySelectorAll('.fpr-config, .fpr-panel').length,
+          oldRows: document.querySelectorAll('.fpr-frow, .fpr-fampair').length,
+          hostTop: document.querySelector('.tpv-host').getBoundingClientRect().top,
+          scrolls: document.documentElement.scrollHeight - window.innerHeight,
+          pills: [...document.querySelectorAll('.fpr-dock .fpr-pill')].map((e) => e.getAttribute('aria-label')),
+        }))
+        expect(read.panels, 'the panel is on a phone').toBe(0)
+        expect(read.oldRows, 'the family rows are back under the preview').toBe(0)
+        expect(read.hostTop, 'the preview starts below the first screen').toBeLessThan(844)
+        expect(read.scrolls, 'the page scrolls on a phone').toBeLessThanOrEqual(1)
+        expect(read.pills).toHaveLength(2)
+        expect(read.pills[0]).toMatch(/^Heading family, .+, weight \d{3}\. Change$/)
+        expect(read.pills[1]).toMatch(/^Body family, .+, weight \d{3}\. Change$/)
+        for (const [i, name] of ['Heading', 'Body'].entries()) {
+          await page.locator('.fpr-dock .fpr-pill').nth(i).click()
+          const sheet = page.getByRole('dialog', { name: `${name} family` })
+          await expect(sheet).toBeVisible()
+          expect((await sheet.locator('.fpr-fam-name').innerText()).trim().length, `the ${name} sheet names no family`).toBeGreaterThan(0)
+          await expect(sheet.getByRole('button', { name: new RegExp(`^${name} weight: \\d{3}$`) })).toBeVisible()
+          await page.keyboard.press('Escape')
+          await expect(sheet).toHaveCount(0)
+        }
       })
 
       test('the preview field is in More and nowhere on the page', async ({ page }) => {
@@ -133,10 +140,10 @@ for (const width of WIDTHS) {
     }
 
     if (width === 768) {
-      test('the family cards come before the specimen, in the DOM and on screen', async ({ page }) => {
+      test('the family cards and the preview text come before the preview frame, in the DOM and on screen', async ({ page }) => {
         const order = await page.evaluate(() => {
           const panel = document.querySelector('.fpr-config')
-          const specimen = document.querySelector('.fpr-specimen')
+          const specimen = document.querySelector('.tpv-host')
           const text = document.querySelector('#fpr-text')
           return {
             domFirst: !!(panel.compareDocumentPosition(specimen) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -146,29 +153,29 @@ for (const width of WIDTHS) {
             stageField: document.querySelectorAll('#fpr-text-stage').length,
           }
         })
-        expect(order.domFirst, 'the specimen is first in the DOM').toBe(true)
-        expect(order.stageField, 'the desktop field is on a tablet').toBe(0)
+        expect(order.domFirst, 'the preview frame is first in the DOM').toBe(true)
+        expect(order.stageField, 'the old stage-head field is on the page').toBe(0)
         expect(order.famTop).toBeLessThan(order.textTop)
         expect(order.textTop, 'preview text sits above the specimen').toBeLessThan(order.specimenTop)
       })
     }
 
     if (width === 1440) {
-      test('the preview field is in the stage head and the panel is to the right of the specimen', async ({ page }) => {
+      test('the preview field is in the panel, and the panel is to the right of the preview frame', async ({ page }) => {
         const read = await page.evaluate(() => {
-          const field = document.querySelector('#fpr-text-stage')
-          const specimen = document.querySelector('.fpr-specimen').getBoundingClientRect()
+          const field = document.querySelector('#fpr-text')
+          const frame = document.querySelector('.tpv-host').getBoundingClientRect()
           const panel = document.querySelector('.fpr-panel').getBoundingClientRect()
           return {
-            inHead: !!field?.closest('.fpr-stage-head'),
-            tabletField: document.querySelectorAll('#fpr-text').length,
+            inPanel: !!field?.closest('.fpr-panel'),
+            stageField: document.querySelectorAll('#fpr-text-stage, .fpr-stage-head').length,
             panelLeft: panel.left,
-            specimenRight: specimen.right,
+            frameRight: frame.right,
           }
         })
-        expect(read.inHead, 'the field is not in the stage head').toBe(true)
-        expect(read.tabletField, 'the tablet field is also on the page').toBe(0)
-        expect(read.panelLeft, 'the panel is not beside the specimen').toBeGreaterThanOrEqual(read.specimenRight)
+        expect(read.inPanel, 'the field is not in the panel').toBe(true)
+        expect(read.stageField, 'the old stage-head field is back').toBe(0)
+        expect(read.panelLeft, 'the panel is not beside the preview').toBeGreaterThanOrEqual(read.frameRight)
       })
     }
 
@@ -419,7 +426,7 @@ for (const width of [1440, 390]) {
     watch(page, `a designer reading the suggestions at ${width}px`)
     await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
     await go(page, '/create/font-pair')
-    if (width < 768) await page.locator('.fpr-frow').nth(1).click()
+    if (width < 768) await page.locator('.fpr-dock .fpr-pill').nth(1).click()
     await expect(page.locator('.fpr-card').first()).toBeAttached()
     const hits = await page.evaluate(() => {
       const out = []

@@ -1,20 +1,20 @@
 // THE PHONE BAR IS ON EVERY PAGE, IT IS ONE NODE, AND IT SAYS WHERE YOU ARE.
 //
 // Nav PR 4 (design 13 Dec, section 3.4). At 390 wide the bottom bar is Tools,
-// Discover, Dashboard and a Menu button, on every route, Home and Plans
+// Discover, Dashboard and a You button, on every route, Home and Plans
 // included. It lives on <body> in its own React root, outside the router, so a
 // client navigation never rebuilds it. The tab that is lit comes from
-// resolveNavOwner: Learn, Plans and Home own none. Menu never takes the fill.
+// resolveNavOwner: Learn, Plans and Home own none. You takes the fill only while its sheet is open.
 //
 // Pinned here, at 390 (and 768 for "no bar"):
 //   · the bar is on /home /tools /create/palette /discover /learn /plans /projects,
-//     and holds exactly Tools, Discover, Dashboard, Menu, with no "You";
+//     and holds exactly Tools, Discover, Dashboard, You;
 //   · it is the SAME node across client navigations (a property tagged on it
 //     survives), and there is only ever one nav.pnav-tabs;
 //   · the right tab is current on each route, or none; Back and Forward keep
 //     that right;
-//   · Menu opens the sheet, shows aria-expanded and never takes the active fill;
-//     Escape closes the sheet and returns focus to Menu;
+//   · You opens the sheet, shows aria-expanded and takes the fill while it is open;
+//     Escape closes the sheet and returns focus to You;
 //   · nothing visible sits under the bar: the last content, .pl-bar and .db-bar
 //     end at or above the bar's top;
 //   · the served HTML carries a static #boot-tabs before any JavaScript runs
@@ -25,8 +25,8 @@
 // MUTATIONS (each seen red, then restored):
 //   · PhoneTabBar `createRoot(host)` into a fresh element per mount, or
 //     PillNav drawing its own bar: "same node" fails;
-//   · pass `menuOpen` into the `current` test in Bar(): "Menu never takes the
-//     fill" fails;
+//   · drop the `youCurrent` term from the You class in Bar(): "You takes the
+//     fill while open" fails;
 //   · delete `id="boot-tabs"` from phoneBarShell(): the served-HTML and
 //     scripting-off tests fail.
 import { test, expect } from './base.js'
@@ -78,16 +78,16 @@ const currentOf = async (page) => {
 
 test.describe('phone bar everywhere, 390', () => {
   for (const [route, want] of ROUTES) {
-    test(`${route}: one bar of Tools, Discover, Dashboard, Menu; ${want ? `${want} is current` : 'no tab is current'}`, async ({ page }) => {
+    test(`${route}: one bar of Tools, Discover, Dashboard, You; ${want ? `${want} is current` : 'no tab is current'}`, async ({ page }) => {
       await phone(page, route)
       await expect(page.locator('nav.pnav-tabs')).toHaveCount(1)
       const { names, tabs } = await currentOf(page)
-      expect(tabs.map((t) => t.name)).toEqual(['Tools', 'Discover', 'Dashboard', 'Menu'])
+      expect(tabs.map((t) => t.name)).toEqual(['Tools', 'Discover', 'Dashboard', 'You'])
       expect(tabs.map((t) => t.tag)).toEqual(['A', 'A', 'A', 'BUTTON'])
       expect(tabs.slice(0, 3).map((t) => t.href)).toEqual(['/tools', '/discover', '/projects'])
       expect(names).toEqual(want ? [want] : [])
       const menu = tabs[3]
-      expect(menu.current, 'Menu never takes the fill').toBe(false)
+      expect(menu.current, 'You is not filled while its sheet is shut').toBe(false)
       expect(menu.expanded).toBe('false')
       // The bar is really on screen at the foot, not just in the DOM.
       const box = await page.locator('nav.pnav-tabs').boundingBox()
@@ -96,14 +96,15 @@ test.describe('phone bar everywhere, 390', () => {
     })
   }
 
-  test('the header hamburger is gone and the Log in pill shows', async ({ browser }) => {
+  test('the header hamburger is gone, the Log in pill shows and the bar still has You', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: PHONE })
     const page = await ctx.newPage()
     watch(page, 'phone bar signed out')
     await go(page, '/tools')
     await expect(page.locator('.pnav-burger')).toBeHidden()
     await expect(page.locator('.pnav-loginpill')).toBeVisible()
-    await expect(page.locator('nav.pnav-tabs .pnav-tab', { hasText: 'You' })).toHaveCount(0)
+    // Signed out the fourth tab is still You: it opens the sheet (Log in, Learn, Plans, Help centre).
+    await expect(page.locator('nav.pnav-tabs .pnav-tab', { hasText: 'You' })).toHaveCount(1)
     await ctx.close()
   })
 
@@ -124,7 +125,7 @@ test.describe('phone bar everywhere, 390', () => {
     await page.evaluate(() => { window.history.back() })
     await expect(page).toHaveURL(/\/discover$/)
     expect(await page.evaluate(() => [...document.querySelectorAll('nav.pnav-tabs')].map((n) => n.__sameNode))).toEqual(['tagged'])
-    const menuTab = bar.getByRole('button', { name: 'Menu' })
+    const menuTab = bar.getByRole('button', { name: 'You', exact: true })
     const sheet = page.locator('.pnav-sheet')
     // Back changes the URL before the page shell it lands on has mounted. The bar's Menu handler
     // belongs to the shell being replaced until then, so a tap in that gap does nothing (the same on
@@ -162,31 +163,31 @@ test.describe('phone bar everywhere, 390', () => {
     await expect(bar.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
   })
 
-  test('Menu opens the sheet without taking the fill, and Escape gives focus back to Menu', async ({ page }) => {
+  test('You opens the sheet and takes the fill from the route tab while it is open, and Escape gives focus back to You', async ({ page }) => {
     await phone(page, '/tools')
-    const menu = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu' })
+    const menu = page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true })
     await menu.click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
     const open = await currentOf(page)
-    expect(open.names, 'the route\'s tab keeps the fill while the sheet is open').toEqual(['Tools'])
-    expect(open.tabs[3].current, 'Menu itself is never filled').toBe(false)
-    expect(open.tabs[3].ariaCurrent).toBeNull()
+    expect(open.names, 'You alone is filled while its sheet is open').toEqual(['You'])
+    expect(open.tabs[3].current).toBe(true)
     await page.keyboard.press('Escape')
     await expect(page.locator('.pnav-sheet')).toHaveCount(0)
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(menu).toBeFocused()
-    expect((await currentOf(page)).names).toEqual(['Tools'])
+    expect((await currentOf(page)).names, 'the route tab is filled again once the sheet is shut').toEqual(['Tools'])
   })
 
-  test('Menu on a route with no tab leaves every tab unfilled', async ({ page }) => {
+  test('You on a route with no tab fills You alone, and nothing once it is shut', async ({ page }) => {
     await phone(page, '/plans')
-    const menu = page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu' })
+    const menu = page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true })
     await menu.click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
-    expect((await currentOf(page)).names, 'opening Menu on /plans does not light anything').toEqual([])
+    expect((await currentOf(page)).names, 'opening You on /plans lights You alone').toEqual(['You'])
     await page.keyboard.press('Escape')
     await expect(menu).toBeFocused()
+    expect((await currentOf(page)).names).toEqual([])
   })
 
   for (const [route] of ROUTES) {
@@ -235,37 +236,32 @@ test.describe('phone bar everywhere, 390', () => {
     expect(r.barTop - r.plBottom, 'it leaves the --dock-gap above the bar').toBeGreaterThanOrEqual(r.gap - 1)
   })
 
-  test('/projects: the .db-bar ends at or above the bar', async ({ page }) => {
+  test('/projects: scrolled to the end, the last thing on the page ends at or above the bar', async ({ page }) => {
     await phone(page, '/projects')
-    const db = page.locator('.db-bar')
-    await expect(db).toBeVisible()
-    const r = await page.evaluate(() => ({
-      dbBottom: document.querySelector('.db-bar').getBoundingClientRect().bottom,
-      barTop: document.querySelector('nav.pnav-tabs').getBoundingClientRect().top,
-    }))
-    expect(r.dbBottom).toBeLessThanOrEqual(r.barTop + 0.5)
-    expect(r.barTop - r.dbBottom, 'a gap, not touching').toBeGreaterThanOrEqual(6)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    const r = await page.evaluate(() => {
+      const kids = [...document.querySelectorAll('#main *')].filter((el) => el.getClientRects().length && el.getBoundingClientRect().height > 0)
+      return {
+        contentBottom: Math.max(...kids.map((el) => el.getBoundingClientRect().bottom)),
+        barTop: document.querySelector('nav.pnav-tabs').getBoundingClientRect().top,
+      }
+    })
+    expect(r.contentBottom, 'nothing on /projects hides under the bar').toBeLessThanOrEqual(r.barTop + 0.5)
   })
 
-  test('/projects: the bar takes the dashboard\'s ground in both themes', async ({ page }) => {
-    const ground = () => page.evaluate(() => ({
-      theme: document.documentElement.dataset.theme,
-      bar: getComputedStyle(document.querySelector('nav.pnav-tabs')).backgroundColor,
-      db: getComputedStyle(document.querySelector('.db')).backgroundColor,
-    }))
-    await page.emulateMedia({ colorScheme: 'dark' })
+  test('/projects: the bar follows the theme like every other route', async ({ page }) => {
     await phone(page, '/projects')
-    const dark = await ground()
-    expect(dark.theme).toBe('dark')
-    expect(dark.bar).toBe('rgb(6, 6, 7)')
-    expect(dark.db).toBe('rgb(6, 6, 7)')
+    const bar = () => page.locator('nav.pnav-tabs').evaluate((el) => getComputedStyle(el).backgroundColor)
+    const onProjects = await bar()
+    expect(onProjects, 'the light theme draws no dashboard-dark bar').not.toBe('rgb(6, 6, 7)')
+    await go(page, '/tools')
+    expect(await bar(), 'the bar matches /tools in the same theme').toBe(onProjects)
+    // No black page under a light header: the dashboard itself follows the light theme too.
     await page.emulateMedia({ colorScheme: 'light' })
     await phone(page, '/projects')
-    const light = await ground()
-    expect(light.theme).toBe('light')
-    // The dashboard follows the light theme, and the bar with it: no black page under a cream header.
-    expect(light.db).toBe('rgb(245, 245, 242)')
-    expect(light.bar, 'in light the bar keeps the theme ground, not the dark dashboard ground').not.toBe('rgb(6, 6, 7)')
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light')
+    expect(await page.locator('.db').evaluate((el) => getComputedStyle(el).backgroundColor), 'the light dashboard is not the dark ground').not.toBe('rgb(6, 6, 7)')
   })
 })
 
@@ -281,7 +277,7 @@ test.describe('the served shell', () => {
       expect(html.match(/id="boot-tabs"/g) || []).toHaveLength(1)
       const nav = html.match(/<nav class="pnav-tabs" id="boot-tabs"[^>]*>[\s\S]*?<\/nav>/)[0]
       expect(nav).toMatch(/\binert\b/)
-      expect([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Tools', 'Discover', 'Dashboard', 'Menu'])
+      expect([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Tools', 'Discover', 'Dashboard', 'You'])
       const lit = [...nav.matchAll(/class="pnav-tab is-current" href="([^"]+)"/g)].map((m) => m[1])
       const href = route === '/projects' ? undefined : { Tools: '/tools', Discover: '/discover', Dashboard: '/projects' }[want]
       expect(lit).toEqual(href ? [href] : [])

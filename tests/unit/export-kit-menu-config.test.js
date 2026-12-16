@@ -1,5 +1,5 @@
 // The Export menu's kit config (src/config/exportKitMenu.js) must agree with the kits it draws.
-//  1. COUNTS: each kit's sample and own page names are as many as the kit's real pages (sample: the kit's own pagelist; own: what the
+//  1. COUNTS: each kit's sample (Toolbook: its own sample book; the others: a customer's book with UI L4B as the customer) and own page names are as many as the kit's real pages (sample: the kit's own pagelist; own: what the
 //     route draws for a customer's project). Break: add or drop one name in a kit's `names`.
 //  2. OPENERS: a name that ends ", opener" sits on a real opener page (id starts "open-") and no other name does.
 //     Break: move one name in `names` by a place.
@@ -13,12 +13,15 @@ import { KIT_MENU, KIT_SWITCHES, KIT_SHAPES, bookFor } from '../../src/config/ex
 import { KIT_PRO_PAGES } from '../../src/config/exportThemePicker.js'
 import { pages as pageList } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/pagelist.js'
 import { v2Theme, v2PageCounts } from '../../api/_lib/exportThemes/v2/index.js'
+import { uil4bBrand, UIL4B_DESIGN } from '../../scripts/export-templates/uil4b-project.mjs'
 import { loadEngine } from '../../api/_lib/exportThemeRoute.js'
 
 const FOLDER = { '45-uil4b': '45_uil4b', '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook' }
 const DESIGN = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: { heading: { family: 'Young Serif', weight: 400, category: 'serif' }, body: { family: 'Commissioner', weight: 400, category: 'sans-serif' } } }
 
-const sampleIds = async (kit) => pageList((await import(`../../api/_lib/exportThemes/fonts/v2/03_themes/${FOLDER[kit.id]}/index.js`)).default).PRO
+// Toolbook's sample is its own sample book. The other three are a customer's book with UI L4B as the customer, as the picture and
+// site generators draw them (scripts/export-templates/uil4b-project.mjs).
+const sampleIds = async (kit) => kit.slug !== 'toolbook' ? pageList(await v2Theme(kit.id, uil4bBrand(), UIL4B_DESIGN)).PRO : pageList((await import(`../../api/_lib/exportThemes/fonts/v2/03_themes/${FOLDER[kit.id]}/index.js`)).default).PRO
 const ownIds = async (kit) => {
   const brand = (await loadEngine()).projectToBrand({ design: DESIGN, projectName: 'Tidewater Rowing' })
   return pageList(await v2Theme(kit.id, brand, DESIGN)).PRO

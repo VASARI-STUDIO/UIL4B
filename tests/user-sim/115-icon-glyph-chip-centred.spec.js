@@ -44,6 +44,8 @@ test.describe('coloured glyphs are centred in their icon tile', () => {
 
     // The fix must not loosen the tile's own label: its clamp still applies.
     const label = chip.locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " ic ")][1]').locator('.ic-name')
-    await expect(label).toHaveCSS('-webkit-line-clamp', '2')
+    // Three lines, not two: a tile with no pack line under its name gives the name the whole label
+    // band, so a hyphenated name can break at each hyphen instead of clipping its last word.
+    await expect(label).toHaveCSS('-webkit-line-clamp', '3')
   })
 })

@@ -24,17 +24,18 @@ test.describe('Community is findable from Discover', () => {
     await expect(row.locator('.soon-badge')).toHaveCount(0)
   })
 
-  test('the 390 phone menu lists Community as a 44px target', async ({ page }) => {
+  // The phone has no Discover section in a menu sheet now: the Discover tab is a link to /discover, and Community
+  // is reached from the hub's "Also in Discover" line there.
+  test('on a 390 phone the Discover tab leads to Community as a 44px target', async ({ page }) => {
     watch(page, 'a phone visitor looking for the community page')
     await page.setViewportSize({ width: 390, height: 844 })
-    await go(page, '/discover')
-    await page.getByRole('button', { name: 'Menu' }).first().click()
-    const sheet = page.locator('.pnav-sheet')
-    await expect(sheet).toBeVisible()
-    await sheet.getByRole('button', { name: /Discover/ }).first().click()
-    const link = sheet.locator('a.mx-sh-row[href="/community"]')
-    await expect(link).toBeVisible()
+    await go(page, '/create/palette')
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Discover', exact: true }).click()
+    await expect(page).toHaveURL(/\/discover$/)
+    const link = page.locator('main a[href="/community"]')
+    await expect(link).toHaveCount(1)
     await expect(link).toContainText('Community')
+    await link.scrollIntoViewIfNeeded()
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)
   })
 

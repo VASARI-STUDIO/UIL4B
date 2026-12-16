@@ -5,27 +5,20 @@ import assert from 'node:assert/strict'
 import { openGradientRows, openMoods, matchesGradientFacets } from '../../src/utils/gradientMoods.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
 
+const ANON = GALLERY_TIER_LIMITS.anonymous
+const FREE = GALLERY_TIER_LIMITS.free
 const full = (id, tags, type = 'Linear') => ({
   id, name: id, type, angle: 90, stops: [{ color: '#000000', position: 0 }, { color: '#FFFFFF', position: 100 }], tags,
 })
 // A row past the free bundle: name and slot count only, no tags and no stops.
 const stub = (id) => ({ id, name: id, slots: 2 })
 
-// 14 rows: the first ten are full, the last four are stubs. Moods are placed so
-// each tier's reach differs: the first rows (anonymous) carry warm, light and
-// dark, the rest of the free rung's ten add cool and pastel, and only a stub would
-// carry "neon".
+// Built from the caps so the fixture always has room: ANON full rows that carry only
+// warm, vivid, light and dark, then full rows up to the free cap that add cool and
+// pastel, then four stubs. Only a stub would carry "neon".
 const ROWS = [
-  full('a', ['warm', 'vivid']),
-  full('b', ['warm']),
-  full('c', ['light']),
-  full('d', ['dark']),
-  full('e', ['cool']),
-  full('f', ['cool', 'pastel']),
-  full('g', ['pastel']),
-  full('h', ['vivid']),
-  full('i', ['dark']),
-  full('j', ['light']),
+  ...Array.from({ length: ANON }, (_, i) => full(`a${i}`, [['warm', 'vivid'], ['warm'], ['light'], ['dark']][i % 4])),
+  ...Array.from({ length: FREE - ANON }, (_, i) => full(`f${i}`, [['cool'], ['cool', 'pastel'], ['pastel']][i % 3])),
   stub('k'), stub('l'), stub('m'), stub('n'),
 ]
 const MOODS = ['warm', 'cool', 'dark', 'light', 'pastel', 'vivid', 'neon']
@@ -34,8 +27,6 @@ const MOODS = ['warm', 'cool', 'dark', 'light', 'pastel', 'vivid', 'neon']
 // here instead of breaking the fixture. The fixture does need room: the free rung
 // inside the full rows, and a free rung that reaches a mood the anonymous one
 // does not.
-const ANON = GALLERY_TIER_LIMITS.anonymous
-const FREE = GALLERY_TIER_LIMITS.free
 const moodsOf = (rows) => MOODS.filter((m) => rows.some((r) => (r.tags || []).includes(m)))
 
 test('the tier caps leave this fixture something to tell the rungs apart by', () => {

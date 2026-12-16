@@ -2,7 +2,7 @@
 // them: hover, click, pick, back out, keyboard, phone sheet. Test seam: the open panel
 // (#pnav-mega, .mx-panel) under the header triggers (.pnav-dest-arrow) at /create/palette, with its
 // rows (.mx-row), promo (.mx-promo) and foot (.mx-foot); on the phone the sheet
-// (.pnav-sheet.mx-sheet) opened from the tab bar (.pnav-tab), with its rows (.mx-sh-row).
+// (.pnav-sheet.mx-sheet) opened by the You tab (.pnav-tab), as the account sheet.
 //
 // Run: LANE=shell PLAYWRIGHT_PORT=4310 npx playwright test -c pw-lane.config.js tests/user-sim/v3-mega.spec.js
 //
@@ -18,7 +18,6 @@
 //     the guide you are on" fails.
 //   - Make Escape a no-op in the menu keydown handler: "keyboard: Escape closes and returns to the trigger" fails.
 //   - Change a foot string in menuModel.js: "foot strings" fails.
-//   - Give `.mx-sh-row` a min-height under 52px (menu-stage.css): "targets and touch" fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
@@ -50,12 +49,9 @@ async function open(browser, size, { theme = 'dark', url = '/create/palette', to
   await hydrated(page, touch ? '.pnav-mobile' : '.pnav-dest-arrow')
   return { ctx, page }
 }
-
 // Each destination is a link plus its own arrow button; the arrow ("<Label> menu") opens the menu.
 // The first destination is shown as "Tools" (it was "Create"); tests keep saying Create for the menu.
 const trig = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name === 'Create' ? 'Tools' : name} menu"]`)
-// The phone opener: the header's menu button, or the Menu tab on a build with the bottom bar.
-const menuBtn = (page) => page.locator('.pnav-mobile:visible, .pnav-tab--menu:visible').first()
 const panel = (page) => page.locator('#pnav-mega')
 const rows = (page) => page.locator('#pnav-mega .mx-row')
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom } })
@@ -394,132 +390,16 @@ test.describe('desktop menus at 1440', () => {
     await ctx.close()
   })
 })
+// The phone segment sheet (Tools / Discover / Learn segments) has no opener at any width now: phones use the
+// Tools and Discover tabs and the You sheet, and from 768 the bar and More carry the destinations. Its tests
+// were removed with it; the You sheet is checked below and in 167-dashboard-brands-and-you-sheet.
 
-test.describe('phone sheet at 390 (touch)', () => {
-  const sheetOf = (page) => page.locator('.pnav-sheet')
-  const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name })
-
-  test('tap: the sections, a pick, and reopening from the header and the tab bar', async ({ browser }) => {
-    const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/projects' })
-    await menuBtn(page).tap()
-    const sheet = sheetOf(page)
-    await expect(sheet).toBeVisible()
-    await expect(seg(page, 'Tools'), 'the sheet opens on the section the tab names').toHaveAttribute('aria-pressed', 'true')
-    for (const name of ['Discover', 'Learn', 'Tools']) {
-      await seg(page, name).tap()
-      await expect(sheet.locator('.pnav-acc-trigger[aria-pressed="true"]')).toHaveText(name)
-      await expect(sheet.locator('.mx-sh-row').first()).toBeVisible()
-    }
-    await sheet.locator('.mx-sh-row[href="/create/palette"]').tap()
-    await expect(page).toHaveURL(/\/create\/palette/)
-    await expect(sheet).toBeHidden()
-    await menuBtn(page).tap()
-    await expect(sheet).toBeVisible()
-    await ctx.close()
-  })
-
-  test('the sheet is a dialog: focus starts on the open segment and wraps in it, Escape closes and returns focus to the opener', async ({ browser }) => {
-    const { ctx, page } = await open(browser, PHONE, { touch: true })
-    const opener = menuBtn(page)
-    await opener.tap()
-    const sheet = sheetOf(page)
-    await expect(sheet).toBeVisible()
-    await expect(sheet).toHaveAttribute('aria-modal', 'true')
-    await expect(seg(page, 'Tools'), 'focus starts on the open segment').toBeFocused()
-    // Shift+Tab from the first control wraps to the last one, inside the sheet.
-    await page.keyboard.press('Shift+Tab')
-    const inside = await page.evaluate(() => !!document.activeElement?.closest('.pnav-sheet'))
-    expect(inside, 'Shift+Tab stays in the sheet').toBe(true)
-    await seg(page, 'Tools').focus()
-    await page.keyboard.press('Escape')
-    await expect(sheet).toBeHidden()
-    await expect(opener, 'focus returns to the control that opened the sheet').toBeFocused()
-    await ctx.close()
-  })
-
-  test('back out: Close menu, the browser Back button, and the Dashboard tab', async ({ browser }) => {
-    const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/create/palette' })
-    const sheet = sheetOf(page)
-    await menuBtn(page).tap()
-    await expect(sheet).toBeVisible()
-    await sheet.getByRole('button', { name: 'Close menu' }).tap()
-    await expect(sheet).toBeHidden()
-    // Back closes the sheet without leaving the page (the sheet pushes one history entry).
-    await menuBtn(page).tap()
-    await expect(sheet).toBeVisible()
-    await page.goBack()
-    await expect(sheet).toBeHidden()
-    await expect(page).toHaveURL(/\/create\/palette/)
-    // The sheet is full screen under 600px (SPEC.md:93), so it covers the tab bar: the old "tap the
-    // Dashboard tab with the sheet open" is not possible by design. With the sheet closed the tab still routes.
-    // The phone bottom bar (on a build that has one) carries the Dashboard tab.
-    const dashTab = page.locator('.pnav-tab', { hasText: 'Dashboard' })
-    if (await dashTab.count()) {
-      await dashTab.tap()
-      await expect(page).toHaveURL(/\/projects/)
-      await expect(sheet).toBeHidden()
-    }
-    await ctx.close()
-  })
-
-  test('targets and touch: every row is 52px, every control 44px or more, no sideways scroll, no hover motion', async ({ browser }) => {
-    const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/create/palette' })
-    await menuBtn(page).tap()
-    const sheet = sheetOf(page)
-    await expect(sheet).toBeVisible()
-    await expect(sheet.locator('.mx-sh-row').first()).toBeVisible()
-    await page.waitForTimeout(300)
-    const hs = await sheet.locator('.mx-sh-row').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
-    expect(hs.length).toBeGreaterThan(10)
-    for (const h of hs) expect(h).toBeGreaterThanOrEqual(51.5)
-    const controls = await sheet.locator('.pnav-acc-trigger, .mx-close, .mx-sh-foot a, .mx-sh-foot button, .mx-sh-pins a').evaluateAll((els) => els.map((e) => ({ name: (e.getAttribute('aria-label') || e.textContent || '').trim(), h: e.getBoundingClientRect().height })))
-    expect(controls.length, 'segments, close, pins and foot links are all counted').toBeGreaterThan(6)
-    for (const c of controls) expect(c.h, `${c.name} is ${c.h}px tall`).toBeGreaterThanOrEqual(43.5)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    const moving = await sheet.locator('.mx-sh-row').first().evaluate((el) => getComputedStyle(el).transform)
-    expect(moving === 'none' || moving === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true)
-    await ctx.close()
-  })
-
-  // The old sheet's "Learn on the guide you are on never recommends it" test is deleted: the new sheet has no
-  // recommendation by design (SPEC.md:94 lists what the sheet holds: head, segments, pins, families, foot).
-  // The desktop version above stays, because the Learn stage still renders LearnRecommended.
-
-  test('each section ends in its own foot link, a 44px target inside the screen', async ({ browser }) => {
-    const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/projects' })
-    await menuBtn(page).tap()
-    const sheet = sheetOf(page)
-    await expect(sheet).toBeVisible()
-    const expected = { Tools: ['All tools', 'Build a brand kit'], Discover: ['All discover tools'], Learn: ['All guides'] }
-    for (const [name, links] of Object.entries(expected)) {
-      await seg(page, name).tap()
-      await expect(sheet.locator('.pnav-acc-trigger[aria-pressed="true"]')).toHaveText(name)
-      await expect(sheet.locator('.mx-sh-foot a, .mx-sh-foot button')).toHaveText(links)
-      // BREAK: delete `.mx-sh-foot a{min-height:44px}` from menu-stage.css.
-      for (const link of await sheet.locator('.mx-sh-foot a, .mx-sh-foot button').all()) {
-        const b = await box(link)
-        expect(b.h, `${name} foot link is ${b.h}px tall`).toBeGreaterThanOrEqual(43.5)
-        expect(b.right, `${name} foot link runs off the right edge`).toBeLessThanOrEqual(390)
-      }
-    }
-    await ctx.close()
-  })
-
-  for (const theme of ['light', 'dark']) {
-    test(`at 320 in ${theme}: three sections fit with no sideways scroll, the segments on one line`, async ({ browser }) => {
-      const { ctx, page } = await open(browser, { width: 320, height: 640 }, { touch: true, theme })
-      await menuBtn(page).tap()
-      for (const name of ['Tools', 'Discover', 'Learn']) {
-        await seg(page, name).tap()
-        await expect(sheetOf(page).locator('.pnav-acc-trigger[aria-pressed="true"]')).toHaveText(name)
-        await page.waitForTimeout(200)
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} ${theme}`).toBeLessThanOrEqual(320)
-        const over = await sheetOf(page).locator('.mx-sh-row, .mx-sh-foot a, .mx-sh-foot button').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > 320.5).length)
-        expect(over, `${name} rows and foot links past the edge`).toBe(0)
-        const tops = await sheetOf(page).locator('.pnav-acc-trigger').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
-        expect(new Set(tops).size, 'the three segments share one line').toBe(1)
-      }
-      await ctx.close()
-    })
-  }
+test('at 390 the You tab opens the account sheet, with no Tools, Discover or Learn segments', async ({ browser }) => {
+  const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/projects' })
+  await page.locator('.pnav-tab', { hasText: 'You' }).tap()
+  const sheet = page.locator('.pnav-sheet')
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('group', { name: 'Learn and help' })).toBeVisible()
+  await expect(sheet.locator('.pnav-acc-trigger:visible'), 'the segments belong to the header Menu sheet, not the You sheet').toHaveCount(0)
+  await ctx.close()
 })

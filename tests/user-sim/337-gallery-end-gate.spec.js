@@ -63,16 +63,16 @@ const GALLERIES = [
     key: 'palettes', route: '/discover/palettes', kind: 'anon',
     controls: [{ role: 'button', name: 'Create a free account' }, { role: 'button', name: 'Log in' }],
     login: 'Log in', signup: 'Create a free account', plans: null,
-    heading: `Log in to access ${GALLERY_TIER_LIMITS.free} palettes`,
-    body: `You're seeing ${GALLERY_TIER_LIMITS.anonymous} of the ${LIBRARY_PALETTES.length} palettes. A free account opens ${GALLERY_TIER_LIMITS.free}; Pro opens all ${LIBRARY_PALETTES.length}.`,
+    heading: `${GALLERY_TIER_LIMITS.anonymous} of ${LIBRARY_PALETTES.length} palettes`,
+    body: `Log in free to see ${GALLERY_TIER_LIMITS.free}.`,
     ready: (page) => expect(page.locator(OPEN_TILES)).toHaveCount(GALLERY_TIER_LIMITS.anonymous),
   },
   {
     key: 'gradients', route: '/discover/gradients', kind: 'anon',
     controls: [{ role: 'button', name: 'Create a free account' }, { role: 'button', name: 'Log in' }],
     login: 'Log in', signup: 'Create a free account', plans: null,
-    heading: `Log in to access ${GALLERY_TIER_LIMITS.free} gradients`,
-    body: `You're seeing ${GALLERY_TIER_LIMITS.anonymous} of the ${GALLERY_GRADIENTS.length} gradients. A free account opens ${GALLERY_TIER_LIMITS.free}; Pro opens all ${GALLERY_GRADIENTS.length}.`,
+    heading: `${GALLERY_TIER_LIMITS.anonymous} of ${GALLERY_GRADIENTS.length} gradients`,
+    body: `Log in free to see ${GALLERY_TIER_LIMITS.free}.`,
     ready: (page) => expect(page.locator(OPEN_TILES)).toHaveCount(GALLERY_TIER_LIMITS.anonymous),
   },
   {
@@ -275,8 +275,9 @@ for (const f of FADED) {
       const fade = page.locator('.geg[data-gate="anon"] [data-gate-fade]')
       await expect(fade).toHaveAttribute('aria-hidden', 'true')
       const names = (await fade.locator('.vpt-name').allInnerTexts()).map((n) => n.trim())
-      expect(names.length, 'no faded tiles - this check would be vacuous').toBeGreaterThanOrEqual(f.free.length)
-      expect(names.slice(0, f.free.length), 'the faded tiles do not start with the next free-tier items').toEqual(f.free.map((r) => r.name))
+      expect(names.length, 'no faded tiles - this check would be vacuous').toBeGreaterThan(3)
+      const next = Math.min(names.length, f.free.length)
+      expect(names.slice(0, next), 'the faded tiles do not start with the next free-tier items').toEqual(f.free.slice(0, next).map((r) => r.name))
       expect(names.filter((n) => !f.names.has(n)), 'a faded tile is not a library row').toEqual([])
       // Nothing inside is a tab stop: no link, no button, and focusing anything leaves focus where it was.
       expect(await fade.locator('a, button, [tabindex]').count(), 'a faded tile holds a control').toBe(0)

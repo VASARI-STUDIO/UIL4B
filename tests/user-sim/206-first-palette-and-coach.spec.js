@@ -120,7 +120,7 @@ test.describe('the dashboard and the coach', () => {
       await signIn(page, { plan: 'free', ...signInOpts })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Your tools' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
       await expect(page.getByTestId('first-palette-card')).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'Make your first palette' })).toHaveCount(0)
     })

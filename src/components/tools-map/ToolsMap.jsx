@@ -6,6 +6,7 @@ import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import WhatsNext from '../spectrum/WhatsNext'
 import { PreviewFrame, ToolRow } from './toolIndexParts'
 import { describeTool, useIntent, useMediaOn } from './toolIndexHooks'
+import { useBrandKitLaunch } from '../../hooks/useBrandKitLaunch'
 import { inputSinceNavigation } from '../../utils/navOrigin'
 import { getLenis } from '../../hooks/useSmoothScroll'
 import '../../styles/pages/spectrum-tools.css'
@@ -62,6 +63,7 @@ export default function ToolsMap() {
   const q = (params.get('q') || '').slice(0, 80)
   const [draft, setDraft] = useState(q)
   const preview = useMediaOn(PREVIEW)
+  const launchBrandKit = useBrandKitLaunch()
 
   // Keep the field in step when Back or a link changes the URL under it.
   const [seenQ, setSeenQ] = useState(q)
@@ -141,6 +143,7 @@ export default function ToolsMap() {
             id="tm-q"
             className="tm-input"
             type="search"
+            placeholder="Find a tool"
             value={draft}
             maxLength={80}
             autoComplete="off"
@@ -157,6 +160,20 @@ export default function ToolsMap() {
       </div>
 
       <p className="sr-only" role="status" aria-live="polite">{`${all.length} ${all.length === 1 ? 'tool' : 'tools'} shown`}</p>
+
+      {/* Phones only: the header menu's brand-kit entry is not on a phone, so the walkthrough starts here. */}
+      {!q.trim() && !category && <div className="tm-kit">
+        <button type="button" className="tm-kit-row" onClick={launchBrandKit}>
+          <span className="tm-kit-ic" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="3.5" /><rect x="4" y="13" width="7" height="7" rx="3.5" /><path d="M13 20l3.5-7 3.5 7z" /></svg>
+          </span>
+          <span className="tm-kit-text">
+            <b className="tm-kit-name">Build a brand kit</b>
+            <span className="tm-kit-desc">Colour, fonts, type and icons, step by step</span>
+          </span>
+          <svg className="tm-kit-go" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 17L17 7M8 7h9v9" /></svg>
+        </button>
+      </div>}
 
       {all.length === 0 ? (
         <div className="tm-empty">

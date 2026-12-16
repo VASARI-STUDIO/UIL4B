@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, watch } from './helpers.js'
 import { readSeed, seedChip, paletteToolbar, openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 import { hexToHct } from '../../src/utils/colors.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
@@ -325,83 +325,33 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await page.keyboard.press('Escape')
     await clickPaletteAction(page, 'Preview')
     const dialog = page.getByRole('dialog', { name: 'Palette preview' })
-    const rail = dialog.getByRole('listbox', { name: 'Previews' })
-    // The open scene lists its states as options too; the scenes carry data-scene-id.
-    const options = rail.locator('[data-scene-id]')
-    // One option per scene in the registry (Product, Marketing, Brand), each a made-up
-    // product. Those without `free` are marked Pro in the list. Both counts come from the data.
-    await expect(options).toHaveCount(PREVIEW_SCENES.length)
-    await expect(options.filter({ hasText: /Pro$/ })).toHaveCount(PREVIEW_SCENES.filter((s) => !s.free).length)
-    // The preview opens on the editorial example, which is its own lazy chunk.
-    await expect(rail.getByRole('option', { name: /^Editorial hero/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('[data-preview-scene="Editorial hero"]')).toBeVisible()
+    const rail = dialog.getByRole('tablist', { name: 'Previews' })
+    const tabs = rail.locator('[data-scene-id]')
+    // One tab per scene in the registry (App screen, Web page, Social card), all free.
+    await expect(tabs).toHaveCount(PREVIEW_SCENES.length)
+    await expect(tabs.filter({ hasText: /Pro$/ })).toHaveCount(PREVIEW_SCENES.filter((s) => !s.free).length)
+    await expect(rail.getByRole('tab', { name: /^App screen/ })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
 
-    const FREE = [
-      ['Energy dashboard', 'Inverter 2 offline since 06:12.'],
-      ['Trail run app', 'Saturday run'],
-      ['Product page', 'The Field Overshirt'],
-    ]
-    for (const [name, text] of FREE) {
-      await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      await expect(rail.getByRole('option', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-selected', 'true')
-      await expect(page.locator(`[data-preview-scene="${name}"]`)).toContainText(text)
+    for (const scene of PREVIEW_SCENES) {
+      await rail.getByRole('tab', { name: new RegExp(`^${scene.name}`) }).click()
+      await expect(rail.getByRole('tab', { name: new RegExp(`^${scene.name}`) })).toHaveAttribute('aria-selected', 'true')
+      await expect(dialog.getByRole('tabpanel', { name: scene.name })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
     }
 
-    // A Pro preview is never mounted for a free viewer: picking one opens its Pro prompt and the
-    // working preview stays selected. None of the real scene's markup or copy is in the page.
-    const LOCKED = [
-      ['Spending card', 'Marrickville Fresh Market'],
-      ['Architect portfolio', 'Gully House'],
-    ]
-    const working = await rail.getByRole('option', { selected: true }).first().textContent()
-    for (const [name, text] of LOCKED) {
-      await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      const wall = page.getByRole('dialog', { name: new RegExp(`Preview ${name}`, 'i') })
-      await expect(wall).toBeVisible()
-      await expect(page.locator(`[data-preview-scene="${name}"]`)).toHaveCount(0)
-      await expect(page.getByText(text)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
-      await wall.getByRole('button', { name: 'Close' }).click()
-      await expect(wall).toHaveCount(0)
-      await expect(rail.getByRole('option', { selected: true }).first()).toHaveText(working)
-    }
-
-    // Back on an open scene so the theme switch has a real scene to repaint.
-    await rail.getByRole('option', { name: /^Editorial hero/ }).click()
-    await dialog.getByRole('button', { name: 'Dark', exact: true }).click()
-    await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.pvs')).toHaveAttribute('data-mode', 'dark')
+    await rail.getByRole('tab', { name: /^App screen/ }).click()
+    await dialog.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: /dark/i }).click()
+    await expect(dialog.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: /dark/i })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('a Pro account gets the real Pro scenes, with no stand-in and no lock', async ({ page }) => {
-    watch(page, 'pro designer opening the Pro previews')
-    await signIn(page, { plan: 'pro' })
-    await go(page, '/create/palette')
-    await clickPaletteAction(page, 'Preview')
-    const rail = page.getByRole('dialog', { name: 'Palette preview' }).getByRole('listbox', { name: 'Previews' })
-
-    for (const [name, text] of [['Spending card', 'Marrickville Fresh Market'], ['Architect portfolio', 'Gully House']]) {
-      await rail.getByRole('option', { name: new RegExp(`^${name}`) }).click()
-      await expect(page.locator(`[data-preview-scene="${name}"]`)).toContainText(text)
-      await expect(page.locator('.pvd-scene-stub')).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Unlock preview' })).toHaveCount(0)
-    }
-  })
-
-  test('contrast and HCT stay attached to each swatch with clear Pro explanations', async ({ page }) => {
+  test('contrast is free on each swatch and HCT stays Pro with a clear explanation', async ({ page }) => {
     watch(page, 'free designer discovering advanced colour checks')
     await go(page, '/create/palette')
 
     await expect(paletteToolbar(page).getByRole('button', { name: /Contrast/i })).toHaveCount(0)
-    // The AA chip on each colour (D:1032) is the Pro contrast check; free, it
-    // says so on the chip and opens the explanation.
-    const chip = page.locator('.plb-col').first().getByRole('button', { name: 'Contrast of PRIMARY (a Pro check)' })
-    await expect(chip).toHaveText(/AA · Pro/)
-    await chip.click()
-    await expect(page.getByRole('dialog', { name: 'Check contrast, light and dark' })).toBeVisible()
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    // The AA chip on each colour (D:1032) is a free check: it prints the ratio.
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 on /)
 
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()

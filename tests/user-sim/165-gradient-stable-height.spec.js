@@ -50,8 +50,27 @@ const stopRows = (page) => page.locator('.grd-stop')
 const addButton = (panel) => panel.getByRole('button', { name: 'Add a stop', exact: true })
 const removeButtons = (panel) => panel.getByRole('button', { name: /^Remove stop \d+$/ })
 
-/** Two animation frames: layout and any state-driven re-render have landed. */
-const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+/**
+ * The page has stopped changing shape: fonts are loaded, no CSS transition or animation is
+ * running, and the document's height is the same for ten frames running. Two frames after a
+ * press are not enough on a loaded runner: a transition or a late font swap can still be in
+ * flight and the page is a few pixels off for a moment. Gives up after 3s and returns, so a
+ * page that never stops fails on the comparison that follows, not here.
+ */
+const settle = (page) => page.evaluate(() => new Promise((resolve) => {
+  const t0 = performance.now()
+  let last = -1
+  let still = 0
+  const tick = async () => {
+    await document.fonts.ready
+    const h = document.documentElement.scrollHeight
+    still = h === last && document.getAnimations().length === 0 ? still + 1 : 0
+    last = h
+    if (still >= 10 || performance.now() - t0 > 3000) resolve()
+    else requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}))
 
 /**
  * Wait until the stop window has stopped scrolling: its scrollTop unchanged for ten
@@ -317,8 +336,8 @@ for (const screen of SCREENS) {
 
       await palette.click({ force: true })
       await l.mark('pressed again')
-      // The canvas slot is the canvas and the preview switch: Fill draws nothing over it.
-      await expect(page.locator('.grd-stage > :not(.grd-canvas):not(.grd-ctx)')).toHaveCount(0)
+      // The canvas slot holds the canvas alone: the preview switch is gone, so nothing sits beside it.
+      await expect(page.locator('.grd-stage > :not(.grd-canvas)')).toHaveCount(0)
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 

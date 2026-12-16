@@ -37,7 +37,7 @@ async function openHeadingTray(page, width) {
 }
 
 const focusedWeight = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-value') ?? null)
-const specimenWeight = (page) => page.locator('.fpr-street-h').first().evaluate((el) => getComputedStyle(el).fontWeight)
+const specimenWeight = (page) => page.locator('.tpv-host .tv-h1').first().evaluate((el) => getComputedStyle(el).fontWeight)
 
 for (const width of WIDTHS) {
   test.describe(`Font Pair weight tray by keyboard at ${width}px`, () => {
@@ -45,7 +45,8 @@ for (const width of WIDTHS) {
       watch(page, `a keyboard user choosing a heading weight at ${width}px`)
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
       await go(page, '/create/font-pair')
-      await expect(page.locator(width < 768 ? '.fpr-frow' : '.fpr-fam')).toHaveCount(2)
+      // A phone has the dock's two pills (the family rows are gone); wider screens the two cards.
+      await expect(page.locator(width < 768 ? '.fpr-dock .fpr-pill' : '.fpr-fam')).toHaveCount(2)
     })
 
     test('opening the tray puts focus on the current weight, and the arrow keys move focus one weight at a time', async ({ page }) => {

@@ -545,6 +545,8 @@ export function trackToolOpen(toolId) {
   const data = loadDesignAnalytics()
   if (!data.toolOpens) data.toolOpens = {}
   data.toolOpens[toolId] = (data.toolOpens[toolId] || 0) + 1
+  if (!data.toolLast) data.toolLast = {}
+  data.toolLast[toolId] = Date.now()
   saveDesignAnalytics(data)
   recordAggregateOpen(toolId)
 }

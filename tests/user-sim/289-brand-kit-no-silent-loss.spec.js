@@ -65,7 +65,7 @@ test.describe('Unsaved work is put aside, not lost', () => {
     const before = await settledWorking(page, WORK)
     expect(await read(page, PARKED), 'nothing is parked before anything is replaced').toBeNull()
 
-    await page.getByRole('button', { name: 'New project' }).click()
+    await page.getByRole('button', { name: 'New brand', exact: true }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
 
     // The old design is in the slot, whole, with the time it was put aside.

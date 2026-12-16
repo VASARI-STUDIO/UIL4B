@@ -27,9 +27,14 @@
 // with a control that proves the view actually rebuilt: the card count changes
 // when the search narrows, and the first family changes when the sort does. If
 // the controls stop working the file fails rather than passing vacuously.
+import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { showTypeScaleCode } from './type-scale-view.js'
+
+// Serve the full font catalogue so the bundled-list notice (which the test server would otherwise show
+// and which pushes the Type Scale panel under its docked bar) is not on the page.
+const FONT_CATALOGUE = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 
 const GALLERY = '/create/font-gallery'
@@ -187,6 +192,7 @@ test.describe('Typography: browsing stays free under every view', () => {
   })
 
   test('pairing and scale-building work signed out, exports included', async ({ page }) => {
+    await page.route('**/api/fonts', (r) => r.fulfill({ json: FONT_CATALOGUE }))
     // The tools are what is sold. A crippled free surface undermines the
     // thing that does the selling, so this asserts the tools still WORK, not
     // merely that they load.
@@ -204,7 +210,7 @@ test.describe('Typography: browsing stays free under every view', () => {
     await go(page, SCALE)
     // From 768 the export is the Code drawer the docked bar's Code button opens; a phone
     // finds it on the settings sheet's Code tab.
-    expect(await showTypeScaleCode(page), 'the default window is wide enough for the split').toBe('split')
+    expect(await showTypeScaleCode(page), 'the Scale / Page / Code switch is the layout from 768 (the split is retired)').toBe('switch')
     const scaleExport = await page.locator('#tsc-export').innerText()
     expect(scaleExport.length, 'Type Scale produced no tokens signed out').toBeGreaterThan(120)
     await expect(page.getByRole('button', { name: /^Copy (CSS|config|SCSS)$/i })).toBeEnabled()

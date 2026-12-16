@@ -206,6 +206,6 @@ test.describe('curated arm of the gate', () => {
     await expect(gatedBlock(page)).toHaveCount(0)
     await expect(page.getByRole('group', { name: /Curated palettes are part of Pro/ })).toHaveCount(0)
     await expect(page.locator('[data-gate="anon"]').getByRole('heading'))
-      .toHaveText(`Log in to access ${GALLERY_TIER_LIMITS.free} curated palettes`)
+      .toHaveText(new RegExp(`^\\d+ of \\d+ curated palettes$`))
   })
 })

@@ -18,7 +18,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 // The phone's Menu tab (the bottom bar) opens the sheet; the header's own menu button is hidden under 768.
-const menuTab = (page) => page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true })
+const menuTab = (page) => page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true })
 const PERSONA = 'a visitor checking whether the toolkit works on their phone'
 
 async function ctxAt(browser, width, opts = {}) {
@@ -215,14 +215,21 @@ test.describe('the back gesture and the sheet', () => {
     await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
   })
 
-  test('a Tools row in the sheet closes it and opens the /tools page', async ({ page }) => {
+  test('the Tools tab opens the /tools page', async ({ page }) => {
+    await go(page, '/mobile')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
+    await expect(page).toHaveURL(/\/tools$/)
+  })
+
+  test('a row in the You sheet closes it and opens its page', async ({ page }) => {
     await go(page, '/mobile')
     await page.setViewportSize({ width: 390, height: 844 })
     await menuTab(page).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
-    await page.locator('.pnav-sheet a[href="/tools"]').click()
+    await page.locator('.pnav-sheet a[href="/learn"]').click()
     await expect(page.locator('.pnav-sheet')).toHaveCount(0)
-    await expect(page).toHaveURL(/\/tools$/)
+    await expect(page).toHaveURL(/\/learn$/)
   })
 })
 

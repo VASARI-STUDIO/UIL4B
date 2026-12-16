@@ -236,7 +236,7 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
 }
 :is(.fpr-page, .fpr-sheet) .fpr-chev { flex: none; color: var(--tl-dim); transition: transform .15s var(--tl-ease, ease-out); }
 :is(.fpr-page, .fpr-sheet) .fpr-disc[aria-expanded="true"] .fpr-chev,
-.fpr-page .fpr-delivery[open] > summary .fpr-chev { transform: rotate(180deg); }
+:is(.fpr-page, .fpr-sheet) .fpr-delivery[open] > summary .fpr-chev { transform: rotate(180deg); }
 
 /* ── Handoff: a tonal pill that hugs its label, the code behind it ─────────
    From 768 the pill is 36px and the width of its label. A phone draws it as a
