@@ -170,11 +170,9 @@ test('the walls that share a title report as separate gates', () => {
   assert.equal(capCalls.length, 4, 'expected four colour-cap walls')
   capCalls.forEach(c => assert.match(c.text, /gate: 'palette-colour-cap'/))
 
-  // One contrast wall since the drawn board: the AA chip on each
-  // colour. It must still name its own gate.
+  // Contrast is free: no contrast wall remains on the board.
   const contrastCalls = callArguments(pb, 'openProModal').filter(c => c.text.includes("'Check contrast, light and dark'"))
-  assert.equal(contrastCalls.length, 1, 'expected one contrast wall')
-  contrastCalls.forEach(c => assert.match(c.text, /gate: 'palette-contrast-view'/))
+  assert.equal(contrastCalls.length, 0, 'contrast is a free check, so no wall names it')
 })
 
 test('the gradient Use and Base colour wall reports as its own gate', () => {
