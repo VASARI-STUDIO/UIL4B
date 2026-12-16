@@ -143,6 +143,15 @@ export default function ToolsMap() {
     return () => { stop(); events.forEach((e) => window.removeEventListener(e, takeOver)); restored.current = false }
   }, [viaBack])
 
+  // A Back while this page is still mounted (a tapped row whose tool has not finished loading) never
+  // reaches the restore effect, so the marker would outlive the visit. On a normal Back this page is
+  // already gone when popstate fires, so this listener is not there and the restore is untouched.
+  // Nothing on this page pushes history (the filters replace), so no popstate here needs the marker.
+  useEffect(() => {
+    window.addEventListener('popstate', clearReturn)
+    return () => window.removeEventListener('popstate', clearReturn)
+  }, [])
+
   const onOpen = (id) => {
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }
   }
