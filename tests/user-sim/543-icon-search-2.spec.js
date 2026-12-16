@@ -28,14 +28,16 @@ async function open(page) {
 }
 
 test.describe('icon search 2.0', () => {
-  test('cold shows one snowflake tile carrying a +N badge, not a wall of snowflakes', async ({ page }) => {
+  test('cold shows one snowflake tile carrying an alternatives count in its editor, not a wall of snowflakes', async ({ page }) => {
     watch(page, 'a designer who searches for cold')
     await open(page)
     await field(page).fill('cold')
     await expect(cells(page).first()).toHaveAttribute('aria-label', /Customise snowflake/, { timeout: 20_000 })
     const snow = page.locator('.ig .ic[aria-label*="Customise snowflake"]')
     await expect(snow).toHaveCount(1)
-    await expect(snow.locator('.ic-alts')).toHaveText('+3')
+    await expect(page.locator('.ic-alts')).toHaveCount(0)
+    await snow.click()
+    await expect(page.locator('#ied-alts-label')).toHaveText('3 other styles')
   })
 
   test('lucide pencil and pencil-line both show', async ({ page }) => {

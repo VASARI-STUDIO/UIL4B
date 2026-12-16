@@ -150,9 +150,10 @@ test.describe('Compare dialog: Remove', () => {
 })
 
 // The dialogs slide in; measure only once every running animation has finished,
-// or two boxes read a few frames apart disagree.
+// or two boxes read a few frames apart disagree. Only time-based animations:
+// a scroll-driven one (the chip rail's edge fade) never finishes.
 async function settled(page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline instanceof DocumentTimeline).map((a) => a.finished.catch(() => {}))))
 }
 
 async function openDetail(page, width, family) {

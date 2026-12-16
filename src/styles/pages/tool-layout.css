@@ -514,11 +514,6 @@
 :is(.tl, .tl-sheet-layer) .tl-slider--wide .tl-slider-k { width: 56px; flex: 0 0 auto; }
 :is(.tl, .tl-sheet-layer) .tl-slider-v { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-ink); white-space: nowrap; }
 :is(.tl, .tl-sheet-layer) .tl-slider--wide .tl-slider-v { width: 42px; text-align: right; flex: 0 0 auto; }
-/* On a phone or a touch screen the slider value labels are 12px, the floor for
-   text read at arm's length. */
-@media (max-width: 767px), (pointer: coarse) {
-  :is(.tl, .tl-sheet-layer) .tl-slider-v { font-size: 12px; }
-}
 :is(.tl, .tl-sheet-layer) .tl-slider input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
