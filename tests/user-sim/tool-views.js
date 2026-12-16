@@ -45,10 +45,17 @@ export async function openSemanticAbout(page) {
   return about
 }
 
-/** From 901px the Contrast Checker keeps its swatches and pairs in the Colours and pairs view. */
+/** From 901px the Contrast Checker keeps its swatches and pairs in the Colours and pairs view; on a phone they sit in the Details sheet. */
 export async function openContrastPairs(page) {
-  const view = page.locator('.cc-frame--pairs')
+  const view = page.locator('.cc-pairs-view')
   if (await view.isVisible()) return view
+  const pill = page.locator('.cc-details')
+  if (await pill.isVisible()) {
+    if (!(await page.getByRole('dialog', { name: 'Details' }).isVisible())) await pill.click()
+    const sheet = page.getByRole('dialog', { name: 'Details' })
+    await expect(sheet).toBeVisible()
+    return sheet
+  }
   const w = page.viewportSize()?.width ?? 1440
   if (w < 901) return page.locator('.cc-strip')
   await page.getByText('Colours and pairs', { exact: true }).first().click()

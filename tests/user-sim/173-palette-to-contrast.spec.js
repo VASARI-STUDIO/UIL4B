@@ -367,71 +367,61 @@ const BESIDE = '/create/contrast?fg=1E3A8A&bg=0F766E&from=palette&fgRole=primary
 const FILL_LABEL = '/create/contrast?fg=0B0C0E&bg=F59E0B&from=palette&fgRole=near-black&bgRole=secondary'
 
 test.describe('B2 previews painted with the palette', () => {
-  test('P5 two brand colours show the tag and chart parts in the pair, and the legend leads with UI parts', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  test('P5 a hand-off paints the scene chrome in the palette and leaves the pair as given', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await ctx.newPage()
     watch(page, 'someone checking two brand colours from their palette')
     await seed(page)
     await go(page, BESIDE)
-    const pv = page.locator('.cc-pv')
-    await expect(pv).toHaveAttribute('data-ctx', 'on')
-    await expect(pv).toHaveAttribute('data-job', 'beside')
-    // The week strip is gone under 560px, so the tag carries the pair.
-    await expect(page.locator('.ro-tag[data-pair-part]')).toHaveText('Closing shift')
-    await expect(page.locator('.cc-lg-chip').first()).toContainText('UI parts')
-    await expect(page.getByText('Two brand colours: shown as chart lines and a tag. Text on this pair needs 4.5:1.')).toBeVisible()
-    await page.getByRole('button', { name: 'Article', exact: true }).click()
-    await expect(page.locator('.bs-chart-axis[data-pair-part]')).toBeVisible()
-    // The pair is not in the other views' text, so their text is not a pair part.
-    await expect(page.locator('.bs-head[data-pair-part]')).toHaveCount(0)
+    const scene = page.locator('.cs-text')
+    await expect(scene).toBeVisible()
+    // On your palette: the chrome is the palette's, so it is not UI L4B's own light ground.
+    const chrome = () => scene.evaluate((el) => getComputedStyle(el).getPropertyValue('--cs-c-bg').trim().toLowerCase())
+    expect(await chrome(), 'chrome ground is the palette\'s, not UI L4B\'s #fafaf7').not.toBe('#fafaf7')
+    // The pair is only the text column: #1E3A8A text on #0F766E.
+    const cell = scene.locator('.cs-cell').first()
+    expect(await cell.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(15, 118, 110)')
+    expect(await cell.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(30, 58, 138)')
     await ctx.close()
   })
 
   for (const vp of [{ width: 1440, height: 900, phone: false }, { width: 390, height: 844, phone: true }]) {
-    test(`B2 the switch changes the painted roles, not the page height, at ${vp.width}`, async ({ browser }) => {
+    test(`B2 On your palette / On UI L4B changes the chrome, not the pair or the page height, at ${vp.width}`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.phone, hasTouch: vp.phone })
       const page = await ctx.newPage()
       watch(page, `a window ${vp.width}px wide`)
       await seed(page)
       await go(page, FILL_LABEL)
       await page.evaluate(() => document.fonts.ready)
-      const sw = page.getByRole('switch', { name: 'Show my palette around it' })
-      const fill = () => page.locator('.ro-btn--fill').evaluate((el) => getComputedStyle(el).backgroundColor)
+      const toggle = page.locator('.ps-quiet[aria-pressed]', { hasText: /^On (your palette|UI L4B)$/ })
+      const chrome = () => page.locator('.cs').evaluate((el) => getComputedStyle(el).getPropertyValue('--cs-c-bg').trim().toLowerCase())
+      const pair = () => page.locator('.cs-cell').first().evaluate((el) => `${getComputedStyle(el).backgroundColor}|${getComputedStyle(el).color}`)
       const height = () => page.evaluate(() => document.documentElement.scrollHeight)
-      const cap = page.locator('.cc-ctx-cap')
 
-      await expect(sw).toHaveAttribute('aria-checked', 'true')
-      await expect(cap).toHaveText(/^Your palette, with Near black on .+ under test$/)
-      expect(await fill(), 'the pair is the button fill').toBe('rgb(245, 158, 11)')
-      const canvasOn = await page.locator('.cc-pv').evaluate((el) => getComputedStyle(el).backgroundColor)
-      expect(canvasOn, 'the page round the pair is the palette\'s').not.toBe('rgb(245, 158, 11)')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(toggle).toHaveText('On your palette')
+      const palChrome = await chrome()
+      expect(palChrome, 'the chrome is the palette\'s').not.toBe('#fafaf7')
+      const pairOn = await pair()
+      expect(pairOn, 'near black on Secondary, as given').toBe('rgb(245, 158, 11)|rgb(11, 12, 14)')
       const on = await height()
 
-      await sw.click()
-      await expect(sw).toHaveAttribute('aria-checked', 'false')
-      await expect(cap).toHaveText('Painted in your two colours only')
-      await expect(page.locator('.cc-pv')).toHaveAttribute('data-ctx', 'off')
-      expect(await fill(), 'two colours: the fill is the text colour').toBe('rgb(11, 12, 14)')
-      expect(await page.locator('.cc-pv').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(245, 158, 11)')
-      expect(Math.abs((await height()) - on), 'page height with the switch on and off').toBeLessThanOrEqual(1)
-
-      if (vp.phone) {
-        // The picture keeps the first screen: the caption and switch sit under the frame.
-        const [frame, bar] = await Promise.all([page.locator('.cc-frame').boundingBox(), page.locator('.cc-ctxbar').boundingBox()])
-        expect(bar.y, 'the bar is under the frame on a phone').toBeGreaterThanOrEqual(frame.y + frame.height - 1)
-        expect((await sw.boundingBox()).height, 'the switch is a 44px target on touch').toBeGreaterThanOrEqual(44)
-      }
+      await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await expect(toggle).toHaveText('On UI L4B')
+      expect(await chrome(), 'the chrome is UI L4B\'s own').toBe('#fafaf7')
+      expect(await pair(), 'the pair does not change with the chrome').toBe(pairOn)
+      expect(Math.abs((await height()) - on), 'page height with the toggle on and off').toBeLessThanOrEqual(1)
       await ctx.close()
     })
   }
 
-  test('B2 with no palette there is no switch, no caption and no pair parts', async ({ page }) => {
+  test('B2 with no palette there is no On your palette toggle and the chrome is UI L4B\'s', async ({ page }) => {
     watch(page, 'someone opening the checker from the tools list')
     await go(page, '/create/contrast?fg=AAAAAA&bg=FFFFFF')
-    await expect(page.locator('.cc-pv')).toHaveAttribute('data-ctx', 'off')
-    await expect(page.getByRole('switch')).toHaveCount(0)
-    await expect(page.locator('.cc-ctxbar')).toHaveCount(0)
-    await expect(page.locator('.cc-pv [data-pair-part]')).toHaveCount(0)
+    await expect(page.locator('.cs')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^On (your palette|UI L4B)$/ })).toHaveCount(0)
+    expect(await page.locator('.cs').evaluate((el) => getComputedStyle(el).getPropertyValue('--cs-c-bg').trim().toLowerCase())).toBe('#fafaf7')
   })
 })
 
@@ -468,7 +458,8 @@ async function openAt(browser, opts, url, { harmony = 'auto', palette = true } =
 }
 
 test.describe('R1 the layout of the hand-off', () => {
-  for (const vp of [{ width: 390, height: 844, phone: true }, { width: 768, height: 1024, phone: false }]) {
+  // 390 retired (PR 193): on a phone the strip sits in the Details sheet, not the page flow.
+  for (const vp of [{ width: 768, height: 1024, phone: false }]) {
     test(`R1 the strip comes before the result panel, under the frame, at ${vp.width}`, async ({ browser }) => {
       const { ctx, page } = await openAt(browser, vp.phone ? PHONE(vp.width, vp.height) : { viewport: { width: vp.width, height: vp.height } }, READING)
       watch(page, `a window ${vp.width}px wide`)
@@ -485,13 +476,8 @@ test.describe('R1 the layout of the hand-off', () => {
     const withPalette = await openAt(browser, { viewport: { width: 1440, height: 900 } }, READING)
     watch(withPalette.page, 'someone on a laptop who came from the Palette Builder')
     const a = await withPalette.page.locator('.cc-frame').boundingBox()
-    // Cancel and Save are in the frame, and the frame is on the screen.
     expect(a.y + a.height, 'the frame ends inside the window').toBeLessThanOrEqual(900)
-    // The view is lazy: wait for both buttons before reading where they are.
-    await expect(withPalette.page.locator('.cc-pv .ro-btn')).toHaveCount(2)
-    const btns = await withPalette.page.locator('.cc-pv .ro-btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom))
-    expect(btns.length).toBe(2)
-    expect(Math.max(...btns), 'Cancel and Save are inside the window').toBeLessThanOrEqual(900)
+    expect(await withPalette.page.evaluate(() => document.documentElement.scrollHeight), 'the page does not scroll').toBeLessThanOrEqual(900)
     await withPalette.ctx.close()
 
     const direct = await openAt(browser, { viewport: { width: 1440, height: 900 } }, '/create/contrast', { palette: false })
@@ -500,27 +486,9 @@ test.describe('R1 the layout of the hand-off', () => {
     await direct.ctx.close()
   })
 
-  test('R1 at 320 the beside tag costs no row, so Cancel and Save stay in the frame as they do on a direct visit', async ({ browser }) => {
-    const rooms = []
-    for (const [url, palette] of [['/create/contrast?fg=1E3A8A&bg=0F766E&from=palette&fgRole=primary&bgRole=accent', true], ['/create/contrast', false]]) {
-      const { ctx, page } = await openAt(browser, PHONE(320, 568), url, { palette })
-      watch(page, 'a 320px phone')
-      if (palette) await expect(page.locator('.ro-tag[data-pair-part]')).toBeVisible()
-      // The view is lazy: wait for both buttons before measuring.
-      await expect(page.locator('.cc-pv .ro-btn')).toHaveCount(2)
-      const read = await page.evaluate(() => {
-        const frame = document.querySelector('.cc-frame').getBoundingClientRect()
-        const bottoms = [...document.querySelectorAll('.cc-pv .ro-btn')].map((e) => e.getBoundingClientRect().bottom)
-        return { count: bottoms.length, room: frame.bottom - 1 - Math.max(...bottoms) }
-      })
-      expect(read.count, 'Cancel and Save').toBe(2)
-      expect(read.room, 'Cancel and Save end inside the frame').toBeGreaterThanOrEqual(0)
-      rooms.push(read.room)
-      await ctx.close()
-    }
-    // The tag is up beside the title, so the room is what a direct visit has (about 8px), not 24px less.
-    expect(rooms[0], `room with the tag ${rooms[0]}px, without ${rooms[1]}px`).toBeGreaterThanOrEqual(rooms[1] - 1)
-  })
+  // RETIRED (PR 193): 'R1 at 320 the beside tag costs no row' and 'R2 the pair's own labels are not dimmed
+  // in the beside view'. The week strip, the Closing shift tag and the dimming of non-lit parts no longer exist;
+  // a scene has no tag, and nothing is dimmed when a chip is traced.
 
   test('R1 at 320 the toolbar title is whole and the way back keeps its name', async ({ browser }) => {
     const { ctx, page } = await openAt(browser, PHONE(320, 568), READING)
@@ -674,23 +642,6 @@ test.describe('R1 the layout of the hand-off', () => {
 const FORGED = '/create/contrast?fg=A78BFA&bg=E5E7EB&from=palette&fgRole=primary&bgRole=secondary'
 
 test.describe('R2 hand-off fix round', () => {
-  test('R2 the pair\'s own labels are not dimmed in the beside view at 1440', async ({ browser }) => {
-    const { ctx, page } = await openAt(browser, { viewport: { width: 1440, height: 900 } }, BESIDE)
-    watch(page, 'a designer checking two brand colours on a wide screen')
-    const labels = { tag: page.locator('.ro-tag[data-pair-part] > span'), shift: page.locator('.ro-shift[data-pair-part] > span').first() }
-    await expect(labels.tag).toHaveText('Closing shift')
-    await expect(labels.shift).toBeVisible()
-    // POSITIVE CONTROL: UI parts is the lit test, so these body-sized labels are marked "off".
-    // Without this the opacity below would read 1 on a page where nothing was marked yet.
-    await expect(labels.tag).toHaveAttribute('data-hit', 'off')
-    await expect(labels.shift).toHaveAttribute('data-hit', 'off')
-    // The opacity fades over 150ms, so let a dim finish before reading it.
-    await page.waitForTimeout(500)
-    for (const [name, label] of Object.entries(labels)) {
-      expect(await label.evaluate((el) => getComputedStyle(el).opacity), `the ${name} label's opacity`).toBe('1')
-    }
-    await ctx.close()
-  })
 
   test('R2 a direct visit\'s heading does not claim a palette', async ({ page }) => {
     watch(page, 'someone opening the checker from the tools list')

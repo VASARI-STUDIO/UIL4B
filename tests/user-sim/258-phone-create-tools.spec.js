@@ -105,25 +105,26 @@ for (const theme of ['light', 'dark']) {
       })
     }
 
-    test("Contrast's four view names sit inside their pills on one line", async ({ page }) => {
+    // Rewritten (PR 193): the four view pills are gone. The promise that survives is that the
+    // dock under the Contrast preview (scene picker, Check toggle, Details pill) is one line whose
+    // labels fit their buttons, at 390 and 320.
+    test("Contrast's dock buttons sit inside the screen on one line, with their labels whole", async ({ page }) => {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         await go(page, '/create/contrast')
-        const pills = await page.evaluate(() => [...document.querySelectorAll('.cc-views .tl-pill')].map((p) => {
-          const range = document.createRange()
-          range.selectNodeContents(p)
-          const t = range.getBoundingClientRect()
-          const b = p.getBoundingClientRect()
-          const g = p.parentElement.getBoundingClientRect()
-          return { label: p.textContent, gapL: t.left - b.left, gapR: b.right - t.right, top: Math.round(b.top), inRow: b.right <= g.right + 0.5 }
+        await expect(page.locator('.ps-dock')).toBeVisible()
+        await expect(page.locator('.cc-details')).toBeVisible()
+        const btns = await page.evaluate(() => [...document.querySelectorAll('.ps-dock button, .cc-details')].filter((b) => b.offsetWidth > 0).map((b) => {
+          const r = b.getBoundingClientRect()
+          return { label: b.textContent.trim(), dock: !!b.closest('.ps-dock'), top: Math.round(r.top), right: r.right, clipped: b.scrollWidth > b.clientWidth + 1 }
         }))
-        expect(pills.map((p) => p.label)).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
-        for (const p of pills) {
-          expect(p.gapL, `${p.label} at ${width}`).toBeGreaterThanOrEqual(4)
-          expect(p.gapR, `${p.label} at ${width}`).toBeGreaterThanOrEqual(4)
-          expect(p.inRow, `${p.label} at ${width}`).toBe(true)
+        expect(btns.map((b) => b.label).join('|'), `dock at ${width}`).toMatch(/Text/)
+        expect(btns.map((b) => b.label)).toContain('Details')
+        for (const b of btns) {
+          expect(b.right, `${b.label} at ${width}`).toBeLessThanOrEqual(width + 0.5)
+          expect(b.clipped, `${b.label} is clipped at ${width}`).toBe(false)
         }
-        expect(new Set(pills.map((p) => p.top)).size, 'one line').toBe(1)
+        expect(new Set(btns.filter((b) => b.dock).map((b) => b.top)).size, `one line at ${width}: ${JSON.stringify(btns)}`).toBe(1)
       }
     })
 
