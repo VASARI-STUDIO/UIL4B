@@ -1,0 +1,14 @@
+/* The Font Gallery's In use preview: the frame's height inside the dialog, and the Code scene. */
+.fg-use{margin:0 0 var(--s-4)}
+.fg-use-host.tpv-host{--tpv-h:440px}
+@media (max-width:767px){.fg-use-host.tpv-host{--tpv-h:560px}}
+
+.fg-code{width:100%;min-height:100%;box-sizing:border-box;padding:48px 64px;background:var(--p-bg);color:var(--p-text);font-family:var(--sb);font-weight:var(--sbw)}
+.fg-code-tab{display:inline-block;margin-bottom:16px;padding:6px 12px;border:1px solid var(--p-line);border-radius:999px;background:var(--p-surface);font-family:var(--sf);font-weight:var(--sfw);font-size:14px;line-height:20px}
+.fg-code-pre{margin:0;padding:32px;border:1px solid var(--p-line);border-radius:16px;background:var(--p-surface);font:inherit;font-size:28px;line-height:1.5;white-space:pre;overflow:hidden;font-variant-ligatures:none}
+.fg-code-line{display:block}
+.fg-code-line i{display:inline-block;width:2.5ch;margin-right:2ch;color:var(--p-muted);font-style:normal;text-align:right}
+@media (max-width:767px){
+  .fg-code{padding:24px 16px}
+  .fg-code-pre{padding:16px;font-size:16px}
+}

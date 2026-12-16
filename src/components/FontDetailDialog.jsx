@@ -7,6 +7,7 @@ import {
   suggestPairings, verifyFontLoaded,
 } from '../utils/googleFonts'
 import { formatSubsets, importWeights, weightName } from '../utils/fontGallery'
+import FontInUsePreview from './font-gallery/FontInUsePreview'
 import { backdropImage } from '../utils/galleryBackdrop'
 import { FONT_SAMPLE } from './home/uil4bKit'
 import '../styles/pages/font-detail.css'
@@ -334,7 +335,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
 
       {tab === 'about' && <FontAboutPanel font={font} id="fgd-panel-about" labelledBy="fgd-tab-about" />}
       {tab === 'examples' && <FontExamplesPanel font={font} id="fgd-panel-examples" labelledBy="fgd-tab-examples" />}
-      {tab === 'inuse' && <FontInUsePanel font={font} id="fgd-panel-inuse" labelledBy="fgd-tab-inuse" />}
+      {tab === 'inuse' && <FontInUsePanel font={font} id="fgd-panel-inuse" labelledBy="fgd-tab-inuse" lead={<div className="fg-use"><FontInUsePreview font={font} layout="phone" /></div>} />}
     </>
   )
 }
@@ -659,7 +660,7 @@ export default function FontDetailDialog({
 
               <section className="fgd-sec" aria-labelledby="fgd-h-inuse">
                 <h3 className="fgd-h" id="fgd-h-inuse">In use</h3>
-                <FontInUsePanel font={font} id="fgd-inuse" inline />
+                <FontInUsePanel font={font} id="fgd-inuse" inline lead={<div className="fg-use"><FontInUsePreview font={font} layout="tabs" /></div>} />
               </section>
             </>
             )}

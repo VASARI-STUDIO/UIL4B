@@ -681,7 +681,7 @@ function reportUse(event, family) {
 //
 // Links open in a new tab and say so in their accessible name. The whole row is
 // the link, so the touch target is the row and not just the title text.
-export function FontInUsePanel({ font, id, labelledBy, inline = false }) {
+export function FontInUsePanel({ font, id, labelledBy, inline = false, lead = null }) {
   const uses = useMemo(() => usesFor(font?.family), [font])
   if (!font) return null
 
@@ -693,6 +693,7 @@ export function FontInUsePanel({ font, id, labelledBy, inline = false }) {
 
   return (
     <div className="fdx-panel" {...panelProps(inline, id, labelledBy)}>
+      {lead}
       {uses.length > 0 ? (
         <>
           <p className="fdx-source fdx-source--lead">
