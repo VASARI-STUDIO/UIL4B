@@ -2231,7 +2231,8 @@ function releaseVideo(video) {
 }
 
 function VideoFrames({ toast, visible, onHold }) {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
+  const showHint = !user && !authLoading
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useState(null)
   const [srcUrl, setSrcUrl] = useState(null)
@@ -2600,7 +2601,7 @@ function VideoFrames({ toast, visible, onHold }) {
           <ul className="fc-grid">
             {frames.map(f => (
               <li key={f.name}>
-                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={user ? `Download ${f.name}` : `Download ${f.name} · Free account`} aria-label={`Download ${f.name}`}>
+                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={showHint ? `Download ${f.name} · Free account` : `Download ${f.name}`} aria-label={showHint ? `Download ${f.name}, needs a free account` : `Download ${f.name}`}>
                   <span className="fc-thumb"><img src={f.url} alt="" /></span>
                   <span className="fc-name">{f.name}</span>
                   <span className="fc-meta">{formatBytes(f.size)} · {formatTime(f.time)}</span>

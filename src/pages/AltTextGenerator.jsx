@@ -204,7 +204,7 @@ export default function AltTextGenerator({ toast }) {
   // The tool opens signed out. An account is asked for only when a generation
   // is requested, because that is the step that sends the image to /api/ai and
   // spends an allowance the server meters per account.
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {
@@ -485,8 +485,8 @@ export default function AltTextGenerator({ toast }) {
     tbItems.push({
       id: 'csv',
       priority: 0,
-      render: () => <ToolButton onClick={downloadCSV} disabled={busy} title={user ? undefined : 'Download CSV · Free account'}>Download CSV</ToolButton>,
-      menu: { label: 'Download CSV', hint: user ? undefined : 'Free account', onSelect: downloadCSV, disabled: busy },
+      render: () => <ToolButton onClick={downloadCSV} disabled={busy} title={user || authLoading ? undefined : 'Download CSV · Free account'}>Download CSV</ToolButton>,
+      menu: { label: 'Download CSV', hint: user || authLoading ? undefined : 'Free account', onSelect: downloadCSV, disabled: busy },
     })
   }
   if (!regionBlocked && items.length > 0) {
