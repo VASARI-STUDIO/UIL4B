@@ -123,13 +123,14 @@ test.describe('icon search matching', () => {
     const searches = mainSearches(page)
     await open(page)
     const before = searches.length
-    const started = Date.now()
     await field(page).fill('heart')
+    // Timed from the key press, so a slow fill() on a busy runner is not counted against Enter.
+    const started = Date.now()
     await field(page).press('Enter')
     await expect.poll(() => searches.length, { timeout: 5_000 }).toBeGreaterThan(before)
     const first = searches.slice(before).find((s) => s.query === 'heart')
     expect(first, 'no search for the typed words').toBeTruthy()
-    // The debounce is 300 ms, so a search that left sooner than that was sent by Enter.
-    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(280)
+    // The debounce is 300 ms from the last keystroke, so a search that left well inside that (150 ms) was sent by Enter.
+    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(150)
   })
 })
