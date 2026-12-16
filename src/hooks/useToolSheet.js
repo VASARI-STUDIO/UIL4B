@@ -20,8 +20,9 @@ import useModalDialog from './useModalDialog.js'
 //                  sheet never closes twice on one key. Default true: useModalDialog's
 //                  own stack, whose newest dialog answers first, so a sheet opened
 //                  inside the preview dialog closes before it.
-//   keep           selector of siblings left live while the rest goes inert (the
-//                  scrim, so a tap on it still closes the sheet).
+//   keep           selector of siblings left live while the rest goes inert: the
+//                  scrim, so a tap on it still closes the sheet, and the toast, so
+//                  a message raised from inside the sheet is still read out.
 //   returnFocusTo  a ref or element to focus on close when focus has fallen to <body>.
 //   initialFocus   forwarded to useModalDialog.
 //
@@ -30,10 +31,11 @@ import useModalDialog from './useModalDialog.js'
 // inert; the dialog itself stays live around the sheet, and anything already inert
 // is left as it was. The trigger and any dock are inert too; focus returns to the
 // trigger when the sheet closes.
-export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim', returnFocusTo, initialFocus } = {}) {
+export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim, .toast', returnFocusTo, initialFocus } = {}) {
   const inner = useModalDialog(close, { enabled: open, escape, initialFocus, ref: external })
   const returnRef = useRef(returnFocusTo)
-  useEffect(() => { returnRef.current = returnFocusTo })
+  const closeRef = useRef(close)
+  useEffect(() => { returnRef.current = returnFocusTo; closeRef.current = close })
   useEffect(() => {
     if (!open) return undefined
     const marked = []
@@ -46,7 +48,20 @@ export default function useToolSheet(open, close, { ref: external, escape = true
         marked.push(sib)
       }
     }
+    // A tap on the page behind closes the sheet, as a scrim would. An inert
+    // element is never the target of a click, so a tap that lands outside the
+    // sheet reaches one of the sheet's own ancestors (or <body>) and nothing else;
+    // a colour picker's scrim or another layer above the sheet is not one of them.
+    const sheet = inner.current
+    const onClick = (e) => {
+      if (!sheet || !(e.target instanceof Node) || !e.target.contains(sheet) || e.target === sheet) return
+      e.preventDefault()
+      e.stopPropagation()
+      closeRef.current?.()
+    }
+    document.addEventListener('click', onClick, true)
     return () => {
+      document.removeEventListener('click', onClick, true)
       for (const el of marked) el.removeAttribute('inert')
       requestAnimationFrame(() => {
         const active = document.activeElement
