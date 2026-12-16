@@ -35,7 +35,7 @@ const menuOf = (page) => page.getByRole('dialog', { name: MENU_NAME })
 const toastOf = (page) => page.locator('.toast.show')
 const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
 const genOf = (page) => page.locator('.grd-gen')
-const specName = (page) => page.locator('.grd-spec-name')
+// The Spec card lives in the Preview dialog, a modal: read its heading, then close the dialog again.
 const sourceMenu = (page) => page.getByRole('button', { name: 'Colour source' })
 const storedProjects = (page) => page.evaluate(
   () => Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}')).flat(),
@@ -70,15 +70,14 @@ async function openMore(page) {
   await expect(genOf(page).locator('#grd-gen-more')).toBeVisible()
 }
 
-async function chooseSpecCard(page) {
-  const group = page.getByRole('group', { name: 'Preview as' })
-  const direct = group.getByRole('button', { name: 'Spec card', exact: true })
-  if (await direct.count()) await direct.click()
-  else {
-    await group.getByRole('button', { name: /^More/ }).click()
-    await page.getByRole('listbox', { name: 'More previews' }).getByRole('option', { name: 'Spec card' }).click()
-  }
-  await expect(specName(page)).toBeVisible()
+async function expectSpecName(page, text, message) {
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('tab', { name: /^Spec card/ }).click()
+  await expect(dialog.locator('.gp-spec h3').first(), message).toHaveText(text)
+  await dialog.getByRole('button', { name: 'Close preview' }).first().click()
+  await expect(dialog).toHaveCount(0)
 }
 
 async function saveAs(page, name) {
@@ -223,14 +222,13 @@ test.describe('the Spec card heading', () => {
     watch(page, 'Pro member naming a gradient and viewing it as a spec card')
     await signIn(page, { plan: 'pro' })
     await open(page)
-    await chooseSpecCard(page)
-    await expect(specName(page), 'unsaved, the heading is the type').toHaveText('Linear gradient')
+    await expectSpecName(page, 'Linear gradient', 'unsaved, the heading is the type')
 
     await saveAs(page, NAME)
-    await expect(specName(page)).toHaveText(NAME)
+    await expectSpecName(page, NAME, 'the heading is the saved name')
 
     await reload(page)
-    await expect(specName(page), 'the heading is kept across a reload').toHaveText(NAME)
+    await expectSpecName(page, NAME, 'the heading is kept across a reload')
   })
 })
 
@@ -241,7 +239,6 @@ test.describe('the project cap', () => {
     watch(page, 'Free member at the project cap')
     await signIn(page, { plan: 'free', projects: 3 })
     await open(page)
-    await chooseSpecCard(page)
     await saveButton(page).click()
     await menuOf(page).getByLabel('Project name').fill('One too many')
     await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
@@ -251,7 +248,7 @@ test.describe('the project cap', () => {
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(toastOf(page)).toHaveCount(0)
     expect(await storedProjects(page)).toHaveLength(3)
-    await expect(specName(page)).toHaveText('Linear gradient')
+    await expectSpecName(page, 'Linear gradient', 'the refused save leaves the default heading')
   })
 
   test('a Pro account with the same 3 projects saves a fourth', async ({ page }) => {

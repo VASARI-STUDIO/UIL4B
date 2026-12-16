@@ -1,0 +1,62 @@
+/* The Gradient preview's scenes (components/tool-previews/gradient/scenes.jsx). The only gradient
+   on screen is the user's own, painted inline as `background`; everything else is flat. Scene
+   copy is drawn at its logical size and scaled by the stage. */
+
+.gp-hero,.gp-social,.gp-icons,.gp-spec{box-sizing:border-box;font-family:var(--font);-webkit-font-smoothing:antialiased}
+.gp-hero *,.gp-social *,.gp-icons *,.gp-spec *{box-sizing:border-box}
+.gp-hero :where(h1,h2,h3,p,figure,pre),.gp-social :where(h1),.gp-icons :where(h2,p,figure),.gp-spec :where(h3,p,pre,table){margin:0}
+
+/* Hero */
+.gp-hero{position:relative;min-height:100%;display:flex;flex-direction:column;color:#FFFFFF;isolation:isolate}
+.gp-hero nav{height:76px;flex:none;display:flex;align-items:center;gap:30px;padding:0 72px;font-size:16px}
+.gp-hero nav b{margin-right:auto;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.gp-hc{padding:96px 72px 0;max-width:972px}
+.gp-text{position:relative;isolation:isolate;max-width:764px}
+.gp-text h1{font-size:76px;line-height:1.02;letter-spacing:-.035em;font-weight:700}
+.gp-text p{max-width:44ch;margin:22px 0 32px;font-size:21px;line-height:1.5}
+.gp-ctas{display:flex;gap:12px}
+.gp-btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:600;white-space:nowrap}
+.gp-btn--solid{background:#FFFFFF;color:#0F0F10}
+.gp-btn--line{box-shadow:inset 0 0 0 1.5px #FFFFFF;color:#FFFFFF}
+.gp-scrim{position:absolute;inset:-36px;z-index:-1;border-radius:24px}
+.gp-checkbox{position:absolute;inset:-16px;pointer-events:none;visibility:hidden}
+.gp-burger{width:24px;height:2px;background:#FFFFFF;box-shadow:0 7px #FFFFFF,0 -7px #FFFFFF}
+.gp-hero.is-phone nav{height:60px;padding:0 18px}
+.gp-hero.is-phone .gp-hc{padding:40px 18px 24px}
+.gp-hero.is-phone .gp-text h1{font-size:44px}
+.gp-hero.is-phone .gp-text p{font-size:18px}
+.gp-hero.is-phone .gp-checkbox{inset:-10px}
+.gp-hero.is-phone .gp-scrim{inset:-14px;border-radius:16px}
+
+/* Social card, 1200 by 630 */
+.gp-social{width:1200px;height:630px;padding:64px 72px;display:flex;flex-direction:column;color:#FFFFFF}
+.gp-social b{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.gp-social h1{max-width:13ch;margin-top:44px;font-size:84px;line-height:1;letter-spacing:-.035em;font-weight:700}
+
+/* App icon */
+.gp-icons{min-height:100%;padding:32px 40px;display:flex;flex-direction:column;gap:28px;background:var(--gp-bg);color:var(--gp-text)}
+.gp-icons h2{font-size:22px;letter-spacing:-.01em;font-weight:600}
+.gp-icons p{margin-top:4px;font-size:16px;color:var(--gp-muted)}
+.gp-row{display:flex;align-items:flex-end;gap:20px}
+.gp-icons figure{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:15px;font-weight:500;color:var(--gp-muted);font-variant-numeric:tabular-nums}
+.gp-ic{display:grid;place-items:center;color:#FFFFFF;font-weight:700;letter-spacing:-.03em;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.gp-wall{display:flex;gap:22px;padding:24px 28px;border-radius:20px}
+.gp-ghost{width:60px;height:60px;border-radius:13.4px}
+.gp-icons.is-phone{padding:24px 18px;gap:24px}
+.gp-icons.is-phone .gp-row{gap:18px;flex-wrap:wrap}
+
+/* Spec card */
+.gp-spec{min-height:100%;padding:48px 64px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-content:start;background:var(--gp-bg);color:var(--gp-text)}
+.gp-bar{grid-column:1/-1;height:180px;border-radius:16px}
+.gp-spec h3{margin-bottom:4px;font-size:16px;font-weight:600}
+.gp-sub{margin-bottom:12px;font-size:14px;color:var(--gp-muted)}
+.gp-sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.gp-sw i{height:64px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.gp-sw--hex{margin-bottom:12px}
+.gp-sw--hex span{margin-top:8px;font:500 14px/1.2 var(--mono)}
+.gp-spec table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.gp-spec td{padding:11px 0;border-bottom:1px solid var(--gp-line)}
+.gp-mono{font-family:var(--mono)}
+.gp-r{text-align:right;font-weight:600}
+.gp-spec pre{grid-column:1/-1;padding:16px 18px;border-radius:12px;background:var(--gp-tint);font:14px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.gp-spec.is-phone{grid-template-columns:1fr;padding:20px 16px;gap:22px}
