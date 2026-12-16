@@ -19,9 +19,14 @@ import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, STYLE_GUIDE_FILE, TYPE } from '.
 //   rows      (i, styleGuide) => [x, y]  an export row's offset
 //   bars      { base, size, stroke }  widths of the three slider tracks
 
-const INK = '#EFEEEA'
-const dim = (a) => `rgba(239,238,234,${a})`
-const segment = (n, on) => ({ n, bg: on ? INK : 'transparent', c: on ? '#0B0C0E' : dim('.72'), border: dim('.12'), sc: 1 })
+// The demo's ink follows the page theme through the --hl-* variables set on .hh-slot
+// (home-hero.css). SVG presentation attributes do not resolve var(), so glyphs take
+// currentColor and inherit the panel's ink instead.
+const INK = 'var(--hl-ink)'
+const SVG_INK = 'currentColor'
+const ON_INK = 'var(--hl-pill-ink)'
+const dim = (a) => `rgba(var(--hl-ink-rgb),${a})`
+const segment = (n, on) => ({ n, bg: on ? INK : 'transparent', c: on ? ON_INK : dim('.72'), border: dim('.12'), sc: 1 })
 
 /** Offsets for a single column of export rows, the Pro run set apart by a gap. */
 export const stackedRows = ({ row, gap, run, shift }) => (i, sg) => [0, i * (row + gap) + (i >= 3 ? run : 0) + (sg && i >= 2 ? shift : 0)]
@@ -88,7 +93,7 @@ export function deriveVals(loop, model, geo) {
   }))
   const chips = CHIPS.map((n, i) => {
     const on = disp ? i === 3 : i === 0
-    return { n, bg: on ? INK : 'transparent', c: on ? '#0B0C0E' : dim('.72'), sc: pressed('pDisp') && i === 3 ? 0.97 : 1 }
+    return { n, bg: on ? INK : 'transparent', c: on ? ON_INK : dim('.72'), sc: pressed('pDisp') && i === 3 ? 0.97 : 1 }
   })
   const textAt = (prefix, keys) => keys.reduce((t, [txt], i) => (P(prefix + i) ? txt : t), '')
   const typed = s === 1 ? textAt('k', FIELD_KEYS) : ''
@@ -114,7 +119,9 @@ export function deriveVals(loop, model, geo) {
     return a
   }
   const pk = !P('dh0') ? PK_FROM : !P('dp0') ? stepOf('dh', 2, PK_FROM, PK_HUE) : stepOf('dp', 3, PK_HUE, PK_TO)
-  const pkHex = P('dh0') ? hsvHex(pk) : INK
+  // The picked colour is data, so it stays a real hex in both themes (it is also read out as text).
+  const pkHex = P('dh0') ? hsvHex(pk) : '#EFEEEA'
+  const pkHexText = pkHex
   const dragStep = /^d[ph](\d)$/.exec(beat)
   const dragN = dragStep ? (beat[1] === 'p' ? 3 : 2) : 0
   const dEase = !dragStep ? 'cubic-bezier(.45,.05,.2,1)'
@@ -122,11 +129,11 @@ export function deriveVals(loop, model, geo) {
       : +dragStep[1] === dragN - 1 ? 'cubic-bezier(0,0,.3,1)' : 'linear'
   const stroke = 1.5
   // A result paints as its pack draws it, stroked or filled; the browse grid before the search is stroked.
-  const glyph = (r) => (r ? { d: r[0], vb: r[1], fill: r[2] === 'fill' ? INK : 'none', stroke: r[2] === 'fill' ? 'none' : INK, sw: r[3] || 0, fr: r[4] } : null)
+  const glyph = (r) => (r ? { d: r[0], vb: r[1], fill: r[2] === 'fill' ? SVG_INK : 'none', stroke: r[2] === 'fill' ? 'none' : SVG_INK, sw: r[3] || 0, fr: r[4] } : null)
   const icons = Array.from({ length: iconGeo.count }, (_, i) => {
     const hidden = filtered ? i >= iconGeo.shown : i >= iconGeo.browse
     return {
-      d: GRID[i], vb: '0 0 24 24', fill: 'none', stroke: INK, sw: 1.5, fr: 'nonzero',
+      d: GRID[i], vb: '0 0 24 24', fill: 'none', stroke: SVG_INK, sw: 1.5, fr: 'nonzero',
       ...glyph(filtered && RESULTS[i]), op: hidden ? 0 : 1, sc: filtered && hidden ? 0.92 : 1,
       delay: filtered ? `${Math.min(i, 12) * 15}ms` : `${Math.floor(i / iconGeo.perRow) * 40 + (i % iconGeo.perRow) * 15}ms`,
       border: picked && i === PICK ? INK : dim('.1'), bg: at('goCup') && i === PICK ? dim('.06') : 'transparent',
@@ -214,19 +221,19 @@ export function deriveVals(loop, model, geo) {
     searchText: searchTyped || (searching ? '' : 'Search icons…'), searchC: searchTyped ? INK : dim('.6'),
     searchBorder: searching ? INK : dim('.16'), searchCaret: searching ? 1 : 0, searchCaretClass: searching && !/^sd/.test(beat) ? 'blink' : '',
     icons, hintOp: picked ? 0 : 1, custOp: picked ? 1 : 0, custX: picked ? 0 : 24,
-    cupPath: PICKED_ICON, custColour: P('pColour') ? pkHex : INK,
+    cupPath: PICKED_ICON, custColour: P('pColour') && P('dh0') ? pkHex : SVG_INK,
     pkOp: s === 3 && P('pColour') && !P('pShut') ? 1 : 0, pkScale: s === 3 && P('pColour') && !P('pShut') ? 1 : 0.96,
-    pkHex, pkHexText: pkHex, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 300, dEase,
+    pkHex, pkHexText, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 300, dEase,
     pdX: (padPos[0] - picker.box[0]).toFixed(1), pdY: (padPos[1] - picker.box[1]).toFixed(1), hX: (huePos[0] - picker.box[0]).toFixed(1),
     custStroke: stroke, flipDeg: flipped ? 180 : 0,
-    flipHBg: flipped ? INK : 'transparent', flipHC: flipped ? '#0B0C0E' : dim('.72'),
+    flipHBg: flipped ? INK : 'transparent', flipHC: flipped ? ON_INK : dim('.72'),
     flipHBorder: flipped ? INK : at('goFlip') ? dim('.5') : dim('.12'), flipHScale: pressed('pFlip') ? 0.97 : 1,
     flipVBg: 'transparent', flipVC: dim('.72'), flipVBorder: dim('.12'), flipVScale: 1,
     sizeLabel: '24px', sizeX: sliderX(24, 12, 116, bars.size), sizeFill: ((24 - 12) / 116).toFixed(3),
     strokeLabel: `${stroke}px`, strokeX: sliderX(stroke, 0.5, 7.5, bars.size), strokeFill: ((stroke - 0.5) / 7.5).toFixed(3),
-    whiteRing: P('pColour') ? 'none' : '0 0 0 2px #111215, 0 0 0 4px #EFEEEA',
+    whiteRing: P('pColour') ? 'none' : '0 0 0 2px var(--hl-card), 0 0 0 4px var(--hl-ink)',
     customBg: P('pColour') ? pkHex : 'conic-gradient(from 0deg, #E8503A, #F2B33D, #5CB85C, #3AA5C9, #8E6CE0, #E8503A)',
-    customRing: P('pColour') ? '0 0 0 2px #111215, 0 0 0 4px #EFEEEA' : 'none', customScale: pressed('pColour') ? 0.97 : 1,
+    customRing: P('pColour') ? '0 0 0 2px var(--hl-card), 0 0 0 4px var(--hl-ink)' : 'none', customScale: pressed('pColour') ? 0.97 : 1,
     capType: 'round', joinType: 'round',
     ends: [['round', 'Round ends'], ['butt', 'Flat ends'], ['square', 'Square ends']].map(([v, n]) => ({ ...segment(n, v === 'round'), v })),
     corners: [['round', 'Round corners'], ['miter', 'Sharp corners'], ['bevel', 'Bevel corners']].map(([v, n]) => ({ ...segment(n, v === 'round'), v })),

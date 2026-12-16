@@ -210,8 +210,10 @@ export const HOME_SHELL_ROUTES = new Set(['/', '/home'])
  * Switzer-VariableItalic.woff2 for a bar with no text in it. The sheet gives
  * every bar `display:block`, so they draw the same.
  */
+// "brand kit," never splits across lines (a non-breaking space, as HomeHero.jsx writes it).
+const heroLead = () => SPECTRUM_HERO.lead.replace("brand kit,", "brand\u00A0kit,")
 function heroH1() {
-  return `<h1 class="hh-h1">${text(SPECTRUM_HERO.lead)} <span class="hh-h1-mark">${text(SPECTRUM_HERO.mark)}</span>${text(SPECTRUM_HERO.tail)}</h1>`
+  return `<h1 class="hh-h1">${text(heroLead())} <span class="hh-h1-mark">${text(SPECTRUM_HERO.mark)}</span>${text(SPECTRUM_HERO.tail)}</h1>`
 }
 
 /**
@@ -392,7 +394,7 @@ export function assertHomeShellApplied(html, where) {
   const wanted = [
     ['the hero section', '<section id="top" class="hh-hero">'],
     ['the h1', '<h1 class="hh-h1">'],
-    ['the lead', `${text(SPECTRUM_HERO.lead)} <span class="hh-h1-mark">`],
+    ['the lead', `${text(heroLead())} <span class="hh-h1-mark">`],
     ['the highlight', `<span class="hh-h1-mark">${text(SPECTRUM_HERO.mark)}</span>`],
     [`${PREPAINTED_ATTR} on <html>`, PREPAINTED_ATTR],
     ['the Geist preload', HOME_FONT_PRELOAD],

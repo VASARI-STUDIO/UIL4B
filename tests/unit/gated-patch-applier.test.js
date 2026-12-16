@@ -66,6 +66,7 @@ const EXPECTED_IDS = [
   'submission-payload',
   'upload-limits',
   'queue-limits',
+  'admin-claim-sweep',
   'tool-votes',
 ]
 

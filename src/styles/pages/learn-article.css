@@ -67,6 +67,10 @@
 .lart .lart-crumb a{color:var(--la-faint);display:inline-flex;align-items:center;min-height:24px}
 @media(pointer:coarse){
   .lart .lart-crumb a{min-height:44px}
+  /* "Learn" and "Colour" are 35 to 39px wide. The tap area reaches 6px past
+     each side without moving the words, so the crumb keeps its left edge. */
+  .lart .lart-crumb a{position:relative}
+  .lart .lart-crumb a::before{content:"";position:absolute;inset:0 -6px}
 }
 @media(hover:hover){
   .lart .lart-crumb a:hover{color:var(--la-ink)}

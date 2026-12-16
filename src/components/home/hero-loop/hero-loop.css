@@ -39,7 +39,7 @@
 }
 
 .shim {
-  background: linear-gradient(90deg, rgba(239, 238, 234, .08) 0, rgba(239, 238, 234, .2) 50%, rgba(239, 238, 234, .08) 100%) 0 0 / 300px 100%;
+  background: linear-gradient(90deg, rgba(var(--hl-ink-rgb), .08) 0, rgba(var(--hl-ink-rgb), .2) 50%, rgba(var(--hl-ink-rgb), .08) 100%) 0 0 / 300px 100%;
   animation: shim 1100ms linear infinite;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .lp-next:focus-visible, .lp-seg:focus-visible, .lp-pause:focus-visible {
-  outline: 2px solid #EFEEEA;
+  outline: 2px solid var(--hl-ink);
   outline-offset: calc(2px / var(--hm-zoom, 1));
 }
 
@@ -64,24 +64,24 @@
 
 @media (hover:hover) {
   .lp-seg:hover .lp-seg-l {
-    color: rgba(239, 238, 234, .86);
+    color: rgba(var(--hl-ink-rgb), .86);
   }
   .lp-pause:hover>span:first-child {
-    background: rgba(239, 238, 234, .08);
+    background: rgba(var(--hl-ink-rgb), .08);
   }
   .lp-root .lp-next:hover {
-    background-color: rgba(239, 238, 234, .08);
+    background-color: rgba(var(--hl-ink-rgb), .08);
   }
 }
 
 /* The demo cursor's hover and press on Next. The hover waits for the cursor to arrive (--hd). */
 .lp-root .lp-next[data-sim="hover"] {
-  background-color: rgba(239, 238, 234, .08);
+  background-color: rgba(var(--hl-ink-rgb), .08);
   transition-delay: var(--hd, 0ms);
 }
 
 .lp-root .lp-next[data-sim="press"] {
-  background-color: rgba(239, 238, 234, .14);
+  background-color: rgba(var(--hl-ink-rgb), .14);
   transform: scale(.97);
 }
 
@@ -134,7 +134,7 @@
 }
 
 .lp-tap:focus-visible {
-  outline: 2px solid #EFEEEA;
+  outline: 2px solid var(--hl-ink);
   outline-offset: calc(-3px / var(--hm-zoom, 1));
   border-radius: 10px;
 }
@@ -149,13 +149,13 @@
 
 @media (hover:hover) {
   .lp-tap-ch:hover {
-    background-color: rgba(239, 238, 234, .06);
+    background-color: rgba(var(--hl-ink-rgb), .06);
   }
 }
 
 /* The demo finger's tap on the next chapter. */
 .lp-tap-ch[data-sim="press"] {
-  background-color: rgba(239, 238, 234, .14);
+  background-color: rgba(var(--hl-ink-rgb), .14);
   transform: scale(.97);
 }
 

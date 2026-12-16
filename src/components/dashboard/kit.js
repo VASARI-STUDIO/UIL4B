@@ -24,10 +24,14 @@ const lum = (hex) => {
 }
 const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 /** The label colour (a CSS value) that reads best on `hex`. */
+// The label ink depends on the swatch alone, never the theme: the page's --ink and --on-ink swap in
+// the light theme, so a dark swatch would get dark ink there.
+const DARK_INK = '#0B0C0E'
+const LIGHT_INK = '#EFEEEA'
 export function inkOn(hex) {
   if (!isHex(hex) || hex.length < 7) return 'var(--ink)'
   const l = lum(hex)
-  return ratio(l, lum('#0B0C0E')) >= ratio(l, lum('#EFEEEA')) ? 'var(--on-ink)' : 'var(--ink)'
+  return ratio(l, lum(DARK_INK)) >= ratio(l, lum(LIGHT_INK)) ? DARK_INK : LIGHT_INK
 }
 
 // The example: UI L4B's own kit. Not a person's work and never saved.

@@ -148,7 +148,7 @@ export default function ToolsMap() {
             onChange={(e) => { setDraft(e.target.value); setView({ q: e.target.value }) }}
           />
         </div>
-        <div className="tm-chips" role="group" aria-label="Category">
+        <div className="tm-chips rail-overflow" role="group" aria-label="Category">
           <button type="button" className={`tm-chip${category ? " ui-pill-out" : ""}`} aria-pressed={!category} onClick={() => setView({ category: '' })}>All</button>
           {CHIPS.map((c) => (
             <button key={c.id} type="button" className={`tm-chip${category === c.id ? "" : " ui-pill-out"}`} aria-pressed={category === c.id} onClick={() => setView({ category: c.id })}>{c.label}</button>

@@ -307,8 +307,10 @@ test.describe('keyboard behaviour is unchanged on the adopted groups', () => {
     const tabs = page.locator('.plb-sg-tabs')
     await expect(tabs).toHaveAttribute('data-slide', 'ready')
     await tabs.getByRole('tab', { selected: true }).focus()
+    // Explore opens on Suggested, the first of three tabs: ArrowRight lands on Palettes.
+    await expect(tabs.getByRole('tab', { name: 'Suggested' })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowRight')
-    await expect(tabs.getByRole('tab', { name: 'Brands' })).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.getByRole('tab', { name: 'Palettes' })).toHaveAttribute('aria-selected', 'true')
     await expect.poll(async () => (await pillAt(tabs)).x).toBeGreaterThan(20)
   })
 

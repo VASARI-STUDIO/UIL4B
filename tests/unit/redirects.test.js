@@ -56,6 +56,10 @@ const PRE_MIGRATION_CREATE_ROUTES = [
   '/box-shadow', '/auto-builder', '/imagery', '/file-converter', '/ratio',
   '/ai-tools', '/alt-text', '/ai-prompt', '/landing-prompts',
 ]
+// Aliases added to the migration after the first sweep. They get the same 301 check,
+// but stay out of the retired-link scan: a bare `/fonts` also matches font folder
+// paths in code (`.../fonts`), which are not links.
+const LATER_CREATE_ALIASES = ['/fonts']
 
 for (const [from, to, component] of [
   ['/principles', '/learn/principles', 'DesignPrinciples'],
@@ -203,14 +207,15 @@ test('mergeRedirectQuery keeps every repeated incoming value and lets the destin
 
 test('every pre-migration Create URL has exactly one 301 to a /create/ route', () => {
   const bySource = new Map(vercel().redirects.map((r) => [r.source, r]))
-  for (const old of PRE_MIGRATION_CREATE_ROUTES) {
+  for (const old of [...PRE_MIGRATION_CREATE_ROUTES, ...LATER_CREATE_ALIASES]) {
     const hit = bySource.get(old)
     assert.ok(hit, `${old} was a live Create URL and now 404s — it must 301`)
     assert.equal(hit.permanent, true, `${old} must be a 301`)
     assert.match(hit.destination, /^\/create\//,
       `${old} must land under /create/ (founder decision 4, 2026-08-20)`)
   }
-  assert.equal(CREATE_ROUTE_MIGRATION.length, PRE_MIGRATION_CREATE_ROUTES.length)
+  assert.equal(CREATE_ROUTE_MIGRATION.length,
+    PRE_MIGRATION_CREATE_ROUTES.length + LATER_CREATE_ALIASES.length)
 })
 
 test('no pre-migration Create URL is still served as a live route', () => {

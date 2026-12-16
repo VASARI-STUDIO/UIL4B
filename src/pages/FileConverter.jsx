@@ -1114,6 +1114,11 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
                 <Delta orig={totalOrig} out={totalOut} />
               </p>
             )}
+            {readyCount > 0 && (
+              <p className="fc-next">
+                Next: <Link to="/create/aspect-ratio">resize with Aspect and Resolution</Link> or <Link to="/create/alt-text">write alt text</Link>
+              </p>
+            )}
           </div>
           </div>
         </section>
