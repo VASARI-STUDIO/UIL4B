@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useI18n } from '../../contexts/I18nContext'
 import useOnline from '../../hooks/useOnline'
 import { authNow, loadAuthSdk, openFirebaseGate, whenFirebaseGate } from '../../utils/firebaseAccess'
+import { ensureAppCheck } from '../../utils/appCheck'
 import ReportProblemLink from '../ReportProblemLink'
 import { passwordProblem, EMAIL_MAX } from '../../utils/signupInput'
 import '../../styles/pages/auth.css'
@@ -93,6 +94,8 @@ export default function AuthForm({
     let live = true
     // deferSdk: wait for the gate (returning visitors open it at once; otherwise LCP, idle or first touch).
     const ready = deferSdk ? whenFirebaseGate().then(() => loadAuthSdk()) : loadAuthSdk()
+    // The form is where sign-up happens: start App Check so a token is ready by submit.
+    ready.then(() => ensureAppCheck()).catch(() => {})
     ready.catch(() => {}).then(() => { if (live) setSdkReady(true) })
     return () => { live = false }
   }, [deferSdk])

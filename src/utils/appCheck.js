@@ -8,40 +8,94 @@
 // switch in the Firebase console (App Check > Authentication > Enforce), so
 // this code is safe to ship before, and unchanged after, that switch.
 //
+// It starts only when someone reaches for auth (an auth form mounts, Google
+// sign-in is used, a saved session is restored), never at page load: the
+// reCAPTCHA script is Google code that sets Google cookies, and a visitor who
+// never touches auth should not receive it.
+//
 // Everything here fails open: no site key, test mode, localhost without a debug
-// token, a blocked reCAPTCHA script, or a failed import all leave the app
-// working exactly as it did without App Check.
+// token, a blocked reCAPTCHA script, a slow network or a failed import all
+// leave the app working exactly as it did without App Check.
 //
 // reCAPTCHA Enterprise rather than v3: it is the provider Firebase recommends
 // for new web apps, it scores requests, and it needs no separate secret key.
 //
-// The site key is public. App Check is loaded with a dynamic import so the
-// reCAPTCHA code stays out of the main bundle's critical path.
+// This module imports no Firebase SDK statically. `firebase/app-check` is a
+// dynamic import, and the Firebase app is handed in by utils/firebase.js.
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+const TOKEN_WAIT_MS = 3000
 
-export function startAppCheck(app) {
-  try {
-    if (typeof window === 'undefined') return Promise.resolve(null)
-    if (import.meta.env.MODE === 'test') return Promise.resolve(null)
+let resolveApp = null
+const appReady = new Promise((resolve) => { resolveApp = resolve })
+let started = null
 
-    const siteKey = import.meta.env.VITE_APPCHECK_SITE_KEY
-    if (!siteKey) return Promise.resolve(null)
+/** Called by utils/firebase.js once the Firebase app exists. Does not start App Check. */
+export function registerAppCheckApp(app) {
+  if (resolveApp) resolveApp(app)
+}
 
-    const debugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
-    const isLocal = LOCAL_HOSTS.has(window.location.hostname)
-    // Local builds never load reCAPTCHA: they use a debug token or nothing.
-    if (isLocal && !debugToken) return Promise.resolve(null)
-    if (isLocal) self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken
+function skipReason() {
+  if (typeof window === 'undefined') return 'no window'
+  if (import.meta.env.MODE === 'test') return 'test mode'
+  if (!import.meta.env.VITE_APPCHECK_SITE_KEY) return 'no site key'
+  const isLocal = LOCAL_HOSTS.has(window.location.hostname)
+  if (isLocal && !import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) return 'local without debug token'
+  return null
+}
 
-    return import('firebase/app-check')
-      .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
-        initializeAppCheck(app, {
-          provider: new ReCaptchaEnterpriseProvider(siteKey),
-          isTokenAutoRefreshEnabled: true,
-        }))
-      .catch(() => null)
-  } catch {
-    return Promise.resolve(null)
+function warn(err) {
+  // The code or message only; never a token.
+  console.warn('[App Check] could not start, continuing without it:', err?.code || err?.message || 'unknown error')
+}
+
+/**
+ * Start App Check once. Idempotent: every call returns the same promise, which
+ * resolves to the App Check instance, or null when skipped or failed. Never
+ * rejects. If the Firebase app is not loaded yet it waits for it, so call it
+ * alongside (or after) loadAuthSdk().
+ */
+export function ensureAppCheck() {
+  if (started) return started
+  if (skipReason()) {
+    started = Promise.resolve(null)
+    return started
   }
+  started = appReady
+    .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      if (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN && LOCAL_HOSTS.has(window.location.hostname)) {
+        self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
+      }
+      return initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      })
+    }))
+    .catch((err) => { warn(err); return null })
+  return started
+}
+
+/**
+ * Run `fn` once App Check has a token, or once `timeoutMs` has passed, or at
+ * once if App Check is skipped or fails. Fails open: it never throws and never
+ * makes the caller wait longer than `timeoutMs`. Use it before an Auth call
+ * that creates or proves an identity.
+ */
+export async function withAppCheck(fn, timeoutMs = TOKEN_WAIT_MS) {
+  let timer
+  try {
+    await Promise.race([
+      ensureAppCheck().then(async (appCheck) => {
+        if (!appCheck) return
+        const { getToken } = await import('firebase/app-check')
+        await getToken(appCheck, false)
+      }),
+      new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs) }),
+    ])
+  } catch (err) {
+    warn(err)
+  } finally {
+    clearTimeout(timer)
+  }
+  return fn()
 }

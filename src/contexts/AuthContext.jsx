@@ -31,6 +31,8 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 // server-side transaction (api/delete-account.js) that cancels billing and
 // reaches the subcollections a client never could.
 import { whenAuthSdk, loadAuthSdk, loadFirestore, authNow, canSkipAuthWait } from '../utils/firebaseAccess'
+import { ensureAppCheck, withAppCheck } from '../utils/appCheck'
+import { readSessionHint } from '../utils/sessionHint'
 import { accountProviderIds, accountSelectionOutcome, authSwitchOutcome, isCurrentAuthSession } from '../utils/authSwitch'
 import { openOnboardingRecord, planProfileRead } from '../utils/onboardingState'
 import { CONTINUE_URI_ERRORS, needsEmailVerification, reloadVerified, sendVerificationLink } from '../utils/emailVerification'
@@ -307,6 +309,10 @@ export function AuthProvider({ children }) {
     Promise.resolve().then(() => { if (!cancelled && canSkipAuthWait()) setLoading(false) })
     whenAuthSdk().then((A) => {
       if (cancelled) return
+      // A saved session makes Auth calls (account lookup, token refresh) that
+      // may be enforced, so a returning user starts App Check; a signed-out
+      // visitor does not.
+      if (readSessionHint()) ensureAppCheck()
       unsub = A.onAuthStateChanged(A.auth, onAuthUser)
     }).catch(() => {
       // The SDK could not be fetched at all — offline, or a chunk that no
@@ -348,12 +354,12 @@ export function AuthProvider({ children }) {
   // deferral gate instead of queueing behind it.
   const login = useCallback(async (email, password) => {
     const A = await loadAuthSdk()
-    return A.signInWithEmailAndPassword(A.auth, email, password)
+    return withAppCheck(() => A.signInWithEmailAndPassword(A.auth, email, password))
   }, [])
 
   const signup = useCallback(async (email, password, displayName) => {
     const A = await loadAuthSdk()
-    const cred = await A.createUserWithEmailAndPassword(A.auth, email, password)
+    const cred = await withAppCheck(() => A.createUserWithEmailAndPassword(A.auth, email, password))
     if (displayName) {
       await A.updateProfile(cred.user, { displayName })
     }
@@ -396,7 +402,7 @@ export function AuthProvider({ children }) {
     const A = await loadAuthSdk()
     const settings = { url: `${window.location.origin}/login` }
     try {
-      await A.sendPasswordResetEmail(A.auth, email, settings)
+      await withAppCheck(() => A.sendPasswordResetEmail(A.auth, email, settings))
     } catch (error) {
       if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
       await A.sendPasswordResetEmail(A.auth, email)
@@ -408,7 +414,8 @@ export function AuthProvider({ children }) {
       const A = await loadAuthSdk()
       const provider = new A.GoogleAuthProvider()
       provider.setCustomParameters({ prompt: 'select_account' })
-      const result = await A.signInWithPopup(A.auth, provider)
+      // Short wait: the popup must open while the click still counts as a user gesture.
+      const result = await withAppCheck(() => A.signInWithPopup(A.auth, provider), 800)
       try { if (A.getAdditionalUserInfo(result)?.isNewUser) setPendingOnboarding(true) } catch { /* ignore */ }
       try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
       return result
@@ -424,7 +431,7 @@ export function AuthProvider({ children }) {
   const loginWithGoogleCredential = useCallback(async (idToken) => {
     const A = await loadAuthSdk()
     const credential = A.GoogleAuthProvider.credential(idToken)
-    const result = await A.signInWithCredential(A.auth, credential)
+    const result = await withAppCheck(() => A.signInWithCredential(A.auth, credential))
     try { if (A.getAdditionalUserInfo(result)?.isNewUser) setPendingOnboarding(true) } catch { /* ignore */ }
     try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
     return result
