@@ -373,7 +373,6 @@ const ALLOWED = {
     '.tsc-page .tsc-fr-opt': 'value',
     '.tsc-page .tsc-range .snapv-value': 'value',
     '.tsc-page .tsc-range .snapv-input': 'value',
-    '.tsc-page .tsc-chip-n': 'token',
     '.tsc-page .tsc-row-name': 'token',
     '.tsc-page .tsc-row-num': 'value',
     '.tsc-page .tsc-width-px': 'value',

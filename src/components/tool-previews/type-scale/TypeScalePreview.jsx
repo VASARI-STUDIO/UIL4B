@@ -5,6 +5,7 @@
 // It is inline in the page: the stage has no title or close button of its own.
 import { useCallback, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
+import ToolIcon from '../../tool/ToolIcon'
 import useFitHeight from '../font-pair/useFitHeight.js'
 import { TYPE_SCALE_SCENES } from './scenes.jsx'
 import { MIN_TEXT_PX, stepFlag } from './flags.js'
@@ -52,6 +53,13 @@ export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onSc
   const legend = steps.map((s) => ({
     key: s.name,
     name: s.name,
+    // On a phone the Steps sheet carries each step's size, as the page's strip used to.
+    ratio: phone
+      ? (s.previewPx < MIN_TEXT_PX
+        // A failing step says so in words and an icon, not by its swatch colour alone.
+        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--err-strong)', fontWeight: 500 }}><ToolIcon name="warning" size={16} />{`${s.px}, under ${MIN_TEXT_PX} px`}</span>
+        : `${s.px}`)
+      : undefined,
     swatch: s.previewPx < MIN_TEXT_PX ? colours.err : s.role === 'heading' ? colours.text : colours.muted,
   }))
   const problem = stepFlag(steps, { phone: phone || width < 700, lines })
