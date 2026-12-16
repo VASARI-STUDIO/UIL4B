@@ -66,12 +66,12 @@ export function ArticleScene({ theme, fonts, steps, text, width, ratio, ratioLab
     <Frame theme={theme} fonts={fonts} name="Article" innerRef={root}>
       <div className={`tv tv-ts is-${layout}`}>
         <div>
-          <Blk s={p.head} as="h1">{text || 'Modular type scales'}</Blk>
+          <Blk s={p.head} as="div">{text || 'Modular type scales'}</Blk>
           <Blk s={p.lede} className="tv-gap-s">{text || 'How a modular type scale works: size = base x ratio^step, which ratio suits which interface, and why a ratio compounds.'}</Blk>
-          <Blk s={p.stat} as="h2" className="tv-gap">The formula</Blk>
+          <Blk s={p.stat} as="div" className="tv-gap">The formula</Blk>
           <Blk s={p.base}>A modular scale is two numbers and one operation. You pick a base size and a ratio. Every other size is the base multiplied by the ratio, raised to the power of its distance from the base.</Blk>
           <Blk s={p.base}>Every size traces back to a decision someone made, not to a value someone liked. Changing the ratio moves the whole ladder at once.</Blk>
-          <Blk s={p.stat} as="h2" className="tv-gap">Choosing a ratio</Blk>
+          <Blk s={p.stat} as="div" className="tv-gap">Choosing a ratio</Blk>
           <div className="tv-blk" data-role={p.base.name} style={{ fontSize: p.base.previewPx, lineHeight: p.base.lead }}>
             <table>
               <tbody>{RATIO_ROWS.map(([r, n, u]) => <tr key={r}><td>{r}</td><td>{n}</td><td>{u}</td></tr>)}</tbody>
@@ -105,7 +105,7 @@ export function AppScene({ theme, fonts, steps, text, width, onLines }) {
           </aside>
         )}
         <main>
-          <Blk s={p.head} as="h1">{text || 'Brand kits'}</Blk>
+          <Blk s={p.head} as="div">{text || 'Brand kits'}</Blk>
           <Blk s={p.lede}>Every kit keeps its palette, type and icons together.</Blk>
           <div className="tv-gap">
             {KITS.map((k) => <div className="tv-kit" key={k}><Blk s={p.base}>{k}</Blk></div>)}
