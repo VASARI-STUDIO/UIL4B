@@ -524,7 +524,10 @@
   .db-go, .db-ghost { min-height: 44px; }
   .db-input { height: 44px; }
   .db-tl, .db-also a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
-  .db-today .see { display: inline-flex; margin-block: -12px; }
+  /* "See plans" sits inside the status sentence: it stays an inline box, so its focus ring hugs the words
+     instead of a 44px box drawn over the line above, and the 44px press area is a pseudo-element. */
+  .db-today .see { display: inline; min-height: 0; margin-block: 0; position: relative; }
+  .db-today .see::before { content: ""; position: absolute; left: -8px; right: -8px; top: 50%; height: 44px; transform: translateY(-50%); }
   .db-pop.cap .db-tl { display: inline-flex; margin-top: -2px; }
   .db-textbtn { min-height: 44px; margin-block: -10px; }
   .db-textbtn::before { content: none; }
