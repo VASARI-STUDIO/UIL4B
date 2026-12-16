@@ -796,3 +796,8 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 @media (max-width: 767px) {
   html.has-tabbar body:has(.tsc-page) { padding-bottom: 0; }
 }
+
+/* A tablet keeps the step range and its hint on one line, so the panel takes less of the page. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tsc-page .tsc-scale-out { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+}
