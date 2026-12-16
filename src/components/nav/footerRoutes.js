@@ -22,8 +22,8 @@ export function footerClosesSale(pathname) {
   return SALES_CLOSE_ROUTES.has(path) || path.startsWith('/learn/') || path.startsWith('/discover/')
 }
 
-// The dashboard is drawn dark in both themes, so its footer takes the dark tokens too.
-export function footerTheme(pathname) {
-  const path = (pathname || '/').toLowerCase().replace(/\/+$/, '') || '/'
-  return path === '/projects' ? 'dark' : undefined
+// No route pins the footer's theme: the dashboard follows the visitor's theme like every
+// other page. Kept as a hook so a future dark-only page can pin it in one place.
+export function footerTheme() {
+  return undefined
 }

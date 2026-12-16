@@ -53,12 +53,12 @@ const CASES = [
     route: '/learn/help',
     label: '/learn/help (sign-in dialog)',
     open: async (page) => {
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       await page.locator('.pnav-sheet').getByRole('button', { name: 'Log in', exact: true }).click()
     },
     sels: ['.ui-login-x'],
   },
-  { route: '/projects', signin: true, sels: ['a[aria-label^="Open project"]', '.db-mini'] },
+  { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
   // The sales page's Try-the-tools palette (its tool tabs, lock buttons and Randomise) and the sales footer's link rows.
   {
     route: '/',

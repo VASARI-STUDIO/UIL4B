@@ -13,11 +13,12 @@ import { useServerAiUsage } from '../hooks/useServerAiUsage'
 import useProjectIcons from '../hooks/useProjectIcons'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import { aiUsageToday, byRecent, projectSlots } from '../components/userhome/workspace'
-import KitSheet, { FailedSheet, GoArrow, LoadingSheet } from '../components/dashboard/KitSheet'
+import KitSheet, { FailedSheet, LoadingSheet } from '../components/dashboard/KitSheet'
 import { StatusRow, TodayLine } from '../components/dashboard/StatusRow'
 import ParkedLine from '../components/dashboard/ParkedLine'
-import { OtherProjects, OtherProjectsSkeleton } from '../components/dashboard/OtherProjects'
 import Shelf from '../components/dashboard/Shelf'
+import ToolsLauncher from '../components/dashboard/ToolsLauncher'
+import BrandsBlock from '../components/dashboard/BrandsBlock'
 import PlanLine from '../components/dashboard/PlanLine'
 import { exampleKit, kitFromProject } from '../components/dashboard/kit'
 import '../styles/pages/dashboard.css'
@@ -116,9 +117,6 @@ export default function Projects() {
 
   const sorted = [...projects].sort(byRecent)
   const lead = mostRecentProject(sorted)
-  // The rest, newest first, with archived ones last.
-  const rest = sorted.filter((p) => p !== lead)
-  const others = [...rest.filter((p) => !p.archived), ...rest.filter((p) => p.archived)]
   // The account's own count from the server, once it answers; until then this browser's count.
   const serverAi = useServerAiUsage(canSaveProjects ? user?.uid : null, plan?.id)
   const ai = aiUsageToday(getUsageCount, plan, serverAi)
@@ -147,21 +145,28 @@ export default function Projects() {
     // No project yet (or every project is archived): the example, with New project as its one next step.
     const kit = exampleKit('empty')
     sheet = <KitSheet kit={{ ...kit, pill: { text: 'New project' } }} onPill={startNew} />
-  } else sheet = <KitSheet kit={leadKit} openHref={`/projects/${encodeURIComponent(lead.id)}`} onOpen={() => loadProject(lead.id)} />
+  } else {
+    // The latest brand's four parts and their links. The Brands block above already names every brand, so the sheet
+    // stays folded and its summary does not say the name again.
+    sheet = (
+      <details className="dc-kitd">
+        <summary>Latest brand: parts and links</summary>
+        <KitSheet kit={leadKit} openHref={`/projects/${encodeURIComponent(lead.id)}`} onOpen={() => loadProject(lead.id)} />
+      </details>
+    )
+  }
 
-  // New project: top right of the title row. Ink when signed out, outlined once there is work (and while the
-  // list loads or fails to), and absent when the sheet's own pill is the same action (no project yet).
-  const showNew = !resolving && (signedOut || lead || loadingList || loadFailed)
-  // The refusal's dialog is drawn here whichever New project was pressed (this one, the sheet's pill, the
-  // docked bar or the Other projects tile), so the wrap stays while a refusal is open even with no button.
-  const newProject = (showNew || capRefusal) && (
+  // New brand: the control in the Brands block. Ink when signed out, outlined once there is work (and while the
+  // list loads or fails to), and always shown once the list has loaded (the sheet's own pill does not replace it).
+  // The refusal's dialog is drawn here whichever New project was pressed (this one or the Other projects tile),
+  // so the wrap stays while a refusal is open.
+  const showNew = !resolving
+  const newControl = (showNew || capRefusal) && (
     <div className={`db-newwrap${signedOut ? ' out' : ''}`}>
-      {!showNew ? null : signedOut ? (
-        <button type="button" className="db-go" onClick={startNew}>New project<GoArrow /></button>
-      ) : (
+      {showNew && (
         <button
           type="button"
-          className="db-ghost db-ring"
+          className="dc-btn2"
           ref={capBtnRef}
           onClick={() => (capRefusal ? setCapRefusal('') : startNew())}
           aria-haspopup={atCap || unchecked ? 'dialog' : undefined}
@@ -169,8 +174,7 @@ export default function Projects() {
           disabled={checking}
           aria-busy={checking || undefined}
         >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-          <span className="db-bt">New project</span>
+          New brand
         </button>
       )}
       {capRefusal && (
@@ -184,47 +188,42 @@ export default function Projects() {
     </div>
   )
 
-  // Below 1200 the sheet's own pill moves to a docked bar at the foot of the page (the CSS hides the pill in the
-  // sheet's head there). The bar is the next step, or New project for the example kit.
-  const lead4 = !resolving && !loadingList && !loadFailed
-  let bar = null
-  if (lead4 && !signedOut && lead) {
-    const pill = leadKit.pill
-    bar = { text: pill.text, href: pill.href }
-  } else if (lead4 && !checking) {
-    bar = { text: 'New project', onClick: startNew }
-  }
+  // The plan's room, said once there are two or more projects on Free.
+  const meter = meters && !isPro && slots && slots.used >= 2
+    ? `${slots.used} of ${slots.limit} brands on Free`
+    : ''
+  const toolBrands = sorted.filter((p) => !p.archived)
 
   return (
     <div className="db">
       <div className="db-wrap">
         <div className="db-in">
           <div className="db-main">
-            <StatusRow resolving={resolving} signedOut={signedOut} offline={offline} />
-            <div className="db-title">
-              <h1>Your workspace</h1>
-              {newProject}
+            <ToolsLauncher projects={toolBrands} signedOut={signedOut} loading={resolving || loadingList}>
+              <BrandsBlock
+                projects={sorted}
+                loading={resolving || loadingList}
+                failed={loadFailed}
+                onRetry={retryList}
+                onOpenBrand={loadProject}
+                meter={meter}
+                newControl={newControl}
+                signedOut={signedOut}
+              />
+            </ToolsLauncher>
+            <div className="dc-lower">
+              <StatusRow resolving={resolving} signedOut={signedOut} offline={offline} />
+              {/* The Brands block meter says the project count here, so the line does not repeat it. */}
+              <TodayLine meters={meters} offline={offline} atCap={atCap} showProjects={false} />
+              <ParkedLine />
+              {sheet}
+              <Shelf projects={projects} signedOut={signedOut} loading={resolving || loadingList} />
+              <PlanLine loading={authLoading || loadingList || planLoading} signedOut={signedOut} isPro={isPro} />
             </div>
-            <TodayLine meters={meters} offline={offline} atCap={atCap} />
-            <ParkedLine />
-            {sheet}
-            {loadingList && <OtherProjectsSkeleton />}
-            {!signedOut && !resolving && !loadFailed && !loadingList && (
-              <OtherProjects others={others} room={!isPro && slots ? Math.max(0, slots.limit - slots.used) : 0} onNew={startNew} busy={checking} />
-            )}
-            <Shelf projects={projects} signedOut={signedOut} loading={resolving || loadingList} />
-            <PlanLine loading={authLoading || loadingList || planLoading} signedOut={signedOut} isPro={isPro} />
             <div className="db-end" />
           </div>
         </div>
       </div>
-      {bar && (
-        <div className="db-bar">
-          {bar.href
-            ? <Link className="db-go" to={bar.href}>{bar.text}<GoArrow /></Link>
-            : <button type="button" className="db-go" onClick={bar.onClick}>{bar.text}<GoArrow /></button>}
-        </div>
-      )}
     </div>
   )
 }

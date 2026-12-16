@@ -9,14 +9,6 @@ export const TOOL_DRAG_TYPE = 'application/x-vs-tool'
 const RECENT_KEY = 'vs-recent-tools'
 const PINNED_KEY = 'vs-pinned-tools'
 const MAX_RECENT = 6
-// The dashboard ships with Colour Studio and the Font Gallery (Font of the Day)
-// pinned by default, alongside the Icon Library and File Converter.
-const DEFAULT_PINNED = ['color-studio', 'fontgallery', 'icons', 'file-converter']
-// Tools that should be back-filled into existing users' boards once, so an
-// added default (the Font Gallery) shows up without wiping their layout.
-const PIN_VERSION_KEY = 'vs-pinned-v'
-const PIN_VERSION = '3'
-const PIN_BACKFILL = ['color-studio', 'fontgallery']
 const WorkspaceContext = createContext()
 
 function loadList(key, fallback = []) {
@@ -29,23 +21,16 @@ function loadList(key, fallback = []) {
   }
 }
 
-// Ensure newly-introduced default panels appear for returning visitors exactly
-// once, then remember we've done so. Brand-new users already get DEFAULT_PINNED.
-function loadPinned() {
-  const list = loadList(PINNED_KEY, DEFAULT_PINNED)
+// What is stored under a key, as written, so a write keeps ids the shown list leaves out.
+// A key nobody has written reads as empty: nothing is pinned until the person pins
+// something, and nothing is written on their behalf.
+function rawList(key) {
   try {
-    if (localStorage.getItem(PIN_VERSION_KEY) !== PIN_VERSION) {
-      localStorage.setItem(PIN_VERSION_KEY, PIN_VERSION)
-      const merged = [...list]
-      let changed = false
-      PIN_BACKFILL.forEach(id => {
-        if (!merged.includes(id)) { merged.push(id); changed = true }
-      })
-      if (changed) saveList(PINNED_KEY, merged)
-      return merged
-    }
-  } catch { /* ignore */ }
-  return list
+    const list = JSON.parse(localStorage.getItem(key))
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
 }
 
 function saveList(key, list) {
@@ -58,13 +43,13 @@ function saveList(key, list) {
 
 export function WorkspaceProvider({ children }) {
   const [recent, setRecent] = useState(() => loadList(RECENT_KEY))
-  const [pinned, setPinned] = useState(loadPinned)
+  const [pinned, setPinned] = useState(() => loadList(PINNED_KEY))
   const location = useLocation()
 
   // Pinned and recent tools follow the account.
   useEffect(() => onAccountApplied([RECENT_KEY, PINNED_KEY], () => {
     setRecent(loadList(RECENT_KEY))
-    setPinned(loadList(PINNED_KEY, DEFAULT_PINNED))
+    setPinned(loadList(PINNED_KEY))
   }), [])
 
   const trackVisit = useCallback((toolId) => {
@@ -75,40 +60,41 @@ export function WorkspaceProvider({ children }) {
     })
   }, [])
 
-  const togglePinned = useCallback((toolId) => {
-    setPinned(prev => {
-      const next = prev.includes(toolId)
-        ? prev.filter(id => id !== toolId)
-        : [...prev, toolId]
-      saveList(PINNED_KEY, next)
-      return next
-    })
+  // Pin writes start from the stored list, not the shown one, so an id the list
+  // leaves out is kept. `change` returns the new list, or null for no change.
+  const commitPins = useCallback((change) => {
+    const next = change(rawList(PINNED_KEY))
+    if (!next) return
+    saveList(PINNED_KEY, next)
+    setPinned(next.filter(id => TOOLS.some(tool => tool.id === id)))
   }, [])
+
+  const togglePinned = useCallback((toolId) => {
+    commitPins(prev => (prev.includes(toolId) ? prev.filter(id => id !== toolId) : [...prev, toolId]))
+  }, [commitPins])
 
   // Add to pinned without toggling off — used by drag-to-dashboard.
   // Optionally insert at a specific index, otherwise append.
   const addPinned = useCallback((toolId, atIndex = null) => {
-    setPinned(prev => {
-      if (prev.includes(toolId)) return prev
+    commitPins(prev => {
+      if (prev.includes(toolId)) return null
       const next = [...prev]
       if (atIndex == null || atIndex >= next.length) next.push(toolId)
       else next.splice(Math.max(0, atIndex), 0, toolId)
-      saveList(PINNED_KEY, next)
       return next
     })
-  }, [])
+  }, [commitPins])
 
   const reorderPinned = useCallback((fromIdx, toIdx) => {
-    setPinned(prev => {
-      if (fromIdx === toIdx) return prev
-      if (fromIdx < 0 || fromIdx >= prev.length || toIdx < 0 || toIdx >= prev.length) return prev
+    commitPins(prev => {
+      if (fromIdx === toIdx) return null
+      if (fromIdx < 0 || fromIdx >= prev.length || toIdx < 0 || toIdx >= prev.length) return null
       const next = [...prev]
       const [moved] = next.splice(fromIdx, 1)
       next.splice(toIdx, 0, moved)
-      saveList(PINNED_KEY, next)
       return next
     })
-  }, [])
+  }, [commitPins])
 
   // Auto-track tool visits by route — bridge router state to localStorage
   useEffect(() => {

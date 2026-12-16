@@ -24,7 +24,7 @@ test.describe('phone Menu tap right after Back, 390', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/home')
     const bar = page.locator('nav.pnav-tabs')
-    const menu = bar.getByRole('button', { name: 'Menu' })
+    const menu = bar.getByRole('button', { name: 'You', exact: true })
     const sheet = page.locator('.pnav-sheet')
 
     await bar.getByRole('link', { name: 'Discover', exact: true }).click()

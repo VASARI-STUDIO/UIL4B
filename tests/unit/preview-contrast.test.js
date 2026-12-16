@@ -8,7 +8,7 @@
 //   4  in tokens.js delete the `settle(` call on the light bg: "status colours hold 4.5:1" fails
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contrast, luminance, mix, onColour, ratioText } from '../../src/components/tool-previews/contrast.js'
+import { contrast, floorRatio, luminance, mix, onColour, ratioText } from '../../src/components/tool-previews/contrast.js'
 import { slotColours, tokens, paintVars, chartRows, worstColour, legendEntries } from '../../src/components/tool-previews/palette/tokens.js'
 
 // A small seeded generator, so a failure names the same palette every run.
@@ -98,4 +98,12 @@ test('paintVars writes one --p-* property per role', () => {
   assert.equal(Object.keys(v).length, Object.keys(t).length)
   assert.ok(Object.keys(v).every((k) => k.startsWith('--p-')))
   assert.equal(v['--p-primary'], t.primary)
+})
+
+test('ratios are floored to one decimal, never rounded up', () => {
+  assert.equal(floorRatio(4.46), '4.4')
+  assert.equal(floorRatio(4.49999), '4.4')
+  assert.equal(floorRatio(4.5), '4.5')
+  assert.equal(floorRatio(4.5 - 1e-12), '4.5')
+  assert.equal(floorRatio(21), '21.0')
 })

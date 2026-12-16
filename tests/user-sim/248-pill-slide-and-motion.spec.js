@@ -27,11 +27,17 @@
 //     for the glyph or the card                    -> the matching "off under reduced motion"
 //   - make the hook treat several selected children as one (querySelector)
 //       -> "a multi-select group draws no pill while several are on"
+import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { openGroup } from './converter-rail-helpers.js'
 import { showTypeScaleCode } from './type-scale-view.js'
+
+// Serve the full font catalogue so the bundled-list notice (which the test server would otherwise show
+// and which pushes the Type Scale panel under its docked bar) is not on the page.
+const FONT_CATALOGUE = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
+test.beforeEach(async ({ page }) => { await page.route('**/api/fonts', (r) => r.fulfill({ json: FONT_CATALOGUE })) })
 
 const SHOTS = '.claude/scratch/polish3'
 const WIDTHS = [1440, 390]
@@ -157,6 +163,9 @@ const CASES = [
   {
     id: 'type-scale-format', name: 'Type Scale: export format in the Code drawer', widths: [1440],
     open: async (page) => {
+      // With the full catalogue served (no bundled-list notice) the drawer is clear of the docked bar.
+      const catalogue = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
+      await page.route('**/api/fonts', (r) => r.fulfill({ json: catalogue }))
       await go(page, '/create/type-scale')
       await showTypeScaleCode(page)
       return page.locator('#tsc-code-drawer .tsc-fmt')

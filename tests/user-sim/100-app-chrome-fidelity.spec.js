@@ -56,7 +56,7 @@ test.describe('the app header', () => {
   test('signed out, Log in opens the sign-in dialog in one click and there is no account popover', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'Log in', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Log in', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
     // Nothing that only a popover held is offered to a signed-out visitor.
@@ -116,7 +116,7 @@ test.describe('the phone chrome', () => {
     await expect(page.locator('.pnav-dest-arrow').first()).toBeHidden()
     await expect(page.locator('.pnav-tabs')).toBeVisible()
     await expect(page.locator('.pnav-tab', { hasText: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await expect(page.locator('#main')).toHaveAttribute('inert', '')
     await page.goBack()
@@ -126,7 +126,7 @@ test.describe('the phone chrome', () => {
 
   test('signed out, the sheet puts "Create a free account" right after "Log in"', async ({ page }) => {
     await go(page, '/projects')
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     const sheet = page.locator('.pnav-sheet')
     const order = await sheet.locator('button, a').allInnerTexts()
     const i = order.map((s) => s.trim()).indexOf('Log in')
@@ -213,12 +213,12 @@ test.describe('the account switcher', () => {
     await expect(dialog.locator('input[type="password"]')).toBeVisible()
   })
 
-  test('the phone Menu tab opens the sheet with the same switcher', async ({ page }) => {
+  test('the phone You tab opens the sheet with the same switcher', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await withRemembered(page)
     await go(page, '/projects')
-    await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveCount(0)
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveCount(1)
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     const acct = page.locator('#pnav-sheet-account')
     await expect(acct).toBeVisible()
     await expect(acct.getByRole('button', { name: /Switch to Otto Other/ })).toBeVisible()

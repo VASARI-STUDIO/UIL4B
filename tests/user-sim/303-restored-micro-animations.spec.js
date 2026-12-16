@@ -5,7 +5,7 @@
 // pop is not back: it was removed on purpose, as decoration this product does not use):
 //   - sliding tab underline    the font dossier tabs in the Font Pair font browser
 //                              (.fdx-tabs)
-//   - Font Pair chevron        the "Prepare the handoff" caret turns on open
+//   - Font Pair chevron        the "Show the CSS and font import" caret turns on open (in the Body sheet on a phone)
 //   - aspect-ratio preview     the shape eases between ratios by a FLIP scale,
 //                              never by width or height, and rests unscaled
 //
@@ -244,8 +244,16 @@ test.describe('Font Pair: the handoff caret turns when the row opens', () => {
   async function openPage(page, width) {
     await page.setViewportSize({ width, height: heightFor(width) })
     await go(page, '/create/font-pair')
+    // On a phone the handoff lives in the Body family sheet, not in the page: it is
+    // absent until the dock's Body pill opens the sheet. From 768 it is in the page.
+    if (width < 768) {
+      await expect(page.locator('.fpr-delivery'), 'the handoff is on the phone page before the sheet opens').toHaveCount(0)
+      await page.locator('.fpr-dock .fpr-pill').nth(1).click()
+      await expect(page.getByRole('dialog', { name: 'Body family' })).toBeVisible()
+    }
     const summary = page.locator('.fpr-delivery > summary')
     await expect(summary).toBeAttached()
+    await expect(summary).toContainText('Show the CSS and font import')
     await summary.scrollIntoViewIfNeeded()
     return summary
   }

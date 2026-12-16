@@ -80,11 +80,13 @@ const frames = (page) => page.evaluate(
 )
 const inside = (scope) => scope.evaluate((el) => el.contains(document.activeElement))
 
-// The account menu: the Menu tab's sheet on a phone, the avatar's popover on desktop.
+// The account menu: the You tab's sheet on a phone, the avatar's popover on desktop.
 async function openAccount(page, size) {
   if (size.touch) {
-    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
-    const scope = page.locator('#pnav-sheet-account')
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
+    // Sign out is the sheet's last row, in its own group after #pnav-sheet-account, so the scope is the whole sheet.
+    await expect(page.locator('#pnav-sheet-account')).toBeVisible()
+    const scope = page.locator('.pnav-sheet')
     await expect(scope).toBeVisible()
     // The sheet slides in from the right (240ms) and sits off screen until it lands; wait for finite animations only.
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
@@ -308,7 +310,7 @@ for (const size of SIZES) {
 
       // Asking to sign in is what starts auth. It answers after the 4 s hold.
       if (size.touch) {
-        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
         await page.locator('.pnav-sheet-login').click()
       } else {
         await page.locator('.pnav-loginpill').click()
@@ -342,16 +344,16 @@ for (const size of SIZES) {
     }
   })
 
-  test.describe(`the Menu sheet while auth loads at ${size.name}`, () => {
-    test('has no account group while auth loads, and gains it once auth answers; there is no You tab', async ({ browser }) => {
+  test.describe(`the You sheet while auth loads at ${size.name}`, () => {
+    test('has no account group while auth loads, and gains it once auth answers; the You tab opens it', async ({ browser }) => {
       test.skip(!size.touch, 'the tab bar is the phone layout')
       const { ctx, page } = await open(browser, size, 'a returning member pressing You early')
       await signIn(page, { plan: 'pro', authDelay: 4000 })
       await go(page, '/discover')
-      await expect(page.locator('.pnav-tab', { hasText: 'You' }), 'there is no You tab: the account lives in the top bar and the Menu sheet').toHaveCount(0)
+      await expect(page.locator('.pnav-tab', { hasText: 'You' }), 'the fourth tab is You').toHaveCount(1)
       expect(await authAnswered(page), 'precondition: auth has not answered').toBe(false)
       // The sheet opened by the menu button has no account group yet either.
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await expect(page.locator('#pnav-sheet-account')).toHaveCount(0)
       await expect(page.locator('.pnav-sheet-cta')).toHaveCount(0)
@@ -359,7 +361,7 @@ for (const size of SIZES) {
       await page.locator('.pnav-sheet .mx-close').click() // the sheet covers the menu button now
 
       await expect(page.locator('.pnav-sheet')).toHaveCount(0)
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       await expect(page.locator('#pnav-sheet-account'), 'once auth answers the sheet has its account group').toBeVisible()
       await ctx.close()
     })
@@ -405,7 +407,7 @@ for (const size of SIZES) {
       // carries the offline gate itself. The phone sheet still offers Log in and Create a free account.
       let rows
       if (size.touch) {
-        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click({ timeout: 3000 })
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click({ timeout: 3000 })
         const scope = page.locator('.pnav-sheet')
         await expect(scope).toBeVisible()
         // The sheet slides in (240ms) and sits off screen until it lands; wait for finite animations only.

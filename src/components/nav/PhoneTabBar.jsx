@@ -4,9 +4,9 @@ import FoldersGlyph from './FoldersGlyph'
 import { PHONE_TABS } from '../../data/navigation'
 
 // THE PHONE BOTTOM BAR (design 13 Dec, §3.4). One bar, on every page at phone
-// width, Home included: Tools, Discover, Dashboard, Menu. Tools, Discover and
-// Dashboard are links; Menu opens the sheet. No You tab: the account lives in
-// the top bar.
+// width, Home included: Tools, Discover, Dashboard, You. Tools, Discover and
+// Dashboard are links; You opens the sheet on its account section, signed in or
+// out (Learn, Plans and Help live in its "Learn and help" group).
 //
 // ONE NODE FOR THE WHOLE VISIT. PillNav is mounted by several page shells (the
 // app shell, Home, /tools, Plans, the tool shells), so a bar drawn inside it
@@ -18,9 +18,9 @@ import { PHONE_TABS } from '../../data/navigation'
 // the router.
 //
 // Active tab: the route's owner only (resolveNavOwner, passed in by PillNav).
-// Opening the Menu sheet never moves it; Menu shows an outline and
-// aria-expanded instead. Learn, Plans, Home and Settings own no tab, so no tab
-// is current there.
+// You is current only while the sheet is open on its account section (opened
+// from You, not from the header Menu button). Learn, Plans, Home and Settings
+// own no tab, so no tab is current there.
 // Phones only (global.css and v3-shell.css hide it from 768).
 
 const TABS = PHONE_TABS
@@ -47,10 +47,11 @@ function CompassGlyph() {
   )
 }
 
-function MenuLinesGlyph() {
+function YouGlyph() {
   return (
     <svg {...glyph}>
-      <path d="M4 7h16M4 12h16M4 17h16" />
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5" />
     </svg>
   )
 }
@@ -58,7 +59,7 @@ function MenuLinesGlyph() {
 const GLYPHS = { create: PaletteGlyph, discover: CompassGlyph, dashboard: () => <FoldersGlyph size={20} /> }
 
 // ── The store: what PillNav last told the bar ────────────────────────────────
-let state = { owner: null, menuOpen: false }
+let state = { owner: null, menuOpen: false, youCurrent: false }
 let actions = { navigate: null, onNavigate: null, onMenu: null, path: null }
 // A Menu tap waiting for its page: the path it was made on.
 let pendingMenu = null
@@ -66,7 +67,7 @@ const listeners = new Set()
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const getState = () => state
 function setState(next) {
-  if (next.owner === state.owner && next.menuOpen === state.menuOpen) return
+  if (next.owner === state.owner && next.menuOpen === state.menuOpen && next.youCurrent === state.youCurrent) return
   state = next
   listeners.forEach((fn) => fn())
 }
@@ -93,12 +94,12 @@ function tapMenu() {
 }
 
 function Bar() {
-  const { owner, menuOpen } = useSyncExternalStore(subscribe, getState, getState)
+  const { owner, menuOpen, youCurrent } = useSyncExternalStore(subscribe, getState, getState)
   return (
     <>
       {TABS.map((tab) => {
         const Glyph = GLYPHS[tab.id]
-        const current = owner === tab.id
+        const current = owner === tab.id && !youCurrent
         return (
           <a
             key={tab.id}
@@ -114,13 +115,13 @@ function Bar() {
       })}
       <button
         type="button"
-        className="pnav-tab pnav-tab--menu"
+        className={'pnav-tab pnav-tab--menu' + (youCurrent ? ' is-current' : '')}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         onClick={tapMenu}
       >
-        <MenuLinesGlyph />
-        <span>Menu</span>
+        <YouGlyph />
+        <span>You</span>
       </button>
     </>
   )
@@ -182,7 +183,7 @@ function ensureHost() {
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // Rendered by PillNav; draws nothing itself, only keeps the bar's node informed.
-export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navigate, path }) {
+export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, onMenu, onNavigate, navigate, path }) {
   // Always the latest handlers, without re-rendering the bar.
   useBeforePaint(() => {
     actions = { navigate, onNavigate, onMenu, path }
@@ -198,10 +199,10 @@ export default function PhoneTabBar({ owner, menuOpen, onMenu, onNavigate, navig
     // A PillNav is mounting, so this route has a bar.
     if (suppressed) suppressPhoneBar(false)
     ensureHost()
-    setState({ owner, menuOpen })
-  }, [owner, menuOpen])
+    setState({ owner, menuOpen, youCurrent })
+  }, [owner, menuOpen, youCurrent])
   // A sheet that unmounted with its PillNav is closed; the owner stays until
   // the next PillNav publishes, so the bar never blanks between shells.
-  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false }), [])
+  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false, youCurrent: false }), [])
   return null
 }

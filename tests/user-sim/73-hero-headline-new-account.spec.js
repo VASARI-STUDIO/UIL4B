@@ -88,7 +88,13 @@ const WIDTHS = [PHONE, DESK]
 const THEMES = ['light', 'dark']
 
 /** The kit sheet of the account's latest project, found by its name. */
-const sheetOf = (page, name) => page.getByRole('region', { name: `${name}, latest project` })
+/** The newest project's sheet is folded under "Latest brand: parts and links"; open it, then hand back the sheet. */
+const sheetOf = async (page, name) => {
+  const folded = page.locator('.dc-kitd')
+  await folded.waitFor()
+  if (!(await folded.evaluate((el) => el.open))) await folded.locator('summary').click()
+  return page.getByRole('region', { name: `${name}, latest project` })
+}
 
 /** Name and keep the working design from the Palette Builder's Save or share
  *  menu — where a project is saved since New project goes straight into the
@@ -202,9 +208,12 @@ test.describe('a new account starts empty', () => {
         await expectRendered(page, '/projects')
 
         // Nothing was seeded: no project of any kind, and specifically not the one that
-        // used to be there. (A project is something with an Open project link or a mini.)
+        // used to be there. A project is a brand row with its name as a link; an empty account's
+        // Brands list holds only the one "Start your first brand" row, which names no brand.
         await expect(page.getByRole('link', { name: /^Open project/ })).toHaveCount(0)
-        await expect(page.locator('.db-mini')).toHaveCount(0)
+        await expect(page.getByTestId('brand-rows').locator('a.bn')).toHaveCount(0)
+        await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(1)
+        await expect(page.getByTestId('brand-rows')).toContainText('Start your first brand')
         await expect(page.getByText('Default Project')).toHaveCount(0)
 
         // The example kit sits in the lead slot where the newest project would be, under its own
@@ -219,23 +228,20 @@ test.describe('a new account starts empty', () => {
         await expect(empty).toContainText('This one is an example: the UI L4B kit.')
         await expect(empty.getByRole('link', { name: 'Open in Palette Builder' })).toHaveAttribute('href', '/create/palette')
 
-        // THE FIRST SCREEN STILL CARRIES A WAY TO MAKE ONE. The sheet's own New project (a docked bar
-        // below 1200), measured before any scroll.
-        const newBtn = page.getByRole('button', { name: 'New project' })
-        await expect(newBtn, 'exactly one New project is on the page').toHaveCount(1)
+        // THE FIRST SCREEN CARRIES A WAY TO MAKE ONE. An empty Brands block sits above the tool lists on a phone, so
+        // New brand is measured before any scroll: inside the viewport, and hit-testing to itself, not the tab bar.
+        const newBtn = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
+        await expect(newBtn, 'exactly one New brand is on the page').toHaveCount(1)
         const first = await newBtn.evaluate((el) => {
           const r = el.getBoundingClientRect()
           const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
           return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight, scrolled: window.scrollY, hit: at === el || el.contains(at) }
         })
         expect(first.scrolled).toBe(0)
-        expect(first.bottom, `New project runs y=${first.top}..${first.bottom} in a ${first.vh}px viewport`).toBeLessThanOrEqual(first.vh)
-        expect(first.hit, 'something paints over New project').toBe(true)
+        expect(first.bottom, `New brand runs y=${first.top}..${first.bottom} in a ${first.vh}px viewport`).toBeLessThanOrEqual(first.vh)
+        expect(first.hit, 'something (the tab bar?) paints over New brand on the first screen').toBe(true)
 
-        // The control: big enough to hit, and hit-testable once it
-        // is on screen (elementFromPoint is viewport-relative, so scroll first).
         const cta = newBtn
-        await cta.scrollIntoViewIfNeeded()
         await expect(cta).toBeVisible()
         const box = await cta.boundingBox()
         expect(box.height, 'the empty state’s control must be reachable by thumb').toBeGreaterThanOrEqual(24)
@@ -282,7 +288,9 @@ test.describe('a new account starts empty', () => {
     expect(heading, 'the example kit’s heading is not in the outline').toBeTruthy()
     // The sheet is the page's lead section, so its heading is an h2 directly under the h1.
     expect(heading.level, 'the sheet’s heading must be an h2, one level under the page title').toBe(2)
-    expect(outline[at - 1], 'and what comes before it must be the page title').toEqual({ level: 1, text: 'Your workspace' })
+    // The page title is the tools launcher's; the Brands block and the sheet follow it as sections.
+    expect(outline[0], 'the page title opens the outline').toEqual({ level: 1, text: 'Your tools' })
+    expect(outline.filter((h) => h.level === 1), 'the page has one h1').toHaveLength(1)
 
     // No level may jump by more than one from the one before it.
     for (let i = 1; i < outline.length; i += 1) {
@@ -323,7 +331,7 @@ test.describe('a new account starts empty', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    const cta = page.getByRole('button', { name: 'New project' })
+    const cta = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
     await expect(cta).toBeVisible()
 
     // TAB FROM THE TOP OF THE DOCUMENT rather than calling .focus(): the
@@ -335,10 +343,10 @@ test.describe('a new account starts empty', () => {
       await page.keyboard.press('Tab')
       reached = await page.evaluate(() => {
         const el = document.activeElement
-        return !!el && el.tagName === 'BUTTON' && el.innerText.trim() === 'New project'
+        return !!el && el.tagName === 'BUTTON' && el.innerText.trim() === 'New brand'
       })
     }
-    expect(reached, 'the empty state’s New project cannot be reached by Tab').toBe(true)
+    expect(reached, 'the empty state’s New brand cannot be reached by Tab').toBe(true)
 
     // It has a visible focus ring rather than only a focus state the browser
     // knows about.
@@ -362,7 +370,7 @@ test.describe('a new account starts empty', () => {
     await saveFromBuilder(page, 'Brand v1')
     await expect(page.locator('.toast.show')).toContainText('Project saved')
     await go(page, '/projects')
-    await expect(sheetOf(page, 'Brand v1')).toHaveCount(1)
+    await expect(await sheetOf(page, 'Brand v1')).toHaveCount(1)
     // The example is gone now that it is not true any more.
     await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(0)
 
@@ -383,16 +391,25 @@ test.describe('a new account starts empty', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    const slots = page.locator('[data-testid="project-quota-note"]')
-    await expect(slots).toContainText(`0 of ${CAP}`)
+    // The Brands meter says the count from two projects on Free, so a new account is read off it by absence:
+    // quiet at 0, still quiet at 1 (a seeded slot would make it 2 of 3 here), then exactly "2 of 3" after a second save.
+    const slots = page.locator('.dc-meter')
+    await expect(slots, 'a new account has nothing to count').toHaveCount(0)
 
     // New project opens the builder without the coach, so the save toast is the plain one.
-    await page.getByRole('button', { name: 'New project' }).click()
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await saveFromBuilder(page, 'Brand v1')
     await expect(page.locator('.toast.show')).toContainText('Project saved')
     await go(page, '/projects')
-    await expect(slots).toContainText(`1 of ${CAP}`)
+    await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(1)
+    await expect(slots, 'one project is one slot used, and the meter waits for two').toHaveCount(0)
+
+    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    await expect(page).toHaveURL(/\/create\/palette$/)
+    await saveFromBuilder(page, 'Brand v2')
+    await go(page, '/projects')
+    await expect(slots).toHaveText(`2 of ${CAP} brands on Free`)
 
     await context.close()
   })
@@ -433,7 +450,7 @@ test.describe('an account that already has a Default Project keeps it', () => {
       await go(page, '/projects')
       await expectRendered(page, '/projects')
 
-      const card = sheetOf(page, 'Default Project')
+      const card = await sheetOf(page, 'Default Project')
       await expect(card, 'an existing account lost its Default Project').toHaveCount(1)
 
       // The sheet reads it as complete: all four parts set, each part ticked…
@@ -467,11 +484,11 @@ test.describe('an account that already has a Default Project keeps it', () => {
     const account = await signIn(page, { plan: 'free', projects: [worked()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(sheetOf(page, 'Default Project')).toHaveCount(1)
+    await expect(await sheetOf(page, 'Default Project')).toHaveCount(1)
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expectRendered(page, '/projects')
-    await expect(sheetOf(page, 'Default Project')).toHaveCount(1)
+    await expect(await sheetOf(page, 'Default Project')).toHaveCount(1)
 
     // And in the store, under this account's own key, still exactly one record
     // and still the one that was there. (The fixture seeds localStorage once
@@ -500,13 +517,13 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       await signIn(page, { plan: 'free', projects: 0 })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await expect(page.getByRole('button', { name: 'New project' })).toBeVisible()
+      await expect(page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })).toBeVisible()
 
       // ALL THREE, not two. This is the arithmetic the seed was costing: with
       // it, the third of these was the fourth save and was refused. Saved the
       // way a project is saved now — named from the Palette Builder that New
       // project opens.
-      await page.getByRole('button', { name: 'New project' }).click()
+      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
       await expect(page).toHaveURL(/\/create\/palette$/)
       const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-projects') || '{}')['free.user@uil4b.test']?.length ?? 0)
       for (let i = 1; i <= CAP; i += 1) {
@@ -527,9 +544,9 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       // three are there, and New project now explains the cap instead of
       // opening a project that could never be saved.
       await go(page, '/projects')
-      await expect(page.locator('[data-testid="project-quota-note"]')).toContainText(`${CAP} of ${CAP}`)
-      await expect(page.locator('.db-sheet, .db-mini')).toHaveCount(CAP)
-      await page.getByRole('button', { name: 'New project' }).click()
+      await expect(page.locator('.dc-meter')).toHaveText(`${CAP} of ${CAP} brands on Free`)
+      await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(CAP)
+      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
       const refusal = page.locator('[data-testid="project-create-refusal"]')
       await expect(refusal).toBeVisible()
       await expect(refusal).toContainText(`Free plan saves up to ${CAP} projects`)
