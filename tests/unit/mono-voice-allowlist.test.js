@@ -78,10 +78,9 @@ const ALLOWED = {
   'menu-stage.css': {
     '.mx-panel': 'hex',
     '.mx-sheet': 'hex',
-    // the Create menu's export preview: a miniature of the kit's own page, so it keeps the kit's faces
-    '.pnav-prev-eyebrow': 'kit',
-    '.pnav-prev-chip': 'hex',
-    '.pnav-prev-meta': 'kit',
+    // the Create menu's palette bands: the kit's hex values and contrast ratios, which are literal values
+    '.pnav-prev-hex': 'hex',
+    '.pnav-prev-ratio b': 'hex',
   },
   'nav-bar.css': {
     '.pnav-find-kbd': 'kbd', // the Ctrl K hint in the search pill
@@ -171,6 +170,13 @@ const ALLOWED = {
     '.db-hex': 'hex',
     '.db-mono': 'hex',
     '.db-plate.sc .px': 'value',
+    '.dc-find kbd': 'kbd',
+    '.dc-con .mono': 'hex',
+    '.dc-pal .mono': 'hex',
+    '.dc-code': 'code',
+    '.dc-type .mono': 'value',
+    '.dc-cv .tag': 'code',
+    '.dc-asp .badge': 'value',
   },
   'pages/export-dialog.css': {
     '.xd-man-n': 'token',

@@ -52,12 +52,11 @@ test('shell tabs match PHONE_TABS: labels, hrefs and order', () => {
   assert.deepEqual(PHONE_TABS.map((t) => t.label), ['Tools', 'Discover', 'Dashboard'])
 })
 
-test('shell ends with a Menu button, and has no You tab', () => {
-  assert.ok(menu, 'Menu button missing from the shell')
-  assert.equal(menu[2], 'Menu')
-  assert.match(component, /<span>Menu<\/span>/)
-  assert.ok(shell.indexOf('pnav-tab--menu') > shell.lastIndexOf('<a class="pnav-tab'), 'Menu must come after the links')
-  assert.doesNotMatch(shell, />You</)
+test('shell ends with a You button, after the three links', () => {
+  assert.ok(menu, 'You button missing from the shell')
+  assert.equal(menu[2], 'You')
+  assert.match(component, /<span>You<\/span>/)
+  assert.ok(shell.indexOf('pnav-tab--menu') > shell.lastIndexOf('<a class="pnav-tab'), 'You must come after the links')
 })
 
 test('shell nav is the component\'s nav: same name, inert until adopted', () => {
@@ -68,7 +67,7 @@ test('shell nav is the component\'s nav: same name, inert until adopted', () => 
 })
 
 test('glyph markup in the shell is the component\'s, tab by tab', () => {
-  const byId = { create: shapes(fn('PaletteGlyph')), discover: shapes(fn('CompassGlyph')), dashboard: shapes(foldersGlyph), menu: shapes(fn('MenuLinesGlyph')) }
+  const byId = { create: shapes(fn('PaletteGlyph')), discover: shapes(fn('CompassGlyph')), dashboard: shapes(foldersGlyph), menu: shapes(fn('YouGlyph')) }
   const ids = [...PHONE_TABS.map((t) => t.id), 'menu']
   const svgs = [...tabs.map((t) => t.svg), menu[1]]
   ids.forEach((id, i) => {

@@ -288,7 +288,7 @@ test.describe('app header touch actions', () => {
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
       await expect(page.locator('.pnav-actions .pnav-theme, .pnav-actions .pnav-upgrade')).toHaveCount(0)
-      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click()
+      await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       await expect(page.locator('.pnav-sheet-theme .theme-seg')).toBeVisible()
     })
   }

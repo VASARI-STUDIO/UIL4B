@@ -81,10 +81,8 @@ test('the toolbar pins My icons and puts Add icon on the My icons view, not the 
   assert.match(src, /ig-mysec-head[\s\S]*addIconButton/)
 })
 
-test('the sales close stays on marketing and reading pages, and the dashboard footer is dark', () => {
+test('the sales close stays on marketing and reading pages, and no route pins the footer theme', () => {
   for (const path of ['/plans', '/learn', '/learn/brand-colour/', '/discover', '/privacy', '/terms', '/sitemap']) assert.equal(footerClosesSale(path), true, path)
   for (const path of ['/projects', '/projects/abc', '/settings', '/checkout', '/community', '/create/icons', '/no-such-page']) assert.equal(footerClosesSale(path), false, path)
-  assert.equal(footerTheme('/projects'), 'dark')
-  assert.equal(footerTheme('/projects/'), 'dark')
-  for (const path of ['/projects/abc', '/settings', '/learn']) assert.equal(footerTheme(path), undefined, path)
+  for (const path of ['/projects', '/projects/', '/projects/abc', '/settings', '/learn']) assert.equal(footerTheme(path), undefined, path)
 })

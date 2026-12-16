@@ -7,11 +7,7 @@ import usePopover from '../hooks/usePopover'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useExportDesign from '../hooks/useExportDesign'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
-import { BRAND_KIT_STEPS, guideEntry, isGuideActive, startGuide } from '../utils/brandKitGuide'
-import { chooserDecision, workingStatus } from '../utils/brandKitChooser'
-import { SESSION_DONE, SESSION_ON, markSession, readEditedAt, readSession } from '../utils/kitSession'
-import { hasPendingSave } from '../utils/pendingSave'
-import { getRecentIcons } from '../utils/recentIcons'
+import { useBrandKitLaunch } from '../hooks/useBrandKitLaunch'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -199,6 +195,15 @@ function FeedbackIcon() {
   )
 }
 
+function BookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5z" />
+      <path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3" />
+    </svg>
+  )
+}
+
 function UserPlusIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -248,45 +253,12 @@ function AppHeader() {
   const accountPending = authLoading && sessionLikely
   const { openLogin } = useLoginPrompt()
   const { isPro, planKnown } = useSubscription()
-  const { design, projects, loadProject } = useProject()
+  const { projects, loadProject } = useProject()
   const exportDesign = useExportDesign()
   const shortcut = useShortcutHint()
   const location = useLocation()
   const navigate = useNavigate()
 
-  // THE FRONT DOOR of the guided brand kit: a fresh start opens step one, a
-  // running flow RESUMES at its first unfinished step. A plain <button>,
-  // because staging state from a <Link onClick> arms the flow on a modified
-  // click that never navigates (utils/handoffSlot.js).
-  const brandKitEntry = guideEntry(design, {
-    active: isGuideActive(),
-    iconsTouched: getRecentIcons().length > 0,
-  })
-  const launchBrandKit = () => {
-    closeAll()
-    // Coming back to a kit after a gap asks first (the chooser on step one), even
-    // when the walkthrough is already running and would resume.
-    const chooser = chooserDecision({
-      status: workingStatus(design, projects),
-      arrival: 'brand-kit',
-      flagActive: isGuideActive(),
-      editedAt: readEditedAt(),
-      session: readSession(),
-      pendingSave: hasPendingSave(),
-    })
-    // A kit that is not asked about this time is the answer for this tab.
-    if (chooser.eligible && !chooser.show && readSession() !== SESSION_DONE) markSession(SESSION_ON)
-    startGuide()
-    const toFirstStep = chooser.show || !brandKitEntry.resume
-    const target = chooser.show ? BRAND_KIT_STEPS[0].path : brandKitEntry.path
-    // Only the first step reads the arrival marker.
-    const arrives = target === BRAND_KIT_STEPS[0].path
-    navigate(target, {
-      state: toFirstStep || arrives
-        ? { ...(arrives ? { brandKitArrival: true } : null), ...(toFirstStep ? { openBrandKitCard: true } : null) }
-        : null,
-    })
-  }
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
   const isSalesPage = SALES_PATHS.has(path)
   const onDashboard = path === '/projects'
@@ -487,7 +459,8 @@ function AppHeader() {
       if (e.key === SEARCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = e.target
         const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-        if (!typing) {
+        // The dashboard's own search takes the key there (it focuses its field).
+        if (!typing && !document.getElementById('dc-q')) {
           e.preventDefault()
           setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
         }
@@ -608,6 +581,8 @@ function AppHeader() {
   }
   const toggleMenu = (which) => { setOpen(null); setMenu((cur) => (cur === which ? null : which)) }
   const closeAll = () => { clearIntent(); clearClose(); requestOpen(null); setSheet(false); setMenu(null) }
+  // THE FRONT DOOR of the guided brand kit (shared with the phone row on /tools): see hooks/useBrandKitLaunch.
+  const launchBrandKit = useBrandKitLaunch(closeAll)
 
   // A same-page section link in More: close the menu, then jump through the
   // page's own scroll and move focus to the section's heading. The open menu
@@ -658,12 +633,12 @@ function AppHeader() {
     }
     closeAll()
   }
-  // The bottom bar's Menu tab: opens the sheet on its first section and closes
-  // it when open. It never changes which tab the route lights.
+  // The bottom bar's You tab: opens the sheet on its account section (signed in
+  // or out) and closes it when open. It never changes which tab the route lights.
   const toggleSheetFromBar = () => {
     sheetOpener.current = document.activeElement
     setOpen(null); setMenu(null)
-    setSheetSection('create')
+    setSheetSection('account')
     setSheet((cur) => !cur)
   }
   // Only RENDERED items belong in the keyboard ring: a display:none item takes
@@ -764,6 +739,7 @@ function AppHeader() {
 
   const activeSection = NAV_SECTIONS.find((s) => s.id === presentMenu) || null
   const sheetMenu = NAV_SECTIONS.find((section) => section.id === sheetSection)
+  const accountMode = sheetSection === 'account'
   // Neither the signed-out controls nor Upgrade are right until the account is
   // known: a signed-in person would first see "Log in", a Pro subscriber
   // "Upgrade". Until then the account slot is an empty box the size of the avatar.
@@ -1067,7 +1043,7 @@ function AppHeader() {
           {/* Three segments, one open panel under them. The segments are the
               same 44px buttons at the same top on every tab, so switching
               never moves them; the open one does nothing when pressed. */}
-          <div className="pnav-acc-tabs">
+          <div className="pnav-acc-tabs" hidden={accountMode || undefined}>
             {visibleSections.map((section) => {
               const expanded = sheetSection === section.id
               return (
@@ -1085,13 +1061,22 @@ function AppHeader() {
               )
             })}
           </div>
-          <div className="mx-sheet-scroll">
+          <div className={'mx-sheet-scroll' + (accountMode ? ' is-account' : '')}>
           {visibleSections.filter((section) => sheetSection === section.id).map((section) => (
             <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
               <MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} />
             </div>
           ))}
 
+          {accountMode ? (
+            <div className="pnav-sheet-group" role="group" aria-labelledby="pnav-sheet-lh">
+              <p className="pnav-sheet-glabel" id="pnav-sheet-lh">Learn and help</p>
+              <Link className="pnav-sheet-row" to="/learn" onClick={closeAll}><BookIcon /><span>Learn</span></Link>
+              <Link className="pnav-sheet-row" to="/plans" onClick={closeAll}><TagIcon /><span>Plans</span></Link>
+              <Link className="pnav-sheet-row" to="/learn/help" onClick={closeAll}><HelpIcon /><span>Help centre</span></Link>
+              <Link className="pnav-sheet-row" to="/feedback" onClick={closeAll}><FeedbackIcon /><span>Send feedback</span></Link>
+            </div>
+          ) : (
           <div className="pnav-sheet-group">
             {!user && !accountPending && (
               <Link className="pnav-sheet-row" to="/plans" onClick={closeAll}>
@@ -1105,6 +1090,7 @@ function AppHeader() {
               <FeedbackIcon /><span>Send feedback</span>
             </Link>
           </div>
+          )}
 
           <div className="pnav-sheet-theme">
             <p className="pnav-pop-head">Appearance</p>
@@ -1119,7 +1105,7 @@ function AppHeader() {
           {/* While the account loads this group is absent: neither the signed-in
               nor the signed-out version is right yet. */}
           {!accountPending && (
-            <div className="pnav-sheet-group">
+            <div className="pnav-sheet-group pnav-sheet-acct">
               {user ? (
                 <div id="pnav-sheet-account">
                   <AccountSwitcher onDone={closeSheetAndRestoreFocus} />
@@ -1137,22 +1123,30 @@ function AppHeader() {
                       <TagIcon /><span>Upgrade to Pro</span>
                     </Link>
                   )}
-                  <SignOutRows onDone={closeSheetAndRestoreFocus} />
                 </div>
               ) : (
                 <div className="pnav-sheet-cta">
                   {!sheetOffline.online && <OfflineNote id={sheetOffline.noteId} />}
-                  <Link className="pnav-upgrade pnav-upgrade--block" to="/projects" onClick={closeAll}>
-                    Start for free
-                  </Link>
+                  {!accountMode && (
+                    <Link className="pnav-upgrade pnav-upgrade--block" to="/projects" onClick={closeAll}>
+                      Start for free
+                    </Link>
+                  )}
                   <button type="button" className="pnav-sheet-login" aria-haspopup="dialog" onClick={() => { if (sheetOffline.online) startLogin() }} {...sheetOffline.gate}>
                     Log in
                   </button>
+                  {accountMode && <p className="pnav-sheet-note">Save brand kits and exports to your account.</p>}
                   <button type="button" className="pnav-sheet-row pnav-sheet-signup" aria-haspopup="dialog" onClick={() => { if (sheetOffline.online) startSignup() }} {...sheetOffline.gate}>
                     <UserPlusIcon /><span>Create a free account</span>
                   </button>
                 </div>
               )}
+            </div>
+          )}
+          {/* The last row of the sheet, whichever section it opened on. */}
+          {!accountPending && user && (
+            <div className="pnav-sheet-group pnav-sheet-signout">
+              <SignOutRows onDone={closeSheetAndRestoreFocus} />
             </div>
           )}
           </div>
@@ -1164,6 +1158,7 @@ function AppHeader() {
       <PhoneTabBar
         owner={owner?.id || null}
         menuOpen={sheet}
+        youCurrent={sheet && accountMode}
         onMenu={toggleSheetFromBar}
         onNavigate={closeAll}
         navigate={navigate}

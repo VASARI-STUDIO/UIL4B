@@ -2,25 +2,21 @@
 // touch context (hasTouch + isMobile, so the coarse-pointer rules and the mobile viewport apply).
 // 141-dashboard-layout holds the desktop boxes; 52-user-home reads what each part says and does.
 //
-//   phone   the four parts as a 2 x 2 of 120px plates; the head pill gone and a docked bar holding the 44px
-//           pill; the bar hidden while a popover is open; the name form a sheet in the flow; New project a
-//           44px plus; minis one to a row; the shelf's palettes two across; 44px targets; the 360px and
-//           320px rules; the semantic colours as four role stops, and an unset part as a note
-//   tablet  the same 2 x 2 sheet with wider gutters, minis two to a row, no sideways scroll across the band
+//   phone   the four parts as a 2 x 2 of 120px plates inside the folded kit sheet (opened first); the Continue pill kept in the
+//           sheet head and no docked bar; the name form a sheet in the flow; New brand 44 tall; brand rows one to a row;
+//           the shelf's palettes two across; 44px targets; the 360px and 320px rules; semantic colours as four role stops
+//   tablet  the same 2 x 2 sheet with wider gutters, brand rows in one column, no sideways scroll across the band
 //
 // Every number is worked out by hand from the board's rules, not read back from the page:
 //   gutter 16 below 768 and 40 from 768; sheet padding 16 side on a phone, 24 on a tablet; kit gap 12;
 //   390: sheet 390 - 32 = 358, inner 326, plate (326 - 12) / 2 = 157;  320: sheet 288, inner 256, plate 122;
 //   768: sheet 768 - 80 = 688, inner 640, plate 314;  1024: sheet 944, inner 896, plate 442;
-//   minis: phone one column 358 wide, 168 tall, 72 strip; tablet two across, (688 - 24) / 2 = 332 x 200;
-//   shelf palettes on a phone: (358 - 12) / 2 = 173 wide, 120 tall.
+//   brand rows: one column on a phone; shelf palettes on a phone: (358 - 12) / 2 = 173 wide, 120 tall.
 //
 // MUTATION (each made, the named test went red, then put back byte for byte):
 //   dashboard.css   `.db-kit .db-plate { height: 120px }` -> 100px                 -> "the four parts are a 2 x 2 of 120px plates"
-//   dashboard.css   `.db-head .db-go { display: none }` removed                    -> "the head pill is gone ..."
-//   dashboard.css   `.db:has(.db-pop) .db-bar` rule removed                        -> "the docked bar hides while the name sheet is open"
-//   dashboard.css   `.db-minis` single column -> two                               -> "minis are one to a row ..."
-//   dashboard.css   `.db-newwrap .db-ghost { width: 44px }` -> 30px                -> "New project is a 44px plus"
+//   dashboard.css   `.dc-lower .db-head .db-go` removed (dashboard.css:716) -> "the sheet keeps its one 44px Continue pill"
+//   dashboard.css   `.db-newwrap .db-ghost { width: 44px }` -> 30px                -> "New brand is 44 tall"
 //   dashboard.css   `.db-opent { display: inline-flex; min-height: 44px ... }` in the coarse 359 block -> `display: inline` -> "Open project is a 44px target on touch at 320 / 340 / 359px"
 //   dashboard.css   `.db-name` line-clamp / white-space: normal in the phone block removed -> "a lead name that does not fit one line wraps to two ..."
 import { test, expect } from './base.js'
@@ -48,6 +44,8 @@ const boxes = async (locator) => {
     return { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) }
   }))
 }
+/** The sheet is folded under "Latest brand: parts and links"; open it so its boxes are drawn. */
+const openSheet = (page) => page.locator('.dc-kitd > summary').click()
 const distinct = (list) => new Set(list).size
 const overflowOf = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
@@ -76,6 +74,7 @@ async function onPhone(browser, size, run, opts = {}) {
     await signIn(page, { plan, projects, noName })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
+    await openSheet(page)
     await run(page)
   } finally {
     await context.close()
@@ -102,44 +101,15 @@ test.describe('on a 390px phone, in a real touch context', () => {
     })
   })
 
-  test('the head pill is gone and a docked bar holds the 44px pill, on screen at the top and at the foot of the page', async ({ browser }) => {
+  test('the sheet keeps its one 44px Continue pill on a phone, and no docked bar is drawn', async ({ browser }) => {
     await onPhone(browser, PHONE, async (page) => {
-      const sheet = sheetOf(page, LEAD_SHEET)
-      await expect(sheet.getByRole('link', { name: /^Continue:/ }), 'the sheet head keeps no pill on a phone').toBeHidden()
-      const bar = page.locator('.db-bar').getByRole('link', { name: /^Continue:/ })
-      await expect(bar).toBeVisible()
-      await expect(bar).toBeInViewport()
-      const [pill] = await boxes(bar)
-      expect([pill.w, pill.h], 'the pill is the bar\'s width less the gutters, 44 tall').toEqual([358, 44])
-      const look = await page.locator('.db-bar').evaluate((el) => {
-        const cs = getComputedStyle(el)
-        return { position: cs.position, bg: cs.backgroundColor, shadow: cs.boxShadow, blur: cs.backdropFilter }
-      })
-      expect(look.position).toBe('sticky')
-      expect(look.bg, 'solid, not see-through').not.toMatch(/rgba\(.*, 0\)|transparent/)
-      expect(look.shadow, 'no shadow').toBe('none')
-      expect(look.blur, 'no blur').toBe('none')
-
-      // At the end of the content the bar is still on screen, and at the very foot of the page
-      // it rests on top of the site footer rather than over it.
-      await page.evaluate(() => window.scrollTo(0, document.querySelector('.sp-footer').getBoundingClientRect().top + window.scrollY - window.innerHeight))
-      await expect(bar, 'the bar stays on screen at the end of the content').toBeInViewport()
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      const gap = await page.evaluate(() => document.querySelector('.sp-footer').getBoundingClientRect().top - document.querySelector('.db-bar').getBoundingClientRect().bottom)
-      expect(gap, 'the bar sits above the footer and covers none of it').toBeGreaterThanOrEqual(-1)
+      const pill = sheetOf(page, LEAD_SHEET).getByRole('link', { name: /^Continue:/ })
+      await expect(pill).toBeVisible()
+      const [box] = await boxes(pill)
+      expect(box.h, 'the pill is a thumb target').toBeGreaterThanOrEqual(44)
+      await expect(page.locator('.db-bar'), 'the docked bar is gone').toHaveCount(0)
+      expect(await overflowOf(page)).toBe(0)
     })
-  })
-
-  test('the docked bar hides while the name sheet is open', async ({ browser }) => {
-    await onPhone(browser, PHONE, async (page) => {
-      const bar = page.locator('.db-bar')
-      await expect(bar).toBeVisible()
-      await page.getByRole('button', { name: 'Add your name' }).click()
-      await expect(page.getByRole('dialog', { name: 'Your first name' })).toBeVisible()
-      await expect(bar, 'a popover is open: the bar steps aside').toBeHidden()
-      await page.keyboard.press('Escape')
-      await expect(bar).toBeVisible()
-    }, { noName: true })
   })
 
   test('the name sheet sits in the flow, keeps focus, and Escape returns it to the button', async ({ browser }) => {
@@ -167,24 +137,26 @@ test.describe('on a 390px phone, in a real touch context', () => {
     }, { noName: true })
   })
 
-  test('New project is a 44px plus that is still named New project', async ({ browser }) => {
+  test('New brand is a 44px-tall button on a phone', async ({ browser }) => {
     await onPhone(browser, PHONE, async (page) => {
-      const [plus] = await boxes(page.getByRole('button', { name: 'New project' }).first())
-      expect([plus.w, plus.h]).toEqual([44, 44])
+      const [btn] = await boxes(page.getByRole('button', { name: 'New brand' }).first())
+      expect(btn.h).toBe(44)
+      expect(btn.x + btn.w, 'inside the 390 screen').toBeLessThanOrEqual(390)
     })
   })
 
-  test('minis are one to a row, 358 x 168 under a 72px strip, 12 apart', async ({ browser }) => {
+  test('brand rows are one to a row on a phone, at least 44 tall, and Show all opens the rest', async ({ browser }) => {
     await onPhone(browser, PHONE, async (page) => {
-      const minis = await boxes(page.getByTestId('other-projects').getByRole('link'))
-      expect(minis.length, 'four show before Show all').toBe(4)
-      for (const m of minis) expect([m.w, m.h]).toEqual([358, 168])
-      expect(distinct(minis.map((m) => m.x)), 'one column').toBe(1)
-      for (let i = 1; i < minis.length; i += 1) expect(minis[i].y - (minis[i - 1].y + minis[i - 1].h), `gap before mini ${i + 1}`).toBe(12)
-      const [strip] = await boxes(page.getByTestId('other-projects').locator('.db-strip').first())
-      expect(strip.h).toBe(72)
+      const rows = await boxes(page.getByTestId('brand-rows').locator('li'))
+      expect(rows.length, 'three show before Show all').toBe(3)
+      expect(distinct(rows.map((r) => r.x)), 'one column').toBe(1)
+      for (const r of rows) expect(r.h, 'row height').toBeGreaterThanOrEqual(44)
+      await page.getByRole('button', { name: 'Show all 7' }).click()
+      await expect(page.getByTestId('brand-rows').locator('li')).toHaveCount(7)
+      expect(await overflowOf(page)).toBe(0)
     }, { plan: 'pro', projects: PRO() })
   })
+
 
   test('the shelf\'s palettes are two across, 173 x 120', async ({ browser }) => {
     await onPhone(browser, PHONE, async (page) => {
@@ -195,13 +167,14 @@ test.describe('on a 390px phone, in a real touch context', () => {
     }, { plan: 'pro', projects: PRO() })
   })
 
-  test('the touch targets are 44px: the pill, Open project, Find, Show all and each export row', async ({ browser }) => {
+  test('the touch targets are 44px: the pill, Open project, Find, Show all, each brand row and each export row', async ({ browser }) => {
     await onPhone(browser, PHONE, async (page) => {
       const sizes = {
-        pill: await boxes(page.locator('.db-bar').getByRole('link', { name: /^Continue:/ })),
+        pill: await boxes(sheetOf(page, LEAD_SHEET).getByRole('link', { name: /^Continue:/ })),
         open: await boxes(sheetOf(page, LEAD_SHEET).locator('.db-head').getByRole('link', { name: /^Open project/ })),
-        find: await boxes(page.getByTestId('project-find')),
+        find: await boxes(page.locator('#dc-q')),
         showAll: await boxes(page.getByRole('button', { name: /^Show all/ })),
+        brands: await boxes(page.getByTestId('brand-rows').locator('li')),
         rows: await boxes(shelfOf(page).locator('.db-files > li')),
       }
       for (const [what, list] of Object.entries(sizes)) {
@@ -260,16 +233,17 @@ test.describe('on a 390px phone, in a real touch context', () => {
     })
   })
 
+  // The name takes the whole row on a phone (the Continue pill wraps below it), clamped to two lines.
   test('a lead name that does not fit one line wraps to two, and a short one stays on one', async ({ browser }) => {
     const lines = (heading) => heading.evaluate((el) => {
       const cs = getComputedStyle(el)
       return Math.round(el.getBoundingClientRect().height / parseFloat(cs.lineHeight))
     })
     await onPhone(browser, PHONE, async (page) => {
-      const name = sheetOf(page, 'Shallow End, latest project').getByRole('heading', { level: 2 })
-      expect(await lines(name), 'Shallow End on 390').toBe(2)
+      const name = sheetOf(page, 'Shallow End Harbour Lights, latest project').getByRole('heading', { level: 2 })
+      expect(await lines(name), 'a long name on 390').toBe(2)
       expect(await overflowOf(page)).toBe(0)
-    }, { projects: [complete('p-shallow', 'Shallow End', ago(10 * MINUTE)), half()] })
+    }, { projects: [complete('p-shallow', 'Shallow End Harbour Lights', ago(10 * MINUTE)), half()] })
     await onPhone(browser, PHONE, async (page) => {
       const name = sheetOf(page, 'Violet, latest project').getByRole('heading', { level: 2 })
       expect(await lines(name), 'a short name on 390').toBe(1)
@@ -291,7 +265,7 @@ test.describe('on a 390px phone, in a real touch context', () => {
       const sheet = sheetOf(page, 'Offcut, latest project')
       await expect(sheet.getByRole('img', { name: /^Semantic colours:/ }), 'unset: no plate').toHaveCount(0)
       await expect(sheet).toContainText('Set success, warning, error and info.')
-      await expect(page.locator('.db-bar').getByRole('link', { name: /^Continue: set the semantic colours/ })).toHaveAttribute('href', '/create/semantic-color')
+      await expect(sheet.getByRole('link', { name: /^Continue: set the semantic colours/ })).toHaveAttribute('href', '/create/semantic-color')
       expect(await overflowOf(page)).toBe(0)
     }, { projects: [noSemantic()] })
   })
@@ -305,6 +279,7 @@ test.describe('on a tablet', () => {
     await signIn(page, { plan: opts.plan || 'pro', projects: opts.projects || PRO() })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
+    await openSheet(page)
   }
 
   test('at 768px the parts are a 2 x 2 of 314 x 120 plates inside a 688px sheet', async ({ page }) => {
@@ -318,24 +293,21 @@ test.describe('on a tablet', () => {
     expect(distinct(plates.map((p) => p.y)), 'two rows').toBe(2)
   })
 
-  test('at 768px the minis are two across, 332 x 200, 24 apart', async ({ page }) => {
+  test('at 768px the brand rows are one column, each as wide as the content', async ({ page }) => {
     await open(page, 768)
-    const minis = await boxes(page.getByTestId('other-projects').getByRole('link'))
-    expect(minis.length).toBe(4)
-    for (const m of minis) expect([m.w, m.h]).toEqual([332, 200])
-    expect(distinct(minis.map((m) => m.x)), 'two columns').toBe(2)
-    expect(distinct(minis.map((m) => m.y)), 'two rows').toBe(2)
-    expect(minis[1].x - (minis[0].x + minis[0].w), 'column gap').toBe(24)
-    expect(minis[2].y - (minis[0].y + minis[0].h), 'row gap').toBe(24)
+    const rows = await boxes(page.getByTestId('brand-rows').locator('li'))
+    expect(rows.length, 'three show before Show all').toBe(3)
+    expect(distinct(rows.map((r) => r.x)), 'one column').toBe(1)
+    expect(distinct(rows.map((r) => r.w)), 'one width').toBe(1)
   })
 
-  test('at 1024px the parts are a 2 x 2 of 442 x 120 plates, and the docked bar is still the only pill', async ({ page }) => {
+  test('at 1024px the parts are a 2 x 2 of 442 x 120 plates, with the pill in the sheet and no docked bar', async ({ page }) => {
     await open(page, 1024)
     const sheet = sheetOf(page, LEAD_SHEET)
     const plates = await boxes(sheet.locator('.db-kit > .db-part > .db-plate'))
     for (const p of plates) expect([p.w, p.h]).toEqual([442, 120])
-    await expect(sheet.getByRole('link', { name: /^Continue:/ })).toBeHidden()
-    await expect(page.locator('.db-bar').getByRole('link', { name: /^Continue:/ })).toBeVisible()
+    await expect(sheet.getByRole('link', { name: /^Continue:/ })).toBeVisible()
+    await expect(page.locator('.db-bar')).toHaveCount(0)
   })
 
   for (const width of [768, 1024, 1199]) {
@@ -350,7 +322,7 @@ test.describe('on a tablet', () => {
     const sheet = sheetOf(page, LEAD_SHEET)
     const parts = await boxes(sheet.locator('.db-kit > .db-part'))
     expect(distinct(parts.map((p) => p.y)), 'one row').toBe(1)
-    await expect(page.locator('.db-bar')).toBeHidden()
+    await expect(page.locator('.db-bar')).toHaveCount(0)
     await expect(sheet.getByRole('link', { name: /^Continue:/ })).toBeVisible()
   })
 })

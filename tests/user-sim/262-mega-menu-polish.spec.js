@@ -5,12 +5,11 @@
 // What this pins:
 //
 //   Phone (390)
-//     · "Open menu" is drawn 44 x 44 and every point of it answers.
+//     · The header "Open menu" is hidden; the You tab is a 44px target and every edge of it answers.
 //     · The tab bar's fill is solid with no backdrop filter, and the sheet covers it (SPEC.md:93).
-//     · With the sheet open only the open section's tab reads as selected; signed out on a tool page the
-//       You tab rests.
+//     · With the You sheet open only You reads as selected; a sheet opened on a tools section leaves the
+//       route's tab selected; signed out on a tool page the You tab rests.
 //     · At the end of its scroll, the Alt Text row and the sheet's last row clear the sheet's foot.
-//     · The tab for the open section carries aria-current; Learn has no tab, so the route's tab stands.
 //
 //   Tablet (768): the sheet is a 520px right-hand drawer with a scrim (SPEC.md:93, :146).
 //   Desktop menus (1024, 1440)
@@ -105,14 +104,21 @@ const sheetOf = (page) => page.locator('.pnav-sheet')
 // The sheet's first segment and the phone tab are both "Tools" now; the id and the call sites still say Create.
 const seg = (page, name) => sheetOf(page).locator('.pnav-acc-trigger', { hasText: name === 'Create' ? 'Tools' : name })
 
-// Phone: the bar's Menu tab opens the sheet at its first section (Tools); another section is a segment tap.
+// Phone: no control opens the sheet on a Tools / Discover / Learn segment any more (the header "Open menu" is
+// hidden, Tools and Discover are links, You opens the account section). The sheet still opens on the section a
+// `uil4b:open-menu` event names, so its tool lists are driven through that event; You is tapped for the account.
+const SECTION_ID = { Create: 'create', Discover: 'discover', Learn: 'learn' }
 async function openSheet(page, size, section) {
-  await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
-  await expect(sheetOf(page)).toBeVisible()
-  if (section !== 'Create') await seg(page, section).tap()
+  await page.evaluate((id) => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: id }, cancelable: true })), SECTION_ID[section])
   await expect(sheetOf(page)).toBeVisible()
   await expect(seg(page, section)).toHaveAttribute('aria-pressed', 'true')
   await expect(sheetOf(page).locator('.mx-sh-row').first()).toBeVisible()
+  await settle(page, '.pnav-sheet')
+}
+async function openYouSheet(page) {
+  await page.locator('.pnav-tab', { hasText: 'You' }).tap()
+  await expect(sheetOf(page)).toBeVisible()
+  await expect(sheetOf(page).locator('.pnav-sheet-row').first()).toBeVisible()
   await settle(page, '.pnav-sheet')
 }
 
@@ -129,20 +135,20 @@ const selectedLabels = (tabs) => tabs.filter((t) => t.weight >= 560 || t.bar).ma
 // ── The phone menu button and the tab bar ────────────────────────────────────
 for (const theme of THEMES) {
   test.describe(`phone chrome at 390, ${theme}`, () => {
-    test('the header hamburger is hidden and the Menu tab is a 44px target that answers at every edge', async ({ browser }) => {
+    test('the header hamburger is hidden and the You tab is a 44px target that answers at every edge', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/create/palette')
       await expect(page.locator('.pnav-mobile')).toBeHidden()
-      const button = page.locator('.pnav-tab', { hasText: 'Menu' })
+      const button = page.locator('.pnav-tab', { hasText: 'You' })
       await expect(button).toBeVisible()
       const box = await button.boundingBox()
-      expect(box.height, 'the Menu tab is a 44px target').toBeGreaterThanOrEqual(44)
+      expect(box.height, 'the You tab is a 44px target').toBeGreaterThanOrEqual(44)
       expect(box.width).toBeGreaterThanOrEqual(44)
       const reaches = await button.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const probes = [[r.x + r.width / 2, r.y + 2], [r.x + r.width / 2, r.bottom - 2], [r.x + 2, r.y + r.height / 2], [r.right - 2, r.y + r.height / 2]]
         return probes.map(([x, y]) => { const got = document.elementFromPoint(x, y); return got === el || el.contains(got) })
       })
-      expect(reaches, 'every edge probe lands on the Menu tab').toEqual([true, true, true, true])
+      expect(reaches, 'every edge probe lands on the You tab').toEqual([true, true, true, true])
       await ctx.close()
     })
 
@@ -154,7 +160,7 @@ for (const theme of THEMES) {
       })
       expect(alpha(paint.background), 'the bar\'s fill is solid').toBe(1)
       expect(paint.filter, 'the bar blurs nothing behind it').toBe('none')
-      await openSheet(page, PHONE, 'Create')
+      await openYouSheet(page)
       // The sheet is a full-screen layer over the bar (the sheet has its own Close): nothing of the bar can be tapped.
       const sheet = await sheetOf(page).boundingBox()
       expect([sheet.x, sheet.y, sheet.width, sheet.height], 'the sheet is the whole screen').toEqual([0, 0, PHONE.width, PHONE.height])
@@ -164,19 +170,24 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('with the sheet open the route\'s tab stays the only one selected', async ({ browser }) => {
+    test('with the You sheet open You is the only tab selected, and a tools section leaves the route\'s tab', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       expect(selectedLabels(await readTabs(page)), 'POSITIVE CONTROL: the page\'s tab is drawn').toEqual(['Dashboard'])
+      await openYouSheet(page)
+      expect(selectedLabels(await readTabs(page)), 'You takes the selection while its sheet is open').toEqual(['You'])
+      await sheetOf(page).getByRole('button', { name: 'Close menu' }).tap()
+      await expect(sheetOf(page)).toBeHidden()
+      expect(selectedLabels(await readTabs(page)), 'closed, the route\'s tab is back').toEqual(['Dashboard'])
       await openSheet(page, PHONE, 'Create')
-      expect(selectedLabels(await readTabs(page)), 'Menu never takes the fill').toEqual(['Dashboard'])
+      expect(selectedLabels(await readTabs(page)), 'a tools section is not You\'s sheet').toEqual(['Dashboard'])
       await ctx.close()
     })
 
-    test('on a tool page the Menu tab rests', async ({ browser }) => {
+    test('on a tool page the You tab rests', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/create/palette')
       const tabs = await readTabs(page)
       expect(selectedLabels(tabs)).toEqual(['Tools'])
-      expect(tabs.find((t) => t.label === 'Menu').weight).toBe(tabs.find((t) => t.label === 'Dashboard').weight)
+      expect(tabs.find((t) => t.label === 'You').weight).toBe(tabs.find((t) => t.label === 'Dashboard').weight)
       await ctx.close()
     })
 
@@ -213,13 +224,14 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('with the sheet open the route\'s tab stays current whichever section is shown, and Menu is never current', async ({ browser }) => {
+    test('with a tools section open the route\'s tab stays current whichever section is shown, and You is never current', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, '/projects')
       const tab = (name) => page.locator('.pnav-tab', { hasText: name })
       await expect(tab('Dashboard'), 'POSITIVE CONTROL: the route\'s tab is current').toHaveAttribute('aria-current', 'page')
 
       await openSheet(page, PHONE, 'Create')
-      await expect(tab('Menu')).toHaveAttribute('aria-expanded', 'true')
+      await expect(tab('You')).toHaveAttribute('aria-expanded', 'true')
+      await expect(tab('You')).not.toHaveClass(/is-current/)
       await expect(tab('Dashboard')).toHaveAttribute('aria-current', 'page')
       for (const name of ['Discover', 'Learn', 'Create']) {
         await seg(page, name).tap()
@@ -230,7 +242,7 @@ for (const theme of THEMES) {
       await sheetOf(page).getByRole('button', { name: 'Close menu' }).tap()
       await expect(sheetOf(page)).toBeHidden()
       await expect(tab('Dashboard'), 'closed, the route\'s tab is still current').toHaveAttribute('aria-current', 'page')
-      await expect(tab('Menu')).not.toHaveAttribute('aria-current', 'page')
+      await expect(tab('You')).not.toHaveAttribute('aria-current', 'page')
       await ctx.close()
     })
   })

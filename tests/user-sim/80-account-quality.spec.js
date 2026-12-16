@@ -173,13 +173,12 @@ test.describe('projects states only quotas the product enforces', () => {
       watch(page, `a ${plan} user looking for the folders that used to be here`)
       await signIn(page, { plan, projects: 2 })
       await go(page, '/projects')
-      await expect(page.getByRole('link', { name: /^Open project/ }), 'the latest project is its sheet').toHaveCount(1)
-      await expect(page.locator('a.db-mini'), 'the other one is a mini').toHaveCount(1)
+      await expect(page.getByTestId('brand-rows').locator('a.bn'), 'both projects are brand rows').toHaveCount(2)
 
       await expect(page.locator('.proj-folders'), 'the chip row is gone').toHaveCount(0)
       await expect(page.locator('.proj-folder-chip'), 'no chip survives').toHaveCount(0)
       // The word itself, anywhere a reader could see it on this surface.
-      await expect(page.locator('.db'), 'the surface still says "folder"')
+      await expect(page.locator('#main'), 'the surface still says "folder"')
         .not.toContainText(/folder/i)
     })
   }
@@ -200,11 +199,10 @@ test.describe('projects states only quotas the product enforces', () => {
     await signIn(page, { projects: 3 })
     await go(page, '/projects')
     // Removing the false quota must not have taken the true one with it.
-    const quota = page.locator('[data-testid="project-quota-note"]')
+    const quota = page.locator(".dc-meter")
     await expect(quota).toBeVisible()
-    // The workspace's plan strip: "Projects  3 of 3".
-    await expect(quota).toContainText('Projects')
-    await expect(quota).toContainText('3 of 3')
+    // The Brands block meter: "3 of 3 brands on Free".
+    await expect(quota).toHaveText('3 of 3 brands on Free')
   })
 })
 

@@ -14,10 +14,11 @@
 //     · Keyboard focus and hover still light a row (the controls), so the rows
 //       are not simply unstyled.
 //
-//   Phone tab bar and sheet (390). The bar is Tools, Discover, Dashboard and Menu (PR 4, no You tab)
-//     · With the Menu sheet open on /projects, Dashboard (the route's tab) stays the only tab that
-//       reads as selected; Menu is expanded but never takes the fill. Closing the sheet changes nothing.
-//     · On /create/palette only Tools reads as selected, signed in or out; Menu rests like the other
+//   Phone tab bar and sheet (390). The bar is Tools, Discover, Dashboard and You
+//     · With the You sheet open on /projects, You is the only tab that reads as selected and Dashboard
+//       gives the selection up; closing the sheet gives Dashboard back. A sheet opened on a tools
+//       section (the open-menu event) leaves the route's tab selected and You at rest.
+//     · On /create/palette only Tools reads as selected, signed in or out; You rests like the other
 //       resting tabs, before and after the sheet opens and closes, with a finger, a mouse and the keyboard
 //       (the focus ring is a ring, not a selection).
 //     · On /settings no tab reads as selected: Settings owns none.
@@ -25,7 +26,7 @@
 //       the same.
 //
 //   Phone header and tab bar over the sheet (390)
-//     · The header hamburger (.pnav-mobile) is hidden; the Menu tab is a 44px-tall target that takes taps
+//     · The header hamburger (.pnav-mobile) is hidden; the You tab is a 44px-tall target that takes taps
 //       at its edges, with a finger and with a mouse.
 //     · A bright block painted under the tab bar does not change a pixel of the bar, and the sheet
 //       is a full-screen layer over the bar.
@@ -44,8 +45,8 @@
 //     row for this page is the only one marked" fails.
 //   · Pass `menuOpen` into the `current` test in Bar() (PhoneTabBar.jsx): "with the
 //     sheet open, Dashboard stays the only selected tab" fails.
-//   · Add `font-weight:560` to `.pnav-tab[aria-haspopup]` (or give the Menu button
-//     className 'pnav-tab is-current'): the Menu-tab tests fail.
+//   · Add `font-weight:560` to `.pnav-tab[aria-haspopup]` (or give the You button
+//     className 'pnav-tab is-current'): the You-tab tests fail.
 //   · Show `.pnav-mobile` below 768: "the header hamburger is hidden" fails.
 //   · Put the tab bar back to `background:rgba(var(--page-rgb),.94)` (or add a
 //     backdrop-filter): "a bright block under the tab bar does not show through"
@@ -238,41 +239,40 @@ for (const theme of THEMES) {
   for (const who of [null, FREE]) {
     const label = `${theme}, ${who ? 'signed in' : 'signed out'}`
     test.describe(`phone sheet at 390, ${label}`, () => {
-      test('with the sheet open, the route\'s tab stays the only one selected; Menu never takes the fill', async ({ browser }) => {
+      test('with the You sheet open, You is the only tab that reads as selected; closed, the route\'s tab is back', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, PHONE, theme, who, '/projects')
         const before = await readTabs(page)
         expect(selectedLabels(before), 'POSITIVE CONTROL: the bar starts with the route\'s tab drawn').toEqual(['Dashboard'])
 
-        await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+        await page.locator('.pnav-tab', { hasText: 'You' }).tap()
         await expect(page.locator('.pnav-sheet')).toBeVisible()
         await page.waitForTimeout(450)
         const tabs = await readTabs(page)
-        const menu = tabs.find((t) => t.label === 'Menu')
-        expect(menu.expanded, 'the Menu tab is the one that opened the sheet').toBe('true')
-        expect(menu.current, 'Menu is never the current page').toBeNull()
-        expect(tabs.find((t) => t.label === 'Dashboard').current, 'Dashboard is still current').toBe('page')
-        expect(selectedLabels(tabs), 'only one tab reads as selected').toEqual(['Dashboard'])
+        const you = tabs.find((t) => t.label === 'You')
+        expect(you.expanded, 'the You tab is the one that opened the sheet').toBe('true')
+        expect(tabs.find((t) => t.label === 'Dashboard').current, 'Dashboard hands the selection to You').toBeNull()
+        expect(selectedLabels(tabs), 'only one tab reads as selected, and it is You').toEqual(['You'])
         await shot(page, `sheet-open-from-dashboard-390-${theme}-${who ? 'in' : 'out'}`)
 
         await page.locator('.mx-close').tap()
         await expect(page.locator('.pnav-sheet')).toBeHidden()
         const after = await readTabs(page)
-        expect(after.filter((t) => t.current === 'page').map((t) => t.label), 'the route\'s tab is still current').toEqual(['Dashboard'])
+        expect(after.filter((t) => t.current === 'page').map((t) => t.label), 'the route\'s tab is current again').toEqual(['Dashboard'])
         expect(selectedLabels(after)).toEqual(['Dashboard'])
         await ctx.close()
       })
 
       test('no sheet row is drawn as selected on a touch screen', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, PHONE, theme, who, '/discover')
-        await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+        await page.locator('.pnav-tab', { hasText: 'You' }).tap()
         await expect(page.locator('.pnav-sheet')).toBeVisible()
         await page.waitForTimeout(450)
-        const rows = await page.locator('.pnav-sheet .mx-sh-row').evaluateAll((els) => els.map((el) => ({
+        const rows = await page.locator('.pnav-sheet .pnav-sheet-row').evaluateAll((els) => els.map((el) => ({
           text: el.textContent.trim(),
           tile: getComputedStyle(el).backgroundColor,
           current: el.getAttribute('aria-current'),
         })))
-        expect(rows.length).toBeGreaterThan(5)
+        expect(rows.length, 'POSITIVE CONTROL: Learn, Plans, Help centre and Send feedback are rows').toBeGreaterThanOrEqual(4)
         for (const row of rows) {
           expect(alpha(row.tile), `${row.text} has a tile`).toBe(0)
           expect(row.current, `${row.text} is marked as the current page`).toBeNull()
@@ -282,32 +282,45 @@ for (const theme of THEMES) {
     })
   }
 
-  test(`from the Tools page the Menu sheet still shows one selected tab, ${theme}`, async ({ browser }) => {
+  test(`from the Tools page the You sheet takes the selection from Tools and gives it back, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, FREE, '/create/palette')
     expect(selectedLabels(await readTabs(page)), 'the page loads with Tools selected').toEqual(['Tools'])
-    await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+    await page.locator('.pnav-tab', { hasText: 'You' }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.waitForTimeout(450)
     const tabs = await readTabs(page)
-    expect(tabs.find((t) => t.label === 'Menu').expanded).toBe('true')
-    expect(selectedLabels(tabs), 'Tools stays the one selected tab under the open sheet').toEqual(['Tools'])
+    expect(tabs.find((t) => t.label === 'You').expanded).toBe('true')
+    expect(selectedLabels(tabs), 'You is the one selected tab under the open sheet').toEqual(['You'])
     await shot(page, `sheet-open-on-palette-390-${theme}`)
+    await page.locator('.mx-close').tap()
+    await expect(page.locator('.pnav-sheet')).toBeHidden()
+    expect(selectedLabels(await readTabs(page)), 'closed, Tools is selected again').toEqual(['Tools'])
+    await ctx.close()
+  })
+
+  // The sheet can still open on a tools section (the `uil4b:open-menu` event); then You is not its tab.
+  test(`a sheet opened on a tools section does not light You, ${theme}`, async ({ browser }) => {
+    const { ctx, page } = await openPage(browser, PHONE, theme, FREE, '/create/palette')
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await page.waitForTimeout(450)
+    expect(selectedLabels(await readTabs(page)), 'Tools stays the one selected tab').toEqual(['Tools'])
     await ctx.close()
   })
 }
 
-// ── the Menu tab at rest ─────────────────────────────────────────────────────
+// ── the You tab at rest ─────────────────────────────────────────────────────
 for (const theme of THEMES) {
-  test.describe(`Menu tab, signed out on /create/palette at 390, ${theme}`, () => {
+  test.describe(`You tab, signed out on /create/palette at 390, ${theme}`, () => {
     test('only the Tools tab reads as selected', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
       const tabs = await readTabs(page)
-      expect(tabs.map((t) => t.label), 'the bar is Tools, Discover, Dashboard, Menu').toEqual(['Tools', 'Discover', 'Dashboard', 'Menu'])
+      expect(tabs.map((t) => t.label), 'the bar is Tools, Discover, Dashboard, You').toEqual(['Tools', 'Discover', 'Dashboard', 'You'])
       expect(selectedLabels(tabs)).toEqual(['Tools'])
       expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['Tools'])
-      const menu = tabs.find((t) => t.label === 'Menu')
+      const menu = tabs.find((t) => t.label === 'You')
       const dashboard = tabs.find((t) => t.label === 'Dashboard')
-      expect(menu.colour, 'Menu is inked like the other resting tabs').toBe(dashboard.colour)
+      expect(menu.colour, 'You is inked like the other resting tabs').toBe(dashboard.colour)
       expect(menu.weight).toBe(dashboard.weight)
       await shot(page, `tabs-signed-out-palette-390-${theme}`)
       await ctx.close()
@@ -315,22 +328,22 @@ for (const theme of THEMES) {
 
     test('it still rests after the sheet opens and a finger closes it', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
-      await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+      await page.locator('.pnav-tab', { hasText: 'You' }).tap()
       await expect(page.locator('.pnav-sheet')).toBeVisible()
       await page.locator('.mx-close').tap()
       await expect(page.locator('.pnav-sheet')).toBeHidden()
       await page.waitForTimeout(300)
       const tabs = await readTabs(page)
       expect(selectedLabels(tabs), 'two tabs read as selected after the sheet closed').toEqual(['Tools'])
-      const menu = tabs.find((t) => t.label === 'Menu')
-      expect(menu.colour, 'Menu was left inked').toBe(tabs.find((t) => t.label === 'Dashboard').colour)
+      const menu = tabs.find((t) => t.label === 'You')
+      expect(menu.colour, 'You was left inked').toBe(tabs.find((t) => t.label === 'Dashboard').colour)
       await shot(page, `tabs-signed-out-after-sheet-390-${theme}`)
       await ctx.close()
     })
 
     test('it shows a focus ring, not a selection, when the keyboard closes the sheet', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, theme, null, '/create/palette')
-      const menu = page.locator('.pnav-tab', { hasText: 'Menu' })
+      const menu = page.locator('.pnav-tab', { hasText: 'You' })
       await menu.focus()
       await page.keyboard.press('Enter')
       await expect(page.locator('.pnav-sheet')).toBeVisible()
@@ -345,13 +358,13 @@ for (const theme of THEMES) {
       await ctx.close()
     })
 
-    test('with a mouse, hovering Menu does not draw it as the current tab', async ({ browser }) => {
+    test('with a mouse, hovering You does not draw it as the current tab', async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE_MOUSE, theme, null, '/create/palette')
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'this context can hover').toBe(true)
-      const menu = page.locator('.pnav-tab', { hasText: 'Menu' })
-      const restColour = (await readTabs(page)).find((t) => t.label === 'Menu').colour
+      const menu = page.locator('.pnav-tab', { hasText: 'You' })
+      const restColour = (await readTabs(page)).find((t) => t.label === 'You').colour
       await menu.hover()
-      await expect.poll(async () => (await readTabs(page)).find((t) => t.label === 'Menu').colour,
+      await expect.poll(async () => (await readTabs(page)).find((t) => t.label === 'You').colour,
         { message: 'POSITIVE CONTROL: a hover inks the tab' }).not.toBe(restColour)
       const tabs = await readTabs(page)
       expect(selectedLabels(tabs), 'hover must not add a second selected tab').toEqual(['Tools'])
@@ -374,34 +387,34 @@ for (const theme of THEMES) {
 // ── the header hamburger is gone; the Menu tab is the one 44px target ────────
 for (const size of [PHONE, PHONE_MOUSE]) {
   for (const theme of THEMES) {
-    test.describe(`Menu tab target at ${size.name}, ${theme}`, () => {
-      test('the header hamburger is hidden and the Menu tab is at least 44px tall and answers at every edge', async ({ browser }) => {
+    test.describe(`You tab target at ${size.name}, ${theme}`, () => {
+      test('the header hamburger is hidden and the You tab is at least 44px tall and answers at every edge', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, theme, null, '/create/palette')
         await expect(page.locator('.pnav-mobile')).toBeHidden()
-        const button = page.locator('.pnav-tab', { hasText: 'Menu' })
+        const button = page.locator('.pnav-tab', { hasText: 'You' })
         await expect(button).toBeVisible()
         const box = await button.boundingBox()
-        expect(box.height, 'the Menu tab is a 44px target').toBeGreaterThanOrEqual(44)
+        expect(box.height, 'the You tab is a 44px target').toBeGreaterThanOrEqual(44)
         expect(box.width).toBeGreaterThanOrEqual(44)
         const reaches = await button.evaluate((el) => {
           const r = el.getBoundingClientRect()
           const probes = [[r.x + r.width / 2, r.y + 2], [r.x + r.width / 2, r.bottom - 2], [r.x + 2, r.y + r.height / 2], [r.right - 2, r.y + r.height / 2]]
           return probes.map(([x, y]) => { const got = document.elementFromPoint(x, y); return got === el || el.contains(got) })
         })
-        expect(reaches, 'every edge probe lands on the Menu tab').toEqual([true, true, true, true])
+        expect(reaches, 'every edge probe lands on the You tab').toEqual([true, true, true, true])
         await shot(page, `menu-tab-${size.tag}-${theme}`)
         await ctx.close()
       })
 
       test('takes a tap near its lower edge', async ({ browser }) => {
         const { ctx, page } = await openPage(browser, size, theme, null, '/create/palette')
-        const box = await page.locator('.pnav-tab', { hasText: 'Menu' }).boundingBox()
+        const box = await page.locator('.pnav-tab', { hasText: 'You' }).boundingBox()
         const x = box.x + box.width / 2
         const y = box.y + box.height - 6
         if (size.touch) await page.touchscreen.tap(x, y)
         else await page.mouse.click(x, y)
         await expect(page.locator('.pnav-sheet')).toBeVisible()
-        await expect(page.locator('.pnav-tab', { hasText: 'Menu' })).toHaveAttribute('aria-expanded', 'true')
+        await expect(page.locator('.pnav-tab', { hasText: 'You' })).toHaveAttribute('aria-expanded', 'true')
         await ctx.close()
       })
     })
@@ -446,7 +459,7 @@ for (const theme of THEMES) {
 
   test(`the sheet covers the screen and the tab bar sits beneath it, 390, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, null, '/discover')
-    await page.locator('.pnav-tab', { hasText: 'Menu' }).tap()
+    await page.locator('.pnav-tab', { hasText: 'You' }).tap()
     await expect(page.locator('.pnav-sheet')).toBeVisible()
     await page.waitForTimeout(450)
     const sheet = await page.locator('.pnav-sheet').boundingBox()

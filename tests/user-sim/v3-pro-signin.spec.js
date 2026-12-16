@@ -492,7 +492,7 @@ for (const size of SIZES) {
         await page.getByRole('button', { name: 'Account and settings' }).click()
         await page.locator('#pnav-account-pop').getByRole('button', { name: 'Add account' }).click()
       } else {
-        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'Menu', exact: true }).click() // no You tab: the account is in the Menu sheet
+        await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click() // no You tab: the account is in the Menu sheet
         await page.locator('#pnav-sheet-account').getByRole('button', { name: 'Add account' }).click()
       }
       const dialog = page.getByRole('dialog')
