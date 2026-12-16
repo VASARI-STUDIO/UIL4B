@@ -44,7 +44,6 @@ import { IcoSearchSm, ProBlock, RovingRows, RowSkeletons, SwatchRow, YourPalette
 // when Preview is first pointed at or opened (previewLoader.js).
 import { DEFAULT_SCENE, PREVIEW_SCENES, openingScene } from '../data/palettePreviewScenes'
 import { loadPreviewDialog } from '../components/palette/previewLoader'
-import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import HarmonyWheel from '../components/palette/HarmonyWheel'
 import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
@@ -56,11 +55,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { getOwnerHandle, PUBLIC_OWNER_ID } from '../utils/constants'
 import UIKitGuide from '../components/UIKitGuide'
-import PaletteCoach from '../components/PaletteCoach'
 import { isGuideActive } from '../utils/brandKitGuide'
 import { FIRST_PALETTE_NAME, coachDismissed, coachRequested, dismissCoach, COACH_KEY } from '../utils/paletteCoach'
 import { onAccountApplied } from '../utils/accountEvents'
-import SaveShareMenu from '../components/tool/SaveShareMenu'
 import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 import { appendCommunitySubmission } from '../utils/communitySubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
@@ -87,12 +84,17 @@ import { columnPair, handoffUrl, readingPair } from '../utils/contrastHandoff'
 import { colorsFromSearch, defaultPaletteBoard, DEFAULT_SYSTEM, initialPaletteBoard, isDefaultSettings } from '../utils/paletteDefaults'
 // Image → palette: the clustering, ranking and sampling live in a pure module.
 import { appendPicks, averageHex, clusterImage, colourShares, isCutShort, MIN_VISIBLE_SHARE, MOOD_OPTIONS, moodArg, nextCandidate, pickPalette, placePicks, rankClusters, sampleRadius, visibleShare } from '../utils/imagePalette'
-import FromImageDialog from '../components/palette/FromImageDialog'
-import SaveColourDialog from '../components/palette/SaveColourDialog'
 
 // The preview dialog, as its own chunk. The Preview button warms it on hover and
 // focus, so a click usually finds it already loaded.
 const PalettePreviewDialog = lazy(() => loadPreviewDialog())
+// Opened by a press, or only for first-time visitors: their own chunks, so the
+// route's first load does not fetch or preload them.
+const NearestMatchPanel = lazy(() => import('../components/palette/NearestMatchPanel'))
+const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
+const SaveShareMenu = lazy(() => import('../components/tool/SaveShareMenu'))
+const FromImageDialog = lazy(() => import('../components/palette/FromImageDialog'))
+const SaveColourDialog = lazy(() => import('../components/palette/SaveColourDialog'))
 const warm = () => { loadPreviewDialog().catch(() => {}) }
 const warmPreview = { onPointerEnter: warm, onFocus: warm }
 
@@ -3884,7 +3886,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
                 {matchIdx === i && (
                   // The same slot, anchoring and dismissal as Tints and Colour values.
-                  <NearestMatchPanel
+                  <Suspense fallback={null}><NearestMatchPanel
                     hex={adjusted[i]}
                     isPro={isPro}
                     planKnown={planKnown}
@@ -3893,6 +3895,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                     closeIcon={<IcoX />}
                     copyIcon={<IcoCopy />}
                   />
+                  </Suspense>
                 )}
 
                 {pickerIdx === i && (
@@ -4238,7 +4241,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {colourSaveIdx != null && adjusted[colourSaveIdx] && (
-        <SaveColourDialog
+        <Suspense fallback={null}><SaveColourDialog
           hex={adjusted[colourSaveIdx].toUpperCase()}
           name={columnNames[colourSaveIdx]}
           projects={projects}
@@ -4248,6 +4251,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onSavePalette={() => { setColourSaveIdx(null); coachSave() }}
           onClose={closeSaveColour}
         />
+        </Suspense>
       )}
 
       {histOpen && (
@@ -4296,7 +4300,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {saveOpen && (
-        <SaveShareMenu
+        <Suspense fallback={null}><SaveShareMenu
           label="Save, share and export this palette"
           name={saveName}
           onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
@@ -4341,6 +4345,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             </>
           )}
         />
+        </Suspense>
       )}
 
       {/* ── From image ──
@@ -4349,7 +4354,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           marker is a normalised coordinate in the SOURCE and the stage takes the
           photo's own ratio, so the two coordinate spaces are the same space. */}
       {imgOpen && (
-        <FromImageDialog
+        <Suspense fallback={null}><FromImageDialog
           dialogRef={imageDialogRef}
           onClose={closeImageDialog}
           phone={imgPhone}
@@ -4394,6 +4399,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onAdd={() => applyImagePalette('add')}
           onReplace={() => applyImagePalette('replace')}
         />
+        </Suspense>
       )}
 
       {/* ── Preview dialog ── */}
@@ -4589,13 +4595,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       <UIKitGuide step="color" linked={initial.source === 'query' || initial.source === 'handoff'} />
 
       {coachOn && (
-        <PaletteCoach
+        <Suspense fallback={null}><PaletteCoach
           beat={coachBeat}
           onNext={() => setCoachBeat(1)}
           onSave={coachSave}
           onDismiss={closeCoach}
           anchorSelector=".plb-adjust"
         />
+        </Suspense>
       )}
     </ToolLayout>
   )
