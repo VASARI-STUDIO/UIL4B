@@ -56,6 +56,7 @@ import {
 // file-converter.css is the page's own sheet and holds every `fc` rule; it is
 // root-scoped under `.fc`, which is what lets it win — import order does not.
 import '../styles/deferred/studio.css'
+import AccountHint from '../components/tool/AccountHint'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/file-converter.css'
 
@@ -850,7 +851,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
                       </div>
                       {it.out.detail && <div className={`fc-meta${it.out.missed ? ' fc-meta--warn' : ''}`}>{it.out.detail}</div>}
                       <button type="button" className="fc-btn fc-btn--primary fc-dl" onClick={() => downloadOne(it)}>
-                        Download {it.out.label}
+                        Download {it.out.label}<AccountHint />
                       </button>
                     </>
                   ) : (
@@ -1095,7 +1096,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
               </button>
               {readyCount > 0 && (
                 <button type="button" className="fc-btn" onClick={downloadAll} disabled={zipping}>
-                  {zipping ? 'Creating ZIP…' : readyCount > 1 ? `Download all (${readyCount}) as ZIP` : 'Download'}
+                  {zipping ? 'Creating ZIP…' : <>{readyCount > 1 ? `Download all (${readyCount}) as ZIP` : 'Download'}<AccountHint /></>}
                 </button>
               )}
               <button type="button" className="fc-btn" onClick={clearAll} disabled={busy}>Clear</button>
@@ -1845,7 +1846,7 @@ function VideoConvert({ toast, visible, onHold }) {
                   <p className="fc-note fc-note--warn">Settings changed since this was made. Convert again to update it.</p>
                 )}
                 <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, resultName, `download the ${resultNoun}`)}>
-                  Download {resultNoun}
+                  Download {resultNoun}<AccountHint />
                 </button>
               </section>
             )}
@@ -2591,13 +2592,13 @@ function VideoFrames({ toast, visible, onHold }) {
           <div className="fc-frames-head">
             <h2 className="fc-eyebrow">Extracted frames ({frames.length.toLocaleString()})</h2>
             <button type="button" className="fc-btn fc-btn--primary" onClick={downloadAll} disabled={zipping}>
-              {zipping ? 'Creating ZIP…' : 'Download all as ZIP'}
+              {zipping ? 'Creating ZIP…' : <>Download all as ZIP<AccountHint /></>}
             </button>
           </div>
           <ul className="fc-grid">
             {frames.map(f => (
               <li key={f.name}>
-                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={`Download ${f.name}`} aria-label={`Download ${f.name}`}>
+                <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={`Download ${f.name} · Free account`} aria-label={`Download ${f.name}`}>
                   <span className="fc-thumb"><img src={f.url} alt="" /></span>
                   <span className="fc-name">{f.name}</span>
                   <span className="fc-meta">{formatBytes(f.size)} · {formatTime(f.time)}</span>

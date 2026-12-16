@@ -525,6 +525,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
           onClick={exportGroup}
           disabled={busy || !ready}
           aria-label="Export group"
+          title={user ? undefined : 'Export group · Free account'}
         >
           <DownloadGlyph />
           <span className="igp-label">Export group</span>

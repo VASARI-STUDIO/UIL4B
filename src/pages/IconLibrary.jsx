@@ -20,6 +20,7 @@ import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlay
 import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
+import AccountHint from '../components/tool/AccountHint'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
@@ -3628,7 +3629,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   aria-busy={animDl === 'building' || undefined}
                 >
                   <FooterGlyph name="download" />
-                  <span>{animDl === 'done' ? 'Downloaded' : animDl === 'failed' ? 'Couldn’t download. Try again' : ANIMATED_DOWNLOAD.label}</span>
+                  <span>{animDl === 'done' ? 'Downloaded' : animDl === 'failed' ? 'Couldn’t download. Try again' : <>{ANIMATED_DOWNLOAD.label}<AccountHint /></>}</span>
                 </button>
               )}
               {showAnimatedDownload && (

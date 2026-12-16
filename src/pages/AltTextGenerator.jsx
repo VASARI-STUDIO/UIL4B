@@ -485,8 +485,8 @@ export default function AltTextGenerator({ toast }) {
     tbItems.push({
       id: 'csv',
       priority: 0,
-      render: () => <ToolButton onClick={downloadCSV} disabled={busy}>Download CSV</ToolButton>,
-      menu: { label: 'Download CSV', onSelect: downloadCSV, disabled: busy },
+      render: () => <ToolButton onClick={downloadCSV} disabled={busy} title={user ? undefined : 'Download CSV · Free account'}>Download CSV</ToolButton>,
+      menu: { label: 'Download CSV', hint: user ? undefined : 'Free account', onSelect: downloadCSV, disabled: busy },
     })
   }
   if (!regionBlocked && items.length > 0) {
