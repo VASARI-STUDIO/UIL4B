@@ -166,11 +166,17 @@ test('the webhook never cancels a Stripe subscription outright, and schedules a 
   assert.doesNotMatch(webhookOnly, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
   const scheduled = hook.match(/subscriptions\.update\([^)]*cancel_at_period_end/g) || []
   assert.equal(scheduled.length, 1, 'the webhook schedules a period-end cancel in more than one place')
-  const fn = hook.slice(hook.indexOf('async function keepProUntilPeriodEnd'))
+  // The one Stripe call lives in scheduleCancelAtPeriodEnd, reached only after a
+  // full refund: from keepProUntilPeriodEnd (a plain refund, Pro to the period
+  // end) and from the revoked-then-refunded path (Pro stays off, renewal stops).
+  const at = hook.indexOf('async function scheduleCancelAtPeriodEnd')
+  assert.ok(at > -1, 'the period-end cancel helper is gone')
+  const fn = hook.slice(at)
   const body = fn.slice(0, fn.indexOf('\n}\n'))
-  assert.ok(hook.indexOf('async function keepProUntilPeriodEnd') > -1, 'the refund-to-period-end helper is gone')
-  assert.match(body, /subscriptions\.update\([^)]*cancel_at_period_end: true/, 'the period-end cancel left the refund helper')
+  assert.match(body, /subscriptions\.update\([^)]*cancel_at_period_end: true/, 'the period-end cancel left its helper')
   assert.match(body, /idempotencyKey/, 'the period-end cancel has no idempotency key, so a redelivery could repeat it')
+  const keep = hook.slice(hook.indexOf('async function keepProUntilPeriodEnd'))
+  assert.match(keep.slice(0, keep.indexOf('\n}\n')), /scheduleCancelAtPeriodEnd\(/, 'a plain full refund no longer stops the renewal')
 })
 
 test('the reversed path resolves its user from the SUBSCRIPTION, not the PaymentIntent', () => {
