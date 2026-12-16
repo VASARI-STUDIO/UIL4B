@@ -237,7 +237,7 @@ export function deriveVals(loop, model, geo) {
 
     formats,
     kitOp: sg ? 0 : 1, sgOp: sg ? 1 : 0, sgY: sg ? '0px' : '8px',
-    fileName: ['ui-l4b-ui-kit.html'][sg ? 1 : 0], fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
+    fileName: EXPORT_FILE, fileTick: exported ? 1 : 0, tickW: exported ? 12 : 0, tickM: exported ? 0 : -6,
     chipBg: at('goOpen', 'pOpen') ? 'rgba(11,12,14,.92)' : 'rgba(11,12,14,.78)',
     chipRing: at('goOpen', 'pOpen') ? '0 0 0 1px rgba(239,238,234,.45)' : '0 0 0 1px rgba(239,238,234,0)', chipScale: pressed('pOpen') ? 0.97 : 1,
     guideOp: opened ? 1 : 0, guideSc: opened ? 1 : 0.97,

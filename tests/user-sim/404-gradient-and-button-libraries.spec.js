@@ -6,7 +6,7 @@
 // MUTATIONS this file goes red on:
 //   - remove the `css` action from `actionsOf` in GradientGalleryGrid.jsx: the
 //     gradient Copy CSS assertions (in the preview dialog) go red;
-//   - in library-v3.css make the phone `.vpt-like` or `.gpd-action` shorter than
+//   - in library-v3.css make the phone `.vpt-like` or `.gpg-action` shorter than
 //     44px: the phone gradient test goes red;
 //   - let the button-role chips wrap at 390 (drop the one-row rule): the "one row"
 //     assertion goes red;
@@ -37,7 +37,7 @@ test.describe('gradient library', () => {
     const dialog = page.getByRole('dialog', { name: FIRST_GRADIENT })
     await expect(dialog).toBeVisible()
 
-    const copy = dialog.getByRole('button', { name: `Copy ${FIRST_GRADIENT} CSS` })
+    const copy = dialog.getByRole('button', { name: /^Copy CSS/ })
     await expect(copy).toBeVisible()
     await copy.click()
     await expect(page.getByText(`Copied ${FIRST_GRADIENT} CSS`)).toBeVisible()
@@ -73,7 +73,7 @@ test.describe('gradient library, phone', () => {
     await page.getByRole('button', { name: `Preview ${FIRST_GRADIENT}`, exact: true }).tap()
     const dialog = page.getByRole('dialog', { name: FIRST_GRADIENT })
     await expect(dialog).toBeVisible()
-    const copy = dialog.getByRole('button', { name: `Copy ${FIRST_GRADIENT} CSS` })
+    const copy = dialog.getByRole('button', { name: /^Copy CSS/ })
     await expect(copy).toBeVisible()
     const copyBox = await copy.boundingBox()
     expect(Math.round(copyBox.height), 'Copy CSS is 44 tall').toBeGreaterThanOrEqual(44)
