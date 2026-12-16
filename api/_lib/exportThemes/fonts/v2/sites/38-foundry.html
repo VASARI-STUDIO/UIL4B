@@ -127,6 +127,7 @@ h1.d{font-size:min(27cqw,82cqw / (var(--wl) * .55));letter-spacing:-.045em;line-
 .files{display:flex;flex-direction:column;gap:12px;flex:1}
 .file{flex:1;border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:150px}
 .file h3{font-size:clamp(34px,6.6cqw,72px);font-weight:var(--dw);letter-spacing:-.035em;line-height:1}
+.file .btn{white-space:normal;overflow-wrap:anywhere;text-align:center;min-width:0;padding-top:10px;padding-bottom:10px}
 footer{display:flex;flex-wrap:wrap;gap:6px 32px;padding:20px calc(var(--pad) + var(--gap)) 32px;font-size:16px}
 footer span:last-child{margin-left:auto}
 
@@ -225,7 +226,7 @@ const guard = (b = {}) => {
     contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
     paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
     voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })),
-    files: A(b.files).slice(0, 10).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
+    files: A(b.files).slice(0, 16).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
 };
 const B = guard(JSON.parse(document.getElementById('brand').textContent));
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

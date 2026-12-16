@@ -126,4 +126,16 @@ for (const id of KITS) {
     assert.deepEqual(loose, [], 'zip entries the list does not cover')
     for (const g of list) for (const l of g.links) assert.ok(files[l.href], `${l.href} is in the zip`)
   })
+  test(`${id}: the real site's list opens with Read first, has one logo group, and no link label is long`, async () => {
+    const files = await kitZip(id), html = files['index.html'].toString('utf8')
+    const list = downloadList(Object.keys(files).filter((p) => p !== 'index.html'))
+    assert.equal(list[0].group, 'Read first')
+    assert.deepEqual(list[0].links.map((l) => l.href), ['README.txt', 'INSTALL FONTS FIRST.txt'])
+    assert.ok(!list.some((g) => g.group === 'Logos, every version'), 'no separate every-version group')
+    assert.equal(list.filter((g) => /^Logos?\b/.test(g.group)).length, 1)
+    assert.ok(list.find((g) => g.group === 'Logos, outlined').covers.includes('logos/'))
+    for (const g of list) for (const l of g.links) assert.ok(l.label.length <= 32, `${l.label} is short enough for a phone`)
+    // the page itself carries the list: Read first is in its data, ahead of the logos
+    assert.ok(html.includes('Read first') && html.indexOf('Read first') < html.indexOf('Logos, outlined'), 'the site data starts with Read first')
+  })
 }
