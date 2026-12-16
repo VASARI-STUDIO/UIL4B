@@ -689,6 +689,47 @@ export async function chargeHasWithdrawalRefund(stripe, chargeId, subscriptionId
   return (listed?.data || []).some((r) => isWithdrawalRefund(r, subscriptionId))
 }
 
+// A refund is the 14-day withdrawal's (api/create-portal.js) when the refund itself
+// says so: it carries the withdrawal reason and this subscription's id. Reading it
+// off the refund, not off a marker on the user document, is what keeps a late
+// event for an earlier withdrawal exempt after a later one has rewritten the marker.
+// A full refund made by hand carries neither, so it still revokes.
+export const isWithdrawalRefundOf = (stripe, charge, sub) => chargeHasWithdrawalRefund(stripe, charge?.id, sub?.id)
+
+// A full refund of a subscription charge that is not a withdrawal: the period is
+// paid for and ends where it was always going to, so access is left alone and the
+// subscription is set to end there instead of renewing. Nothing sticky is stamped;
+// the ordinary subscription.updated / deleted deliveries end Pro at the period end.
+// Safe on redelivery: the Stripe call is skipped once the end is already set or the
+// subscription has ended, and carries an idempotency key besides. A Stripe failure
+// throws, so the event is retried rather than recorded as handled.
+export async function keepProUntilPeriodEnd(stripe, db, { sub, uid, paymentIntentId, chargeId }) {
+  const ended = sub.status === 'canceled' || sub.status === 'incomplete_expired'
+  const endScheduled = sub.cancel_at_period_end === true || !!sub.cancel_at
+  let setCancel = false
+  if (!ended && !endScheduled) {
+    await stripe.subscriptions.update(
+      sub.id,
+      { cancel_at_period_end: true },
+      { idempotencyKey: `uil4b:refund-period-end:${sub.id}:${chargeId || paymentIntentId}` },
+    )
+    setCancel = true
+  }
+
+  const ref = db.collection('users').doc(uid)
+  await db.runTransaction(async (tx) => {
+    const existing = (await tx.get(ref)).data()?.subscription
+    // Recorded once: a redelivery keeps the first time and charge.
+    if (Number.isFinite(existing?.refundedAt) && existing.refundChargeId === (chargeId || null)) return
+    tx.set(ref, {
+      subscription: { refundedAt: Date.now(), refundChargeId: chargeId || null, updatedAt: Date.now() },
+    }, { merge: true })
+  })
+  console.warn('billing: full refund of a subscription charge — Pro kept to the period end, plan set not to renew', {
+    uid, paymentIntentId, subscriptionId: sub.id, stripeStatus: sub.status, setCancel,
+  })
+}
+
 /**
  * When the customer started paying, in MILLISECONDS, or null if Stripe gave no
  * start. A subscription with a trial is first charged when the trial ends, so the
@@ -1135,9 +1176,35 @@ export async function reconcileSubscriptionCheckout({ stripe, db, uid, session, 
   // than skipped. Skipping would leave the document absent and let the next
   // renewal try again; writing puts the sticky flag back where every later
   // merge preserves it.
-  const stamp = health.dirty ? subscriptionRevocationStamp(sub, health, now) : null
+  //
+  // The one exception is a plain full refund (not the 14-day withdrawal's): the
+  // webhook keeps Pro to the period end and sets the plan not to renew, so this
+  // does the same rather than stamping the sticky flag.
+  const withdrawal = health.dirty && health.reason === 'full_refund'
+    && await isWithdrawalRefundOf(stripe, health.charge, sub)
+  const keepToPeriodEnd = health.dirty && health.reason === 'full_refund' && !withdrawal
+  const stamp = health.dirty && !keepToPeriodEnd ? subscriptionRevocationStamp(sub, health, now) : null
   await writeSubscriptionDoc(db, uid, sub, now, stamp)
+  if (keepToPeriodEnd) {
+    const charge = health.charge || {}
+    const paymentIntentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id || null
+    try {
+      await keepProUntilPeriodEnd(stripe, db, { sub, uid, paymentIntentId, chargeId: charge.id || null })
+    } catch (err) {
+      // Pro to the period end is already what was written; the plan not renewing
+      // is what failed, so say so loudly instead of dropping it.
+      console.error('checkout-status: a reconcile could not set a fully refunded subscription to end at the period end', {
+        uid, sessionId: session?.id, subscriptionId: sub?.id, error: err?.message,
+      })
+    }
+  }
   const isPro = planForSubscription({ ...subscriptionDocFields(sub, now), ...(stamp || {}) }).id === 'pro'
+  if (keepToPeriodEnd) {
+    console.warn('checkout-status: reconciled a fully refunded subscription — Pro kept to the period end', {
+      uid, sessionId: session?.id, subscriptionId: sub?.id, stripeStatus: sub?.status, isPro,
+    })
+    return { reconciled: true, reason: decision.reason, isPro }
+  }
   if (stamp) {
     console.error('checkout-status: a reconcile rebuilt a subscription whose money had gone back — access stays REVOKED', {
       uid, sessionId: session?.id, subscriptionId: sub?.id, stripeStatus: sub?.status, reason: health.reason,

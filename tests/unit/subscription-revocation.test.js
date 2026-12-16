@@ -155,8 +155,11 @@ test('the webhook never cancels a Stripe subscription outright, and schedules a 
   // A disputed subscription therefore keeps renewing and firing
   // customer.subscription.updated. Access still stops here, because
   // accessRevoked is what plans.js reads; the subscription record outlives it.
-  const hook = fs.readFileSync(path.join(process.cwd(), 'api/stripe-webhook.js'), 'utf8')
+  // The helper lives in api/_lib/billing.js so the webhook and the checkout
+  // reconcile share one copy; the rule is checked across both files.
+  const strip = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
     .replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  const hook = `${strip('api/stripe-webhook.js')}\n${strip('api/_lib/billing.js')}`
   assert.doesNotMatch(hook, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
   const scheduled = hook.match(/subscriptions\.update\([^)]*cancel_at_period_end/g) || []
   assert.equal(scheduled.length, 1, 'the webhook schedules a period-end cancel in more than one place')

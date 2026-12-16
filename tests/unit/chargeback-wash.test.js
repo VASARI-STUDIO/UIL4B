@@ -90,16 +90,25 @@ function fakeDb() {
     writes,
     lastSubscription: () => writes.at(-1)?.data?.subscription,
     collection: () => ({ doc: (uid) => ({ set: (data, opts) => { writes.push({ uid, data, opts }); return Promise.resolve() } }) }),
+    // keepProUntilPeriodEnd records the refund once, inside a transaction.
+    runTransaction: async (fn) => fn({
+      get: async () => ({ data: () => undefined }),
+      set: (ref, data, opts) => { writes.push({ uid: 'tx', data, opts }) },
+    }),
   }
 }
 
 // A Stripe double for the two hops the charge check takes. `charge: null`
 // models a trial or zero-amount invoice with nothing to inspect.
-function fakeStripe({ sub = subscription(), charge = CLEAN, invoiceThrows = null } = {}) {
-  const calls = { subscriptions: [], invoices: [], paymentIntents: [], charges: [] }
+function fakeStripe({ sub = subscription(), charge = CLEAN, invoiceThrows = null, refunds = [] } = {}) {
+  const calls = { subscriptions: [], invoices: [], paymentIntents: [], charges: [], updates: [] }
   return {
     calls,
-    subscriptions: { retrieve: async (id, params) => { calls.subscriptions.push({ id, params }); return sub } },
+    subscriptions: {
+      retrieve: async (id, params) => { calls.subscriptions.push({ id, params }); return sub },
+      update: async (id, params, opts) => { calls.updates.push({ id, params, opts }); return { ...sub, ...params } },
+    },
+    refunds: { list: async () => ({ data: refunds }) },
     invoices: {
       retrieve: async (id, params) => {
         calls.invoices.push({ id, params })
@@ -173,15 +182,52 @@ test('POSITIVE CONTROL: the same deleted-document input with a CLEAN charge stil
   assert.equal(planForSubscription(written).id, 'pro')
 })
 
-test('a fully refunded subscription is refused with the webhook\'s own reason, so a won dispute cannot lift it', async () => {
+const WITHDRAWAL_REFUND = { id: 're_1', status: 'succeeded', metadata: { reason: 'withdrawal_14_day', subscriptionId: 'sub_1' } }
+
+test('a plain full refund keeps Pro to the period end, sets the plan to end there, and stamps nothing', async () => {
+  // Same rule as the webhook: a manual full refund is not a revocation.
   const db = fakeDb()
+  const stripe = fakeStripe({ charge: REFUNDED })
   const { result } = await quiet(() => reconcileSubscriptionCheckout({
-    stripe: fakeStripe({ charge: REFUNDED }), db, uid: 'uid_1', session: session(), ...DELETED,
+    stripe, db, uid: 'uid_1', session: session(), ...DELETED,
+  }))
+  assert.equal(result.isPro, true, 'a plain full refund must keep Pro to the period end (PLN-10), as the webhook does')
+  assert.ok(db.writes.every((w) => !('accessRevoked' in (w.data?.subscription || {}))), 'a plain full refund must not be stamped')
+  assert.equal(stripe.calls.updates.length, 1)
+  assert.deepEqual(stripe.calls.updates[0].params, { cancel_at_period_end: true })
+  assert.equal(stripe.calls.updates[0].opts.idempotencyKey, 'uil4b:refund-period-end:sub_1:ch_1')
+})
+
+test('a second reconcile of an already period-end-cancelled refunded subscription makes no second Stripe call', async () => {
+  const db = fakeDb()
+  const stripe = fakeStripe({ charge: REFUNDED, sub: subscription({ cancel_at_period_end: true }) })
+  const { result } = await quiet(() => reconcileSubscriptionCheckout({
+    stripe, db, uid: 'uid_1', session: session(), ...DELETED,
+  }))
+  assert.equal(result.isPro, true)
+  assert.equal(stripe.calls.updates.length, 0)
+})
+
+test('a withdrawal refund still reconciles revoked, with no period-end call', async () => {
+  const db = fakeDb()
+  const stripe = fakeStripe({ charge: REFUNDED, refunds: [WITHDRAWAL_REFUND] })
+  const { result } = await quiet(() => reconcileSubscriptionCheckout({
+    stripe, db, uid: 'uid_1', session: session(), ...DELETED,
   }))
   assert.equal(result.isPro, false)
-  // restoreSubscriptionAfterDisputeWon refuses exactly this string. Any other
-  // spelling would let a refunded customer who also wins a dispute back in.
   assert.equal(db.lastSubscription().accessRevokedReason, 'full_refund')
+  assert.equal(stripe.calls.updates.length, 0)
+})
+
+test('a disputed charge still reconciles revoked, with no period-end call', async () => {
+  const db = fakeDb()
+  const stripe = fakeStripe({ charge: DISPUTED })
+  const { result } = await quiet(() => reconcileSubscriptionCheckout({
+    stripe, db, uid: 'uid_1', session: session(), ...DELETED,
+  }))
+  assert.equal(result.isPro, false)
+  assert.equal(db.lastSubscription().accessRevokedReason, 'charge_disputed')
+  assert.equal(stripe.calls.updates.length, 0)
 })
 
 test('a PARTIAL refund is a goodwill credit, not a revocation', async () => {

@@ -14,7 +14,8 @@ import {
   subscriptionRevocationStamp,
   subscriptionStatusGrantsAccess,
   writeSubscriptionDoc,
-  chargeHasWithdrawalRefund,
+  isWithdrawalRefundOf,
+  keepProUntilPeriodEnd,
   finishWithdrawalRefund,
   withdrawalMarkerFor,
   writeSubscriptionForEvent,
@@ -40,13 +41,6 @@ async function upsertSubscription(stripe, subscription, eventCreated) {
   }
   return writeSubscription(uid, subscription, null, stripe, eventCreated)
 }
-
-// A refund is the 14-day withdrawal's (api/create-portal.js) when the refund itself
-// says so: it carries the withdrawal reason and this subscription's id. Reading it
-// off the refund, not off a marker on the user document, is what keeps a late
-// event for an earlier withdrawal exempt after a later one has rewritten the marker.
-// A full refund made by hand carries neither, so it still revokes.
-const isWithdrawalRefundOf = (stripe, charge, sub) => chargeHasWithdrawalRefund(stripe, charge?.id, sub?.id)
 
 // A withdrawal whose request died after the cancel but before the refund finished
 // is finished here when Stripe reports the subscription deleted, from the amounts
@@ -369,41 +363,6 @@ export async function subscriptionForPaymentIntent(stripe, paymentIntentId) {
   }
 }
 
-// A full refund of a subscription charge that is not a withdrawal: the period is
-// paid for and ends where it was always going to, so access is left alone and the
-// subscription is set to end there instead of renewing. Nothing sticky is stamped;
-// the ordinary subscription.updated / deleted deliveries end Pro at the period end.
-// Safe on redelivery: the Stripe call is skipped once the end is already set or the
-// subscription has ended, and carries an idempotency key besides. A Stripe failure
-// throws, so the event is retried rather than recorded as handled.
-async function keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId }) {
-  const ended = sub.status === 'canceled' || sub.status === 'incomplete_expired'
-  const endScheduled = sub.cancel_at_period_end === true || !!sub.cancel_at
-  let setCancel = false
-  if (!ended && !endScheduled) {
-    await stripe.subscriptions.update(
-      sub.id,
-      { cancel_at_period_end: true },
-      { idempotencyKey: `uil4b:refund-period-end:${sub.id}:${chargeId || paymentIntentId}` },
-    )
-    setCancel = true
-  }
-
-  const db = adminDb()
-  const ref = db.collection('users').doc(uid)
-  await db.runTransaction(async (tx) => {
-    const existing = (await tx.get(ref)).data()?.subscription
-    // Recorded once: a redelivery keeps the first time and charge.
-    if (Number.isFinite(existing?.refundedAt) && existing.refundChargeId === (chargeId || null)) return
-    tx.set(ref, {
-      subscription: { refundedAt: Date.now(), refundChargeId: chargeId || null, updatedAt: Date.now() },
-    }, { merge: true })
-  })
-  console.warn('stripe-webhook: full refund of a subscription charge — Pro kept to the period end, plan set not to renew', {
-    uid, paymentIntentId, subscriptionId: sub.id, stripeStatus: sub.status, setCancel,
-  })
-}
-
 // Revoke access bought by a subscription payment that has gone back.
 //
 // `accessRevoked` is a SEPARATE, STICKY field and not a status, because
@@ -473,7 +432,7 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
   if (reason === 'full_refund') {
     const stored = (await db.collection('users').doc(uid).get()).data()?.subscription
     if (stored?.accessRevoked !== true) {
-      await keepProUntilPeriodEnd(stripe, { sub, uid, paymentIntentId, chargeId })
+      await keepProUntilPeriodEnd(stripe, db, { sub, uid, paymentIntentId, chargeId })
       return false
     }
   }
