@@ -104,8 +104,10 @@ test('Checkout.jsx quotes the amount only when it is live, and renders the terms
 
 test('the withdrawal line counts from the first charge and says who, what and when', async () => {
   const { WITHDRAWAL_LINE } = await import('../../src/utils/renewalDisclosure.js')
-  assert.equal(WITHDRAWAL_LINE, 'If you are in the EU or the UK, you can withdraw within 14 days of your first charge, without giving a reason.')
+  assert.equal(WITHDRAWAL_LINE, 'You can withdraw within 14 days of your first charge, without giving a reason.')
   assert.doesNotMatch(WITHDRAWAL_LINE, /[–—]/)
+  // The right is offered to every customer, so the line names no region.
+  assert.doesNotMatch(WITHDRAWAL_LINE, /\b(EU|UK|European|United Kingdom)\b/)
 })
 
 test('checkout prints the withdrawal line beside the renewal text, before the Terms line', () => {

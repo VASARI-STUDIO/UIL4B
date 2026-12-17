@@ -420,3 +420,12 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
 @media (min-width: 1440px) {
   .stg.stg .stg-title { font-size: 56px; letter-spacing: -.045em; }
 }
+
+/* 14-day withdrawal: a row at the foot of the billing card, and the answer as a plain line under the section heading */
+.stg.stg .stg-billing .stg-withdraw { margin-top: 24px; flex-wrap: wrap; }
+.stg.stg .stg-billing .stg-withdraw .btn { min-height: 44px; }
+/* The generic rule that turns a lone .btn in a .settings-row into an underlined text link also caught this button, so it read as plain text. Same pill as Cancel plan (var(--raised) fill), plus a hairline ring so it is visibly pressable on the card in both themes. */
+.stg.stg .stg-billing .stg-withdraw > .btn:not(.btn-accent):not(.settings-danger) { height: auto; padding: 0 16px; margin-right: 0; background: var(--raised); border-radius: 999px; text-decoration: none; box-shadow: inset 0 0 0 1px var(--hl14); }
+@media (hover: hover) { .stg.stg .stg-billing .stg-withdraw > .btn:not(.btn-accent):not(.settings-danger):hover { background: var(--raised-h); text-decoration: none; } }
+.stg.stg .stg-withdraw-note { margin: 0 0 16px; padding: 16px 24px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.stg.stg .stg-withdraw-note--success { box-shadow: inset 0 0 0 1px var(--hl14); }

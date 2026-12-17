@@ -57,8 +57,20 @@ export function setVote(fs, uid, id, want) {
   })
 }
 
-/** 'offline' | 'closed' | 'failed' for a thrown write error. */
-export async function classifyFailure(fs, id, err) {
+/**
+ * 'unverified' when this write must not be tried: adding a vote needs a verified
+ * email (the rules refuse it otherwise). Taking a vote back never does.
+ */
+export function voteBlock(want, owesVerification) {
+  return want === true && owesVerification === true ? 'unverified' : null
+}
+
+/**
+ * 'offline' | 'closed' | 'unverified' | 'failed' for a thrown write error.
+ * `unverified` is the backstop: a refused vote from an account that owes a
+ * verified email, where the client's own check had not caught it.
+ */
+export async function classifyFailure(fs, id, err, { unverified = false } = {}) {
   if (err?.code === 'closed') return 'closed'
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline'
   if (err?.code === 'unavailable' || /offline/i.test(err?.message || '')) return 'offline'
@@ -67,6 +79,7 @@ export async function classifyFailure(fs, id, err) {
       const snap = await fs.getDoc(fs.doc(fs.db, COLLECTION, id))
       if (snap.exists() && snap.data().open === false) return 'closed'
     } catch { /* fall through */ }
+    if (unverified) return 'unverified'
   }
   return 'failed'
 }

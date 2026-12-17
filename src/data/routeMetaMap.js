@@ -44,7 +44,7 @@ export const HOME_SHARE_IMAGE = Object.freeze({
   path: '/og/home.jpg',
   width: 1200,
   height: 630,
-  alt: 'The UI L4B homepage: the headline "Your UI and brand kit, from one app." above the Export panel, showing a style guide ready to export.',
+  alt: 'The UI L4B homepage: the headline "Your UI and brand kit, from one app." above the Export panel, with Toolbook chosen and Foundry, Fieldwork and Daybook on Pro.',
 })
 
 // Titles/descriptions for real destinations only. Legacy redirect-only paths

@@ -10,6 +10,7 @@
 // triggered it.
 
 import { cleanKey } from './env.js'
+import { fromMinorUnits } from '../../src/utils/currencyUnits.js'
 import { mailFrom, REPLY_TO } from './mail.js'
 import { adminAuth } from './firebase-admin.js'
 
@@ -34,12 +35,10 @@ export function dateParts(trialEnd, timeZone) {
 export function money(amount, currency, locale) {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || !currency) return ''
   try {
-    // Stripe amounts are in the currency's smallest unit; the formatter knows
-    // how many decimals the currency has.
-    const digits = new Intl.NumberFormat(locale, { style: 'currency', currency: currency.toUpperCase() })
-      .resolvedOptions().maximumFractionDigits
+    // Stripe amounts are in the currency's smallest unit, and Stripe's exponent
+    // (not Intl's) says how many decimals that is: ISK arrives as x100.
     return new Intl.NumberFormat(locale, { style: 'currency', currency: currency.toUpperCase() })
-      .format(amount / 10 ** digits)
+      .format(fromMinorUnits(amount, currency))
   } catch {
     return ''
   }

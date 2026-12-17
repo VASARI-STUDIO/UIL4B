@@ -14,7 +14,7 @@
 //     src/components/library/VerticalPanelTile.jsx: the dialog never opens and both tests go red;
 //   - in src/components/library/GalleryPreviewDialog.jsx drop the focus restore on close: the phone
 //     test's "Close returns focus to the tile" assertion goes red;
-//   - make `.gpd-action` shorter than 44px in library-v3.css: the phone test's
+//   - make `.gpg-action` shorter than 44px in library-v3.css: the phone test's
 //     action height assertion goes red.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
@@ -83,29 +83,30 @@ test.describe('acting on a palette, phone', () => {
 
     await opener.tap()
     await expect(dialog()).toBeVisible()
-    const actions = dialog().locator('.gpd-action')
-    for (const label of [
-      `Save ${PICK.name} to a project`,
-      `Gradient from ${PICK.name}`,
-      `Copy ${PICK.name} as CSS custom properties`,
-      `Copy all ${PICK.colors.length} hex codes from ${PICK.name}`,
-    ]) {
+    // A phone foot shows two pills and More; the copy actions sit in the More sheet.
+    const actions = dialog().locator('.gpg-action')
+    for (const label of [`Save ${PICK.name} to a project`, `Gradient from ${PICK.name}`]) {
       await expect(dialog().getByRole('button', { name: label })).toHaveCount(1)
     }
+    await expect(dialog().getByRole('button', { name: 'More', exact: true })).toHaveCount(1)
     const heights = await actions.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))
-    expect(heights, 'the four actions').toHaveLength(4)
+    expect(heights, 'two pills and More').toHaveLength(3)
     for (const h of heights) expect(h, 'each action is at least 44px tall').toBeGreaterThanOrEqual(44)
 
-    await dialog().getByRole('button', { name: 'Close' }).tap()
+    await dialog().getByRole('button', { name: 'Close preview' }).tap()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(opener).toBeFocused()
 
     await opener.tap()
-    await dialog().getByRole('button', { name: `Copy ${PICK.name} as CSS custom properties` }).tap()
+    await dialog().getByRole('button', { name: 'More', exact: true }).tap()
+    const more = page.getByRole('dialog', { name: 'More actions' })
+    await expect(more.getByRole('button', { name: `Copy all ${PICK.colors.length} hex codes from ${PICK.name}` })).toHaveCount(1)
+    await more.getByRole('button', { name: `Copy ${PICK.name} as CSS custom properties` }).tap()
     await expect(page.getByText(`Copied ${PICK.name} as CSS`)).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('--')
+    await expect(more, 'choosing an action closes the sheet').toHaveCount(0)
 
-    // The sheet is still open; a toast may sit over the bottom of it for a moment,
+    // The dialog is still open; a toast may sit over the bottom of it for a moment,
     // and a tap retries until it clears.
     await dialog().getByRole('button', { name: `Save ${PICK.name} to a project` }).tap()
     await expect(page.getByText(`Saved ${PICK.name} to a new project`)).toBeVisible()

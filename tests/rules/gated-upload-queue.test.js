@@ -134,7 +134,7 @@ import { planCounter } from '../../src/utils/communityLimits.js'
 
 let fsEnv
 before(async () => {
-  const rules = await fileTextThrough('queue-limits')
+  const rules = await fileTextThrough('queue-limits', 'firestore.rules', { includeDeferred: true })
   fsEnv = await initializeTestEnvironment({ projectId: 'demo-uil4b-queue-limits', firestore: { rules } })
 })
 after(async () => { await fsEnv?.cleanup() })
