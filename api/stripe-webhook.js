@@ -14,13 +14,16 @@ import {
   subscriptionRevocationStamp,
   subscriptionStatusGrantsAccess,
   writeSubscriptionDoc,
-  chargeHasWithdrawalRefund,
+  isWithdrawalRefundOf,
+  keepProUntilPeriodEnd,
+  scheduleCancelAtPeriodEnd,
   finishWithdrawalRefund,
   withdrawalMarkerFor,
   writeSubscriptionForEvent,
 } from './_lib/billing.js'
 
 import { sendTrialReminder } from './_lib/trialReminder.js'
+import { legalEmailsEnabled, sendTrialStartEmail, sendWithdrawalConfirmedEmail } from './_lib/legalEmails.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -39,13 +42,6 @@ async function upsertSubscription(stripe, subscription, eventCreated) {
   }
   return writeSubscription(uid, subscription, null, stripe, eventCreated)
 }
-
-// A refund is the 14-day withdrawal's (api/create-portal.js) when the refund itself
-// says so: it carries the withdrawal reason and this subscription's id. Reading it
-// off the refund, not off a marker on the user document, is what keeps a late
-// event for an earlier withdrawal exempt after a later one has rewritten the marker.
-// A full refund made by hand carries neither, so it still revokes.
-const isWithdrawalRefundOf = (stripe, charge, sub) => chargeHasWithdrawalRefund(stripe, charge?.id, sub?.id)
 
 // A withdrawal whose request died after the cancel but before the refund finished
 // is finished here when Stripe reports the subscription deleted, from the amounts
@@ -118,6 +114,14 @@ export async function writeSubscription(uid, sub, db = null, stripe = null, even
       // A late delivery of the subscription's pre-cancel state, arriving after the
       // withdrawal refunded its charge. That refund is not a reason to revoke.
       console.warn('stripe-webhook: latest charge refunded by a 14-day withdrawal — no revocation stamped', {
+        uid, subscriptionId: sub?.id, stripeStatus: sub?.status,
+      })
+    } else if (health.dirty && health.reason === 'full_refund') {
+      // A full refund of a subscription charge ends the plan at the period's end
+      // (keepProUntilPeriodEnd), it does not remove access now. The update that
+      // follows that cancel lands here with the refunded charge still the latest,
+      // so stamping the sticky flag would undo it. A dispute still stamps below.
+      console.warn('stripe-webhook: latest charge fully refunded — access runs to the period end, no revocation stamped', {
         uid, subscriptionId: sub?.id, stripeStatus: sub?.status,
       })
     } else if (health.dirty) {
@@ -407,10 +411,34 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     console.warn('stripe-webhook: full refund of a withdrawn subscription — already cancelled, no revocation stamped', {
       uid, paymentIntentId, subscriptionId: sub.id,
     })
+    // Tell the customer it is done. Off unless LEGAL_EMAILS_ENABLED is set, once per
+    // subscription, and never throws, so a mail problem cannot fail this delivery.
+    // This delivery is never sent again for the email, so a busy provider is logged
+    // with the subscription (never the address) for a resend by hand.
+    if (await sendWithdrawalConfirmedEmail(sub, uid, chargeId, { db: adminDb, stripe }) === 'retry') {
+      console.error(`legal-email-resend-needed ${JSON.stringify({ kind: 'withdrawal', subscriptionId: sub.id })}`)
+    }
     return false
   }
 
+  // Any other full refund of a subscription charge: the buyer keeps Pro to the end
+  // of the period already paid for, and the plan does not renew. Only a dispute
+  // takes access away at once.
+  //
+  // A subscription already revoked by a dispute stays revoked: it falls through to
+  // the stamp below, which rewrites only the reason to `full_refund` so that a
+  // later won dispute cannot lift it (restoreSubscriptionAfterDisputeWon refuses
+  // that reason). The plan is also set not to renew (after the stamp, below), so a
+  // customer on Free is never charged again; Pro is not given back.
   const db = adminDb()
+  if (reason === 'full_refund') {
+    const stored = (await db.collection('users').doc(uid).get()).data()?.subscription
+    if (stored?.accessRevoked !== true) {
+      await keepProUntilPeriodEnd(stripe, db, { sub, uid, paymentIntentId, chargeId })
+      return false
+    }
+  }
+
   const ref = db.collection('users').doc(uid)
   await db.runTransaction(async (tx) => {
     const existing = (await tx.get(ref)).data()?.subscription
@@ -434,7 +462,13 @@ async function revokeSubscriptionAccess(stripe, { paymentIntentId, customerId = 
     }, { merge: true })
   })
 
-  console.warn('stripe-webhook: subscription access revoked — the Stripe subscription itself was left alone', {
+  // A dispute alone leaves the Stripe subscription as it is. A full refund of an
+  // already revoked subscription stops renewal: no refundedAt is recorded, because
+  // nothing is kept to the period end. A Stripe failure throws, so Stripe retries.
+  const stoppedRenewal = reason === 'full_refund'
+    && await scheduleCancelAtPeriodEnd(stripe, { sub, paymentIntentId, chargeId })
+
+  console.warn(`stripe-webhook: subscription access revoked — the Stripe subscription ${stoppedRenewal ? 'was set not to renew' : 'itself was left alone'}`, {
     uid, reason, paymentIntentId, subscriptionId: sub.id, stripeStatus: sub.status,
   })
   return true
@@ -944,6 +978,26 @@ export async function processStripeEvent(event, { db, stripe, dispatch = dispatc
   return 'processed'
 }
 
+// The trial-start email for a new subscription. Once per subscription, off unless
+// LEGAL_EMAILS_ENABLED is set. Only a busy or down mail provider (5xx, 429: the
+// sender answers 'retry') fails the delivery so Stripe sends it again. Any other
+// fault (a lookup, building the email) is logged and the delivery still answers
+// 200: a permanent fault must never keep this event failing until Stripe disables
+// the endpoint and every access grant stops with it. Exported for tests.
+export async function sendTrialStartStep(stripe, subscription, { db = null, lookupUid = uidForCustomer, send = sendTrialStartEmail } = {}) {
+  let outcome
+  try {
+    const uid = subscription.metadata?.firebaseUid || await lookupUid(subscription.customer, db)
+    if (!uid) return 'skipped_no_uid'
+    outcome = await send(subscription, uid, { db: db || adminDb, stripe })
+  } catch (err) {
+    console.error(`legal-email-failed ${JSON.stringify({ kind: 'trial-start', subscriptionId: subscription?.id, status: 'error' })}`, err?.message)
+    return 'failed'
+  }
+  if (outcome === 'retry') throw new Error('trial start email: mail provider unavailable, retry')
+  return outcome
+}
+
 // `db` is the handler's database, passed through by processStripeEvent so the
 // invoice handlers (and their tests) use the same one the claim was written to.
 // Every other case still opens its own, as before.
@@ -952,6 +1006,9 @@ async function dispatchStripeEvent(stripe, event, { db = null } = {}) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated': {
       await upsertSubscription(stripe, event.data.object, event.created)
+      if (event.type === 'customer.subscription.created' && legalEmailsEnabled()) {
+        await sendTrialStartStep(stripe, event.data.object, { db })
+      }
       break
     }
     case 'customer.subscription.deleted': {
@@ -983,6 +1040,9 @@ async function dispatchStripeEvent(stripe, event, { db = null } = {}) {
           chargeId: charge.id || null,
           reason: 'full_refund',
         }
+        // A one-off or lifetime purchase has no period to run to, so a full refund
+        // revokes it at once (revokeByPaymentIntent). A subscription charge keeps
+        // Pro to the period end (keepProUntilPeriodEnd, via revokeSubscriptionAccess).
         // Both, not either. A charge belongs to exactly one of the two — a
         // one-off purchase or a subscription invoice — and each call is a no-op
         // for the other, so running both removes the need to guess which kind of

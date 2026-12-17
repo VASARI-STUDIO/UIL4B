@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeFinalCall from '../components/home/HomeFinalCall'
@@ -60,7 +60,7 @@ const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generati
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
 
-const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. One image format or code snippet from each tool, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
+const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. Every code copy, and one image download from each tool, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
 
 // The offer with a free trial and the one without, from the ladder.
 const TRIAL_OFFER = BILLING_OPTIONS.find((o) => o.trialDays)
@@ -74,11 +74,12 @@ const FAQS = [
   },
   {
     q: 'How do I cancel?',
-    a: 'Open Settings, then Plan and billing, and choose Cancel plan. Stripe’s billing page opens to confirm it. Pro stays on until the end of the period you’ve paid for, and Settings shows the date it ends.',
+    // The last three sentences are Terms 6A word for word; plans-copy.test.js keeps them in step.
+    a: 'Open Settings, then Plan and billing, and choose Cancel plan. Stripe’s billing page opens to confirm it. Pro stays on until the end of the period you’ve paid for, and Settings shows the date it ends. Wherever you live, you can withdraw from a Pro subscription within 14 days of the day we first charge you, without giving a reason. In the app, open Settings, then Plan and billing, choose Withdraw from Pro and confirm. Your subscription ends and Pro stops straight away.',
   },
   {
     q: 'Can I get a refund?',
-    a: 'Cancelling stops the next payment. It doesn’t refund the period you’re in, and you keep Pro until that period ends. Cancel during the free trial and you’re never charged. If you think a charge is wrong, ask support.',
+    a: 'Cancelling stops the next payment. It doesn’t refund the period you’re in, and you keep Pro until that period ends. Within 14 days of your first payment you can instead withdraw from Pro in Settings and get a full refund, but Pro ends straight away. Cancel during the free trial and you’re never charged. If you think a charge is wrong, ask support.',
   },
   {
     q: 'Do prices include tax?',
@@ -94,7 +95,7 @@ const FAQS = [
   },
   {
     q: 'What counts as one generation?',
-    a: 'One image described by the Alt Text generator, or one prompt produced by an AI tool. Browsing, editing palettes, building type scales, exporting a style guide and everything else in the toolkit are unmetered, because they run in your browser.',
+    a: 'One image described by the Alt Text generator, or one prompt produced by an AI tool. Browsing, editing palettes, building type scales, exporting a brand kit and everything else in the toolkit are unmetered, because they run in your browser.',
   },
 ]
 
@@ -168,6 +169,17 @@ export default function Pricing() {
   // The price swap animates only after the person has used the switch, so
   // first paint is still.
   const [switched, setSwitched] = useState(false)
+  // Arriving from an unpaid checkout (`?left=checkout`): say so once. The flag is
+  // read at mount and then taken off the URL, so a reload does not repeat it.
+  const navigate = useNavigate()
+  const [leftCheckout] = useState(() => new URLSearchParams(location.search).get('left') === 'checkout')
+  useEffect(() => {
+    if (!leftCheckout) return
+    const params = new URLSearchParams(window.location.search)
+    params.delete('left')
+    const search = params.toString()
+    navigate({ pathname: window.location.pathname, search: search ? `?${search}` : '', hash: window.location.hash }, { replace: true })
+  }, [leftCheckout, navigate])
   // The table head prints the Pro price and button once the pair's button has
   // scrolled up under the nav.
   const [stuck, setStuck] = useState(false)
@@ -527,6 +539,7 @@ export default function Pricing() {
         <header className="pa-wrap pa-head">
           <h1 className="pa-h1" id="pricing-h1">{HEADLINE}</h1>
           <p className="pa-lead">{HERO_LEAD}</p>
+          {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
         </header>
 
         <div className="pa-wrap">

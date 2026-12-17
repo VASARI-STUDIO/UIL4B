@@ -74,7 +74,7 @@ const Spinner = () => <span className="auth-spin" aria-hidden="true" />
 
 export default function AuthForm({
   mode, onModeChange, initialEmail = '', lockEmail = false, onSuccess,
-  headingLevel = 2, headingId = 'ui-login-title', reason, reasons, unlocks, free = true, onBusyChange, showLoginSub = false, showReport = false,
+  headingLevel = 2, headingId = 'ui-login-title', reason, reasons, unlocks, free = true, onBusyChange, showLoginSub = false, showReport = false, emailNote = false,
   step: stepProp, onStepChange, controlRef, heading, loginHeading, subtitle, onEmailChange,
   // The sign-in PAGE sets this: the form is the page, so nothing is mid-click and the SDK can
   // wait for the first paint (or a touch). Every popup and gate leaves it off and starts at once.
@@ -392,6 +392,7 @@ export default function AuthForm({
                 <form noValidate onSubmit={handleContinue} className="auth-form" autoComplete="on">
                   {googleBtn}
                   {emailField}
+                  {emailNote && <p className="auth-help">{t('auth.passwordNext')}</p>}
                   <button className="btn auth-continue" type="submit" disabled={disabled} aria-describedby={offlineDesc}>{t('auth.continueEmail')}</button>
                 </form>
               ) : (

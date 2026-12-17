@@ -105,25 +105,26 @@ for (const theme of ['light', 'dark']) {
       })
     }
 
-    test("Contrast's four view names sit inside their pills on one line", async ({ page }) => {
+    // Rewritten (PR 193): the four view pills are gone. The promise that survives is that the
+    // dock under the Contrast preview (scene picker, Check toggle, Details pill) is one line whose
+    // labels fit their buttons, at 390 and 320.
+    test("Contrast's dock buttons sit inside the screen on one line, with their labels whole", async ({ page }) => {
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         await go(page, '/create/contrast')
-        const pills = await page.evaluate(() => [...document.querySelectorAll('.cc-views .tl-pill')].map((p) => {
-          const range = document.createRange()
-          range.selectNodeContents(p)
-          const t = range.getBoundingClientRect()
-          const b = p.getBoundingClientRect()
-          const g = p.parentElement.getBoundingClientRect()
-          return { label: p.textContent, gapL: t.left - b.left, gapR: b.right - t.right, top: Math.round(b.top), inRow: b.right <= g.right + 0.5 }
+        await expect(page.locator('.ps-dock')).toBeVisible()
+        await expect(page.locator('.cc-details')).toBeVisible()
+        const btns = await page.evaluate(() => [...document.querySelectorAll('.ps-dock button, .cc-details')].filter((b) => b.offsetWidth > 0).map((b) => {
+          const r = b.getBoundingClientRect()
+          return { label: b.textContent.trim(), dock: !!b.closest('.ps-dock'), top: Math.round(r.top), right: r.right, clipped: b.scrollWidth > b.clientWidth + 1 }
         }))
-        expect(pills.map((p) => p.label)).toEqual(['Interface', 'Article', 'Landing page', 'Specimen'])
-        for (const p of pills) {
-          expect(p.gapL, `${p.label} at ${width}`).toBeGreaterThanOrEqual(4)
-          expect(p.gapR, `${p.label} at ${width}`).toBeGreaterThanOrEqual(4)
-          expect(p.inRow, `${p.label} at ${width}`).toBe(true)
+        expect(btns.map((b) => b.label).join('|'), `dock at ${width}`).toMatch(/Text/)
+        expect(btns.map((b) => b.label)).toContain('Details')
+        for (const b of btns) {
+          expect(b.right, `${b.label} at ${width}`).toBeLessThanOrEqual(width + 0.5)
+          expect(b.clipped, `${b.label} is clipped at ${width}`).toBe(false)
         }
-        expect(new Set(pills.map((p) => p.top)).size, 'one line').toBe(1)
+        expect(new Set(btns.filter((b) => b.dock).map((b) => b.top)).size, `one line at ${width}: ${JSON.stringify(btns)}`).toBe(1)
       }
     })
 
@@ -145,32 +146,33 @@ for (const theme of ['light', 'dark']) {
       expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     })
 
-    test("Semantic Colour's base step fits, and the scene key text is 12px", async ({ page }) => {
-      // SPEC section 4.2 and 3.4: one Base step for all roles, a 48px "Base" menu button on a
-      // phone and a "Base step 500. Change it" link in the role rail, both 44px targets on touch.
-      // The old tone-label check (`.stc-cell-tone`) went with the ramps (SPEC section 2); the
-      // smallest text left on the page is the scene key's "text 800 6.9:1 · icon 700 4.4:1".
+    test("Semantic Colour's base step fits, and the stage's small text is 12px", async ({ page }) => {
+      // One Base step for all roles: a 48px "Base" menu button on a phone, and a "Base step 500.
+      // Change it" link in the role rail, which a phone keeps in the Roles sheet. Both are 44px
+      // targets on touch. The scene key line is gone; the smallest text left on the stage is the
+      // status line and the dock labels, measured here (the legend chips sit in the Colours sheet).
       await go(page, '/create/semantic-color')
       const base = page.getByRole('button', { name: 'Base step, 500' })
-      const link = page.getByRole('button', { name: 'Base step 500. Change it' })
       await expect(base).toBeVisible()
-      await expect(link).toBeAttached()
-      await page.locator('.sc-key span').first().waitFor({ state: 'attached' })
+      await page.locator('.stc-rolesbtn').click()
+      const link = page.getByRole('dialog', { name: 'Roles' }).getByRole('button', { name: 'Base step 500. Change it' })
+      await expect(link).toBeVisible()
+      await page.locator('.ps-dock').waitFor({ state: 'attached' })
       const fit = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { right: r.right, w: r.width, h: r.height } }
         return {
           vw: window.innerWidth,
           base: box(document.querySelector('.stc-base-btn')),
-          link: box(document.querySelector('.stc-rail .stc-linkbtn')),
-          keys: [...document.querySelectorAll('.sc-key span')].map((el) => parseFloat(getComputedStyle(el).fontSize)),
+          link: box(document.querySelector('.stc-sheet .stc-linkbtn')),
+          keys: [...document.querySelectorAll('.ps-info, .ps-info *, .ps-dock *')].filter((el) => el.getClientRects().length && el.textContent.trim()).map((el) => parseFloat(getComputedStyle(el).fontSize)),
         }
       })
       expect(fit.base.right, 'the Base step button sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
       expect(fit.base.h, 'the Base step button is a 44px target').toBeGreaterThanOrEqual(44)
       expect(fit.link.right, 'the Base step link sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
       expect(fit.link.h, 'the Base step link is a 44px target').toBeGreaterThanOrEqual(44)
-      expect(fit.keys.length, 'the scene key rendered').toBeGreaterThan(0)
-      expect(Math.min(...fit.keys), 'every scene key line is at least 12px').toBeGreaterThanOrEqual(12)
+      expect(fit.keys.length, 'the stage text rendered').toBeGreaterThan(0)
+      expect(Math.min(...fit.keys), 'every status line and dock text is at least 12px').toBeGreaterThanOrEqual(12)
     })
 
     test('the disabled Generate label reads at 3:1', async ({ page }) => {

@@ -43,12 +43,9 @@ export const HUE_CHIPS = {
 export const SOURCES = [{ name: 'Apple', sel: 3 }, { name: 'Material', sel: 4 }, { name: 'Tailwind', sel: 5 }]
 
 export const SCENES = [
-  { id: 'orders', label: 'Orders' },
-  { id: 'checkout', label: 'Checkout' },
-  { id: 'status', label: 'Status page' },
-  { id: 'states', label: 'States' },
-  // Not a scene: the measured pairs table takes the frame's place, so it needs no page room.
-  { id: 'pairs', label: 'Contrast pairs' },
+  { id: 'app', name: 'App screen', hint: 'Brand kits' },
+  { id: 'form', name: 'Form', hint: 'Export' },
+  { id: 'states', name: 'States', hint: 'Buttons' },
 ]
 
 export const INTRO = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'

@@ -227,11 +227,27 @@ export function SubscriptionProvider({ children }) {
     window.location.href = data.url
   }, [])
 
+  // The 14-day withdrawal. The server decides eligibility and does the refund;
+  // this resolves with its answer ({ refunded, currency, message }) or rejects
+  // with the billingError. The subscription snapshot updates from the webhook.
+  const withdraw = useCallback(async () => {
+    const token = await (await loadAuthSdk()).auth.currentUser?.getIdToken()
+    if (!token) throw new Error('Not authenticated')
+    const res = await fetch('/api/create-portal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'withdraw' }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw billingError(data, res.status, 'Withdrawal failed')
+    return data
+  }, [])
+
   return (
     <SubscriptionContext.Provider value={{
       subscription, lifetimeEntitlement, plan, isPro, isAdmin, loading, planKnown, planError,
       billingAlert: alert,
-      checkout, createCheckoutSession, getCheckoutStatus, openPortal,
+      checkout, createCheckoutSession, getCheckoutStatus, openPortal, withdraw,
     }}>
       {children}
     </SubscriptionContext.Provider>

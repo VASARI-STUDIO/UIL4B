@@ -480,6 +480,10 @@
   transition: background var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-1) var(--fc-ease);
 }
 
+/* A button that carries the "Free account" hint wraps as units: the name and the hint
+   each stay on one line, and the hint drops under the name when the pair does not fit. */
+.fc .fc-btn:has(.acct-hint) { flex-wrap: wrap; row-gap: 2px; padding-block: 6px; white-space: nowrap; }
+.fc .fc-btn .acct-hint { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .fc .fc-btn:hover:not(:disabled) { background: var(--tl-wash-2); border-color: var(--tl-line-on); }
 
 .fc .fc-btn:active:not(:disabled) { transform: scale(.98); }

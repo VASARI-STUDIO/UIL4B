@@ -9,7 +9,7 @@ import { getStripe, hasStripeKey } from '../utils/stripeClient'
 import { usePriceRetry, usePrices, useProPrice, formatPrice } from '../hooks/usePrices'
 import { PLAN_LADDER } from '../config/planLadder'
 import { EVENTS, sendEvent } from '../utils/productEvents'
-import { renewalDisclosure, quotableAmount, periodWords } from '../utils/renewalDisclosure'
+import { renewalDisclosure, quotableAmount, periodWords, WITHDRAWAL_LINE } from '../utils/renewalDisclosure'
 import { verifyErrorText } from '../utils/emailVerification'
 import { checkoutErrorText, checkoutErrorAction, plainError } from '../utils/checkoutError'
 import ReportProblemLink from '../components/ReportProblemLink'
@@ -395,6 +395,8 @@ export default function Checkout() {
   // the period chosen here.
   const chosenOption = periodOptions.find((o) => o.checkoutPlan === planKey)
   const plansHref = chosenOption ? `/plans?billing=${chosenOption.id}` : '/plans'
+  // Leaving unpaid tells /plans to say so. Not while a payment is in progress: it may still go through.
+  const plansBackHref = paying ? plansHref : `${plansHref}${chosenOption ? '&' : '?'}left=checkout`
   // Shortest period first. With no offers at all the tray still offers both.
   const segments = (periodOptions.length
     ? periodOptions.map((o) => ({ key: o.checkoutPlan, label: o.label, months: o.months, saving: o.savingLabel }))
@@ -617,6 +619,7 @@ export default function Checkout() {
         <p className="checkout-renewal" aria-live="polite" aria-atomic="true">{renewal}</p>
         <p className="ck-renew gh" aria-hidden="true">{renewalFor(otherKey) || NBSP}</p>
       </div>
+      <p className="checkout-withdrawal">{WITHDRAWAL_LINE}</p>
       <p className="checkout-terms">
         By subscribing you agree to our <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>
       </p>
@@ -651,7 +654,7 @@ export default function Checkout() {
             Tint tool. A 10px mono-caps label restating the page's own section,
             directly above an h1 that names the page, on a route the nav already
             has lit. Hierarchy is a control, not a label. */}
-        <NavLink to={plansHref} className="ck-lnk"><Chevron direction="back" />Back to Plans</NavLink>
+        <NavLink to={plansBackHref} className="ck-lnk"><Chevron direction="back" />Back to Plans</NavLink>
         <h1 className="ck-h1">Upgrade to Pro</h1>
         <div className="ck-lead-cell">
           <p className={`ck-lead${paying || leadError ? ' off' : ''}`}>Complete your subscription securely. Your payment is processed by Stripe.</p>

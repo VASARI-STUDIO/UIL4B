@@ -410,7 +410,7 @@ test('3 · every export and copy action stays ungated', () => {
   // Text is one of the thirteen and IS metered. The property survives in the
   // page's answer to "What counts as one generation?", which says it in full:
   // everything but an AI generation is unmetered, type scales by name.
-  assert.match(PLANS, /editing palettes, building type scales, exporting a style guide and everything else in the toolkit are unmetered/,
+  assert.match(PLANS, /editing palettes, building type scales, exporting a brand kit and everything else in the toolkit are unmetered/,
     'the pricing page no longer promises unmetered use of the palette and typography tools — '
     + 'if that promise is really gone, the ungated copy/export assertions above must be reconsidered too')
   // (The legacy comparison row "Palettes, font pairings, type scales and
@@ -424,7 +424,7 @@ test('3 · every export and copy action stays ungated', () => {
   // places is how the two drift apart.
   // The ledger states it on its "Same on both plans" row, so it is a claim about
   // both plans at once: Pro does not get more exports, Free does not get fewer.
-  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*One image format or code snippet from each tool, as often as you like/,
+  assert.match(PLANS, /const SAME_ON_BOTH = `[^`]*Every code copy, and one image download from each tool, as often as you like/,
     'the page no longer states that the NUMBER of exports is unlimited on Free — '
     + 'that is the half of the export promise this test depends on')
 })

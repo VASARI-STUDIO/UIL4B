@@ -250,7 +250,7 @@ test.describe('Semantic Colour system workflow', () => {
     const blocks = page.getByRole('complementary', { name: 'Role colours' }).locator('[data-role]')
     await expect(blocks).toHaveCount(4)
     await expect(blocks.locator('.stc-rb-name')).toHaveText(['Success', 'Warning', 'Error', 'Information'])
-    await expect(page.getByRole('img', { name: 'Orders scene in light mode' })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'App screen scene in light mode' })).toBeVisible()
     const body = await page.evaluate(() => document.querySelector('main').innerText)
     expect(body, 'pending is still on the page').not.toMatch(/pending/i)
 

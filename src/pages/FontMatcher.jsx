@@ -15,7 +15,7 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
-import useModalDialog from '../hooks/useModalDialog'
+import useToolSheet from '../hooks/useToolSheet'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, suggestPairings,
@@ -212,7 +212,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
 // traps focus, closes on Escape and hands focus back (useModalDialog). Portalled
 // to <body> like the toolbar's More sheet, so the sticky dock cannot trap it.
 function FamilySheet({ title, onClose, children }) {
-  const ref = useModalDialog(onClose)
+  const ref = useToolSheet(true, onClose)
   return createPortal(
     <div className="tl-sheet-layer fpr-sheet-layer">
       <div className="tl-sheet-scrim" aria-hidden="true" onClick={onClose} />

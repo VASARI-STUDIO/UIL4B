@@ -449,13 +449,15 @@
   },
   "auth": {
     "logInTitle": "Log in to UI L4B",
+    "logInOrCreate": "Log in or create an account",
+    "passwordNext": "Next, you’ll set or enter a password.",
     "logInContinue": "Log in to continue",
     "logInFor": {
       "project": "Log in to open this project",
       "plan": "Log in to see your plan",
       "settings": "Log in to see your settings"
     },
-    "logInSub": "Your projects, palettes and kits are where you left them.",
+    "logInSub": "The tools are free without an account; an account keeps your projects on every device.",
     "createAccount": "Create your free account",
     "chooseTitle": "Choose a password",
     "forEmail": "For {email}.",

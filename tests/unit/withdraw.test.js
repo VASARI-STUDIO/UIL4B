@@ -20,6 +20,7 @@ import { getStripeServer } from '../../api/_lib/stripe.js'
 import {
   WITHDRAWAL_REASON,
   WITHDRAWAL_WINDOW_MS,
+  withdrawalWindowClosesAtMs,
   performWithdrawal,
   withdrawalDecision,
   withdrawalIdempotencyKey,
@@ -289,13 +290,18 @@ test('the paid start is the trial end when there is one, else the start, else cr
 // 2 · eligibility (pure)
 // ═════════════════════════════════════════════════════════════════════════════
 
-test('the window is 14 days from the subscription start, inclusive', () => {
+test('the window is 14 days from the subscription start, kept open to the end of that UTC day', () => {
   const at = (ms) => withdrawalDecision({ sub: baseSub(), customerId: 'cus_1', now: START * 1000 + ms })
   assert.equal(WITHDRAWAL_WINDOW_MS, 14 * DAY)
   assert.equal(at(0).ok, true)
   assert.equal(at(14 * DAY - 1).ok, true)
   assert.equal(at(14 * DAY).ok, true)
-  const late = at(14 * DAY + 1)
+  assert.equal(at(14 * DAY + 1).ok, true)
+  // START is 08:00 UTC, so the 14th day runs to midnight UTC, 16 hours later
+  const dayEnd = 14 * DAY + 16 * 3_600_000
+  assert.equal(at(dayEnd - 1).ok, true)
+  assert.equal(withdrawalWindowClosesAtMs(START * 1000), START * 1000 + dayEnd)
+  const late = at(dayEnd)
   assert.equal(late.ok, false)
   assert.equal(late.code, 'withdraw_window_closed')
   assert.equal(late.status, 409)
@@ -324,7 +330,8 @@ test('a subscription that began with a trial counts its 14 days from the first p
   // 20 days after it began, but only 13 after the trial ended and the card was charged
   assert.equal(at(20).ok, true)
   assert.equal(at(21).ok, true)
-  assert.equal(at(21.001).code, 'withdraw_window_closed')
+  assert.equal(at(21.001).ok, true)
+  assert.equal(at(21 + 16 / 24).code, 'withdraw_window_closed')
 })
 
 test('a trial still running can always be ended: nothing has been paid, so no window applies', () => {
@@ -404,10 +411,10 @@ test('a yearly subscription whose trial has ended and been charged refunds that 
   assert.equal(stripe.refundedByUs(), 29900)
 })
 
-test('14 days and one second in is refused with a 409 and nothing moves', async () => {
+test('one second after the stated last day ends (UTC) is refused with a 409 and nothing moves', async () => {
   const stripe = fakeStripe()
   const db = fakeDb(userDoc())
-  const out = await run(stripe, db, userDoc(), START * 1000 + 14 * DAY + 1000)
+  const out = await run(stripe, db, userDoc(), withdrawalWindowClosesAtMs(START * 1000) + 1000)
   assert.equal(out.status, 409)
   assert.equal(out.body.code, 'withdraw_window_closed')
   assertNoMoneyMoved(stripe, db)
@@ -1182,13 +1189,19 @@ test('an unrecognised action is treated as the plain portal, never as a withdraw
 
 // `refunds` is what Stripe lists on the refunded charge: the webhook reads our
 // stamp off these, not off anything stored on the user document.
-function webhookStripe({ refunds = [] } = {}) {
+// `sub` is what Stripe says the subscription is; `updates` collects every
+// subscriptions.update call (a manual full refund sets the plan to end at the period's end).
+const activeSub = (extra = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', cancel_at_period_end: false, metadata: { firebaseUid: 'u1' }, ...extra })
+function webhookStripe({ refunds = [], sub = null, updates = [], oneOff = false } = {}) {
   return {
     refunds: { list: async () => ({ data: structuredClone(refunds) }) },
+    subscriptions: {
+      retrieve: async () => sub || { id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { firebaseUid: 'u1' } },
+      update: async (id, params, opts) => { updates.push({ id, params, opts }); return { ...(sub || {}), ...params } },
+    },
     paymentIntents: { retrieve: async () => ({ metadata: { firebaseUid: 'u1' } }) },
-    invoicePayments: { list: async () => ({ data: [{ invoice: 'in_1' }] }) },
+    invoicePayments: { list: async () => ({ data: oneOff ? [] : [{ invoice: 'in_1' }] }) },
     invoices: { retrieve: async () => ({ parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1' } } }) },
-    subscriptions: { retrieve: async () => ({ id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { firebaseUid: 'u1' } }) },
   }
 }
 
@@ -1224,44 +1237,147 @@ test('the full refund of a day-0 withdrawal does not revoke access', async (t) =
   assert.equal(stored.withdrawal.state, 'done')
 })
 
-test('a normal full refund of a subscription still revokes access', async (t) => {
+// A manual full refund of a subscription charge keeps Pro to the period's end and sets the
+// plan not to renew. The withdrawal's own refund is the one that does not touch the plan.
+function keptToPeriodEnd(db, updates) {
+  const stored = db.store['users/u1'].subscription
+  assert.equal(stored.accessRevoked, undefined, 'a full refund removed access at once')
+  assert.equal(planForSubscription(stored).id, 'pro')
+  assert.equal(updates.length, 1, 'the plan was not set to end exactly once')
+  assert.deepEqual(updates[0].params, { cancel_at_period_end: true })
+  assert.equal(updates[0].id, 'sub_1')
+  assert.equal(stored.refundChargeId, 'ch_1')
+  assert.ok(Number.isFinite(stored.refundedAt))
+}
+
+test('a full manual refund of a subscription charge keeps Pro and sets cancel at period end once', async (t) => {
   const db = fakeDb(userDoc())
-  assert.equal(await deliver(t, db, refundEvent(3000)), 'processed')
+  const updates = []
+  assert.equal(await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub(), updates }) }), 'processed')
+  keptToPeriodEnd(db, updates)
+})
+
+test('a redelivered full refund does not call Stripe a second time, and the first record stands', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub(), updates }) })
+  const first = db.store['users/u1'].subscription.refundedAt
+  // Stripe now reports the end as set, as it would after the first call.
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ cancel_at_period_end: true }), updates }) })
+  assert.equal(updates.length, 1)
+  assert.equal(db.store['users/u1'].subscription.refundedAt, first)
+  assert.equal(db.store['users/u1'].subscription.accessRevoked, undefined)
+})
+
+test('a full refund of a subscription that has already ended makes no Stripe call', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ status: 'canceled' }), updates }) })
+  assert.equal(updates.length, 0)
+  assert.equal(db.store['users/u1'].subscription.accessRevoked, undefined)
+})
+
+test('the subscription update that follows the cancel does not stamp a revocation from the refunded charge', async (t) => {
+  const db = fakeDb(userDoc({ subscription: { id: 'sub_1', status: 'active' } }))
+  t.mock.method(console, 'warn', () => {})
+  const next = { ...lateUpdate, cancel_at_period_end: true, current_period_end: START + 25 * 86_400 }
+  await writeSubscription('u1', next, db, lateUpdateStripe(), START + 10)
+  const stored = db.store['users/u1'].subscription
+  assert.equal(stored.accessRevoked, undefined)
+  assert.equal(planForSubscription(stored).id, 'pro')
+})
+
+test('a withdrawal refund behaves as before: no plan change, no revocation', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  const stripe = fakeStripe()
+  await run(stripe, db, userDoc(), START * 1000)
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: stripe.state.refunds, sub: activeSub({ status: 'canceled' }), updates }) })
+  assert.equal(updates.length, 0)
+  assert.equal(db.store['users/u1'].subscription.accessRevoked, undefined)
+  assert.equal(db.store['users/u1'].subscription.refundedAt, undefined)
+})
+
+test('a full refund of a lifetime purchase still revokes it at once', async (t) => {
+  const db = fakeDb({ stripeCustomerId: 'cus_1', lifetimeEntitlement: { active: true, paymentIntentId: 'pi_1' } })
+  const updates = []
+  assert.equal(await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ oneOff: true, updates }) }), 'processed')
+  const ent = db.store['users/u1'].lifetimeEntitlement
+  assert.equal(ent.active, false)
+  assert.equal(ent.revokedReason, 'full_refund')
+  assert.equal(updates.length, 0)
+})
+
+test('dispute created, then a full refund, then the dispute won: access stays revoked and renewal is stopped once', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  const stripe = webhookStripe({ sub: activeSub(), updates })
+  await deliver(t, db, disputeEvent(), { stripe })
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'dispute_created')
+  await deliver(t, db, refundEvent(3000), { stripe })
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
+  const won = { id: `evt_won_${++eventSeq}`, type: 'charge.dispute.closed', created: START, data: { object: { id: 'dp_1', status: 'won', payment_intent: 'pi_1', charge: 'ch_1' } } }
+  await deliver(t, db, won, { stripe })
+  const stored = db.store['users/u1'].subscription
+  assert.equal(stored.accessRevoked, true, 'a won dispute gave Pro back to a buyer who was refunded')
+  assert.equal(planForSubscription(stored).id, 'free')
+  assert.equal(updates.length, 1, 'a revoked, refunded subscription was left to renew')
+  assert.deepEqual(updates[0].params, { cancel_at_period_end: true })
+  assert.equal(updates[0].opts.idempotencyKey, 'uil4b:refund-period-end:sub_1:ch_1')
+})
+
+test('dispute then full refund: access stays revoked as full_refund, no refundedAt, one stop-renewal call, none on redelivery', async (t) => {
+  const db = fakeDb(userDoc())
+  const updates = []
+  await deliver(t, db, disputeEvent(), { stripe: webhookStripe({ sub: activeSub(), updates }) })
+  assert.equal(updates.length, 0)
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub(), updates }) })
   const stored = db.store['users/u1'].subscription
   assert.equal(stored.accessRevoked, true)
   assert.equal(stored.accessRevokedReason, 'full_refund')
-  assert.equal(stored.accessRevokedSubscriptionId, 'sub_1')
+  assert.equal(stored.refundedAt, undefined)
+  assert.equal(updates.length, 1)
+  assert.deepEqual(updates[0].params, { cancel_at_period_end: true })
+  // Redelivery: Stripe now reports the end as set.
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ cancel_at_period_end: true }), updates }) })
+  assert.equal(updates.length, 1)
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
 })
 
-test('a withdrawal refund stamped for another subscription does not exempt this one from a full refund', async (t) => {
+test('dispute then full refund on an already ended subscription makes no Stripe call', async (t) => {
   const db = fakeDb(userDoc())
-  const other = { id: 're_other', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: { reason: WITHDRAWAL_REASON, subscriptionId: 'sub_old' } }
-  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: [other] }) })
-  assert.equal(db.store['users/u1'].subscription.accessRevoked, true)
+  const updates = []
+  await deliver(t, db, disputeEvent(), { stripe: webhookStripe({ sub: activeSub({ status: 'canceled' }), updates }) })
+  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ sub: activeSub({ status: 'canceled' }), updates }) })
+  assert.equal(updates.length, 0)
+  assert.equal(db.store['users/u1'].subscription.accessRevokedReason, 'full_refund')
 })
 
-test('a full refund naming this subscription but made for another reason does not exempt it from revocation', async (t) => {
+test('a dispute on a subscription charge still revokes at once and does not touch the plan', async (t) => {
   const db = fakeDb(userDoc())
-  const otherReason = { id: 're_reason', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: { reason: 'support_goodwill', subscriptionId: 'sub_1' } }
-  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: [otherReason] }) })
-  assert.equal(db.store['users/u1'].subscription.accessRevoked, true)
-})
-
-test('a hand-made full refund still revokes even when the document carries a withdrawal marker for the subscription', async (t) => {
-  const db = fakeDb(userDoc({ subscription: { id: 'sub_1', status: 'active', withdrawal: { subscriptionId: 'sub_1', state: 'done' } } }))
-  const byHand = { id: 're_hand', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: {} }
-  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: [byHand] }) })
+  const updates = []
+  await deliver(t, db, disputeEvent(), { stripe: webhookStripe({ sub: activeSub(), updates }) })
   const stored = db.store['users/u1'].subscription
   assert.equal(stored.accessRevoked, true)
-  assert.equal(stored.accessRevokedReason, 'full_refund')
+  assert.equal(stored.accessRevokedReason, 'dispute_created')
+  assert.equal(updates.length, 0)
 })
 
-test('a withdrawal refund that failed at Stripe does not exempt a full refund', async (t) => {
-  const db = fakeDb(userDoc())
-  const failed = { id: 're_failed', charge: 'ch_1', amount: 3000, status: 'failed', metadata: { reason: WITHDRAWAL_REASON, subscriptionId: 'sub_1' } }
-  await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: [failed] }) })
-  assert.equal(db.store['users/u1'].subscription.accessRevoked, true)
-})
+// A refund that is not the withdrawal's stamp (another subscription's, another reason,
+// failed, or by hand with a marker on file) is a manual refund: it takes the same path.
+for (const [name, refund, doc] of [
+  ['a withdrawal refund stamped for another subscription', { id: 're_other', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: { reason: WITHDRAWAL_REASON, subscriptionId: 'sub_old' } }, userDoc()],
+  ['a refund naming this subscription but made for another reason', { id: 're_reason', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: { reason: 'support_goodwill', subscriptionId: 'sub_1' } }, userDoc()],
+  ['a hand-made refund with a withdrawal marker on file', { id: 're_hand', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: {} }, userDoc({ subscription: { id: 'sub_1', status: 'active', withdrawal: { subscriptionId: 'sub_1', state: 'done' } } })],
+  ['a withdrawal refund that failed at Stripe', { id: 're_failed', charge: 'ch_1', amount: 3000, status: 'failed', metadata: { reason: WITHDRAWAL_REASON, subscriptionId: 'sub_1' } }, userDoc()],
+]) {
+  test(`${name} does not exempt a full refund from ending the plan at the period end`, async (t) => {
+    const db = fakeDb(doc)
+    const updates = []
+    await deliver(t, db, refundEvent(3000), { stripe: webhookStripe({ refunds: [refund], sub: activeSub(), updates }) })
+    keptToPeriodEnd(db, updates)
+  })
+}
 
 test('withdraw A, resubscribe, withdraw B: a late refund event for A is still recognised as ours', async (t) => {
   const db = fakeDb(userDoc())
@@ -1345,18 +1461,18 @@ test('a late subscription update is still exempt after a later withdrawal has re
   assert.equal(db.store['users/u1'].subscription.accessRevoked, undefined)
 })
 
-test('a late update on a subscription whose charge was refunded by hand still stamps, marker or not', async (t) => {
+test('a late update on a subscription whose charge was refunded by hand does not stamp, marker or not', async (t) => {
   const db = fakeDb(userDoc({ subscription: { id: 'sub_1', status: 'canceled', withdrawal: { subscriptionId: 'sub_1', state: 'done' } } }))
   t.mock.method(console, 'warn', () => {})
   await writeSubscription('u1', lateUpdate, db, lateUpdateStripe([{ id: 're_hand', charge: 'ch_1', amount: 3000, status: 'succeeded', metadata: {} }]), START + 10)
-  assert.equal(db.store['users/u1'].subscription.accessRevoked, true)
+  assert.equal(db.store['users/u1'].subscription.accessRevoked, undefined)
 })
 
-test('the same late update on a subscription that was NOT withdrawn still stamps the revocation', async (t) => {
+test('the same late update on a subscription that was NOT withdrawn keeps access to the period end', async (t) => {
   const db = fakeDb(userDoc({ subscription: { id: 'sub_1', status: 'active' } }))
   t.mock.method(console, 'warn', () => {})
   await writeSubscription('u1', lateUpdate, db, lateUpdateStripe(), START + 10)
   const stored = db.store['users/u1'].subscription
-  assert.equal(stored.accessRevoked, true)
-  assert.equal(stored.accessRevokedReason, 'full_refund')
+  assert.equal(stored.accessRevoked, undefined)
+  assert.equal(stored.accessRevokedReason, undefined)
 })

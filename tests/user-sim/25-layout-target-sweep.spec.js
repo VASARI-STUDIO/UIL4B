@@ -21,6 +21,7 @@
 // `hover: hover` and hides this whole class of defect.
 import { test, expect } from './base.js'
 import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
+import { openRoles } from './semantic-stage.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -695,7 +696,8 @@ test('S3 · every Semantic Colour role, hue chip and Source entry is inside its 
   budget(STC_WIDTHS.length)
   const damage = []
   for (const w of STC_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.stc-rb', { touch: w < 800 })
+    const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.stc-start', { touch: w < 800 })
+    await openRoles(page) // a phone keeps the role rail in the Roles sheet
     const blocks = page.locator('.stc-rb')
     expect(await blocks.count(), `${w}px: expected one block per role`).toBe(4)
     for (let i = 0; i < 4; i++) {

@@ -53,7 +53,27 @@ test('the FAQ answers when you are charged, how to cancel and whether you get a 
   ])
 })
 
-test('the FAQ does not offer the 14-day withdrawal, which has no screen to start it', () => {
+test('the FAQ offers the 14-day withdrawal only because Settings has a screen to start it', () => {
   const faq = /const FAQS = \[([\s\S]*?)\r?\n\]\r?\n/.exec(PLANS)[1]
-  assert.ok(!/withdraw|14[- ]day/i.test(faq), 'the FAQ promises a withdrawal that no screen offers')
+  assert.match(faq, /within 14 days of your first payment you can instead withdraw from Pro in Settings/i)
+  const settings = read('src/pages/Settings.jsx')
+  const outcome = read('src/utils/withdrawOutcome.js')
+  assert.match(outcome, /button: 'Withdraw from Pro'/, 'the Settings button the FAQ points to is named Withdraw from Pro')
+  assert.match(settings, /WITHDRAW_COPY\.button/, 'Settings renders the withdrawal button')
+  assert.match(read('src/pages/Terms.jsx'), /choose Withdraw from Pro/, 'the Terms name the same in-app route')
+})
+
+test('the cancel answer quotes the Terms 6A withdrawal sentences word for word', () => {
+  const faq = /const FAQS = \[([\s\S]*?)\r?\n\]\r?\n/.exec(PLANS)[1]
+  const cancel = /q: 'How do I cancel\?',\s*(?:\/\/[^\n]*\n\s*)?a: '([^']+)'/.exec(faq)
+  assert.ok(cancel, 'the How do I cancel? answer was not found')
+  const terms = read('src/pages/Terms.jsx')
+  for (const sentence of [
+    'Wherever you live, you can withdraw from a Pro subscription within 14 days of the day we first charge you, without giving a reason.',
+    'In the app, open Settings, then Plan and billing, choose Withdraw from Pro and confirm.',
+    'Your subscription ends and Pro stops straight away.',
+  ]) {
+    assert.ok(cancel[1].includes(sentence), `the cancel answer is missing: ${sentence}`)
+    assert.ok(terms.includes(sentence), `Terms 6A no longer says: ${sentence}`)
+  }
 })

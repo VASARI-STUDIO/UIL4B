@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
 import { toolGroups } from '../../data/toolGroups'
@@ -43,6 +43,22 @@ function visibleBand() {
   }
   const dock = document.documentElement.classList.contains('has-tabbar') ? probe('--dock-clear') : 0
   return { top: probe('--chrome-h'), bottom: window.innerHeight - dock }
+}
+
+function clearReturn() {
+  try { sessionStorage.removeItem(RETURN_KEY) } catch { /* private mode */ }
+}
+
+// Scroll so the row's centre sits at the centre of the visible band. Through Lenis when it owns the
+// scroll: a raw scrollBy leaves its position stale, and it then swallows the visitor's first wheel
+// (it scrolls from where it thinks the page is).
+function centreRow(row) {
+  const { top, bottom } = visibleBand()
+  const r = row.getBoundingClientRect()
+  const off = r.top + r.height / 2 - (top + bottom) / 2
+  if (Math.abs(off) <= 2) return
+  const lenis = getLenis()
+  if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
 }
 
 function readReturn(search) {
@@ -91,9 +107,44 @@ export default function ToolsMap() {
   // scroll to the top in its own effect after this one runs, so a single scroll can be undone. Check
   // every frame for up to 500ms and scroll again whenever the row is off the centre of the visible band; stop at once if the
   // visitor scrolls, presses a key or touches the page.
+  //
+  // The return marker serves one Back and is then removed. App's own scroll restore stands down
+  // while a marker for this query exists, so one left behind would make a later Back to /tools, by
+  // a different route, skip that restore and re-centre the old row instead. It goes when the restore
+  // finishes, when the visitor takes over, and when /tools is reached any way but Back.
   const restored = useRef(false)
+
+  // The page puts the scroll back itself on Back (this row centring, or App's saved position), so the
+  // browser's own restore, which lands a frame after the first paint at the old position, would only
+  // undo it. It is set before paint so it is in place when the browser would restore. The cleanup puts
+  // the old value back only if it is still ours, leaving a setting another part of the app has taken over.
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      if (window.history.scrollRestoration === 'manual') window.history.scrollRestoration = previous
+    }
+  }, [])
+
+  // The same centring once, before the first paint of a Back arrival. Without it the browser's own
+  // restore leaves the page at the old position for one painted frame and the loop below corrects it
+  // a frame later. This reads the marker and never clears it: App's restore stands down while the
+  // marker exists and reads it in its own effects of this commit, and the loop below owns every clear.
+  useLayoutEffect(() => {
+    if (!viaBack || inputSinceNavigation()) return
+    const id = readReturn(window.location.search)
+    const row = id && document.querySelector(`[data-tool-row="${id}"]`)
+    if (row) centreRow(row)
+  }, [viaBack])
   useEffect(() => {
-    if (restored.current || !viaBack || inputSinceNavigation()) return undefined
+    if (restored.current) return undefined
+    if (!viaBack) { clearReturn(); return undefined }
+    if (inputSinceNavigation()) {
+      // App reads the marker in its own effect of this same commit, after this one, to stand down
+      // from its restore for this Back. Clear it in a later task so that read still sees it.
+      setTimeout(clearReturn, 0)
+      return undefined
+    }
     const id = readReturn(window.location.search)
     if (!id) return undefined
     restored.current = true
@@ -103,25 +154,28 @@ export default function ToolsMap() {
     const stop = () => { cancelAnimationFrame(raf); raf = 0 }
     const tick = () => {
       row = row?.isConnected ? row : document.querySelector(`[data-tool-row="${id}"]`)
-      if (row) {
-        const { top, bottom } = visibleBand()
-        const r = row.getBoundingClientRect()
-        const off = r.top + r.height / 2 - (top + bottom) / 2
-        if (Math.abs(off) > 2) {
-          // Through Lenis when it owns the scroll: a raw scrollBy leaves its position stale, and it then
-          // swallows the visitor's first wheel (it scrolls from where it thinks the page is).
-          const lenis = getLenis()
-          if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + off, { immediate: true }) } else window.scrollBy({ top: off, behavior: 'instant' })
-        }
-      }
+      if (row) centreRow(row)
       if (performance.now() - started < 500) { raf = requestAnimationFrame(tick); return }
+      clearReturn()
       row?.focus({ preventScroll: true })
     }
+    // Only input ends the marker here; the cleanup below stops the loop without clearing it, so a
+    // re-run of this effect (the same visit mounting twice) still finds it.
+    const takeOver = () => { stop(); clearReturn() }
     const events = ['wheel', 'touchstart', 'keydown', 'pointerdown']
-    events.forEach((e) => window.addEventListener(e, stop, { passive: true, once: true }))
+    events.forEach((e) => window.addEventListener(e, takeOver, { passive: true, once: true }))
     raf = requestAnimationFrame(tick)
-    return () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); restored.current = false }
+    return () => { stop(); events.forEach((e) => window.removeEventListener(e, takeOver)); restored.current = false }
   }, [viaBack])
+
+  // A Back while this page is still mounted (a tapped row whose tool has not finished loading) never
+  // reaches the restore effect, so the marker would outlive the visit. On a normal Back this page is
+  // already gone when popstate fires, so this listener is not there and the restore is untouched.
+  // Nothing on this page pushes history (the filters replace), so no popstate here needs the marker.
+  useEffect(() => {
+    window.addEventListener('popstate', clearReturn)
+    return () => window.removeEventListener('popstate', clearReturn)
+  }, [])
 
   const onOpen = (id) => {
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }

@@ -10,6 +10,7 @@
 // triggered it.
 
 import { cleanKey } from './env.js'
+import { fromMinorUnits } from '../../src/utils/currencyUnits.js'
 import { mailFrom, REPLY_TO } from './mail.js'
 import { adminAuth } from './firebase-admin.js'
 
@@ -23,7 +24,7 @@ const INTERVAL_WORD = { year: 'a year', month: 'a month', week: 'a week', day: '
 const DEFAULT_LOCALE = 'en-CA'
 const DEFAULT_TIME_ZONE = 'Australia/Sydney'
 
-function dateParts(trialEnd, timeZone) {
+export function dateParts(trialEnd, timeZone) {
   const parts = new Intl.DateTimeFormat('en-AU', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone,
   }).formatToParts(new Date(trialEnd * 1000))
@@ -31,15 +32,13 @@ function dateParts(trialEnd, timeZone) {
   return { weekday: pick('weekday'), day: pick('day'), month: pick('month'), year: pick('year') }
 }
 
-function money(amount, currency, locale) {
+export function money(amount, currency, locale) {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || !currency) return ''
   try {
-    // Stripe amounts are in the currency's smallest unit; the formatter knows
-    // how many decimals the currency has.
-    const digits = new Intl.NumberFormat(locale, { style: 'currency', currency: currency.toUpperCase() })
-      .resolvedOptions().maximumFractionDigits
+    // Stripe amounts are in the currency's smallest unit, and Stripe's exponent
+    // (not Intl's) says how many decimals that is: ISK arrives as x100.
     return new Intl.NumberFormat(locale, { style: 'currency', currency: currency.toUpperCase() })
-      .format(amount / 10 ** digits)
+      .format(fromMinorUnits(amount, currency))
   } catch {
     return ''
   }
@@ -108,7 +107,7 @@ export function buildTrialReminder({ trialEnd, amount, currency, interval, local
 
 const defaultAuthEmail = async (uid) => (await adminAuth().getUser(uid))?.email || ''
 
-async function recipientFor({ subscription, uid, db, stripe, authEmail }) {
+export async function recipientFor({ subscription, uid, db, stripe, authEmail }) {
   const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id
   if (customerId) {
     const customer = await stripe.customers.retrieve(customerId)

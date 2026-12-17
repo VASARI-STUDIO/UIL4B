@@ -118,7 +118,7 @@ function Refunds() {
         You are also entitled to choose a refund or compensation for any other reasonably foreseeable loss or damage. If a failure does not amount to a major failure, you are entitled to have problems with the service rectified in a reasonable time and, if this is not done, to cancel your contract and obtain a refund for the unused portion of the contract.
       </p>
       <p className="lgl-p">
-        <strong>Beyond those rights:</strong> we give refunds where the law requires them, including the right to withdraw in section 6A if you are a consumer in the EU or the UK. We do not offer an extra refund window on top of that. Nothing in these Terms limits your rights under the Australian Consumer Law.
+        <strong>Beyond those rights:</strong> we give refunds where the law requires them, including the right to withdraw in section 6A, which every customer has. We do not offer an extra refund window on top of that. Nothing in these Terms limits your rights under the Australian Consumer Law.
       </p>
     </>
   )
@@ -128,13 +128,16 @@ function Withdrawal() {
   return (
     <>
       <p className="lgl-p">
-        <strong>Your right to withdraw.</strong> If you are a consumer in the European Union or the United Kingdom, you can withdraw from a Pro subscription within 14 days of the day you subscribed (the day your free trial started, if you had one), without giving a reason.
+        <strong>Your right to withdraw.</strong> Wherever you live, you can withdraw from a Pro subscription within 14 days of the day we first charge you, without giving a reason. If you start with a free trial, that is the day the trial ends and the first payment is taken, not the day the trial starts. The 14 days are counted from the time of that first charge, and the last day runs to the end of that day in UTC (Coordinated Universal Time). You can withdraw once from each subscription. If you subscribe again later, the new subscription has its own 14 days. A lifetime purchase is not a subscription, so it cannot be withdrawn this way; email <Mail /> about it.
       </p>
       <p className="lgl-p">
-        <strong>How to withdraw.</strong> Email <Mail /> from your account&apos;s email address and tell us you are withdrawing. You can use the form below, but you do not have to. To meet the deadline, send your withdrawal before the 14 days end.
+        <strong>Free trial.</strong> You can end a free trial at any time with Withdraw from Pro, described below. Your subscription ends straight away. Nothing has been charged, so there is nothing to refund.
       </p>
       <p className="lgl-p">
-        <strong>Refund.</strong> We refund every payment you made for the subscription within 14 days of receiving your withdrawal, to the payment method you used, at no cost to you. We do not deduct anything for the days you used Pro.
+        <strong>How to withdraw.</strong> In the app, open Settings, then Plan and billing, choose Withdraw from Pro and confirm. Your subscription ends and Pro stops straight away. Or email <Mail /> from your account&apos;s email address and tell us you are withdrawing. You can use the form below, but you do not have to. To meet the deadline, send your withdrawal before the 14 days end.
+      </p>
+      <p className="lgl-p">
+        <strong>Refund.</strong> We refund the full amount you paid for the subscription, less anything already refunded, within 14 days of receiving your withdrawal, to the payment method you used, at no cost to you. We do not deduct anything for the days you used Pro. If a payment is still going through, or we cannot work out your refund automatically, the app tells you and cancels nothing. Try again later, or email <Mail />.
       </p>
       <p className="lgl-p">
         <strong>Model withdrawal form.</strong> To Dylan Coleman, <Mail />: I give notice that I withdraw from my contract for the UI L4B Pro subscription. Subscribed on: ___. Name: ___. Account email: ___. Date: ___.
@@ -275,7 +278,7 @@ const SECTIONS = [
   { id: 'terms-s4', heading: '4. Free trials and automatic renewal', render: TrialsAndRenewal },
   { id: 'terms-s5', heading: '5. Cancelling', render: Cancelling },
   { id: 'terms-s6', heading: '6. Refunds and your rights under the Australian Consumer Law', render: Refunds },
-  { id: 'terms-s6a', heading: '6A. If you are a consumer in the EU or the UK', render: Withdrawal },
+  { id: 'terms-s6a', heading: '6A. Your right to withdraw', render: Withdrawal },
   { id: 'terms-s7', heading: '7. Your work and what you share', render: YourWork },
   { id: 'terms-s8', heading: '8. AI features', render: Ai },
   { id: 'terms-s9', heading: '9. Acceptable use and community content', render: AcceptableUse },
@@ -294,7 +297,7 @@ export default function Terms() {
     <div className="pv3 lgl" lang={textLang}>
       <header className="lgl-head">
         <h1 className="cpg-h1 pv-h1">Terms of Service</h1>
-        <p className="lgl-updated">Last updated: 4 November 2026</p>
+        <p className="lgl-updated">Last updated: 17 December 2026</p>
       </header>
 
       <LegalContents items={SECTIONS.map((s) => ({ id: s.id, label: s.heading }))} />

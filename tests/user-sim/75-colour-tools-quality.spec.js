@@ -151,10 +151,10 @@ const UNDERSIZED = ([root, minimum]) => {
 // The fault this pins: a depiction built from real <input> and <button> elements carrying only
 // `tabIndex={-1}` leaves them in the accessibility tree. A screen reader user meets "Project
 // slug, edit text", "Update card, button" and "Learn more, button": operable-sounding controls
-// that go nowhere. (The States scene is the one scene that is meant to be tried: it carries one
+// that go nowhere. (The scenes are now App screen, Form and States; the old Status page scene is retired. The States scene is the one scene that is meant to be tried: it carries one
 // live button per role, and is not asserted as a depiction here.)
 //
-// MUTATION: remove `inert` from `.stc-fig-in` in src/components/semantic/StageFrame.jsx and the
+// MUTATION: remove `inert` from `.ss-fig-in` in src/components/tool-previews/semantic/scenes.jsx and the
 // test below goes red on its inert assertion; draw a <button> into a scene and it goes red on
 // the control count.
 test('the semantic-colour scenes are depictions, not controls that do nothing', async ({ browser }) => {
@@ -165,22 +165,23 @@ test('the semantic-colour scenes are depictions, not controls that do nothing', 
 
   const stage = page.getByRole('region', { name: 'Scenes' })
   await expect(stage).toBeVisible()
-  for (const scene of ['Orders', 'Checkout', 'Status page']) {
-    await page.getByRole('group', { name: 'Scene' }).getByRole('button', { name: scene, exact: true }).click()
+  for (const scene of ['App screen', 'Form']) {
+    await page.getByRole('tablist', { name: 'Previews' }).first().getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
     // BOTH of the stage's modes: the switch repaints the same nodes.
     for (const mode of ['Light', 'Dark']) {
-      await page.getByRole('group', { name: 'Preview mode' }).getByRole('button', { name: mode, exact: true }).click()
+      await page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: mode, exact: true }).click()
       const fig = stage.getByRole('img', { name: `${scene} scene in ${mode.toLowerCase()} mode` })
       // POSITIVE CONTROL: the depiction rendered, in the mode asked for, with a described
       // measurement for every role (so it is not an empty frame that passes for want of controls).
       await expect(fig).toBeVisible()
-      await expect(page.locator('.stc-frame')).toHaveAttribute('data-theme', mode.toLowerCase())
+      await expect(page.locator('.stc-frame:not(.is-thumb)')).toHaveAttribute('data-theme', mode.toLowerCase())
       const describedBy = await fig.getAttribute('aria-describedby')
-      await expect(page.locator(`[id="${describedBy}"]`)).toContainText(`In ${mode.toLowerCase()} mode. Success: text`)
-      await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Information: text')
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText(`In ${mode.toLowerCase()} mode.`)
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Success: lowest pair')
+      await expect(page.locator(`[id="${describedBy}"]`)).toContainText('Information: lowest pair')
 
       // THE ASSERTION: nothing in it is a control, and the whole of it is inert.
-      const body = fig.locator('.stc-fig-in')
+      const body = fig.locator('.ss-fig-in')
       const drawn = await body.evaluate((el) => el.querySelectorAll('button, input, select, a[href], [role=button]').length)
       expect(drawn, `a control was drawn into the ${scene} depiction in ${mode}`).toBe(0)
       expect(await body.evaluate((el) => el.hasAttribute('inert')), `the ${scene} depiction in ${mode} is not inert`).toBe(true)
@@ -210,12 +211,16 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     // POSITIVE CONTROL: the measurement examined a real number of controls.
     const phone = width < 768
     const examined = await page.evaluate(() => document.querySelectorAll('main a[href], main button, main input, main select, main [role=button]').length)
-    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(phone ? 15 : 35)
+    // A phone's role rail is in the Roles sheet, so the resting page has 13 to 14 controls (toolbar,
+    // dock, stage); the rail's are measured once the sheet is open, below.
+    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(phone ? 10 : 35)
 
     const small = await page.evaluate(UNDERSIZED, ['main', MIN_TARGET])
     expect(small, `${width}: control(s) under ${MIN_TARGET}px`).toEqual([])
 
     if (phone) {
+      await page.locator('.stc-rolesbtn').click()
+      await expect(page.getByRole('dialog', { name: 'Roles' })).toBeVisible()
       const toggles = page.locator('.stc-rb-toggle')
       expect(await toggles.count(), `${width}: the four role rows`).toBe(4)
       for (let i = 0; i < 4; i++) {

@@ -13,6 +13,7 @@ import FooterGlyph from './FooterGlyph'
 //   format        the remembered format id (utils/iconDownload.js)
 //   size          the customiser's Size, in px: PNG rows are scales of it
 //   pngScales     which PNG scales the menu lists, e.g. [1] for the chosen size only (default: 1, 2 and 4)
+//   signedOut     no account yet: the rows a free account opens read "Free account", as the download gate will ask for one
 //   isPro         PNG is Pro: without it the PNG rows read "Pro" and the main part shows SVG
 //   disabled      the icon's markup is not there yet (or failed to load)
 //   loading       as above, but still arriving: only changes aria-busy
@@ -32,7 +33,7 @@ import FooterGlyph from './FooterGlyph'
 const SIZER_WIDE = ['SVG', 'PNG 2048px', 'Retry']
 const SIZER_PHONE = ['SVG', 'PNG', 'Retry']
 
-export default function SplitDownload({ format, size, pngScales, isPro = false, disabled = false, loading = false, folded = false, onPick, onDownload }) {
+export default function SplitDownload({ format, size, pngScales, isPro = false, signedOut = false, disabled = false, loading = false, folded = false, onPick, onDownload }) {
   const uid = useId()
   const menuId = `dl-menu-${uid}`
   const moreId = `dl-more-${uid}`
@@ -54,8 +55,9 @@ export default function SplitDownload({ format, size, pngScales, isPro = false, 
   // them, whatever format was remembered. The server refuses a Free PNG request regardless.
   const rows = useMemo(() => formatsForScales(pngScales).map(f => {
     const row = describeFormat(f.id, size)
-    return !isPro && row.kind === 'png' ? { ...row, over: false, mark: 'Pro' } : row
-  }), [size, isPro, pngScales])
+    if (!isPro && row.kind === 'png') return { ...row, over: false, mark: 'Pro' }
+    return signedOut ? { ...row, mark: 'Free account' } : row
+  }), [size, isPro, pngScales, signedOut])
   const current = isPro ? offeredFormat(format, size, pngScales) : describeFormat('svg', size)
   const building = phase === 'building'
 

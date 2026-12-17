@@ -725,7 +725,11 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3.gpd-layer[class] :is(.gpd-i
 .lib-surface.lib-v3[class] .geg-rows--tiles .geg-row[data-row="0"]{filter:none;opacity:1}
 .lib-surface.lib-v3[class] .geg-rows--tiles .geg-row[data-row="0"] .vpt-media{filter:blur(8px);transform:scale(1.04)}
 .lib-surface.lib-v3[class] .geg-rows--tiles .geg-row[data-row="1"]{max-height:calc(var(--geg-tile-h,280px)*.4);overflow:hidden;filter:blur(10px);opacity:.4}
-.lib-surface.lib-v3[class] .geg:has(.geg-rows--tiles) .geg-band{margin-top:calc(var(--geg-tile-h,280px)*-.2)}
+/* The heading rises into row 1's cut picture, which carries no text. With a single
+   row there is no row 1, and rising would put the heading over that row's captions,
+   so it sits one grid gap below the row instead. */
+.lib-surface.lib-v3[class] .geg:has(.geg-rows--tiles .geg-row[data-row="1"]) .geg-band{margin-top:calc(var(--geg-tile-h,280px)*-.2)}
+.lib-surface.lib-v3[class] .geg:has(.geg-rows--tiles):not(:has(.geg-row[data-row="1"])) .geg-band{margin-top:var(--geg-gap,16px)}
 .lib-surface.lib-v3[class] .geg-fade--click{pointer-events:auto;cursor:pointer}
 
 /* Staged rise-in of the gate's text and controls (GalleryEndGate reveal). */

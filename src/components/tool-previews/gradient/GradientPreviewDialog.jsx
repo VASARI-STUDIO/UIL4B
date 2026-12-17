@@ -28,14 +28,8 @@ const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from 
  * @param {string} props.name the saved name, else the type's plain name
  * @param {(text: string) => Promise<unknown>|unknown} props.onCopy copies CSS through the page's own export path
  */
-export default function GradientPreviewDialog({ preview, onChange, onClose, g, name, onCopy }) {
-  const wide = useMediaQuery('(min-width: 1024px)')
-  const mid = useMediaQuery('(min-width: 768px)')
-  const tall = useMediaQuery('(min-height: 500px)')
-  const layout = !tall || !mid ? 'phone' : wide ? 'rail' : 'tabs'
+export function GradientPreviewStage({ layout, preview, onChange, onClose, g, name, onCopy, title = 'Preview', railHeading = 'Your gradient in use', note = NOTE }) {
   const phone = layout === 'phone'
-  useBackClosesDialog(phone, onClose)
-  const dialogRef = useModalDialog(onClose)
 
   const scene = GRADIENT_SCENES.find((s) => s.id === preview.scene) || GRADIENT_SCENES[0]
   const theme = preview.mode
@@ -136,11 +130,9 @@ export default function GradientPreviewDialog({ preview, onChange, onClose, g, n
   ) : null
 
   return (
-    <div className="gpv" data-layout={phone ? 'strip' : layout === 'rail' ? 'rail' : 'menu'} role="dialog" aria-modal="true" aria-label="Gradient preview" tabIndex={-1} ref={dialogRef}
-      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="gpv-card" ref={host}>
+    <div className="gpv-host" ref={host}>
         <PreviewStage
-          title="Preview"
+          title={title}
           onClose={onClose}
           layout={layout}
           scenes={GRADIENT_SCENES}
@@ -152,8 +144,8 @@ export default function GradientPreviewDialog({ preview, onChange, onClose, g, n
           panes={[{ key: 'one', node: sceneNode }]}
           viewport={viewport}
           fill={scene.fill}
-          railHeading="Your gradient in use"
-          note={NOTE}
+          railHeading={railHeading}
+          note={note}
           checkLabel={hero ? 'Check text' : ''}
           check={check}
           onCheckChange={setCheck}
@@ -161,8 +153,24 @@ export default function GradientPreviewDialog({ preview, onChange, onClose, g, n
           footerActions={copyButton}
           overlay={overlay}
         />
-      </div>
+    </div>
+  )
+}
 
+/** The Gradient tool's modal: the stage in its own card, closed by Back on phones. */
+export default function GradientPreviewDialog({ preview, onChange, onClose, g, name, onCopy }) {
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const mid = useMediaQuery('(min-width: 768px)')
+  const tall = useMediaQuery('(min-height: 500px)')
+  const layout = !tall || !mid ? 'phone' : wide ? 'rail' : 'tabs'
+  useBackClosesDialog(layout === 'phone', onClose)
+  const dialogRef = useModalDialog(onClose)
+  return (
+    <div className="gpv" data-layout={layout === 'phone' ? 'strip' : layout === 'rail' ? 'rail' : 'menu'} role="dialog" aria-modal="true" aria-label="Gradient preview" tabIndex={-1} ref={dialogRef}
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="gpv-card">
+        <GradientPreviewStage layout={layout} preview={preview} onChange={onChange} onClose={onClose} g={g} name={name} onCopy={onCopy} />
+      </div>
     </div>
   )
 }
