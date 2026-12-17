@@ -1,6 +1,6 @@
 // App Check start-up and fail-open behaviour (src/utils/appCheck.js).
 //
-// The module reads `import.meta.env`, imports `./sessionHint` and dynamically
+// The module reads `import.meta.env`, imports `./sessionHint.js` and dynamically
 // imports `firebase/app-check`. Node's runner has no Vite, so each scenario
 // loads the real source from a data: URL with those three references pointed at
 // per-test stand-ins. A data: URL is a new module each time, so the module's
@@ -15,7 +15,7 @@ const SOURCE = fs.readFileSync(new URL('../../src/utils/appCheck.js', import.met
 function transformed() {
   const swaps = [
     [/import\.meta\.env/g, 'globalThis.__ac.env'],
-    [/import \{ readSessionHint \} from '\.\/sessionHint'/, 'const readSessionHint = () => globalThis.__ac.hint'],
+    [/import \{ readSessionHint \} from '\.\/sessionHint\.js'/, 'const readSessionHint = () => globalThis.__ac.hint'],
     [/import\('firebase\/app-check'\)/g, 'globalThis.__ac.importSdk()'],
   ]
   let out = SOURCE
