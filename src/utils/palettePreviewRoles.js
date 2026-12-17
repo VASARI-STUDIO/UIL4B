@@ -421,3 +421,112 @@ export function paletteCss(slotLines, colors) {
     '}',
   ].join('\n')
 }
+
+// ── Fills that touch ─────────────────────────────────────────────────────────
+// Two fills that sit edge to edge (a can on its panel, a band on the page, one
+// chart segment on the next) must not be the same family, or the front one
+// melts into the one behind it. These helpers decide that and move the one
+// behind. Pure; they never change a fill the user chose, only which neutral
+// stands behind it.
+
+// Two colours closer than this in OKLab, or under this contrast ratio, are one family.
+export const SAME_FAMILY_DISTANCE = 0.10
+export const SAME_FAMILY_RATIO = 1.25
+
+function oklabOf(hex) {
+  const [L, C, H] = hexToOklch(hex)
+  const rad = (H * Math.PI) / 180
+  return [L / 100, C * Math.cos(rad), C * Math.sin(rad)]
+}
+
+/** Euclidean distance between two #rrggbb colours in OKLab (0 identical; black to white is 1). */
+export function oklabDistance(a, b) {
+  const [l1, a1, b1] = oklabOf(a)
+  const [l2, a2, b2] = oklabOf(b)
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2)
+}
+
+/**
+ * True when two fills read as one: OKLab distance under 0.10, or contrast ratio under 1.25:1.
+ * Junk (not #rrggbb) is never the same family as anything.
+ *
+ * @param {string} a #rrggbb
+ * @param {string} b #rrggbb
+ * @returns {boolean}
+ */
+export function sameFamily(a, b) {
+  if (!isHex(a) || !isHex(b)) return false
+  return oklabDistance(a, b) < SAME_FAMILY_DISTANCE || contrastRatio(a, b) < SAME_FAMILY_RATIO
+}
+
+/**
+ * The secondary colour as a pale (light) or deep (dark) band: the field's hue at
+ * L 0.95 (light) or 0.24 (dark), chroma capped at 0.04, so text on it keeps 7:1.
+ *
+ * @param {{secondary: string, mode?: 'light'|'dark'}} roles from derivePaletteRoles
+ * @param {'light'|'dark'} [theme] defaults to roles.mode
+ * @returns {string} #rrggbb
+ */
+export function fieldTint(roles, theme) {
+  const dark = (theme || roles?.mode) === 'dark'
+  const field = isHex(roles?.secondary) ? roles.secondary : roles?.canvas
+  const [, C, H] = hexToOklch(isHex(field) ? field : '#808080')
+  return oklchToHex(dark ? 0.24 : 0.95, Math.min(C, 0.04), H)
+}
+
+/**
+ * Runs declared touching pairs through sameFamily. When a pair is one family the
+ * fill behind moves to a neutral ground (surface, then raised, then canvas in
+ * light; raised, then surface, then canvas in dark; the first that is not the
+ * same family as the front one). The front fill is never changed.
+ *
+ * @param {{id?: string, back: string, front: string}[]} pairs
+ * @param {{mode?: 'light'|'dark', surface: string, raised: string, canvas: string}} roles
+ * @returns {{id?: string, back: string, front: string, moved: boolean, resolved: boolean}[]}
+ *   `back` is the colour to paint; `moved` says it was replaced; `resolved` is false only
+ *   when no neutral could be told apart from the front (the caller adds the 1px edge)
+ */
+export function separateFills(pairs, roles) {
+  const grounds = roles?.mode === 'dark'
+    ? [roles.raised, roles.surface, roles.canvas]
+    : [roles?.surface, roles?.raised, roles?.canvas]
+  return (Array.isArray(pairs) ? pairs : []).map((p) => {
+    if (!sameFamily(p.back, p.front)) return { ...p, moved: false, resolved: true }
+    const pick = grounds.find((g) => isHex(g) && !sameFamily(g, p.front))
+    return pick
+      ? { ...p, back: pick, moved: true, resolved: true }
+      : { ...p, back: grounds.find(isHex) || p.back, moved: true, resolved: false }
+  })
+}
+
+/**
+ * The three can fills for the Halfday plate, front to back: can-1 = primary (centre, front),
+ * can-2 = accent (left), can-3 = secondary (right). Each can's later fill is compared with the
+ * cans before it; when it is the same family it takes the first of `extras[0]`, deep, subtle
+ * that is not the same family as any can already placed. Each can's mark ink comes from inkOnField.
+ *
+ * @param {object} roles from derivePaletteRoles
+ * @param {string[]} [extras] palette colours beyond the five slots (extras[0] is tried first)
+ * @returns {{cans: {key: 'can-1'|'can-2'|'can-3', role: string, fill: string, ink: string, swapped: boolean}[],
+ *   swaps: {key: string, from: string, to: string}[]}}
+ */
+export function canRoles(roles, extras = []) {
+  const wanted = [['can-1', 'primary', roles.primary, roles.onPrimary], ['can-2', 'accent', roles.accent, roles.onAccent], ['can-3', 'secondary', roles.secondary, roles.onSecondary]]
+  const spare = [Array.isArray(extras) ? extras[0] : null, roles.deep, roles.subtle].filter(isHex)
+  const cans = []
+  const swaps = []
+  for (const [key, role, fill, on] of wanted) {
+    let use = fill
+    let ink = on
+    let swapped = false
+    if (cans.some((c) => sameFamily(c.fill, fill))) {
+      const next = spare.find((h) => !cans.some((c) => sameFamily(c.fill, h)))
+      if (next) { use = next; ink = undefined; swapped = true; swaps.push({ key, from: fill, to: next }) }
+    }
+    cans.push({
+      key, role, fill: use, swapped,
+      ink: inkOnField(use, { on: ink, text: roles.text, canvas: roles.canvas }).hex,
+    })
+  }
+  return { cans, swaps }
+}
