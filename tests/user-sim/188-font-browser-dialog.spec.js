@@ -36,12 +36,12 @@ const TOOLS = [
   { name: 'Font Pair', route: '/create/font-pair' },
 ]
 
-// Under 768 both tools keep their family pickers in a sheet that is closed on
+// Under 1024 (a phone or a tablet) both tools keep their family pickers in a sheet that is closed on
 // arrival, so a phone opens that first: Type Scale's settings sheet from the
 // scale button in the dock, Font Pair's heading sheet from the heading family row.
 async function openBrowser(page, tool, width) {
   await go(page, tool.route)
-  if (width < 768) {
+  if (width < 1024) {
     const opener = tool.name === 'Type Scale'
       ? page.getByRole('button', { name: /Scale, families and fine tuning/ })
       : page.getByRole('button', { name: /^Heading family, .*Change/ }).first()
@@ -50,7 +50,7 @@ async function openBrowser(page, tool, width) {
   // Type Scale opens it from its family picker on a tablet and up, and from the
   // Browse icon on the heading family row on a phone; Font Pair from the Browse
   // button on the heading family row.
-  const trigger = tool.name === 'Font Pair' || width < 768
+  const trigger = tool.name === 'Font Pair' || width < 1024
     ? page.getByRole('button', { name: 'Browse heading family' }).first()
     : page.locator('.typ-picker-trigger').first()
   await trigger.click()

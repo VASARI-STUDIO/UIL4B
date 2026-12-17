@@ -346,3 +346,9 @@ html.fpr-sheet-room .fpr-page .tl-body { padding-bottom: 62dvh; }
 /* Save is a live control, not a disabled one: ink, not the dim of a disabled field. */
 .fpr-page .fpr-dock .svt-trigger { color: var(--tl-ink); opacity: 1; }
 .fpr-page .fpr-dock .svt-trigger svg { color: var(--tl-ink); opacity: 1; }
+
+/* A tablet's dock: the two family pills keep a readable width and the note and Save sit beside them. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fpr-page .fpr-pill { flex: 0 1 200px; }
+  .fpr-page .fpr-dock-save { flex: none; margin-left: auto; }
+}

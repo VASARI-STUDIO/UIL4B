@@ -34,9 +34,9 @@ for (const width of [390, 820]) {
       for (const [route, expected] of ROUTES) {
         await go(page, route)
         // Type Scale's preview field lives in the settings sheet on a phone, which
-        // is closed on arrival, so open it before counting what a person can reach.
-        if (route === '/create/type-scale' && width < 768) {
-          await page.locator('.tl-dock .tsc-dock-ratio').click()
+        // is closed on arrival (up to 1023), so open it before counting what a person can reach.
+        if (route === '/create/type-scale' && width < 1024) {
+          await page.locator('.tsc-dock-ratio:visible').first().click()
         }
         // Tint's base colour field lives in the Controls sheet on a phone, which is closed on arrival.
         if (route === '/create/tint') await openTintControls(page)

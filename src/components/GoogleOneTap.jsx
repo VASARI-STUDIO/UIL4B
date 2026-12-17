@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { GOOGLE_CLIENT_ID } from '../utils/firebase'
 import { whenAuthSdk } from '../utils/firebaseAccess'
+import { ensureAppCheck } from '../utils/appCheck'
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 
@@ -66,6 +67,8 @@ export default function GoogleOneTap() {
 
     Promise.all([loadGis(), signedOut]).then(([, isSignedOut]) => {
       if (cancelled || !isSignedOut || !window.google?.accounts?.id) return
+      // One Tap is about to offer sign-in, so start App Check for the credential exchange.
+      ensureAppCheck()
 
       if (!initialised.current) {
         // No auto_select: a returning person always confirms which account to

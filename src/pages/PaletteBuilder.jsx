@@ -72,6 +72,8 @@ import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import ChunkBoundary from '../components/home/ChunkBoundary'
+import SaveShareMenu from '../components/tool/SaveShareMenu'
+import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -91,17 +93,16 @@ import { appendPicks, averageHex, clusterImage, colourShares, isCutShort, MIN_VI
 // The preview dialog, as its own chunk. The Preview button warms it on hover and
 // focus, so a click usually finds it already loaded.
 const PalettePreviewDialog = lazy(() => loadPreviewDialog())
-// Opened by a press, or only for first-time visitors: their own chunks, kept out
-// of the route's first load and fetched when the browser is idle, so they are
-// cached before anyone opens them (an offline first open would otherwise fail).
-// Dialogs whose focus or trap is set up by this page on open stay static.
+// Nothing a person opens with a click or tap goes behind Suspense: React reveals
+// a newly suspended boundary up to about 300 ms late even when the chunk is
+// cached, and focus (and a Space press) stays on the trigger meanwhile. So the
+// menus and dialogs opened by a press are static imports. Only what nobody
+// clicks open stays lazy: the first-visit coach, fetched when the browser is
+// idle so it is cached before it shows (an offline first open would otherwise
+// fail), and the preview dialog above, which is warmed on hover and focus.
 const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
-const SaveShareMenu = lazy(() => import('../components/tool/SaveShareMenu'))
-const SaveColourDialog = lazy(() => import('../components/palette/SaveColourDialog'))
 if (typeof window !== 'undefined') {
-  const prefetch = () => {
-    for (const load of [() => import('../components/tool/SaveShareMenu'), () => import('../components/palette/SaveColourDialog'), () => import('../components/PaletteCoach')]) load().catch(() => {})
-  }
+  const prefetch = () => { import('../components/PaletteCoach').catch(() => {}) }
   if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 }); else setTimeout(prefetch, 3000)
 }
 const warm = () => { loadPreviewDialog().catch(() => {}) }
@@ -1881,6 +1882,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Full screen on a phone, so the system Back button closes it instead of leaving the page.
   useBackClosesDialog(imgOpen && imgPhone, closeImageDialog)
   const submitDialogRef = useModalDialog(closeSubmit, { enabled: Boolean(submitOpen && uid) })
+  // The Submit dialog is a modal too: on a phone Back closes it. (Opened from the Save sheet,
+  // the sheet's own pop settles first, so the two never share one Back.)
+  useBackClosesDialog(Boolean(submitOpen && uid) && imgPhone, closeSubmit)
 
   // Spacebar = randomise from the idle Palette canvas. Space is never ours in an
   // editable field, a summary, an open menu, listbox or dialog, or while a
@@ -1938,6 +1942,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [coachBeat])
   // Save palette: the Save menu opens with a name already in the field, and its
   // field focused. The Save to project dialog uses it too when there is no project.
+  // The Save colour dialog takes its history entry off a tick after it unmounts. The Save sheet
+  // pushes its own entry on mount, so opening it in the same commit would let that late Back pop
+  // the sheet. Wait for the dialog's Back to land (or a short timeout) before opening it.
+  const afterDialogBack = (fn) => {
+    if (!window.history.state?.dialogBack) { fn(); return }
+    let t = 0
+    const run = () => { window.removeEventListener('popstate', run); window.clearTimeout(t); fn() }
+    window.addEventListener('popstate', run, { once: true })
+    t = window.setTimeout(run, 300)
+  }
   const coachSave = useCallback(() => {
     closeAllMenus()
     setSaveName((n) => (n.trim() ? n : FIRST_PALETTE_NAME))
@@ -3478,6 +3492,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [keysOpen, setKeysOpen] = useState(false)
   const closeKeys = useCallback(() => setKeysOpen(false), [])
   const keysDialogRef = useModalDialog(closeKeys, { enabled: keysOpen })
+  // Opened from the Extra tools sheet on a phone: Back closes the dialog, not the page.
+  useBackClosesDialog(keysOpen && imgPhone, closeKeys)
   const mod = IS_MAC ? '⌘' : 'Ctrl'
   useEffect(() => {
     const onKey = (e) => {
@@ -4259,17 +4275,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {colourSaveIdx != null && adjusted[colourSaveIdx] && (
-        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveColourDialog
+        <SaveColourDialog
           hex={adjusted[colourSaveIdx].toUpperCase()}
           name={columnNames[colourSaveIdx]}
           projects={projects}
           loading={projectsLoading}
           currentId={design?.source?.projectId}
           onChoose={chooseColourProject}
-          onSavePalette={() => { setColourSaveIdx(null); coachSave() }}
+          onSavePalette={() => { setColourSaveIdx(null); afterDialogBack(coachSave) }}
           onClose={closeSaveColour}
         />
-        </Suspense></ChunkBoundary>
       )}
 
       {histOpen && (
@@ -4318,7 +4333,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {saveOpen && (
-        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveShareMenu
+        <SaveShareMenu
           label="Save, share and export this palette"
           name={saveName}
           onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
@@ -4363,7 +4378,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             </>
           )}
         />
-        </Suspense></ChunkBoundary>
       )}
 
       {/* ── From image ──

@@ -253,7 +253,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
-  const phone = useMedia('(max-width: 767px)')
+  const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
   const ladderRef = useRef(null)
   const pageColRef = useRef(null)
@@ -269,10 +269,10 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // The preview is one stage now, so the split is retired and the Scale / Page / Code switch stays.
   const split = false
   // A phone is one scroll: the width, the page, then the ladder, with Code in the
-  // sheet. From 768 the Scale / Page / Code switch (or the split) takes over.
+  // sheet. From 1024 the Scale / Page / Code switch (or the split) takes over.
   const stackedView = phone && !split
   const { reducedMotion } = useAppearance() || {}
-  // From 768 Code is a drawer over the foot of the page, opened from the docked bar.
+  // From 1024 Code is a drawer over the foot of the page, opened from the docked bar.
   const [codeOpen, setCodeOpen] = useState(false)
   const codeBtnRef = useRef(null)
   const [format, setFormat] = useState('css')
@@ -723,7 +723,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const formatLabel = { css: 'CSS', tailwind: 'v3 config', tailwind4: 'v4 theme', scss: 'SCSS' }[format] || 'SCSS'
 
   // Keeping the scale in a project is the one step here that asks for an
-  // account; everything else on the page works signed out. From 768 the trigger
+  // account; everything else on the page works signed out. From 1024 the trigger
   // sits in the sticky toolbar, so it stays on screen while the page scrolls; on
   // a phone it is the middle of the dock.
   const saveOptions = {
@@ -1023,7 +1023,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     </div>
   )
 
-  // The Base and Ratio strip. From 768 it is the first section of the panel; on a phone it
+  // The Base and Ratio strip. From 1024 it is the first section of the panel; on a phone it
   // is the top of the settings sheet.
   const scaleSection = (
     <ToolSection className="tsc-sec-scale">
@@ -1473,8 +1473,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         </ToolMain>
       </ToolGrid>
 
-      {/* From 768 the docked bar holds Code and Save to a project; Code opens a
-          drawer over the foot of the page. A phone has the dock and the sheet. */}
+      {/* From 1024 the docked bar holds Code and Save to a project; Code opens a
+          drawer over the foot of the page. A phone or a tablet has the dock and the sheet. */}
       {!phone && (
         <div className="tsc-dock" role="group" aria-label="Code and save" data-code={drawerOpen ? 'open' : 'closed'}>
           <div id="tsc-code-drawer" className="tsc-drawer" role="dialog" aria-modal="false" aria-label="Code" hidden={!drawerOpen}>

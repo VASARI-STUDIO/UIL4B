@@ -96,10 +96,12 @@ async function readPrices(stripe) {
     if (!found.data.length) { result[interval] = null; continue }
     const p = found.data[0]
     const currencies = { [p.currency]: fromCents(p.unit_amount, p.currency) }
+    const taxBehavior = { [p.currency]: p.tax_behavior || 'unspecified' }
     for (const [cur, opt] of Object.entries(p.currency_options || {})) {
       currencies[cur] = fromCents(opt.unit_amount, cur)
+      taxBehavior[cur] = opt.tax_behavior || 'unspecified'
     }
-    result[interval] = { id: p.id, currencies }
+    result[interval] = { id: p.id, currencies, taxBehavior }
   }
   return result
 }
@@ -367,7 +369,7 @@ export default async function handler(req, res) {
       const currency_options = {}
       for (const [cur, amt] of Object.entries(amounts)) {
         if (cur === BASE_CURRENCY) continue
-        currency_options[cur] = { unit_amount: toCents(amt, cur) }
+        currency_options[cur] = { unit_amount: toCents(amt, cur), tax_behavior: 'inclusive' }
       }
 
       const priceParams = {
@@ -376,6 +378,9 @@ export default async function handler(req, res) {
         unit_amount: toCents(amounts[BASE_CURRENCY], BASE_CURRENCY),
         lookup_key: lk,
         transfer_lookup_key: true,
+        // Prices include tax: the shown amount is the charged amount. Settable once,
+        // never changeable, on the price and on every currency option.
+        tax_behavior: 'inclusive',
         currency_options,
         nickname: `${PRODUCT_NAME} ${interval}`,
       }

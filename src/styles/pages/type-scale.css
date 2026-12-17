@@ -215,7 +215,7 @@
 .tsc-page .tl-toolbar .svt-pop { display: block; position: absolute; top: calc(100% + 8px); bottom: auto; right: 0; z-index: 60; }
 .tsc-page .tl-toolbar .svt-pop .svt-menu { position: static; }
 .tsc-page .svt-pop { display: contents; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tsc-page :is(.svt-pop, .tl-dock) .svt-menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 16px 16px 0 0; z-index: 70; }
   html.has-tabbar .tsc-page :is(.svt-pop, .tl-dock) .svt-menu { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); }
 }
@@ -389,12 +389,9 @@
   /* Ends above the docked bar (useFitPanel sets --tpv-h from the panel's top); the panel scrolls inside. */
   .tsc-page .tsc-config { grid-column: 2; grid-row: 1; max-height: var(--tpv-h, none); overflow-y: auto; overscroll-behavior: contain; }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .tsc-page .tsc-scale-bar { grid-template-columns: 1fr 1fr; align-items: end; }
-}
 
 /* ── Phone ──────────────────────────────────────────────────────────────── */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   /* The panel dissolves: only the floating sheet is left of it, and the work
      column is the whole page. */
   .tsc-page .tsc-config { display: contents; }
@@ -501,12 +498,8 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 /* Preview text and the fine-tuning disclosure share a row on a tablet. */
 .tsc-page .tsc-words-row { display: grid; gap: 10px; min-width: 0; }
 .tsc-page .tsc-words-field { display: grid; gap: 6px; min-width: 0; }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .tsc-page .tsc-words-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-  .tsc-page .tsc-words-row .tsc-tuning-toggle { width: auto; }
-}
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tl--kb.tsc-page .tsc-sheet { --tsc-sheet-bottom: var(--tl-kb-inset, 0px); max-height: min(45dvh, calc(100dvh - var(--tl-kb-inset, 0px) - var(--tsc-top) - 120px)); }
   /* The tab bar's rule is more specific; with the keyboard up the sheet sits on the keyboard, not on the dock. */
   html.has-tabbar .tl--kb.tsc-page .tsc-sheet { --tsc-sheet-bottom: var(--tl-kb-inset, 0px); }
@@ -548,7 +541,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 .tsc-page .tsc-width-px { margin-left: 8px; font-family: var(--mono); font-size: 13px; color: var(--tl-dim); }
 .tsc-page .tsc-width-btn.is-on .tsc-width-px { color: inherit; }
 .tsc-page .tsc-width-bar .tsc-width-note { flex: 1 1 240px; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tsc-page .tsc-width-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tsc-page .tsc-width-bar .tsc-width-seg { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tsc-page .tsc-width-btn { justify-content: center; min-width: 0; padding-inline: 6px; white-space: nowrap; }
@@ -557,7 +550,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 }
 
 /* ── The phone dock's scale trigger: opens the settings sheet ────────────── */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tsc-page .tl-dock .tsc-dock-ratio {
     flex: 1 1 0; display: flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; min-width: 0; padding: 0 12px 0 16px;
     border: 0; border-radius: 999px; background: var(--tl-wash); color: var(--tl-ink);
@@ -572,16 +565,16 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   .tsc-page .tl-dock .tsc-copy-primary { flex: 0 0 auto; }
   .tsc-page .tl-dock { gap: 8px; }
   /* Save is the bookmark alone: the label stays in the DOM as the button's name. */
-  .tsc-page .tl-dock .tsc-dock-save { flex: none; display: flex; }
-  .tsc-page .tl-dock .tsc-dock-save .svt-wrap { width: auto; }
-  .tsc-page .tl-dock .svt-trigger {
+  .tsc-page .tsc-dock-save { flex: none; display: flex; }
+  .tsc-page .tsc-dock-save .svt-wrap { width: auto; }
+  .tsc-page .tsc-dock-save .svt-trigger {
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center;
     border: 0; border-radius: 999px; background: var(--tl-wash); color: var(--tl-ink);
     transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
   }
-  .tsc-page .tl-dock .svt-trigger:active { transform: scale(.97); }
-  .tsc-page .tl-dock .svt-trigger svg { width: 20px; height: 20px; }
-  .tsc-page .tl-dock .svt-trigger .svt-trigger-label {
+  .tsc-page .tsc-dock-save .svt-trigger:active { transform: scale(.97); }
+  .tsc-page .tsc-dock-save .svt-trigger svg { width: 20px; height: 20px; }
+  .tsc-page .tsc-dock-save .svt-trigger .svt-trigger-label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
@@ -590,7 +583,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 }
 
 /* ── Phone: width, page and ladder in one scroll ────────────────────────────── */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tsc-page .tsc-view[data-view="stack"] { display: grid; gap: 24px; min-width: 0; }
   .tsc-page .tsc-view[data-view="stack"] .tsc-page-view { gap: 0; }
   .tsc-page .tsc-steps-line { margin: 0; padding: 12px 16px 0; font-size: max(var(--fs-caption), 13px); line-height: 18px; color: var(--tl-ink); font-variant-numeric: tabular-nums; }
@@ -686,7 +679,7 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
   display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
   background: color-mix(in srgb, var(--v3-on-ink) 8%, transparent);
 }
-@media (max-width: 767px), (pointer: coarse) {
+@media (max-width: 1023px), (pointer: coarse) {
   .tsc-page .tsc-copy-primary.tl-btn { height: 44px; min-height: 44px; padding: 0 6px 0 18px; }
   .tsc-page .tsc-copy-disc { width: 32px; height: 32px; }
 }
@@ -705,11 +698,11 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 }
 .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill.is-on { color: var(--sel-on-solid); background: transparent; }
 .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs):not([data-slide]) .tl-pill.is-on { background: var(--sel-solid); box-shadow: none; }
-@media (max-width: 767px), (pointer: coarse) {
+@media (max-width: 1023px), (pointer: coarse) {
   .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) { gap: 0; padding: 0; }
   .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill { height: 44px; min-height: 44px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .tsc-page .tsc-width-btn { padding-inline: 6px; }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -758,7 +751,7 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
    the Preview width segment share one row (no sticky bar, no note beside the
    segment), and the fitted-size note is read aloud but not drawn. The rows then
    start about 100px higher, and the foot of the page already clears the dock. */
-@media (min-width: 768px) and (max-height: 799px) {
+@media (min-width: 1024px) and (max-height: 799px) {
   .tsc-page .tsc-output {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -795,6 +788,24 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 
 /* A phone: the tool's own box already clears the docked bar and the tab bar, so the page adds no
    room of its own and does not scroll. */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   html.has-tabbar body:has(.tsc-page) { padding-bottom: 0; }
+}
+
+/* From 768 the trigger sits in the toolbar instead of the dock, so it takes the dock's styling
+   at a width of its own. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tsc-page .tsc-dock-ratio {
+    flex: none; display: flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; min-width: 150px; padding: 0 12px 0 16px;
+    border: 0; border-radius: 999px; background: var(--tl-wash); color: var(--tl-ink);
+    font: 500 14px/20px var(--font); text-align: left; cursor: pointer;
+    transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
+  }
+  .tsc-page .tsc-dock-ratio:active { transform: scale(.97); }
+}
+/* In the toolbar the two neutral controls rest like More: a hairline on the bare ground. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tsc-page .tsc-dock-ratio, .tsc-page .tsc-dock-save .svt-trigger { border: 1px solid var(--tl-line-2); background: transparent; }
+  .tsc-page .tsc-dock-ratio { margin-right: 8px; }
+  .tsc-page .tsc-dock-save { margin-right: 8px; }
 }

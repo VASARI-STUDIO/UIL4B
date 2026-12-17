@@ -74,7 +74,8 @@ const FAQS = [
   },
   {
     q: 'How do I cancel?',
-    a: 'Open Settings, then Plan and billing, and choose Cancel plan. Stripe’s billing page opens to confirm it. Pro stays on until the end of the period you’ve paid for, and Settings shows the date it ends.',
+    // The last three sentences are Terms 6A word for word; plans-copy.test.js keeps them in step.
+    a: 'Open Settings, then Plan and billing, and choose Cancel plan. Stripe’s billing page opens to confirm it. Pro stays on until the end of the period you’ve paid for, and Settings shows the date it ends. Wherever you live, you can withdraw from a Pro subscription within 14 days of the day we first charge you, without giving a reason. In the app, open Settings, then Plan and billing, choose Withdraw from Pro and confirm. Your subscription ends and Pro stops straight away.',
   },
   {
     q: 'Can I get a refund?',
@@ -82,7 +83,7 @@ const FAQS = [
   },
   {
     q: 'Do prices include tax?',
-    a: 'Checkout shows the exact amount before you pay, and that’s what you’re charged. For a tax invoice, ask support.',
+    a: 'Yes. Prices include tax where it applies, so the price you see is the price you pay. Checkout shows the exact amount before you pay. For a tax invoice, ask support.',
   },
   {
     q: 'What happens to my work if Pro ends?',

@@ -1,5 +1,7 @@
 import { useId, useMemo } from 'react'
 import useModalDialog from '../../hooks/useModalDialog'
+import useBackClosesDialog from '../../hooks/useBackClosesDialog'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import { hasSavedColour, projectChoices } from '../../utils/savedColours'
 
 // A modal that asks which project one colour goes into.
@@ -20,6 +22,9 @@ import { hasSavedColour, projectChoices } from '../../utils/savedColours'
 export default function SaveColourDialog({ hex, name, projects, loading = false, currentId, onChoose, onSavePalette, onClose }) {
   const titleId = useId()
   const dialogRef = useModalDialog(onClose)
+  // On a phone only, like the preview and From image dialogs: the system Back
+  // button closes it instead of leaving the page. Mounted only while open.
+  useBackClosesDialog(useMediaQuery('(max-width:599.98px)'), onClose)
   const choices = useMemo(() => projectChoices(projects, currentId), [projects, currentId])
 
   return (

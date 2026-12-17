@@ -20,12 +20,15 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const WIDTHS = [1440, 768, 390]
+// From 1024 the family cards sit in the page; below it (a tablet or a phone) they live in the family sheets.
+const PANEL_MIN = 1024
+const WIDTHS = [1440, 1024, 768, 390]
+const heightFor = (w) => (w < 768 ? 844 : w < 1024 ? 1024 : 900)
 
 // A phone has no panel: a family card exists only inside its sheet, opened from
 // the dock pill (the same sheet the family row opens). Wider screens show both in the page.
 async function withCard(page, width, index, fn) {
-  if (width >= 768) return fn(page.locator('.fpr-fam').nth(index), page)
+  if (width >= PANEL_MIN) return fn(page.locator('.fpr-fam').nth(index), page)
   await page.locator('.fpr-dock .fpr-pill').nth(index).click()
   const sheet = page.locator('.fpr-sheet')
   await expect(sheet).toBeVisible()
@@ -41,9 +44,9 @@ for (const width of WIDTHS) {
   test.describe(`Font Pair layout at ${width}px`, () => {
     test.beforeEach(async ({ page }) => {
       watch(page, `a designer pairing fonts at ${width}px`)
-      await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
+      await page.setViewportSize({ width, height: heightFor(width) })
       await go(page, '/create/font-pair')
-      if (width < 768) {
+      if (width < PANEL_MIN) {
         await expect(page.locator('.fpr-dock .fpr-pill')).toHaveCount(2)
         await expect(page.locator('.fpr-fam'), 'a family card is on the page, not in a sheet').toHaveCount(0)
       } else {
@@ -105,7 +108,7 @@ for (const width of WIDTHS) {
       await expect.poll(() => page.locator('.tpv-host .tv-h1').evaluate((el) => getComputedStyle(el).fontWeight)).toBe(next)
     })
 
-    if (width === 390) {
+    if (width < PANEL_MIN) {
       test('on a phone the dock reaches each family in one tap, and there is no panel, no family row and no scroll', async ({ page }) => {
         const read = await page.evaluate(() => ({
           panels: document.querySelectorAll('.fpr-config, .fpr-panel').length,
@@ -135,32 +138,37 @@ for (const width of WIDTHS) {
       test('the preview field is in More and nowhere on the page', async ({ page }) => {
         expect(await page.locator('#fpr-text, #fpr-text-stage').count()).toBe(0)
         await page.locator('[data-tool-toolbar]').getByRole('button', { name: /More/ }).click()
-        await expect(page.locator('.tl-sheet-layer #fpr-text-more')).toBeVisible()
+        // A sheet on a phone, a popover on a tablet: the field is in More either way.
+        await expect(page.locator('#fpr-text-more')).toBeVisible()
       })
     }
 
     if (width === 768) {
-      test('the family cards and the preview text come before the preview frame, in the DOM and on screen', async ({ page }) => {
-        const order = await page.evaluate(() => {
-          const panel = document.querySelector('.fpr-config')
-          const specimen = document.querySelector('.tpv-host')
-          const text = document.querySelector('#fpr-text')
-          return {
-            domFirst: !!(panel.compareDocumentPosition(specimen) & Node.DOCUMENT_POSITION_FOLLOWING),
-            famTop: document.querySelector('.fpr-fam').getBoundingClientRect().top,
-            textTop: text.getBoundingClientRect().top,
-            specimenTop: specimen.getBoundingClientRect().top,
-            stageField: document.querySelectorAll('#fpr-text-stage').length,
-          }
-        })
-        expect(order.domFirst, 'the preview frame is first in the DOM').toBe(true)
-        expect(order.stageField, 'the old stage-head field is on the page').toBe(0)
-        expect(order.famTop).toBeLessThan(order.textTop)
-        expect(order.textTop, 'preview text sits above the specimen').toBeLessThan(order.specimenTop)
+      test('on a tablet the page is the stage alone: no family cards, no preview text and no delivery panel, only the dock', async ({ page }) => {
+        const read = await page.evaluate(() => ({
+          cards: document.querySelectorAll('.fpr-fam').length,
+          config: document.querySelectorAll('.fpr-config, .fpr-delivery, #fpr-text, #fpr-text-stage').length,
+          stageTop: document.querySelector('.tpv-host').getBoundingClientRect().top,
+          dockTop: document.querySelector('.fpr-dock').getBoundingClientRect().top,
+        }))
+        expect(read.cards, 'a family card is on the tablet page').toBe(0)
+        expect(read.config, 'the inline panel is on the tablet page').toBe(0)
+        expect(read.stageTop, 'the stage sits above the dock').toBeLessThan(read.dockTop)
       })
     }
 
-    if (width === 1440) {
+    if (width >= PANEL_MIN && width < 1440) {
+      test('at 1024 the panel still exists: the cards and the preview text are on the page beside or under the preview frame', async ({ page }) => {
+        const read = await page.evaluate(() => ({
+          cards: document.querySelectorAll('.fpr-fam').length,
+          field: !!document.querySelector('#fpr-text')?.closest('.fpr-panel'),
+        }))
+        expect(read.cards).toBe(2)
+        expect(read.field, 'the preview field is in the panel').toBe(true)
+      })
+    }
+
+    if (width >= PANEL_MIN) {
       test('the preview field is in the panel, and the panel is to the right of the preview frame', async ({ page }) => {
         const read = await page.evaluate(() => {
           const field = document.querySelector('#fpr-text')
@@ -263,7 +271,8 @@ const DOCK_FIT = [
   { width: 320, height: 640, buttons: 3, pillMin: 74 },
   { width: 360, height: 780, buttons: 4, pillMin: 70 },
   { width: 390, height: 844, buttons: 4, pillMin: 74 },
-  { width: 768, height: 1024, buttons: 1, pillMin: 0 },
+  { width: 768, height: 1024, buttons: 3, pillMin: 74 },
+  { width: 1024, height: 768, buttons: 1, pillMin: 0 },
 ]
 
 test.describe('Font Pair dock · every button is whole and a finger can hit it', () => {
@@ -372,14 +381,15 @@ test.describe('Font Pair · Save to a project, signed out', () => {
 })
 
 test.describe('Font Pair · the two family cards line up', () => {
-  test('at 768 the two family names start at the same height', async ({ page }) => {
+  test('at 1024 the two family names start at the same height', async ({ page }) => {
     watch(page, 'a designer on a tablet comparing the two family cards')
-    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.setViewportSize({ width: 1024, height: 768 })
     await go(page, '/create/font-pair')
     await expect(page.locator('.fpr-fam')).toHaveCount(2)
-    const tops = await page.locator('.fpr-fam-name').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
-    expect(tops, 'expected a name on each of the two family cards').toHaveLength(2)
-    expect(Math.abs(tops[0] - tops[1]), `the names sit at y=${tops[0]} and y=${tops[1]}`).toBeLessThanOrEqual(2)
+    // The panel's cards stack in one column at 1024, so the two names line up on the left edge.
+    const lefts = await page.locator('.fpr-fam-name').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left))
+    expect(lefts, 'expected a name on each of the two family cards').toHaveLength(2)
+    expect(Math.abs(lefts[0] - lefts[1]), `the names sit at x=${lefts[0]} and x=${lefts[1]}`).toBeLessThanOrEqual(2)
   })
 
   test('at 390 both sheets stack the same way: name, then the buttons and the weight in one row', async ({ page }) => {

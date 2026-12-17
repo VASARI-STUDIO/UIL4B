@@ -621,7 +621,7 @@ export default function Checkout() {
       </div>
       <p className="checkout-withdrawal">{WITHDRAWAL_LINE}</p>
       <p className="checkout-terms">
-        By subscribing you agree to our <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>
+        Prices include tax where applicable. By subscribing you agree to our <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>
       </p>
     </div>
   )

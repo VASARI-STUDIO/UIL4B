@@ -80,7 +80,7 @@ export function buildTrialStartEmail({ trialEnd, trialDays, amount, currency, in
     'Hi,',
     days ? `Your ${days}-day free trial of UI L4B Pro has started.` : 'Your free trial of UI L4B Pro has started.',
     price && per
-      ? `Your first charge is ${price} on ${firstCharge}. After that, Pro renews at ${price} ${per} until you cancel.`
+      ? `Your first charge is ${price} on ${firstCharge}. After that, Pro renews at ${price} ${per} until you cancel. Prices include tax where applicable.`
       : `Your first charge is on ${firstCharge}. After that, Pro renews until you cancel.`,
     'To cancel, open your settings. If you cancel before the trial ends, nothing is charged:',
     CANCEL_URL,
