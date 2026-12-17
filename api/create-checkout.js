@@ -6,6 +6,8 @@ import {
   LOOKUP_KEYS,
   PRICE_ENV_KEYS,
   priceIsSellable,
+  priceIsTaxInclusive,
+  automaticTaxEnabled,
   trialDaysFor,
 } from './_lib/pricing.js'
 import { ensureStripeCustomer, parseBillingInterval } from './_lib/billing.js'
@@ -100,20 +102,32 @@ const priceUnavailableMessage = (interval) =>
  *
  * `env`, `cache` and `now` are injectable for tests/unit/checkout-price-guard.test.js.
  */
-export async function resolvePrice(stripe, interval, { env = process.env, cache = priceCache, now = Date.now() } = {}) {
+export async function resolvePrice(stripe, interval, opts) {
+  const detail = await resolvePriceDetail(stripe, interval, opts)
+  return detail ? detail.id : null
+}
+
+/**
+ * Same resolution as resolvePrice, but returns `{ id, taxInclusive }` (or null).
+ * `taxInclusive` is whether the price and every currency option state that the
+ * amount includes tax (see priceIsTaxInclusive), read from the same Stripe
+ * object that was judged sellable, and cached with the id.
+ */
+export async function resolvePriceDetail(stripe, interval, { env = process.env, cache = priceCache, now = Date.now() } = {}) {
   const key = parseBillingInterval(interval)
   if (!key) return null
   const hit = cache.get(key)
-  if (hit && now - hit.at < PRICE_CACHE_TTL_MS) return hit.id
+  if (hit && now - hit.at < PRICE_CACHE_TTL_MS) return { id: hit.id, taxInclusive: hit.taxInclusive === true }
 
   const envKey = PRICE_ENV_KEYS[key]
   const envPrice = env[envKey]
   if (envPrice) {
     try {
-      const price = await stripe.prices.retrieve(envPrice, { expand: ['product'] })
+      const price = await stripe.prices.retrieve(envPrice, { expand: ['product', 'currency_options'] })
       if (priceIsSellable(price, key)) {
-        cache.set(key, { id: envPrice, at: now })
-        return envPrice
+        const taxInclusive = priceIsTaxInclusive(price)
+        cache.set(key, { id: envPrice, taxInclusive, at: now })
+        return { id: envPrice, taxInclusive }
       }
       console.error('create-checkout: the configured price is not sellable — resolving by lookup key instead', {
         interval: key, envKey, active: price?.active ?? null, recurring: price?.recurring?.interval ?? null,
@@ -126,11 +140,12 @@ export async function resolvePrice(stripe, interval, { env = process.env, cache 
   }
 
   try {
-    const found = await stripe.prices.list({ lookup_keys: [LOOKUP_KEYS[key]], active: true, limit: 1, expand: ['data.product'] })
+    const found = await stripe.prices.list({ lookup_keys: [LOOKUP_KEYS[key]], active: true, limit: 1, expand: ['data.product', 'data.currency_options'] })
     const price = found?.data?.[0]
     if (!priceIsSellable(price, key)) return null
-    cache.set(key, { id: price.id, at: now })
-    return price.id
+    const taxInclusive = priceIsTaxInclusive(price)
+    cache.set(key, { id: price.id, taxInclusive, at: now })
+    return { id: price.id, taxInclusive }
   } catch (err) {
     console.error('create-checkout: the price lookup failed', {
       interval: key, error: err?.message, type: err?.type,
@@ -177,17 +192,90 @@ export const CONSENT_DROPPED_TAG = '[checkout] consent_collection dropped: terms
  * keeps working; any other error is thrown unchanged.
  */
 export async function createSession(stripe, params) {
-  try {
-    return await stripe.checkout.sessions.create(params)
-  } catch (err) {
-    if (!params.consent_collection || !isTermsUrlError(err)) throw err
-    // An error, not a warning: sessions created on this path carry no recorded
-    // Terms agreement, so it has to stand out in the logs. The tag is fixed text
-    // only, with no error message, key or uid.
-    console.error(CONSENT_DROPPED_TAG)
-    const { consent_collection: _omitted, ...withoutConsent } = params
-    return stripe.checkout.sessions.create(withoutConsent)
+  let current = params
+  // Each fallback is used at most once, so this makes at most three requests.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await stripe.checkout.sessions.create(current)
+    } catch (err) {
+      if (current.consent_collection && isTermsUrlError(err)) {
+        // An error, not a warning: sessions created on this path carry no recorded
+        // Terms agreement, so it has to stand out in the logs. The tag is fixed text
+        // only, with no error message, key or uid.
+        console.error(CONSENT_DROPPED_TAG)
+        const { consent_collection: _omitted, ...withoutConsent } = current
+        current = withoutConsent
+        continue
+      }
+      if (current.automatic_tax && isTaxSetupError(err)) {
+        console.error(TAX_DROPPED_TAG)
+        current = withoutAutomaticTax(current)
+        continue
+      }
+      throw err
+    }
   }
+  return stripe.checkout.sessions.create(current)
+}
+
+// Logged when automatic tax is skipped or dropped. Fixed text only: no price id,
+// error message, key or uid.
+export const TAX_SKIPPED_TAG = '[checkout] automatic_tax skipped: price not inclusive'
+export const TAX_DROPPED_TAG = '[checkout] automatic_tax dropped: Stripe Tax not ready'
+
+/**
+ * Whether Stripe refused a session because automatic tax is not usable on this
+ * account yet (Stripe Tax not active, no head-office address, no customer
+ * location). Narrow on purpose: only a 400 invalid-request error that names
+ * automatic tax or Stripe Tax. Dropping tax charges exactly the shown price, so
+ * the retry is safe, but an unrelated error must never be retried as this one.
+ */
+export function isTaxSetupError(err) {
+  if (!err) return false
+  if (err.type !== 'StripeInvalidRequestError' && err.statusCode !== 400) return false
+  const param = String(err.param || '')
+  if (/automatic_tax|customer_update|billing_address_collection/i.test(param)) return true
+  return /automatic[\s_-]*tax|stripe[\s_-]*tax|tax[\s_-]*settings|head[\s_-]*office/i.test(String(err.message || ''))
+}
+
+/**
+ * Adds the automatic-tax parameters to a copy of `params`, only when the flag is
+ * "1" AND the price is tax inclusive. A flag with a non-inclusive price logs
+ * TAX_SKIPPED_TAG and returns the params as they were: no tax parameter charges
+ * exactly the shown price, so this never overcharges.
+ *
+ * `customer` is always set on this route, so `customer_update.address` is
+ * required for Stripe to save the address the tax is worked out from.
+ */
+export function withAutomaticTax(params, { taxInclusive, env = process.env } = {}) {
+  if (!automaticTaxEnabled(env)) return params
+  if (taxInclusive !== true) {
+    console.error(TAX_SKIPPED_TAG)
+    return params
+  }
+  return {
+    ...params,
+    automatic_tax: { enabled: true },
+    billing_address_collection: 'auto',
+    customer_update: { address: 'auto' },
+  }
+}
+
+function withoutAutomaticTax(params) {
+  const { automatic_tax: _a, billing_address_collection: _b, customer_update: _c, ...rest } = params
+  return rest
+}
+
+/**
+ * True only when automatic tax was requested and the session's total is MORE
+ * than its subtotal, both numbers: tax has been added on top of the shown
+ * price. Equal totals, a lower total (a discount) or absent fields are fine.
+ */
+export function taxOverchargesSession(session, params) {
+  if (!params?.automatic_tax?.enabled) return false
+  const total = session?.amount_total
+  const subtotal = session?.amount_subtotal
+  return typeof total === 'number' && typeof subtotal === 'number' && total > subtotal
 }
 
 /**
@@ -341,7 +429,8 @@ export default async function handler(req, res) {
     const wantCurrency = typeof currency === 'string' && CURRENCY_CODES.includes(currency.toLowerCase())
       ? currency.toLowerCase()
       : null
-    const priceId = await resolvePrice(stripe, interval)
+    const priceDetail = await resolvePriceDetail(stripe, interval)
+    const priceId = priceDetail ? priceDetail.id : null
     if (!priceId) {
       console.error('create-checkout: no Stripe price resolved for interval', interval)
       return res.status(503).json({ error: priceUnavailableMessage(interval) })
@@ -386,7 +475,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const sessionParams = {
+    let sessionParams = {
       // Stripe renamed the embedded Checkout ui_mode: 'embedded' is rejected by
       // the live API ("no longer supported. Use 'embedded_page' instead."). The
       // client still consumes the same client_secret via <EmbeddedCheckout>.
@@ -411,8 +500,25 @@ export default async function handler(req, res) {
     // sessionParams so sessionCurrency can report it: a session is only ever
     // opened in the currency asked for.
     if (wantCurrency) sessionParams.currency = wantCurrency
+    // Tax is added only behind the STRIPE_AUTOMATIC_TAX flag and an inclusive
+    // price, so the amount charged is never above the amount shown.
+    sessionParams = withAutomaticTax(sessionParams, { taxInclusive: priceDetail.taxInclusive })
     const { session, refusal: currencyRefused } = await createSessionInCurrency(stripe, sessionParams, wantCurrency)
     if (currencyRefused) return res.status(currencyRefused.status).json({ error: currencyRefused.error })
+
+    // Backstop: if automatic tax was asked for and Stripe has put tax ON TOP of
+    // the price (total above subtotal), the buyer would pay more than they were
+    // shown. Close the session and refuse. A discount (total below subtotal) or
+    // absent fields are not a reason to refuse.
+    if (taxOverchargesSession(session, sessionParams)) {
+      console.error('[checkout] session expired: total above subtotal with automatic tax')
+      try {
+        await stripe.checkout.sessions.expire(session.id)
+      } catch (expireErr) {
+        console.error('[checkout] could not expire the session', { type: expireErr?.type })
+      }
+      return res.status(503).json({ error: 'Checkout is temporarily unavailable. Nothing has been charged.' })
+    }
 
     return res.status(200).json({
       clientSecret: session.client_secret,

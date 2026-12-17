@@ -75,6 +75,7 @@ async function findOrCreatePrice(product, spec) {
     product: product.id,
     currency: CURRENCY,
     unit_amount: spec.amount,
+    tax_behavior: 'inclusive',
     recurring: { interval: spec.interval },
     lookup_key: spec.lookup_key,
     nickname: `${PRODUCT_NAME} ${spec.label}`,
