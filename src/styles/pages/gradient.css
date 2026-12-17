@@ -1695,3 +1695,59 @@
   .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
   .grd .grd-geometry-bar .grd-wheel { display: none; }
 }
+
+/* ── Phone (767 and under): the stage takes the room under the toolbar and above the dock, so the
+   page does not scroll. The controls panel and the code well sit in one bottom sheet, opened from
+   the Controls pill in the dock (the same pattern as Tint). ── */
+.grd .grd-sheet-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: 999px;
+  border: 1px solid var(--tl-line);
+  background: transparent;
+  color: var(--tl-ink, inherit);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grd .grd-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
+.grd .grd-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(78dvh, 640px);
+  border: 1px solid var(--tl-line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--tl-card);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
+}
+.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.grd .grd-sheet-x {
+  position: absolute; top: var(--s-2); right: var(--s-2);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
+}
+.grd .grd-sheet-body {
+  display: grid;
+  gap: var(--s-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s-4) var(--s-5);
+}
+.grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; }
+@media (max-width: 767px) {
+  /* The dock rides above the tab bar itself, so the page does not add the bar's height again. */
+  html.has-tabbar:has(.grd) body { padding-bottom: 0; }
+  .grd.tl--docked .tl-body { padding-bottom: 0; }
+  .grd .grd-stage { aspect-ratio: auto; height: var(--grd-phone-stage, 280px); max-height: none; }
+}
