@@ -33,8 +33,12 @@ test('priceIsTaxInclusive: one option unspecified or exclusive is not inclusive'
   assert.equal(priceIsTaxInclusive(priceWith('inclusive', { aud: inc, eur: { tax_behavior: 'exclusive' } })), false)
 })
 
-test('priceIsTaxInclusive: a price with no options follows its top level', () => {
-  assert.equal(priceIsTaxInclusive({ tax_behavior: 'inclusive' }), true)
+test('priceIsTaxInclusive: a price whose currency options were not read is not inclusive', () => {
+  // Missing, null or empty options mean the currencies were not seen, so an
+  // unseen currency could still fall back to an exclusive account default.
+  assert.equal(priceIsTaxInclusive({ tax_behavior: 'inclusive' }), false)
+  assert.equal(priceIsTaxInclusive({ tax_behavior: 'inclusive', currency_options: null }), false)
+  assert.equal(priceIsTaxInclusive({ tax_behavior: 'inclusive', currency_options: {} }), false)
   assert.equal(priceIsTaxInclusive({ tax_behavior: 'unspecified' }), false)
 })
 

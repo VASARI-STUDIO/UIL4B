@@ -270,6 +270,9 @@ function withoutAutomaticTax(params) {
  * True only when automatic tax was requested and the session's total is MORE
  * than its subtotal, both numbers: tax has been added on top of the shown
  * price. Equal totals, a lower total (a discount) or absent fields are fine.
+ * A last check only: at create Stripe knows the tax just for a customer with a
+ * saved address; a new buyer's tax is worked out after they type theirs. The
+ * control that keeps the charge at the shown price is priceIsTaxInclusive.
  */
 export function taxOverchargesSession(session, params) {
   if (!params?.automatic_tax?.enabled) return false
@@ -506,10 +509,10 @@ export default async function handler(req, res) {
     const { session, refusal: currencyRefused } = await createSessionInCurrency(stripe, sessionParams, wantCurrency)
     if (currencyRefused) return res.status(currencyRefused.status).json({ error: currencyRefused.error })
 
-    // Backstop: if automatic tax was asked for and Stripe has put tax ON TOP of
-    // the price (total above subtotal), the buyer would pay more than they were
-    // shown. Close the session and refuse. A discount (total below subtotal) or
-    // absent fields are not a reason to refuse.
+    // Last check, for a customer whose saved address already priced the tax: if
+    // Stripe has put tax ON TOP of the price (total above subtotal), close the
+    // session and refuse. A discount (total below subtotal) or absent fields are
+    // not a reason to refuse. The inclusive-price check above is the control.
     if (taxOverchargesSession(session, sessionParams)) {
       console.error('[checkout] session expired: total above subtotal with automatic tax')
       try {

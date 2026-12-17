@@ -97,15 +97,16 @@ export function priceIsSellable(price, interval) {
  * just the visitor's, because a returning customer can be locked to another
  * currency, so the session's currency is not known in advance.
  *
- * The caller must have expanded `currency_options` (Stripe leaves it out
- * otherwise, which looks the same as a price with none).
+ * The caller must expand `currency_options`. A price without the field is
+ * treated as not inclusive: Stripe leaves it out when it was not expanded, and
+ * an unseen currency could still fall back to an exclusive account default.
  */
 export function priceIsTaxInclusive(price) {
   if (!price || price.tax_behavior !== 'inclusive') return false
   const options = price.currency_options
-  if (options === undefined || options === null) return true
-  if (typeof options !== 'object') return false
-  return Object.values(options).every((option) => option?.tax_behavior === 'inclusive')
+  if (!options || typeof options !== 'object') return false
+  const list = Object.values(options)
+  return list.length > 0 && list.every((option) => option?.tax_behavior === 'inclusive')
 }
 
 /** Automatic tax is on only when STRIPE_AUTOMATIC_TAX is exactly "1". */
