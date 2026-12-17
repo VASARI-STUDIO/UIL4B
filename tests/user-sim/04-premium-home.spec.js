@@ -3,7 +3,7 @@
 import { test, expect } from './base.js'
 import { go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
-import { TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
+import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
 
 const PERSONA = 'prospective UI-system builder'
 
@@ -203,14 +203,14 @@ test.describe('premium homepage', () => {
     await expect(page.locator('.home-proof-item')).toHaveCount(0)
 
     // The bookmarks section is the proof. The window's sidebar has one link per
-    // live tool (counted, never typed), each to that tool's route.
+    // bookmark row (counted, never typed), each to that tool's route.
     // #bookmarks is an empty stand-in until the section's chunk arrives, and the
     // stand-in is replaced while the scroll below is under way, so wait for the
     // real sections first.
     await homeSectionsLoaded(page)
     const bench = page.locator('#bookmarks')
     await bench.scrollIntoViewIfNeeded()
-    await expect(bench.locator('a[data-tool]'), 'one sidebar link per live tool').toHaveCount(TOOL_COUNT)
+    await expect(bench.locator('a[data-tool]'), 'one sidebar link per bookmark row').toHaveCount(BOOKMARK_ROWS.length)
     for (const [name, href] of [
       ['Palette', '/create/palette'],
       ['Icon Library', '/create/icons'],
@@ -241,8 +241,8 @@ test.describe('premium homepage', () => {
     await expect(cta).toHaveAttribute('href', '/projects')
     // The hero's second link goes to the plans page, not to a section.
     await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
-    // Every live tool is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(TOOL_COUNT)
+    // Every bookmark row is a link in the bookmarks section on a phone as well.
+    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(BOOKMARK_ROWS.length)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
