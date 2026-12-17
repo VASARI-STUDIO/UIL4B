@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useId } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { ensureAppCheck } from '../utils/appCheck'
 import { processAvatarImage } from '../utils/imageProcessing'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -923,6 +924,8 @@ function rememberSection(id) {
 }
 
 export default function Settings({ toast }) {
+  // Warm App Check so a token is cached before any re-sign-in popup is opened.
+  useEffect(() => { ensureAppCheck() }, [])
   // The account page, and it already loads the SDK: let a session the hint missed restore.
   useEffect(() => { openFirebaseGate() }, [])
   const { user, userProfile, logout, updateProfile, updateEmail, updatePassword, resetPassword, deleteAccount, isGoogleOnlyAccount, profileSyncError, dismissProfileSyncError, emailVerificationOwed, sendVerificationEmail, refreshEmailVerified, loading: authLoading } = useAuth()
