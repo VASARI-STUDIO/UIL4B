@@ -193,10 +193,27 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
       const moreW = (probeRef.current?.offsetWidth || 0) + 16
       const room = row.clientWidth - titleW - 8 // 8: the chip strip's focus-ring padding
       const sum = (n) => widths.slice(0, n).reduce((a, w) => a + w, 0) + gap * Math.max(0, n - 1)
-      let n = els.length
-      if (sum(n) > room) {
-        n = els.length - 1
-        while (n > 0 && sum(n) > room - moreW) n -= 1
+      const take = () => {
+        let k = els.length
+        if (sum(k) > room) {
+          k = els.length - 1
+          while (k > 0 && sum(k) > room - moreW) k -= 1
+        }
+        return k
+      }
+      // A chip gives up its "used here" text before it gives up its place in the row.
+      chips.classList.remove('is-compact')
+      let n = take()
+      if (n < els.length) {
+        const full = n
+        chips.classList.add('is-compact')
+        els.forEach((c, i) => { widths[i] = c.offsetWidth })
+        n = take()
+        if (n <= full) {
+          chips.classList.remove('is-compact')
+          els.forEach((c, i) => { widths[i] = c.offsetWidth })
+          n = full
+        }
       }
       els.forEach((c, i) => { c.hidden = i >= n })
       setCount(n)
@@ -312,6 +329,18 @@ export default function PreviewStage({
   const phone = layout === 'phone'
   const index = layout === 'index'
   const compare = panes.length > 1
+  // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
+  // stage.css) instead of growing a blank ground to fill a frame taller than it.
+  const [narrowIndex, setNarrowIndex] = useState(() => index && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches)
+  useEffect(() => {
+    if (!index || !window.matchMedia) return undefined
+    const mq = window.matchMedia('(max-width: 1023.98px)')
+    const on = () => setNarrowIndex(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [index])
+  const frameFill = fill && !narrowIndex
   const [ownCheck, setOwnCheck] = useState(defaultCheck)
   const rolesOn = check === undefined ? ownCheck : check
   const setRolesOn = useCallback((v) => {
@@ -428,7 +457,7 @@ export default function PreviewStage({
               bare
               scroll={phone}
               fit="width"
-              fill={fill}
+              fill={frameFill}
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
