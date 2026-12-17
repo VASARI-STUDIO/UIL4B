@@ -297,7 +297,7 @@ export default function Terms() {
     <div className="pv3 lgl" lang={textLang}>
       <header className="lgl-head">
         <h1 className="cpg-h1 pv-h1">Terms of Service</h1>
-        <p className="lgl-updated">Last updated: 17 December 2026</p>
+        <p className="lgl-updated">Last updated: 18 December 2026</p>
       </header>
 
       <LegalContents items={SECTIONS.map((s) => ({ id: s.id, label: s.heading }))} />
