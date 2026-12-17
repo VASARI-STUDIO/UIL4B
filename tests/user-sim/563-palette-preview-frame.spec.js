@@ -12,7 +12,7 @@ import { clickPaletteAction } from './palette-helpers.js'
 
 const COLORS = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 
-async function open(page, extra) {
+async function open(page, extra, colors = COLORS) {
   await page.addInitScript((cols) => {
     const raw = localStorage.getItem('vs-current-design')
     const design = raw ? JSON.parse(raw) : {}
@@ -23,7 +23,7 @@ async function open(page, extra) {
       globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [],
     }
     localStorage.setItem('vs-current-design', JSON.stringify(design))
-  }, COLORS)
+  }, colors)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/palette')
   if (extra) await extra(page)
@@ -84,19 +84,25 @@ test.describe('desktop', () => {
   })
 
   // Palette passes none of the frame's new optional props (checkLabel, defaultCheck, check, overlay,
-  // footerActions, inline) and a bare-string flag, so it must keep the frame's defaults.
-  test('Palette keeps the frame defaults: a titled dialog with Close, "Show roles" off, a string flag stays an error, no overlay', async ({ page }) => {
-    const dialog = await open(page)
+  // footerActions, inline), so it keeps those defaults. Its flag is the ok flag when every brand colour passes as text.
+  test('Palette keeps the frame defaults: a titled dialog with Close, "Show roles" off, no overlay, and the ok flag when the brand colours pass', async ({ page }) => {
+    const dialog = await open(page, null, ['#0f3a4a', '#1d4f6f', '#2a4d8f', '#3b3b7a', '#10304a'])
     await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Close preview' })).toBeVisible()
     await expect(dialog.locator('.ps--inline')).toHaveCount(0)
     const toggle = dialog.locator('.ps-tog')
     await expect(toggle).toHaveText('Show roles')
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    // Palette's contrast flag is a bare string: it keeps the error style, never the ok one.
-    await expect(dialog.locator('.ps-flag.is-ok')).toHaveCount(0)
+    await expect(dialog.locator('.ps-flag.is-ok')).toHaveText(/Brand colours pass as text/)
     await expect(dialog.locator('.ps-overlay')).toHaveCount(0)
     await expect(dialog.locator('.ps-foot .ps-acts')).toHaveCount(0)
+  })
+
+  test('a palette with pale brand colours gets the error flag naming the worst colour, not the ok one', async ({ page }) => {
+    const dialog = await open(page, null, ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0'])
+    await expect(dialog.locator('.ps-flag')).toHaveText(/(Primary|Secondary|Accent) \d+\.\d:1 as text/)
+    await expect(dialog.locator('.ps-flag.is-ok')).toHaveCount(0)
+    await expect(dialog.getByText('Brand colours pass as text')).toHaveCount(0)
   })
 
   test('dark repaints the scene on a dark page', async ({ page }) => {

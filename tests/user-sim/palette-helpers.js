@@ -72,36 +72,6 @@ export async function openCompareFromSuggest(page) {
 }
 
 /**
- * Pick a state in the preview dialog, wherever the width puts it: a nested row
- * under the open scene in the rail from 1024, the "State" menu in the header from 768,
- * the Previews sheet behind the dock button on a phone. A menu or sheet closes on a pick,
- * so the next call opens it again.
- */
-export async function pickPreviewState(dialog, label) {
-  const dock = dialog.locator('.pvd-scenes-btn')
-  if (await dock.count()) {
-    const sheet = dialog.getByRole('dialog', { name: 'Previews' })
-    // A scene pick can leave the sheet open already; only open it when it is not.
-    if (!(await sheet.count())) await dock.click()
-    await expect(sheet).toBeVisible()
-    await sheet.getByRole('group', { name: 'State' }).getByRole('option', { name: label, exact: true }).click()
-    await expect(sheet).toHaveCount(0)
-    return
-  }
-  const nested = dialog.getByRole('group', { name: 'State' })
-  if (await nested.count()) {
-    const row = nested.getByRole('option', { name: label, exact: true })
-    await row.click()
-    await expect(row).toHaveAttribute('aria-selected', 'true')
-    return
-  }
-  const trigger = dialog.getByRole('button', { name: /^State\b/ })
-  await trigger.click()
-  await dialog.getByRole('menuitemradio', { name: label, exact: true }).click()
-  await expect(dialog.getByRole('button', { name: new RegExp(`^State\\s*${label}`) })).toBeVisible()
-}
-
-/**
  * The card's wordmark and number are printed on a render, so their ground is pixels. This hides each
  * one, screenshots the box it occupied, and rates its ink against the pixel with the LEAST contrast
  * behind it. Returns one ratio per printed text.

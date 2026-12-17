@@ -326,3 +326,71 @@ test('index puts the host extra and note under the list and has a close button',
   assert.match(out, /class="ps-ifoot"><button id="use">Use<\/button><p class="ps-note">A note<\/p>/)
   assert.match(out, /class="ps-x ps-x--head" aria-label="Close preview"/)
 })
+
+// ---- the opt-in props of the phone layout: absent means unchanged -------------------------------
+// Seen to fail (break it in PreviewStage.jsx, watch the named test fail, restore):
+//   no ps--keyed without renderKey: make `keyed` always true
+//   no More / Device without devices: drop the `&& devices` from the head More button
+//   vertical sheet without group: drop the `scenes.some((s) => s.group)` check on the sheet's Tabs
+test('phone without renderKey has no ps--keyed mode, and with it gains the mode', async () => {
+  const plain = await html({ layout: 'phone' })
+  assert.doesNotMatch(plain, /ps--keyed|ps-title--keyed|ps-key|ps-dock--2|ps-swatches/)
+  const keyed = await html({ layout: 'phone', renderKey: () => React.createElement('i') })
+  assert.match(keyed, /class="ps ps--phone ps--keyed"/)
+})
+
+test('phone without devices has no More button and no Device control, keyed or not', async () => {
+  for (const renderKey of [undefined, () => React.createElement('i')]) {
+    const out = await html({ layout: 'phone', renderKey })
+    assert.doesNotMatch(out, /aria-label="More"/)
+    assert.doesNotMatch(out, /aria-label="Device"/)
+  }
+  const withDevices = await html({
+    layout: 'phone', renderKey: () => React.createElement('i'), devices: [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }], device: 'phone', onDevice() {},
+  })
+  assert.match(withDevices, /aria-label="More"/)
+})
+
+// Open the scene sheet by calling the dock button's handler, render again with the same state, and
+// return the orientation of the sheet's tab list.
+async function sheetOrientation(props) {
+  const { PreviewStage, props: p } = await frame(props)
+  const internals = React.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
+  const slots = []
+  let i = 0
+  const slot = (init) => (slots[i] ??= { v: init })
+  const dispatcher = {
+    useState(init) { const s = slot(typeof init === 'function' ? init() : init); const set = (v) => { s.v = v }; i += 1; return [s.v, set] },
+    useRef(init) { const s = slot({ current: init }); i += 1; return s.v },
+    useCallback(fn) { i += 1; return fn },
+    useMemo(fn) { i += 1; return fn() },
+    useId() { i += 1; return 'id' },
+    useEffect() { i += 1 }, useLayoutEffect() { i += 1 },
+  }
+  const walk = (node, fn) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) { node.forEach((n) => walk(n, fn)); return }
+    fn(node)
+    walk(node.props?.children, fn)
+  }
+  const render = () => { i = 0; return PreviewStage(p) }
+  const prev = internals.H
+  internals.H = dispatcher
+  try {
+    let pick = null
+    walk(render(), (n) => { if (n.type === 'button' && n.props.className === 'ps-pick') pick = n })
+    assert.ok(pick, 'the dock has a scene button')
+    pick.props.onClick()
+    const found = []
+    walk(render(), (n) => { if (n.props?.className?.includes?.('ps-list')) found.push(n.props.orientation) })
+    return found
+  } finally { internals.H = prev }
+}
+
+test('the phone scene sheet is a grid only when keyed and grouped; otherwise the vertical list', async () => {
+  const renderKey = () => React.createElement('i')
+  const grouped = [{ id: 'a', name: 'A', group: 'G' }, { id: 'b', name: 'B', group: 'G' }]
+  assert.deepEqual(await sheetOrientation({ layout: 'phone', scenes: grouped, renderKey }), ['grid'])
+  assert.deepEqual(await sheetOrientation({ layout: 'phone', scenes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], renderKey }), ['vertical'])
+  assert.deepEqual(await sheetOrientation({ layout: 'phone', scenes: grouped }), ['vertical'], 'no renderKey keeps the vertical list even when scenes carry a group')
+})
