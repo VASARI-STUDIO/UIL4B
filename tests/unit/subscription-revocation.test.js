@@ -141,20 +141,42 @@ test('the client mirror checks the same flag, before the same grace window', () 
   assert.ok(flagAt < graceAt, 'the client checks the past-due grace before the revocation, so a revoked account keeps Pro for seven more days')
 })
 
-test('the webhook does not cancel the Stripe subscription itself', () => {
-  // Deliberate: cancelling is an irreversible outward action on a live billing
-  // account, taken off the back of one webhook. If that is ever wanted it needs
-  // its own change and review, not a side effect of this handler.
+test('the webhook never cancels a Stripe subscription outright, and schedules a period-end cancel only after a manual full refund', () => {
+  // Deliberate: cancelling at once is an irreversible outward action on a live
+  // billing account, taken off the back of one webhook, so it never happens here.
+  // The one exception is narrower and reversible: after a manual full refund of a
+  // subscription charge the buyer keeps Pro to the end of the period they paid
+  // for, and the subscription is set to cancel at that period end so it is not
+  // charged again (keepProUntilPeriodEnd, with an idempotency key per
+  // subscription and charge).
   //
   // Stripe does not cancel a disputed subscription by default: cancel-on-dispute
   // is a Billing dashboard setting (docs.stripe.com/billing/subscriptions/cancel).
   // A disputed subscription therefore keeps renewing and firing
   // customer.subscription.updated. Access still stops here, because
   // accessRevoked is what plans.js reads; the subscription record outlives it.
-  const hook = fs.readFileSync(path.join(process.cwd(), 'api/stripe-webhook.js'), 'utf8')
+  // The helper lives in api/_lib/billing.js so the webhook and the checkout
+  // reconcile share one copy; the rule is checked across both files.
+  const strip = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
     .replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-  assert.doesNotMatch(hook, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
-  assert.doesNotMatch(hook, /subscriptions\.update\([^)]*cancel_at_period_end/, 'the webhook now schedules cancellation in Stripe')
+  const webhookOnly = strip('api/stripe-webhook.js')
+  const hook = `${webhookOnly}\n${strip('api/_lib/billing.js')}`
+  // billing.js legitimately cancels in performWithdrawal (the buyer's own
+  // withdrawal from Settings); the webhook itself must never cancel.
+  assert.doesNotMatch(webhookOnly, /subscriptions\.(cancel|del)\(/, 'the webhook now cancels subscriptions in Stripe')
+  const scheduled = hook.match(/subscriptions\.update\([^)]*cancel_at_period_end/g) || []
+  assert.equal(scheduled.length, 1, 'the webhook schedules a period-end cancel in more than one place')
+  // The one Stripe call lives in scheduleCancelAtPeriodEnd, reached only after a
+  // full refund: from keepProUntilPeriodEnd (a plain refund, Pro to the period
+  // end) and from the revoked-then-refunded path (Pro stays off, renewal stops).
+  const at = hook.indexOf('async function scheduleCancelAtPeriodEnd')
+  assert.ok(at > -1, 'the period-end cancel helper is gone')
+  const fn = hook.slice(at)
+  const body = fn.slice(0, fn.indexOf('\n}\n'))
+  assert.match(body, /subscriptions\.update\([^)]*cancel_at_period_end: true/, 'the period-end cancel left its helper')
+  assert.match(body, /idempotencyKey/, 'the period-end cancel has no idempotency key, so a redelivery could repeat it')
+  const keep = hook.slice(hook.indexOf('async function keepProUntilPeriodEnd'))
+  assert.match(keep.slice(0, keep.indexOf('\n}\n')), /scheduleCancelAtPeriodEnd\(/, 'a plain full refund no longer stops the renewal')
 })
 
 test('the reversed path resolves its user from the SUBSCRIPTION, not the PaymentIntent', () => {

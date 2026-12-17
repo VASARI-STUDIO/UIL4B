@@ -1,8 +1,10 @@
 // Shared multi-currency pricing config for the UIL4B Pro subscription.
 //
-// Only two-decimal currencies are supported — the ×100 minor-unit maths below
-// assumes two decimal places (so zero-decimal currencies like JPY/KRW are
-// intentionally excluded).
+// toCents / fromCents take the currency and use Stripe's per-currency exponent
+// (src/utils/currencyUnits.js), never a flat ×100. The supported list below is
+// still two-decimal only; adding a currency is a separate decision.
+
+import { fromMinorUnits, toMinorUnits } from '../../src/utils/currencyUnits.js'
 
 export const SUPPORTED_CURRENCIES = [
   { code: 'usd', label: 'US Dollar', symbol: '$' },
@@ -133,5 +135,5 @@ export function trialDaysFor(interval) {
 // answers 503 rather than charging anyone anything.
 export const BILLING_INTERVALS = Object.freeze(['monthly', 'yearly'])
 
-export function toCents(amount) { return Math.round(Number(amount) * 100) }
-export function fromCents(cents) { return Math.round(Number(cents)) / 100 }
+export function toCents(amount, currency) { return toMinorUnits(amount, currency) }
+export function fromCents(cents, currency) { return fromMinorUnits(cents, currency) }

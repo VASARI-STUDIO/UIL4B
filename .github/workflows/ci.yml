@@ -123,3 +123,44 @@ jobs:
           name: playwright-report
           path: tests/user-sim/report
           retention-days: 7
+
+      # The JSON report is written by playwright.config.js. It is kept on every
+      # run, not only failures, so a flaky test (failed, then passed on retry)
+      # is on record even when the job is green.
+      - name: Upload Playwright results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: tests/user-sim/report/results.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # With one CI retry a flaky test no longer fails the job, so list them in
+      # the run summary instead of letting them pass unseen.
+      - name: List flaky tests in the run summary
+        if: always()
+        run: |
+          node - <<'JS'
+          const fs = require('fs')
+          const file = 'tests/user-sim/report/results.json'
+          const out = ['### Flaky tests', '']
+          if (!fs.existsSync(file)) {
+            out.push('No results.json was written, so flaky tests could not be listed.')
+          } else {
+            const flaky = []
+            const walk = (suite, parentFile) => {
+              const where = suite.file || parentFile
+              for (const spec of suite.specs || []) {
+                for (const t of spec.tests || []) {
+                  if (t.status === 'flaky') flaky.push(`tests/user-sim/${where}:${spec.line} ${spec.title}`)
+                }
+              }
+              for (const child of suite.suites || []) walk(child, where)
+            }
+            for (const suite of JSON.parse(fs.readFileSync(file, 'utf8')).suites || []) walk(suite)
+            out.push(`${flaky.length} flaky (failed, then passed on retry)`, '')
+            for (const f of flaky) out.push(`- ${f}`)
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join('\n') + '\n')
+          JS

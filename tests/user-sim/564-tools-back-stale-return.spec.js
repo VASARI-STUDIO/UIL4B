@@ -141,3 +141,72 @@ for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
     })
   })
 }
+
+// Back to /tools has to paint the final position straight away. The browser puts the
+// scroll it saved at popstate back before ToolsMap's own effect re-centres the row, so a
+// frame can be painted at the saved y with the rows on screen, then jump to the centred y.
+// The recorder reads scrollY once per animation frame, together with how many rows are
+// mounted, from before Back until the restore has finished.
+//
+// Mutation check: with the re-centre left in its effect (browser restoration still on),
+// the first frame with rows sits at the saved y and the test names that y.
+async function recordFrames(page) {
+  await page.evaluate(() => {
+    window.__frames = []
+    const tick = () => {
+      window.__frames.push({ y: window.scrollY, rows: document.querySelectorAll('[data-tool-row]').length })
+      window.__frameLoop = requestAnimationFrame(tick)
+    }
+    window.__frameLoop = requestAnimationFrame(tick)
+  })
+}
+
+async function backFlowFrames(page, touch, width, afterLoad = async () => {}) {
+  await go(page, '/tools/')
+  await afterLoad()
+  const row = page.locator(ROWS).nth(5)
+  const id = await row.getAttribute('data-tool-row')
+  await scrollDownToTarget(page, width)
+  if (touch) await row.tap()
+  else await row.click()
+  await expect(page).toHaveURL(/\/create\//)
+  await toolPageRendered(page)
+  await recordFrames(page)
+  await page.goBack()
+  await expect.poll(() => pathOf(page)).toBe('/tools')
+  await expect(page.locator(`[data-tool-row="${id}"]`), 'the opened row has focus').toBeFocused({ timeout: 3000 })
+  await expect.poll(() => page.evaluate((k) => sessionStorage.getItem(k), MARKER), { message: 'the return marker is gone' }).toBeNull()
+  const final = await restingScrollY(page, 'the tools list after Back')
+  const frames = await page.evaluate(() => { cancelAnimationFrame(window.__frameLoop); return window.__frames })
+  return { final, frames }
+}
+
+function expectNoStaleFrame({ final, frames }) {
+  const shown = frames.filter((f) => f.rows > 0)
+  expect(shown.length, 'at least one frame with the tools rows was recorded').toBeGreaterThan(0)
+  const bad = shown.find((f) => Math.abs(f.y - final) > 4)
+  expect(bad, `the first frame with rows on screen is at y=${bad?.y}, not the final y=${final}; trace ${frames.slice(0, 12).map((f) => `${f.y}/${f.rows}`).join(', ')}`).toBeUndefined()
+}
+
+for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
+  test.describe(`Back to /tools paints once, at ${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'reduce' })
+
+    test('reduced motion: no frame with the rows on screen is away from the final position', async ({ page }) => {
+      watch(page, `a visitor under reduced motion going Back from a tool to /tools at ${width}px`)
+      expectNoStaleFrame(await backFlowFrames(page, touch, width))
+    })
+  })
+}
+
+for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
+  test.describe(`Back to /tools with motion on and the smooth scroller mounted paints once, at ${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'no-preference' })
+    test('motion on: no frame with the rows on screen is away from the final position', async ({ page }) => {
+      watch(page, `a visitor with motion on going Back from a tool to /tools at ${width}px`)
+      // The smooth scroller mounts on an idle callback; the flow starts once it has.
+      const mounted = () => expect(page.locator('html'), 'the smooth scroller has mounted').toHaveClass(/lenis/, { timeout: 10_000 })
+      expectNoStaleFrame(await backFlowFrames(page, touch, width, mounted))
+    })
+  })
+}

@@ -198,7 +198,7 @@ test.describe('a file needs a free account', () => {
       .toBeVisible({ timeout: 20000 })
     await convert.click()
 
-    const download = page.getByRole('button', { name: 'Download', exact: true }).first()
+    const download = page.getByRole('button', { name: /^Download( ?, needs a free account)?$/ }).first()
     await expect(download, 'the converter produced no download control after converting')
       .toBeVisible({ timeout: 30000 })
     await watchDownloads(page)

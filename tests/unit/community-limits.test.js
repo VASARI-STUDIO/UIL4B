@@ -76,7 +76,7 @@ test('postWithLimits writes the post and the counter in one batch, with a server
 })
 
 test('the client counter fields are the ones the rule checks', async () => {
-  const rules = await fileTextThrough('queue-limits')
+  const rules = await fileTextThrough('queue-limits', 'firestore.rules', { includeDeferred: true })
   for (const key of ['windowStart', 'lastAt', 'lastKind', 'lastId', 'prompts', 'submissions']) {
     assert.ok(rules.includes(`a.${key}`), `the counter rule no longer reads ${key}`)
   }

@@ -28,6 +28,8 @@ import {
   subscriptionCadence, CADENCE_LABEL,
 } from '../config/planFacts'
 import { formatMoney } from '../config/planLadder'
+import { canShowWithdrawal } from '../utils/withdrawEligibility'
+import { WITHDRAW_COPY, withdrawSuccess, withdrawFailure } from '../utils/withdrawOutcome'
 import { LOCATIONS } from '../data/locations'
 import { FLAIRS, getFlair } from '../utils/constants'
 import UserName from '../components/UserName'
@@ -866,6 +868,28 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   )
 }
 
+// The confirm step for the 14-day withdrawal. It is never instant: the button
+// in the billing card only opens this. Paid and trial variants differ in words.
+function WithdrawDialog({ trial, busy, onConfirm, onClose }) {
+  const titleId = useId()
+  const dialogRef = useModalDialog(() => { if (!busy) onClose() }, { enabled: true, initialFocus: '#withdraw-keep' })
+  return (
+    <div className="stg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) { e.preventDefault(); onClose() } }}>
+      <div className="stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+        <h2 id={titleId} className="stg-dlg-h">{trial ? WITHDRAW_COPY.headingTrial : WITHDRAW_COPY.headingPaid}</h2>
+        <p className="stg-dlg-count">{trial ? WITHDRAW_COPY.bodyTrial : WITHDRAW_COPY.bodyPaid}</p>
+        {!trial && <p className="stg-dlg-count">{WITHDRAW_COPY.refundLine}</p>}
+        <div className="danger-confirm-actions">
+          <button id="withdraw-keep" type="button" className="btn btn-s" onClick={onClose} disabled={busy}>{WITHDRAW_COPY.keep}</button>
+          <button type="button" className="btn btn-accent" onClick={onConfirm} disabled={busy} aria-busy={busy || undefined}>
+            {busy ? WITHDRAW_COPY.busy : trial ? WITHDRAW_COPY.confirmTrial : WITHDRAW_COPY.confirmPaid}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function NavIcon({ id }) {
   const sw = 1.6
   const props = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -904,7 +928,7 @@ export default function Settings({ toast }) {
   const { user, userProfile, logout, updateProfile, updateEmail, updatePassword, resetPassword, deleteAccount, isGoogleOnlyAccount, profileSyncError, dismissProfileSyncError, emailVerificationOwed, sendVerificationEmail, refreshEmailVerified, loading: authLoading } = useAuth()
   const { reducedMotion, setReducedMotion } = useAppearance()
   const { themePref } = useTheme()
-  const { isPro, isAdmin, subscription, lifetimeEntitlement, openPortal, loading: subLoading, planKnown } = useSubscription()
+  const { isPro, isAdmin, subscription, lifetimeEntitlement, openPortal, withdraw, loading: subLoading, planKnown } = useSubscription()
   // True until both the account and its plan have answered. Neither plan is
   // shown before then: isPro is false for everyone while the plan is on its way.
   const planPending = authLoading || (!!user && (subLoading || !planKnown))
@@ -1032,6 +1056,48 @@ export default function Settings({ toast }) {
     } catch (e) {
       setPortalBusy('')
       setPortalError(portalErrorText(e))
+    }
+  }
+
+  // 14-day withdrawal. The notice lives up here, not in the billing card: once
+  // the webhook moves the account to Free the card is gone, and the answer stays.
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const [withdrawBusy, setWithdrawBusy] = useState(false)
+  const [withdrawError, setWithdrawError] = useState('')
+  const [withdrawNotice, setWithdrawNotice] = useState(null)
+  const showWithdraw = !isAdmin && canShowWithdrawal({ subscription, lifetimeEntitlement })
+  // Where focus goes when the confirm closes. The hook restores focus to the
+  // opener by itself, but on the Keep Pro click it was seen to land on <body>,
+  // so Settings names the target too: the row button, or the result notice
+  // once a withdrawal has happened (the row may be gone by then).
+  const withdrawBtnRef = useRef(null)
+  const withdrawNoticeRef = useRef(null)
+  const withdrawWasOpen = useRef(false)
+  const withdrawDone = useRef(false)
+  useEffect(() => {
+    if (withdrawOpen) { withdrawWasOpen.current = true; return undefined }
+    if (!withdrawWasOpen.current) return undefined
+    withdrawWasOpen.current = false
+    const frame = requestAnimationFrame(() => {
+      const el = withdrawDone.current ? withdrawNoticeRef.current : withdrawBtnRef.current
+      withdrawDone.current = false
+      el?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [withdrawOpen])
+  const confirmWithdraw = async () => {
+    if (withdrawBusy) return
+    setWithdrawBusy(true)
+    setWithdrawError('')
+    try {
+      const data = await withdraw()
+      withdrawDone.current = true
+      setWithdrawNotice(withdrawSuccess(data))
+    } catch (e) {
+      setWithdrawError(withdrawFailure(e))
+    } finally {
+      setWithdrawBusy(false)
+      setWithdrawOpen(false)
     }
   }
 
@@ -1658,6 +1724,10 @@ export default function Settings({ toast }) {
               <p>{planPending ? 'Your plan and billing.' : isPro ? 'You’re on UI L4B Pro. Thanks for supporting the project.' : 'Free covers the essentials. Upgrade to Pro when you need more AI.'}</p>
             </div>
 
+            {withdrawNotice && (
+              <p ref={withdrawNoticeRef} tabIndex={-1} className={`stg-withdraw-note stg-withdraw-note--${withdrawNotice.tone}`} role="status">{withdrawNotice.text}</p>
+            )}
+
             {planPending ? (
               // Neither plan is shown until the account and its subscription
               // have both answered: before that, isPro is false for everyone,
@@ -1713,6 +1783,19 @@ export default function Settings({ toast }) {
                         )}
                       </div>
                       {portalError && <div className="settings-field-err sub-portal-err" role="alert">{portalError}</div>}
+                      {showWithdraw && (
+                        <div className="settings-row stg-withdraw">
+                          <div>
+                            <div className="settings-row-label">{WITHDRAW_COPY.label}</div>
+                            <div className="settings-row-meta">{subscription?.status === 'trialing' ? WITHDRAW_COPY.helpTrial : WITHDRAW_COPY.helpPaid}</div>
+                          </div>
+                          <button type="button" ref={withdrawBtnRef} className="btn btn-s" onClick={() => setWithdrawOpen(true)} disabled={!!portalBusy || withdrawBusy}>{WITHDRAW_COPY.button}</button>
+                        </div>
+                      )}
+                      {withdrawError && <div className="settings-field-err sub-portal-err" role="alert">{withdrawError}</div>}
+                      {withdrawOpen && (
+                        <WithdrawDialog trial={subscription?.status === 'trialing'} busy={withdrawBusy} onConfirm={confirmWithdraw} onClose={() => setWithdrawOpen(false)} />
+                      )}
                     </div>
                   )}
                   <div className="settings-card stg-incl">

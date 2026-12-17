@@ -7,6 +7,7 @@ export const PRICE_SYMBOLS = {
   cad: 'C$',
   sgd: 'S$',
   chf: 'Fr',
+  jpy: '¥',
 }
 
 export const REGION_CURRENCY = {

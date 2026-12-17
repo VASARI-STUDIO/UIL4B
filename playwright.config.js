@@ -24,6 +24,9 @@ export default defineConfig({
   globalTeardown: './tests/user-sim/global-teardown.js',
   fullyParallel: true,
   workers: 4,
+  // One retry on CI so a single timing miss does not fail the run; the JSON report marks such a test "flaky" and
+  // CI lists it. Locally there are no retries, so every failure shows.
+  retries: process.env.CI ? 1 : 0,
   timeout: 30000,
   reporter: [
     ['list'],

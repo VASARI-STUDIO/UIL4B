@@ -84,6 +84,10 @@ export default function CheckoutReturn() {
             // A buyer who came from the export gallery keeps the label that says so.
             const fromGallery = params.get('from') === 'kit-gallery' || storedPick
             navigate(`/checkout?plan=${data.interval || 'yearly'}${fromGallery ? '&from=kit-gallery' : ''}`, { replace: true })
+          } else if (data.status === 'expired') {
+            // The session ended with no payment taken: back to /plans, which says so.
+            const billing = data.interval ? `billing=${encodeURIComponent(data.interval)}&` : ''
+            navigate(`/plans?${billing}left=checkout`, { replace: true })
           } else {
             setState('error')
           }

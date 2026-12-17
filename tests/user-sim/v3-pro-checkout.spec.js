@@ -178,7 +178,7 @@ for (const vp of VIEWPORTS) {
       // publishable key never shows. The bill above is checked either way.
       await expect(nokey(page).or(page.locator('.checkout-terms'))).toBeVisible()
       await expect(nokey(page).or(page.locator('.checkout-withdrawal'))).toBeVisible()
-      if (!(await nokey(page).isVisible())) await expect(page.locator('.checkout-withdrawal')).toHaveText('If you are in the EU or the UK, you can withdraw within 14 days of your first charge, without giving a reason.')
+      if (!(await nokey(page).isVisible())) await expect(page.locator('.checkout-withdrawal')).toHaveText('You can withdraw within 14 days of your first charge, without giving a reason.')
       if (await nokey(page).isVisible()) {
         test.info().annotations.push({ type: 'skip-part', description: 'this build carries no Stripe publishable key, so the Terms line never shows' })
         return
