@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 // A picker that grows after it opens (Enter adds the Recent row) must never
 // grow over the control that opened it, whichever side it opened on.
@@ -8,6 +8,7 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
     watch(page, 'designer editing a tint source')
     await page.setViewportSize({ width, height })
     await go(page, '/create/tint')
+    await openTintControls(page)
 
     const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
     const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
@@ -37,6 +38,7 @@ test('Tint picker hands Tab on to the control after its trigger, and Shift+Tab b
   watch(page, 'keyboard user editing a tint source')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/tint')
+  await openTintControls(page)
 
   const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
   const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
@@ -75,6 +77,7 @@ for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.addInitScript(value => localStorage.setItem('vs-t', value), theme)
       await go(page, '/create/tint')
+      await openTintControls(page)
 
       const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
       const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
@@ -98,7 +101,9 @@ for (const width of [1440, 390]) {
       await expect(trigger.locator('.cpk-trigger-chip')).toHaveCSS('background-color', 'rgb(34, 197, 94)')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
-      await hex.press('Escape')
+      // The phone sheet's own way out is its Close button; Escape is the desktop popover's.
+      if (width === 390) await picker.locator('.cpk-close').click()
+      else await hex.press('Escape')
       await expect(picker).toHaveCount(0)
       await expect(trigger).toBeFocused()
       await trigger.click()
@@ -122,3 +127,17 @@ for (const width of [1440, 390]) {
     })
   }
 }
+
+// With a hardware keyboard on a phone, Escape in the picker closes the picker alone, not the Controls sheet.
+test('Tint picker on a phone: Escape closes the picker and leaves the Controls sheet open', async ({ page }) => {
+  watch(page, 'someone with a keyboard on a phone')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/create/tint')
+  await openTintControls(page)
+  await page.getByRole('button', { name: 'Pick base colour 1', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
+  await expect(picker).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(page.locator('.tt-sheet')).toBeVisible()
+})

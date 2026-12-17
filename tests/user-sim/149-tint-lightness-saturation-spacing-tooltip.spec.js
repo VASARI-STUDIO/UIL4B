@@ -34,7 +34,7 @@
 //   7. The hint reads for the pointer in use, the Spacing note is on screen,
 //      and the marks and the best-grade words pass contrast in both themes.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 // The default ramp for #2563EB: 11 steps, Even curve, as the tool made it before
 // the sliders existed.
@@ -97,6 +97,7 @@ const pressed = (page, name) => page.getByRole('button', { name, exact: true }).
 async function openTint(page, who) {
   watch(page, who)
   await go(page, '/create/tint')
+  await openTintControls(page)
   await expect(page.locator('.tt-cell')).toHaveCount(11, { timeout: 20000 })
   await expect(page.locator('.tt-note')).toHaveCount(11)
 }
@@ -592,7 +593,7 @@ test.describe('the contrast tooltip with a mouse and a keyboard', () => {
       await openTint(page, 'someone using a screen reader after a tap')
       await note(page, 2).tap()
       await expect(page.locator('.tt-tip--inline'), 'a tap pins').toHaveCount(1)
-      await page.keyboard.press('Escape')
+      await page.locator('.tt-tip-close').tap()
       await expect(page.locator('.tt-tip--inline')).toHaveCount(0)
       await note(page, 3).evaluate((el) => el.click())
       await expect(note(page, 3).locator('.tt-note-hex'), 'a virtual click copies').toHaveText('Copied')
@@ -933,7 +934,7 @@ test.describe('the contrast tooltip on a phone', () => {
         const [b, t] = [await page.locator('.tt-tip-actions').boundingBox(), await tabs.boundingBox()]
         return Math.round(t.y - (b.y + b.height))
       }, { message: `note ${i}: the buttons end at least 16px above the tab bar` }).toBeGreaterThanOrEqual(16)
-      await page.keyboard.press('Escape')
+      await page.locator('.tt-tip-close').tap()
     }
   })
 
@@ -947,7 +948,7 @@ test.describe('the contrast tooltip on a phone', () => {
     }
   })
 
-  test('the tap pins it: it stays until Escape', async ({ page }) => {
+  test('the tap pins it: it stays until Escape, which closes the card and not the Controls sheet', async ({ page }) => {
     await open390(page)
     await note(page, 2).tap()
     await expect(openTip(page)).toBeVisible()
@@ -957,6 +958,7 @@ test.describe('the contrast tooltip on a phone', () => {
     await page.waitForTimeout(1200)
     await expect(openTip(page)).toHaveCount(1)
     await page.keyboard.press('Escape')
+    await expect(page.locator('.tt-sheet'), 'Escape closes the pinned card and leaves the Controls sheet open').toBeVisible()
     await expect(openTip(page)).toHaveCount(0)
   })
 
@@ -964,7 +966,8 @@ test.describe('the contrast tooltip on a phone', () => {
     await open390(page)
     await note(page, 8).tap()
     await expect(openTip(page)).toBeVisible()
-    await page.getByRole('heading', { level: 1, name: 'Tint' }).tap()
+    // The page heading sits behind the Controls sheet on a phone: press the sheet's own title.
+    await page.locator('.tt-sheet-t').tap()
     await expect(openTip(page)).toHaveCount(0)
   })
 
@@ -1004,7 +1007,7 @@ test.describe('the contrast tooltip on a phone', () => {
       expect(m.top, `note ${i}: card top`).toBeGreaterThanOrEqual(0)
       expect(m.bottom, `note ${i}: card bottom`).toBeLessThanOrEqual(m.vh)
       expect(m.covered, `note ${i}: something else sits on top of the tooltip`).toBe(0)
-      await page.keyboard.press('Escape')
+      await page.locator('.tt-tip-close').tap()
       await expect(openTip(page)).toHaveCount(0)
     }
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -1112,12 +1115,18 @@ for (const width of [390, 768]) {
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.timeline instanceof DocumentTimeline).map((a) => a.finished.catch(() => {}))))
 
       // Nothing above moved by a pixel, and the note itself did not move.
-      expect(await look(), 'the card moved something it should not touch').toEqual(before)
+      // On a phone the notes sit in the Controls sheet, which scrolls to bring the pinned card into view:
+      // everything in it moves together. So compare each box with the notes header, not with the page.
+      const after = await look()
+      const lift = after['the notes header'].y - before['the notes header'].y
+      for (const k of Object.keys(after)) after[k].y -= lift
+      expect(after, 'the card moved something it should not touch').toEqual(before)
+      const noteLift = lift
       // The note keeps its place and height. On a wide touch screen its wrap spans the
       // row while pinned, so the note may grow wider (never narrower); on a phone it does not.
       const noteNow = await docBox(note(page, 6))
       const scrolled = (await listScroll()) - scrollBefore
-      noteNow.y += scrolled
+      noteNow.y += scrolled - noteLift
       expect({ x: noteNow.x, y: noteNow.y, h: noteNow.h }, 'the pinned note moved').toEqual({ x: noteBefore.x, y: noteBefore.y, h: noteBefore.h })
       if (width >= 768) expect(noteNow.w, 'the pinned note got narrower').toBeGreaterThanOrEqual(noteBefore.w)
       else expect(noteNow.w, 'the pinned note changed width on a phone').toBe(noteBefore.w)
@@ -1125,6 +1134,7 @@ for (const width of [390, 768]) {
       // The card is in the flow: it takes room (the note's cell grew by about its height),
       // starts at the note's bottom edge, and overlaps none of the things above.
       const cardBox = await docBox(card)
+      cardBox.y -= noteLift
       const wrapAfter = await docBox(page.locator('.tt-note-wrap').nth(6))
       if (width >= 768) {
         // The row is the list's content box: its stable scrollbar gutter is not part of it.

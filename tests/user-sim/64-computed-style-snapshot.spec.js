@@ -170,7 +170,25 @@ const ADDED_SELECTORS = {
     '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act', '.pnav-export',
     '.pnav-dests', '.pnav-dest'],
   '/create/gradient': ['.tl-dock'],
-  '/create/tint': ['.tl-dock'],
+  // Tint: the preview on the frame (`.ps-*`, `.tp-*`, the `.tt-pv-*` scene), the stage, the dock pill, then the
+  // notes, sources and chart (in the Controls sheet on a phone, so they count at 1440 only). State classes
+  // (`--bad`, `--pinned`, the tooltip) follow what is entered and are left out.
+  '/create/tint': ['.tl-dock', '.tt-stage', '.tt-phone-frame', '.tt-sheet-pill', '.tt-title', '.tt-where', '.tt-view',
+    '.tt-pv-page', '.tt-pv-intro', '.tt-pv-h', '.tt-pv-p', '.tt-pv-actions', '.tt-pv-btn', '.tt-pv-rows', '.tt-pv-row', '.tt-pv-card',
+    '.tt-pv-card-h', '.tt-pv-card-m', '.tt-pv-foot', '.tt-pv-foot-h', '.tt-pv-foot-m', '.tt-pv-body', '.tt-pv-more', '.tt-pv-link',
+    '.tt-pv-meta', '.tt-pv-dot', '.tt-pv-tag--page', '.tt-pv-tag--corner', '.tt-pv-tag--trail',
+    '.ps', '.ps--phone', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage', '.ps-canvas',
+    '.ps-stagewrap', '.ps-pick', '.ps-info', '.ps-dock', '.ps-foot', '.ps-flag', '.ps-label', '.tp-frame', '.tp-frame--bare',
+    '.tp-stage', '.tp-fitted', '.tp-viewport',
+    '.tt-panel', '.tt-srcs', '.tt-src', '.tt-src-pick', '.tt-hex-input', '.tt-iconbtn', '.tt-picker', '.tt-add', '.tt-import',
+    '.tt-notes', '.tt-notes-head', '.tt-notes-label', '.tt-notes-hint', '.tt-notes-list', '.tt-note', '.tt-note-sw', '.tt-note-hex',
+    '.tt-note-step', '.tt-chart', '.tt-chart-head', '.tt-chart-label', '.tt-chart-desc', '.tt-cols', '.tt-cell', '.tt-cell-l',
+    '.tt-cell-step', '.tt-curve', '.tt-curve-label', '.tt-spacing-label', '.tt-spacing-desc',
+    '.tl', '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent',
+    '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse',
+    '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
+    '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
+    '.pnav-export', '.pnav-dests', '.pnav-dest'],
   // Contrast: the field row and hint, the preview frame (`.ps-*`, `.tp-*`), the scene (`.cs-*`), the
   // toolbar (`.tl-*`), the tests and fixes panels (`.cc-*`) and the page nav. State classes (`.is-*`),
   // pass/fail tones and the toast are left out because they follow the colours entered.

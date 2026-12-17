@@ -8,7 +8,7 @@
 // hold is the drawn tool, plus the multi-scale capability this build keeps.
 // Spacing and the contrast tooltip have their own spec (149).
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 test.describe('Tint workflows', () => {
   test('a designer tunes a scale: steps, curve, lightness and saturation all move it', async ({ page }) => {
@@ -112,6 +112,7 @@ test.describe('Tint workflows', () => {
     watch(page, 'design-system engineer')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/tint')
+    await openTintControls(page)
 
     const hex = page.getByRole('textbox', { name: 'Base colour 1 hex' })
     const before = await page.locator('.tt-note-hex').allTextContents()

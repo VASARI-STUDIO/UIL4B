@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 // Tint says where the typed colour sits on the ramp, and marks it on the
 // lightness chart. Palette Explore opens on Suggested. Icon group cards are one
@@ -10,6 +10,7 @@ test.describe('Tint: where your colour sits', () => {
     watch(page, 'designer reading a tint ramp')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/tint')
+    await openTintControls(page)
     const where = page.locator('.tt-where')
     await expect(where).toHaveText(/^Your colour sits between \d+ and \d+\.$/)
     const base = page.locator('.tt-base')
@@ -29,6 +30,7 @@ test.describe('Tint: where your colour sits', () => {
     watch(page, 'phone user reading a tint ramp')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/tint')
+    await openTintControls(page)
     const h = await page.locator('.tt-where').evaluate((el) => el.getBoundingClientRect().height)
     expect(h).toBeGreaterThanOrEqual(20)
   })

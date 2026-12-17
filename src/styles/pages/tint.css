@@ -432,6 +432,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 .tt .tt-pv {
   container: tt-pv / inline-size;
   min-width: 0;
+  height: 100%;
   border-radius: 18px;
   border: 1px solid var(--tl-line);
   overflow: hidden;
@@ -493,7 +494,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 .tt .tt-pv-rows { display: grid; }
 .tt .tt-pv-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin: 0;
   padding: 8px 0;
@@ -501,7 +502,6 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   font-size: 0.875rem;
   color: var(--tpv-text);
 }
-.tt .tt-pv-row > span:first-child { font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) {
   .tt .tt-pv-page { container: tt-pvh / size; }
 }
@@ -544,7 +544,6 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   background: var(--tpv-dark);
 }
 .tt .tt-pv-foot-h { margin: 0; font-weight: 600; font-size: 0.875rem; color: var(--tpv-dark-ink); }
-.tt .tt-pv-pots { flex: 0 0 auto; width: clamp(50px, 12cqi, 88px); height: 32px; color: var(--tpv-dark-sub); }
 .tt .tt-pv-foot-m { margin: 2px 0 0; font-size: var(--fs-caption); color: var(--tpv-dark-sub); }
 @container tt-pv (min-width: 760px) {
   .tt .tt-pv-body { grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 32px; align-items: start; }
@@ -555,20 +554,30 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   .tt .tt-pv-more { grid-column: 1; grid-row: 2; }
 }
 
+/* The scene sits in the middle of its stage when the stage is wider than the page lays out (past 1440). */
+.tt .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
+.tt .ps--phone .ps-panes .tp-fitted { margin-inline: auto; }
+
+/* Phone info row: the scale label and the flag each hold one line, the flag wrapping under the label, not a 4-line squeeze. */
+.tt .ps--phone .ps-info { flex-wrap: wrap; row-gap: 2px; }
+.tt .ps--phone .ps-info [data-scale-label] { white-space: nowrap; }
+.tt .ps--phone .ps-info .ps-sp { display: none; }
+.tt .ps--phone .ps-info .ps-flag { margin-inline-start: auto; }
+
 .tt .tt-pv-tag {
   position: absolute;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 18px;
-  padding: 0 6px;
+  height: 20px;
+  padding: 0 8px;
   background: var(--tl-card);
   border: 1px solid var(--tl-line);
   border-radius: 999px;
   color: var(--tl-dim);
   font-family: var(--font);
-  font-size: var(--fs-micro);
+  font-size: 12.5px; /* 12px or more once the 1440 stage scales the page to 97% */
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   letter-spacing: normal;
@@ -576,7 +585,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   white-space: nowrap;
   pointer-events: none;
 }
-.tt .tt-pv-tag--corner { top: -9px; right: 10px; }
+.tt .tt-pv-tag--corner { top: -10px; right: 10px; }
 .tt .tt-pv-tag--trail { position: static; margin-left: 8px; vertical-align: 0.15em; }
 .tt .tt-pv-tag--page { top: 10px; left: 10px; }
 /* The button's tag hangs under it, clear of its edge and the card text. */
@@ -598,3 +607,65 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   .tt .tt-pv-dot { forced-color-adjust: none; }
   .tt .tt-pv-tag { border-color: CanvasText; }
 }
+
+/* ── Phone: the stage takes the room under the toolbar and above the dock, so the page does not
+   scroll. The controls, the lightness chart and the contrast notes sit in one bottom sheet,
+   opened from the Controls pill in the dock (the same pattern as the Contrast Checker's Details). ── */
+.tt .tt-sheet-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: 999px;
+  border: 1px solid var(--tl-line);
+  background: transparent;
+  color: var(--tl-ink, inherit);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tt .tt-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
+.tt .tt-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(78dvh, 640px);
+  border: 1px solid var(--tl-line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--tl-card);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
+}
+.tt .tt-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.tt .tt-sheet-x {
+  position: absolute; top: var(--s-2); right: var(--s-2);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
+}
+.tt .tt-sheet-body {
+  display: grid;
+  gap: var(--s-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s-4) var(--s-5);
+}
+.tt .tt-sheet .tt-panel { border: 0; background: none; padding: 0; box-shadow: none; }
+@media (max-width: 767px) {
+  /* The dock rides above the tab bar itself, so the page does not add the bar's height again: that was the scroll. */
+  html.has-tabbar:has(.tt) body { padding-bottom: 0; }
+  .tt .tt-stage { height: var(--tt-phone-frame, 480px); }
+  .tt .tt-stage > * { height: 100%; }
+  .tt .tt-stage .tt-cols { min-height: 0; grid-auto-rows: 1fr; }
+}
+
+/* The shared frame sizes its scene from the room it is given, so the stage hands it a definite box
+   (it must not size itself from the scene, which would grow without end). */
+.tt .tt-stage { position: relative; }
+.tt .tt-stage > .ps { position: absolute; inset: 0; height: auto; min-height: 0; }

@@ -10,10 +10,12 @@
 //    no inner scroller is needed: the three note rows fit.
 // 2. At 390x844 nothing scrolls inside the page (no nested scroller, no sideways
 //    scroll) and the document ends where the content ends, bar the tab bar.
-// 3. At 390x500, where it genuinely does not fit, the last contrast note can
-//    still be scrolled to and read.
+//    The notes, chart and controls are not in the page at that width; they open in
+//    the Controls sheet.
+// 3. At 390x500, where the sheet is taller than the window, the last contrast
+//    note in it can still be scrolled to and read.
 import { test, expect } from './base.js'
-import { go, watch, wheelToRest } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const open = async (browser, scheme, width, height) => {
   const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width, height } })
@@ -21,7 +23,8 @@ const open = async (browser, scheme, width, height) => {
   watch(page, `someone tuning a tint scale at ${width}x${height}`)
   await go(page, '/create/tint')
   await expect(page.locator('.tt-cell')).toHaveCount(11, { timeout: 20000 })
-  await expect(page.locator('.tt-note')).toHaveCount(11)
+  // Below 768 the notes, chart and controls live in the Controls sheet, which is closed on arrival.
+  if (width >= 768) await expect(page.locator('.tt-note')).toHaveCount(11)
   return { ctx, page }
 }
 
@@ -39,8 +42,8 @@ const measure = (page) => page.evaluate(() => {
       scrollers.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${el.scrollHeight}>${el.clientHeight}`)
     }
   }
-  const notes = document.querySelector('.tt-notes').getBoundingClientRect()
-  const panelBox = document.querySelector('.tt-panel').getBoundingClientRect()
+  const notes = document.querySelector('.tt-notes')?.getBoundingClientRect()
+  const panelBox = document.querySelector('.tt-panel')?.getBoundingClientRect()
   const dockEl = document.querySelector('[data-tl-dock]')
   const dock = dockEl && dockEl.getBoundingClientRect().height > 0 ? dockEl.getBoundingClientRect() : null
   // No About block sits under a tool now, so the tool ends where the document ends (see PAGE_END_RESERVE).
@@ -52,9 +55,9 @@ const measure = (page) => page.evaluate(() => {
     winH: window.innerHeight,
     sideways: document.documentElement.scrollWidth - window.innerWidth,
     scrollers,
-    notesBottom: Math.round(notes.bottom + window.scrollY),
+    notesBottom: notes ? Math.round(notes.bottom + window.scrollY) : null,
     // Below 768 the controls come last, so the page ends with the side card.
-    panelBottom: Math.round(panelBox.bottom + window.scrollY),
+    panelBottom: panelBox ? Math.round(panelBox.bottom + window.scrollY) : null,
     // The phone dock (below 768) is fixed above the tab bar; null where absent.
     dock: dock ? { h: Math.round(dock.height), top: Math.round(dock.top) } : null,
   }
@@ -104,45 +107,34 @@ test.describe('the Tint page scrolls only when it must', () => {
     // gap, tab bar 61px, page 1871 = 145 past the card). So the allowance is
     // the old 96px plus the dock's own height, and the card must end above the
     // dock's top edge when scrolled to the bottom, so nothing hides behind it.
+    // The page is the only scroller. It holds the preview, the Controls pill and the tool dock (Tint's
+    // primary action sits in the dock below 768), and the tool ends no further than the dock, the tab
+    // bar and the page's bottom reserve past the preview.
     expect(m.dock, 'the tool dock is not shown on Tint at 390px').not.toBeNull()
-    expect(m.toolEnd - m.panelBottom, 'the tool runs on past its content').toBeLessThanOrEqual(96 + m.dock.h + PAGE_END_RESERVE)
-    const dockTopAtEnd = m.docH - m.winH + m.dock.top
-    expect(m.panelBottom, 'the side card ends behind the dock').toBeLessThanOrEqual(dockTopAtEnd)
-    // Stacked: the swatches, the chart and the notes come before the controls.
-    const order = await page.evaluate(() => {
-      const top = (s) => document.querySelector(s).getBoundingClientRect().top
-      return top('.tt-stage') < top('.tt-chart') && top('.tt-chart') < top('.tt-notes') && top('.tt-notes') < top('.tt-panel')
-    })
-    expect(order, 'the order is not stage, chart, notes, controls').toBe(true)
+    expect(m.panelBottom, 'the controls panel is in the page flow instead of the sheet').toBeNull()
+    expect(m.notesBottom, 'the contrast notes are in the page flow instead of the sheet').toBeNull()
+    await expect(page.locator('.tt-sheet-pill')).toBeVisible()
+    await expect(page.locator('.tt-note')).toHaveCount(0)
+    // Opening the sheet brings in the controls, the chart and all eleven notes.
+    await openTintControls(page)
+    await expect(page.locator('.tt-sheet .tt-note')).toHaveCount(11)
+    await expect(page.locator('.tt-sheet .tt-panel')).toBeVisible()
     await ctx.close()
   })
 
   test('390x500: it scrolls, and the last contrast note can be reached', async ({ browser }) => {
     const { ctx, page } = await open(browser, 'light', 390, 500)
-    const m = await measure(page)
-    expect(m.docH, 'the page fits a 500px window, so there is nothing to test').toBeGreaterThan(m.winH)
-    const last = page.locator('.tt-note').last()
+    await openTintControls(page)
+    const last = page.locator('.tt-sheet .tt-note').last()
     await expect(last.locator('.tt-note-step')).toHaveText('950')
-    // The notes come before the controls now, so the note is not at the very end
-    // of the page. Wheel down a screen at a time until it is wholly inside the
-    // window and the thing under its centre is the note itself (so it is not
-    // behind the dock or the phone's tab bar).
-    //
-    // A wheel that arrives within Lenis's 250ms resize debounce of the tool
-    // mounting is clamped to the old limit; wheel again, as a person would.
-    const seen = () => last.evaluate((el) => {
+    // The sheet scrolls inside the window; bring the last note into view the way a person would, then
+    // require it wholly inside the window with the note itself (not the dock or tab bar) under its centre.
+    await last.scrollIntoViewIfNeeded()
+    await expect.poll(() => last.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return r.top >= 0 && r.bottom <= window.innerHeight && !!hit && el.contains(hit)
-    })
-    for (let tries = 0; tries < 12; tries++) {
-      if (await seen()) {
-        await page.waitForTimeout(400) // let any smooth scroll settle, then look again
-        if (await seen()) break
-      } else {
-        await wheelToRest(page, 300, 'the Tint page at 390x500')
-      }
-    }
+    })).toBe(true)
     const reach = await last.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)

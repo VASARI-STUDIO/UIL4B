@@ -31,7 +31,7 @@
 //   · drop the `body .toast` rule under `html.has-tool-dock`: "a toast clears
 //     the dock" fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const PHONES = [
   { width: 390, height: 844 },
@@ -44,7 +44,7 @@ const PHONES = [
 const TOOLS = [
   { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
   { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/, field: (page) => page.getByRole('textbox', { name: 'Stop 1 hex' }), sheet: 'More' },
-  { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
+  { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/contrast', title: 'Contrast Checker', primary: /^Copy/, field: (page) => page.locator('.cc-hex-input').first() },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
