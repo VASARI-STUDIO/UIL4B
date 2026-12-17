@@ -64,14 +64,20 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
-  // (Phone below 1024), 'desktop' or 'phone'; the card has no device switch: it is a fixed 1200 by 630
-  // image, and a 4:5 image (CARD_PHONE) on a phone layout.
+  // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630
+  // image, and a 4:5 image (CARD_PHONE) wherever the web scenes would show Phone, so the frame keeps
+  // its width on a scene switch.
   const hasDevices = scene.id !== 'card' && !compare
   const pref = preview.device || 'auto'
-  const devicePhone = hasDevices ? (pref === 'phone' || (pref === 'auto' && !wide)) : phone
+  const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
+  const devicePhone = hasDevices ? webPhone : (scene.id === 'card' && !compare ? (webPhone || phone) : phone)
   const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
-  const sceneList = phone ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: cardPhoneSize } : s)) : PALETTE_SCENES
+  // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
+  const cardPhone = phone || (!compare && webPhone)
+  const sceneList = cardPhone
+    ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: cardPhoneSize, line2: cardPhoneSize, subtitle: `Social card, ${cardPhoneSize}` } : s))
+    : PALETTE_SCENES
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
   const panes = compare
@@ -105,10 +111,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           layout={layout}
           scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
+          phoneFrame={scene.id === 'card' && !compare}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
           medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
-          subtitle={scene.subtitle}
+          subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
           renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
           sceneName={scene.name}

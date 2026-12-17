@@ -250,7 +250,20 @@
 .ps-medium{flex:none;font-size:13px;color:var(--v3-sec);white-space:nowrap}
 .ps--index .ps-panes.is-device-phone{flex:1;align-self:center;width:390px;max-width:100%}
 
-/* Below 1024 the passing status is its check mark alone (the words stay for screen readers), so the legend keeps two chips. */
+/* Passing status in the index layout: the full sentence from 1024, the short form between 768 and 1023
+   (the full sentence stays in the accessible name). */
+.ps--index .ps-flag.is-ok .ps-flag-short{display:none}
 @media (max-width:1023.98px){
-  .ps--index .ps-flag.is-ok .ps-flag-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ps--index .ps-flag.is-ok .ps-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ps--index .ps-flag.is-ok .ps-flag-short{display:inline}
 }
+/* Keyed scene sheet with one scene per group: one column of full-width rows, key left, name and line 2 right. */
+.ps--keyed .ps-sheet .ps-rows{display:flex;flex-direction:column;gap:2px;padding:0 var(--s-3)}
+.ps--keyed .ps-rows .ps-glabel{margin:var(--s-2) 0 var(--s-1);font-size:13px;font-weight:500;line-height:16px;color:var(--v3-sec)}
+.ps--keyed .ps-rows .ps-tab{box-sizing:border-box;width:100%;min-height:48px;height:auto;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--s-3);padding:var(--s-2) var(--s-3);border-radius:12px;text-align:left}
+.ps--keyed .ps-rows .ps-key{width:56px;height:40px;border-radius:8px}
+.ps--keyed .ps-rows .ps-tab-t{flex:1;min-width:0}
+.ps--keyed .ps-rows .ps-tab-n{display:block;font-size:15px;line-height:20px}
+.ps--keyed .ps-rows .ps-tab small.ps-tab-2{display:block;font-size:13px;line-height:16px;color:var(--v3-sec)}
+.ps--keyed .ps-rows .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
+.ps--keyed .ps-rows .ps-tab.is-on .ps-tab-n{font-weight:600}
