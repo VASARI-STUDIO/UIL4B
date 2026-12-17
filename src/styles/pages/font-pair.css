@@ -418,3 +418,9 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 
 /* The scene footer wraps rather than squeezing the "Faces in this scene" chips. */
 .tpv-host[data-tool="font-pair"] .ps-foot { flex-wrap: wrap; }
+/* On a short tablet the wrapped footer would take the stage under 280px: the legend keeps the line to itself and the size note
+   stays in the accessible text, visually tucked, with the footer padding closed up. */
+@media (min-width: 768px) and (max-height: 800px) {
+  .tpv-host[data-tool="font-pair"] .ps-foot { min-height: 0; padding-block: 0; }
+  .tpv-host[data-tool="font-pair"] .ps-foot .ps-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

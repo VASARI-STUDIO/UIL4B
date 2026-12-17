@@ -537,6 +537,8 @@
 }
 
 /* The scene fills the viewport's minimum height (a percentage min-height on the scene cannot resolve against it), so the page
-   chrome runs to the foot of the stage instead of leaving an empty block under it. */
-.cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
-.cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
+   chrome runs to the foot of the stage instead of leaving an empty block under it. Only the tablet range has the gap. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
+  .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
+}
