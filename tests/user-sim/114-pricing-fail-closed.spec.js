@@ -58,8 +58,8 @@ test.describe('/checkout before the prices settle', () => {
     release()
     // POSITIVE CONTROL: once the live price lands the same bill carries the
     // figure and names the other period's monthly rate.
-    await expect(bill.locator('.ck-fig').nth(1)).toHaveText(/^\$\d+/)
-    await expect(bill).toContainText(/Monthly is \$\d+(\.\d+)?\s+a\s+month/)
+    await expect(bill.locator('.ck-fig').nth(1)).toHaveText(/^US\$\d+/)
+    await expect(bill).toContainText(/Monthly is US\$\d+(\.\d+)?\s+a\s+month/)
     await expect(bill.locator('.ck-other')).not.toContainText('Checking the live price')
   })
 })
@@ -83,7 +83,7 @@ test.describe('a 200 answer made only of fallback prices is an outage', () => {
     await page.unroute('**/api/get-prices*')
     await stub(page, LIVE)
     await retry.click()
-    await expect(page.locator('.ck-bill .ck-stops:not(.gh)').locator('.ck-fig').nth(1)).toHaveText(/^\$\d+/)
+    await expect(page.locator('.ck-bill .ck-stops:not(.gh)').locator('.ck-fig').nth(1)).toHaveText(/^US\$\d+/)
     await expect(page.locator('.ck-bill .ck-out')).toHaveCount(0)
     await expect(retry).toHaveCount(0)
   })
