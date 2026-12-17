@@ -42,9 +42,9 @@ async function resolveLivePrice(stripe, interval) {
 
 function currencyMap(price) {
   if (!price) return null
-  const result = { [price.currency]: fromCents(price.unit_amount) }
+  const result = { [price.currency]: fromCents(price.unit_amount, price.currency) }
   for (const [currency, option] of Object.entries(price.currency_options || {})) {
-    if (option?.unit_amount != null) result[currency] = fromCents(option.unit_amount)
+    if (option?.unit_amount != null) result[currency] = fromCents(option.unit_amount, currency)
   }
   return result
 }

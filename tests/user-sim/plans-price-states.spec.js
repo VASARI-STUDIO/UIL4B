@@ -107,8 +107,10 @@ for (const [surfaceName, surface] of Object.entries(surfaces)) {
         await expect(button).toHaveText('Checking Stripe…')
         await expect(button).toHaveAttribute('aria-disabled', 'true')
         release()
-        if (surfaceName === 'settings' && state.name.startsWith('no-currency')) {
+        if (surfaceName !== 'plans' && state.name.startsWith('no-currency')) {
           // The stub answers in USD only, so an AUD visitor stays unpriced; the check ends and Retry comes back.
+          // Checkout reads the same way. While the check runs its slot shows no "Unavailable", so a bare
+          // `not.toContainText` passes on that transient and fails once the settled state is read.
           await expect(button).not.toHaveAttribute('aria-disabled', 'true')
           await expect(button).toHaveText('Retry live pricing')
         } else {

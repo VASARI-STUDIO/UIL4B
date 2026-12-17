@@ -84,7 +84,10 @@ test.describe('the header on the sales pages', () => {
     test(`${route} never hides on scroll, down or up`, async ({ page }) => {
       // D10: the bar never hides. The old bar set data-nav-hidden and slid away.
       await go(page, route)
-      await homeSectionsLoaded(page).catch(() => {})
+      // Only /home has the lazy below-fold sections this helper waits for. On /plans and
+      // /tools their ids never exist, so the helper burned its whole 20 s wait and then
+      // threw, leaving too little of the 30 s test budget to scroll (failed on a slow box).
+      if (route === '/home') await homeSectionsLoaded(page)
       const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
       expect(max, 'POSITIVE CONTROL: the page is tall enough to scroll').toBeGreaterThan(1200)
       for (const y of [600, 1200, Math.min(max, 3000), 700, 200]) {

@@ -362,6 +362,10 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
     }
 
     const onDown = (e) => {
+      // A modal panel (a phone's bottom sheet) is closed by useToolSheet on the
+      // click, not here: closing on pointerdown takes the scrim away mid-tap, and
+      // the tap's click then lands on the page below.
+      if (modal) return
       if (panel?.contains(e.target) || triggerRef.current?.contains(e.target)) return
       if (e.target.closest?.('[data-pop-scrim]')?.getAttribute('data-pop-scrim') === panel?.id) return
       const owner = e.target.closest?.('[data-pop-trigger]')?.getAttribute('data-pop-trigger')

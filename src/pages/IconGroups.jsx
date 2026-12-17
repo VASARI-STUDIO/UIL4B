@@ -341,7 +341,7 @@ function FindGlyph() {
 function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   const { requireLogin } = useLoginPrompt()
   const requireExportAccount = useExportGate()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { isPro, plan } = useSubscription()
   const need = groupNeeds(group, tier)
   const projectColours = useProjectColours()
@@ -524,7 +524,8 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
           className="lib-btn lib-btn--primary igp-export"
           onClick={exportGroup}
           disabled={busy || !ready}
-          aria-label="Export group"
+          aria-label={user || authLoading ? 'Export group' : 'Export group, needs a free account'}
+          title={user || authLoading ? undefined : 'Export group · Free account'}
         >
           <DownloadGlyph />
           <span className="igp-label">Export group</span>
