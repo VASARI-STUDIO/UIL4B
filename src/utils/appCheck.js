@@ -73,8 +73,8 @@ export function ensureAppCheck() {
   }
   started = appReady
     .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider, getToken }) => {
-      // Debug token: dev builds only (see debugToken), and only on a local host as a second layer.
-      if (debugToken() && LOCAL_HOSTS.has(window.location.hostname)) {
+      // Debug token: dev builds only. The static DEV test comes first so a production build folds the whole block away; a local host is a second layer.
+      if (import.meta.env.DEV && debugToken() && LOCAL_HOSTS.has(window.location.hostname)) {
         self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken()
       }
       const appCheck = initializeAppCheck(app, {
