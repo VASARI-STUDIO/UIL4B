@@ -1,11 +1,13 @@
 // The Palette Builder's preview dialog, on the shared PreviewStage frame: three scenes (App screen,
 // Web page, Social card) painted with the palette, a scene Light/Dark switch, a "Show roles" trace
-// and a legend with true ratios. Layout by size: a rail from 1024px, tabs from 768px, and a
+// and a legend with true ratios. Layout by size: the index layout from 768px (scene list left;
+// a key rail under 1024px), and a
 // full-screen phone sheet below that (or under 500px tall). The dialog owns the modal contract
 // (useModalDialog); the phone sheet is closed by the system Back button.
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
+import SceneKey from '../tool-previews/palette/SceneKey.jsx'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
@@ -14,7 +16,8 @@ import { sceneById } from '../../data/palettePreviewScenes'
 import { simCvd } from '../../utils/colors'
 import '../../styles/pages/palette-preview-dialog.css'
 
-const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
+const DEVICES = [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }]
+const NOTE ='Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
 
 /**
  * @param {object} props
@@ -31,7 +34,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')
-  const layout = !tall || !mid ? 'phone' : wide ? 'rail' : 'tabs'
+  const layout = !tall || !mid ? 'phone' : 'index'
   useBackClosesDialog(layout === 'phone', onClose)
   const dialogRef = useModalDialog(onClose)
 
@@ -45,16 +48,30 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const compareColors = compare?.colors
   const t2 = useMemo(() => (compareColors ? paint(compareColors) : null), [compareColors, vision, dark]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const legend = useMemo(() => [
-    ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
-    { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
-  ], [t])
+  // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
+  // come last, so the one-row legend folds those into "+N more" first.
+  const legend = useMemo(() => {
+    const all = [
+      ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
+      { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
+    ]
+    if (phone) return all
+    const withWhere = all.map((r) => ({ ...r, where: scene.where?.[r.key] }))
+    const used = (r) => (r.where === 'not used here' ? 1 : 0)
+    return withWhere.sort((a, b) => used(a) - used(b))
+  }, [t, phone, scene])
   const worst = worstColour(t)
-  const flag = worst.fails ? `${worst.name} ${worst.text} as text` : null
+  const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
 
-  // The phone shows the 390 layout at actual size; the card is a 4:5 image there, 1200 by 630 elsewhere.
-  const viewport = phone ? (scene.id === 'card' ? CARD_PHONE : { width: 390, height: 700 }) : { width: scene.width, height: scene.height }
-  const sceneList = phone ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: `${CARD_PHONE.width} × ${CARD_PHONE.height}` } : s)) : PALETTE_SCENES
+  // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
+  // (Phone below 1024), 'desktop' or 'phone'; the card has no device switch: it is a fixed 1200 by 630
+  // image, and a 4:5 image (CARD_PHONE) on a phone layout.
+  const hasDevices = scene.id !== 'card' && !compare
+  const pref = preview.device || 'auto'
+  const devicePhone = hasDevices ? (pref === 'phone' || (pref === 'auto' && !wide)) : phone
+  const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
+  const sceneList = phone ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: cardPhoneSize } : s)) : PALETTE_SCENES
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
   const panes = compare
@@ -62,12 +79,12 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
       { key: 'a', label: 'Current', node: <Scene t={t} theme={theme} phone={false} /> },
       { key: 'b', label: compare.label, node: <Scene t={t2} theme={theme} phone={false} /> },
     ]
-    : [{ key: 'one', node: <Scene t={t} theme={theme} phone={phone} /> }]
+    : [{ key: 'one', node: <Scene t={t} theme={theme} phone={devicePhone} /> }]
 
   return (
     <div
       className="plb-modal plb-modal--preview"
-      data-layout={phone ? 'strip' : layout === 'rail' ? 'rail' : 'menu'}
+      data-layout={phone ? 'strip' : 'index'}
       role="dialog"
       aria-modal="true"
       aria-label="Palette preview"
@@ -87,6 +104,12 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           onClose={onClose}
           layout={layout}
           scenes={sceneList}
+          devices={hasDevices ? DEVICES : undefined}
+          device={devicePhone ? 'phone' : 'desktop'}
+          onDevice={(d) => onChange({ device: d })}
+          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
+          subtitle={scene.subtitle}
+          renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}
@@ -101,11 +124,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={legend}
           flag={flag}
           note={NOTE}
-          extra={compare && layout === 'rail' ? (
+          extra={compare && !phone && wide ? (
             <button type="button" className="ps-use" onClick={onUse}>Use {compare.label}</button>
           ) : null}
         />
-        {compare && layout !== 'rail' && (
+        {compare && (phone || !wide) && (
           <div className="plb-modal-actions">
             <button type="button" className="btn btn-s btn-accent" onClick={onUse}>Use {compare.label}</button>
           </div>

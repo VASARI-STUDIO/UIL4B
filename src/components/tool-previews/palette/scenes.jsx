@@ -231,9 +231,30 @@ export function CardScene({ t, theme, phone }) {
   )
 }
 
-/** The scenes, in the order the picker lists them. `width` and `height` are the logical size. */
+const NOT_USED = 'not used here'
+
+/**
+ * The scenes, in the order the index list shows them (grouped: Web, Product, Print and social).
+ * `width` and `height` are the logical size; `group`, `line2` and `subtitle` feed the index layout;
+ * `where` says what each legend colour paints in the scene.
+ */
 export const PALETTE_SCENES = [
-  { id: 'app', name: 'App screen', hint: 'UI', width: 1280, height: 800, fill: true, Scene: AppScene },
-  { id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene },
-  { id: 'card', name: 'Social card', hint: '1200 × 630', width: 1200, height: 630, fill: false, Scene: CardScene },
+  {
+    id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,
+    group: 'Web', line2: 'Learn article, 1280 px', subtitle: 'Learn article, web page',
+    where: { primary: 'Start free, link', secondary: NOT_USED, accent: 'topic tab', subtle: 'callout', deep: 'hero', status: NOT_USED },
+  },
+  {
+    id: 'app', name: 'App screen', hint: 'UI', width: 1280, height: 800, fill: true, Scene: AppScene,
+    group: 'Product', line2: 'Brand kits, 1280 px', subtitle: 'Brand kits, app screen',
+    where: { primary: 'New kit, tabs, chart', secondary: 'chart', accent: 'chart', subtle: 'nav', deep: 'chart', status: 'badges, alert' },
+  },
+  {
+    id: 'card', name: 'Social card', hint: '1200 × 630', width: 1200, height: 630, fill: false, Scene: CardScene,
+    group: 'Print and social', line2: '1200 × 630', subtitle: 'Social card, 1200 × 630',
+    where: { primary: NOT_USED, secondary: NOT_USED, accent: 'rule', subtle: NOT_USED, deep: 'wordmark', status: NOT_USED },
+  },
 ]
+
+/** Today's three scenes in today's order, for surfaces that keep the right-hand rail (Gallery). */
+export const PALETTE_SCENES_CLASSIC = ['app', 'page', 'card'].map((id) => PALETTE_SCENES.find((s) => s.id === id))

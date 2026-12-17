@@ -128,3 +128,129 @@
   .ps-rings{animation:none}
   .ps-seg button,.ps-lg,.ps-list .ps-tab,.ps-tog i,.ps-tog i::after{transition:none}
 }
+
+/* Index layout (opt-in, 768px and up): full-width header, the scene list on the left, the stage in a
+   well, a one-row legend. Every rule is scoped under .ps--index, so no other layout changes. The
+   header is 68px and the legend row 56px, fixed, so the frame never moves when anything inside them
+   changes. Close is last in the DOM (last in tab order) and placed top right by the grid. */
+.ps--index{display:grid;grid-template-columns:97px minmax(0,1fr);grid-template-rows:68px minmax(0,1fr)}
+.ps--index .ps-head{grid-area:1/1/2/3;justify-content:flex-start;gap:var(--s-2);padding:0 64px 0 20px;border-bottom:1px solid var(--v3-hair);min-width:0}
+.ps--index .ps-title{flex:none;font-size:17px}
+.ps--index .ps-sub{display:none;min-width:0;margin-left:var(--s-2);font-size:14px;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps--index .ps-seg,.ps--index .ps-tog{flex:none}
+.ps--index .ps-x--head{grid-area:1/2/2/3;justify-self:end;align-self:center;margin-right:var(--s-3);z-index:1}
+
+.ps--index .ps-ilist{grid-area:2/1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:6px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--v3-hair)}
+.ps--index .ps-list{flex:none;padding:0;gap:2px}
+.ps--index .ps-glabel{margin:0;padding:0;font-size:0;height:1px;background:var(--v3-hair);margin:var(--s-2) 6px;overflow:hidden}
+.ps--index .ps-glabel:first-child{display:none}
+.ps--index .ps-list .ps-tab{height:84px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--s-1);padding:6px 0 0;border-radius:12px;text-align:center;color:var(--v3-ink)}
+.ps--index .ps-key{position:relative;flex:none;display:block;width:64px;height:44px;border-radius:8px;overflow:hidden}
+.ps--index .ps-key-art{position:absolute;inset:0;display:block}
+.ps--index .ps-key::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--v3-hair)}
+.ps--index .ps-tab-t{display:block;min-width:0;max-width:100%}
+.ps--index .ps-tab-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;font-weight:500;line-height:14px}
+.ps--index .ps-list .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
+.ps--index .ps-list .ps-tab.is-on .ps-tab-n{font-weight:600}
+.ps--index .ps-list .ps-tab small.ps-tab-2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ps--index .ps-ifoot{display:none}
+.ps--index .ps-rail-h{margin:var(--s-3) var(--s-3) var(--s-1);font-size:12px}
+
+.ps--index .ps-main{grid-area:2/2;display:flex;flex-direction:column;min-width:0;min-height:0}
+.ps--index .ps-stagewrap{flex:1;padding:var(--s-4);background:var(--v3-ground);border:0;border-radius:0}
+.ps--index .ps-panes{outline:1px solid var(--v3-hair)}
+@media (max-width:1023.98px){
+  .ps--index .ps-panes .tp-frame--bare .tp-stage{align-items:safe center}
+}
+.ps--index .ps-foot{position:relative;height:56px;min-height:0;padding:0 var(--s-4);gap:var(--s-4)}
+.ps-lrow{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;gap:var(--s-4)}
+.ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-size:14px;font-weight:500;color:var(--v3-ink)}
+.ps-chips{display:flex;flex:0 1 auto;min-width:0;gap:2px;padding:4px;margin:-4px;overflow:hidden}
+.ps-chips .ps-lg[hidden]{display:none}
+.ps-chips .ps-lg i,.ps-pop .ps-lg i{font-style:normal;color:var(--v3-sec)}
+.ps-chips .ps-lg i{display:none}
+.ps--index .ps-lg em{font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12px}
+.ps--index .ps-lg span{font-weight:500}
+.ps-more-wrap{position:relative;flex:none}
+.ps--index .ps-more{border:1px solid var(--v3-hair)}
+.ps-more{height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 var(--s-3);border-radius:999px;border:1px solid var(--v3-hair);font-size:13px;font-weight:500;color:var(--v3-ink);white-space:nowrap;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.ps-more s{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);text-decoration:none}
+.ps-more-probe{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+.ps--index .ps-pop{right:auto;left:0}
+.ps-pop{position:absolute;right:0;bottom:calc(100% + var(--s-2));z-index:6;width:320px;max-width:calc(100vw - 48px);max-height:min(360px,50dvh);overflow-y:auto;overscroll-behavior:contain;padding:var(--s-2);border-radius:12px;background:var(--v3-raised);border:1px solid transparent;
+  box-shadow:0 1px 2px rgba(18,20,24,.08),0 8px 24px rgba(18,20,24,.12);animation:ps-pop 180ms cubic-bezier(.23,1,.32,1) both}
+.ps-pop .ps-lg{display:flex;width:100%;height:48px}
+.ps-pop .ps-lg em{margin-left:auto}
+@keyframes ps-pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* A pressed segment and the selected option sit on a filled ground: ring them in the inverse. */
+.ps--index .ps-seg button[aria-pressed="true"]:focus-visible,.ps--index .ps-list .ps-tab.is-on:focus-visible{outline:2px solid var(--v3-ink);box-shadow:0 0 0 2px var(--v3-raised) inset}
+
+@media (min-width:1024px){
+  .ps--index{grid-template-columns:249px minmax(0,1fr)}
+  .ps--index .ps-sub{display:block}
+  .ps--index .ps-ilist{padding:var(--s-3)}
+  .ps--index .ps-glabel{height:auto;background:none;overflow:visible;font-size:12px;font-weight:500;line-height:16px;color:var(--v3-sec);margin:var(--s-3) var(--s-3) var(--s-1)}
+  .ps--index .ps-glabel:first-child{display:block;margin-top:var(--s-1)}
+  .ps--index .ps-list .ps-tab{height:52px;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:var(--s-3);padding:0 var(--s-3);text-align:left}
+  .ps--index .ps-key{width:44px;height:32px;border-radius:6px}
+  .ps--index .ps-tab-n{display:block;font-size:14px;line-height:18px;white-space:nowrap;text-overflow:ellipsis}
+  .ps--index .ps-list .ps-tab small.ps-tab-2{position:static;display:block;width:auto;height:auto;margin:0;overflow:hidden;clip:auto;font-size:12px;line-height:16px;color:var(--v3-sec);text-overflow:ellipsis}
+  .ps--index .ps-ifoot{display:flex;flex-direction:column;margin-top:auto}
+  .ps--index .ps-ifoot .ps-note{margin:0;padding:var(--s-3)}
+  .ps--index .ps-ifoot .ps-use{margin:0 0 var(--s-2)}
+  .ps--index .ps-stagewrap{padding:20px}
+  .ps-chips .ps-lg i{display:inline}
+  .ps-chips.is-compact .ps-lg i{display:none}
+}
+/* The legend's title needs the room at 1280 and up; below it the chips get the row. */
+@media (min-width:1280px){
+  .ps-ltitle{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;flex:none}
+}
+@media (hover:hover){
+  .ps--index .ps-list .ps-tab:not(.is-on):hover,.ps-more:hover{background:var(--v3-rowh)}
+}
+@media (prefers-reduced-motion:reduce){
+  .ps-pop{animation:ps-fade 180ms linear both}
+  .ps-more,.ps--index .ps-list .ps-tab{transition:none}
+}
+
+/* Keyed phone (opt-in: a host that passes renderKey): scene colour keys in the dock and sheet, a
+   two-line title, a grouped two-column Previews sheet and a More sheet. Scoped to .ps--keyed. */
+.ps-vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ps--keyed .ps-title--keyed{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--s-2);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ps--keyed .ps-title--keyed b{flex:0 0 auto;max-width:70%;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ps--keyed .ps-title--keyed small{flex:0 100 auto;min-width:0;font-size:13px;font-weight:400;color:var(--v3-sec);overflow:hidden;text-overflow:ellipsis}
+.ps--keyed .ps-title--stack{flex-direction:column;align-items:flex-start;gap:0}
+.ps--keyed .ps-title--stack b,.ps--keyed .ps-title--stack small{max-width:100%}
+.ps--keyed .ps-dock--2{display:grid;grid-template-columns:1.35fr 1fr}
+.ps--keyed .ps-key{position:relative;flex:none;display:block;overflow:hidden}
+.ps--keyed .ps-key-art{position:absolute;inset:0;display:block}
+.ps--keyed .ps-key::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
+.ps--keyed .ps-key--dock{width:40px;height:30px;border-radius:6px}
+.ps--keyed .ps-pick{justify-content:flex-start;gap:var(--s-2);padding:0 var(--s-3)}
+.ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps--keyed .ps-quiet{min-width:0;justify-content:center;padding:0 var(--s-3)}
+.ps-swatches{display:inline-flex;flex:none;padding-left:6px}
+.ps-swatches s{width:18px;height:18px;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px var(--v3-wash);text-decoration:none}
+.ps--keyed .ps-sheet .ps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);padding:0 var(--s-3)}
+.ps--keyed .ps-grid .ps-glabel{grid-column:1/-1;margin:var(--s-1) 0 calc(var(--s-3) * -1 + 4px);font-size:13px;font-weight:500;line-height:16px;color:var(--v3-sec)}
+.ps--keyed .ps-grid .ps-tab{height:auto;min-height:104px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:var(--s-1);padding:var(--s-2);border-radius:12px;text-align:left}
+.ps--keyed .ps-grid .ps-key{width:100%;height:64px;border-radius:8px}
+.ps--keyed .ps-grid .ps-tab-n{display:block;font-size:14px;font-weight:500;line-height:18px}
+.ps--keyed .ps-grid .ps-tab.is-on{background:var(--v3-l2)}
+.ps--keyed .ps-grid .ps-tab.is-on .ps-tab-n{font-weight:600}
+.ps--keyed .ps-grid .ps-tab small.ps-tab-2{display:block;font-size:12px;line-height:16px;color:var(--v3-sec)}
+.ps--keyed .ps-sheet .ps-more-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:48px;padding:0 var(--s-3)}
+.ps--keyed .ps-sheet .ps-more-l{font-size:13px;color:var(--v3-sec)}
+
+/* Device (opt-in): a one-medium scene shows its size as text; a phone device sits at actual size,
+   centred in the well. */
+.ps-medium{flex:none;font-size:13px;color:var(--v3-sec);white-space:nowrap}
+.ps--index .ps-panes.is-device-phone{flex:1;align-self:center;width:390px;max-width:100%}
+
+/* Below 1024 the passing status is its check mark alone (the words stay for screen readers), so the legend keeps two chips. */
+@media (max-width:1023.98px){
+  .ps--index .ps-flag.is-ok .ps-flag-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}

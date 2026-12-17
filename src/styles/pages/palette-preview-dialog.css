@@ -28,3 +28,15 @@
 .plb-modal--preview .plb-modal-card--preview{flex-direction:column}
 .plb-modal--preview[data-layout="strip"] .plb-modal-card--preview{position:relative}
 .ps-use{margin:var(--s-3) var(--s-3) 0;height:48px;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-weight:600;border:0;cursor:pointer}
+
+/* Index layout (PreviewStage layout="index"): a larger card, from 768px. */
+.plb-modal.plb-modal--preview[data-layout="index"]{padding:20px}
+.plb-modal.plb-modal--preview[data-layout="index"] .plb-modal-card--preview{
+  width:100%;height:min(852px,calc(100dvh - 40px));border-radius:16px;border-width:0;
+}
+@media (min-width:1024px){
+  .plb-modal.plb-modal--preview[data-layout="index"]{padding:24px}
+  .plb-modal.plb-modal--preview[data-layout="index"] .plb-modal-card--preview{
+    width:min(1392px,100%);height:min(852px,calc(100dvh - 48px));border-radius:24px;border-width:0;
+  }
+}
