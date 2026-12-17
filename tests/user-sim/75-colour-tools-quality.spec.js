@@ -209,7 +209,7 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     await settled(page)
 
     // POSITIVE CONTROL: the measurement examined a real number of controls.
-    const phone = width < 768
+    const phone = width < 1200 // below 1200px the role rail is in the Roles sheet
     const examined = await page.evaluate(() => document.querySelectorAll('main a[href], main button, main input, main select, main [role=button]').length)
     // A phone's role rail is in the Roles sheet, so the resting page has 13 to 14 controls (toolbar,
     // dock, stage); the rail's are measured once the sheet is open, below.

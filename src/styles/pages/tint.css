@@ -361,6 +361,9 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 }
 /* A tall window has room for more notes before the list scrolls. */
 @media (min-width: 768px) and (min-height: 1000px) { .tt { --tt-note-rows: 5; } }
+/* A touch window up to 860px tall (a landscape tablet) counts 44px note rows, so two rows keep
+   the stage at 280px or more. */
+@media (min-width: 768px) and (max-height: 860px) and (pointer: coarse) { .tt { --tt-note-rows: 2; } }
 /* Short windows (1280x720, 1366x768): the chart and the notes tighten, and the
    notes show two rows. */
 @media (min-width: 768px) and (max-height: 800px) {
