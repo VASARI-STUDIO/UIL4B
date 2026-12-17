@@ -1,4 +1,4 @@
-// Builds the can 09 image set for the Halfday plate (src/components/palette/scenes/CanPlate.jsx).
+// Builds the can 09 image set for the Kettlebird plate (src/components/palette/scenes/CanPlate.jsx).
 //
 //   node scripts/previews/build-can-09.mjs --src <09-source.png> --masks <folder> --map <09-map.json>
 //
@@ -9,7 +9,7 @@
 // --map    JSON { "cans": [ { "key": "can-2", "flavour": "SECOND WIND", "band": { "name": "left" },
 //          "mark": { "x", "y", "w", "h" } }, ... ] } in 2048 x 1152 source px, back to front
 //
-// Writes public/previews/halfday/09-*.webp and src/components/palette/scenes/can09-map.json, the file
+// Writes public/previews/kettlebird/09-*.webp and src/components/palette/scenes/can09-map.json, the file
 // whose presence turns CanPlate from a neutral box into the photo. The masks and the map are the one
 // manual step; everything else is derived. Needs `sharp` (not a dependency yet: npm i -D sharp).
 import fs from 'node:fs'
@@ -17,7 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const OUT = path.join(root, 'public', 'previews', 'halfday')
+const OUT = path.join(root, 'public', 'previews', 'kettlebird')
 const MAP_OUT = path.join(root, 'src', 'components', 'palette', 'scenes', 'can09-map.json')
 const W = 2048
 const H = 1152

@@ -500,7 +500,7 @@ export function separateFills(pairs, roles) {
 }
 
 /**
- * The three can fills for the Halfday plate, front to back: can-1 = primary (centre, front),
+ * The three can fills for the Kettlebird plate, front to back: can-1 = primary (centre, front),
  * can-2 = accent (left), can-3 = secondary (right). Each can's later fill is compared with the
  * cans before it; when it is the same family it takes the first of `extras[0]`, deep, subtle
  * that is not the same family as any can already placed. Each can's mark ink comes from inkOnField.

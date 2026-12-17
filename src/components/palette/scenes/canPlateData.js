@@ -1,6 +1,6 @@
 // What CanPlate and the scenes around it share: the plate's alt text, its two slots and the
 // `sizes` rule. Plain data, so a scene can quote the alt text without loading the component.
-export const CAN_PLATE_ALT = 'Three Halfday cans standing close together: Red Shift in front, Second Wind behind on the left and Gold Hour behind on the right, a few drops of condensation low on the front can.'
+export const CAN_PLATE_ALT = 'Three Kettlebird cans standing close together: Red Shift in front, Second Wind behind on the left and Gold Hour behind on the right, a few drops of condensation low on the front can.'
 
 /** The two slots: size in scene px, and the candidate widths the script writes. */
 export const CROPS = {

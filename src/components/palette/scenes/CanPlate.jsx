@@ -12,7 +12,7 @@ import { hexToOklch } from '../../../utils/colors.js'
 import { CAN_PLATE_ALT, CROPS, plateSizes } from './canPlateData.js'
 import '../../../styles/scenes/can-plate.css'
 
-const BASE = '/previews/halfday'
+const BASE = '/previews/kettlebird'
 const SOURCE_W = 2048
 const SOURCE_H = 1152
 
@@ -83,7 +83,7 @@ export default function CanPlate({ crop = 'wide', roles, theme = 'light', render
             <g key={c.key} mask={`url(#${uid}-${c.key})`}>
               <rect data-band={c.key} x="0" y="0" width={SOURCE_W} height={SOURCE_H} fill={f?.fill || `var(--pv-${c.key})`} />
               <g transform={`rotate(-90 ${cx} ${cy})`} data-mark={c.key} fill={f?.ink || `var(--pv-${c.key}-ink)`} fontFamily="var(--pv-head)" fontWeight="700" textAnchor="middle">
-                <text x={cx} y={cy - w * 0.06} fontSize={w * 0.30} textLength={h * 0.9} lengthAdjust="spacingAndGlyphs">HALFDAY</text>
+                <text x={cx} y={cy - w * 0.06} fontSize={w * 0.30} textLength={h * 0.9} lengthAdjust="spacingAndGlyphs">KETTLEBIRD</text>
                 <text x={cx} y={cy + w * 0.30} fontSize={w * 0.22} textLength={h * 0.9} lengthAdjust="spacingAndGlyphs">{c.flavour}</text>
               </g>
             </g>
