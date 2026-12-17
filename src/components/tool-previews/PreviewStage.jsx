@@ -349,7 +349,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -376,7 +376,8 @@ export default function PreviewStage({
   const keyed = typeof renderKey === 'function'
   // Keyed scene sheet: a grid only pays off when a group holds two or more scenes; otherwise full-width rows.
   const rowsOnly = keyed && scenes.some((s) => s.group) && scenes.every((s, _, all) => all.filter((o) => o.group === s.group).length < 2)
-  const devicePhone = Boolean(devices) && device === 'phone'
+  // `phoneFrame`: a one-device scene with no switch (the Palette card) still takes the 390 px phone frame.
+  const devicePhone = (Boolean(devices) || phoneFrame) && device === 'phone'
   const frameFill = fill && (!narrowIndex || devicePhone)
   const [ownCheck, setOwnCheck] = useState(defaultCheck)
   const rolesOn = check === undefined ? ownCheck : check

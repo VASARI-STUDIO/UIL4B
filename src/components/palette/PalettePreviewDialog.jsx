@@ -111,6 +111,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           layout={layout}
           scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
+          phoneFrame={scene.id === 'card' && !compare}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
           medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
