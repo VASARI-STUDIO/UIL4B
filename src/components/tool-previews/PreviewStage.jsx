@@ -441,13 +441,23 @@ export default function PreviewStage({
     }).filter((b) => b.width > 6 && b.height > 6)
     const first = boxes[0]
     const tag = first ? {
-      left: Math.max(4, Math.min(first.left, hr.width - 240)),
+      left: Math.max(4, first.left),
       top: Math.max(4, first.top - 32),
       count: nodes.length,
     } : null
     const next = { boxes, tag }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes])
+
+  // Pull the tag in from the right edge by its own measured width (it varies with the name and hex).
+  const tagRef = useRef(null)
+  useLayoutEffect(() => {
+    const t = tagRef.current
+    const host = panesRef.current
+    if (!t || !host || !rings.tag) return
+    const room = host.getBoundingClientRect().width - t.offsetWidth - 8
+    t.style.left = `${Math.max(4, Math.min(rings.tag.left, room))}px`
+  }, [rings, traced, showing])
 
   useEffect(() => () => window.clearTimeout(pinTimer.current), [])
 
@@ -524,7 +534,7 @@ export default function PreviewStage({
         <div className="ps-rings" aria-hidden="true">
           {rings.boxes.map((b, i) => <i key={i} className="ps-ring" style={b} />)}
           {rings.tag && (
-            <span className="ps-rtag" style={{ left: rings.tag.left, top: rings.tag.top }}>
+            <span ref={tagRef} className="ps-rtag" style={{ left: rings.tag.left, top: rings.tag.top }}>
               <s style={{ background: traced.swatch || traced.colour }} />
               {traced.tagName || traced.name}{traced.hex && <> <em>{traced.hex}</em></>} used in {rings.tag.count} {rings.tag.count === 1 ? 'place' : 'places'}
             </span>
