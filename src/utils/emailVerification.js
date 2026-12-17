@@ -1,3 +1,4 @@
+import { withAppCheck } from './appCheck.js'
 import { accountProviderIds } from './authSwitch.js'
 
 /**
@@ -27,7 +28,7 @@ export function needsEmailVerification(user, emailVerified = user?.emailVerified
  * the stale claim, and the server would refuse it again.
  */
 export async function reloadVerified(A, user) {
-  await A.reload(user)
+  await withAppCheck(() => A.reload(user))
   if (user !== A.auth.currentUser) return null
   const verified = user.emailVerified === true
   if (verified) {
@@ -62,10 +63,10 @@ export const CONTINUE_URI_ERRORS = [
  */
 export async function sendVerificationLink(A, user, origin) {
   try {
-    await A.sendEmailVerification(user, verifyLinkSettings(origin))
+    await withAppCheck(() => A.sendEmailVerification(user, verifyLinkSettings(origin)))
   } catch (error) {
     if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
-    await A.sendEmailVerification(user)
+    await withAppCheck(() => A.sendEmailVerification(user))
   }
 }
 
