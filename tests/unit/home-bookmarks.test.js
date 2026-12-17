@@ -62,6 +62,16 @@ test('the window lists the listed non-beta tools', () => {
   assert.equal(LIVE_TOOLS.length, TOOL_COUNT)
 })
 
+test('the window header counts the rows it shows, never more', () => {
+  // Mutation: put TOOL_COUNT (every listed tool, beta included) back in the header over the non-beta rows.
+  for (const file of ['src/components/home/BookmarkPhone.jsx', 'src/components/home/HomeBookmarks.jsx']) {
+    const src = stripComments(read(file))
+    assert.ok(!/TOOL_COUNT/.test(src), `${file} counts something other than its rows`)
+    assert.match(src, /win-n">\{TOOLS\.length\} tools</, `${file} header is not the row count`)
+    assert.match(src, /numberWord\(TOOLS\.length\)/, `${file} window name is not the row count`)
+  }
+})
+
 test('the sample contrast reads 5.3 and the cycle is 12.8 seconds', () => {
   // Mutation: change the foreground or background colour; change STEP_MS.
   assert.equal(CONTRAST_TEXT, '5.3')
