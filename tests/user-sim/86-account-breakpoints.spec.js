@@ -82,7 +82,7 @@
 // broken probe would report this surface perfect.
 import { test, expect } from './base.js'
 import { signIn, go, watch, expectRendered } from './helpers.js'
-import { createTools } from '../../src/data/toolTree.js'
+import { TOOL_COUNT } from '../../src/config/planFacts.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 // Every width in the lane's matrix. 834 and 430 are in because the iPad mini
@@ -235,11 +235,11 @@ test.describe('/projects offers no folder it cannot keep', () => {
       //
       // So this names what SHOULD be above the work, and fails on anything
       // else. On the workspace the only operable control above the kit sheet is
-      // New project. "All thirteen tools" belongs to the tools shelf, which
+      // New project. "All fourteen tools" belongs to the tools shelf, which
       // comes after the work (held below, and by the order tests), so it is
       // allowed nowhere above it.
       const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
-      const live = createTools().filter((t) => !t.soon && !t.beta).length
+      const live = TOOL_COUNT
       const ALL_TOOLS = `All ${WORDS[live] || live} tools`
       const ALLOWED_ABOVE_THE_WORK = ['Find a tool, or paste a colour', 'New brand']
       const TOOL_TABS = ['Colour', 'Type', 'Icons', 'Media']
