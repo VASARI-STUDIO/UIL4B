@@ -366,7 +366,7 @@ test('AuthContext settles without Firebase only through the broker\'s own answer
   assert.match(source, /canSkipAuthWait\(\)\) setLoading\(false\)/)
   // The listener must still attach when the gate opens, or a session the hint
   // missed is never restored.
-  assert.match(source, /whenAuthSdk\(\)\.then\(\(A\) => \{[\s\S]*?onAuthStateChanged\(A\.auth, onAuthUser\)/)
+  assert.match(source, /whenAuthSdk\(\)\.then\((?:async )?\(A\) => \{[\s\S]*?onAuthStateChanged\(A\.auth, onAuthUser\)/)
 })
 
 // Lane 106. The sign-in PAGE is the one place that no longer opens the gate on mount: it is the
