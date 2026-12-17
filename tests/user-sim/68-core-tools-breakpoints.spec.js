@@ -16,7 +16,7 @@
 // `test` comes from ./base.js, not @playwright/test — that is where Google One
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, openTintControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 
@@ -470,6 +470,7 @@ test('the colour picker’s hue slider is a 24px target on /create/contrast and 
     const { ctx, page } = await at(browser, 390)
     watch(page, 'someone dragging the hue slider with a thumb')
     await go(page, route)
+    if (route === '/create/tint') await openTintControls(page)
     await page.locator('.cpk-trigger').first().click()
     const hue = page.locator('.cpk-hue')
     await expect(hue).toBeVisible()

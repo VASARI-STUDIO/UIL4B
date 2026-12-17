@@ -100,6 +100,12 @@ test('paintVars writes one --p-* property per role', () => {
   assert.equal(v['--p-primary'], t.primary)
 })
 
+test('the dark chart leaves Deep out, because Deep is the page colour there', () => {
+  const p = slotColours(['#1F5FBF', '#7A5AF8', '#E7D54A', '#E8F0FE', '#0B1F3A'])
+  assert.ok(chartRows(tokens(p, false)).some((r) => r.key === 'deep'))
+  assert.ok(!chartRows(tokens(p, true), { dark: true }).some((r) => r.key === 'deep'))
+})
+
 test('ratios are floored to one decimal, never rounded up', () => {
   assert.equal(floorRatio(4.46), '4.4')
   assert.equal(floorRatio(4.49999), '4.4')

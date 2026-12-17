@@ -87,6 +87,8 @@ test.describe('Font Pair export and sample text', () => {
       watch(page, 'someone reading Font Pair')
       await page.setViewportSize({ width, height })
       await go(page, '/create/font-pair')
+      // Below 1024 the family cards are in the Body family sheet, opened from its dock pill.
+      if (width < 1024) await page.locator('.fpr-dock .fpr-pill').nth(1).click()
       await expect(page.locator('.fpr-card-text').first()).toBeVisible()
       const m = await page.evaluate(() => {
         const ex = document.querySelector('.fpr-export')

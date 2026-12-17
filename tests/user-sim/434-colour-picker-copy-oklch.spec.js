@@ -25,7 +25,7 @@
 //   the project groups render after Recent                        -> "project colours come first"
 //   the tools row wraps, or Copy is under 44px on a phone         -> "the tools row"
 import { test, expect } from './base.js'
-import { go, watch, chooseMenuOption } from './helpers.js'
+import { go, watch, chooseMenuOption, openTintControls } from './helpers.js'
 
 const ROUTE = '/create/tint'
 const LABEL = 'Pick base colour 1'
@@ -46,6 +46,8 @@ const panelOf = (page) => page.getByRole('dialog', { name: LABEL, exact: true })
 
 async function open(page) {
   await go(page, ROUTE)
+  // On a phone the picker trigger sits in Tint's Controls sheet.
+  await openTintControls(page)
   await triggerOf(page).click()
   const panel = panelOf(page)
   await expect(panel).toBeVisible()

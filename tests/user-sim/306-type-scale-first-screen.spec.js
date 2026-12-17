@@ -102,7 +102,7 @@ test.describe('Type Scale · the foot of the screen', () => {
     })
   })
 
-  for (const [width, height] of [[768, 1024], [1440, 900]]) {
+  for (const [width, height] of [[1024, 768], [1440, 900]]) {
     test(`at ${width} there is no shell dock, and the page's docked bar holds Code and Save with Copy CSS on the toolbar`, async ({ page }) => {
       watch(page, `someone on a ${width}px screen`)
       await page.setViewportSize({ width, height })
@@ -263,7 +263,7 @@ test.describe('Type Scale · the ladder starts on the first screen of a phone', 
 
 // ── The view bar ──────────────────────────────────────────────────────────────
 test.describe('Type Scale · the view switch and the width menu are one bar from 768', () => {
-  for (const [width, height, touch] of [[768, 1024, false]]) {
+  for (const [width, height, touch] of [[1024, 768, false]]) {
     test.describe(`${width}`, () => {
       test.use({ viewport: { width, height }, ...(touch ? TOUCH : {}) })
 
@@ -330,10 +330,17 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(sheet.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     const ratio = sheet.locator('#tsc-ratio')
     await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Golden\s*1\.618$/)
-    // The ground moved out of Settings into the preview frame's own Light / Dark switch.
-    await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
+    // The ground moved out of Settings into the preview frame's Light / Dark switch.
+    // On an inline phone host the frame has no head row: the switch sits in the
+    // frame's own scene picker sheet, so open that (the Settings sheet first goes away).
+    await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    const pick = page.locator('.tpv-host .ps-pick')
+    await expect(pick, 'the frame has a scene picker button').toBeVisible()
+    await pick.tap()
+    await expect(page.locator('.tpv-host').getByRole('dialog').getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
   })
 
   // MUTATION: make the Code tab a page-level view again, unmount Settings behind
@@ -421,10 +428,10 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
 
 // ── Weight ────────────────────────────────────────────────────────────────────
 test.describe('Type Scale · weight is a menu', () => {
-  test.use({ viewport: { width: 768, height: 1024 } })
+  test.use({ viewport: { width: 1024, height: 768 } })
 
   // MUTATION: turn either family's cells back into a menu, or list a weight the family lacks.
-  test('768px: each family has a row of weight cells, and one press restyles the steps', async ({ page }) => {
+  test('1024px: each family has a row of weight cells, and one press restyles the steps', async ({ page }) => {
     watch(page, 'designer choosing a weight')
     await go(page, ROUTE)
     await showTypeScaleLadder(page) // the screen opens on Page; the ladder rows are the Scale view

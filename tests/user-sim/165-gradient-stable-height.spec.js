@@ -245,6 +245,9 @@ for (const screen of SCREENS) {
     test('Linear, Radial and Conic take the same space, and Radial draws no angle row', async ({ page }) => {
       watch(page, 'a designer switching gradient type')
       await open(page)
+      // From 768 to 900 the angle and interpolation sit behind the More toggle, as on a phone.
+      const more = page.getByRole('button', { name: 'Angle and interpolation' })
+      if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
       const l = ledger(page)
       await l.mark('Linear at rest')
       const angleRow = page.locator('.grd-row--angle')
@@ -256,7 +259,8 @@ for (const screen of SCREENS) {
           await expect(page.getByRole('slider', { name: 'Gradient angle' })).toHaveCount(0)
         } else {
           await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
-          await expect(page.getByRole('slider', { name: 'Gradient angle' })).toBeVisible()
+          // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
+          await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
         }
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])

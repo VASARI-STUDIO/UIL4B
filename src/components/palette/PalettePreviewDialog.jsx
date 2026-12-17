@@ -6,7 +6,7 @@
 // (useModalDialog); the phone sheet is closed by the system Back button.
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
-import { PALETTE_SCENES } from '../tool-previews/palette/scenes.jsx'
+import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import SceneKey from '../tool-previews/palette/SceneKey.jsx'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
@@ -64,11 +64,14 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
-  // (Phone below 1024), 'desktop' or 'phone'; the card is a fixed 1200 by 630 image, so it has none.
+  // (Phone below 1024), 'desktop' or 'phone'; the card has no device switch: it is a fixed 1200 by 630
+  // image, and a 4:5 image (CARD_PHONE) on a phone layout.
   const hasDevices = scene.id !== 'card' && !compare
   const pref = preview.device || 'auto'
-  const devicePhone = hasDevices ? (pref === 'phone' || (pref === 'auto' && !wide)) : phone && scene.id !== 'card'
-  const viewport = devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const devicePhone = hasDevices ? (pref === 'phone' || (pref === 'auto' && !wide)) : phone
+  const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
+  const sceneList = phone ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: cardPhoneSize } : s)) : PALETTE_SCENES
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
   const panes = compare
@@ -100,11 +103,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           title={compare ? 'Compare palettes' : 'Preview'}
           onClose={onClose}
           layout={layout}
-          scenes={PALETTE_SCENES}
+          scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
-          medium={scene.id === 'card' ? '1200 × 630' : undefined}
+          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
           subtitle={scene.subtitle}
           renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}

@@ -14,6 +14,9 @@ const stack = []
 
 function onKey(e) {
   if (e.key !== 'Escape' || !stack.length) return
+  // An open colour picker sits above every layer and closes itself on Escape (usePopover),
+  // so the layer under it stays open.
+  if (document.querySelector('[data-pop-open]')) return
   e.preventDefault()
   // Not just stopPropagation: the dialog's listener is on this same node.
   e.stopImmediatePropagation()

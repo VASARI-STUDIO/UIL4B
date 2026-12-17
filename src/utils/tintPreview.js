@@ -16,9 +16,29 @@ export const PREVIEW_ROLES = {
  * buttonInk, hover, text, head, dark, darkInk, darkSub } plus `steps` (the label
  * each role took). The button's ink is white or black, not a ramp step. A role
  * whose label is not in the ramp is left out.
+ *
+ * `dark` mirrors the page: each role except the button and its hover takes the
+ * step at index n - 1 - i, so every role stays on the ramp. The button keeps
+ * its step and its ink is worked out again by the same black-or-white rule.
  */
-export function previewColours(ramp, count) {
-  const steps = PREVIEW_ROLES[count] || PREVIEW_ROLES[11]
+export function previewColours(ramp, count, dark = false) {
+  const base = PREVIEW_ROLES[count] || PREVIEW_ROLES[11]
+  const labels = ramp.map((t) => t.label)
+  const mirror = (label) => {
+    const i = labels.indexOf(label)
+    return i < 0 ? label : labels[labels.length - 1 - i]
+  }
+  const steps = dark
+    ? Object.fromEntries(Object.entries(base).map(([role, label]) => [role, role === 'button' || role === 'hover' ? label : mirror(label)]))
+    : base
+  if (dark) {
+    // The footer is the page's opposite pole, so a plain mirror puts a light band (50) at the foot of a dark
+    // page. It takes the card step instead (the line step when that is the page itself, on a 9-step ramp)
+    // and keeps the light ink it has on the light page.
+    steps.dark = steps.card !== steps.page ? steps.card : steps.line
+    steps.darkInk = base.darkInk
+    steps.darkSub = base.darkSub
+  }
   const byLabel = new Map(ramp.map((t) => [t.label, t.hex]))
   const hex = {}
   for (const [role, label] of Object.entries(steps)) {
@@ -26,6 +46,25 @@ export function previewColours(ramp, count) {
   }
   if (hex.button) hex.buttonInk = textColorForBg(hex.button)
   return { steps, hex }
+}
+
+/** The ratio floored to one decimal, "3.9:1", with no verdict attached. */
+export function ratioFloor(a, b) {
+  return `${(Math.floor(contrastRatio(a, b) * 10) / 10).toFixed(1)}:1`
+}
+
+/**
+ * The footer result for the sample page: the first failing pair (text on the
+ * page, then headings, then the button label), else ok. Worked out from the same
+ * colours the page is painted with.
+ */
+export function tintFlag(ramp, count, dark = false) {
+  const { steps, hex } = previewColours(ramp, count, dark)
+  if (!hex.page || !hex.text || !hex.head || !hex.button) return null
+  if (contrastRatio(hex.text, hex.page) < 4.5) return { tone: 'error', text: `Text step ${steps.text} is ${ratioFloor(hex.text, hex.page)} on the page, needs 4.5:1` }
+  if (contrastRatio(hex.head, hex.page) < 3) return { tone: 'error', text: `Headings step ${steps.head} is ${ratioFloor(hex.head, hex.page)} on the page, needs 3:1` }
+  if (contrastRatio(hex.buttonInk, hex.button) < 4.5) return { tone: 'error', text: `Button label is ${ratioFloor(hex.buttonInk, hex.button)} on step ${steps.button}, needs 4.5:1` }
+  return { tone: 'ok', text: 'Text, headings and the button label pass' }
 }
 
 /** "15.8:1", or "3.9:1, below 4.5" for a pair that fails body-text contrast. */

@@ -342,15 +342,23 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
  * @param {string} [props.subtitle] index layout: one line after the title (hidden below 1024px)
  * @param {(scene: object, size: 'list') => import('react').ReactNode} [props.renderKey] index layout: a scene's colour key;
  *   scenes may also carry `group` and `line2`, and legend entries `where`
+ * @param {'light'|'dark'} [props.siteTheme] the site's theme, to tell whether the scene theme differs; read
+ *   from the page when not given
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
-  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
+  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
+  // One scene: no tabs, no list. On an inline phone the picker becomes "Theme" and opens the theme group alone.
+  const single = scenes.length < 2
+  const site = siteTheme || (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
+  const themeInSheet = phone && inline
+  const pickLabel = single ? 'Theme' : themeInSheet && theme !== site ? `${sceneName}, ${theme === 'dark' ? 'Dark' : 'Light'}` : sceneName
+  const showPicker = !single || themeInSheet
   const compare = panes.length > 1
   // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
   // stage.css) instead of growing a blank ground to fill a frame taller than it.
@@ -468,7 +476,7 @@ export default function PreviewStage({
   const scenesWas = useRef(false)
   const coloursWas = useRef(false)
   useEffect(() => {
-    if (scenesOpen) scenesSheet.current?.querySelector('[aria-selected="true"]')?.focus()
+    if (scenesOpen) scenesSheet.current?.querySelector('[aria-selected="true"], [aria-pressed="true"]')?.focus()
     else if (scenesWas.current) scenesBtn.current?.focus()
     scenesWas.current = scenesOpen
   }, [scenesOpen])
@@ -595,26 +603,28 @@ export default function PreviewStage({
   if (phone) {
     return (
       <div className={`${inline ? 'ps ps--phone ps--inline' : 'ps ps--phone'}${keyed ? ' ps--keyed' : ''}`}>
-        <div className="ps-head">
-          {!inline && <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>}
-          {inline ? <span className="ps-sp" /> : keyed ? (
-            compare ? (
-              <h2 className="ps-title ps-title--keyed ps-title--stack">
-                <b>{title}</b><small>{sceneName}</small>
-              </h2>
-            ) : (
-              <h2 className="ps-title ps-title--keyed">
-                <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
-              </h2>
-            )
-          ) : <h2 className="ps-title">{title}</h2>}
-          <ThemeSwitch theme={theme} onTheme={onTheme} />
-          {keyed && devices && (
-            <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
-              <ToolIcon name="dots-three" size={20} />
-            </button>
-          )}
-        </div>
+        {!inline && (
+          <div className="ps-head">
+            <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
+            {keyed ? (
+              compare ? (
+                <h2 className="ps-title ps-title--keyed ps-title--stack">
+                  <b>{title}</b><small>{sceneName}</small>
+                </h2>
+              ) : (
+                <h2 className="ps-title ps-title--keyed">
+                  <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
+                </h2>
+              )
+            ) : <h2 className="ps-title">{title}</h2>}
+            <ThemeSwitch theme={theme} onTheme={onTheme} />
+            {keyed && devices && (
+              <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
+                <ToolIcon name="dots-three" size={20} />
+              </button>
+            )}
+          </div>
+        )}
         {stage}
         <div className="ps-info" role="status">
           <span data-scale-label>{label}</span>
@@ -622,11 +632,13 @@ export default function PreviewStage({
           {flagNode}
         </div>
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
-          <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
-            aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
-            {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
-            <span className={keyed ? 'ps-pick-n' : undefined}>{sceneName}</span><ToolIcon name="caret-up-down" size={16} />
-          </button>
+          {showPicker && (
+            <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
+              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
+              {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
+              <span className={keyed ? 'ps-pick-n' : undefined}>{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
+            </button>
+          )}
           {dockActions && <div className="ps-dock-act">{footerActions}</div>}
           {dockCheck && (
             <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn(!rolesOn)}>
@@ -644,13 +656,19 @@ export default function PreviewStage({
         {scenesOpen && (
           <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="Previews" tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close previews" onClick={closeScenes}><ToolIcon name="x" size={20} /></button>
-            <p className="ps-sheet-t">Previews</p>
-            {keyed && scenes.some((s) => s.group) ? (
+            <p className="ps-sheet-t">{single ? 'Theme' : 'Previews'}</p>
+            {!single && (keyed && scenes.some((s) => s.group) ? (
               <Tabs scenes={scenes} sceneId={sceneId} orientation="grid" className="ps-list ps-grid"
                 onScene={(id) => { onScene(id); setScenesOpen(false) }} indexKeys={{ renderKey, size: 'card' }} />
             ) : (
               <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
                 onScene={(id) => { onScene(id); setScenesOpen(false) }} />
+            ))}
+            {themeInSheet && (
+              <div className="ps-sheet-theme">
+                {!single && <p className="ps-sheet-h">Scene theme</p>}
+                <ThemeSwitch theme={theme} onTheme={(m) => { onTheme(m); setScenesOpen(false) }} />
+              </div>
             )}
           </div>
         )}
@@ -693,7 +711,7 @@ export default function PreviewStage({
       )}
       <div className="ps-canvas">
         <div className="ps-bar">
-          {layout === 'tabs' && <Tabs scenes={scenes} sceneId={sceneId} orientation="horizontal" className="ps-tabs" onScene={onScene} />}
+          {layout === 'tabs' && !single && <Tabs scenes={scenes} sceneId={sceneId} orientation="horizontal" className="ps-tabs" onScene={onScene} />}
           <ThemeSwitch theme={theme} onTheme={onTheme} />
           <span className="ps-sp" />
           {roleToggle}
@@ -711,8 +729,8 @@ export default function PreviewStage({
               <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
             </div>
           )}
-          <p className="ps-rail-h">{railHeading}</p>
-          <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list" onScene={onScene} />
+          {!single && <p className="ps-rail-h">{railHeading}</p>}
+          {!single && <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list" onScene={onScene} />}
           {extra}
           {note && <p className="ps-note">{note}</p>}
         </aside>

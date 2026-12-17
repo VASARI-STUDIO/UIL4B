@@ -1,17 +1,18 @@
 import { previewColours, ratioSpoken, ratioText } from '../../utils/tintPreview'
 
-// The Tint Generator's Preview view: one small page (a pottery studio's class
-// page) drawn in the selected scale, with a tag on each element naming the step
+// The Tint Generator's Preview view: one small page (UI L4B's own Learn article
+// on contrast) drawn in the selected scale, with a tag on each element naming the step
 // it uses. Colours reach the CSS as inline custom properties; tint.css only
 // reads them. Nothing in it is a control: the page is aria-hidden and the
 // legend list says the same facts to a screen reader. The tags are neutral
 // chrome, so the palette is spent on the page alone.
-function Tag({ className, children }) {
+function Tag({ className, children, on }) {
+  if (!on) return null
   return <span className={`tt-pv-tag ${className}`} aria-hidden="true">{children}</span>
 }
 
-export default function TintPreview({ ramp, count, source, sourceCount, sourceHex }) {
-  const { steps, hex } = previewColours(ramp, count)
+export default function TintPreview({ ramp, count, source, sourceCount, sourceHex, dark = false, showSteps = true }) {
+  const { steps, hex } = previewColours(ramp, count, dark)
   const same = steps.head === steps.dark
   // The ends a 13-step ramp has over the 11-step one; no page role takes them.
   const unused = count === 13 ? ['25', '975'] : []
@@ -31,65 +32,57 @@ export default function TintPreview({ ramp, count, source, sourceCount, sourceHe
   const scaleTag = sourceCount > 1 ? `Scale ${source} of ${sourceCount} · ` : ''
   return (
     <div
-      className="tt-pv"
+      className={dark ? 'tt-pv is-dark' : 'tt-pv'}
       role="group"
       aria-label={`Preview of the ${count}-step scale on a sample page`}
       aria-describedby="tt-pv-legend"
       style={style}
     >
       <div className="tt-pv-page" aria-hidden="true" tabIndex={-1}>
-        <Tag className="tt-pv-tag--page">
+        <Tag on={showSteps} className="tt-pv-tag--page">
           {sourceCount > 1 && <span className="tt-pv-dot" style={{ '--tt-c': sourceHex }} />}
           {scaleTag}{steps.page} page
         </Tag>
         <div className="tt-pv-body">
           <div className="tt-pv-intro">
-            <h3 className="tt-pv-h">
-              Wheel throwing for beginners
-              <Tag className="tt-pv-tag--trail">{steps.head} <b>{ratioText(hex.head, hex.page)}</b></Tag>
-            </h3>
+            <div className="tt-pv-h">
+              Colour contrast and the WCAG thresholds
+              <Tag on={showSteps} className="tt-pv-tag--trail">{steps.head} <b>{ratioText(hex.head, hex.page)}</b></Tag>
+            </div>
             <p className="tt-pv-meta">
-              Thursday evenings, 6 to 8 pm {'·'} Six weeks
-              <Tag className="tt-pv-tag--trail">{steps.text} text <b>{ratioText(hex.text, hex.page)}</b></Tag>
+              Learn, colour
+              <Tag on={showSteps} className="tt-pv-tag--trail">{steps.text} text <b>{ratioText(hex.text, hex.page)}</b></Tag>
             </p>
-            <p className="tt-pv-p">Centring, pulling up walls and trimming, at your own wheel. Clay and two firings included.</p>
+            <p className="tt-pv-p">The WCAG contrast thresholds (4.5:1, 3:1 and 7:1), the relative-luminance formula behind them, what counts as large text, and what a ratio cannot see.</p>
           </div>
           <div className="tt-pv-card">
-            <Tag className="tt-pv-tag--corner">{steps.card} {'·'} border {steps.line}</Tag>
-            <p className="tt-pv-card-h">Next intake</p>
-            <p className="tt-pv-card-m">Starts in March {'·'} Six places a class</p>
+            <Tag on={showSteps} className="tt-pv-tag--corner">{steps.card} {'·'} border {steps.line}</Tag>
+            <p className="tt-pv-card-h">Check a pair</p>
+            <p className="tt-pv-card-m">Paste two colours and see the ratio and the rule it meets.</p>
             <div className="tt-pv-actions">
               <span className="tt-pv-btn">
-                Book a place
-                <Tag className="tt-pv-tag--corner">{steps.button} {'·'} hover {steps.hover} <b>{ratioText(hex.buttonInk, hex.button)}</b></Tag>
+                Contrast Checker
+                <Tag on={showSteps} className="tt-pv-tag--corner">{steps.button} {'·'} hover {steps.hover} <b>{ratioText(hex.buttonInk, hex.button)}</b></Tag>
               </span>
-              <span className="tt-pv-link">See the timetable</span>
+              <span className="tt-pv-link">Read the article</span>
             </div>
           </div>
           <div className="tt-pv-more">
-            <p className="tt-pv-more-h">This term</p>
+            <p className="tt-pv-more-h">In this article</p>
             <div className="tt-pv-rows">
-              <p className="tt-pv-row"><span>Week 1</span><span>Wedging and centring</span></p>
-              <p className="tt-pv-row"><span>Week 2</span><span>Pulling up walls</span></p>
-              <p className="tt-pv-row"><span>Week 3</span><span>Bowls and cylinders</span></p>
-              <p className="tt-pv-row"><span>Week 4</span><span>Trimming a foot ring</span></p>
+              <p className="tt-pv-row"><span>Thresholds</span></p>
+              <p className="tt-pv-row"><span>Large text</span></p>
+              <p className="tt-pv-row"><span>The formula</span></p>
+              <p className="tt-pv-row"><span>A field’s edge</span></p>
             </div>
           </div>
         </div>
         <div className="tt-pv-foot">
-          <Tag className="tt-pv-tag--corner">{steps.dark} dark{same ? ', also headings' : ''}</Tag>
+          <Tag on={showSteps} className="tt-pv-tag--corner">{steps.dark} dark{same ? ', also headings' : ''}</Tag>
           <div>
-            <p className="tt-pv-foot-h">Studio hours</p>
-            <p className="tt-pv-foot-m">Tuesday to Saturday, 10 am to 9 pm</p>
+            <p className="tt-pv-foot-h">UI L4B</p>
+            <p className="tt-pv-foot-m">Tools, Discover, Learn</p>
           </div>
-          <svg className="tt-pv-pots" viewBox="0 0 96 42" fill="none" aria-hidden="true">
-            <g stroke="currentColor" strokeWidth="1.5">
-              <ellipse cx="26" cy="18" rx="22" ry="4" />
-              <path d="M4 18q2 13 17 17v3h10v-3q15-4 17-17M12 28q14 6 28 0" />
-              <ellipse cx="70" cy="5" rx="9" ry="2" />
-              <path d="M61 5c2 6 2 9-3 14-7 9-4 15 4 19h16c8-4 11-10 4-19-5-5-5-8-3-14M57 23q13 4 26 0m-28 5q15 4 30 0" />
-            </g>
-          </svg>
         </div>
       </div>
       <ul id="tt-pv-legend" className="sr-only">
