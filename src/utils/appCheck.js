@@ -23,13 +23,13 @@
 // This module imports no Firebase SDK statically. `firebase/app-check` is a
 // dynamic import, and the Firebase app is handed in by utils/firebase.js.
 
-import { readSessionHint } from './sessionHint'
+import { readSessionHint } from './sessionHint.js'
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const TOKEN_WAIT_MS = 3000
-// Read only in a dev build: Vite inlines env values, so an unguarded read would
+// Read only in a dev build, and only when asked (never at import): Vite inlines env values, so an unguarded read would
 // write the token into the shipped bundle. Production builds drop this branch.
-const DEBUG_TOKEN = import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined
+const debugToken = () => import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined
 
 let resolveApp = null
 const appReady = new Promise((resolve) => { resolveApp = resolve })
@@ -50,7 +50,7 @@ function skipReason() {
   if (import.meta.env.MODE === 'test') return 'test mode'
   if (!import.meta.env.VITE_APPCHECK_SITE_KEY) return 'no site key'
   const isLocal = LOCAL_HOSTS.has(window.location.hostname)
-  if (isLocal && !DEBUG_TOKEN) return 'local without debug token'
+  if (isLocal && !debugToken()) return 'local without debug token'
   return null
 }
 
@@ -73,9 +73,9 @@ export function ensureAppCheck() {
   }
   started = appReady
     .then((app) => import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider, getToken }) => {
-      // Debug token: dev builds only (see DEBUG_TOKEN), and only on a local host as a second layer.
-      if (DEBUG_TOKEN && LOCAL_HOSTS.has(window.location.hostname)) {
-        self.FIREBASE_APPCHECK_DEBUG_TOKEN = DEBUG_TOKEN
+      // Debug token: dev builds only (see debugToken), and only on a local host as a second layer.
+      if (debugToken() && LOCAL_HOSTS.has(window.location.hostname)) {
+        self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken()
       }
       const appCheck = initializeAppCheck(app, {
         provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
