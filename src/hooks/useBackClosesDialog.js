@@ -11,9 +11,14 @@ import { whenSettled } from './useCloseOnBack.js'
 // dialog), the push waits for that back() so it is not the entry that pops, and
 // the popstate that back() causes is ignored here.
 //
-// Strict Mode runs an effect, its cleanup, then the effect again. The cleanup
-// therefore waits a tick and checks whether the effect has come back before it
-// pops the entry, so a dev double-run does not close the dialog it just opened.
+// Strict Mode runs an effect, its cleanup, then the effect again, all
+// synchronously in one commit. The cleanup therefore defers the pop to a
+// microtask and checks whether the effect has come back first, so a dev
+// double-run does not close the dialog it just opened. A microtask, not a
+// timer, keeps the window short: a navigation made after the dialog closes
+// cannot slip in before the pop. If one already did (the entry or the URL is no
+// longer what it was at cleanup), the pop is skipped, since back() would undo
+// that navigation instead of removing this dialog's entry.
 const MARKER = 'dialogBack'
 
 export default function useBackClosesDialog(active, onClose) {
@@ -42,9 +47,16 @@ export default function useBackClosesDialog(active, onClose) {
       live.current = false
       alive = false
       if (listening) window.removeEventListener('popstate', onPop)
-      window.setTimeout(() => {
-        if (!live.current && window.history.state?.[MARKER]) window.history.back()
-      }, 0)
+      const stateAtClose = window.history.state
+      const hrefAtClose = window.location.href
+      queueMicrotask(() => {
+        if (live.current) return
+        const { state } = window.history
+        // A navigation that landed first has its own entry: popping now would
+        // undo it. Only the entry this dialog pushed, still current, comes off.
+        if (state !== stateAtClose || window.location.href !== hrefAtClose) return
+        if (state?.[MARKER]) window.history.back()
+      })
     }
   }, [active])
 }
