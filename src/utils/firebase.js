@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 import { authDomainFor } from './authDomain'
-import { registerAppCheckApp } from './appCheck'
+import { registerAppCheckApp } from './appCheck.js'
 
 // Firebase config — these are client-side keys, NOT secrets. The Firebase web
 // API key is a public project identifier that ships in every Firebase web app's

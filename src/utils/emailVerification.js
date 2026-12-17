@@ -1,4 +1,4 @@
-import { withAppCheck } from './appCheck'
+import { withAppCheck } from './appCheck.js'
 import { accountProviderIds } from './authSwitch.js'
 
 /**
