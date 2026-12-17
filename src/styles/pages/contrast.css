@@ -463,6 +463,8 @@
 /* The stage fills the frame (the frame's height is set from the room under it, in the page). */
 .cc .cc-frame { background: var(--tl-card); }
 .cc .cc-stage { height: 100%; }
+/* The footer legend gets its own line when the size note and status leave it no room, so no chip clips. */
+.cc .cc-stage .ps-foot { flex-wrap: wrap; }
 .cc .cc-stage[hidden] { display: none; }
 /* The 960 px scene is shown at actual size in a wider stage: centre it so the canvas reads as one block. */
 .cc .cc-stage .ps--tabs .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
@@ -532,4 +534,11 @@
   /* The tool already clears the tab bar itself (the dock rides above it), so the page does not
      add the bar's height again below it: that was the page scroll. */
   html.has-tabbar:has(.cc) body { padding-bottom: 0; }
+}
+
+/* The scene fills the viewport's minimum height (a percentage min-height on the scene cannot resolve against it), so the page
+   chrome runs to the foot of the stage instead of leaving an empty block under it. Only the tablet range has the gap. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
+  .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
 }

@@ -710,7 +710,7 @@
 @media (min-width: 1200px) and (pointer: coarse) {
   .stc .stc-main { align-items: stretch; }
   .stc .stc-stage { align-self: start; }
-  .stc .stc-rail { contain: size; overflow-y: auto; overscroll-behavior: contain; }
+  .stc .stc-rail { contain: size; position: relative; overflow-y: auto; overscroll-behavior: contain; }
 }
 
 /* ── Tablet (768 to 1199): the four roles stay on the page as a summary; a tap opens the Roles sheet
@@ -726,3 +726,8 @@
 .stc .stc-sum-ratio { margin-inline-start: auto; color: var(--tl-dim); font-variant-numeric: tabular-nums; }
 @media (hover: hover) and (pointer: fine) { .stc .stc-sum-btn:hover { background: var(--tl-wash-2); } }
 .stc .stc-sum-btn:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+
+/* Tablet: the "More below" cue sits at the left, over the app screen's empty sidebar, not over the table rows. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .stc .tp-frame .tp-more { left: 12px; transform: none; }
+}

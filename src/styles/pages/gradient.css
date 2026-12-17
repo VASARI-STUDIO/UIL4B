@@ -75,7 +75,7 @@
 .grd .tl-body { padding: var(--grd-body-pad); padding-inline: max(var(--grd-body-pad), env(safe-area-inset-left, 0px)) max(var(--grd-body-pad), env(safe-area-inset-right, 0px)); }
 @media (min-width: 901px) {
   .grd {
-    --grd-frame: calc(100dvh - var(--chrome-h) - var(--tl-bar-h) - 2 * var(--grd-body-pad));
+    --grd-frame: calc(100dvh - var(--chrome-h) - var(--tl-bar-h) - 2 * var(--grd-body-pad) - 1px); /* 1px: the toolbar border, which --tl-bar-h omits */
     --grd-sec-pad: 12px;
     --grd-sec-gap: 8px;
   }
