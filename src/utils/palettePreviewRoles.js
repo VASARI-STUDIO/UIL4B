@@ -429,9 +429,9 @@ export function paletteCss(slotLines, colors) {
 // behind. Pure; they never change a fill the user chose, only which neutral
 // stands behind it.
 
-// Two colours closer than this in OKLab, or under this contrast ratio, are one family.
+// Two colours closer than this in OKLab are one family (distance only: colours of different hue
+// at similar lightness are different families).
 export const SAME_FAMILY_DISTANCE = 0.10
-export const SAME_FAMILY_RATIO = 1.25
 
 function oklabOf(hex) {
   const [L, C, H] = hexToOklch(hex)
@@ -447,7 +447,7 @@ export function oklabDistance(a, b) {
 }
 
 /**
- * True when two fills read as one: OKLab distance under 0.10, or contrast ratio under 1.25:1.
+ * True when two fills read as one: OKLab distance under 0.10.
  * Junk (not #rrggbb) is never the same family as anything.
  *
  * @param {string} a #rrggbb
@@ -456,7 +456,7 @@ export function oklabDistance(a, b) {
  */
 export function sameFamily(a, b) {
   if (!isHex(a) || !isHex(b)) return false
-  return oklabDistance(a, b) < SAME_FAMILY_DISTANCE || contrastRatio(a, b) < SAME_FAMILY_RATIO
+  return oklabDistance(a, b) < SAME_FAMILY_DISTANCE
 }
 
 /**

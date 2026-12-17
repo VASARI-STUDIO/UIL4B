@@ -18,9 +18,10 @@ test('oklabDistance: identical is 0, black to white is 1', () => {
   assert.ok(Math.abs(oklabDistance('#000000', '#ffffff') - 1) < 0.01)
 })
 
-test('sameFamily: near colours and near-equal luminance are one family; junk is not', () => {
+test('sameFamily: near colours are one family; different hues at similar lightness are not; junk is not', () => {
   assert.equal(sameFamily('#F2C14E', '#E8B945'), true)
   assert.equal(sameFamily('#F2C14E', '#F4F6F5'), false)
+  assert.equal(sameFamily('#C43D29', '#2F6F5E'), false)
   assert.equal(sameFamily('#F2C14E', '#1A2421'), false)
   assert.equal(sameFamily('nope', '#ffffff'), false)
 })
@@ -78,4 +79,12 @@ test('canRoles: a duplicate slot takes extras[0] first, then deep', () => {
   assert.equal(withExtra.cans[1].fill, '#2255AA')
   assert.deepEqual(withExtra.swaps[0], { key: 'can-2', from: '#C94030', to: '#2255AA' })
   assert.equal(canRoles(r).cans[1].fill, '#1A2421')
+})
+
+test('canRoles: the sample palette swaps nothing (red, gold and green are different families)', () => {
+  for (const mode of ['light', 'dark']) {
+    const { cans, swaps } = canRoles(derivePaletteRoles(SAMPLE, { mode }))
+    assert.deepEqual(swaps, [])
+    assert.deepEqual(cans.map((c) => c.fill), ['#C43D29', '#2F6F5E', '#F2C14E'])
+  }
 })
