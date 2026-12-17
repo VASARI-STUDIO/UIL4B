@@ -2,7 +2,7 @@ import { stateTokens } from '../../utils/semanticRoleModel'
 import { hexToOklch } from '../../utils/colors'
 import Menu from './Menu'
 import SemIcon from './SemIcon'
-import StageFrame from './StageFrame'
+import SemanticScene from '../tool-previews/semantic/scenes'
 
 // See as: the stage as a colour-blind viewer would see it. The three views are the
 // Machado et al. (2009) matrices at full severity, applied to linear RGB (the default
@@ -57,17 +57,34 @@ export function iconGap(live, mode, vision) {
   return Math.abs(L(tk.success.border) - L(tk.error.border))
 }
 
-// The line under the stage while a view is on. Plain words, no scale names.
-export function SeeAsLine({ live, mode, both, vision }) {
+// The footer line while a view is on: the lightness gap it measures, in plain words, with its own
+// verdict. 0.1 is where the two icons stop reading as different lightness (judgement).
+export const SEE_AS_MIN_GAP = 0.1
+export function seeAsFlag({ live, mode, both, vision }) {
   if (!vision || vision === 'typical') return null
   const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => iconGap(live, m, vision))
   if (gaps.some((g) => g == null)) return null
   const sized = both ? `${gaps[0].toFixed(2)} in light and ${gaps[1].toFixed(2)} in dark` : gaps[0].toFixed(2)
-  return (
-    <p className="stc-note stc-seeas-line" data-vision-line={vision}>
-      {`Seen as ${visionLabel(vision)}: success and error icons differ by ${sized} in lightness. The icon and the word carry the difference.`}
-    </p>
-  )
+  const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
+  return {
+    tone: ok ? 'ok' : 'error',
+    text: `Seen as ${visionLabel(vision)}: success and error icons differ by ${sized} in lightness${ok ? '' : '. The icon and the word carry the difference'}`,
+  }
+}
+
+// The Pro views as menu groups: a Free viewer's rows try the view and raise the Pro popup; `pro`
+// carries the state (see ColorStudio).
+export function proGroups(pro) {
+  if (!pro.isPro) {
+    return [{ head: 'Views', items: [
+      { label: 'See as', hint: 'Pro', onSelect: () => pro.tryVision() },
+      { label: 'Both themes', hint: 'Pro', onSelect: () => pro.tryBoth() },
+    ] }]
+  }
+  return [
+    { head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: pro.vision === v.id, onSelect: () => pro.onVision(v.id) })) },
+    { head: 'Views', items: [{ label: 'Both themes', pressed: pro.both, onSelect: pro.onBoth }] },
+  ]
 }
 
 // The 12px lock after a Pro control's label. Free sees it; Pro does not.
@@ -85,7 +102,7 @@ export function SeeAsControl({ isPro, vision, onPick, onTry }) {
   const on = vision !== 'typical'
   if (!isPro) {
     return (
-      <button type="button" className={`stc-seg-btn stc-pro${on ? ' is-on' : ''}`} aria-haspopup="dialog" onClick={(e) => onTry(e.currentTarget)}>
+      <button type="button" className="ps-quiet stc-pro" aria-pressed={on} aria-haspopup="dialog" onClick={(e) => onTry(e.currentTarget)}>
         See as<ProLock /><span className="stc-sr">, Pro</span>
       </button>
     )
@@ -95,7 +112,7 @@ export function SeeAsControl({ isPro, vision, onPick, onTry }) {
       label="See as" align="end"
       groups={[{ head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: vision === v.id, onSelect: () => onPick(v.id) })) }]}
       trigger={(p) => (
-        <button type="button" className={`stc-seg-btn${on ? ' is-on' : ''}`} {...p}>
+        <button type="button" className="ps-quiet" aria-pressed={on} {...p}>
           See as{on ? <span className="stc-seg-v">{visionLabel(vision)}</span> : null}<SemIcon name="caret" size={14} />
         </button>
       )}
@@ -103,11 +120,11 @@ export function SeeAsControl({ isPro, vision, onPick, onTry }) {
   )
 }
 
-// What the Pro popup shows on the right: the user's Status page, under the view they tried.
+// What the Pro popup shows on the right: the user's Brand kits screen, under the view they tried.
 export function SeeAsThumb({ live, mode, vision }) {
   return (
     <div className="stc-thumb" aria-hidden="true">
-      <StageFrame live={live} mode={mode} scene="status" filter={visionFilter(vision)} thumb />
+      <SemanticScene live={live} mode={mode} scene="app" filter={visionFilter(vision)} thumb />
     </div>
   )
 }
@@ -125,4 +142,18 @@ export function seeAsTry({ live, mode, vision = TRY_VISION }) {
     trying: visionLabel(vision),
     measure: gap == null ? null : `Success and error icons differ by ${gap.toFixed(2)}`,
   }
+}
+
+// A phone's one "More" pill for the two Pro views: the tool's Menu, opened as a sheet.
+export function ViewsMore({ pro }) {
+  return (
+    <Menu
+      label="More" align="end" groups={proGroups(pro)}
+      trigger={(p) => (
+        <button type="button" className="ps-quiet" aria-pressed={pro.vision !== 'typical' || pro.both} {...p}>
+          More<SemIcon name="caret" size={14} />
+        </button>
+      )}
+    />
+  )
 }

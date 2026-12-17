@@ -177,13 +177,6 @@ const NOT_A_PLAN_PRICE = [
       + 'String.replace template. Neither is an amount.',
   },
   {
-    file: 'src/components/contrast/views/Landing.data.js',
-    context: /Sole trader|Officeworks/,
-    why: 'Copy for Tidewell, the invented bookkeeping product the Landing pair view '
-      + 'is drawn from: its "Sole trader" plan price and a sample Officeworks '
-      + 'receipt. They are the invented product\'s own figures, not tiers of UIL4B.',
-  },
-  {
     file: 'src/components/UiSystemLab.jsx',
     context: /uis-checkout-grid|Order summary|Canvas field bag|Studio notebook|Standard delivery/,
     why: 'CommerceScene renders a fake checkout so the generated UI system can be '
@@ -199,16 +192,6 @@ const NOT_A_PLAN_PRICE = [
       + 'call-out fee, a restaurant\'s set menu, a builder\'s contract sums) and '
       + 'quote those businesses\' prices so the prompt yields a believable page. '
       + 'They are in the prompt text a user copies, not tiers of UIL4B.',
-  },
-  {
-    // A second file-pattern entry: the Semantic Colour stage keeps its invented
-    // coffee subscription (orders, checkout) in `<Name>Scene.jsx` files. Scene files
-    // only, not the stage chrome or any other file under semantic/.
-    file: /^src\/components\/semantic\/scenes\/[A-Za-z]+Scene\.jsx$/,
-    context: /[\s\S]/,
-    why: 'The stage draws an invented coffee roaster\'s orders list and checkout '
-      + '("Ethiopia Guji, 500 g", "Billed today"). Those amounts are set dressing '
-      + 'inside a picture of status colours, not tiers of UIL4B.',
   },
   {
     file: 'src/components/typescale/SamplePage.jsx',
