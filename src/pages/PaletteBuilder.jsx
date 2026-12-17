@@ -209,6 +209,7 @@ function PaletteCssSheet({ css, onCopy, onClose }) {
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/account.css'
+import { lastInputWasPointer } from '../utils/inputModality'
 import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 // This page's OWN sheet, and it must stay LAST. The `plb` family's base rules
@@ -256,7 +257,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navig
 
 // The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the modifier key's name.
 const shortcutRows = (mod) => [
-  ['Space', 'New palette (when no control has focus)'],
+  ['Space', 'New palette (when no menu or text field is open)'],
   [`${mod}+Z`, 'Undo'],
   [`${mod}+Shift+Z or Ctrl+Y`, 'Redo'],
   ['Left, Right', 'Adjust slider by 1'],
@@ -1881,19 +1882,28 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useBackClosesDialog(imgOpen && imgPhone, closeImageDialog)
   const submitDialogRef = useModalDialog(closeSubmit, { enabled: Boolean(submitOpen && uid) })
 
-  // Spacebar = randomise only from the idle Palette canvas. Buttons, links and
-  // popovers own Space for activation or copy.
+  // Spacebar = randomise from the idle Palette canvas. Space is never ours in an
+  // editable field, a summary, an open menu, listbox or dialog, or while a
+  // popover is open. On a button, link or widget role Space keeps its native
+  // activation only when the last input was the keyboard. After a mouse or tap
+  // the control is still focused but nobody is "using" it, so Space randomises
+  // instead. The listener runs in the capture phase, before React's handlers,
+  // so a menu trigger's own Space handler never sees that press.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code !== 'Space' || e.defaultPrevented || e.repeat || anyPopover) return
+      if (e.code !== 'Space' || e.repeat || anyPopover) return
       if (document.querySelector('[aria-modal="true"]')) return
       const target = e.target instanceof Element ? e.target : null
-      if (target?.closest('input,textarea,select,button,a,summary,[contenteditable="true"],[role="button"],[role="menuitem"],[role="option"],[role="tab"],[role="gridcell"]')) return
+      if (target?.closest('input,textarea,select,summary,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="listbox"],[role="dialog"]')) return
+      const control = target?.closest('button,a,[role="button"],[role="menuitem"],[role="option"],[role="tab"],[role="gridcell"]')
+      if (control && !lastInputWasPointer()) return
       e.preventDefault()
+      e.stopPropagation()
+      if (control) control.blur()
       randomize()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [randomize, anyPopover])
 
   // One dismiss layer for every popover: outside pointerdown or Escape closes
