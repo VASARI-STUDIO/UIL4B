@@ -1881,6 +1881,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Full screen on a phone, so the system Back button closes it instead of leaving the page.
   useBackClosesDialog(imgOpen && imgPhone, closeImageDialog)
   const submitDialogRef = useModalDialog(closeSubmit, { enabled: Boolean(submitOpen && uid) })
+  // The Submit dialog is a modal too: on a phone Back closes it. (Opened from the Save sheet,
+  // the sheet's own pop settles first, so the two never share one Back.)
+  useBackClosesDialog(Boolean(submitOpen && uid) && imgPhone, closeSubmit)
 
   // Spacebar = randomise from the idle Palette canvas. Space is never ours in an
   // editable field, a summary, an open menu, listbox or dialog, or while a
@@ -1938,6 +1941,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [coachBeat])
   // Save palette: the Save menu opens with a name already in the field, and its
   // field focused. The Save to project dialog uses it too when there is no project.
+  // The Save colour dialog takes its history entry off a tick after it unmounts. The Save sheet
+  // pushes its own entry on mount, so opening it in the same commit would let that late Back pop
+  // the sheet. Wait for the dialog's Back to land (or a short timeout) before opening it.
+  const afterDialogBack = (fn) => {
+    if (!window.history.state?.dialogBack) { fn(); return }
+    let t = 0
+    const run = () => { window.removeEventListener('popstate', run); window.clearTimeout(t); fn() }
+    window.addEventListener('popstate', run, { once: true })
+    t = window.setTimeout(run, 300)
+  }
   const coachSave = useCallback(() => {
     closeAllMenus()
     setSaveName((n) => (n.trim() ? n : FIRST_PALETTE_NAME))
@@ -3478,6 +3491,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [keysOpen, setKeysOpen] = useState(false)
   const closeKeys = useCallback(() => setKeysOpen(false), [])
   const keysDialogRef = useModalDialog(closeKeys, { enabled: keysOpen })
+  // Opened from the Extra tools sheet on a phone: Back closes the dialog, not the page.
+  useBackClosesDialog(keysOpen && imgPhone, closeKeys)
   const mod = IS_MAC ? '⌘' : 'Ctrl'
   useEffect(() => {
     const onKey = (e) => {
@@ -4266,7 +4281,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           loading={projectsLoading}
           currentId={design?.source?.projectId}
           onChoose={chooseColourProject}
-          onSavePalette={() => { setColourSaveIdx(null); coachSave() }}
+          onSavePalette={() => { setColourSaveIdx(null); afterDialogBack(coachSave) }}
           onClose={closeSaveColour}
         />
         </Suspense></ChunkBoundary>
