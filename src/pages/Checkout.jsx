@@ -6,7 +6,8 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { openFirebaseGate } from '../utils/firebaseAccess'
 import { PRO_POINTS, BILLING_OPTIONS, canCheckout, canRetryPrice, priceState, priceStateCopy, resolveOffers } from '../config/planFacts'
 import { getStripe, hasStripeKey } from '../utils/stripeClient'
-import { usePriceRetry, usePrices, useProPrice, formatPrice } from '../hooks/usePrices'
+import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
+import { formatCurrencyQualified } from '../utils/currency'
 import { PLAN_LADDER } from '../config/planLadder'
 import { EVENTS, sendEvent } from '../utils/productEvents'
 import { renewalDisclosure, quotableAmount, periodWords, WITHDRAWAL_LINE } from '../utils/renewalDisclosure'
@@ -438,7 +439,7 @@ export default function Checkout() {
   // resolveOffers), whatever the cadence — there is no per-cadence branch to
   // forget when a cadence is added. The amount is the total charged each
   // period.
-  const amount = chosenOption?.available ? formatPrice(chosenOption.total, proPrice.currency) : null
+  const amount = chosenOption?.available ? formatCurrencyQualified(chosenOption.total, proPrice.currency) : null
   // The renewal line for one period. The amount is quoted only when the price
   // service confirmed it live AND the payment session was created in the
   // currency that amount is shown in. A returning customer with a locked
@@ -448,7 +449,7 @@ export default function Checkout() {
   // the figure to Stripe's own form.
   const renewalFor = (key) => {
     const offer = periodOptions.find((o) => o.checkoutPlan === key)
-    const quoted = offer?.available ? formatPrice(offer.total, proPrice.currency) : null
+    const quoted = offer?.available ? formatCurrencyQualified(offer.total, proPrice.currency) : null
     return renewalDisclosure({
       trialDays: PLAN_LADDER.find((entry) => entry.id === key)?.trialDays || 0,
       amount: quotableAmount({ amount: quoted, live: !!quoted && proPrice.source[key] === 'live', displayCurrency: proPrice.currency, sessionCurrency: sessionCurrencies[key] }),
@@ -576,7 +577,7 @@ export default function Checkout() {
   }
 
   // ── The bill ──────────────────────────────────────────────────────────────
-  const fmt = (n) => formatPrice(n, proPrice.currency)
+  const fmt = (n) => formatCurrencyQualified(n, proPrice.currency)
   const offerFor = (key) => {
     const found = periodOptions.find((o) => o.checkoutPlan === key)
     return {

@@ -26,3 +26,8 @@ export function formatCurrency(amount, currency = 'aud') {
   const symbol = PRICE_SYMBOLS[currency] || `${currency.toUpperCase()} `
   return `${symbol}${Number(amount).toFixed(2)}`
 }
+
+/** Same figure, but USD prints as "US$" (as on /plans) so a bare "$" never reads as the visitor's own dollar. */
+export function formatCurrencyQualified(amount, currency = 'aud') {
+  return currency === 'usd' ? `US$${Number(amount).toFixed(2)}` : formatCurrency(amount, currency)
+}
