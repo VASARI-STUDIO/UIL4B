@@ -73,6 +73,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import ChunkBoundary from '../components/home/ChunkBoundary'
 import SaveShareMenu from '../components/tool/SaveShareMenu'
+import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -92,18 +93,16 @@ import { appendPicks, averageHex, clusterImage, colourShares, isCutShort, MIN_VI
 // The preview dialog, as its own chunk. The Preview button warms it on hover and
 // focus, so a click usually finds it already loaded.
 const PalettePreviewDialog = lazy(() => loadPreviewDialog())
-// Opened by a press, or only for first-time visitors: their own chunks, kept out
-// of the route's first load and fetched when the browser is idle, so they are
-// cached before anyone opens them (an offline first open would otherwise fail).
-// Dialogs whose focus or trap is set up by this page on open stay static. The
-// Save menu is one of them: it moves focus into itself on open, so it must mount
-// on the same click, or a Space press lands on the trigger and closes it.
+// Nothing a person opens with a click or tap goes behind Suspense: React reveals
+// a newly suspended boundary up to about 300 ms late even when the chunk is
+// cached, and focus (and a Space press) stays on the trigger meanwhile. So the
+// menus and dialogs opened by a press are static imports. Only what nobody
+// clicks open stays lazy: the first-visit coach, fetched when the browser is
+// idle so it is cached before it shows (an offline first open would otherwise
+// fail), and the preview dialog above, which is warmed on hover and focus.
 const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
-const SaveColourDialog = lazy(() => import('../components/palette/SaveColourDialog'))
 if (typeof window !== 'undefined') {
-  const prefetch = () => {
-    for (const load of [() => import('../components/palette/SaveColourDialog'), () => import('../components/PaletteCoach')]) load().catch(() => {})
-  }
+  const prefetch = () => { import('../components/PaletteCoach').catch(() => {}) }
   if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 }); else setTimeout(prefetch, 3000)
 }
 const warm = () => { loadPreviewDialog().catch(() => {}) }
@@ -4261,7 +4260,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {colourSaveIdx != null && adjusted[colourSaveIdx] && (
-        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveColourDialog
+        <SaveColourDialog
           hex={adjusted[colourSaveIdx].toUpperCase()}
           name={columnNames[colourSaveIdx]}
           projects={projects}
@@ -4271,7 +4270,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onSavePalette={() => { setColourSaveIdx(null); coachSave() }}
           onClose={closeSaveColour}
         />
-        </Suspense></ChunkBoundary>
       )}
 
       {histOpen && (
