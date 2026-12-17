@@ -253,6 +253,26 @@
 .cc .cc-ratio--strip .cc-ratio-verdict { margin: 0; font-size: 14px; line-height: 1.3; }
 .cc .cc-ratio--strip .cc-ratio-verdict .tl-ico { margin-top: 1px; }
 .cc .cc-ratio--strip .cc-ratio-note { font-size: 12.5px; line-height: 1.35; }
+/* The four text levels sit beside the verdict from 768px (the strip is 900px and below); a phone
+   keeps the numeral and verdict only. */
+.cc .cc-badges { display: none; }
+@media (min-width: 768px) {
+  .cc .cc-ratio--strip { grid-template-columns: 3.7em minmax(0, 1fr) auto; }
+  .cc .cc-badges {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 2px var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .cc .cc-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+}
 @media (max-width: 389px) { .cc .cc-ratio--strip { height: 80px; } }
 @media (max-width: 359px) {
   .cc .cc-ratio--strip { height: 104px; column-gap: var(--s-3); }
@@ -443,6 +463,8 @@
 /* The stage fills the frame (the frame's height is set from the room under it, in the page). */
 .cc .cc-frame { background: var(--tl-card); }
 .cc .cc-stage { height: 100%; }
+/* The footer legend gets its own line when the size note and status leave it no room, so no chip clips. */
+.cc .cc-stage .ps-foot { flex-wrap: wrap; }
 .cc .cc-stage[hidden] { display: none; }
 /* The 960 px scene is shown at actual size in a wider stage: centre it so the canvas reads as one block. */
 .cc .cc-stage .ps--tabs .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
@@ -512,4 +534,11 @@
   /* The tool already clears the tab bar itself (the dock rides above it), so the page does not
      add the bar's height again below it: that was the page scroll. */
   html.has-tabbar:has(.cc) body { padding-bottom: 0; }
+}
+
+/* The scene fills the viewport's minimum height (a percentage min-height on the scene cannot resolve against it), so the page
+   chrome runs to the foot of the stage instead of leaving an empty block under it. Only the tablet range has the gap. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
+  .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
 }
