@@ -156,12 +156,17 @@ export default function ColorStudio({ onCopy, toast }) {
   const rolesBtn = useRef(null)
   const rolesSheet = useRef(null)
   const rolesWas = useRef(false)
+  const rolesOpener = useRef(null) // the role pill that opened the sheet; null when the Roles button did
   const closeRoles = useCallback(() => setRolesOpen(false), [])
   useEscapeLayer(rolesOpen && phone, closeRoles)
   useToolSheet(rolesOpen && phone, closeRoles, { ref: rolesSheet, escape: false })
   useEffect(() => {
     if (rolesOpen) rolesSheet.current?.querySelector('button')?.focus()
-    else if (rolesWas.current) rolesBtn.current?.focus()
+    else if (rolesWas.current) {
+      const pill = rolesOpener.current
+      rolesOpener.current = null
+      ;(pill?.isConnected ? pill : rolesBtn.current)?.focus()
+    }
     rolesWas.current = rolesOpen
   }, [rolesOpen])
   useEffect(() => { if (!phone) setRolesOpen(false) }, [phone])
@@ -194,7 +199,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const primary = phone ? (
     <div className="stc-dock">
       {narrow ? <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} /> : <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>}
-      <button ref={rolesBtn} type="button" className="stc-rolesbtn" aria-haspopup="dialog" aria-expanded={rolesOpen} onClick={() => { setRolesFocus(null); setRolesOpen(!rolesOpen) }}>Roles</button>
+      <button ref={rolesBtn} type="button" className="stc-rolesbtn" aria-haspopup="dialog" aria-expanded={rolesOpen} onClick={() => { rolesOpener.current = null; setRolesFocus(null); setRolesOpen(!rolesOpen) }}>Roles</button>
       {exportBtn}
     </div>
   ) : exportBtn
@@ -218,7 +223,7 @@ export default function ColorStudio({ onCopy, toast }) {
           <ul className="stc-sum" aria-label="Role summary">
             {legend.map((r) => (
               <li key={r.key}>
-                <button type="button" className="stc-sum-btn" aria-haspopup="dialog" aria-label={`${r.name}${r.ratio ? `, ${r.ratio}:1` : ''}. Edit in Roles`} onClick={() => { setRolesFocus(r.key); setRolesOpen(true) }}>
+                <button type="button" className="stc-sum-btn" aria-haspopup="dialog" aria-label={`${r.name}${r.ratio ? `, ${r.ratio}:1` : ''}. Edit in Roles`} onClick={(e) => { rolesOpener.current = e.currentTarget; setRolesFocus(r.key); setRolesOpen(true) }}>
                   <span className="stc-sum-dot" style={{ background: r.swatch }} aria-hidden="true" />
                   <span className="stc-sum-name">{r.name}</span>
                   {r.ratio && <span className="stc-sum-ratio">{r.ratio}</span>}
