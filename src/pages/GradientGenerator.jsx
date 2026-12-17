@@ -2711,7 +2711,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
-          <div className="grd-sheet-body">
+          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
+          <div className="grd-sheet-body" onClick={(e) => {
+            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
+            requestAnimationFrame(() => sheetRef.current?.querySelector('.grd-selected-stop')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }))
+          }}>
             {panelEl}
             {codeEl}
           </div>
