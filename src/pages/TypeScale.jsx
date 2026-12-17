@@ -68,7 +68,7 @@ import { BRAND, FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
 // specific framework — Tailwind, Material and Bootstrap all ship hand-tuned
 // step lists rather than a single ratio, so naming one here would be false.
 const RATIOS = [
-  { id: '1.067', label: 'Minor second', value: 1.067, hint: 'Very tight — data-dense tables' },
+  { id: '1.067', label: 'Minor second', value: 1.067, hint: 'Very tight: data-dense tables' },
   { id: '1.1', label: 'Tight', value: 1.1, hint: 'Dashboards and admin UI' },
   { id: '1.125', label: 'Major second', value: 1.125, hint: 'Compact product UI' },
   { id: '1.2', label: 'Minor third', value: 1.2, hint: 'A safe default for apps' },
@@ -76,8 +76,8 @@ const RATIOS = [
   { id: '1.333', label: 'Perfect fourth', value: 1.333, hint: 'Marketing and landing pages' },
   { id: '1.414', label: 'Augmented fourth', value: 1.414, hint: 'Editorial, print-like' },
   { id: '1.5', label: 'Perfect fifth', value: 1.5, hint: 'Bold, display-led layouts' },
-  { id: '1.618', label: 'Golden ratio', value: 1.618, hint: 'Dramatic — few steps' },
-  { id: '2', label: 'Octave', value: 2, hint: 'Poster scale — two or three steps only' },
+  { id: '1.618', label: 'Golden ratio', value: 1.618, hint: 'Dramatic: few steps' },
+  { id: '2', label: 'Octave', value: 2, hint: 'Poster scale: two or three steps only' },
   { id: 'custom', label: 'Custom ratio', value: 0, hint: 'Set your own' },
 ]
 
@@ -1288,7 +1288,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   >
                     {RATIOS.map(r => (
                       <option key={r.id} value={r.id}>
-                        {r.label}{r.value ? ` — ${r.value}` : ''}
+                        {r.label}{r.value ? `: ${r.value}` : ''}
                       </option>
                     ))}
                   </MenuSelect>
@@ -1404,7 +1404,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                 </MenuSelect>
                 <p className="tsc-hint">
                   An unrounded modular scale produces values like 40.96px. Rounding is a
-                  decision — make it here rather than in the stylesheet.
+                  decision. Make it here rather than in the stylesheet.
                 </p>
               </div>
             </div>
