@@ -809,3 +809,6 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
   .tsc-page .tsc-dock-ratio { margin-right: 8px; }
   .tsc-page .tsc-dock-save { margin-right: 8px; }
 }
+
+/* The base size value stays on one line whatever the fallback face (it wrapped to "15 / px"). */
+.tsc-page .tsc-scale-term--base .snapv-value { flex: none; white-space: nowrap; }

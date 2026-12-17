@@ -415,3 +415,6 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .typ-notice > div > strong, .fpr-page .typ-notice > div > span { grid-column: 1; }
   .fpr-page .typ-notice > div > .typ-notice-retry { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-self: center; }
 }
+
+/* The scene footer wraps rather than squeezing the "Faces in this scene" chips. */
+.tpv-host[data-tool="font-pair"] .ps-foot { flex-wrap: wrap; }
