@@ -1723,14 +1723,14 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  max-height: min(78dvh, 640px);
+  max-height: var(--grd-sheet-max, min(55dvh, 420px));
   border: 1px solid var(--tl-line);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: var(--tl-card);
   box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
 }
-.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 44px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
 .grd .grd-sheet-x {
   position: absolute; top: var(--s-2); right: var(--s-2);
   width: 44px; height: 44px; display: grid; place-items: center;
@@ -1744,10 +1744,18 @@
   overscroll-behavior: contain;
   padding: 0 var(--s-4) var(--s-5);
 }
-.grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; }
+.grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; display: flex; flex-direction: column; }
+/* Sheet only: the selected stop's editor sits directly under the stop list; the lock note and the
+   palette block follow it. The Stops card dissolves so its parts can be ordered. */
+.grd .grd-sheet .grd-col, .grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) { display: contents; }
+.grd .grd-sheet .grd-selected-stop { order: 1; }
+.grd .grd-sheet .grd-lock-legend, .grd .grd-sheet .grd-paint { order: 2; }
+.grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > :not(.sr-only) { margin-inline: var(--s-4); }
+.grd .grd-sheet .grd-selected-stop { margin-block: var(--s-3); }
 @media (max-width: 767px) {
   /* The dock rides above the tab bar itself, so the page does not add the bar's height again. */
   html.has-tabbar:has(.grd) body { padding-bottom: 0; }
   .grd.tl--docked .tl-body { padding-bottom: 0; }
   .grd .grd-stage { aspect-ratio: auto; height: var(--grd-phone-stage, 280px); max-height: none; }
 }
+.grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > .tl-sec-head { margin-top: 0; padding-top: 0; }

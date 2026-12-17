@@ -910,6 +910,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
       el.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The open sheet leaves about 150px of the live stage showing above it.
+      const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight
+      el.closest('.grd')?.style.setProperty('--grd-sheet-max', `${Math.max(340, Math.min(Math.round(window.innerHeight * 0.55), Math.round(dockTop - rect.top - 150)))}px`)
     }
     run()
     window.addEventListener('resize', run)
