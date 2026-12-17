@@ -163,6 +163,6 @@ test('the price list and checkout choose prices by the same rule', () => {
 
   const checkout = stripComments(read('api/create-checkout.js'))
   const handler = checkout.slice(checkout.indexOf('export default async function handler'))
-  assert.match(handler, /const priceId = await resolvePrice\(stripe, interval\)\s*if \(!priceId\) \{[\s\S]*?status\(503\)/,
+  assert.match(handler, /const priceDetail = await resolvePriceDetail\(stripe, interval\)\s*const priceId = priceDetail \? priceDetail\.id : null\s*if \(!priceId\) \{[\s\S]*?status\(503\)/,
     'an unresolved price must answer with the unavailable response')
 })

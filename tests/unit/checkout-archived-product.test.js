@@ -155,7 +155,8 @@ test('the configured price is read with its product expanded', async (t) => {
   const { calls } = setup(t, { prices: { price_env: price('price_env') } })
   const id = await resolvePrice(getStripeServer(), 'monthly', { env: { [PRICE_ENV_KEYS.monthly]: 'price_env' }, cache: new Map(), now: 1 })
   assert.equal(id, 'price_env')
-  assert.deepEqual(calls.retrieve, [['price_env', { expand: ['product'] }]])
+  // currency_options is read too, so the tax-inclusive guard can see every currency.
+  assert.deepEqual(calls.retrieve, [['price_env', { expand: ['product', 'currency_options'] }]])
 })
 
 test('the lookup-key price is listed with its product expanded', async (t) => {
@@ -163,7 +164,7 @@ test('the lookup-key price is listed with its product expanded', async (t) => {
   const id = await resolvePrice(getStripeServer(), 'monthly', { env: {}, cache: new Map(), now: 1 })
   assert.equal(id, 'price_lookup')
   assert.equal(calls.list.length, 1)
-  assert.deepEqual(calls.list[0].expand, ['data.product'])
+  assert.deepEqual(calls.list[0].expand, ['data.product', 'data.currency_options'])
 })
 
 test('a configured price on an archived product gives way to a sellable lookup-key price', async (t) => {

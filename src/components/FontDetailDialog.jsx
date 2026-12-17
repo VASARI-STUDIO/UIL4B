@@ -333,7 +333,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
       )}
 
       {tab === 'about' && <FontAboutPanel font={font} id="fgd-panel-about" labelledBy="fgd-tab-about" />}
-      {tab === 'examples' && <FontExamplesPanel font={font} id="fgd-panel-examples" labelledBy="fgd-tab-examples" />}
+      {tab === 'examples' && <FontExamplesPanel font={font} id="fgd-panel-examples" labelledBy="fgd-tab-examples" layout="phone" />}
       {tab === 'inuse' && <FontInUsePanel font={font} id="fgd-panel-inuse" labelledBy="fgd-tab-inuse" />}
     </>
   )
@@ -654,7 +654,7 @@ export default function FontDetailDialog({
 
               <section className="fgd-sec" aria-labelledby="fgd-h-examples">
                 <h3 className="fgd-h" id="fgd-h-examples">Examples</h3>
-                <FontExamplesPanel font={font} id="fgd-examples" inline />
+                <FontExamplesPanel font={font} id="fgd-examples" inline layout="tabs" />
               </section>
 
               <section className="fgd-sec" aria-labelledby="fgd-h-inuse">

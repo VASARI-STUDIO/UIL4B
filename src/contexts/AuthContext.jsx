@@ -31,6 +31,8 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 // server-side transaction (api/delete-account.js) that cancels billing and
 // reaches the subcollections a client never could.
 import { whenAuthSdk, loadAuthSdk, loadFirestore, authNow, canSkipAuthWait } from '../utils/firebaseAccess'
+import { withAppCheck } from '../utils/appCheck'
+import { readSessionHint } from '../utils/sessionHint'
 import { accountProviderIds, accountSelectionOutcome, authSwitchOutcome, isCurrentAuthSession } from '../utils/authSwitch'
 import { openOnboardingRecord, planProfileRead } from '../utils/onboardingState'
 import { CONTINUE_URI_ERRORS, needsEmailVerification, reloadVerified, sendVerificationLink } from '../utils/emailVerification'
@@ -305,8 +307,15 @@ export function AuthProvider({ children }) {
     // Checked after this commit's effects have all run, so the gate is read
     // after every child that needs the answer has had its say.
     Promise.resolve().then(() => { if (!cancelled && canSkipAuthWait()) setLoading(false) })
-    whenAuthSdk().then((A) => {
+    whenAuthSdk().then(async (A) => {
       if (cancelled) return
+      // A saved session makes Auth calls (account lookup, token refresh) that
+      // may be enforced, so a returning user starts App Check; a signed-out
+      // visitor does not.
+      if (readSessionHint()) {
+        await withAppCheck(() => {}, 1500)
+        if (cancelled) return
+      }
       unsub = A.onAuthStateChanged(A.auth, onAuthUser)
     }).catch(() => {
       // The SDK could not be fetched at all — offline, or a chunk that no
@@ -348,14 +357,14 @@ export function AuthProvider({ children }) {
   // deferral gate instead of queueing behind it.
   const login = useCallback(async (email, password) => {
     const A = await loadAuthSdk()
-    return A.signInWithEmailAndPassword(A.auth, email, password)
+    return withAppCheck(() => A.signInWithEmailAndPassword(A.auth, email, password))
   }, [])
 
   const signup = useCallback(async (email, password, displayName) => {
     const A = await loadAuthSdk()
-    const cred = await A.createUserWithEmailAndPassword(A.auth, email, password)
+    const cred = await withAppCheck(() => A.createUserWithEmailAndPassword(A.auth, email, password))
     if (displayName) {
-      await A.updateProfile(cred.user, { displayName })
+      await withAppCheck(() => A.updateProfile(cred.user, { displayName }))
     }
     // Establishes that the address belongs to the person signing up. A send
     // that fails does not fail the signup: Settings keeps offering the link
@@ -396,7 +405,7 @@ export function AuthProvider({ children }) {
     const A = await loadAuthSdk()
     const settings = { url: `${window.location.origin}/login` }
     try {
-      await A.sendPasswordResetEmail(A.auth, email, settings)
+      await withAppCheck(() => A.sendPasswordResetEmail(A.auth, email, settings))
     } catch (error) {
       if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
       await A.sendPasswordResetEmail(A.auth, email)
@@ -408,6 +417,8 @@ export function AuthProvider({ children }) {
       const A = await loadAuthSdk()
       const provider = new A.GoogleAuthProvider()
       provider.setCustomParameters({ prompt: 'select_account' })
+      // No awaits before the popup: window.open must run inside the click. App Check
+      // is warmed earlier (auth form mount, saved session), so a token is cached.
       const result = await A.signInWithPopup(A.auth, provider)
       try { if (A.getAdditionalUserInfo(result)?.isNewUser) setPendingOnboarding(true) } catch { /* ignore */ }
       try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
@@ -424,7 +435,7 @@ export function AuthProvider({ children }) {
   const loginWithGoogleCredential = useCallback(async (idToken) => {
     const A = await loadAuthSdk()
     const credential = A.GoogleAuthProvider.credential(idToken)
-    const result = await A.signInWithCredential(A.auth, credential)
+    const result = await withAppCheck(() => A.signInWithCredential(A.auth, credential))
     try { if (A.getAdditionalUserInfo(result)?.isNewUser) setPendingOnboarding(true) } catch { /* ignore */ }
     try { localStorage.setItem(GOOGLE_RETURNING_KEY, '1') } catch { /* ignore */ }
     return result
@@ -482,7 +493,7 @@ export function AuthProvider({ children }) {
     if (fields.photoURL) fbFields.photoURL = fields.photoURL
     if (Object.keys(fbFields).length) {
       loadAuthSdk()
-        .then((A) => A.updateProfile(firebaseUser, fbFields))
+        .then((A) => withAppCheck(() => A.updateProfile(firebaseUser, fbFields)))
         .catch((err) => setProfileSyncError(profileSaveMessage(err?.code)))
     }
   }, [firebaseUser])
@@ -495,7 +506,7 @@ export function AuthProvider({ children }) {
     if (!firebaseUser?.email) throw { code: 'auth/requires-recent-login' }
     const A = await loadAuthSdk()
     const credential = A.EmailAuthProvider.credential(firebaseUser.email, password)
-    await A.reauthenticateWithCredential(firebaseUser, credential)
+    await withAppCheck(() => A.reauthenticateWithCredential(firebaseUser, credential))
   }
 
   // The new address has to be proved before it replaces the old one, so this
@@ -508,10 +519,10 @@ export function AuthProvider({ children }) {
     const A = await loadAuthSdk()
     const settings = { url: `${window.location.origin}/settings` }
     try {
-      await A.verifyBeforeUpdateEmail(firebaseUser, newEmail, settings)
+      await withAppCheck(() => A.verifyBeforeUpdateEmail(firebaseUser, newEmail, settings))
     } catch (error) {
       if (!CONTINUE_URI_ERRORS.includes(error?.code)) throw error
-      await A.verifyBeforeUpdateEmail(firebaseUser, newEmail)
+      await withAppCheck(() => A.verifyBeforeUpdateEmail(firebaseUser, newEmail))
     }
   }, [firebaseUser])
 
@@ -545,7 +556,7 @@ export function AuthProvider({ children }) {
     if (!firebaseUser) throw { code: 'auth/requires-recent-login' }
     await reauthenticate(currentPassword)
     const A = await loadAuthSdk()
-    await A.updatePassword(firebaseUser, newPassword)
+    await withAppCheck(() => A.updatePassword(firebaseUser, newPassword))
   }, [firebaseUser])
 
   // True when this account can only sign in with Google, so the UI knows not to
