@@ -22,9 +22,8 @@
 // Plain module, no JSX, so the unit tests can import it under `node --test`.
 
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../config/plans.js'
-import { resolveOffers } from '../../config/planFacts.js'
+import { resolveOffers, TOOL_COUNT } from '../../config/planFacts.js'
 import { BILLED_EVERY } from '../../utils/billingCadence.js'
-import { createTools } from '../../data/toolTree.js'
 import { projectDigest, relativeTime } from '../../utils/userHome.js'
 import { tintScaleOf } from '../../utils/projectTints.js'
 import { SEMANTIC_ROLES, semanticShades } from '../../data/semanticPresets.js'
@@ -43,10 +42,9 @@ export function numberWord(n) {
 
 /* ── "All eleven tools" ───────────────────────────────────────────────────── */
 
-/** Every Create tool the menu offers as live — the same filter the sales page
- *  counts with (spectrumFacts.js LIVE_TOOLS), so the two cannot disagree. */
+/** Every tool /tools lists: planFacts.js TOOL_COUNT, so the two cannot disagree. */
 export function liveToolCount() {
-  return createTools().filter((t) => !t.soon && !t.beta).length
+  return TOOL_COUNT
 }
 
 /* ── The plan strip ───────────────────────────────────────────────────────── */

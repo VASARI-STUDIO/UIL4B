@@ -33,12 +33,15 @@ import { CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, ICON_SIZE_PRESETS } from '../utils/ic
 import { LINE_STYLES } from '../utils/iconLineStyle.js'
 import { PLAN_LADDER, formatMoney, livePriceOf } from './planLadder.js'
 import { createTools, PROMPT_LIBRARY_OPEN } from '../data/toolTree.js'
+import { toolGroups } from '../data/toolGroups.js'
 import { BILLED_EVERY } from '../utils/billingCadence.js'
 
 const AI = AI_LIMITS
 
-/** Live and not beta — the same count /plans and the landing print. */
-export const TOOL_COUNT = createTools().filter((t) => !t.soon && !t.beta).length
+/** Every tool /tools lists: built, not hidden, beta included (the same toolGroups() list /tools
+ *  renders). The ONE count: /plans, the landing, /learn/help and the dashboard all import it. */
+export const LISTED_TOOLS = toolGroups({ betaGroup: true }).flatMap((g) => g.tools)
+export const TOOL_COUNT = LISTED_TOOLS.length
 // The listed tools that spend AI generations (each calls /api/ai). Read off the tool list, so a
 // hidden or unbuilt AI tool never appears on the plan row.
 const AI_TOOL_IDS = ['alt-text', 'auto-builder', 'ai-prompt', 'landing-prompts']

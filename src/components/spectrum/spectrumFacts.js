@@ -1,10 +1,10 @@
 import {
   CREATE_GROUPS,
   categoryDestination,
-  createTools,
   toolRoute,
 } from '../../data/toolTree.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../config/plans.js'
+import { LISTED_TOOLS, TOOL_COUNT } from '../../config/planFacts.js'
 import { COLOUR_SYSTEMS } from '../../config/colourSystems.js'
 import { EXPORT_THEMES, freeFormats, proOnlyFormats, unbuiltFormats } from '../../config/exportFormats.js'
 import { freeEditionKitNames } from '../../config/exportThemePicker.js'
@@ -65,14 +65,12 @@ import { LIBRARY_TOTALS } from '../../data/libraryTotals.js'
 
 /* ── The toolkit ──────────────────────────────────────────────────────────── */
 
-const ALL_TOOLS = createTools()
-
-// LIVE, AND NOT BETA.
+// LISTED TOOLS.
 //
-// Count listed, live, non-beta tools. Hidden tools and beta output are
-// excluded from the total; shipping a non-beta tool updates it automatically.
-export const LIVE_TOOLS = ALL_TOOLS.filter((t) => !t.soon && !t.beta)
-export const TOOL_COUNT = LIVE_TOOLS.length
+// The count is planFacts.js TOOL_COUNT: the tools /tools lists, beta included,
+// hidden and unbuilt left out. Shipping a tool updates it automatically.
+export const LIVE_TOOLS = LISTED_TOOLS
+export { TOOL_COUNT }
 
 const NUMBER_WORDS = [
   'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
