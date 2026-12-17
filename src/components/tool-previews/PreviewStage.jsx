@@ -37,11 +37,14 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
   const groupId = (g) => `${uid}-g-${String(g).replace(/\W+/g, '-')}`
   const onKeyDown = (e) => {
     const vertical = orientation === 'vertical'
+    const grid = orientation === 'grid'
     const prev = vertical ? 'ArrowUp' : 'ArrowLeft'
     const next = vertical ? 'ArrowDown' : 'ArrowRight'
     let i = scenes.findIndex((s) => s.id === sceneId)
     if (e.key === next) i = Math.min(i + 1, scenes.length - 1)
     else if (e.key === prev) i = Math.max(i - 1, 0)
+    else if (grid && e.key === 'ArrowDown') i = Math.min(i + 2, scenes.length - 1)
+    else if (grid && e.key === 'ArrowUp') i = Math.max(i - 2, 0)
     else if (e.key === 'Home') i = 0
     else if (e.key === 'End') i = scenes.length - 1
     else return
@@ -51,7 +54,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
     e.currentTarget.querySelector(`[data-scene-id="${id}"]`)?.focus()
   }
   return (
-    <div role="tablist" aria-label="Previews" aria-orientation={orientation} className={className} onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Previews" aria-orientation={orientation === 'grid' ? undefined : orientation} className={className} onKeyDown={onKeyDown}>
       {scenes.map((s, i) => {
         const on = s.id === sceneId
         if (indexKeys) {
@@ -70,7 +73,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
                 className={on ? 'ps-tab is-on' : 'ps-tab'}
                 onClick={() => onScene(s.id)}
               >
-                {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, 'list')}</span>}
+                {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, indexKeys.size || 'list')}</span>}
                 <span className="ps-tab-t">
                   <span className="ps-tab-n">{s.name}</span>
                   {s.line2 && <small className="ps-tab-2">{s.line2}</small>}
@@ -222,11 +225,31 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
     // The ratio face loads late and changes the chip widths: measure again once fonts are ready.
     let live = true
     document.fonts?.ready.then(() => { if (live) fit() })
-    if (typeof ResizeObserver === 'undefined') return () => { live = false }
+    const late = () => { if (live) fit() }
+    document.fonts?.addEventListener?.('loadingdone', late)
+    if (typeof ResizeObserver === 'undefined') return () => { live = false; document.fonts?.removeEventListener?.('loadingdone', late) }
     const ro = new ResizeObserver(fit)
     ro.observe(row)
-    return () => { live = false; ro.disconnect() }
+    // A chip must never clip: if the strip is ever narrower than its chips, measure again.
+    const guard = new ResizeObserver(() => { if (chips.scrollWidth > chips.clientWidth + 1) fit() })
+    guard.observe(chips)
+    return () => { live = false; ro.disconnect(); guard.disconnect(); document.fonts?.removeEventListener?.('loadingdone', late) }
   }, [legend])
+
+  // The popover opens beside its button, then slides inside the card if it would leave it.
+  useLayoutEffect(() => {
+    const pop = popRef.current
+    if (!open || !pop) return
+    const card = pop.closest('.ps')?.getBoundingClientRect()
+    if (!card) return
+    pop.style.left = '0px'
+    const r0 = pop.getBoundingClientRect()
+    const edge = 8
+    let dx = 0
+    if (r0.right > card.right - edge) dx = card.right - edge - r0.right
+    if (r0.left + dx < card.left + edge) dx = card.left + edge - r0.left
+    pop.style.left = `${dx}px`
+  }, [open])
 
   const rest = legend.slice(count)
   const close = useCallback(() => setOpen(false), [])
@@ -324,7 +347,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
-  subtitle, renderKey,
+  subtitle, renderKey, devices, device, onDevice, medium,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -340,7 +363,11 @@ export default function PreviewStage({
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [index])
-  const frameFill = fill && !narrowIndex
+  // Opt-in: `devices` (Desktop / Phone), the chosen `device` and `onDevice`; `medium` is shown as
+  // text where a scene has only one. A phone device keeps the scene at actual size, scrolling.
+  const keyed = typeof renderKey === 'function'
+  const devicePhone = Boolean(devices) && device === 'phone'
+  const frameFill = fill && (!narrowIndex || devicePhone)
   const [ownCheck, setOwnCheck] = useState(defaultCheck)
   const rolesOn = check === undefined ? ownCheck : check
   const setRolesOn = useCallback((v) => {
@@ -365,6 +392,9 @@ export default function PreviewStage({
   const scenesBtn = useRef(null)
   const coloursBtn = useRef(null)
   const scenesSheet = useRef(null)
+  const moreBtn = useRef(null)
+  const moreSheet = useRef(null)
+  const [moreOpen, setMoreOpen] = useState(false)
   const coloursSheet = useRef(null)
 
   const onScale = useCallback((scale, size) => {
@@ -424,6 +454,15 @@ export default function PreviewStage({
   const closeColours = useCallback(() => setColoursOpen(false), [])
   useEscapeLayer(scenesOpen, closeScenes)
   useEscapeLayer(coloursOpen, closeColours)
+  const closeMore = useCallback(() => setMoreOpen(false), [])
+  useEscapeLayer(moreOpen, closeMore)
+  useToolSheet(moreOpen && phone, closeMore, { ref: moreSheet, escape: false })
+  const moreWas = useRef(false)
+  useEffect(() => {
+    if (moreOpen) moreSheet.current?.querySelector('button.ps-tog, .ps-seg button')?.focus()
+    else if (moreWas.current) moreBtn.current?.focus()
+    moreWas.current = moreOpen
+  }, [moreOpen])
   useToolSheet(scenesOpen && phone, closeScenes, { ref: scenesSheet, escape: false })
   useToolSheet(coloursOpen && phone, closeColours, { ref: coloursSheet, escape: false })
   const scenesWas = useRef(false)
@@ -440,12 +479,13 @@ export default function PreviewStage({
   }, [coloursOpen])
 
   const label = scaleLabel(measure.scale, measure.size, fill)
+  const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
   const stage = (
     <div
       ref={panesRef}
-      className={compare ? 'ps-panes is-compare' : 'ps-panes'}
+      className={`${compare ? 'ps-panes is-compare' : 'ps-panes'}${devicePhone && !phone ? ' is-device-phone' : ''}`}
       role="tabpanel"
       aria-label={sceneName}
     >
@@ -455,7 +495,7 @@ export default function PreviewStage({
           <div className="ps-pane-stage">
             <SceneFrame
               bare
-              scroll={phone}
+              scroll={phone || devicePhone}
               fit="width"
               fill={frameFill}
               viewport={viewport}
@@ -491,9 +531,17 @@ export default function PreviewStage({
     </button>
   )
 
+  const deviceSwitch = devices ? (
+    <div className="ps-seg" role="group" aria-label="Device">
+      {devices.map((d) => (
+        <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => onDevice?.(d.id)}>{d.label}</button>
+      ))}
+    </div>
+  ) : (medium && !compare ? <span className="ps-medium">{medium}</span> : null)
+
   const flagNode = flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
-      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{flagObj.text}
+      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t">{flagObj.text}</span> : flagObj.text}
     </span>
   )
 
@@ -504,6 +552,7 @@ export default function PreviewStage({
           <h2 className="ps-title">{title}</h2>
           {subtitle && <span className="ps-sub">{subtitle}</span>}
           <span className="ps-sp" />
+          {deviceSwitch}
           {roleToggle}
           <ThemeSwitch theme={theme} onTheme={onTheme} />
         </div>
@@ -545,11 +594,20 @@ export default function PreviewStage({
 
   if (phone) {
     return (
-      <div className={inline ? 'ps ps--phone ps--inline' : 'ps ps--phone'}>
+      <div className={`${inline ? 'ps ps--phone ps--inline' : 'ps ps--phone'}${keyed ? ' ps--keyed' : ''}`}>
         <div className="ps-head">
           {!inline && <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>}
-          {inline ? <span className="ps-sp" /> : <h2 className="ps-title">{title}</h2>}
+          {inline ? <span className="ps-sp" /> : keyed ? (
+            <h2 className="ps-title ps-title--keyed">
+              <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
+            </h2>
+          ) : <h2 className="ps-title">{title}</h2>}
           <ThemeSwitch theme={theme} onTheme={onTheme} />
+          {keyed && devices && (
+            <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
+              <ToolIcon name="dots-three" size={20} />
+            </button>
+          )}
         </div>
         {stage}
         <div className="ps-info" role="status">
@@ -557,9 +615,11 @@ export default function PreviewStage({
           <span className="ps-sp" />
           {flagNode}
         </div>
-        <div className="ps-dock">
-          <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}>
-            <span>{sceneName}</span><ToolIcon name="caret-up-down" size={16} />
+        <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
+          <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
+            aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
+            {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
+            <span className={keyed ? 'ps-pick-n' : undefined}>{sceneName}</span><ToolIcon name="caret-up-down" size={16} />
           </button>
           {dockActions && <div className="ps-dock-act">{footerActions}</div>}
           {dockCheck && (
@@ -569,7 +629,9 @@ export default function PreviewStage({
           )}
           {hasColours && (
             <button ref={coloursBtn} type="button" className="ps-quiet" aria-haspopup="dialog" aria-expanded={coloursOpen} onClick={() => setColoursOpen(true)}>
-              <ToolIcon name="swatches" size={20} />{legendLabel}
+              {keyed
+                ? <span className="ps-swatches" aria-hidden="true">{legend.slice(0, 5).map((r) => <s key={r.key} style={{ background: r.swatch || r.colour }} />)}</span>
+                : <ToolIcon name="swatches" size={20} />}{legendLabel}
             </button>
           )}
         </div>
@@ -577,8 +639,30 @@ export default function PreviewStage({
           <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="Previews" tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close previews" onClick={closeScenes}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">Previews</p>
-            <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
-              onScene={(id) => { onScene(id); setScenesOpen(false) }} />
+            {keyed && scenes.some((s) => s.group) ? (
+              <Tabs scenes={scenes} sceneId={sceneId} orientation="grid" className="ps-list ps-grid"
+                onScene={(id) => { onScene(id); setScenesOpen(false) }} indexKeys={{ renderKey, size: 'card' }} />
+            ) : (
+              <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
+                onScene={(id) => { onScene(id); setScenesOpen(false) }} />
+            )}
+          </div>
+        )}
+        {moreOpen && keyed && devices && (
+          <div ref={moreSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="More" tabIndex={-1}>
+            <button type="button" className="ps-x ps-sheet-x" aria-label="Close more" onClick={closeMore}><ToolIcon name="x" size={20} /></button>
+            <p className="ps-sheet-t">More</p>
+            {roleToggle && (
+              <div className="ps-more-row">
+                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); if (!rolesOn) setMoreOpen(false) }}>
+                  <i aria-hidden="true" />{checkLabel}
+                </button>
+              </div>
+            )}
+            <div className="ps-more-row">
+              <span className="ps-more-l">Device</span>
+              {deviceSwitch}
+            </div>
           </div>
         )}
         {coloursOpen && (
