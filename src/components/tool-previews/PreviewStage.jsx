@@ -327,6 +327,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
  * @param {boolean} [props.fill] the scene fills the stage height
  * @param {string} [props.railHeading] the small heading over the scene list
  * @param {string} [props.legendTitle]
+ * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
+ *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
@@ -349,7 +351,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -591,13 +593,15 @@ export default function PreviewStage({
     )
   }
 
+  const folded = legendFold && !phone
   const footer = (
     <div className="ps-foot">
       {footerActions && !phone && <div className="ps-acts">{footerActions}</div>}
-      {!compare && legend.length > 0 && (
-        <Legend legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} />
+      {!compare && legend.length > 0 && (folded
+        ? <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
+        : <Legend legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} />
       )}
-      <span className="ps-sp" />
+      {(!folded || compare || legend.length === 0) && <span className="ps-sp" />}
       {flagNode}
       <span className="ps-label" data-scale-label>{label}</span>
     </div>

@@ -75,6 +75,7 @@ export default function FontPairPreview({ layout, theme, onTheme, sceneId, onSce
         onCheckChange={setCheck}
         inline
         legendLabel="Faces"
+        legendFold
         panes={[{ key: 'one', node }]}
         viewport={viewport}
         fill={scene.fill}
