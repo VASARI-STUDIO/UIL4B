@@ -9,8 +9,10 @@
 //
 // Layouts, chosen by the host: `rail` (scenes in a column on the right), `tabs` (scenes as pill
 // tabs above the stage) and `phone` (a full-screen sheet: header, the scene at actual size, one
-// info line, and a bottom bar with a scene picker and Colours).
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+// info line, and a bottom bar with a scene picker and Colours), and `index` (opt-in, 768px and up: a
+// full-width header, the scene list on the left with colour keys, the stage in a well, and a one-row
+// legend that folds overflow into a "+N more" popover).
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import SceneFrame from './SceneFrame.jsx'
 import ToolIcon from '../tool/ToolIcon'
 import { useEscapeLayer } from '../palette/escapeLayer'
@@ -27,8 +29,12 @@ export function scaleLabel(scale, size, fill) {
   return `${dims}${scale >= 0.999 ? ', actual size' : `, shown at ${Math.round(scale * 100)}%`}`
 }
 
-function Tabs({ scenes, sceneId, onScene, orientation, className }) {
+function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
   const uid = useId()
+  // `indexKeys` (index layout only): each option carries its colour key and second line, and a scene
+  // that starts a new `group` gets a label first. The label is a child of the tablist, not a tab,
+  // and each tab in the group points at it with aria-describedby.
+  const groupId = (g) => `${uid}-g-${String(g).replace(/\W+/g, '-')}`
   const onKeyDown = (e) => {
     const vertical = orientation === 'vertical'
     const prev = vertical ? 'ArrowUp' : 'ArrowLeft'
@@ -46,8 +52,33 @@ function Tabs({ scenes, sceneId, onScene, orientation, className }) {
   }
   return (
     <div role="tablist" aria-label="Previews" aria-orientation={orientation} className={className} onKeyDown={onKeyDown}>
-      {scenes.map((s) => {
+      {scenes.map((s, i) => {
         const on = s.id === sceneId
+        if (indexKeys) {
+          const label = s.group && s.group !== scenes[i - 1]?.group
+          return (
+            <Fragment key={s.id}>
+              {label && <div className="ps-glabel" id={groupId(s.group)} aria-hidden="true">{s.group}</div>}
+              <button
+                type="button"
+                role="tab"
+                id={`${uid}-${s.id}`}
+                data-scene-id={s.id}
+                aria-selected={on}
+                aria-describedby={s.group ? groupId(s.group) : undefined}
+                tabIndex={on ? 0 : -1}
+                className={on ? 'ps-tab is-on' : 'ps-tab'}
+                onClick={() => onScene(s.id)}
+              >
+                {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, 'list')}</span>}
+                <span className="ps-tab-t">
+                  <span className="ps-tab-n">{s.name}</span>
+                  {s.line2 && <small className="ps-tab-2">{s.line2}</small>}
+                </span>
+              </button>
+            </Fragment>
+          )
+        }
         return (
           <button
             key={s.id}
@@ -113,19 +144,21 @@ function Legend({ legend, active, onTrace, title, label }) {
   )
 }
 
-function LegendChips({ legend, active, onTrace }) {
+function LegendChips({ legend, active, onTrace, showWhere = false, hiddenFrom = Infinity }) {
   return (
     <>
-      {legend.map((r) => (
+      {legend.map((r, i) => (
         <button
           key={r.key}
           type="button"
           className={active === r.key ? 'ps-lg is-on' : 'ps-lg'}
           aria-pressed={active === r.key}
+          hidden={i >= hiddenFrom}
           onClick={() => onTrace(r.key)}
         >
           <s style={{ background: r.swatch || r.colour }} />
           <span>{r.name}</span>
+          {showWhere && r.where && <i>{r.where}</i>}
           {r.ratio && <em>{r.ratio}</em>}
         </button>
       ))}
@@ -133,11 +166,107 @@ function LegendChips({ legend, active, onTrace }) {
   )
 }
 
+// The index layout's legend: always one row. Every chip is measured once per legend change and per
+// resize; the chips that do not fit are hidden (out of the tab order too) and listed in a "More
+// colours" popover behind a "+N more" button. Tracing never re-measures.
+function LegendMore({ legend, active, onTrace, title, label, noun }) {
+  const rowRef = useRef(null)
+  const chipsRef = useRef(null)
+  const titleRef = useRef(null)
+  const probeRef = useRef(null)
+  const moreRef = useRef(null)
+  const popRef = useRef(null)
+  const [count, setCount] = useState(legend.length)
+  const [open, setOpen] = useState(false)
+  const wasOpen = useRef(false)
+
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    const chips = chipsRef.current
+    if (!row || !chips) return undefined
+    const fit = () => {
+      const els = [...chips.children]
+      els.forEach((c) => { c.hidden = false })
+      const gap = 2
+      const widths = els.map((c) => c.offsetWidth)
+      const titleW = titleRef.current && titleRef.current.offsetParent ? titleRef.current.offsetWidth + 16 : 0
+      const moreW = (probeRef.current?.offsetWidth || 0) + 16
+      const room = row.clientWidth - titleW - 8 // 8: the chip strip's focus-ring padding
+      const sum = (n) => widths.slice(0, n).reduce((a, w) => a + w, 0) + gap * Math.max(0, n - 1)
+      let n = els.length
+      if (sum(n) > room) {
+        n = els.length - 1
+        while (n > 0 && sum(n) > room - moreW) n -= 1
+      }
+      els.forEach((c, i) => { c.hidden = i >= n })
+      setCount(n)
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(fit)
+    ro.observe(row)
+    return () => ro.disconnect()
+  }, [legend])
+
+  const rest = legend.slice(count)
+  const close = useCallback(() => setOpen(false), [])
+  useEscapeLayer(open, close)
+  useEffect(() => {
+    if (open) popRef.current?.querySelector('button')?.focus()
+    else if (wasOpen.current) moreRef.current?.focus()
+    wasOpen.current = open
+  }, [open])
+  useEffect(() => {
+    if (!open) return undefined
+    const down = (e) => { if (!popRef.current?.contains(e.target) && !moreRef.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', down)
+    return () => document.removeEventListener('pointerdown', down)
+  }, [open])
+  useEffect(() => { if (!rest.length) setOpen(false) }, [rest.length])
+
+  const tracedHidden = rest.find((r) => r.key === active)
+  return (
+    <div ref={rowRef} className="ps-lrow" role="group" aria-label={label}>
+      {title && <b ref={titleRef} className="ps-ltitle">{title}</b>}
+      <div ref={chipsRef} className="ps-chips">
+        <LegendChips legend={legend} active={active} onTrace={onTrace} showWhere hiddenFrom={count} />
+      </div>
+      <span ref={probeRef} className="ps-more ps-more-probe" aria-hidden="true">+9 more</span>
+      {rest.length > 0 && (
+        <div className="ps-more-wrap">
+          <button ref={moreRef} type="button" className="ps-more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            {tracedHidden && <s style={{ background: tracedHidden.swatch || tracedHidden.colour }} />}
+            +{rest.length} more
+          </button>
+          {open && (
+            <div ref={popRef} className="ps-pop" role="dialog" aria-label={`More ${noun.toLowerCase()}`}>
+              {rest.map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  className={active === r.key ? 'ps-lg is-on' : 'ps-lg'}
+                  aria-pressed={active === r.key}
+                  onClick={() => { onTrace(r.key); setOpen(false) }}
+                >
+                  <s style={{ background: r.swatch || r.colour }} />
+                  <span>{r.name}</span>
+                  {r.where && <i>{r.where}</i>}
+                  {r.ratio && <em>{r.ratio}</em>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /**
  * @param {object} props
  * @param {string} [props.title] the heading ("Preview")
  * @param {() => void} props.onClose
- * @param {'rail'|'tabs'|'phone'} props.layout
+ * @param {'rail'|'tabs'|'phone'|'index'} props.layout
  * @param {{id: string, name: string, hint?: string}[]} props.scenes
  * @param {string} props.sceneId
  * @param {(id: string) => void} props.onScene
@@ -168,13 +297,18 @@ function LegendChips({ legend, active, onTrace }) {
  * @param {string} [props.note] the line under the rail
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
  * @param {string} props.sceneName the open scene's name, for the phone picker
+ * @param {string} [props.subtitle] index layout: one line after the title (hidden below 1024px)
+ * @param {(scene: object, size: 'list') => import('react').ReactNode} [props.renderKey] index layout: a scene's colour key;
+ *   scenes may also carry `group` and `line2`, and legend entries `where`
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName,
+  subtitle, renderKey,
 }) {
   const phone = layout === 'phone'
+  const index = layout === 'index'
   const compare = panes.length > 1
   const [ownCheck, setOwnCheck] = useState(defaultCheck)
   const rolesOn = check === undefined ? ownCheck : check
@@ -331,6 +465,40 @@ export default function PreviewStage({
       <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{flagObj.text}
     </span>
   )
+
+  if (index) {
+    return (
+      <div className="ps ps--index">
+        <div className="ps-head">
+          <h2 className="ps-title">{title}</h2>
+          {subtitle && <span className="ps-sub">{subtitle}</span>}
+          <span className="ps-sp" />
+          {roleToggle}
+          <ThemeSwitch theme={theme} onTheme={onTheme} />
+        </div>
+        <aside className="ps-ilist">
+          {!scenes.some((s) => s.group) && <p className="ps-rail-h">{railHeading}</p>}
+          <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list" onScene={onScene} indexKeys={{ renderKey }} />
+          <div className="ps-ifoot">
+            {extra}
+            {note && <p className="ps-note">{note}</p>}
+          </div>
+        </aside>
+        <div className="ps-main">
+          <div className="ps-stagewrap">{stage}</div>
+          <div className="ps-foot">
+            {!compare && legend.length > 0 && (
+              <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
+            )}
+            {(compare || legend.length === 0) && <span className="ps-sp" />}
+            {flagNode}
+            <span className="ps-label" data-scale-label>{label}</span>
+          </div>
+        </div>
+        <button type="button" className="ps-x ps-x--head" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
+      </div>
+    )
+  }
 
   const footer = (
     <div className="ps-foot">
