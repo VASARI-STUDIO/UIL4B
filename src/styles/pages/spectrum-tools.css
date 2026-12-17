@@ -274,6 +274,9 @@ html[data-reduced-motion="true"] .spt .spt-card .spt-ghost { transition: none; }
 .spt .vr-status.is-err, .spt .vl-more.is-err { color: var(--err-strong); }
 .spt .vr-status button, .spt .vl-more button { appearance: none; margin: 0; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--sp-link); font: inherit; font-weight: 540; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .spt .vr-status button:active, .spt .vl-more button:active { transform: none; }
+/* 44px hit area for the in-line text buttons without changing the line: the pseudo-element is out of flow. */
+.spt .vr-status button { position: relative; }
+.spt .vr-status button::before { content: ""; position: absolute; inset: -9px -4px; }
 
 /* Stage track: three steps, the current one filled. */
 .spt .stage { display: grid; gap: 6px; justify-items: start; }
