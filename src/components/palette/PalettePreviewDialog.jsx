@@ -1,11 +1,13 @@
 // The Palette Builder's preview dialog, on the shared PreviewStage frame: three scenes (App screen,
 // Web page, Social card) painted with the palette, a scene Light/Dark switch, a "Show roles" trace
-// and a legend with true ratios. Layout by size: a rail from 1024px, tabs from 768px, and a
+// and a legend with true ratios. Layout by size: the index layout from 768px (scene list left;
+// a key rail under 1024px), and a
 // full-screen phone sheet below that (or under 500px tall). The dialog owns the modal contract
 // (useModalDialog); the phone sheet is closed by the system Back button.
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
-import { PALETTE_SCENES } from '../tool-previews/palette/scenes.jsx'
+import { PALETTE_SCENES, PALETTE_SCENES_CLASSIC } from '../tool-previews/palette/scenes.jsx'
+import SceneKey from '../tool-previews/palette/SceneKey.jsx'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
@@ -31,7 +33,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')
-  const layout = !tall || !mid ? 'phone' : wide ? 'rail' : 'tabs'
+  const layout = !tall || !mid ? 'phone' : 'index'
   useBackClosesDialog(layout === 'phone', onClose)
   const dialogRef = useModalDialog(onClose)
 
@@ -45,10 +47,18 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const compareColors = compare?.colors
   const t2 = useMemo(() => (compareColors ? paint(compareColors) : null), [compareColors, vision, dark]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const legend = useMemo(() => [
-    ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
-    { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
-  ], [t])
+  // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
+  // come last, so the one-row legend folds those into "+N more" first.
+  const legend = useMemo(() => {
+    const all = [
+      ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
+      { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
+    ]
+    if (phone) return all
+    const withWhere = all.map((r) => ({ ...r, where: scene.where?.[r.key] }))
+    const used = (r) => (r.where === 'not used here' ? 1 : 0)
+    return withWhere.sort((a, b) => used(a) - used(b))
+  }, [t, phone, scene])
   const worst = worstColour(t)
   const flag = worst.fails ? `${worst.name} ${worst.text} as text` : null
 
@@ -66,7 +76,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   return (
     <div
       className="plb-modal plb-modal--preview"
-      data-layout={phone ? 'strip' : layout === 'rail' ? 'rail' : 'menu'}
+      data-layout={phone ? 'strip' : 'index'}
       role="dialog"
       aria-modal="true"
       aria-label="Palette preview"
@@ -85,7 +95,9 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           title={compare ? 'Compare palettes' : 'Preview'}
           onClose={onClose}
           layout={layout}
-          scenes={PALETTE_SCENES}
+          scenes={phone ? PALETTE_SCENES_CLASSIC : PALETTE_SCENES}
+          subtitle={scene.subtitle}
+          renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}
@@ -100,11 +112,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={legend}
           flag={flag}
           note={NOTE}
-          extra={compare && layout === 'rail' ? (
+          extra={compare && !phone && wide ? (
             <button type="button" className="ps-use" onClick={onUse}>Use {compare.label}</button>
           ) : null}
         />
-        {compare && layout !== 'rail' && (
+        {compare && (phone || !wide) && (
           <div className="plb-modal-actions">
             <button type="button" className="btn btn-s btn-accent" onClick={onUse}>Use {compare.label}</button>
           </div>

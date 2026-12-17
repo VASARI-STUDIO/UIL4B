@@ -132,7 +132,7 @@
    header is 68px and the legend row 56px, fixed, so the frame never moves when anything inside them
    changes. Close is last in the DOM (last in tab order) and placed top right by the grid. */
 .ps--index{display:grid;grid-template-columns:97px minmax(0,1fr);grid-template-rows:68px minmax(0,1fr)}
-.ps--index .ps-head{grid-area:1/1/2/3;justify-content:flex-start;gap:var(--s-2);padding:0 64px 0 var(--s-5);border-bottom:1px solid var(--v3-hair);min-width:0}
+.ps--index .ps-head{grid-area:1/1/2/3;justify-content:flex-start;gap:var(--s-2);padding:0 64px 0 20px;border-bottom:1px solid var(--v3-hair);min-width:0}
 .ps--index .ps-title{flex:none;font-size:17px}
 .ps--index .ps-sub{display:none;min-width:0;margin-left:var(--s-2);font-size:14px;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps--index .ps-seg,.ps--index .ps-tog{flex:none}
@@ -161,9 +161,11 @@
 .ps-lrow{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;gap:var(--s-4)}
 .ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-size:14px;font-weight:500;color:var(--v3-ink)}
 .ps-chips{display:flex;flex:0 1 auto;min-width:0;gap:2px;padding:4px;margin:-4px;overflow:hidden}
+.ps-chips .ps-lg[hidden]{display:none}
 .ps-chips .ps-lg i,.ps-pop .ps-lg i{font-style:normal;color:var(--v3-sec)}
 .ps-chips .ps-lg i{display:none}
 .ps--index .ps-lg em{font-family:var(--mono,ui-monospace,"SF Mono",Menlo,monospace);font-size:12px}
+.ps--index .ps-lg span{font-weight:500}
 .ps-more-wrap{position:relative;flex:none}
 .ps-more{height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 var(--s-3);border-radius:999px;border:1px solid var(--v3-hair);font-size:13px;font-weight:500;color:var(--v3-ink);white-space:nowrap;
   transition:background-color var(--dur-1) var(--ease-standard)}
@@ -191,7 +193,7 @@
   .ps--index .ps-ifoot{display:flex;flex-direction:column;margin-top:auto}
   .ps--index .ps-ifoot .ps-note{margin:0;padding:var(--s-3)}
   .ps--index .ps-ifoot .ps-use{margin:0 0 var(--s-2)}
-  .ps--index .ps-stagewrap{padding:var(--s-5)}
+  .ps--index .ps-stagewrap{padding:20px}
   .ps-ltitle{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;flex:none}
   .ps-chips .ps-lg i{display:inline}
 }

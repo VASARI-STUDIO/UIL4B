@@ -202,10 +202,13 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
       setCount(n)
     }
     fit()
-    if (typeof ResizeObserver === 'undefined') return undefined
+    // The ratio face loads late and changes the chip widths: measure again once fonts are ready.
+    let live = true
+    document.fonts?.ready.then(() => { if (live) fit() })
+    if (typeof ResizeObserver === 'undefined') return () => { live = false }
     const ro = new ResizeObserver(fit)
     ro.observe(row)
-    return () => ro.disconnect()
+    return () => { live = false; ro.disconnect() }
   }, [legend])
 
   const rest = legend.slice(count)
@@ -222,7 +225,6 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
     document.addEventListener('pointerdown', down)
     return () => document.removeEventListener('pointerdown', down)
   }, [open])
-  useEffect(() => { if (!rest.length) setOpen(false) }, [rest.length])
 
   const tracedHidden = rest.find((r) => r.key === active)
   return (
