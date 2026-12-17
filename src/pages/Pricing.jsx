@@ -83,7 +83,7 @@ const FAQS = [
   },
   {
     q: 'Do prices include tax?',
-    a: 'Checkout shows the exact amount before you pay, and that’s what you’re charged. For a tax invoice, ask support.',
+    a: 'Yes. Prices include tax where it applies, so the price you see is the price you pay. Checkout shows the exact amount before you pay. For a tax invoice, ask support.',
   },
   {
     q: 'What happens to my work if Pro ends?',

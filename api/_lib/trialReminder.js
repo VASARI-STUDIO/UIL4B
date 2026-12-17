@@ -63,7 +63,7 @@ export function buildTrialReminder({ trialEnd, amount, currency, interval, local
   const longDate = `${d.weekday} ${d.day} ${d.month} ${d.year}`
   const price = money(amount, currency, locale)
   const per = INTERVAL_WORD[interval]
-  const amountLine = price && per ? `The amount is ${price} ${per}.` : ''
+  const amountLine = price && per ? `The amount is ${price} ${per}, including any tax.` : ''
 
   const subject = `Your UI L4B trial ends on ${d.day} ${d.month}`
   const chargeLine = `Your free UI L4B trial ends on ${longDate}. That is when your first charge happens.`

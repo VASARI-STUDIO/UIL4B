@@ -75,7 +75,7 @@ function Plans() {
         Prices in other currencies are shown on the Plans page and at checkout. <strong>The price and currency shown at checkout are what you pay.</strong> Your bank may add its own currency-conversion fees.
       </p>
       <p className="lgl-p">
-        <strong>GST and tax.</strong> We are not registered for GST, so our prices do not include GST and we do not charge it.
+        <strong>GST and tax.</strong> Our prices include any tax that applies, such as GST. The price shown at checkout is the price you pay. Where tax is collected, it is shown on your receipt and invoice.
       </p>
     </>
   )
