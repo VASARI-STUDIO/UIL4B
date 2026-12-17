@@ -87,6 +87,16 @@ export default function SceneFrame({
     if (viewportEl.current) observer.observe(viewportEl.current)
     return () => { element.removeEventListener('scroll', check); observer.disconnect() }
   }, [scroll, children, available.height, contentHeight])
+  // On a phone the cue gets its own band under the stage instead of floating over the content.
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)')
+    const sync = () => setPhone(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+  const band = phone && scroll && scrolls
   const scrollDown = () => {
     const element = stage.current
     if (!element) return
@@ -127,7 +137,7 @@ export default function SceneFrame({
             <i className="tp-ring" style={{ height: available.height }} />
           </div>
         )}
-        {scroll && moreBelow && (
+        {scroll && moreBelow && !band && (
           <div className="tp-more-anchor">
             <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
               <span aria-hidden="true">More below</span><ToolIcon name="caret-down" size={16} />
@@ -135,6 +145,15 @@ export default function SceneFrame({
           </div>
         )}
       </div>
+      {band && (
+        <div className="tp-more-band">
+          {moreBelow && (
+            <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
+              <span aria-hidden="true">More below</span><ToolIcon name="caret-down" size={16} />
+            </button>
+          )}
+        </div>
+      )}
       {loading && <div role="status">{loading === true ? 'Loading preview...' : loading}</div>}
       {error && <div role="alert">{error}</div>}
       {!bare && (
