@@ -598,9 +598,15 @@ export default function PreviewStage({
         <div className="ps-head">
           {!inline && <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>}
           {inline ? <span className="ps-sp" /> : keyed ? (
-            <h2 className="ps-title ps-title--keyed">
-              <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
-            </h2>
+            compare ? (
+              <h2 className="ps-title ps-title--keyed ps-title--stack">
+                <b>{title}</b><small>{sceneName}</small>
+              </h2>
+            ) : (
+              <h2 className="ps-title ps-title--keyed">
+                <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
+              </h2>
+            )
           ) : <h2 className="ps-title">{title}</h2>}
           <ThemeSwitch theme={theme} onTheme={onTheme} />
           {keyed && devices && (

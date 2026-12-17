@@ -220,6 +220,8 @@
 .ps--keyed .ps-title--keyed{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--s-2);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
 .ps--keyed .ps-title--keyed b{flex:0 0 auto;max-width:70%;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .ps--keyed .ps-title--keyed small{flex:0 100 auto;min-width:0;font-size:13px;font-weight:400;color:var(--v3-sec);overflow:hidden;text-overflow:ellipsis}
+.ps--keyed .ps-title--stack{flex-direction:column;align-items:flex-start;gap:0}
+.ps--keyed .ps-title--stack b,.ps--keyed .ps-title--stack small{max-width:100%}
 .ps--keyed .ps-dock--2{display:grid;grid-template-columns:1.35fr 1fr}
 .ps--keyed .ps-key{position:relative;flex:none;display:block;overflow:hidden}
 .ps--keyed .ps-key-art{position:absolute;inset:0;display:block}
