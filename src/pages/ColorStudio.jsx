@@ -1,4 +1,4 @@
-import { useMemo, useState, Suspense } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import { ToolLayout, ToolButton } from '../components/tool/ToolLayout'
 import { useProject } from '../contexts/ProjectContext'
@@ -9,17 +9,25 @@ import { resolvePreset } from '../config/dialogExport'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
-import { semanticPairs } from '../utils/semanticRoleModel'
+import { semanticPairs, stateTokens } from '../utils/semanticRoleModel'
 import UIKitGuide from '../components/UIKitGuide'
 import useSemanticRoles from '../components/semantic/useSemanticRoles'
 import useStudioSync from '../components/semantic/useStudioSync'
 import StartFromMenu from '../components/semantic/StartFromMenu'
 import BaseStepControl from '../components/semantic/BaseStepControl'
 import RoleRail from '../components/semantic/RoleRail'
-import Stage from '../components/semantic/Stage'
+import PreviewStage from '../components/tool-previews/PreviewStage'
+import SemanticScene from '../components/tool-previews/semantic/scenes'
+import { roleFlag, roleLegend } from '../components/tool-previews/semantic/frame.js'
+import SemIcon from '../components/semantic/SemIcon'
+import useProTry from '../components/semantic/ProTry'
+import { SeeAsControl, TRY_VISION, VisionDefs, ViewsMore, seeAsFlag, seeAsTry, visionFilter } from '../components/semantic/SeeAs'
+import { BothControl, bothTry } from '../components/semantic/BothThemes'
+import { useEscapeLayer } from '../components/palette/escapeLayer'
+import useToolSheet from '../hooks/useToolSheet'
 import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
-import { INTRO } from '../components/semantic/config'
+import { INTRO, SCENES } from '../components/semantic/config'
 // The `semantic-color` page stylesheet, imported here so Vite emits it as this lazy
 // route's own chunk stylesheet: only a visitor who opens this page downloads it.
 import '../styles/deferred/account.css'
@@ -30,6 +38,32 @@ import '../styles/pages/semantic-color.css'
 // `lazy` is lazyRoute, which waits for the recovery reload if the file fails to download.
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 const EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
+
+// The stage's logical size per scene, and the phone's actual-size column.
+const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
+const PHONE_VIEWPORT = { width: 360, height: 720 }
+const FRAME_GAP = 48
+const FRAME_MIN = 360
+
+// Sizes the preview to the room under its top, so the page never scrolls: the viewport's bottom,
+// less the body's own bottom padding.
+function useFitFrame(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const run = () => {
+      const body = el.closest('.tl-body')
+      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0) + (window.innerWidth < 768 ? 24 : 0)
+      const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
+      el.style.setProperty('--stc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
+    }
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(document.body)
+    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+  }, [ref])
+}
 
 // Semantic Colour: pick the four status roles (Success, Warning, Error, Information),
 // then read how each one measures. The page holds only layout; the roles and their
@@ -44,13 +78,88 @@ export default function ColorStudio({ onCopy, toast }) {
 
   const [exportOpen, setExportOpen] = useState(false)
   const [panel, setPanel] = useState(null) // 'save' | 'open' | null
-  // The stage previews in the mode picked on its bar; until one is picked, the site's.
+  // The stage previews in the mode picked on its theme switch; until one is picked, the site's.
   const [pickedMode, setPickedMode] = useState(null)
   const mode = pickedMode || (theme === 'dark' ? 'dark' : 'light')
+  const [sceneId, setSceneId] = useState('app')
+  const [showPairs, setShowPairs] = useState(false)
+  const [rolesOpen, setRolesOpen] = useState(false)
+  const frameRef = useRef(null)
+  useFitFrame(frameRef)
   // Both modes are measured once; the rail chips read the stage's mode from the same
   // result the pairs table prints, so the two cannot disagree.
   const both = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
   const measured = both[mode]
+
+  // See as and Both themes are Pro: a Free viewer presses one, the stage shows it, and the Pro popup
+  // opens; closing the popup puts the stage back to the view it had before the first trial.
+  const [vision, setVision] = useState('typical')
+  const [compare, setCompare] = useState(false)
+  const snapRef = useRef(null)
+  const [trialing, setTrialing] = useState(false)
+  const { isPro: proUser, tryPro, popup } = useProTry()
+  const entitled = proUser || trialing
+  const shownVision = entitled ? vision : 'typical'
+  const shownBoth = entitled && compare
+  useEffect(() => {
+    if (entitled) return
+    setVision('typical')
+    setCompare(false)
+  }, [entitled])
+  const rollBack = useCallback(() => {
+    const snap = snapRef.current
+    snapRef.current = null
+    if (snap) { setVision(snap.vision); setCompare(snap.both) }
+    setTrialing(false)
+  }, [])
+  const startTrial = () => {
+    if (!snapRef.current) snapRef.current = { vision: shownVision, both: shownBoth }
+    setTrialing(true)
+  }
+  const tryVision = (el) => {
+    el?.focus?.()
+    startTrial()
+    setVision(TRY_VISION)
+    tryPro(seeAsTry({ live: api.live, mode }), rollBack)
+  }
+  const tryBoth = (el) => {
+    el?.focus?.()
+    startTrial()
+    setCompare(true)
+    tryPro(bothTry({ live: api.live }), rollBack)
+  }
+  const pro = { isPro: proUser, vision: shownVision, onVision: setVision, tryVision, both: shownBoth, onBoth: () => setCompare((b) => !b), tryBoth }
+
+  const scene = SCENES.find((x) => x.id === sceneId)
+  const filter = visionFilter(shownVision)
+  const seeAs = seeAsFlag({ live: api.live, mode, both: shownBoth, vision: shownVision })
+  const flag = seeAs || roleFlag(measured, mode)
+  const panes = (shownBoth ? ['light', 'dark'] : [mode]).map((m) => ({
+    key: `${sceneId}-${m}`,
+    label: shownBoth ? (m === 'dark' ? 'Dark' : 'Light') : undefined,
+    node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} />,
+  }))
+  const legend = useMemo(
+    () => roleLegend(measured, stateTokens(api.live, mode), api.baseOf),
+    [measured, api.live, api.baseOf, mode],
+  )
+  // On a desktop See as and Both themes sit in the toolbar, so the footer keeps one row for the
+  // legend, the verdict and the scale label. A phone keeps them in the dock's Views menu.
+  const footerActions = phone ? <ViewsMore pro={pro} /> : null
+
+  // The roles rail rides in a bottom sheet on a phone, so the page never scrolls.
+  const rolesBtn = useRef(null)
+  const rolesSheet = useRef(null)
+  const rolesWas = useRef(false)
+  const closeRoles = useCallback(() => setRolesOpen(false), [])
+  useEscapeLayer(rolesOpen && phone, closeRoles)
+  useToolSheet(rolesOpen && phone, closeRoles, { ref: rolesSheet, escape: false })
+  useEffect(() => {
+    if (rolesOpen) rolesSheet.current?.querySelector('button')?.focus()
+    else if (rolesWas.current) rolesBtn.current?.focus()
+    rolesWas.current = rolesOpen
+  }, [rolesOpen])
+  useEffect(() => { if (!phone) setRolesOpen(false) }, [phone])
 
   // Copy CSS puts the semantic tokens on the clipboard: the same text the export dialog's
   // CSS file holds when it is opened here (semantic scope, with the dark values), built by
@@ -64,8 +173,13 @@ export default function ColorStudio({ onCopy, toast }) {
   const reset = () => { api.resetAll(); toast?.('Colours and Base step reset') }
 
   const items = [
+    { id: 'pairs', priority: 1, render: () => <ToolButton variant="quiet" aria-pressed={showPairs} onClick={() => setShowPairs(!showPairs)}>Pairs table</ToolButton>, menu: { label: 'Pairs table', icon: 'swatches', pressed: showPairs, onSelect: () => setShowPairs(!showPairs) } },
     // On a phone Copy CSS sits in the dock beside Export, so the toolbar does not repeat it.
     ...(phone ? [] : [{ id: 'copy-css', priority: 5, render: () => <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>, menu: { label: 'Copy CSS', icon: 'copy', onSelect: copyCss } }]),
+    ...(phone ? [] : [
+      { id: 'see-as', priority: 3, render: () => <span className="stc-bar-pro"><SeeAsControl isPro={proUser} vision={shownVision} onPick={setVision} onTry={tryVision} /></span>, menu: { label: 'See as', icon: 'swatches', pressed: shownVision !== 'typical', onSelect: () => (proUser ? setVision(shownVision === 'typical' ? TRY_VISION : 'typical') : tryVision()) } },
+      { id: 'both', priority: 4, render: () => <span className="stc-bar-pro"><BothControl isPro={proUser} both={shownBoth} onToggle={pro.onBoth} onTry={tryBoth} /></span>, menu: { label: 'Both themes', icon: 'swatches', pressed: shownBoth, onSelect: () => (proUser ? pro.onBoth() : tryBoth()) } },
+    ]),
     ...(canSaveProjects ? [{ id: 'save', inline: false, menu: { label: 'Save', icon: 'bookmark-simple', onSelect: () => setPanel('save') } }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', inline: false, menu: { label: 'Open', icon: 'arrow-square-out', onSelect: () => setPanel('open') } }] : []),
     { id: 'reset', inline: false, menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset } },
@@ -75,6 +189,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const primary = phone ? (
     <div className="stc-dock">
       <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} />
+      <button ref={rolesBtn} type="button" className="stc-rolesbtn" aria-haspopup="dialog" aria-expanded={rolesOpen} onClick={() => setRolesOpen(!rolesOpen)}>Roles</button>
       {exportBtn}
     </div>
   ) : exportBtn
@@ -96,12 +211,47 @@ export default function ColorStudio({ onCopy, toast }) {
         </div>
         <div className="stc-main">
           <section className="stc-stage" aria-label="Scenes">
-            <Stage live={api.live} mode={mode} onMode={setPickedMode} phone={phone}
-              pairs={<PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />} />
+            <div ref={frameRef} className="stc-frame-box" data-scene={sceneId}>
+              <VisionDefs />
+              {showPairs ? (
+                <div className="stc-pairs-view">
+                  <button type="button" className="ps-quiet stc-back" onClick={() => setShowPairs(false)}>Back to preview</button>
+                  <PairsTable light={both.light} dark={both.dark} mode={mode} baseOf={api.baseOf} phone={phone} />
+                </div>
+              ) : (
+                <PreviewStage
+                  inline
+                  layout={phone ? 'phone' : 'tabs'}
+                  scenes={SCENES}
+                  sceneId={sceneId}
+                  sceneName={scene.name}
+                  onScene={setSceneId}
+                  theme={mode}
+                  onTheme={setPickedMode}
+                  checkLabel="Show roles"
+                  legendTitle={phone ? 'Roles' : undefined}
+                  legend={shownBoth ? [] : legend}
+                  flag={flag}
+                  footerActions={footerActions}
+                  panes={panes}
+                  viewport={phone ? PHONE_VIEWPORT : VIEWPORTS[sceneId]}
+                />
+              )}
+              {popup}
+            </div>
           </section>
-          <RoleRail api={api} measured={measured} compact={phone} onCopy={onCopy} baseStep={api.baseStep} />
+          {!phone && <RoleRail api={api} measured={measured} compact={false} onCopy={onCopy} baseStep={api.baseStep} />}
         </div>
       </div>
+      {phone && rolesOpen && (
+        <div ref={rolesSheet} className="stc-sheet" role="dialog" aria-modal="true" aria-label="Roles" tabIndex={-1}>
+          <button type="button" className="stc-sheet-x" aria-label="Close roles" onClick={closeRoles}><SemIcon name="x" size={20} /></button>
+          <p className="stc-sheet-t">Roles</p>
+          <div className="stc-sheet-body">
+            <RoleRail api={api} measured={measured} compact onCopy={onCopy} baseStep={api.baseStep} />
+          </div>
+        </div>
+      )}
       <UIKitGuide step="semantic" />
     </ToolLayout>
   )

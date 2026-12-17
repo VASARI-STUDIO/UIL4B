@@ -1,252 +1,197 @@
-// /create/contrast: the pair painted on the Interface, Article and Landing page
-// views, and "Where each test lands". The pair is under test, so the views are
-// painted with it as given: a failing pair has to look as bad as it is. (Specimen
-// is covered in 171.)
+// /create/contrast: the pair painted on the two preview scenes (Text and Form) and what
+// the legend, the notes and the Details sheet say about it. Rewritten for the preview-frame
+// redesign (PR 193). RETIRED with their promise gone: the Interface / Article / Landing page /
+// Specimen view pills, the "Landing" short label, and the per-view --pv-hit outline colour pick
+// (the ring is now PreviewStage's own and is not coloured per pair).
 //
-// The pair here is #777777 on #FFFFFF, 4.48:1 (worked by hand from the WCAG
-// formula: 0.1845 luminance, 1.05 / 0.2345). It misses body text by 0.02 and
-// clears large text and UI parts, so the legend has one Fail and two Pass.
+// The pair is #777777 on #FFFFFF, 4.48:1 (worked by hand from the WCAG formula: luminance
+// 0.1845, 1.05 / 0.2345 = 4.478). It misses body text by 0.02 and clears large text and UI
+// parts. The ratio is FLOORED to one decimal, so it prints 4.4:1, never 4.5:1.
 //
-//   1. each view renders and is the one that was picked
-//   2. every text node in the view computes to exactly the text colour or the
-//      background, whatever else the view would normally paint
-//   3. the legend reads Body text Fail, Large text Pass, UI parts Pass
-//   4. each of the three classes has at least one element in each view, and
-//      hovering or focusing a legend chip outlines the parts of that class
-//   5. the Article headline is larger than its body paragraph (.bs-p)
-//   6. at 390px the Landing button reads "Landing" and no view scrolls sideways
-//   7. at rest one part carries the failing test's mark; a chosen test outlines every part of it
-//   8. the outline colour is picked per pair; the legend sits above the view
+//   1. two scenes in a tablist named "Previews"; Text is first and picked; Form follows
+//   2. check is on by default but nothing is traced until a legend chip is tapped
+//   3. in the pair's own column every text node is the text colour or the background
+//   4. the Text notes say 16 px fails at 4.4:1, 24 px passes; fails carry words and an icon
+//   5. a floor, not a round: 4.48 prints 4.4:1, and #767676 (4.54) prints 4.5:1
+//   6. tapping a chip rings the places that colour is used, and counts them; again clears it
+//   7. Form: the legend and notes speak for parts; Check parts off removes the notes
+//   8. at 390 the WCAG list and nearest colours live in a "Details" sheet behind a dock pill
+//   9. neither scene scrolls the page at 1440x900 or 390x844
 //
-// To make each go red: 2 set a text colour in Interface.css, Article.css or Landing.css to a
-// literal (#444); 3 change a threshold in palettePairSizes.js SIZE_CLASSES; 4 drop a
-// data-size mark from a view or stop PairLegend calling onHover; 5 make .bs-head 18px or
-// smaller in Article.css; 6 stop hiding `.cc-views-more` on a phone or give a view a fixed width
-// wider than 390px; 7 mark a second part as failing; 8 change the --pv-hit pick.
+// To make each go red: 1 reorder CONTRAST_SCENES; 2 pass traceOnCheck; 3 give a scene a literal
+// colour in contrast-scenes.css; 4 drop the Verdict icon or the data-fail mark; 5 swap floorRatio
+// for toFixed(1); 6 stop measuring [data-role]; 7 drop the Form legend; 8 render the sheet
+// content inline; 9 add height to .cs-fill.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const FG = '#777777'
-const BG = '#ffffff'
-const FG_RGB = 'rgb(119, 119, 119)'
-const BG_RGB = 'rgb(255, 255, 255)'
-// The three product views; Specimen is covered in 171.
-const VIEWS = [
-  { id: 'interface', name: 'Interface' },
-  { id: 'article', name: 'Article' },
-  { id: 'landing', name: 'Landing page' },
-]
-const LEGEND = [
-  { label: 'Body text', mark: 'Fail' },
-  { label: 'Large text', mark: 'Pass' },
-  { label: 'UI parts', mark: 'Pass' },
-]
+const RGB_FG = 'rgb(119, 119, 119)'
+const RGB_BG = 'rgb(255, 255, 255)'
 
-async function openPair(page) {
-  await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
-  await expect(page.locator('#cc-fg')).toHaveValue(/777777/i)
+async function openPair(page, fg = '777777') {
+  await go(page, `/create/contrast?fg=${fg}&bg=FFFFFF`)
+  await expect(page.locator('#cc-fg')).toHaveValue(new RegExp(fg, 'i'))
+  await expect(page.locator('.cs').first()).toBeVisible()
 }
+const tabs = (page) => page.getByRole('tablist', { name: 'Previews' }).first()
+const scene = (page, cls) => page.locator(`.cs.${cls}`)
+const legend = (page, name) => page.getByRole('group', { name })
 
-async function pickView(page, name) {
-  const group = page.getByRole('group', { name: 'Preview the pair on' })
-  await group.getByRole('button', { name, exact: true }).click()
-  await expect(group.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
-  const view = VIEWS.find((v) => v.name === name)
-  const pv = page.locator('.cc-pv[data-pair="true"]')
-  await expect(pv, `${name}: the view is on the page`).toHaveAttribute('data-scene', view.id)
-  // The marking pass runs after the lazy example arrives; wait for it.
-  await expect.poll(() => pv.locator('[data-size]').count(), { message: `${name}: parts were sorted into tests` }).toBeGreaterThan(5)
-  return pv
-}
+test.describe('the Contrast Checker scenes at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
 
-const settle = (page) => page.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish() } catch { /* endless */ } } })
-
-test.describe('the Contrast Checker views', () => {
-  test('each view renders as the one picked, with the pair as the only two text colours', async ({ page }) => {
-    watch(page, 'designer checking a failing pair on three views')
+  test('two scenes, Text first and picked, Form second', async ({ page }) => {
+    watch(page, 'designer opening the contrast checker')
     await openPair(page)
-    for (const v of VIEWS) {
-      const pv = await pickView(page, v.name)
-      await settle(page)
-      const found = await pv.evaluate((root) => {
+    const names = await tabs(page).getByRole('tab').allInnerTexts()
+    expect(names.map((n) => n.split('\n')[0].trim())).toEqual(['Text', 'Form'])
+    await expect(tabs(page).getByRole('tab').first()).toHaveAttribute('aria-selected', 'true')
+    await expect(scene(page, 'cs-text')).toBeVisible()
+    await tabs(page).getByRole('tab', { name: /^Form/ }).click()
+    await expect(scene(page, 'cs-form')).toBeVisible()
+    await expect(scene(page, 'cs-text')).toHaveCount(0)
+  })
+
+  test('check is on but nothing is traced until a legend chip is tapped; tapping again clears it', async ({ page }) => {
+    watch(page, 'designer tracing a size')
+    await openPair(page)
+    await expect(page.getByRole('button', { name: 'Check sizes' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.ps-ring')).toHaveCount(0)
+    const chip = legend(page, 'Sizes').getByRole('button', { name: /^16 px/ })
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    // The 16 px size is used by two blocks (the paragraph and the "Everything else" line).
+    await expect(page.locator('.ps-ring')).toHaveCount(2)
+    await expect(page.locator('.ps-rtag')).toContainText('used in 2 places')
+    await chip.click()
+    await expect(page.locator('.ps-ring')).toHaveCount(0)
+  })
+
+  test('in the pair\'s own column every text node is the text colour or the background', async ({ page }) => {
+    watch(page, 'designer checking the scenes only use the pair')
+    await openPair(page)
+    for (const [tab, cls] of [['Text', 'cs-text'], ['Form', 'cs-form']]) {
+      await tabs(page).getByRole('tab', { name: new RegExp(`^${tab}`) }).click()
+      await expect(scene(page, cls)).toBeVisible()
+      const found = await page.locator(`.cs.${cls} .cs-cell`).evaluateAll((cells) => {
         const bad = []
         let texts = 0
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-          if (!n.nodeValue.trim()) continue
-          const el = n.parentElement
-          const cs = getComputedStyle(el)
-          if (cs.display === 'none' || cs.visibility === 'hidden') continue
-          texts++
-          // An SVG <text> paints with fill, everything else with color.
-          const c = el instanceof SVGElement ? cs.fill : cs.color
-          if (c !== 'rgb(119, 119, 119)' && c !== 'rgb(255, 255, 255)') {
-            bad.push(`${String(el.className.baseVal ?? el.className) || el.tagName} "${n.nodeValue.trim().slice(0, 20)}" is ${c}`)
+        for (const root of cells) {
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.nodeValue.trim()) continue
+            texts++
+            const c = getComputedStyle(n.parentElement).color
+            if (c !== 'rgb(119, 119, 119)' && c !== 'rgb(255, 255, 255)') bad.push(`"${n.nodeValue.trim().slice(0, 20)}" is ${c}`)
           }
         }
-        return { bad, texts, words: (root.innerText || '').split(/\s+/).filter(Boolean).length }
+        return { bad, texts }
       })
-      expect(found.texts, `${v.name}: text nodes were found`).toBeGreaterThan(15)
-      expect(found.words, `${v.name}: real copy`).toBeGreaterThan(30)
-      expect(found.bad, `${v.name}: text in a colour that is neither ${FG} nor ${BG}`).toEqual([])
-      const ground = await pv.evaluate((el) => getComputedStyle(el).backgroundColor)
-      expect(ground, `${v.name}: the view is painted on the pair's background`).toBe(BG_RGB)
+      expect(found.texts, `${tab}: text was found`).toBeGreaterThan(3)
+      expect(found.bad, `${tab}: text in neither ${RGB_FG} nor ${RGB_BG}`).toEqual([])
+      const grounds = await page.locator(`.cs.${cls} .cs-cell`).evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
+      expect([...new Set(grounds)], `${tab}: every cell is painted on the pair's background`).toEqual([RGB_BG])
     }
   })
 
-  test('the legend reads Body text Fail, Large text Pass and UI parts Pass at 4.48:1', async ({ page }) => {
-    watch(page, 'designer reading where each test lands')
+  test('Text: 16 px fails at 4.4:1 in words and an icon, 24 px passes, and the flag agrees', async ({ page }) => {
+    watch(page, 'designer reading the Text notes')
     await openPair(page)
-    await pickView(page, 'Interface')
-    const legend = page.getByRole('group', { name: 'Tests' })
-    await expect(page.getByRole('heading', { name: 'Where each test lands' })).toBeVisible()
-    await expect(legend.getByRole('button')).toHaveCount(3)
-    for (const [i, row] of LEGEND.entries()) {
-      const chip = legend.getByRole('button').nth(i)
-      await expect(chip).toContainText(row.label)
-      await expect(chip, `${row.label} is ${row.mark} at 4.48:1`).toContainText(row.mark)
-      await expect(chip).not.toContainText(row.mark === 'Fail' ? 'Pass' : 'Fail')
-    }
-    await expect(legend.getByRole('button').nth(0)).toContainText('4.5:1')
-    await expect(legend.getByRole('button').nth(1)).toContainText('3:1')
+    const notes = page.locator('.cs-text .cs-note .cs-n')
+    await expect(notes).toHaveCount(3)
+    await expect(notes.nth(0)).toContainText('24 px regular, needs 3:1')
+    await expect(notes.nth(0)).toContainText('Passes at 4.4:1')
+    await expect(notes.nth(1)).toContainText('16 px regular, needs 4.5:1')
+    await expect(notes.nth(1)).toContainText('Fails at 4.4:1')
+    await expect(notes.nth(2)).toContainText('18.66 px bold, needs 3:1')
+    await expect(notes.nth(2)).toContainText('Passes at 4.4:1')
+    // A fail is never colour alone: it has an icon beside the words.
+    await expect(notes.nth(1).locator('.cs-res.is-err svg')).toHaveCount(1)
+    await expect(page.locator('.ps-flag')).toContainText('16 px fails at 4.4:1, needs 4.5:1')
+    // The failing blocks carry the mark the red rule hangs from; passing ones do not.
+    await expect(page.locator('.cs-text [data-fail="on"]')).toHaveCount(2)
+    await expect(page.locator('.cs-text .cs-t--large[data-fail]')).toHaveCount(0)
+    // Check off removes the notes and the marks.
+    await page.getByRole('button', { name: 'Check sizes' }).click()
+    await expect(page.locator('.cs-text .cs-n')).toHaveCount(0)
+    await expect(page.locator('.cs-text [data-fail="on"]')).toHaveCount(0)
   })
 
-  for (const v of VIEWS) {
-    test(`${v.name}: every test has at least one part, and the chips outline them`, async ({ page }) => {
-      watch(page, `designer tracing the tests on ${v.name}`)
-      await openPair(page)
-      const pv = await pickView(page, v.name)
-      await settle(page)
-      const classes = { body: 'Body text', large: 'Large text', ui: 'UI parts' }
-      const legend = page.getByRole('group', { name: 'Tests' })
-      for (const [id, label] of Object.entries(classes)) {
-        expect(await pv.locator(`[data-size="${id}"]`).count(), `${v.name}: no ${label} part`).toBeGreaterThan(0)
-        const chip = legend.getByRole('button', { name: new RegExp(`^${label}`) })
-
-        await chip.hover()
-        await expect(pv.locator('[data-hit="on"]'), `${v.name}: hovering ${label} outlined nothing`).not.toHaveCount(0)
-        const wrong = await pv.locator('[data-hit="on"]').evaluateAll((els, want) => els.filter((e) => e.dataset.size !== want).map((e) => e.className), id)
-        expect(wrong, `${v.name}: hovering ${label} outlined parts of another test`).toEqual([])
-        // A box is outlined; a drawn (SVG) part keeps its own colour and is traced by a
-        // drop-shadow sleeve instead, so the part still shows the pair.
-        const undrawn = await pv.locator('[data-hit="on"]').evaluateAll((els) => els.filter((e) => {
-          const cs = getComputedStyle(e)
-          if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) return !cs.filter.includes('drop-shadow')
-          return !(cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1)
-        }).map((e) => `${e.tagName}.${e.getAttribute('class') || ''}`))
-        expect(undrawn, `${v.name}: the ${label} outline is not drawn on these parts`).toEqual([])
-        await page.mouse.move(2, 2)
-        await expect(pv.locator('[data-hit="on"]'), `${v.name}: leaving ${label} left an outline`).toHaveCount(0)
-
-        await chip.focus()
-        await expect(pv.locator('[data-hit="on"]'), `${v.name}: focusing ${label} outlined nothing`).not.toHaveCount(0)
-        await chip.blur()
-        await expect(pv.locator('[data-hit="on"]')).toHaveCount(0)
-      }
-    })
-  }
-
-  test('the Article headline is larger than its body text', async ({ page }) => {
-    watch(page, 'designer reading the Article view')
+  test('the ratio is floored: 4.48 prints 4.4:1 and 4.54 prints 4.5:1', async ({ page }) => {
+    watch(page, 'designer reading a near miss')
     await openPair(page)
-    const pv = await pickView(page, 'Article')
-    await settle(page)
-    const sizes = await pv.evaluate((root) => {
-      const px = (sel) => { const el = root.querySelector(sel); return el ? parseFloat(getComputedStyle(el).fontSize) : null }
-      return { head: px('.bs-head'), body: px('.bs-p') }
-    })
-    expect(sizes.head, 'the headline was found').not.toBeNull()
-    expect(sizes.body, 'the body paragraph (.bs-p) was found').not.toBeNull()
-    expect(sizes.head, `the headline is ${sizes.head}px beside ${sizes.body}px body text`).toBeGreaterThan(sizes.body * 1.5)
-    expect(sizes.head, 'the headline is large text').toBeGreaterThanOrEqual(24)
+    await expect(page.locator('.cs-text .cs-note').first()).not.toContainText('4.5:1 ')
+    await expect(page.locator('.cs-text .cs-res').first()).toHaveText(/at 4\.4:1$/)
+    await page.locator('#cc-fg').fill('#767676')
+    // 4.54:1 clears body text, so the flag reads as a pass and prints 4.5:1.
+    await expect(page.locator('.ps-flag')).toContainText('Passes at every size, 4.5:1')
+    await expect(page.locator('.cs-text .cs-res').nth(1)).toHaveText(/Passes at 4\.5:1$/)
+  })
+
+  test('Form: the legend names parts, the notes pass and fail by part, and Check parts removes them', async ({ page }) => {
+    watch(page, 'designer reading the Form notes')
+    await openPair(page)
+    await tabs(page).getByRole('tab', { name: /^Form/ }).click()
+    const lg = legend(page, 'Parts')
+    await expect(lg.getByRole('button')).toHaveCount(2)
+    await expect(lg.getByRole('button').nth(0)).toContainText('Text')
+    await expect(lg.getByRole('button').nth(0)).toContainText('4.5:1')
+    await expect(lg.getByRole('button').nth(1)).toContainText('Edges and ring')
+    await expect(lg.getByRole('button').nth(1)).toContainText('3:1')
+    await expect(page.locator('.cs-form .cs-note', { hasText: 'Text, need 4.5:1' })).toContainText('Fail at 4.4:1')
+    await expect(page.locator('.cs-form .cs-note', { hasText: 'Heading, needs 3:1' })).toContainText('Pass at 4.4:1')
+    await expect(page.locator('.ps-flag')).toContainText('Text fails at 4.4:1, needs 4.5:1. Edges and the ring pass')
+    await lg.getByRole('button').nth(1).click()
+    await expect(page.locator('.ps-ring')).toHaveCount(3)
+    await expect(page.locator('.ps-rtag')).toContainText('used in 3 places')
+    await page.getByRole('button', { name: 'Check parts' }).click()
+    await expect(page.locator('.cs-form .cs-n')).toHaveCount(0)
+  })
+
+  test('the page does not scroll on either scene at 1440x900', async ({ page }) => {
+    watch(page, 'designer on a laptop')
+    await openPair(page)
+    for (const tab of ['Text', 'Form']) {
+      await tabs(page).getByRole('tab', { name: new RegExp(`^${tab}`) }).click()
+      const over = await page.evaluate(() => ({ y: document.documentElement.scrollHeight - innerHeight, x: document.documentElement.scrollWidth - innerWidth }))
+      expect(over, `${tab}: the page scrolls`).toEqual({ y: expect.any(Number), x: expect.any(Number) })
+      expect(over.y, `${tab}: scrolls down`).toBeLessThanOrEqual(0)
+      expect(over.x, `${tab}: scrolls sideways`).toBeLessThanOrEqual(0)
+    }
   })
 })
 
-test.describe('the Contrast Checker views on a phone', () => {
+test.describe('the Contrast Checker scenes on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test('the Landing button reads "Landing", the other buttons keep their names', async ({ page }) => {
-    watch(page, 'designer on a phone choosing a view')
-    await openPair(page)
-    const group = page.getByRole('group', { name: 'Preview the pair on' })
-    const landing = group.getByRole('button', { name: 'Landing page', exact: true })
-    expect(await landing.evaluate((b) => b.innerText.trim()), 'the narrow label drops " page"').toBe('Landing')
-    for (const name of ['Interface', 'Article', 'Specimen']) {
-      expect(await group.getByRole('button', { name, exact: true }).evaluate((b) => b.innerText.trim())).toBe(name)
-    }
+  test('the WCAG list and nearest colours sit in a Details sheet behind a dock pill', async ({ page }) => {
+    watch(page, 'designer on a phone reading the result')
+    await openPair(page, 'AAAAAA')
+    const wcag = page.getByText('WCAG 2.2', { exact: true })
+    await expect(wcag).toBeHidden()
+    const pill = page.locator('.cc-details')
+    await expect(pill).toBeVisible()
+    await pill.click()
+    const sheet = page.getByRole('dialog', { name: 'Details' })
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByText('WCAG 2.2', { exact: true })).toBeVisible()
+    await expect(sheet.getByText('Nearest passing colours')).toBeVisible()
+    await sheet.getByRole('button', { name: 'Close details' }).click()
+    await expect(sheet).toBeHidden()
   })
 
-  test('no view scrolls sideways at 390px', async ({ page }) => {
-    watch(page, 'designer on a phone choosing a view')
+  test('the page does not scroll on either scene at 390x844', async ({ page }) => {
+    watch(page, 'designer on a phone')
     await openPair(page)
-    for (const v of VIEWS) {
-      await pickView(page, v.name)
-      await settle(page)
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-      expect(over, `${v.name}: the page scrolls sideways at 390px`).toBeLessThanOrEqual(0)
-      const pvOver = await page.locator('.cc-pv').evaluate((el) => el.scrollWidth - el.clientWidth)
-      expect(pvOver, `${v.name}: the view scrolls sideways at 390px`).toBeLessThanOrEqual(0)
-    }
-  })
-
-  test('the Landing button keeps its whole name on a wide screen', async ({ page }) => {
-    watch(page, 'designer on a desktop choosing a view')
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await openPair(page)
-    const landing = page.getByRole('group', { name: 'Preview the pair on' }).getByRole('button', { name: 'Landing page', exact: true })
-    expect(await landing.evaluate((b) => b.innerText.trim())).toBe('Landing page')
-  })
-})
-
-test.describe('the Contrast Checker marks, outline colour and layout', () => {
-  test('at rest each failing test marks exactly one part and a passing test marks none', async ({ page }) => {
-    watch(page, 'designer reading which part misses its test')
-    await openPair(page)
-    for (const v of VIEWS) {
-      const pv = await pickView(page, v.name)
-      await settle(page)
-      const marked = await pv.locator('[data-fail="on"]').evaluateAll((els) => els.map((e) => e.dataset.size))
-      // 4.48:1 fails body text only, so there is one mark, on a body part, the largest one.
-      expect(marked, `${v.name}: one mark at rest, on the failing test`).toEqual(['body'])
-      await expect(pv.locator('[data-hit="on"]'), `${v.name}: nothing is outlined as a choice at rest`).toHaveCount(0)
-    }
-  })
-
-  test('choosing a test outlines every part of it, not just one', async ({ page }) => {
-    watch(page, 'designer choosing a test')
-    await openPair(page)
-    const legend = page.getByRole('group', { name: 'Tests' })
-    for (const v of VIEWS) {
-      const pv = await pickView(page, v.name)
-      await settle(page)
-      await legend.getByRole('button', { name: /^Body text/ }).hover()
-      const total = await pv.locator('[data-size="body"]').count()
-      expect(total, `${v.name}: several body parts`).toBeGreaterThan(3)
-      await expect(pv.locator('[data-hit="on"]'), `${v.name}: every body part is outlined`).toHaveCount(total)
-      await expect(pv.locator('[data-fail="on"]'), `${v.name}: no resting mark while a test is chosen`).toHaveCount(0)
-      await page.mouse.move(2, 2)
-    }
-  })
-
-  test('the outline is near-black for a mid-grey pair and blue for black on white, never the pair\'s own colour', async ({ page }) => {
-    watch(page, 'designer checking the outline colour')
-    await openPair(page)
-    const pv = await pickView(page, 'Interface')
-    // #111111 scores 4.2:1 on #777777, where the usual blue scores 1.3.
-    expect(await pv.evaluate((el) => getComputedStyle(el).getPropertyValue('--pv-hit').trim().toLowerCase())).toBe('#111111')
-    await go(page, '/create/contrast?fg=000000&bg=FFFFFF')
-    const pv2 = await pickView(page, 'Interface')
-    expect(await pv2.evaluate((el) => getComputedStyle(el).getPropertyValue('--pv-hit').trim().toLowerCase())).toBe('#1d63d1')
-  })
-
-  test('the legend sits above the example it marks', async ({ page }) => {
-    watch(page, 'designer choosing a test without scrolling')
-    await openPair(page)
-    for (const v of VIEWS) {
-      const pv = await pickView(page, v.name)
-      const legendBottom = await page.getByRole('group', { name: 'Tests' }).evaluate((el) => el.getBoundingClientRect().bottom)
-      const exampleTop = await pv.evaluate((el) => el.getBoundingClientRect().top)
-      expect(legendBottom, `${v.name}: the legend ends above where the example starts`).toBeLessThanOrEqual(exampleTop + 1)
+    // Scenes on a phone are picked from the dock's Previews sheet.
+    for (const tab of ['Text', 'Form']) {
+      await page.locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${tab}`) }).click()
+      await expect(page.getByRole('dialog', { name: 'Previews' })).toBeHidden()
+      await expect(scene(page, tab === 'Text' ? 'cs-text' : 'cs-form')).toBeVisible()
+      const over = await page.evaluate(() => ({ y: document.documentElement.scrollHeight - innerHeight, x: document.documentElement.scrollWidth - innerWidth }))
+      expect(over.y, `${tab}: scrolls down`).toBeLessThanOrEqual(0)
+      expect(over.x, `${tab}: scrolls sideways`).toBeLessThanOrEqual(0)
     }
   })
 })

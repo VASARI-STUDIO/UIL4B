@@ -34,7 +34,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  GATED_PATCHES, TARGET_FILES, ROOT, planGatedPatches, patchStates, undoCommand, lf,
+  GATED_PATCHES, TARGET_FILES, ROOT, planGatedPatches, patchStates, undoCommand, lf, fileTextThrough,
 } from '../../scripts/gated-patches.mjs'
 import { RULE_MATCHER } from '../../scripts/per-project-rules-patch.mjs'
 
@@ -152,7 +152,10 @@ test('every gated patch still applies to the files they were written for', async
   // could not be judged — which is a failure of the run, not of this patch, and
   // is reported as such rather than hidden.
   const states = await patchStates()
-  const bad = [...states].filter(([, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial')
+  // A deferred entry is expected to be reported as deferred, and only that one.
+  assert.equal(states.get('queue-limits'), 'deferred')
+  const bad = [...states].filter(([id, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial'
+    && !(id === 'queue-limits' && s === 'deferred'))
   assert.deepEqual(
     bad, [],
     'these gated patches no longer apply to the tree they were written for. An approved patch that '
@@ -160,6 +163,10 @@ test('every gated patch still applies to the files they were written for', async
     + 'the diff from its pull request — do not weaken what it grants to make it fit.',
   )
   assert.equal(states.size, EXPECTED_IDS.length)
+  // Deferred is not stale: planned with the deferral lifted, queue-limits still applies.
+  const lifted = await patchStates({ includeDeferred: true })
+  assert.deepEqual([...lifted].filter(([, s]) => s !== 'applied' && s !== 'pending' && s !== 'partial'), [],
+    'queue-limits no longer applies, so lifting the deferral would fail on the day')
 })
 
 test('each patch actually grants its rule — applying cleanly is not enough', async () => {
@@ -254,8 +261,42 @@ test('the upload limits land in storage.rules, and reviewers keep read and gain 
   assert.doesNotMatch(storage, /allow (write|create|update|delete)[^;]*isReviewer/, 'a reviewer can write or delete media')
 })
 
-test('the queue limits land in firestore.rules and flip the client flag with them', async () => {
+test('queue-limits is deferred until after launch: the planner skips it and the rest still plan in order', async () => {
+  const patch = GATED_PATCHES.find((p) => p.id === 'queue-limits')
+  assert.equal(patch.deferred, 'after launch')
   const plan = await planGatedPatches()
+  assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
+  assert.deepEqual(plan.steps.map((s) => s.id), EXPECTED_IDS, 'every entry is still reported, in order')
+  const step = plan.steps.find((s) => s.id === 'queue-limits')
+  assert.equal(step.status, 'deferred')
+  assert.deepEqual(plan.steps.filter((s) => s.status !== 'deferred').map((s) => s.id),
+    EXPECTED_IDS.filter((id) => id !== 'queue-limits'))
+  // Nothing of it reaches the output: no rule, and the client flag stays off.
+  assert.ok(!lf(plan.after.get('firestore.rules')).includes('function postLimitsOk(kind, id)'))
+  assert.ok(!lf(plan.after.get('src/utils/communityLimits.js')).includes('COMMUNITY_LIMITS_ENABLED = true'))
+  // The later patches apply without it.
+  for (const id of ['admin-claim-sweep', 'tool-votes']) {
+    assert.notEqual(plan.steps.find((s) => s.id === id).status, 'failed', id)
+  }
+  assert.equal((await patchStates()).get('queue-limits'), 'deferred')
+  // The applier says so in its summary, and the by-id helper can still reach it.
+  assert.match(read('scripts/apply-gated-patches.mjs'), /Deferred until \$\{patch\.deferred\}/)
+  assert.ok((await fileTextThrough('queue-limits', 'firestore.rules', { includeDeferred: true })).includes('function postLimitsOk(kind, id)'))
+})
+
+test('fileTextThrough skips deferred entries unless asked, so tests run on the text the owner will apply', async () => {
+  const UNIQUE = 'function postLimitsOk(kind, id)'
+  const votes = await fileTextThrough('tool-votes')
+  assert.ok(!votes.includes(UNIQUE), 'the tool-votes tests would run against queue-limits text that is not applied')
+  const plan = await planGatedPatches()
+  assert.equal(votes, lf(plan.after.get('firestore.rules')), 'not the text the real apply plan produces')
+  const lifted = await fileTextThrough('tool-votes', 'firestore.rules', { includeDeferred: true })
+  assert.ok(lifted.includes(UNIQUE))
+  assert.notEqual(lifted, votes)
+})
+
+test('the queue limits land in firestore.rules and flip the client flag with them (when un-deferred)', async () => {
+  const plan = await planGatedPatches({ includeDeferred: true, upTo: EXPECTED_IDS.indexOf('queue-limits') + 1 })
   assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
   const rules = lf(plan.after.get('firestore.rules'))
   const flat = rules.replace(/\s+/g, ' ')
@@ -400,9 +441,10 @@ test('the plan is deterministic — two runs produce the same bytes', async () =
   const b = await planGatedPatches({ seed: (f) => a.after.get(f) })
   assert.equal(b.failed, false)
   assert.deepEqual(
-    b.steps.map((s) => s.status), EXPECTED_IDS.map(() => 'skipped'),
-    'a second run must find every change already applied and do nothing',
+    b.steps.map((s) => s.status), EXPECTED_IDS.map((id) => (id === 'queue-limits' ? 'deferred' : 'skipped')),
+    'a second run must find every live change already applied, and queue-limits still deferred',
   )
+  assert.equal(a.steps.find((s) => s.id === 'queue-limits').status, 'deferred', 'the first run defers it too')
   for (const file of TARGET_FILES) {
     assert.equal(lf(b.after.get(file)), lf(a.after.get(file)),
       `${file} is not byte-identical after a second run — the command is not idempotent`)

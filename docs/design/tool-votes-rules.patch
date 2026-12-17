@@ -2,7 +2,7 @@ diff --git a/firestore.rules b/firestore.rules
 index 7c0fdb53..b6f06ade 100644
 --- a/firestore.rules
 +++ b/firestore.rules
-@@ -280,5 +280,71 @@ service cloud.firestore {
+@@ -280,5 +280,79 @@ service cloud.firestore {
          && (request.auth.token.admin == true
              || (dayIsCurrent() && countersOnlyGrow() && totalsStepOk()));
      }
@@ -13,6 +13,12 @@ index 7c0fdb53..b6f06ade 100644
 +    // caller's own voter document.
 +    match /toolVotes/{toolId} {
 +      function isSignedIn() { return request.auth != null; }
++      // Adding a vote, or creating a tool's counter, needs a verified email,
++      // so free throwaway sign-ups cannot stuff votes or flood the public
++      // collection with junk counters. Taking a vote back needs only sign-in.
++      function isVerified() {
++        return isSignedIn() && request.auth.token.email_verified == true;
++      }
 +      function voterDoc() {
 +        return /databases/$(database)/documents/toolVotes/$(toolId)/voters/$(request.auth.uid);
 +      }
@@ -20,7 +26,7 @@ index 7c0fdb53..b6f06ade 100644
 +      allow read: if true;
 +
 +      // The first vote on a tool creates its counter at 1.
-+      allow create: if isSignedIn()
++      allow create: if isVerified()
 +        && toolId.matches('^[a-z0-9-]{1,48}$')
 +        && request.resource.data.keys().hasOnly(['count', 'open'])
 +        && request.resource.data.count == 1
@@ -36,6 +42,7 @@ index 7c0fdb53..b6f06ade 100644
 +          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
 +          && request.resource.data.count >= 0
 +          && ((request.resource.data.count == resource.data.count + 1
++                && isVerified()
 +                && !exists(voterDoc()) && existsAfter(voterDoc()))
 +           || (request.resource.data.count == resource.data.count - 1
 +                && exists(voterDoc()) && !existsAfter(voterDoc()))))
@@ -57,6 +64,7 @@ index 7c0fdb53..b6f06ade 100644
 +        // still be open (the first vote creates it, so a missing counter
 +        // counts as 0).
 +        allow create: if isSignedIn() && request.auth.uid == uid
++          && request.auth.token.email_verified == true
 +          && request.resource.data.keys().hasOnly(['at'])
 +          && request.resource.data.at == request.time
 +          && getAfter(counter()).data.open == true

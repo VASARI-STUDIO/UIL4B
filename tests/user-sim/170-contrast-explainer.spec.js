@@ -19,6 +19,7 @@
 // rebuilt, and the named test watched go red; the source was then restored.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openContrastDetails } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -48,9 +49,15 @@ async function open(browser, { width, height, theme = 'light', phone = false }) 
   return { ctx, page }
 }
 
+// On a phone the Details sheet is a modal over the colour fields, so a pair is set
+// with the sheet closed and read with it open again.
 async function setPair(page, fg) {
+  const sheet = page.getByRole('dialog', { name: 'Details' })
+  const wasOpen = await sheet.isVisible()
+  if (wasOpen) { await page.keyboard.press('Escape'); await expect(sheet).toBeHidden() }
   await page.locator('#cc-fg').fill(fg)
   await page.locator('#cc-bg').fill('#FFFFFF')
+  if (wasOpen) await openContrastDetails(page)
 }
 
 for (const theme of ['light', 'dark']) {
@@ -123,6 +130,7 @@ test.describe('Contrast Checker · the explainer holds still', () => {
     test(`its height and the verdict block's height are the same for four pairs at ${vp.name}`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vp)
       watch(page, 'someone trying colours one after another')
+      await openContrastDetails(page)
       const seen = []
       for (const pair of PAIRS) {
         await setPair(page, pair.fg)
@@ -187,6 +195,7 @@ test.describe('Contrast Checker · the explainer on the narrowest phone', () => 
   test('nothing in the explainer or the link runs past 320, and the page does not scroll sideways', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 320, height: 568, phone: true })
     watch(page, 'someone on the narrowest phone')
+    await openContrastDetails(page)
     const read = await page.evaluate(() => {
       const right = (sel) => [...document.querySelectorAll(sel)].map((el) => Math.round(el.getBoundingClientRect().right))
       return { vw: window.innerWidth, scrollW: document.documentElement.scrollWidth, explain: right('.cc-explain, .cc-explain li'), link: right('.cc-note-link') }

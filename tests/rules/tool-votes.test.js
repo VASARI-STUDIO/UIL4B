@@ -34,7 +34,11 @@ before(async () => {
 after(async () => { await env?.cleanup() })
 beforeEach(async () => { await env.clearFirestore() })
 
-const dbFor = (uid, claims = {}) => env.authenticatedContext(uid, claims).firestore()
+// A signed-in account carries a verified email unless a test says otherwise:
+// adding a vote needs `email_verified`, so the cases below that are not about
+// verification must not depend on its absence.
+const dbFor = (uid, claims = {}) => env.authenticatedContext(uid, { email_verified: true, ...claims }).firestore()
+const unverifiedDb = (uid) => dbFor(uid, { email_verified: false })
 const anonDb = () => env.unauthenticatedContext().firestore()
 const adminDb = () => dbFor('admin-uid', { admin: true })
 
@@ -299,4 +303,42 @@ test('a counter keeps no extra field after a vote', async () => {
   await seed({ count: 3 })
   await assertFails(castVote(dbFor(ALICE), ALICE, 4, { counter: { count: 4, open: true, bonus: 1 } }))
   await assertSucceeds(castVote(dbFor(ALICE), ALICE, 4))
+})
+
+/* ── Adding a vote needs a verified email; taking one back does not ──────── */
+
+test('an unverified account cannot create a counter, and a verified one can', async () => {
+  await assertFails(castVote(unverifiedDb(ALICE), ALICE, 1))
+  await assertFails(setDoc(counterRef(unverifiedDb(ALICE)), { count: 1, open: true }))
+  await assertSucceeds(castVote(dbFor(ALICE), ALICE, 1))
+})
+
+test('an unverified account cannot add 1 to a counter, and a verified one can', async () => {
+  await seed({ count: 1, voters: [ALICE] })
+  await assertFails(castVote(unverifiedDb(BOB), BOB, 2))
+  assert.equal((await readCounter()).count, 1)
+  await assertSucceeds(castVote(dbFor(BOB), BOB, 2))
+})
+
+test('an unverified account cannot create its voter document, and a verified one can', async () => {
+  await seed({ count: 1 })
+  // The voter document alone, with the counter untouched, is not a vote the rules accept.
+  await assertFails(setDoc(voterRef(unverifiedDb(BOB), BOB), { at: serverTimestamp() }))
+  await assertFails(castVote(unverifiedDb(BOB), BOB, 2))
+  assert.equal(await voterExists(BOB), false)
+  await assertSucceeds(castVote(dbFor(BOB), BOB, 2))
+  assert.equal(await voterExists(BOB), true)
+})
+
+test('an account with no email_verified claim at all is treated as unverified', async () => {
+  const bare = env.authenticatedContext(ALICE).firestore()
+  await assertFails(castVote(bare, ALICE, 1))
+})
+
+test('an unverified account can still take back a vote it already holds', async () => {
+  // Verified when it voted, and the claim has since gone (an email change, say).
+  await seed({ count: 2, voters: [ALICE, BOB] })
+  await assertSucceeds(takeBack(unverifiedDb(ALICE), ALICE, 1))
+  assert.equal((await readCounter()).count, 1)
+  assert.equal(await voterExists(ALICE), false)
 })

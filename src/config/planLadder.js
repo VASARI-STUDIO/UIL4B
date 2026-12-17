@@ -31,6 +31,7 @@
 // what lets tests/unit/price-ladder.test.js import the REAL ladder rather than
 // regex-scraping this file's source. Vite resolves it identically.
 import { PRICE_SYMBOLS } from '../utils/currency.js'
+import { minorUnitExponent } from '../utils/currencyUnits.js'
 
 // `trialDays` MIRRORS api/_lib/pricing.js#TRIAL_DAYS, which is what Stripe is
 // actually told. Saying "start your free trial" over a plan that bills
@@ -81,7 +82,7 @@ export function formatMoney(amount, currency = APPROVED_CURRENCY, { qualify = fa
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return null
   const symbol = qualify && currency === 'usd' ? 'US$' : (PRICE_SYMBOLS[currency] || `${currency.toUpperCase()} `)
   const isWhole = Math.abs(amount - Math.round(amount)) < 0.005
-  return `${symbol}${isWhole ? Math.round(amount) : amount.toFixed(2)}`
+  return `${symbol}${isWhole ? Math.round(amount) : amount.toFixed(Math.max(2, minorUnitExponent(currency)))}`
 }
 
 // Round a per-month figure the way a human would read it: $48/12 is exactly $4,

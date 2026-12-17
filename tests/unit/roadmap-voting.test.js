@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTools } from '../../src/data/toolTree.js'
 import { formatShipped, isRecentlyShipped, listTools, orderIds, stageOf, voteWord } from '../../src/utils/roadmapItems.js'
-import { VoteClosedError, classifyFailure, readCounts, readVoted, setVote } from '../../src/utils/toolVotesApi.js'
+import { VoteClosedError, classifyFailure, readCounts, readVoted, setVote, voteBlock } from '../../src/utils/toolVotesApi.js'
 
 // ── isRecentlyShipped ───────────────────────────────────────────────────────
 // 2026-08-01 -> 2026-10-30 is 31 + 30 + 29 = 90 days; the day before is 91.
@@ -285,4 +285,18 @@ test('classifyFailure names a closed tool, an offline write, a refused write on 
   assert.equal(await classifyFailure(fs, 'shut', { code: 'permission-denied' }), 'closed')
   assert.equal(await classifyFailure(fs, 'live', { code: 'permission-denied' }), 'failed')
   assert.equal(await classifyFailure(fs, 'live', new Error('boom')), 'failed')
+})
+
+test('classifyFailure names a refused vote from an unverified account, and only when the tool is open', async () => {
+  const { fs } = fakeFs({ 'toolVotes/shut': { count: 1, open: false }, 'toolVotes/live': { count: 1, open: true } })
+  assert.equal(await classifyFailure(fs, 'live', { code: 'permission-denied' }, { unverified: true }), 'unverified')
+  assert.equal(await classifyFailure(fs, 'shut', { code: 'permission-denied' }, { unverified: true }), 'closed')
+  assert.equal(await classifyFailure(fs, 'live', { code: 'permission-denied' }, { unverified: false }), 'failed')
+  assert.equal(await classifyFailure(fs, 'live', new Error('boom'), { unverified: true }), 'failed')
+})
+
+test('voteBlock stops adding a vote while an email is unverified, and never stops taking one back', () => {
+  assert.equal(voteBlock(true, true), 'unverified')
+  assert.equal(voteBlock(false, true), null, 'taking a vote back is always allowed')
+  assert.equal(voteBlock(true, false), null, 'a verified or Google account is not blocked')
 })

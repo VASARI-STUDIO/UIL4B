@@ -1,10 +1,15 @@
 import { useState } from 'react'
 import SemIcon from '../SemIcon'
 import { ROLE_IDS, STATE_META, rr } from '../config'
-import { RoleGlyph, said } from './kit'
+import { said } from '../../tool-previews/semantic/frame.js'
+import { ROLE_GLYPH } from '../SemIcon'
+
+const RoleGlyph = ({ role, size = 16, stroke = 1.75 }) => (
+  <span className="sc-ri"><SemIcon name={ROLE_GLYPH[role]} size={size} stroke={stroke} /></span>
+)
 
 const KINDS = [['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus', 'Focus'], ['disabled', 'Disabled'], ['selected', 'Selected']]
-const LIST = [['success', 'Order 1042, Hannah Okoye', 'Paid'], ['error', 'Order 1043, Luca Bianchi', 'Declined'], ['info', 'Order 1044, Dev Raman', 'Paused']]
+const LIST = [['success', 'Toolbook', 'Exported'], ['error', 'Foundry', 'Export failed'], ['info', 'Daybook', 'Draft']]
 
 // One pinned state: a solid button (or, for Selected, a tag chip) drawn from the
 // role's state tokens, with the ratio its label has on that fill under it. The cell
@@ -15,7 +20,7 @@ function Cell({ role, kind, label, tk }) {
   const name = `${STATE_META[role].label} ${kind === 'selected' ? 'tag' : 'button'}, ${label.toLowerCase()} state, ${kind === 'disabled' ? 'label exempt from the contrast minimum at' : 'label'} ${said(s.ratio)}`
   return (
     <div className={`sc-cell r-${role}`} role="img" aria-label={name}>
-      <span className={`sc-sb is-${kind}`} aria-hidden="true">
+      <span className={`sc-sb is-${kind}`} data-role={role} aria-hidden="true">
         {kind === 'selected' && <SemIcon name="check" size={14} stroke={2.25} />}{kind === 'selected' ? 'Tag' : 'Button'}
       </span>
       <span className="sc-rt" aria-hidden="true">{rr(s.ratio)}{kind === 'disabled' ? ' exempt' : ''}</span>
@@ -25,7 +30,7 @@ function Cell({ role, kind, label, tk }) {
 
 // A live button per role: hover, press and Tab reach the real fill, ink and ring.
 const Try = ({ role }) => (
-  <button type="button" className={`sc-try r-${role}`} aria-label={`Try the ${STATE_META[role].label} button`}>Try it</button>
+  <button type="button" className={`sc-try r-${role}`} data-role={role} aria-label={`Try the ${STATE_META[role].label} button`}>Try it</button>
 )
 
 // Hover, pressed, focus, disabled and selected for every role. Wide frames draw a
@@ -46,7 +51,7 @@ export default function StatesScene({ tk }) {
         ))}
         <ul className="sc-sel-list" role="img" aria-label="Selected rows in a list, one each for Success, Error and Information">
           {LIST.filter((x) => tk[x[0]]).map((x) => (
-            <li key={x[0]} className={`r-${x[0]}`}><SemIcon name="check" size={16} stroke={2.25} /><span>{x[1]}</span><b>{x[2]}</b></li>
+            <li key={x[0]} className={`r-${x[0]}`} data-role={x[0]}><SemIcon name="check" size={16} stroke={2.25} /><span>{x[1]}</span><b>{x[2]}</b></li>
           ))}
         </ul>
       </div>

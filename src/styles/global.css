@@ -4542,6 +4542,8 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .menu-select-option[aria-selected="true"]{color:var(--t0)}
 .menu-select-option[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .menu-select-mark{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--t2);font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none}
+/* "Free account" after a button's name (AccountHint): the same quiet caption as the menu row marks. */
+.acct-hint{font-size:var(--fs-caption);font-weight:400;opacity:.75;white-space:nowrap}
 /* A quiet word after the name (not a plan badge: no mono face, no tag shape). */
 .menu-select-note{font-weight:400;color:var(--t2)}
 .menu-select-check{flex:none;visibility:hidden}

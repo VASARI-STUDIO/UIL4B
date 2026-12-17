@@ -54,6 +54,8 @@ All optional; a host that leaves them out gets the previous behaviour.
 
 - `checkLabel?: string` names the check toggle. Defaults to `"Show roles"`.
 - `defaultCheck?: boolean` starts the check on. Defaults to `false`.
+- `traceOnCheck?: boolean` defaults to `true`: turning the check on traces the first legend colour at once. Pass `false` when the scene prints its own notes under the check (Contrast): the ring and the "used in N places" tag then appear only after a legend chip is tapped, and tapping the same chip again clears them. Turning the check off resets it.
+- Ring offset: a scene can set the CSS custom property `--ps-ring-pad` (a number of px, on its root) to hold the trace ring further from its content. Without it the ring sits 3 px off.
 - `check?: boolean` and `onCheckChange?: (on: boolean) => void` make the check controlled. `onCheckChange` also fires when the stage itself turns the check on or off (tracing a legend colour, the phone's three-second pin).
 - On phones the check is a switch in the dock, beside the scene picker, when the host controls it (`check` or `defaultCheck` set) or has no legend. With a legend and neither set, Colours traces instead.
 - `flag?: { tone: 'error' | 'ok', text: string }` is the footer result. `error` shows a warning icon; `ok` a check icon in the ok colour. A bare string still means an error.
