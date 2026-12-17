@@ -72,6 +72,7 @@ import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import ChunkBoundary from '../components/home/ChunkBoundary'
+import SaveShareMenu from '../components/tool/SaveShareMenu'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -94,13 +95,14 @@ const PalettePreviewDialog = lazy(() => loadPreviewDialog())
 // Opened by a press, or only for first-time visitors: their own chunks, kept out
 // of the route's first load and fetched when the browser is idle, so they are
 // cached before anyone opens them (an offline first open would otherwise fail).
-// Dialogs whose focus or trap is set up by this page on open stay static.
+// Dialogs whose focus or trap is set up by this page on open stay static. The
+// Save menu is one of them: it moves focus into itself on open, so it must mount
+// on the same click, or a Space press lands on the trigger and closes it.
 const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
-const SaveShareMenu = lazy(() => import('../components/tool/SaveShareMenu'))
 const SaveColourDialog = lazy(() => import('../components/palette/SaveColourDialog'))
 if (typeof window !== 'undefined') {
   const prefetch = () => {
-    for (const load of [() => import('../components/tool/SaveShareMenu'), () => import('../components/palette/SaveColourDialog'), () => import('../components/PaletteCoach')]) load().catch(() => {})
+    for (const load of [() => import('../components/palette/SaveColourDialog'), () => import('../components/PaletteCoach')]) load().catch(() => {})
   }
   if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 }); else setTimeout(prefetch, 3000)
 }
@@ -4318,7 +4320,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       )}
 
       {saveOpen && (
-        <ChunkBoundary fallback={null}><Suspense fallback={null}><SaveShareMenu
+        <SaveShareMenu
           label="Save, share and export this palette"
           name={saveName}
           onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
@@ -4363,7 +4365,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             </>
           )}
         />
-        </Suspense></ChunkBoundary>
       )}
 
       {/* ── From image ──
