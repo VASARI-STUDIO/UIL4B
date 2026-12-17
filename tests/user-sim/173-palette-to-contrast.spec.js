@@ -460,14 +460,15 @@ async function openAt(browser, opts, url, { harmony = 'auto', palette = true } =
 test.describe('R1 the layout of the hand-off', () => {
   // 390 retired (PR 193): on a phone the strip sits in the Details sheet, not the page flow.
   for (const vp of [{ width: 768, height: 1024, phone: false }]) {
-    test(`R1 the strip comes before the result panel, under the frame, at ${vp.width}`, async ({ browser }) => {
+    // Up to 900px the stage stands alone; the strip and the result panel sit in the Details sheet.
+    test(`R1 the strip and the result card are in the Details sheet, not the page, at ${vp.width}`, async ({ browser }) => {
       const { ctx, page } = await openAt(browser, vp.phone ? PHONE(vp.width, vp.height) : { viewport: { width: vp.width, height: vp.height } }, READING)
       watch(page, `a window ${vp.width}px wide`)
-      const [frame, strip, panel] = await Promise.all(['.cc-frame', '.cc-strip', '.cc-panel'].map((s) => page.locator(s).boundingBox()))
-      expect(strip.y, 'the strip is below the frame').toBeGreaterThanOrEqual(frame.y + frame.height - 1)
-      // The caption, the switch and (on a phone) the legend's lede sit between; never a screen of other things.
-      expect(strip.y - (frame.y + frame.height), 'the strip is the next thing under the frame').toBeLessThanOrEqual(200)
-      expect(strip.y, 'the strip comes before the result panel').toBeLessThan(panel.y)
+      await expect(page.locator('.cc-strip'), 'the strip is not in the page').toHaveCount(0)
+      await page.locator('.cc-details').click()
+      const sheet = page.getByRole('dialog', { name: 'Details' })
+      await expect(sheet.locator(".cc-strip"), "the strip is in the sheet").toBeVisible()
+      await expect(sheet.getByText("WCAG 2.2", { exact: true }), "the result card is in the sheet").toBeVisible()
       await ctx.close()
     })
   }

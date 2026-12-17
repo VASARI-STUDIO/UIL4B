@@ -588,9 +588,11 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   .tsc-page .tsc-view[data-view="stack"] .tsc-page-view { gap: 0; }
   .tsc-page .tsc-steps-line { margin: 0; padding: 12px 16px 0; font-size: max(var(--fs-caption), 13px); line-height: 18px; color: var(--tl-ink); font-variant-numeric: tabular-nums; }
   .tsc-page .tsc-steps-line + .tsc-use { padding-top: 8px; }
-  .tsc-page .tsc-sample-line { margin: 8px 0 0; font-size: max(var(--fs-caption), 13px); line-height: 18px; color: var(--tl-dim); text-wrap: pretty; }
   .tsc-page .tsc-fit-note { margin: 0 0 8px; padding: 4px 16px 0; line-height: 18px; color: var(--tl-dim); text-wrap: pretty; }
   .tsc-page .tsc-kerb { scroll-margin-top: calc(var(--tsc-top) + 4px); }
+  /* The stage takes the height the page has left, so the gaps above it stay at 8px. */
+  .tsc-page .tsc-output { row-gap: 8px; }
+  .tl.tl--docked.tsc-page .tl-body { padding-top: 8px; }
 
   /* The sheet's ratio trigger reads like the dock's: the short name, then the value. */
   .tsc-page .tsc-ratio-t { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

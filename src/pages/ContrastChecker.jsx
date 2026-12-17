@@ -99,10 +99,10 @@ const ratioStr = (r) => floorTo(r, 2).toFixed(2)
 // The five tests, named as WCAG names them. Non-text contrast (1.4.11) is AA
 // only; there is no AAA row for it.
 const TESTS = [
-  { label: 'Normal text, AA', min: 4.5 },
-  { label: 'Normal text, AAA', min: 7 },
-  { label: 'Large text, AA', min: 3 },
-  { label: 'Large text, AAA', min: 4.5 },
+  { label: 'Normal text, AA', short: 'Normal AA', min: 4.5 },
+  { label: 'Normal text, AAA', short: 'Normal AAA', min: 7 },
+  { label: 'Large text, AA', short: 'Large AA', min: 3 },
+  { label: 'Large text, AAA', short: 'Large AAA', min: 4.5 },
   { label: 'UI components and graphics, AA', min: 3 },
 ]
 
@@ -308,8 +308,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [bg, setBg] = useState(seed.bg)
   const [target, setTarget] = useState('text') // which side the swatches set
   const stacked = useMediaQuery('(max-width: 559px)')
-  // The preview: two scenes on the shared stage. Its tabs from 768px, the phone sheet below.
-  const tabsLayout = useMediaQuery('(min-width: 768px)')
+  // The preview: two scenes on the shared stage. Its tabs and the result panel from 901px; below
+  // that the stage stands alone and the result card and colour strip sit in the Details sheet.
+  const tabsLayout = useMediaQuery('(min-width: 901px)')
+  const stageTabs = useMediaQuery('(min-width: 768px)')
   const [sceneId, setSceneId] = useState('text')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
@@ -334,7 +336,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   }, [detailsOpen])
   const pairsOpen = wide && showPairs
   const frameRef = useRef(null)
-  useFitFrame(frameRef, !tabsLayout)
+  useFitFrame(frameRef, !stageTabs)
   // One ratio block, rendered in one place: under the fields up to 900px, and
   // at the top of the result card beyond it, so there is one live region.
   const ratioInStrip = useMediaQuery('(max-width: 900px)')
@@ -563,6 +565,20 @@ export default function ContrastChecker({ onCopy, toast }) {
         <span>{verdict.head}</span>
       </p>
       <p className="cc-ratio-note" aria-hidden="true">{verdict.note}</p>
+      {ratioInStrip && (
+        // The four text levels as a compact grid beside the verdict, from 768px; the full list is in Details.
+        <ul className="cc-badges" aria-hidden="true">
+          {TESTS.filter((t) => t.short).map((t) => {
+            const pass = passes(t.min)
+            return (
+              <li key={t.short} className={`cc-badge cc-tone--${pass ? 'ok' : 'err'}`}>
+                <ToolIcon name={pass ? 'check-circle' : 'x-circle'} size={14} />
+                <span>{t.short}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 
@@ -576,7 +592,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     context ? paletteRoleTokens(slotColours(design?.palette?.colors), previewTheme === 'dark') : null,
   )
   const previewNode = (
-    <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!tabsLayout} chrome={previewChrome} />
+    <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!stageTabs} chrome={previewChrome} />
   )
   const previewActs = hasPalette ? (
     <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
@@ -855,7 +871,7 @@ export default function ContrastChecker({ onCopy, toast }) {
             <div className="cc-stage" hidden={pairsOpen}>
               <PreviewStage
                 inline
-                layout={tabsLayout ? 'tabs' : 'phone'}
+                layout={stageTabs ? 'tabs' : 'phone'}
                 scenes={CONTRAST_SCENES}
                 sceneId={sceneId}
                 sceneName={previewScene.name}
@@ -867,11 +883,11 @@ export default function ContrastChecker({ onCopy, toast }) {
                 traceOnCheck={false}
                 onCheckChange={setCheck}
                 legendTitle={isText ? 'Sizes' : 'Parts'}
-                legend={tabsLayout ? (isText ? textLegend(fg) : formLegend(fg)) : []}
+                legend={stageTabs ? (isText ? textLegend(fg) : formLegend(fg)) : []}
                 flag={isText ? textFlag(ratio) : formFlag(ratio)}
                 footerActions={previewActs}
                 panes={[{ key: sceneId, node: previewNode }]}
-                viewport={tabsLayout ? { width: 960, height: 560 } : { width: 360, height: 720 }}
+                viewport={stageTabs ? { width: 960, height: 560 } : { width: 360, height: 720 }}
               />
             </div>
             {pairsOpen && (
@@ -882,13 +898,6 @@ export default function ContrastChecker({ onCopy, toast }) {
             )}
           </div>
         </ToolMain>
-
-        {/* A grid child between the preview and the result panel, so on tablet and
-            phone the strip follows the frame, its caption and its switch, and the
-            result panel comes after it; on desktop it sits under the preview, beside
-            the panel. Row 1 picks a colour for a side; row 2 lists the pairs worth
-            checking, by the job each does. */}
-        {!wide && tabsLayout && stripEl}
 
         {tabsLayout && (
           <ToolPanel label="Contrast result" className="cc-panel">

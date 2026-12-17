@@ -6,8 +6,8 @@ import { ROLE_IDS } from './config'
 // read-only "Base step" line that jumps to the one control. Blocks are separated by
 // hairlines, not boxed: the rail is not a card. On a phone each is an accordion row;
 // a role that has something to fix starts open.
-export default function RoleRail({ api, measured, compact, onCopy, baseStep }) {
-  const [openRole, setOpenRole] = useState(null)
+export default function RoleRail({ api, measured, compact, onCopy, baseStep, initialOpen = null }) {
+  const [openRole, setOpenRole] = useState(initialOpen)
   const byRole = Object.fromEntries(measured.map((m) => [m.role, m]))
   const jump = () => {
     const el = document.getElementById('stc-base')

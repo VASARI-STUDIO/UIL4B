@@ -21,6 +21,7 @@ const STEPS_MIN_WIDTH = 900
  * @param {(theme: string) => void} props.onTheme
  * @param {string} props.sceneId
  * @param {(id: string) => void} props.onScene
+ * @param {string} [props.note] a line under the Steps list in the phone sheet
  * @param {string} props.text the user's preview words, or ''
  * @param {object[]} props.steps the scale's steps, each with name, role, previewPx, lead, track, rem, exp
  * @param {number} props.width the previewed width in px (375, 768 or 1440)
@@ -32,7 +33,7 @@ const STEPS_MIN_WIDTH = 900
 // The stage sits under the config card on a tablet, so it may be shorter than the default floor.
 const TABLET_MIN = 240
 
-export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onScene, text, steps, width, ratio, ratioLabel, heading, body }) {
+export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onScene, note, text, steps, width, ratio, ratioLabel, heading, body }) {
   const phone = layout === 'phone'
   const scene = TYPE_SCALE_SCENES.find((s) => s.id === sceneId) || TYPE_SCALE_SCENES[0]
   const [lines, setLines] = useState({})
@@ -93,6 +94,7 @@ export default function TypeScalePreview({ layout, theme, onTheme, sceneId, onSc
         legendTitle="Steps in this scene"
         legend={legend}
         flag={flag}
+        note={note}
       />
     </div>
   )
