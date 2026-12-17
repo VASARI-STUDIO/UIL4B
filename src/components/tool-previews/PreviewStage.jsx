@@ -374,6 +374,8 @@ export default function PreviewStage({
   // Opt-in: `devices` (Desktop / Phone), the chosen `device` and `onDevice`; `medium` is shown as
   // text where a scene has only one. A phone device keeps the scene at actual size, scrolling.
   const keyed = typeof renderKey === 'function'
+  // Keyed scene sheet: a grid only pays off when a group holds two or more scenes; otherwise full-width rows.
+  const rowsOnly = keyed && scenes.some((s) => s.group) && scenes.every((s, _, all) => all.filter((o) => o.group === s.group).length < 2)
   const devicePhone = Boolean(devices) && device === 'phone'
   const frameFill = fill && (!narrowIndex || devicePhone)
   const [ownCheck, setOwnCheck] = useState(defaultCheck)
@@ -549,7 +551,7 @@ export default function PreviewStage({
 
   const flagNode = flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
-      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t">{flagObj.text}</span> : flagObj.text}
+      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">Pass as text</span></span> : flagObj.text}
     </span>
   )
 
@@ -657,12 +659,12 @@ export default function PreviewStage({
           <div ref={scenesSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label="Previews" tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close previews" onClick={closeScenes}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{single ? 'Theme' : 'Previews'}</p>
-            {!single && (keyed && scenes.some((s) => s.group) ? (
+            {!single && (keyed && scenes.some((s) => s.group) && !rowsOnly ? (
               <Tabs scenes={scenes} sceneId={sceneId} orientation="grid" className="ps-list ps-grid"
                 onScene={(id) => { onScene(id); setScenesOpen(false) }} indexKeys={{ renderKey, size: 'card' }} />
             ) : (
-              <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className="ps-list"
-                onScene={(id) => { onScene(id); setScenesOpen(false) }} />
+              <Tabs scenes={scenes} sceneId={sceneId} orientation="vertical" className={rowsOnly ? 'ps-list ps-rows' : 'ps-list'}
+                onScene={(id) => { onScene(id); setScenesOpen(false) }} indexKeys={rowsOnly ? { renderKey, size: 'card' } : undefined} />
             ))}
             {themeInSheet && (
               <div className="ps-sheet-theme">
