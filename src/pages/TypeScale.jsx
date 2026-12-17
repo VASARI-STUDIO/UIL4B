@@ -1013,12 +1013,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             steps={steps}
             width={activeWidth.px}
             ratio={ratio}
+            note={stackedView && !user ? `${BRAND} · sample screen` : undefined}
             ratioLabel={(RATIOS.find(o => o.value === ratio) || { label: 'Custom ratio' }).label}
             heading={{ stack: headingStack, weight: headingW }}
             body={{ stack: bodyStack, weight: bodyW }}
           />
         </div>
-        {stackedView && !user && <p className="tsc-sample-line">{BRAND} &middot; sample screen</p>}
       </div>
     </div>
   )
