@@ -64,7 +64,7 @@ test.describe('backing out of the preview', () => {
 
   test('Escape closes the open popover first, then the dialog', async ({ page }) => {
     const dialog = await open(page)
-    const more = dialog.locator('.pvd-more')
+    const more = dialog.locator('button.ps-more')
     if (await more.count()) {
       await more.click()
       await expect(dialog.getByRole('dialog', { name: 'More colours' })).toBeVisible()
