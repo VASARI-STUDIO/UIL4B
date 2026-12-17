@@ -338,3 +338,28 @@ test('set-price-tax-behavior: apply needs a matching mode, and no log line print
     assert.doesNotMatch(line, /\bkey\b(?!Mode)|STRIPE_SECRET_KEY|err\?\.message/, line)
   }
 })
+
+// ---- copy -------------------------------------------------------------------
+
+test('copy: the Pricing FAQ answer says prices include tax', () => {
+  const src = read('src/pages/Pricing.jsx')
+  assert.ok(src.includes("a: 'Yes. Prices include tax where it applies, so the price you see is the price you pay. Checkout shows the exact amount before you pay. For a tax invoice, ask support.'"))
+})
+
+test('copy: the Checkout page says prices include tax, above the Stripe embed', () => {
+  const src = read('src/pages/Checkout.jsx')
+  const line = src.indexOf('Prices include tax where applicable. By subscribing you agree to our')
+  assert.ok(line > 0, 'the tax sentence is missing from the terms paragraph')
+  assert.ok(line < src.indexOf('<CheckoutEmbed fetch'), 'the tax sentence must sit above the Stripe embed')
+})
+
+test('copy: the trial emails say the amount includes tax', () => {
+  assert.match(read('api/_lib/trialReminder.js'), /The amount is \$\{price\} \$\{per\}, including any tax\./)
+  assert.match(read('api/_lib/legalEmails.js'), /until you cancel\. Prices include tax where applicable\.`/)
+})
+
+test('copy: the new strings contain no em dash', () => {
+  for (const s of ['Prices include tax where applicable.', ', including any tax.', 'Yes. Prices include tax where it applies']) {
+    assert.doesNotMatch(s, /[\u2014\u2013]/)
+  }
+})
