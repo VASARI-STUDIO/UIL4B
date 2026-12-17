@@ -16,6 +16,7 @@
   "git": {
     "deploymentEnabled": {
       "main": true,
+      "test/stripe-walk": true,
       "**": false
     }
   },

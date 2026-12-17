@@ -463,7 +463,7 @@ test.describe('share and export rows on the gradient', () => {
     await saveButton(page).click()
     const row = menuOf(page).getByRole('button', { name: /Download SVG/ })
     // Signed out, the row says up front that a file needs a free account.
-    await expect(row).toContainText('Needs a free account')
+    await expect(row).toContainText('Free account')
     await row.click()
     await expect(page.locator('#ui-login-title')).toBeVisible()
     await expect(page.getByRole('dialog', { name: /create your free account/i })).toContainText('download this gradient as an SVG')

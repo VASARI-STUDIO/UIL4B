@@ -1,0 +1,51 @@
+/* The Discover gallery dialog (components/library/GalleryPreviewDialog.jsx): a bar, the shared
+   preview frame, and a foot of actions. The card, scrim and layout switch come from .gpv in
+   tool-previews/gradient-preview-dialog.css. 44px targets, nothing under 12px, pill buttons. */
+
+.gpg-bar{flex:none;display:flex;align-items:center;gap:var(--s-2);min-height:52px;padding:var(--s-1) var(--s-3) var(--s-1) var(--s-4);border-bottom:1px solid var(--v3-hair)}
+.gpg-meta{flex:1;min-width:0;margin:0;font-size:14px;color:var(--v3-sec);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpg-count{font-size:14px;font-weight:560;color:var(--v3-sec);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gpg-icon{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--v3-ink);cursor:pointer;touch-action:manipulation;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.gpg-icon:active{background:var(--v3-rowp)}
+
+.gpg-card > .gpv-host{flex:1;min-height:0}
+.gpg-wait{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--v3-sec)}
+
+.gpg-foot{flex:none;display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-4);border-top:1px solid var(--v3-hair)}
+.gpg-actions{flex:1;min-width:0;display:flex;gap:var(--s-2);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.gpg-actions::-webkit-scrollbar{display:none}
+.gpg-action,.gpg-primary{flex:none;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--s-4);border-radius:999px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;touch-action:manipulation;text-decoration:none;
+  transition:background-color var(--dur-1) var(--ease-standard)}
+.gpg-action{border:1px solid var(--v3-hair);background:transparent;color:var(--v3-ink)}
+.gpg-primary{border:0;background:var(--v3-ink);color:var(--v3-on-ink)}
+.gpg :focus-visible{outline:2px solid var(--focus-ink,var(--v3-ink));outline-offset:2px}
+
+/* A phone gives the frame its full-screen layout; the foot scrolls its actions in one row. */
+.gpg[data-layout="strip"] .gpg-bar{min-height:48px;padding-left:var(--s-3)}
+.gpg[data-layout="strip"] .gpg-foot{padding:var(--s-2) var(--s-3)}
+
+@media (hover:hover){
+  .gpg-icon:hover{background:var(--v3-rowh)}
+  .gpg-action:hover{background:var(--v3-rowh)}
+  .gpg-primary:hover{background:var(--v3-ink-hover,var(--v3-ink))}
+}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-reduced-motion="false"]) .gpg-icon,html:not([data-reduced-motion="false"]) .gpg-action,html:not([data-reduced-motion="false"]) .gpg-primary{transition:none}
+}
+html[data-reduced-motion="true"] .gpg-icon,html[data-reduced-motion="true"] .gpg-action,html[data-reduced-motion="true"] .gpg-primary{transition:none}
+
+/* The frame's Copy CSS is a filled pill here too, whatever the host surface does to bare buttons. */
+.gpg .gpv-copy{background:var(--v3-ink);color:var(--v3-on-ink)}
+/* On a phone, several actions take their own row (scrolling sideways) above the primary. */
+.gpg[data-layout="strip"] .gpg-foot--many{flex-wrap:wrap}
+.gpg[data-layout="strip"] .gpg-foot--many .gpg-actions{flex:1 0 100%;overflow:visible}
+.gpg[data-layout="strip"] .gpg-actions{gap:var(--s-2)}
+.gpg[data-layout="strip"] .gpg-action{flex:0 1 auto;min-width:0;padding:0 var(--s-3)}
+.gpg[data-layout="strip"] .gpg-foot--many .gpg-primary{flex:1 0 100%}
+
+.gpg-sheet{z-index:8}
+.gpg-sheet-list{display:flex;flex-direction:column}
+.gpg-sheet-item{height:48px;display:flex;align-items:center;padding:0 var(--s-3);border:0;border-radius:12px;background:transparent;color:var(--v3-ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;touch-action:manipulation}
+.gpg-sheet-item:active{background:var(--v3-rowp)}
+@media (hover:hover){.gpg-sheet-item:hover{background:var(--v3-rowh)}}

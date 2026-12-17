@@ -4324,7 +4324,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={() => { closeSaveMenu(); setCssSheetOpen(true) }}><ToolIcon name="code" size={16} /> Show CSS</button>
               )}
               <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(adjusted.join(', ')); closeSaveMenu() }}><IcoCopy /> Copy hex values</button>
-              <button type="button" className="plb-menu-item" onClick={downloadPng}><IcoDownload /> Download PNG card</button>
+              <button type="button" className="plb-menu-item" onClick={downloadPng}><IcoDownload /> Download PNG card{!user && !authLoading && <><span className="plb-menu-hint" aria-hidden="true">Free account</span><span className="sr-only">, needs a free account</span></>}</button>
             </>
           )}
           after={(
