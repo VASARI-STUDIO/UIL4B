@@ -16,6 +16,10 @@ const TEXT_NEEDS = 4.5
 
 /** The pair the scene sets for a brand colour: its kind ('text' | 'fill'), the colour the scene paints (the lifted text colour, or a can's swapped fill) and the true ratio of that pair. */
 function pairFor(roles, key, extras, painted = {}) {
+  // Opt-in: a scene that paints a brand colour as a graphic on a ground (a sun on a sky, a tide line on a sea) names that
+  // ground in `painted.against[key]`; one that sets its own ink on a fill names it in `painted.ink[key]`. Others are unchanged.
+  if (painted[key] && painted.against?.[key]) return { kind: 'graphic', colour: painted[key], ratio: contrastRatio(painted[key], painted.against[key]) }
+  if (painted[key] && painted.ink?.[key]) return { kind: 'fill', colour: painted[key], ratio: contrastRatio(painted.ink[key], painted[key]) }
   if (key === 'primary' && painted.primary) return { kind: 'fill', colour: painted.primary, ratio: contrastRatio(roles.onPrimary, painted.primary) }
   if (key === 'primary') { const t = brandAsText(roles.primary, [sceneGround(roles)]); return { kind: 'text', colour: t.hex, ratio: t.ratio } }
   const can = canRoles(roles, extras).cans.find((c) => c.role === key)
@@ -53,7 +57,7 @@ export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extr
   const text = `${floorRatio(pair.ratio)}:1`
   return {
     key, name: NAMES[key], ratio: pair.ratio, text, fails: pair.ratio < TEXT_NEEDS,
-    sentence: pair.kind === 'text' ? `${NAMES[key]} ${text} as text` : `Text on ${NAMES[key]} ${text}`,
+    sentence: pair.kind === 'graphic' ? `${NAMES[key]} ${text} as a graphic` : pair.kind === 'text' ? `${NAMES[key]} ${text} as text` : `Text on ${NAMES[key]} ${text}`,
   }
 }
 

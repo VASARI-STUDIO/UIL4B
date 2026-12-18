@@ -68,8 +68,13 @@ export function lowTideVars(roles, extras = []) {
   }
 }
 
-/** What the poster paints in place of a role's raw colour, for the legend chips: the sky (Secondary) and the tide line (Accent). */
+/**
+ * What the poster paints in place of a role's raw colour, for the legend chips, and the pair each sits in: Primary is the
+ * sun on the sky and the reflection on the sea (the weaker of the two), Secondary the sky with its ink, Accent the tide
+ * line on the sea. `against` and `ink` are the opt-in pair names legendFromRoles reads.
+ */
 export function paintedFills(roles) {
   const p = lowTidePaint(roles)
-  return { secondary: p.sky, accent: p.tide }
+  const onSky = contrastRatio(roles.primary, p.sky) <= contrastRatio(roles.primary, p.sea)
+  return { primary: roles.primary, secondary: p.sky, accent: p.tide, against: { primary: onSky ? p.sky : p.sea, accent: p.sea }, ink: { secondary: p.skyOn } }
 }
