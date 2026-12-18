@@ -114,6 +114,8 @@
 .ps-info .ps-tr-vis{display:flex;gap:4px;min-width:0}
 .ps-info .ps-tr-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-info .ps-tr-c{flex:none;white-space:nowrap}
+/* While the trace shows, the size note makes way for it: at 320 to 390 only a fragment ("36…") of the note would fit beside the named trace and the flag. */
+.ps--phone .ps-info:has(.ps-trace:not(:empty)) [data-scale-label]{display:none}
 .ps--phone .ps-info .ps-flag{margin-inline-start:auto}
 .ps-dock{flex:none;display:flex;gap:var(--s-2);padding:10px var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));border-top:1px solid var(--v3-hair)}
 .ps-pick,.ps-quiet{height:48px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:999px;border:1px solid var(--v3-hair);background:var(--v3-wash);color:var(--v3-ink);font-size:15px;font-weight:600}
