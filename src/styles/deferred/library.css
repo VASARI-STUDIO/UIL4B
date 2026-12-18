@@ -852,6 +852,8 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 .lib-surface .pgl-build-link{min-height:44px}
 @media(max-width:640px){
   .lib-surface .lbry-toolbar{padding:10px}
+  /* Emoji's search box sits where the Icons one does, so switching tabs does not move it: the Icons band insets it 5px, this card 10px. */
+  .lib-surface .lbry-toolbar.emoji-toolbar{padding-top:5px}
 }
 /* The count line the design puts beside the search. Rendered only when a
    surface hands `LibraryToolbar` a `count` — see the note in that file. */
