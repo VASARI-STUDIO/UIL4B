@@ -8,9 +8,11 @@
 //   4. Daybook tokens.js stampOf returns a second line, 'VALID TO', for a project brand     -> "a Daybook page for a project prints the ISSUED stamp and no VALID TO"
 //   5. Daybook pages1.js Tint and shade strips go back to C.straw / C.rust                          -> "the Daybook Tint and shade strips follow the Tints tool's scale"
 //   6. brandFromProject.js lists only d.palette.slice(5) as extras again                          -> "every colour the person chose is on each kit's palette page"
+//   7. brandFromProject.js names an extra colour "Alternative n" again                              -> same test (the extras carry a colour name)
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { jobOfRole } from '../../api/_lib/exportThemes/v2/colourJobs.js'
 import { kitPageFor } from '../../src/config/kitToolPages.js'
 
@@ -86,4 +88,9 @@ test('every colour the person chose is on each kit’s palette page, even one th
     const html = (await renderThemeKitPage({ theme, pageId: kitPageFor('palette', theme), design: { palette: { base: chosen[1], colors: chosen } }, projectName: 'Probe', free: false }, E)).html.toUpperCase()
     for (const hex of chosen) assert.ok(html.includes(hex), `${theme}: ${hex} is missing`)
   }
+  const brand = projectToBrand({ design: { palette: { base: chosen[1], colors: chosen } }, projectName: 'Probe' })
+  const extras = brand.colours.filter((c) => c.role === 'alternative')
+  assert.deepEqual(extras.map((c) => c.hex), ['#5C91E4', '#30B5FF'])
+  for (const c of extras) assert.ok(c.name && !/^Alternative/.test(c.name), `an extra reads "${c.name}", not its colour name`)
+  assert.equal(new Set(brand.colours.map((c) => c.name)).size, brand.colours.length, 'no two colours share a name')
 })

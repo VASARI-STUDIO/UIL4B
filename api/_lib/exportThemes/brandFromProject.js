@@ -2,6 +2,7 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
+import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
@@ -318,11 +319,13 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const seen = new Set(kit.map(([, s]) => s.hex));
   // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
   const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
+  // an extra carries its colour's name, as the five slots do; the numbered name only when that name is empty or already on the page
+  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name; });
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),
     { id: 'label', name: 'Label', hex: actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']).actionLabel, role: 'label', lands: 'Text on the primary colour.', share: shares[5] },
-    ...extra.map((hex, i) => ({ id: `alt-${i + 1}`, name: `Alternative ${i + 1}`, hex, role: 'alternative', lands: 'Where the main colours need a companion.', share: shares[6 + i] })),
+    ...extra.map((hex, i) => ({ id: `alt-${i + 1}`, name: extraNames[i], hex, role: 'alternative', lands: 'Where the main colours need a companion.', share: shares[6 + i] })),
   ];
   const pairs = [['ink', 'canvas', ink, canvas, 'Body text and headlines'], ['canvas', 'ink', canvas, ink, 'Reversed text'], ['ink', 'support', ink, slot.lilac.hex, 'Text on panels'],
     ['ink', 'accent', ink, slot.citron.hex, 'Text on the accent'], ['canvas', 'primary', canvas, prim, 'Text on the primary'], ['primary', 'canvas', prim, canvas, 'Links']]
