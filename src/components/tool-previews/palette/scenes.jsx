@@ -11,6 +11,10 @@ import TidemarkHotel from './tidemark/TidemarkHotel.jsx'
 import TradeDashboard from './trade/TradeDashboard.jsx'
 import { paintedFills as tradePainted } from './trade/tradeVars.js'
 import { paintedFills as tidemarkPainted } from './tidemark/tidemarkVars.js'
+import LowTidePoster from './lowtide/LowTidePoster.jsx'
+import MarginsPost from './margins/MarginsPost.jsx'
+import { paintedFills as lowTidePainted } from './lowtide/lowtideVars.js'
+import { paintedFills as marginsPainted } from './margins/marginsVars.js'
 import '../../../styles/tool-previews/palette-scenes.css'
 
 // The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
@@ -266,18 +270,32 @@ export const PALETTE_SCENES = [
     where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
   },
   {
+    // A printed sheet: `fixed` means one medium at one size (no Device switch, never the 390 layout), drawn whole and
+    // scaled to fit like the card. The stage's label reads "1190 × 1684 px, shown at N%"; `medium` names the sheet.
+    id: 'lowtide', name: 'Poster', hint: 'Low Tide', width: 1190, height: 1684, fill: false, Scene: LowTidePoster, usesRoles: true, fixed: true, medium: 'A2 poster',
+    painted: lowTidePainted, textRoles: ['secondary'], note: 'Low Tide Sessions is a made-up festival.',
+    group: 'Print and social', line2: 'Low Tide Sessions, A2', subtitle: 'Low Tide Sessions, A2 poster',
+    where: { primary: 'sun, reflection', secondary: 'sky, title', accent: 'tide line', subtle: NOT_USED, deep: 'sea, line-up', status: NOT_USED },
+  },
+  {
+    id: 'margins', name: 'Social post', hint: 'Margins', width: 1080, height: 1350, fill: false, Scene: MarginsPost, usesRoles: true, fixed: true, medium: '1080 × 1350 post',
+    painted: marginsPainted, textRoles: ['primary', 'secondary'], note: 'Margins Books is a made-up bookshop.',
+    group: 'Print and social', line2: 'Margins Books, 1080 × 1350', subtitle: 'Margins Books, 1080 × 1350 post',
+    where: { primary: 'book cover, link', secondary: 'post background', accent: 'year line, July dot', subtle: NOT_USED, deep: NOT_USED, status: NOT_USED },
+  },
+  {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,
-    group: 'Web', line2: 'Learn article, 1280 px', subtitle: 'Learn article, web page',
+    group: 'UI L4B', line2: 'Learn article, 1280 px', subtitle: 'Learn article, web page',
     where: { primary: 'Start free, link', secondary: NOT_USED, accent: 'topic tab', subtle: 'callout', deep: 'hero', status: NOT_USED },
   },
   {
     id: 'app', name: 'App screen', hint: 'UI', width: 1280, height: 800, fill: true, Scene: AppScene,
-    group: 'Product', line2: 'Brand kits, 1280 px', subtitle: 'Brand kits, app screen',
+    group: 'UI L4B', line2: 'Brand kits, 1280 px', subtitle: 'Brand kits, app screen',
     where: { primary: 'New kit, tabs, chart', secondary: 'chart', accent: 'chart', subtle: 'nav', deep: 'chart', status: 'badges, alert' },
   },
   {
     id: 'card', name: 'Social card', hint: '1200 × 630', width: 1200, height: 630, fill: false, Scene: CardScene,
-    group: 'Print and social', line2: '1200 × 630', subtitle: 'Social card, 1200 × 630',
+    group: 'UI L4B', line2: '1200 × 630', subtitle: 'Social card, 1200 × 630',
     where: { primary: NOT_USED, secondary: NOT_USED, accent: 'rule', subtle: NOT_USED, deep: 'wordmark', status: NOT_USED },
   },
 ]
