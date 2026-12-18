@@ -280,7 +280,7 @@ const addCreditCss = (html) => html.replace('</style>', `${CREDIT_CSS}</style>`)
  * format 'pdf': { html } the whole book as one print document. format 'html': { files } the website (index.html and assets/), which
  * the route zips. Both draw every page of the kit's PRO list; `free` adds the credit to each (the free kit for a plan that is not Pro).
  */
-export async function renderV2Export({ theme: themeId, format, brand, design, page, free = false }) {
+export async function renderV2Export({ theme: themeId, format, brand, design, page, free = true }) {
   const theme = await v2Theme(themeId, brand, design, { free })
   const edition = 'pro'
   if (format === 'html') {
@@ -332,7 +332,7 @@ export async function renderV2KitPage({ theme: themeId, brand, design, pageId, f
 }
 
 /** The kit's website as one self-contained page (fonts inside it) for the dialog's Web view, or null for a kit with no such page. */
-export async function renderV2SitePreview({ theme: themeId, brand, design, free = false }) {
+export async function renderV2SitePreview({ theme: themeId, brand, design, free = true }) {
   if (!hasKitSite(themeId)) return null
   const theme = await v2Theme(themeId, brand, design, { free })
   return buildKitSitePreview({ themeId, theme, brand, design, free })
@@ -342,7 +342,7 @@ export async function renderV2SitePreview({ theme: themeId, brand, design, free 
  * The whole book as one script-free document for the menu's wall: every page's section carries data-n (1, 2, ...) so the menu's layout
  * CSS can place it. { html, count, ids, size: { w, h } }. `free` adds the credit to each page, as the download does.
  */
-export async function renderV2Book({ theme: themeId, brand, design, page, free = false }) {
+export async function renderV2Book({ theme: themeId, brand, design, page, free = true }) {
   const theme = await v2Theme(themeId, brand, design, { free })
   const doc = buildDoc(theme, { size: sizeOf(page), edition: 'pro' })
   const ids = pageList(theme).PRO

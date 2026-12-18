@@ -465,6 +465,7 @@
 .cc .cc-stage { height: 100%; }
 /* The footer legend gets its own line when the size note and status leave it no room, so no chip clips. */
 .cc .cc-stage .ps-foot { flex-wrap: wrap; }
+.cc .cc-stage .ps-foot .ps-trace { flex: 1 0 auto; }
 .cc .cc-stage[hidden] { display: none; }
 /* The 960 px scene is shown at actual size in a wider stage: centre it so the canvas reads as one block. */
 .cc .cc-stage .ps--tabs .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }

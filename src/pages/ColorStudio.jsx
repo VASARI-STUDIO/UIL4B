@@ -242,6 +242,7 @@ export default function ColorStudio({ onCopy, toast }) {
                   theme={mode}
                   onTheme={setPickedMode}
                   checkLabel="Show roles"
+                  legendFold
                   legendTitle={narrow ? 'Roles' : undefined}
                   legend={shownBoth || (phone && !narrow) ? [] : legend}
                   flag={flag}

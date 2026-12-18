@@ -78,7 +78,7 @@ function ProjectExport({ id }) {
   if (unknown && !gaveUp) {
     return <div className="pjv"><div className="pjv-load" role="status"><p>Opening your project…</p></div></div>
   }
-  if (!canSaveProjects || !project) return <ProjectLinkGone quiet={wasSignedIn && !canSaveProjects} />
+  if (!canSaveProjects || !project) return <ProjectLinkGone quiet={wasSignedIn && !canSaveProjects} exporting />
 
   const name = project.name
 

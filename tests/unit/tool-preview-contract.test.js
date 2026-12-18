@@ -236,8 +236,8 @@ test('an inline phone has no head row; the theme switch sits in the scene sheet,
   const two = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }]
   const inline = await html({ layout: 'phone', inline: true, scenes: two, theme: 'dark', siteTheme: 'light' })
   assert.doesNotMatch(inline, /class="ps-head"/)
-  assert.match(inline, /<span>Alpha, Dark<\/span>/)
-  assert.match(await html({ layout: 'phone', inline: true, scenes: two, theme: 'dark', siteTheme: 'dark' }), /<span>Alpha<\/span>/)
+  assert.match(inline, /<span class="ps-pick-n">Alpha, Dark<\/span>/)
+  assert.match(await html({ layout: 'phone', inline: true, scenes: two, theme: 'dark', siteTheme: 'dark' }), /<span class="ps-pick-n">Alpha<\/span>/)
   assert.match(await html({ layout: 'phone', scenes: two }), /class="ps-head"/)
 })
 
@@ -245,7 +245,7 @@ test('one scene hides the tabs and the list; an inline phone picker becomes Them
   assert.doesNotMatch(await html({ layout: 'tabs' }), /role="tablist"/)
   assert.doesNotMatch(await html({ layout: 'rail' }), /role="tablist"/)
   assert.match(await html({ layout: 'tabs', scenes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }), /role="tablist"/)
-  assert.match(await html({ layout: 'phone', inline: true }), /<span>Theme<\/span>/)
+  assert.match(await html({ layout: 'phone', inline: true }), /<span class="ps-pick-n">Theme<\/span>/)
   assert.doesNotMatch(await html({ layout: 'phone' }), /class="ps-pick"/)
 })
 
