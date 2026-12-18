@@ -472,6 +472,12 @@
 .cc .cc-pairs-view .cc-back { justify-self: start; height: 44px; }
 .cc .ps-acts .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }
 .cc .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
+/* "Preview on real screens": an outlined button with its own class (not a quiet ToolButton), no
+   louder than Copy. */
+.cc .cc-preview-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; height: 44px; padding: 0 var(--s-4); border: 1px solid var(--v3-ink); border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+@media (hover: hover) { .cc .cc-preview-btn:hover { background: var(--v3-l2); } }
+.cc .cc-preview-btn:active { background: var(--v3-hl20); }
+.cc .cc-preview-btn:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 
 /* ── Phone: Details pill in the dock, and the bottom sheet it opens ─────── */
 /* The sheet holds the WCAG list, the nearest passing colours and the colour strip, so the page

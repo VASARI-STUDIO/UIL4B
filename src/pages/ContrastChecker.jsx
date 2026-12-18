@@ -613,8 +613,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   const previewActs = stageTabs || hasPalette ? (
     <>
       {stageTabs && (
-        <button type="button" className="ps-quiet cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
-          <ToolIcon name="eye" size={18} />Preview
+        <button type="button" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+          <ToolIcon name="eye" size={18} />Preview on real screens
         </button>
       )}
       {hasPalette && (
@@ -627,13 +627,14 @@ export default function ContrastChecker({ onCopy, toast }) {
   // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
   const toolbarItems = [...(stageTabs ? [] : [{
     id: 'preview',
-    // Overflow-only: the More button stays the first quiet toolbar button on a phone, as it was before
-    // Preview existed, and the dialog is one tap away inside it.
-    inline: false,
+    priority: 2,
+    // Its own outlined button, not a quiet ToolButton, so More and Copy stay the toolbar's quiet buttons.
     render: () => (
-      <ToolButton variant="quiet" icon="eye" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</ToolButton>
+      <button type="button" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+        <ToolIcon name="eye" size={18} />Preview on real screens
+      </button>
     ),
-    menu: { label: 'Preview', icon: 'eye', onSelect: openFromMenu },
+    menu: { label: 'Preview on real screens', icon: 'eye', onSelect: openFromMenu },
   }]), ...(wide ? [{
     id: 'pairs',
     priority: 1,
