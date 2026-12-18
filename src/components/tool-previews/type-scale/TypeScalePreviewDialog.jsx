@@ -2,7 +2,7 @@
 // phone layout below). Scenes are set on the user's live scale at the chosen device's width and
 // painted with the palette's roles. "Check sizes" draws size marks in the scene margin; the legend
 // lists the steps the open scene uses and pinning one outlines every line set in it.
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -72,16 +72,50 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
       name: <><b className="tsd-lg-v">{step.name} {trim(step.previewPx)}</b> {label}</>,
       swatch: 'transparent',
     }))
-    if (unused.length) out.push({ key: 'unused', name: <>Not used here: <b className="tsd-lg-v tsd-un">{unused.join(', ')}</b></>, swatch: 'transparent' })
     return out
-  }, [rows, unused])
+  }, [rows])
+  // "Not used here" is plain text, never a chip: it rides in the frame's note (rail foot, phone sheet).
+  const note = unused.length
+    ? <><span className="tsd-note-un">Not used here: <b>{unused.join(', ')}</b></span>{NOTE}</>
+    : NOTE
+
+  // Lines the scene's headline (data-headline) takes at this device width, counted from the text's
+  // own client rects so a size mark above it never counts.
+  const cardRef = useRef(null)
+  const [headLines, setHeadLines] = useState(0)
+  useLayoutEffect(() => {
+    const el = cardRef.current?.querySelector('.tsd-scene [data-headline]')
+    if (!el) { setHeadLines(0); return undefined }
+    const count = () => {
+      const tops = []
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      let h = Infinity
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (n.parentElement?.closest('.tsd-mk')) continue
+        const r = document.createRange()
+        r.selectNodeContents(n)
+        for (const q of r.getClientRects()) { if (q.height > 0) { tops.push(q.top); h = Math.min(h, q.height) } }
+      }
+      tops.sort((a, b) => a - b)
+      let lines = 0
+      let last = -Infinity
+      for (const t of tops) { if (t - last > h * 0.5) { lines += 1; last = t } }
+      setHeadLines(lines)
+    }
+    count()
+    const ro = new ResizeObserver(count)
+    ro.observe(el)
+    document.fonts?.ready?.then(count)
+    return () => ro.disconnect()
+  }, [sceneId, device.width, steps, theme, check, heading.stack, body.stack])
 
   const small = steps.filter((s) => s.previewPx < MIN_TEXT_PX)
   const fitted = steps.some((s) => fitTypePreviewSize(s.previewPx) !== s.previewPx)
   const flag = small.length
     ? { tone: 'error', text: `${small[0].name} is ${trim(small[0].previewPx)} px, under ${MIN_TEXT_PX} px${small.length > 1 ? ` (${small.length - 1} more)` : ''}` }
-    : fitted ? { tone: 'error', text: `Previews fit ${TYPE_PREVIEW_MIN_PX} to ${TYPE_PREVIEW_MAX_PX} px; exports keep the exact scale.` }
-      : { tone: 'ok', text: 'Every step is 12 px or more' }
+    : headLines > 2 ? { tone: 'error', text: `The headline takes ${headLines} lines at ${device.width} px` }
+      : fitted ? { tone: 'error', text: `Previews fit ${TYPE_PREVIEW_MIN_PX} to ${TYPE_PREVIEW_MAX_PX} px; exports keep the exact scale.` }
+        : { tone: 'ok', text: 'Every step is 12 px or more' }
 
   const Scene = scene.Scene
   const sceneLayout = device.width >= 1000 ? 'wide' : device.width >= 700 ? 'mid' : 'narrow'
@@ -91,7 +125,7 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
   return (
     <div className="tsd" data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="tsd-card">
+      <div className="tsd-card" ref={cardRef}>
         <PreviewStage
           title="Preview"
           onClose={onClose}
@@ -119,7 +153,7 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
           legendLabel="Sizes"
           legend={legend}
           flag={flag}
-          note={NOTE}
+          note={note}
         />
       </div>
     </div>

@@ -55,7 +55,7 @@ function Mk({ s, side }) {
 }
 
 /** One text element set in a step. `mark` ('l' or 'r') draws its size mark when Check sizes is on. */
-export function T({ s, as: As = 'p', mark, className = '', children, ...rest }) {
+export function T({ s, as: As = 'p', mark, mono, className = '', children, ...rest }) {
   const heading = s.role === 'heading'
   return (
     <As
@@ -65,7 +65,8 @@ export function T({ s, as: As = 'p', mark, className = '', children, ...rest }) 
       data-mark={mark ? '' : undefined}
       style={{
         fontSize: `var(--step-${s.name})`, lineHeight: `var(--lh-${s.name})`, letterSpacing: `var(--ls-${s.name})`,
-        fontFamily: heading ? 'var(--sf)' : 'var(--sb)', fontWeight: heading ? 'var(--sfw)' : 'var(--sbw)',
+        fontFamily: mono ? 'var(--mono)' : heading ? 'var(--sf)' : 'var(--sb)',
+        fontWeight: mono ? 400 : heading ? 'var(--sfw)' : 'var(--sbw)',
       }}
       {...rest}
     >
