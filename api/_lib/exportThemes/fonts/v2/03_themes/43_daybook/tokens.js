@@ -86,7 +86,7 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
     return `<text transform="translate(30 ${cy + 4.4})" fill="${ink}" style="${sans}">${esc(wd)}</text>` + (tm ? `<text transform="translate(${TAG_W - 12} ${cy + 4.4})" text-anchor="end" fill="${ink}" style="${mono}">${esc(tm)}</text>` : '');
   };
   const body = `<svg width="${w}" height="${h}" viewBox="0 0 ${TAG_W} 48"><path fill-rule="evenodd" fill="${fill}" d="M0 0H${TAG_W}V48H0Z M10 16H18V32H10Z"/>${txt(l1, 16)}${txt(l2, 32)}</svg>`;
-  return `<div class="a${cls ? ' ' + cls : ''}"${role ? ' data-role="highlight"' : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${body}</div>`;
+  return `<div class="a${cls ? ' ' + cls : ''}" data-fixed${role ? ' data-role="highlight"' : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${body}</div>`;
 }
 
 // The page: ground, head, body, foot and the stamp (bottom right, TAG_W x 48 on the foot line).
@@ -94,21 +94,21 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
 export function frame(P, body, o = {}) {
   const { g, ctx, theme } = P, m = g.margin, ink = o.ink || C.iron6;
   let s = '';
-  if (o.head !== false) s += t(P, { x: m, y: 20, size: 13, line: 17, wt: 600, c: ink, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
+  if (o.head !== false) s += t(P, { fixed: true, x: m, y: 20, size: 13, line: 17, wt: 600, c: ink, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
   s += body;
   const tp = tagPos(g);
   if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.chalk }); tp.y = g.footBase - 48; }
   if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.chalk } : P, { x: tp.x, y: tp.y });
   const fi = o.strip ? C.iron6 : ink;
-  s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
+  s += t(P, { id: 'all.footer', x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
-  if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
-  else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
+  if (o.folio === 'left') s += t(P, { fixed: true, f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
+  else if (o.folio !== false) s += t(P, { fixed: true, f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.iron}">${s}</section>`;
 }
 // mono is for literal values only: set the value in a span, every word around it in the body face
 export const num = (P, v) => `<span style="font-family:${P.theme.fonts.mono};font-weight:400">${esc(v)}</span>`;
-export const lab = (P, o) => t(P, { size: 13, line: 17, wt: 600, c: C.iron6, ...o });
+export const lab = (P, o) => t(P, { id: 'text', size: 13, line: 17, wt: 600, c: C.iron6, ...o });
 export const page = (fn) => (theme, size, ctx) => { usePalette(theme); const P = kit(theme, size, ctx, C.fog, { inkDark: C.iron, inkLight: C.chalk }); return fn(P, P.g, ctx, theme); };
 // the better of the two inks on a fill; on a mid-tone fill where neither reaches 4.5:1, the dark ink is deepened toward black (then the light toward white) until one does
 let customerBook = false;  // set by usePalette: the sample brand's tiles are left as drawn

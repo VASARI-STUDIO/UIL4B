@@ -25,7 +25,7 @@ const IDS = ['cover', 'contents', 'who', 'mark', 'palette', 'pairs', 'tone-scale
 // A page not yet drawn: its title as the one headline (Anybody 48, wide cut), the stamp, the foot.
 const comingSoon = page((P, g, ctx, th) => {
   const title = ctx.id === 'cover' ? th.brand.name : (th.source ? PARTS_NEUTRAL.titles[ctx.id] : th.titles[ctx.id]) || ctx.title;
-  return frame(P, t(P, { f: 'd', x: g.margin, y: 56, w: g.a4 ? g.inner : 600, size: 48, line: 52, c: C.iron, h: title }), { head: ctx.id !== 'cover' });
+  return frame(P, t(P, { id: 'title', f: 'd', x: g.margin, y: 56, w: g.a4 ? g.inner : 600, size: 48, line: 52, c: C.iron, h: title }), { head: ctx.id !== 'cover' });
 });
 
 export const hooksFor = () => ({
