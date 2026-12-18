@@ -404,6 +404,13 @@ const samePatch = (stop, patch) => !stop || Object.keys(patch).every((k) => Stri
 // there are six digits (with or without #) and on a paste; Enter and blur also
 // take a 3-digit hex. Text that is not a hex leaves the stop's last colour in
 // place, and blur or Escape put that colour back in the field.
+// A field where Escape means "undo my edit": text-like inputs and textareas, not buttons, boxes or sliders.
+function isEditingField(el) {
+  if (!el || !el.tagName) return false
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true
+  return el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(el.type)
+}
+
 function StopHexInput({ color, label, onCommit }) {
   const [draft, setDraft] = useState(color.toUpperCase())
   // Enter and Escape blur the field themselves; the blur that follows has nothing left to do.
@@ -434,8 +441,11 @@ function StopHexInput({ color, label, onCommit }) {
             e.currentTarget.blur()
           } else if (e.key === 'Escape') {
             revert()
-            handled.current = true
-            e.currentTarget.blur()
+            // In the phone sheet focus stays put, so a second Escape can close the sheet.
+            if (!e.currentTarget.closest('.grd-sheet')) {
+              handled.current = true
+              e.currentTarget.blur()
+            }
           }
         }}
         onBlur={() => {
@@ -925,7 +935,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const sheetWas = useRef(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
-  useEscapeLayer(sheetOpen && phoneBar, closeSheet)
+  // Escape in a text or number field answers the field first (revert, keep focus) and the sheet stays
+  // open; the field is then "armed", so the next Escape closes the sheet. While a field is focused and
+  // not armed, the sheet is not an Escape layer, so the key reaches the field instead of the layer.
+  const [inField, setInField] = useState(false)
+  const [escArmed, setEscArmed] = useState(false)
+  const escTarget = useRef(null)
+  useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), closeSheet)
+  useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
   useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false })
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
@@ -2708,7 +2725,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         {!phoneBar && panelEl}
       </ToolGrid>
       {phoneBar && sheetOpen && (
-        <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}>
+        <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
+          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
+          onBlur={() => setInField(false)}
+          onInput={() => setEscArmed(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
           {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
