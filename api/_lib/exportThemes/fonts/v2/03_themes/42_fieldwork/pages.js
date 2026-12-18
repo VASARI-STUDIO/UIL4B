@@ -187,18 +187,28 @@ export function divider(theme, size, ctx) {
 
 // ---------------------------------------------------------------- lines: the brand line alone, as large as fits (up to 150 px, three lines), low on a full bleed of the first colour; the supporting lines small at the top
 // bigLine: the largest size (step 6, from `max`) at which the line sets in `maxLines` rows no wider than `w`: the authored breaks first, else a plain wrap.
+// A word is never split: a size where the widest word is wider than `w` is skipped, so the size steps down until it fits. At the floor
+// (`min`) a word that still does not fit is shortened with an ellipsis, and rows past `maxLines` are dropped with one ellipsis on the last.
 export function bigLine(theme, text, rowsHtml, w, { max = 150, min = 48, maxLines = 3 } = {}) {
   const df = faceFor(theme, 'display'), strip = (r) => r.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
   const authored = String(rowsHtml || text).split(/<br\s*\/?>/i).map(strip).filter(Boolean);
+  const words = (t) => String(t).split(/\s+/).filter(Boolean), widest = (t, sz) => Math.max(0, ...words(t).map((x) => measure(x, df, sz)));
   let ra = null, rw = null;
   for (let sz = max; sz >= min && !(ra && rw); sz -= 6) {
-    if (!ra && authored.length <= maxLines && authored.every((r) => measure(r, df, sz) <= w)) ra = { size: sz, rows: authored };
-    const rows = wrap(text, df, sz, w);
-    if (!rw && rows.length <= maxLines) rw = { size: sz, rows };
+    if (!ra && authored.length <= maxLines && authored.every((r) => measure(r, df, sz) <= w && widest(r, sz) <= w)) ra = { size: sz, rows: authored };
+    if (!rw && widest(text, sz) <= w) { const rows = wrap(text, df, sz, w); if (rows.length <= maxLines) rw = { size: sz, rows }; }
   }
   // the authored breaks win unless they cost a quarter of the size
   if (ra && (!rw || ra.size >= rw.size * 0.75)) return ra;
-  return rw || { size: min, rows: wrap(text, df, min, w).slice(0, maxLines) };
+  if (rw) return rw;
+  // nothing fits whole at the floor: shorten, never break a word across rows
+  const cut = (x) => { if (measure(x, df, min) <= w) return x; let c = [...x]; while (c.length > 1 && measure(c.join('') + '…', df, min) > w) c.pop(); return c.join('') + '…'; };
+  const rows = wrap(words(text).map(cut).join(' '), df, min, w);
+  if (rows.length <= maxLines) return { size: min, rows };
+  const kept = rows.slice(0, maxLines); let last = kept[maxLines - 1];
+  while (last && measure(last + '…', df, min) > w) last = words(last).slice(0, -1).join(' ');
+  kept[maxLines - 1] = last + '…';
+  return { size: min, rows: kept };
 }
 export function lines(theme, size, ctx) {
   const field = firstColour(theme), P = kit(theme, size, ctx, field), g = P.g, B = theme.brand, a4 = g.a4, T = P.T;
