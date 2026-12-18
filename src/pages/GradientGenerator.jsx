@@ -2735,7 +2735,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
           <div className="grd-sheet-body" onClick={(e) => {
             if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
-            requestAnimationFrame(() => sheetRef.current?.querySelector('.grd-selected-stop')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }))
+            // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
+            const body = e.currentTarget
+            requestAnimationFrame(() => {
+              const row = sheetRef.current?.querySelector('.grd-selected-stop')
+              let box = body
+              while (box && box !== sheetRef.current && box.scrollHeight <= box.clientHeight) box = box.parentElement
+              if (!row || !box) return
+              const r = row.getBoundingClientRect()
+              const b = box.getBoundingClientRect()
+              const dy = r.bottom > b.bottom ? r.bottom - b.bottom : r.top < b.top ? r.top - b.top : 0
+              if (dy) box.scrollBy({ top: dy, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+            })
           }}>
             {panelEl}
             {codeEl}
