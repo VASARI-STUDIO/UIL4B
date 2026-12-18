@@ -14,18 +14,18 @@ import { sceneGround } from './sceneVars.js'
 const NAMES = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', subtle: 'Subtle', deep: 'Deep' }
 const TEXT_NEEDS = 4.5
 
-/** The pair the scene sets for a brand colour: its kind ('text' | 'fill') and the true ratio of that pair. */
+/** The pair the scene sets for a brand colour: its kind ('text' | 'fill'), the colour the scene paints (the lifted text colour, or a can's swapped fill) and the true ratio of that pair. */
 function pairFor(roles, key, extras) {
-  if (key === 'primary') return { kind: 'text', ratio: brandAsText(roles.primary, [sceneGround(roles)]).ratio }
+  if (key === 'primary') { const t = brandAsText(roles.primary, [sceneGround(roles)]); return { kind: 'text', colour: t.hex, ratio: t.ratio } }
   const can = canRoles(roles, extras).cans.find((c) => c.role === key)
-  return { kind: 'fill', ratio: contrastRatio(can.ink, can.fill) }
+  return { kind: 'fill', colour: can.fill, ratio: contrastRatio(can.ink, can.fill) }
 }
 
 /** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] @param {string[]} [extras] */
 export function legendFromRoles(roles, where = {}, extras = []) {
   const entries = ['primary', 'secondary', 'accent', 'deep', 'subtle'].map((key) => {
-    const colour = roles[key]
     const pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras) : null
+    const colour = pair ? pair.colour : roles[key]
     return {
       key, name: NAMES[key], colour, hex: colour,
       ratio: pair ? `${pair.kind} ${floorRatio(pair.ratio)}:1` : null,
