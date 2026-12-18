@@ -13,6 +13,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
+import ContrastPreviewDialog from '../components/tool-previews/contrast/ContrastPreviewDialog.jsx'
 import { TextScene, FormScene, CONTRAST_SCENES, chromeFor } from '../components/tool-previews/contrast/scenes.jsx'
 import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-previews/contrast/checks.js'
 import { slotColours, tokens as paletteRoleTokens } from '../components/tool-previews/palette/tokens.js'
@@ -594,20 +595,46 @@ export default function ContrastChecker({ onCopy, toast }) {
   const previewNode = (
     <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!stageTabs} chrome={previewChrome} />
   )
-  const previewActs = hasPalette ? (
-    <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
-      {aroundOn ? 'On your palette' : 'On UI L4B'}
-    </button>
+  // The Preview button opens the dialog with this pair in more places. From 768px it sits in the
+  // stage's footer; on a phone the dock has no room, so it is a toolbar action instead. Focus
+  // returns to whichever control opened it.
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const dialogOpener = useRef(null)
+  const openDialog = (e) => { dialogOpener.current = e?.currentTarget || null; setDialogOpen(true) }
+  const closeDialog = () => {
+    setDialogOpen(false)
+    requestAnimationFrame(() => { if (dialogOpener.current?.isConnected) dialogOpener.current.focus({ preventScroll: true }) })
+  }
+  const previewActs = stageTabs || hasPalette ? (
+    <>
+      {stageTabs && (
+        <button type="button" className="ps-quiet cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+          <ToolIcon name="eye" size={18} />Preview
+        </button>
+      )}
+      {hasPalette && (
+        <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
+          {aroundOn ? 'On your palette' : 'On UI L4B'}
+        </button>
+      )}
+    </>
   ) : null
   // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
-  const toolbarItems = wide ? [{
+  const toolbarItems = [...(stageTabs ? [] : [{
+    id: 'preview',
+    priority: 2,
+    render: () => (
+      <ToolButton variant="quiet" icon="eye" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</ToolButton>
+    ),
+    menu: { label: 'Preview', icon: 'eye', onSelect: () => setDialogOpen(true) },
+  }]), ...(wide ? [{
     id: 'pairs',
     priority: 1,
     render: () => (
       <ToolButton variant="quiet" aria-pressed={pairsOpen} onClick={() => setShowPairs(!pairsOpen)}>Colours and pairs</ToolButton>
     ),
     menu: { label: 'Colours and pairs', icon: 'swatches', pressed: pairsOpen, onSelect: () => setShowPairs(!pairsOpen) },
-  }] : []
+  }] : [])]
   const detailsPill = !tabsLayout && (
     <button
       ref={detailsBtn}
@@ -917,6 +944,17 @@ export default function ContrastChecker({ onCopy, toast }) {
             {stripEl}
           </div>
         </div>
+      )}
+
+      {dialogOpen && (
+        <ContrastPreviewDialog
+          fg={fg}
+          bg={bg}
+          ratio={ratio}
+          initialTheme={previewTheme}
+          paletteColors={context ? design?.palette?.colors : null}
+          onClose={closeDialog}
+        />
       )}
     </ToolLayout>
   )
