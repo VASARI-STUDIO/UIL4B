@@ -21,7 +21,7 @@
 .ctd .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:6px}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
 .ctd .tp-viewport{display:flex;flex-direction:column}
-.ctd .tp-viewport>.ctd-s,.ctd .tp-viewport>.cs{flex:1 0 auto}
+.ctd .tp-viewport>.ctd-pg,.ctd .tp-viewport>.cs{flex:1 0 auto}
 
 /* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
 .ctd .ps-dock>.ps-tog{display:none}
@@ -64,74 +64,6 @@
 .ctd .ps--index .ps-sub::before{content:"\00b7\00a0"}
 .ctd .ps-title--keyed small{display:none}
 
-/* Scenes: neutral page chrome round a surface painted in the pair, exactly as given. */
-.ctd-s{--ctd-halo:var(--ctd-c-bg);--ps-ring-pad:6px;display:flex;flex-direction:column;min-height:100%;box-sizing:border-box;background:var(--ctd-c-bg);color:var(--ctd-c-ink);
-  font-family:var(--font);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-.ctd-s *,.ctd-s *::before,.ctd-s *::after{box-sizing:border-box}
-.ctd-s :where(h2,h3,p){margin:0}
-.ctd-s svg{flex:none}
-.ctd-s-top{display:flex;align-items:center;gap:24px;height:56px;flex:none;padding:0 32px;border-bottom:1px solid var(--ctd-c-line);color:var(--ctd-c-dim)}
-.ctd-s-top .is-cur{color:var(--ctd-c-ink);font-weight:600}
-.ctd-s-wm{margin-right:auto;color:var(--ctd-c-ink);font-size:17px;font-weight:700;letter-spacing:-.01em}
-.ctd-s-main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-content:start;align-items:start;padding:48px 32px;max-width:1120px;width:100%;margin:0 auto}
-.ctd-s-aside h2{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;max-width:14ch}
-.ctd-s-aside p{margin-top:16px;color:var(--ctd-c-dim);font-size:16px;max-width:36ch}
-
-/* The pair's surface. */
-.ctd-surface{position:relative;display:flex;flex-direction:column;gap:16px;padding:32px;background:var(--ctd-bg);color:var(--ctd-fg);border:1px solid var(--ctd-c-line);border-radius:12px}
-.ctd-h{font-size:24px;line-height:1.2;font-weight:600}
-.ctd-sub{margin-top:-8px}
-.ctd-fld{display:flex;flex-direction:column;gap:6px}
-.ctd-lab{font-size:14px;font-weight:600}
-.ctd-in{display:flex;align-items:center;height:44px;padding:0 12px;border:1px solid var(--ctd-fg);border-radius:8px;font-size:16px;overflow:hidden;white-space:nowrap}
-.ctd-in.is-focus{box-shadow:0 0 0 3px var(--ctd-bg),0 0 0 5px var(--ctd-fg)}
-.ctd-help,.ctd-err{font-size:13px;line-height:1.4}
-.ctd-err{display:flex;gap:6px;align-items:flex-start}
-.ctd-err .ctd-ico{margin-top:1px}
-.ctd-ico{display:inline-flex}
-.ctd-btn{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;height:48px;padding:0 24px;border-radius:999px;background:var(--ctd-fg);font-size:16px;font-weight:600}
-.ctd-btn>span{color:var(--ctd-bg)}
-.ctd-fine{font-size:12px;line-height:1.4}
-
-/* Pricing */
-.ctd-pricing .ctd-s-main{grid-template-columns:minmax(0,1fr);max-width:880px}
-.ctd-tw{position:relative;margin-top:8px}
-.ctd-tbl{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
-.ctd-tbl thead td:first-child{width:28%}
-.ctd-tbl th,.ctd-tbl td{padding:12px 16px;font-size:14px;font-weight:400;text-align:center;vertical-align:bottom;border-bottom:1px solid var(--ctd-c-line)}
-.ctd-tbl th[scope=row]{text-align:left;font-weight:600}
-.ctd-tbl thead th,.ctd-tbl thead td{border-bottom:0;padding-top:20px}
-.ctd-tbl tbody tr:last-child>*{border-bottom:0}
-.ctd-plan{display:block;font-size:20px;font-weight:700}
-.ctd-price td{font-size:28px;font-weight:700;line-height:1.1}
-.ctd-pill{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--ctd-fg);font-size:12px;font-weight:700}
-.ctd-pill>span{color:var(--ctd-bg)}
-.ctd-colframe{position:absolute;top:0;bottom:0;left:52%;width:24%;border:2px solid var(--ctd-fg);border-radius:12px;pointer-events:none}
-.ctd-pricing.is-narrow .ctd-surface{padding:20px 12px}
-.ctd-pricing.is-narrow .ctd-tbl th,.ctd-pricing.is-narrow .ctd-tbl td{padding:10px 4px;font-size:13px}
-.ctd-pricing.is-narrow .ctd-plan{font-size:18.66px}
-.ctd-pricing.is-narrow .ctd-price td{font-size:20px}
-
-/* Alert and toast */
-.ctd-alert .ctd-s-main{grid-template-columns:minmax(0,1fr);gap:20px;max-width:720px}
-.ctd-bill h2{font-size:14px;color:var(--ctd-c-dim);font-weight:600}
-.ctd-bill-n{font-size:40px;line-height:1.1;font-weight:700;margin:4px 0 8px}
-.ctd-alertbox,.ctd-toast{display:flex;gap:12px;align-items:flex-start;padding:16px;background:var(--ctd-bg);color:var(--ctd-fg);border:1px solid var(--ctd-c-line);border-radius:12px}
-.ctd-alert-t{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.ctd-alert-t b{font-size:16px}
-.ctd-alert-t u,.ctd-toast u{font-weight:600}
-.ctd-toast{align-items:center;align-self:flex-start;padding:12px 16px;border-radius:999px}
-.ctd-toast u{margin-left:12px}
-
-/* Narrow: one column, tighter. */
-.ctd-s.is-narrow .ctd-s-top{padding:0 16px}
-.ctd-s.is-narrow .ctd-s-main{grid-template-columns:minmax(0,1fr);padding:20px 16px;gap:24px}
-.ctd-s.is-narrow .ctd-surface{padding:20px 16px}
-
-/* Show parts: a failing element is outlined in place, dashed over a solid halo so it reads on any
-   ground. Never a floating tag. */
-.ctd-s [data-fail="on"]{outline:2px dashed var(--ctd-c-err);outline-offset:2px;box-shadow:0 0 0 4px var(--ctd-halo)}
-.ctd-s .ctd-in.is-focus[data-fail="on"]{box-shadow:0 0 0 3px var(--ctd-bg),0 0 0 5px var(--ctd-fg),0 0 0 8px var(--ctd-halo)}
 .ctd-pair-host{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
 
 /* The reused Text and Form scenes sit in a host div: it and the scene grow to fill the stage. */

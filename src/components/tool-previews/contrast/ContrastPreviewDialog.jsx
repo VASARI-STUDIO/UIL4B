@@ -3,7 +3,7 @@
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, each
 // part that fails its threshold; the legend gives the pair's ratio, then pass or fail per job, and
 // pinning a chip outlines every element doing that job.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -11,8 +11,10 @@ import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
 import { TextScene, FormScene, chromeFor } from './scenes.jsx'
 import { SignupScene, PricingScene, AlertScene } from './scenes/DialogScenes.jsx'
+import { SCENE_FONTS } from './scenes/sceneParts.js'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
 import '../../../styles/tool-previews/contrast-dialog.css'
+import '../../../styles/tool-previews/contrast-dialog-pages.css'
 
 const DEVICES = [
   { id: 'phone', label: 'Phone', width: 390 },
@@ -25,9 +27,9 @@ const PRODUCT_GROUP = 'Real screens'
 const PLAIN_GROUP = 'Plain pages'
 
 const SCENES = [
-  { id: 'signup', name: 'Sign-up form', subtitle: 'Tidewater Swim School', group: PRODUCT_GROUP, line2: 'Labels, errors, focus ring', Scene: SignupScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
-  { id: 'pricing', name: 'Pricing table', subtitle: 'Northgate Storage', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
-  { id: 'alert', name: 'Alert and toast', subtitle: 'Bluegum Energy', group: PRODUCT_GROUP, line2: 'Tinted field, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.ui] },
+  { id: 'signup', name: 'Sign-up', subtitle: 'Moonah Point', group: PRODUCT_GROUP, line2: 'Labels, errors, focus ring', Scene: SignupScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
+  { id: 'pricing', name: 'Pricing', subtitle: 'Bluedoor Rooms', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
+  { id: 'alert', name: 'Alert', subtitle: 'Understorey', group: PRODUCT_GROUP, line2: 'Alert, toast, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextScene, jobs: TEXT_JOBS, reused: true, brand: { name: 'Saltbush Review', crumb: 'Essays' } },
   { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormScene, jobs: FORM_JOBS, reused: true, brand: { name: 'Kestrel Print', crumb: 'Settings', side: ['Overview', 'Orders', 'Artwork', 'Customers', 'Settings'], current: 'Settings' } },
 ]
@@ -61,6 +63,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const phoneLayout = layout === 'phone'
   useBackClosesDialog(phoneLayout, onClose)
   const dialogRef = useModalDialog(onClose)
+  // The pages' faces start loading as the dialog opens, so no scene waits on a font when it is picked.
+  useEffect(() => { SCENE_FONTS.forEach((f) => document.fonts?.load(f).catch(() => {})) }, [])
 
   const [sceneId, setSceneId] = useState(SCENES[0].id)
   const [theme, setTheme] = useState(initialTheme)

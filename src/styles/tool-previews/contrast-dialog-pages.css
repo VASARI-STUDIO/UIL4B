@@ -1,0 +1,185 @@
+/* The Contrast dialog's three pages (sign-up, pricing, alert). One ink: every word is --pair-fg on
+   --pair-bg (or the two swapped on a filled control). Brand colour (--accent) is a mark or one rule,
+   never a part under test. Narrow layouts follow the stage's device width (the .tp-viewport is the
+   container), not the browser's. */
+@font-face{font-family:'Ctd Literata';font-style:normal;font-weight:200 900;font-display:block;src:url('/fonts/literata-latin.woff2') format('woff2')}
+@font-face{font-family:'Ctd Instrument Sans';font-style:normal;font-weight:400 700;font-display:block;src:url('/fonts/instrument-sans-latin.woff2') format('woff2')}
+@font-face{font-family:'Ctd Gloock';font-style:normal;font-weight:400;font-display:block;src:url('/fonts/gloock/gloock-400.woff2') format('woff2')}
+@font-face{font-family:'Ctd Hanken Grotesk';font-style:normal;font-weight:100 900;font-display:block;src:url('/fonts/hanken-grotesk-latin.woff2') format('woff2')}
+@font-face{font-family:'Ctd Young Serif';font-style:normal;font-weight:400;font-display:block;src:url('/fonts/young-serif/young-serif-400.woff2') format('woff2')}
+@font-face{font-family:'Ctd Schibsted Grotesk';font-style:normal;font-weight:400 900;font-display:block;src:url('/fonts/schibsted-grotesk-latin.woff2') format('woff2')}
+
+.ctd-pg{--gut:56px;--line:color-mix(in oklab,var(--pair-fg) 22%,var(--pair-bg));
+  position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1 0 auto;min-height:100%;max-width:1280px;width:100%;margin:0 auto;
+  background:var(--pair-bg);color:var(--pair-fg);font:400 16px/1.55 var(--ui);-webkit-font-smoothing:antialiased}
+.ctd-pg *,.ctd-pg *::before,.ctd-pg *::after{box-sizing:border-box}
+.ctd-pg :where(*){margin:0}
+.ctd-pg svg{flex:none}
+.ctd-pg--signup{--display:'Ctd Literata',Georgia,serif;--ui:'Ctd Instrument Sans',system-ui,sans-serif}
+.ctd-pg--pricing{--display:'Ctd Gloock',Georgia,serif;--ui:'Ctd Hanken Grotesk',system-ui,sans-serif}
+.ctd-pg--alert{--display:'Ctd Young Serif',Georgia,serif;--ui:'Ctd Schibsted Grotesk',system-ui,sans-serif}
+/* Tabular figures only where the face keeps punctuation at normal width; Schibsted gets lining only. */
+.ctd-pg--signup :is([data-role~="figures"],.su-in,.su-dl dd),.ctd-pg--pricing :is([data-role~="figures"],.pc-price b){font-variant-numeric:tabular-nums}
+.ctd-pg--alert [data-role~="figures"]{font-variant-numeric:lining-nums}
+
+/* Header */
+.pg-top{height:68px;flex:none;display:flex;align-items:center;gap:32px;padding:0 var(--gut);border-bottom:1px solid var(--line)}
+.pg-wm{display:flex;align-items:center;gap:10px;white-space:nowrap;font-family:var(--display);line-height:1}
+.pg-navwrap{display:flex;align-items:center;gap:32px;margin-left:auto}
+.pg-nav{display:flex;gap:32px;font-size:15px}
+.pg-menu{display:inline-flex;align-items:center;margin-left:auto;height:44px;padding:0 4px;font-size:15px;font-weight:600}
+.ctd-pg--signup .pg-wm{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.ctd-pg--signup .pg-nav .is-cur{font-weight:600}
+.ctd-pg--pricing .pg-top{border-bottom:0}
+.ctd-pg--pricing .pg-wm{font-size:23px;font-weight:400;letter-spacing:-.01em}
+.ctd-pg--pricing .pg-nav .is-cur,.ctd-pg--pricing .pg-menu,.ctd-pg--alert .pg-menu,.ctd-pg--alert .pg-nav .is-cur{font-weight:700}
+.ctd-pg--alert .pg-wm{font-size:22px;font-weight:400}
+.ctd-pg--alert .pg-nav{margin-left:auto;gap:28px}
+
+/* Show parts: one outline per group with a failing part, 12px outside its content, no label. */
+.ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:12px;border-radius:2px}
+
+/* ── Sign-up ─────────────────────────────────────────────────────────────── */
+.su-signin{display:inline-flex;padding:10px 18px;border:1px solid var(--pair-fg);border-radius:999px;font-size:15px;font-weight:600}
+.su-main{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding-left:var(--gut)}
+.su-copy{grid-column:1 / span 5;padding:48px 0 32px}
+.su-copy h1{max-width:11ch;font:500 54px/1.02 var(--display);letter-spacing:-.025em;text-wrap:balance}
+.su-lede{margin-top:24px;max-width:44ch;font-size:17px;line-height:1.55}
+.su-form{margin-top:48px;display:flex;flex-direction:column;gap:24px}
+.su-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:24px}
+.su-f{display:flex;flex-direction:column;gap:8px;min-width:0}
+.su-f.is-wide{grid-column:1 / -1}
+.su-lab{font-size:14px;font-weight:600;line-height:1.3}
+.su-in{display:flex;align-items:center;height:48px;padding:0 16px;border:1px solid var(--pair-fg);border-radius:8px;font-size:16px;white-space:nowrap;overflow:hidden}
+.su-in.is-err{border-width:2px;padding:0 15px}
+.su-in.is-focus{overflow:visible;outline:2px solid var(--pair-fg);outline-offset:3px}
+.su-caret{width:1.5px;height:20px;margin-left:1px;background:var(--pair-fg)}
+.su-in.is-sel{justify-content:space-between}
+.su-msg{display:flex;gap:8px;font-size:14px;line-height:1.4}
+.su-msg svg{margin-top:1px}
+.su-act{display:flex;align-items:center;gap:24px;margin-top:8px}
+.su-btn{display:inline-flex;align-items:center;height:52px;padding:0 28px;border-radius:999px;background:var(--pair-fg);color:var(--pair-bg);font-size:16px;font-weight:600;white-space:nowrap}
+.su-sum{font-size:15px}
+.su-legal{max-width:56ch;font-size:12px;line-height:1.5}
+.su-visual{grid-column:7 / -1;display:flex;flex-direction:column;padding-top:24px}
+.su-photo{position:relative;flex:1;min-height:520px;overflow:hidden;border-radius:4px 0 0 4px}
+.su-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 50%}
+.su-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
+.su-stats{display:grid;grid-template-columns:auto 1fr;column-gap:32px;align-items:end;padding:24px var(--gut) 24px 0}
+.su-dl{display:flex;gap:32px}
+.su-dl dt{font-size:13px;line-height:1.3}
+.su-dl dd{margin-top:2px;font:500 22px/1.2 var(--display);letter-spacing:-.01em}
+.su-stats p{justify-self:end;max-width:26ch;font-size:14px;line-height:1.45;text-align:right}
+
+/* ── Pricing ─────────────────────────────────────────────────────────────── */
+.pc-cta{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:6px;background:var(--pair-fg);color:var(--pair-bg);font-size:15px;font-weight:700}
+.pc-band{position:relative;flex:none;height:200px;overflow:hidden}
+.pc-band img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 62%}
+.pc-band::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
+.pc-intro{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:end;padding:40px var(--gut) 32px}
+.pc-intro h1{grid-column:1 / span 7;font:400 46px/1.05 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.pc-lede{grid-column:9 / -1;font-size:16px;line-height:1.5}
+.pc-plans{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;margin:0 var(--gut);border-top:1px solid var(--pair-fg)}
+.pc-plans>*{display:flex;align-items:center;padding:12px 20px 12px 0;border-bottom:1px solid var(--line)}
+.pc-plans .pc-h{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding-top:20px;padding-bottom:16px;border-bottom:0}
+.pc-plans .pc-h.is-pick::before{content:"";position:absolute;left:0;right:20px;top:-1px;height:4px;background:var(--accent)}
+.pc-name{font:400 26px/1.1 var(--display);letter-spacing:-.01em}
+.pc-for{font-size:14px;line-height:1.4}
+.pc-note{font-size:13px;font-weight:700;line-height:1.3}
+.pc-plans .pc-price{align-items:baseline;gap:6px;padding-top:4px;padding-bottom:20px}
+.pc-price b{font:400 44px/1 var(--display);letter-spacing:-.02em}
+.pc-price span{font-size:14px}
+.pc-rl{font-size:14px;font-weight:600}
+.pc-v{font-size:15px}
+.pc-plans .pc-go{padding-top:20px;border-bottom:0}
+.pc-plans .is-blank{border-bottom-color:transparent}
+.pc-b{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:6px;font-size:15px;font-weight:700;white-space:nowrap}
+.pc-b.is-out{border:1.5px solid var(--pair-fg)}
+.pc-b.is-fill{background:var(--pair-fg);color:var(--pair-bg)}
+.pc-foot{max-width:80ch;margin:12px var(--gut) 40px;font-size:12px;line-height:1.5}
+
+/* ── Alert and toast ─────────────────────────────────────────────────────── */
+.al-main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding:48px var(--gut) 56px}
+.al-acct{grid-column:1 / span 7}
+.al-acct h1{font:400 44px/1.08 var(--display);letter-spacing:-.015em}
+.al-sub{margin-top:12px;max-width:48ch;font-size:17px}
+.al-alert{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;margin-top:32px;padding:18px 20px;border:1.5px solid var(--pair-fg);border-radius:10px}
+.al-alert svg{margin-top:2px}
+.al-alert b{display:block;font-weight:700}
+.al-act{align-self:center;display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:6px;background:var(--pair-fg);color:var(--pair-bg);font-size:15px;font-weight:700;white-space:nowrap}
+.al-sum{margin-top:36px;border-top:1px solid var(--pair-fg)}
+.al-sum>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.al-sum dt{font-size:14px;font-weight:600}
+.al-sum .is-tot{font-size:17px;font-weight:700}
+.al-visual{grid-column:9 / -1}
+.al-photo{position:relative;aspect-ratio:4 / 5;overflow:hidden;border-radius:6px}
+.al-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%}
+.al-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
+.al-cap{margin-top:12px;font-size:14px}
+.al-toast{position:absolute;right:var(--gut);bottom:32px;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 16px 14px 18px;border-radius:10px;background:var(--pair-fg);color:var(--pair-bg);font-size:15px;
+  box-shadow:0 1px 2px oklch(0 0 0 / .12),0 10px 28px oklch(0 0 0 / .16)}
+.al-toast u{font-weight:700;text-underline-offset:3px}
+
+/* ── 768 to 1000: the desktop grid holds, a few spans change so nothing is squeezed ── */
+@container (max-width:1000px){
+  .su-copy{grid-column:1 / span 6}
+  .su-visual{grid-column:7 / -1}
+  .su-copy h1{font-size:46px}
+  .su-fields{grid-template-columns:1fr}
+  .su-dl{gap:24px}
+  .su-stats{grid-template-columns:1fr;row-gap:12px}
+  .su-stats p{justify-self:start;max-width:none;text-align:left}
+  .pc-intro{display:block}
+  .pc-lede{margin-top:12px;max-width:60ch}
+  .pc-price b{font-size:36px}
+  .pc-plans .pc-price{flex-wrap:wrap}
+  .al-acct{grid-column:1 / span 8}
+  .al-visual{grid-column:9 / -1}
+}
+
+/* ── Phone: recomposed for a 390 stage, not shrunk ───────────────────────── */
+.ctd-pg.is-narrow{--gut:20px}
+.is-narrow .pg-top{height:56px}
+.is-narrow.ctd-pg--signup .su-main{display:flex;flex-direction:column;padding:0}
+.is-narrow .su-visual{order:-1;padding:0}
+.is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
+.is-narrow .su-stats{display:block;padding:16px var(--gut) 0}
+.is-narrow .su-stats p{display:none}
+.is-narrow .su-copy{padding:32px var(--gut) 48px}
+.is-narrow .su-copy h1{font-size:38px;line-height:1.04}
+.is-narrow .su-lede{font-size:16px}
+.is-narrow .su-form{margin-top:32px}
+.is-narrow .su-fields{grid-template-columns:1fr}
+.is-narrow .su-act{flex-direction:column;align-items:stretch;gap:12px}
+.is-narrow .su-btn{justify-content:center;width:100%}
+.is-narrow .su-sum{text-align:center}
+.is-narrow .su-legal{max-width:none}
+
+.is-narrow .pc-band{height:auto;aspect-ratio:16 / 10}
+.is-narrow .pc-intro{display:block;padding:24px var(--gut) 20px}
+.is-narrow .pc-intro h1{font-size:32px;line-height:1.08}
+.is-narrow .pc-lede{margin-top:12px;font-size:15px}
+.pc-phone{padding:0 var(--gut)}
+.pc-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border:1.5px solid var(--pair-fg);border-radius:8px}
+.pc-seg span{display:flex;align-items:center;justify-content:center;height:40px;border-radius:5px;font-size:14px;font-weight:700}
+.pc-seg .is-on{background:var(--pair-fg);color:var(--pair-bg)}
+.pc-card{padding-top:20px}
+.pc-row1{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:16px;border-top:4px solid var(--accent)}
+.pc-phone .pc-name{font-size:26px}
+.pc-phone .pc-price b{font:400 38px/1 var(--display);letter-spacing:-.02em}
+.pc-phone .pc-price span{font-size:14px}
+.pc-phone .pc-for{margin-top:6px}
+.pc-card dl{margin-top:16px;border-top:1px solid var(--pair-fg)}
+.pc-card dl>div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pc-card dt{font-size:14px;font-weight:600}
+.pc-phone .pc-b{width:100%;height:48px;margin-top:20px;justify-content:center}
+.is-narrow .pc-foot{margin:16px var(--gut) 32px}
+
+.is-narrow .al-main{display:flex;flex-direction:column;padding:24px var(--gut) 120px}
+.is-narrow .al-acct h1{font-size:32px}
+.is-narrow .al-sub{font-size:15px}
+.is-narrow .al-alert{grid-template-columns:auto 1fr;padding:16px}
+.is-narrow .al-act{grid-column:2;justify-self:start}
+.is-narrow .al-visual{margin-top:28px}
+.is-narrow .al-photo{aspect-ratio:16 / 10}
+.is-narrow .al-toast{left:var(--gut);right:var(--gut);bottom:20px}
