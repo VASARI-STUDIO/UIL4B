@@ -1,0 +1,31 @@
+/* Headline and body faces for the palette preview scenes. Import this from the scene chunk only,
+ * never from the app shell. Latin subsets of Barlow Condensed and Barlow (SIL OFL 1.1; the licence
+ * sits beside the files). Each fallback is a local face resized to Barlow Condensed's width, so the
+ * swap from fallback to web font moves little. Metrics: ascent 1.00 em, descent 0.20 em, line gap 0
+ * (units per em 1000). The size-adjust values are estimates from average capital advance. */
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;
+  src:url("/fonts/barlow-condensed/BarlowCondensed-700.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;
+  src:url("/fonts/barlow-condensed/BarlowCondensed-600.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;
+  src:url("/fonts/barlow/Barlow-400.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;
+  src:url("/fonts/barlow/Barlow-500.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+
+/* Fallback 1: Arial Narrow (Windows with Office, macOS). */
+@font-face{font-family:"Barlow Condensed Fallback";font-weight:600 700;
+  src:local("Arial Narrow Bold"),local("ArialNarrow-Bold");
+  size-adjust:96%;ascent-override:104%;descent-override:20.8%;line-gap-override:0%}
+/* Fallback 2: Arial, everywhere. Shorter as well as narrower, so a headline box needs a fixed height. */
+@font-face{font-family:"Barlow Condensed Fallback Arial";font-weight:600 700;
+  src:local("Arial Bold"),local("Arial-BoldMT");
+  size-adjust:78%;ascent-override:128%;descent-override:25.6%;line-gap-override:0%}
+
+:root{
+  --pv-head:"Barlow Condensed","Barlow Condensed Fallback","Barlow Condensed Fallback Arial",sans-serif;
+  --pv-body:"Barlow",system-ui,sans-serif;
+}

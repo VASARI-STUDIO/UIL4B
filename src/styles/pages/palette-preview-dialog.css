@@ -24,6 +24,7 @@
 
 /* Header: one row, never wraps. */
 .pvd-vision{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex:none;min-height:44px;padding:0 var(--s-4);font-size:13px;border-bottom:1px solid var(--v3-hair)}
+.pvd-lift{display:block;margin-top:var(--s-2)}.pvd-lift:empty{display:none}
 .pvd-link{min-height:44px;padding:0 var(--s-3);font-size:13px;font-weight:600;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--v3-ink)}
 .plb-modal--preview .plb-modal-card--preview{flex-direction:column}
 .plb-modal--preview[data-layout="strip"] .plb-modal-card--preview{position:relative}
@@ -39,4 +40,41 @@
   .plb-modal.plb-modal--preview[data-layout="index"] .plb-modal-card--preview{
     width:min(1392px,100%);height:min(852px,calc(100dvh - 48px));border-radius:24px;border-width:0;
   }
+}
+
+/* Browser bar the stage draws above a scene that sets `frame` (the Kettlebird site, desktop device).
+   It sits outside the scaled scene, so it is always 36 px and its text is never scaled. */
+.ps-browser{flex:none;height:36px;display:flex;align-items:center;gap:var(--s-3);padding:0 var(--s-3);background:var(--v3-raised);border-bottom:1px solid var(--v3-hair)}
+.ps-browser-nav{position:relative;flex:none;width:44px;height:16px}
+.ps-browser-nav::before,.ps-browser-nav::after{content:"";position:absolute;top:3px;width:8px;height:8px;border:solid var(--v3-sec);border-width:0 0 1.5px 1.5px}
+.ps-browser-nav::before{left:4px;transform:rotate(45deg)}
+.ps-browser-nav::after{left:28px;transform:rotate(225deg)}
+.ps-browser-url{flex:0 1 420px;min-width:0;height:24px;display:flex;align-items:center;padding:0 var(--s-3);border-radius:12px;background:var(--v3-ground);font-size:13px;line-height:1;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Phone Colours sheet: each role's where-text sits after its name, the ratio at the end. */
+.plb-modal--preview .ps-sheet-chips .ps-lg{width:100%}
+.plb-modal--preview .ps-sheet-chips .ps-lg i{font-style:normal;color:var(--v3-sec);font-size:13px}
+.plb-modal--preview .ps-sheet-chips .ps-lg em{margin-left:auto}
+
+/* Footer: one 56px row at every width. The trace needs room for "10 places" only, and the legend
+   title is read out but not drawn, so the chips (with their where-text) get the row. */
+.plb-modal--preview .ps--index .ps-lrow ~ .ps-trace{width:4rem}
+.plb-modal--preview .ps--index .ps-foot{gap:var(--s-2)}
+.plb-modal--preview .ps--index .ps-lrow{gap:var(--s-2)}
+.plb-modal--preview .ps--index .ps-chips .ps-lg{padding:0 8px;gap:5px}
+@media (min-width:1280px){
+  .plb-modal--preview .ps--index .ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* The passing flag takes its short form at every width (the full sentence stays in the accessible name). */
+.plb-modal--preview .ps--index .ps-flag.is-ok .ps-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.plb-modal--preview .ps--index .ps-flag.is-ok .ps-flag-short{display:inline}
+/* The chips carry name and where-text; the ratio lives in the "+N more" list. */
+.plb-modal--preview .ps--index .ps-chips .ps-lg em{display:none}
+/* Below 1024 the scene shows at real size, so its "N px wide" label gives its room to the legend chips. */
+@media (max-width:1023.98px){
+  .plb-modal--preview .ps--index .ps-foot .ps-label{display:none}
+}
+/* 320 only: the phone info row's size note gives way, as the label does below 1024 on desktop. */
+@media (max-width:359.98px){
+  .plb-modal--preview .ps--phone .ps-info [data-scale-label]{display:none}
 }
