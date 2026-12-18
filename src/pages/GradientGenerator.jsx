@@ -2419,7 +2419,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </ToolPanel>
   )
   const sheetPill = phoneBar && (
-    <button ref={sheetBtn} type="button" className="grd-sheet-pill" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
+    <button ref={sheetBtn} type="button" className="grd-sheet-pill" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => { if (!sheetOpen && tuneOpen) { writeSession('vs-gradient-tune-open', '0'); setTuneOpen(false) } setSheetOpen(!sheetOpen) }}>
       <ToolIcon name="sliders-horizontal" size={18} />Controls
     </button>
   )
