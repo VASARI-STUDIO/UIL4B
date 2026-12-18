@@ -39,5 +39,5 @@ export function sceneFlag(jobs, ratio) {
   if (!bad.length) return { tone: 'ok', text: `Every part passes, ${r}` }
   const first = bad[0]
   const rest = bad.length > 1 ? ` (${bad.length - 1} more)` : ''
-  return { tone: 'error', text: `${first.name} fails at ${r}, needs ${needsLabel(first.needs)}${rest}` }
+  return { tone: 'error', text: `${first.name} fails at ${r}, needs ${needsLabel(first.needs)}${rest}`, short: `${first.name} fails${rest}` }
 }

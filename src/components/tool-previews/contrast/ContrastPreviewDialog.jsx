@@ -87,7 +87,12 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     ),
     swatch: 'transparent',
   })), [scene, ratio])
-  const flag = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
+  const flagFull = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
+  // From 768 to 1023 the footer is one row: a short flag on screen, the full sentence kept for
+  // screen readers and the title.
+  const flag = !phoneLayout && !wide && flagFull.short
+    ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.short}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
+    : flagFull
 
   // Pinning a chip brings the first element doing that job into view (the stage scrolls, nothing
   // else moves). The chip's job is read from its own data-key; an unpin click is left alone.
@@ -133,7 +138,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           renderKey={() => null}
           sceneId={scene.id}
           sceneName={scene.name}
-          onScene={(id) => { setSceneId(id); setPicked(null) }}
+          onScene={setSceneId}
           theme={theme}
           onTheme={setTheme}
           checkLabel="Show parts"

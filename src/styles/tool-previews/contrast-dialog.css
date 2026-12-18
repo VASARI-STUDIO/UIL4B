@@ -41,12 +41,26 @@
   .ctd .ps--index .ps-head{gap:var(--s-1)}
   .ctd .ps--index .ps-seg button{min-width:0;padding:0 10px}
   .ctd .ps-chips .ctd-lg-j{display:none}
-  /* A compact legend: the footer note wraps to two lines (it was one long line that took the row),
-     and the chips lose some padding, so "Pair 4.4:1" and a job chip sit beside "+N more". */
-  .ctd .ps--index .ps-foot .ps-flag{flex:0 1 200px;min-width:0;white-space:normal;font-size:12px;line-height:16px}
+  /* A compact legend: the footer flag stays on one line (short text on screen, the full sentence for
+     screen readers and the title), and the chips lose some padding, so "Pair 4.4:1" and a job chip sit
+     beside "+N more". */
+  .ctd .ps--index .ps-foot .ps-flag{display:block;flex:0 1 auto;max-width:150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px}
+  .ctd .ps--index .ps-foot .ps-flag>svg{display:inline-block;vertical-align:-3px;margin-right:6px}
   .ctd .ps--index .ps-chips .ps-lg{gap:4px;padding:0 8px;font-size:12px}
 }
+/* 768 to 899: too narrow for the words, so the flag is its warning icon (the title and screen readers
+   carry the sentence), the footer gap tightens and a job chip still sits beside "+N more". */
+@media (min-width:768px) and (max-width:899.98px){
+  .ctd .ps--index .ps-foot{gap:var(--s-2)}
+  .ctd .ps--index .ps-foot .ps-flag{position:relative;flex:none;max-width:none}
+  .ctd .ps--index .ps-foot .ps-flag>svg{margin-right:0}
+  .ctd .ps--index .ps-foot .ps-flag>span{position:absolute;inset:0}
+  .ctd .ps--index .ps-foot .ps-flag .ctd-flag-short{display:none}
+}
+.ctd .ctd-flag-short{display:inline}
+.ctd .ctd-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Header: "Scene · Product"; the phone header shows the scene name alone. */
+.ctd .ps--index .ps-sub{margin-left:-4px}
 .ctd .ps--index .ps-sub::before{content:"\00b7\00a0"}
 .ctd .ps-title--keyed small{display:none}
 
