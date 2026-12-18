@@ -286,9 +286,12 @@ for (const screen of SCREENS) {
           await expect(angleRow, 'Radial has no angle, so no angle row is drawn').toHaveCount(0)
           await expect(page.getByRole('slider', { name: 'Gradient angle' })).toHaveCount(0)
         } else {
-          await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
-          // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
-          await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
+          // On a short phone the open sheet hides the type bar (html.grd-sheet-tight), so look with it closed.
+          await outsideSheet(page, async () => {
+            await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
+            // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
+            await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
+          })
         }
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])
@@ -535,6 +538,8 @@ for (const screen of SCREENS) {
 test('switching interpolation updates the accessible hint without moving the toolbar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page)
+  // The open sheet hides this bar on a screen this short (html.grd-sheet-tight), so measure it with the sheet closed.
+  await closeGradientControls(page)
   const bar = page.locator('.grd-geometry-bar')
   const height = (await bar.boundingBox()).height
   for (const label of ['Standard', 'Perceived']) {

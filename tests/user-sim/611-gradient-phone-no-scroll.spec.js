@@ -51,3 +51,77 @@ for (const [w, h] of SCREENS) {
     })
   })
 }
+
+// THE OPEN SHEET LEAVES THE STAGE ROOM, AND THE DOCK BEHIND IT IS INERT.
+//
+// The sheet has no 340px floor: with it open at least 96px of the stage show above it (72px at 340 and
+// narrower), and its body scrolls inside. On the short screens the type bar and preview bar step aside while
+// it is open (html.grd-sheet-tight) and are back, with the stage at its closed height, once it closes.
+// Hand-checked from measurements: 320x568 sheet 200 / stage 104; 360x740 203/150; 390x560 200/96; 390x844 307/150.
+//
+// BREAK: put `--grd-sheet-max` back on its old floor in GradientGenerator.jsx (a 340px minimum instead of
+// `Math.min(sheetMax, avail - stageMin)`); the stage-room test goes red at 320x568 and 390x560. Drop the
+// `dock.setAttribute('inert', '')` line from the sheet-open layout effect; the dock test goes red.
+const FIT = [[320, 568, 72], [360, 740, 96], [390, 560, 96], [390, 844, 96]]
+
+for (const [w, h, floor] of FIT) {
+  test.describe(`Gradient sheet room at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
+
+    test(`the open sheet leaves at least ${floor}px of stage, the page does not scroll, and closing restores the bars and the stage`, async ({ page }) => {
+      watch(page, `a designer on a ${w}x${h} phone opening the controls`)
+      await go(page, '/create/gradient')
+      await expect(page.locator('.grd-sheet-pill')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const state = () => page.evaluate(() => {
+        const vis = (s) => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0 }
+        const st = document.querySelector('.grd-stage').getBoundingClientRect()
+        const sh = document.querySelector('.grd-sheet')
+        return {
+          stageH: Math.round(st.height), stageTop: st.top, stageBottom: st.bottom,
+          sheetTop: sh ? sh.getBoundingClientRect().top : null,
+          type: vis('.grd-geometry-bar'), preview: vis('.grd-preview-bar'),
+          docH: document.documentElement.scrollHeight, winH: window.innerHeight,
+        }
+      })
+      const before = await state()
+      await openGradientControls(page)
+      const open = await state()
+      const visible = Math.min(open.stageBottom, open.sheetTop) - Math.max(open.stageTop, 0)
+      expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(floor)
+      expect(open.docH, 'the page scrolls with the sheet open').toBeLessThanOrEqual(open.winH + 1)
+
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.grd-sheet')).toHaveCount(0)
+      const after = await state()
+      expect(after.type, 'the type bar is back').toBe(before.type)
+      expect(after.preview, 'the preview bar is back').toBe(before.preview)
+      expect(Math.abs(after.stageH - before.stageH), `closed stage ${before.stageH}px before, ${after.stageH}px after`).toBeLessThanOrEqual(1)
+    })
+  })
+}
+
+test.describe('Gradient dock behind the open sheet', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the dock is inert while the sheet is open, a tap on Copy does nothing, and it is live again after close', async ({ page }) => {
+    watch(page, 'a designer tapping the dock behind the open sheet')
+    await go(page, '/create/gradient')
+    await expect(page.locator('.grd-sheet-pill')).toBeVisible()
+    const dock = page.locator('.tl-dock')
+    await expect(dock, 'the dock is live before').not.toHaveAttribute('inert', /.*/)
+    await openGradientControls(page)
+    await expect(dock).toHaveAttribute('inert', '')
+    await expect(dock).toHaveAttribute('aria-hidden', 'true')
+    const box = await dock.locator('button', { hasText: /^Copy/ }).first().boundingBox()
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    // The tap lands on the sheet's scrim, which closes the sheet (as a tap outside it always does); what
+    // matters is that Copy itself did not run.
+    await expect(page.locator('.grd-copy-done, [aria-label="Copied"]'), 'Copy did nothing').toHaveCount(0)
+    await expect(page.locator('.grd-sheet')).toHaveCount(0)
+    await expect(dock).not.toHaveAttribute('inert', /.*/)
+    await expect(dock).not.toHaveAttribute('aria-hidden', /.*/)
+    await expect(page.locator('.grd-sheet-pill'), 'focus is on the pill').toBeFocused()
+    await expect(dock.getByRole('button', { name: /^Copy/ }).first(), 'the dock is live again').toBeEnabled()
+  })
+})

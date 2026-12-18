@@ -27,7 +27,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   .grd .grd-iconbtn { width: 44px } removed from coarse     -> "the lock buttons are 44px on a finger"
 //   a lock row given its own height (a new row)               -> "toggling every lock does not change the page height"  (also the 768 case)
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const PALETTE = ['#2F6BFF', '#E0784E', '#3FAFA0', '#0B0C0E', '#F7F7F4']
@@ -338,10 +338,20 @@ test.describe('the locks on a finger (390, touch)', () => {
   test('the lock buttons are 44px on a finger', async ({ page }) => {
     await open(page)
     // Viewport-only reads: an element or full-page screenshot in a touch context turns pointer: coarse off.
-    const boxes = await page.locator('.grd-lock').evaluateAll((els) => els.map((e) => {
+    const read = () => page.locator('.grd-lock').evaluateAll((els) => els.map((e) => {
       const r = e.getBoundingClientRect()
       return { name: e.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height) }
     }))
+    // The stop-row locks live in the open sheet. On a screen this short the open sheet hides the type bar
+    // (html.grd-sheet-tight), so the type, angle and interpolation locks are read with it closed; each lock is
+    // taken from the read where it is showing.
+    const inSheet = await read()
+    await closeGradientControls(page)
+    const inBar = await read()
+    const boxes = inSheet.map((b) => {
+      const other = inBar.find((o) => o.name === b.name)
+      return other && other.w > b.w ? other : b
+    })
     expect(boxes.length, '3 stop rows + the Stop N position + type + angle + interpolation').toBe(7)
     for (const b of boxes) {
       expect(b.w, `${b.name} width`).toBeGreaterThanOrEqual(44)
