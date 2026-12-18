@@ -1613,3 +1613,13 @@ export async function openTintControls(page) {
   if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
   await page.locator('.tt-sheet').waitFor()
 }
+
+// Gradient (GRD-17): below 768 px the controls panel and code well sit in a bottom sheet opened by
+// the "Controls" pill. No-op at 768 and wider; idempotent (does not toggle an open sheet shut).
+export async function openGradientControls(page) {
+  await page.locator('.grd').first().waitFor()
+  const pill = page.locator('.grd-sheet-pill')
+  if (!(await pill.isVisible())) return
+  if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
+  await page.locator('.grd-sheet').waitFor()
+}
