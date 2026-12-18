@@ -17,11 +17,15 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const [say, setSay] = useState('')
   const [marked, setMarked] = useState([]) // pages a "Shows on" link asked the Pages tab to mark
   const [swatches, setSwatches] = useState({}) // slot id -> hex, as the page draws it (reported by the frame)
+  const [defs, setDefs] = useState({ key: '', map: {} }) // slot id -> the words the page drew before any edit (first seen, per kit and shape)
   const session = useRef({ id: '', n: 0 })
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const edits = useMemo(() => store.editsFor(kit.id), [store, kit.id, version])
   const shape = liveOk ? 'project' : 'sample'
+  const defKey = `${kit.id}|${shape}`
+  const editedText = useRef(edits.text)
+  useEffect(() => { editedText.current = edits.text }, [edits])
   const counts = useMemo(() => {
     if (!reg) return pageCounts(kit.id, edits, 'sample', { reg: { pages: [], slots: {} } })
     if (!liveOk) return pageCounts(kit.id, edits, 'sample', { reg })
@@ -123,6 +127,14 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const resetAllEdits = useCallback(() => { if (store.resetAll(kit.id)) { setDrafts({}); setMarked([]); setSay('All edits cleared. Undo brings them back.') } }, [kit.id, store])
   const takeSwatches = useCallback((list) => setSwatches((m) => { const n = { ...m }; for (const [id, c] of list) n[id] = c; return n }), [])
 
+  // The first words seen for a slot are kept; a slot the person has already edited is skipped (its page was drawn with the edit).
+  const takeDefaults = useCallback((list) => setDefs((prev) => {
+    const map = prev.key === defKey ? { ...prev.map } : {}
+    for (const [id, text] of list) if (!Object.hasOwn(map, id) && !Object.hasOwn(editedText.current, id)) map[id] = text
+    return { key: defKey, map }
+  }), [defKey])
+  const liveWords = defs.key === defKey ? defs.map : null
+
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
 
@@ -146,7 +158,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   }, [active, store])
 
   return {
-    movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, marked, setMarked, needs, offNow, inBook,
+    movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
     focus, setFocus, type, shown, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),

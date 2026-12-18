@@ -1,6 +1,8 @@
 // Edit mode's words screen, the parts with no DOM: one undo step per field focus, words sent to the frame as data, the stage's page
 // header drawn from pageCounts, and which pages count as Edited.
 // MUTATIONS (each must fail the test named after it):
+//   - editorModel placeholderFor(): return field.fallback only (ignore the live words) -> "a placeholder shows what the page draws..."
+//   - editorModel emptyLineWords(): drop `shape === 'sample'` (always fall back to field.fallback) -> same test (the project case gets a wrong line)
 //   - store commit(): drop the `group && top && top.group === group` join   -> "typing three letters is one undo step"
 //   - editorModel echoText(): send `{ ...textMessage(id, text), html: text }` or wrap the text in markup -> "words reach the frame as data only"
 //   - editorModel stageHeading(): build the number from the index instead of counts.number -> "the stage heading reads its folio from pageCounts"
@@ -9,7 +11,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createKitEditStore } from '../../src/utils/kitEdits/store.js'
 import { pageCounts } from '../../src/utils/kitEdits/pageCounts.js'
-import { echoText, pageEdited, stageHeading } from '../../src/utils/kitEdits/editorModel.js'
+import { echoText, emptyLineWords, liveDefault, pageEdited, placeholderFor, stageHeading } from '../../src/utils/kitEdits/editorModel.js'
 import { FRAME_TAG } from '../../src/utils/kitEdits/frameBridge.js'
 
 const KIT = '45-uil4b'
@@ -61,4 +63,16 @@ test('the shared name does not make every page Edited', () => {
   const own = { text: { 'palette.text-b2': 'Sand' }, pages: { order: [], off: [] } }
   assert.equal(pageEdited(reg, own, 'palette'), true)
   assert.equal(pageEdited(reg, own, 'about'), false)
+})
+
+test('a placeholder shows what the page draws, else the registry word, and the empty line only says what is true', () => {
+  const f = { id: 'a.name', ids: ['a.name', 'b.name'], fallback: 'UI L4B' }
+  assert.equal(placeholderFor(f, { 'a.name': 'Kerbside' }), 'Kerbside')
+  assert.equal(placeholderFor(f, { 'b.name': 'Kerbside' }), 'Kerbside', 'a shared field reads any slot it covers')
+  assert.equal(placeholderFor(f, { other: 'x' }), 'UI L4B')
+  assert.equal(placeholderFor(f, null), 'UI L4B')
+  assert.equal(liveDefault(f, { 'a.name': '' }), '')
+  assert.equal(emptyLineWords(f, { 'a.name': 'Kerbside' }, 'project'), 'Kerbside')
+  assert.equal(emptyLineWords(f, {}, 'project'), '', 'a slot the page does not draw gets no Left empty line')
+  assert.equal(emptyLineWords(f, null, 'sample'), 'UI L4B', 'the sample page draws the registry words')
 })

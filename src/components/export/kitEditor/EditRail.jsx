@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { pageName, reachPages } from '../../../utils/kitEdits/editorModel.js'
+import { emptyLineWords, pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
 
 // The Edit mode's left column: the header (back, title, undo, redo), the Words and Pages tabs, and the Words fields.
@@ -42,7 +42,9 @@ function Field({ f, ed, kit, edits }) {
     : <>Shows on: <button type="button" className="xk-link" onClick={() => ed.showPages(shows)}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · Website</>
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
-  const ids = [help && `${uid}-h`, `${uid}-r`, !value && `${uid}-e`].filter(Boolean).join(' ')
+  const emptyWords = emptyLineWords(f, ed.liveWords, ed.shape)
+  const showEmpty = !value && Boolean(emptyWords)
+  const ids = [help && `${uid}-h`, `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
   return (
     <div className="xk-fd" data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
@@ -55,7 +57,7 @@ function Field({ f, ed, kit, edits }) {
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
-        placeholder={f.fallback}
+        placeholder={placeholderFor(f, ed.liveWords)}
         type={big ? undefined : 'text'}
         value={value}
         autoComplete="off"
@@ -68,7 +70,7 @@ function Field({ f, ed, kit, edits }) {
       </div>
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
       <p id={`${uid}-r`} className="xk-hp">{reach}</p>
-      {!value && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {f.fallback}</p>}
+      {showEmpty && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {emptyWords}</p>}
     </div>
   )
 }

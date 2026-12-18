@@ -92,7 +92,7 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
     if (!ids.length) continue
     const first = ids[0]
     const limit = Math.min(...ids.map((id) => reg.slots[id].limit))
-    const f = { ...describe(reg, first, field === 'name' ? 'Brand name' : field === 'line' ? 'Brand line' : 'About the brand', { group: field }), limit, shared: field }
+    const f = { ...describe(reg, first, field === 'name' ? 'Brand name' : field === 'line' ? 'Brand line' : 'About the brand', { group: field }), limit, shared: field, ids }
     if (field === 'name') out.name = f
     else out.rest.push(f)
   }
@@ -103,6 +103,22 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
   }
   return out
 }
+
+/**
+ * The words the page draws for this field right now, before the person's edit: the frame's report (`live`, slot id -> words) for the
+ * field's slot, or for any slot a shared field covers (the brand name is drawn under several ids). '' when the page does not draw it.
+ */
+export function liveDefault(field, live) {
+  if (!live) return ''
+  for (const id of field.ids || [field.id]) if (Object.hasOwn(live, id) && live[id]) return live[id]
+  return ''
+}
+
+/** The input's placeholder: what the page draws, else the kit's own sample words. */
+export const placeholderFor = (field, live) => liveDefault(field, live) || field.fallback
+
+/** The "Left empty, the page uses" words: only what the page really draws (or, with no live page, the sample page's own words). */
+export const emptyLineWords = (field, live, shape) => liveDefault(field, live) || (shape === 'sample' ? field.fallback : '')
 
 /** Where a field reaches, in words: brand words also change the website. */
 export function reachOf(field, counts, kit, reg) {

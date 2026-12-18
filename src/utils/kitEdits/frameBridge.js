@@ -16,6 +16,7 @@ export const EDITOR_FRAME_SANDBOX = 'allow-scripts'
 export const MAX_DOC_CHARS = 2_000_000
 const CSP_META = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/i
 const NUM_LIMIT = 100000
+const MAX_WORDS = 2000
 
 export const BRIDGE_SOURCE = `(function () {
   var TAG = ${JSON.stringify(FRAME_TAG)};
@@ -65,6 +66,15 @@ export const BRIDGE_SOURCE = `(function () {
     var list = [];
     slots.forEach(function (els, id) { var c = hex(els[0]); if (c) list.push([id, c]); });
     send({ t: 'swatches', list: list.slice(0, 200) });
+  }
+  // The words the page draws for each slot as it arrived (textContent of the first element, whitespace squeezed), sent once per page.
+  function sendDefaults() {
+    var list = [];
+    slots.forEach(function (els, id) {
+      var t = (els[0].textContent || '').replace(/\\s+/g, ' ').trim();
+      if (t) list.push([id, t.slice(0, 2000)]);
+    });
+    send({ t: 'defaults', list: list.slice(0, 200) });
   }
   // How much room is to the right of the words before the next slot on the same band, so the tag never covers a neighbour.
   function roomRight(id, r) {
@@ -179,6 +189,7 @@ export const BRIDGE_SOURCE = `(function () {
   });
   collect();
   sendSwatches();
+  sendDefaults();
   send({ t: 'ready' });
 })();`
 
@@ -211,7 +222,7 @@ const finite = (n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n)
  * shapes below; a slot id must be one the kit's registry lists (`isSlot`). Anything else returns null and is ignored: the frame's
  * content is untrusted.
  */
-export function readFrameMessage(event, frameWindow, isSlot) {
+export function readFrameMessage(event, frameWindow, isSlot, limitOf = null) {
   if (!event || !frameWindow || event.source !== frameWindow) return null
   const d = event.data
   if (!d || typeof d !== 'object' || d.tag !== FRAME_TAG) return null
@@ -223,6 +234,18 @@ export function readFrameMessage(event, frameWindow, isSlot) {
       if (Array.isArray(row) && typeof row[0] === 'string' && isSlot(row[0]) && typeof row[1] === 'string' && /^#[0-9a-f]{6}$/i.test(row[1])) list.push([row[0], row[1].toLowerCase()])
     }
     return { t: 'swatches', list }
+  }
+  if (d.t === 'defaults') {
+    // The words the page draws for a slot: a known slot id and a string no longer than that slot's limit (`limitOf`), else the row is dropped.
+    if (!Array.isArray(d.list)) return null
+    const list = []
+    for (const row of d.list.slice(0, 200)) {
+      if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'string' || !row[1] || !isSlot(row[0])) continue
+      const cap = limitOf ? Number(limitOf(row[0])) : MAX_WORDS
+      if (!Number.isFinite(cap) || Array.from(row[1]).length > Math.min(cap, MAX_WORDS)) continue
+      list.push([row[0], row[1]])
+    }
+    return { t: 'defaults', list }
   }
   if (typeof d.id !== 'string' || !isSlot(d.id)) return null
   if (d.t === 'hover' || d.t === 'click') return { t: d.t, id: d.id }
