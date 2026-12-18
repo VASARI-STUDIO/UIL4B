@@ -102,6 +102,44 @@ test.describe('Type Scale preview dialog', () => {
     await expect(dialog.locator('.ps-ring'), 'the outline goes with the pin').toHaveCount(0)
   })
 
+  test('a pinned low element keeps its ring on it, as the stage scrolls on its own and by hand', async ({ page }) => {
+    watch(page, 'someone pinning a step that sits below the fold, then scrolling')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const stage = dialog.locator('.tp-stage').first()
+    // The Editorial quote sits well below the fold: the second legend chip.
+    const chip = dialog.locator('.ps-lg:visible').nth(1)
+    const step = (await chip.textContent()).trim().split(/\s+/)[0]
+    const el = dialog.locator(`.tsd-t[data-step="${step}"]`)
+    const clearance = await stage.evaluate((s, sel) => {
+      const target = [...s.querySelectorAll(sel)].map((e) => e.getBoundingClientRect().top)
+      return Math.min(...target) - s.getBoundingClientRect().bottom
+    }, `.tsd-t[data-step="${step}"]`)
+    expect(clearance, `the ${step} text starts below the visible stage, so pinning it has to scroll`).toBeGreaterThan(0)
+    // Does the ring box overlap the box of any text set in the pinned step?
+    const ringOnText = () => dialog.evaluate((root, sel) => {
+      const ring = root.querySelector('.ps-ring')
+      if (!ring) return false
+      const r = ring.getBoundingClientRect()
+      return [...root.querySelectorAll(sel)].some((e) => {
+        const b = e.getBoundingClientRect()
+        return b.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top
+      })
+    }, `.tsd-t[data-step="${step}"]`)
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => stage.evaluate((s) => s.scrollTop), 'pinning brought the low text into view').toBeGreaterThan(0)
+    // The pin scrolls smoothly: judge the ring once the stage has stopped moving, not on its first frame.
+    const top = () => stage.evaluate((s) => s.scrollTop)
+    await expect.poll(async () => { const a = await top(); await page.waitForTimeout(250); return a === await top() }, 'the pin scroll settles').toBe(true)
+    await expect.poll(ringOnText, 'the ring is on the text after the pin scrolled the stage').toBe(true)
+    await expect(el.first()).toBeVisible()
+    // By hand: a 250px move is more than the ring is tall, so a ring left where it was would miss the text.
+    await stage.evaluate((s) => { s.scrollTop -= 250 })
+    await expect.poll(ringOnText, 'the ring follows the text after a hand scroll').toBe(true)
+  })
+
   test('"Not used here" is a plain line: not a legend chip and not a tab stop', async ({ page }) => {
     watch(page, 'someone reading which steps a scene leaves out')
     await go(page, ROUTE)

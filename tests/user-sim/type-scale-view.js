@@ -25,7 +25,8 @@ export const SPLIT_MIN = 1024
 export async function settleTypeScaleView(page) {
   const viewport = page.viewportSize()
   const panel = page.locator('#tsc-view-panel')
-  await expect(page.locator('.tsc-preview-btn'), 'the Preview button is the only way to the page preview').toBeVisible()
+  // Wide: the Preview button in the view bar. Phone: a toolbar item (.tsc-preview-tb), or inside More when the row is full.
+  await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb, .tsc-page .tl-more-btn').first(), 'the Preview button is the only way to the page preview').toBeVisible()
   if (viewport && viewport.width <= PHONE_MAX) {
     await expect(panel, 'a phone is one scroll').toHaveAttribute('data-view', 'stack')
     return 'stack'
@@ -79,7 +80,14 @@ export async function hideTypeScaleCode(page) {
 export async function openTypeScalePreview(page) {
   await settleTypeScaleView(page)
   const dialog = page.getByRole('dialog', { name: 'Type scale preview' })
-  if (!(await dialog.isVisible())) await page.locator('.tsc-preview-btn').click()
+  if (!(await dialog.isVisible())) {
+    const direct = page.locator('.tsc-preview-btn:visible, .tsc-preview-tb:visible').first()
+    if (await direct.count()) await direct.click()
+    else {
+      await page.locator('.tsc-page .tl-more-btn').click()
+      await page.getByRole('menuitem', { name: 'Preview' }).click()
+    }
+  }
   await expect(dialog).toBeVisible()
   return dialog
 }

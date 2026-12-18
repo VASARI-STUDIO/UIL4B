@@ -113,3 +113,16 @@ test.describe('Font Pair export and sample text', () => {
     })
   }
 })
+
+test.describe('Type Scale page never scrolls', () => {
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
+    test(`${width}x${height}: the document is exactly the window tall`, async ({ page }) => {
+      watch(page, 'someone opening the Type Scale tool')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/type-scale')
+      await settleTypeScaleView(page)
+      const m = await page.evaluate(() => ({ doc: document.documentElement.scrollHeight, win: innerHeight }))
+      expect(m.doc, 'the page height is the window height, so nothing scrolls').toBe(m.win)
+    })
+  }
+})
