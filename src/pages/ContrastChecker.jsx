@@ -630,8 +630,8 @@ export default function ContrastChecker({ onCopy, toast }) {
     priority: 2,
     // Its own outlined button, not a quiet ToolButton, so More and Copy stay the toolbar's quiet buttons.
     render: () => (
-      <button type="button" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
-        <ToolIcon name="eye" size={18} />Preview on real screens
+      <button type="button" className="cc-preview-btn" aria-label="Preview on real screens" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+        <ToolIcon name="eye" size={18} /><span className="cc-preview-txt">Preview</span>
       </button>
     ),
     menu: { label: 'Preview on real screens', icon: 'eye', onSelect: openFromMenu },
