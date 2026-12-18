@@ -29,7 +29,7 @@ const KIT = '45-uil4b'
 
 test('the client copy of the registry is current', () => {
   for (const [name, text] of Object.entries(build())) {
-    assert.equal(fs.readFileSync(`src/data/kitSlots/${name}`, 'utf8'), text, `${name} is out of date: run node scripts/kit-slot-client.mjs`)
+    assert.equal(fs.readFileSync(`src/data/kitSlots/${name}`, 'utf8').replace(/\r\n/g, '\n'), text, `${name} is out of date: run node scripts/kit-slot-client.mjs`)
   }
 })
 

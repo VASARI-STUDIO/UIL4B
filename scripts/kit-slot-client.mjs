@@ -58,7 +58,7 @@ if (process.argv[1] && process.argv[1].endsWith('kit-slot-client.mjs')) {
   mkdirSync(TO, { recursive: true })
   for (const [name, text] of Object.entries(files)) {
     const p = join(TO, name)
-    if (check) { if (!existsSync(p) || readFileSync(p, 'utf8') !== text) { stale += 1; console.error(`out of date: ${name}`) } }
+    if (check) { if (!existsSync(p) || readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== text) { stale += 1; console.error(`out of date: ${name}`) } }
     else { writeFileSync(p, text); console.log(`${name} ${text.length} bytes`) }
   }
   if (check) process.exit(stale ? 1 : 0)
