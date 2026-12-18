@@ -1,0 +1,84 @@
+// GRADIENT ON A PHONE: ESCAPE IN THE CONTROLS SHEET.
+//
+// At 390 the controls sit in a modal sheet (the Controls pill). In a text field in it, the first Escape
+// answers the field: it cancels the change in progress, the sheet stays open and focus stays in the field.
+// The second Escape closes the sheet and focus goes back to the pill that opened it. Escape on the sheet's
+// close button closes it at once. A range input (the Position slider) has no change to cancel, so Escape on it
+// closes the sheet straight away.
+//
+// MUTATION (proved red): a build from before the Escape fix (852ca4dbd) closes the sheet on the first
+// Escape in the hex field and the first Escape blurs the field, so the "sheet stays open" and "focus stays in
+// the field" assertions fail there.
+import { test, expect } from './base.js'
+import { go, watch, openGradientControls } from './helpers.js'
+
+test.describe('Escape in the Gradient Controls sheet at 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  const sheet = (page) => page.locator('.grd-sheet')
+  const pill = (page) => page.locator('.grd-sheet-pill')
+
+  const FIELDS = [
+    {
+      name: 'the stop hex input',
+      field: (page) => sheet(page).getByRole('textbox', { name: /^Stop \d+ hex$/ }),
+      // A half-typed colour: not yet a hex, so nothing has been applied and Escape must put the old one back.
+      edit: async (page, field) => { await field.fill('#12') },
+      value: (field) => field.inputValue(),
+      expectCancelled: async (field, before) => { await expect(field).toHaveValue(before) },
+    },
+  ]
+
+  for (const f of FIELDS) {
+    test(`${f.name}: the first Escape cancels the change and keeps the sheet and focus; the second closes the sheet and focus goes to the pill`, async ({ page }) => {
+      watch(page, 'a designer pressing Escape in the hex field of the phone controls sheet')
+      await go(page, '/create/gradient')
+      await openGradientControls(page)
+      const field = f.field(page)
+      await expect(field).toBeVisible()
+      await field.focus()
+      const before = await f.value(field)
+      await f.edit(page, field)
+      // POSITIVE CONTROL: the edit changed what the field shows, so "cancelled" below means something.
+      expect(await f.value(field), 'the edit changed the field').not.toBe(before)
+
+      await page.keyboard.press('Escape')
+      await expect(sheet(page), 'the sheet stays open after the first Escape').toBeVisible()
+      await expect(field, 'focus stays in the field').toBeFocused()
+      await f.expectCancelled(field, before)
+
+      await page.keyboard.press('Escape')
+      await expect(sheet(page), 'the second Escape closes the sheet').toHaveCount(0)
+      await expect(pill(page), 'focus goes to the pill').toBeFocused()
+    })
+  }
+
+  // The Position slider is a range input, which the sheet does not treat as a text field (isEditingField in
+  // GradientGenerator.jsx), and a slider has no half-typed change to cancel: a key press has already applied it.
+  // So the first Escape on it closes the sheet. This pins that, so a later change to it is deliberate.
+  test('the Position slider: a key press applies at once, and Escape closes the sheet with focus on the pill', async ({ page }) => {
+    watch(page, 'a designer pressing Escape on the Position slider')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    const slider = sheet(page).getByRole('slider', { name: 'Stop position' })
+    await slider.focus()
+    const before = await slider.inputValue()
+    await slider.press('ArrowRight')
+    expect(await slider.inputValue(), 'the key press moved the slider').not.toBe(before)
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(pill(page), 'focus goes to the pill').toBeFocused()
+  })
+
+  test('Escape on the close button closes the sheet', async ({ page }) => {
+    watch(page, 'a designer pressing Escape on the sheet close button')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    const close = sheet(page).getByRole('button', { name: 'Close controls' })
+    await close.focus()
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(pill(page), 'focus goes to the pill').toBeFocused()
+  })
+})
