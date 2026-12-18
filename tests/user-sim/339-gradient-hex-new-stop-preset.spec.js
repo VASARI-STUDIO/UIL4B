@@ -226,6 +226,8 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await outsideGradientControls(page, async () => {
         await openPresets(page)
         expect(await page.locator('.grd-preset[aria-pressed="true"]').count()).toBe(1)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
       })
     })
   })
