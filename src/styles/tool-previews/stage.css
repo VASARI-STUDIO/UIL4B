@@ -123,10 +123,12 @@
 /* The scene name gives way to the buttons beside it and ends in an ellipsis; it never runs over them. */
 .ps-pick .ps-pick-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-pick>svg{flex:none}
-/* At 320 the three dock buttons share 294px: trim their side padding so the scene name keeps a few letters before its ellipsis. */
+/* At 320 the three dock buttons share 294px: trim padding and gaps so the scene button keeps its 44px touch target (name ellipsised) and nothing overlaps. */
 @media (max-width:359.98px){
-  .ps.ps--phone .ps-dock .ps-pick,.ps.ps--phone .ps-dock .ps-quiet{padding-inline:var(--s-2)}
-  .ps.ps--phone .ps-dock{gap:var(--s-1)}
+  .ps.ps--phone .ps-dock .ps-pick{padding-inline:var(--s-2);min-width:44px}
+  .ps.ps--phone .ps-dock .ps-quiet{padding-inline:6px}
+  .ps.ps--phone .ps-dock .ps-tog{padding-right:var(--s-2)}
+  .ps.ps--phone .ps-dock{gap:var(--s-1);padding-inline:var(--s-2)}
 }
 .ps-dock .ps-tog{flex:none;height:48px}
 .ps-dock-act{flex:none;display:flex;align-items:center}
