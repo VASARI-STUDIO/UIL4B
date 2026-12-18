@@ -121,7 +121,9 @@ for (const kit of KITS) {
         const at = html.indexOf(`data-slot="${id}"`)
         if (at < 0) continue
         seen++
-        const drawn = html.slice(html.indexOf('>', at) + 1, html.indexOf('</div>', at))
+        // the slot closes on its own tag (div or span)
+        const tag = /^<(\w+)/.exec(html.slice(html.lastIndexOf('<', at)))[1]
+        const drawn = html.slice(html.indexOf('>', at) + 1, html.indexOf(`</${tag}>`, at))
         assert.equal(drawn, s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'))
       }
       assert.ok(seen > 0, `${kit}: ${id} is drawn at some page size`)

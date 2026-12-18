@@ -8,7 +8,7 @@
 //  4. LOGO: every kit has at least one logo slot.
 //     MUTATION: in rect() (08_v2_book/lib/blocks.js) stop typing a box that holds a mark as a logo and a kit ends up with none.
 //  5. NO COPIES: text that repeats on more than 5 pages is one shared "all." slot (or fixed), never a slot per page.
-//     MUTATION: remove the 'Harlow Joinery' entry from SHARED_TEXT in slotOf (08_v2_book/lib/blocks.js) and Foundry's invoice rows fail.
+//     MUTATION: empty scripts/kit-slot-shared.json (then rebuild the registries) and Foundry's invoice rows fail.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
