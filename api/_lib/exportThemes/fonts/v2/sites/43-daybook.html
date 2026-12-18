@@ -195,7 +195,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fileLinks = (g, cls) => g.links.map(l => `<a ${cls ? `class="${cls}" ` : ''}href="${esc(l.href)}" download aria-label="Download ${esc(l.label)}">${esc(l.label)}</a>`).join('');
 const proGroup = () => B.proFiles ? `<div><h3 class="d">${esc(B.proFiles.group)}</h3><p style="margin:0;opacity:.8">${esc(B.proFiles.note)}</p></div>` : '';
-const fileGroups = () => B.files.map(g => `<div><h3 class="d">${esc(g.group)}</h3><div class="ls">${fileLinks(g, '')}</div></div>`).join('') + proGroup();
+const fileGroups = (list = B.files.filter(g => g.group !== 'Read first')) => list.map(g => `<div><h3 class="d">${esc(g.group)}</h3><div class="ls">${fileLinks(g, '')}</div></div>`).join('');
+const readFirst = () => fileGroups(B.files.filter(g => g.group === 'Read first'));
 
 /* ---- colour */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -295,9 +296,9 @@ voice: `<div class="head"><h2 class="d">Voice</h2>${B.words?.length ? '<p>Write 
   ${B.voice?.length ? `<div class="how">${B.voice.map(v => `<p><b>${esc(v.title)}</b><span>${esc(v.example)}</span></p>`).join('')}</div>` : ''}`,
 use: `<div class="head"><h2 class="d">In use</h2></div><div class="counter">${artA}<i class="edge" style="background:${INK}"></i>${artB}</div><div class="bench" style="background:${INK}"></div>`,
 downloads: `<div class="head"><h2 class="d">Downloads</h2></div>
-  <div class="files"><div><h3 class="d">Logo</h3><div class="ls">${[...(accentMark ? [['mark-accent', B.accent]] : []), ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => txt(k, `${n} SVG logo`, `${n} SVG`)).join('')}${txt('lockup-dark', 'dark PNG logo with name', 'With name, dark PNG')}${txt('lockup-light', 'light PNG logo with name', 'With name, light PNG')}</div></div>
+  <div class="files">${readFirst()}<div><h3 class="d">Logo</h3><div class="ls">${[...(accentMark ? [['mark-accent', B.accent]] : []), ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => txt(k, `${n} SVG logo`, `${n} SVG`)).join('')}${txt('lockup-dark', 'dark PNG logo with name', 'With name, dark PNG')}${txt('lockup-light', 'light PNG logo with name', 'With name, light PNG')}</div></div>
   <div><h3 class="d">Colours</h3><div class="ls">${txt('css', 'CSS colours', 'CSS')}${txt('json', 'JSON colours', 'JSON')}</div></div>
-  <div><h3 class="d">Fonts</h3><div class="ls">${fontFiles.map(fontLink).join('')}</div></div>${fileGroups()}</div>
+  <div><h3 class="d">Fonts</h3><div class="ls">${fontFiles.map(fontLink).join('')}</div></div>${fileGroups()}${proGroup()}</div>
   <footer><span>${esc(B.name)}</span><span>${esc(B.version)}</span>${[ct.email || ct.site].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}${B.free ? '<span>Made with UI L4B</span>' : ''}</footer>`
 };
 $('#app').innerHTML = `<div class="top"></div><main>

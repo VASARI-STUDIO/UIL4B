@@ -214,7 +214,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fileLinks = (g, cls) => g.links.map(l => `<a ${cls ? `class="${cls}" ` : ''}href="${esc(l.href)}" download aria-label="Download ${esc(l.label)}">${esc(l.label)}</a>`).join('');
 const proGroup = () => B.proFiles ? `<div class="file"><h3>${esc(B.proFiles.group)}</h3><p style="margin:0;opacity:.8">${esc(B.proFiles.note)}</p></div>` : '';
-const fileGroups = () => B.files.map(g => `<div class="file"><h3>${esc(g.group)}</h3><div>${fileLinks(g, '')}</div></div>`).join('') + proGroup();
+const fileGroups = (list = B.files.filter(g => g.group !== 'Read first')) => list.map(g => `<div class="file"><h3>${esc(g.group)}</h3><div>${fileLinks(g, '')}</div></div>`).join('');
+const readFirst = () => fileGroups(B.files.filter(g => g.group === 'Read first'));
 
 /* ---- colour */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -321,10 +322,10 @@ ${hasVoice ? `<section id="voice" class="on" style="${vars(new Set(pale).size < 
   <div class="strip" tabindex="0" role="region" aria-label="Things the brand goes on. Use the arrow keys to move along.">${OBJ.map(([n, r, k, h]) => `<div class="ob" role="img" aria-label="${n}" style="--r:${r};--k:${k}">${h}</div>`).join('')}</div></section>
 
 <section id="downloads" class="on" style="${vars(INK)}"><div class="gridhead"><h2 class="d">Downloads</h2></div>
-  <div class="file"><h3>Logo</h3><div>${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => txt(k, `${n} SVG logo`, `${n} SVG`)).join('')}${txt('lockup-dark', 'dark PNG logo with name', 'With name, dark PNG')}${txt('lockup-light', 'light PNG logo with name', 'With name, light PNG')}</div></div>
+  ${readFirst()}<div class="file"><h3>Logo</h3><div>${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => txt(k, `${n} SVG logo`, `${n} SVG`)).join('')}${txt('lockup-dark', 'dark PNG logo with name', 'With name, dark PNG')}${txt('lockup-light', 'light PNG logo with name', 'With name, light PNG')}</div></div>
   <div class="file"><h3>Colours</h3><div>${txt('css', 'CSS colours', 'CSS')}${txt('json', 'JSON colours', 'JSON')}</div></div>
   <div class="file"><h3>Fonts</h3><div>${fontFiles.map(f => { const t = `${f.say} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a href="${esc(f.src)}" download="${esc((f.label || f.say).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
-  ${fileGroups()}
+  ${fileGroups()}${proGroup()}
   <footer><span>${esc(B.name)}</span><span>${esc(B.version)}</span>${[ct.email || ct.site].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}${B.free ? '<span>Made with UI L4B</span>' : ''}</footer></section>
 </main>
 <nav class="ruler" aria-label="Sections"><svg aria-hidden="true"></svg>${SEC.map(([id, n]) => `<a href="#${id}" data-go="${id}" aria-label="${n}" draggable="false">${n}</a>`).join('')}<i class="place"></i></nav>`;
