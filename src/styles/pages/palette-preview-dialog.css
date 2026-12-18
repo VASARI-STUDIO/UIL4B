@@ -40,3 +40,12 @@
     width:min(1392px,100%);height:min(852px,calc(100dvh - 48px));border-radius:24px;border-width:0;
   }
 }
+
+/* Browser bar the stage draws above a scene that sets `frame` (the Kettlebird site, desktop device).
+   It sits outside the scaled scene, so it is always 36 px and its text is never scaled. */
+.ps-browser{flex:none;height:36px;display:flex;align-items:center;gap:var(--s-3);padding:0 var(--s-3);background:var(--v3-raised);border-bottom:1px solid var(--v3-hair)}
+.ps-browser-nav{position:relative;flex:none;width:44px;height:16px}
+.ps-browser-nav::before,.ps-browser-nav::after{content:"";position:absolute;top:3px;width:8px;height:8px;border:solid var(--v3-sec);border-width:0 0 1.5px 1.5px}
+.ps-browser-nav::before{left:4px;transform:rotate(45deg)}
+.ps-browser-nav::after{left:28px;transform:rotate(225deg)}
+.ps-browser-url{flex:0 1 420px;min-width:0;height:24px;display:flex;align-items:center;padding:0 var(--s-3);border-radius:12px;background:var(--v3-ground);font-size:13px;line-height:1;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

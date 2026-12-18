@@ -344,6 +344,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
  * @param {string} [props.subtitle] index layout: one line after the title (hidden below 1024px)
  * @param {(scene: object, size: 'list') => import('react').ReactNode} [props.renderKey] index layout: a scene's colour key;
  *   scenes may also carry `group` and `line2`, and legend entries `where`
+ * @param {{kind: 'browser', address: string}} [props.frame] index layout, desktop device: a 36 px browser bar above the scene
  * @param {'light'|'dark'} [props.siteTheme] the site's theme, to tell whether the scene theme differs; read
  *   from the page when not given
  */
@@ -351,7 +352,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -518,6 +519,9 @@ export default function PreviewStage({
         <section key={p.key} className="ps-pane" aria-label={p.label || undefined}>
           {p.label && <p className="ps-pane-l">{p.label}</p>}
           <div className="ps-pane-stage">
+            {frame?.kind === 'browser' && index && !devicePhone && !compare && (
+              <div className="ps-browser" aria-hidden="true"><i className="ps-browser-nav" /><span className="ps-browser-url">{frame.address}</span></div>
+            )}
             <SceneFrame
               bare
               scroll={phone || devicePhone}
