@@ -19,6 +19,9 @@ const noop = () => {}
 const siteTheme = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
 const PHONE_QUERY = '(max-width: 767px)'
 const NAMES = { article: 'Article', app: 'App screen', code: 'Code' }
+// Below 360px the dock's scene button has room for one short word.
+const TINY_QUERY = '(max-width: 359.98px)'
+const SHORT = { article: 'Article', app: 'App', code: 'Code' }
 
 function CodeScene({ theme, fonts }) {
   return (
@@ -47,6 +50,13 @@ export default function FontInUsePreview({ font, layout: given }) {
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [given])
+  const [tiny, setTiny] = useState(() => typeof window !== 'undefined' && window.matchMedia(TINY_QUERY).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(TINY_QUERY)
+    const on = () => setTiny(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
   const layout = given || (narrow ? 'phone' : 'tabs')
   const phone = layout === 'phone'
   const ids = useMemo(() => inUseSceneIds(font), [font])
@@ -99,7 +109,7 @@ export default function FontInUsePreview({ font, layout: given }) {
         layout={layout}
         scenes={scenes}
         sceneId={id}
-        sceneName={NAMES[id]}
+        sceneName={phone && tiny ? SHORT[id] : NAMES[id]}
         onScene={setSceneId}
         theme={theme}
         onTheme={setTheme}
