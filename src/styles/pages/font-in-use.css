@@ -14,4 +14,6 @@
 @media (max-width:429.98px){
   .fg-use-host .ps.ps--phone .ps-dock .ps-quiet{font-size:0;gap:0;padding-inline:0;justify-content:center;flex:none;width:44px}
   .fg-use-host .ps.ps--phone .ps-dock .ps-tog{gap:6px;padding-inline:6px}
+  /* A few px of slack so a wider fallback face never clips the scene name. */
+  .fg-use-host .ps.ps--phone .ps-dock .ps-pick{gap:4px;padding-inline:6px}
 }
