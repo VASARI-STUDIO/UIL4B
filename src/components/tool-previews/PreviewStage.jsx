@@ -473,11 +473,10 @@ export default function PreviewStage({
     if (!traceOnCheck && picked && showing && key === role) { setPicked(false); return }
     setPicked(true)
     setRole(key)
-    if (!pinSetsCheck) return
-    setRolesOn(true)
+    if (pinSetsCheck) setRolesOn(true)
     if (phone) {
       setColoursOpen(false)
-      pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
+      if (pinSetsCheck) pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
     }
   }
 
