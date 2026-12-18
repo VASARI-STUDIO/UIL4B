@@ -7,7 +7,7 @@ import { t, frame, page, C, TAG_W, sv, demo, ratio, rect, esc, textOn, contrast,
 import { cpMark, MARK_D } from './pages3.js';
 import { ico } from './pages1.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
+import { faceFor, wrap, fitWord } from '../../08_v2_book/lib/brand/fit.js';
 
 const TITLES = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Spoiling the mark and stamp' };
 const NEUTRAL = { 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Ways to spoil the mark' };
@@ -166,7 +166,7 @@ export const misuse = page((P, g, ctx, th) => {
     b2: () => abs(cx, cyy, mw, mh, `<div style="transform:rotate(-14deg)">${drawMark(th, mh, C.iron, 'ms2', false)}</div>`),
     b3: () => abs(cx, cyy, mw, mh, drawMark(th, mh, C.flare, 'ms3', false)),
     b4: () => abs(cx, cyy, mw, mh, drawMark(th, mh, faint, 'ms4', false)),
-    b5: () => abs(cx - 40, cyy, mw, mh, drawMark(th, mh, C.iron, 'ms5', false)) + abs(cx - 40 + mw + 2, cyy + 10, 160, 28, `<div style="font-family:${th.fonts.display};font-size:24px;line-height:28px;color:${C.iron};white-space:nowrap">${esc(th.brand.name.slice(0, 10))}</div>`),
+    b5: () => abs(cx - 40, cyy, mw, mh, drawMark(th, mh, C.iron, 'ms5', false)) + abs(cx - 40 + mw + 2, cyy + 10, 160, 28, `<div style="font-family:${th.fonts.display};font-size:${fitWord((th.brand.name.length <= 10 ? th.brand.name : th.brand.name.split(/\s+/)[0]), faceFor(th, 'display'), 160, 24, { floor: 12 })}px;line-height:28px;color:${C.iron};white-space:nowrap">${esc((th.brand.name.length <= 10 ? th.brand.name : th.brand.name.split(/\s+/)[0]))}</div>`),
     b6: () => thumb(),
   };
   const tgRatio = ratio(C.flare, C.iron);

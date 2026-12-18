@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-FarENTeezA1A8KxO0acGTxqRcyMxSdbaZtqyXfKCDSQ='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-m0yv30Ysg6hIHTtDxv5jRdBDd6hjA0yOyczqMc/xLIo='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -227,13 +227,16 @@ const guard = (b = {}) => {
     contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
     paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
     voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })),
+    proFiles: b.proFiles && S(O(b.proFiles).group, 60) && S(O(b.proFiles).note, 200) ? { group: S(O(b.proFiles).group, 60), note: S(O(b.proFiles).note, 200) } : null,
     files: A(b.files).slice(0, 16).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
 };
 const B = guard(JSON.parse(document.getElementById('brand').textContent));
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fileLinks = (g, cls) => g.links.map(l => `<a ${cls ? `class="${cls}" ` : ''}href="${esc(l.href)}" download aria-label="Download ${esc(l.label)}">${esc(l.label)}</a>`).join('');
-const fileGroups = () => B.files.map(g => `<div class="file on" style="${vars(PAPER)}"><h3>${esc(g.group)}</h3><div class="btns">${fileLinks(g, 'btn line')}</div></div>`).join('');
+const proGroup = () => B.proFiles ? `<div class="file on" style="${vars(PAPER)}"><h3>${esc(B.proFiles.group)}</h3><p style="margin:0;opacity:.8">${esc(B.proFiles.note)}</p></div>` : '';
+const fileGroups = (list = B.files.filter(g => g.group !== 'Read first')) => list.map(g => `<div class="file on" style="${vars(PAPER)}"><h3>${esc(g.group)}</h3><div class="btns">${fileLinks(g, 'btn line')}</div></div>`).join('');
+const readFirst = () => fileGroups(B.files.filter(g => g.group === 'Read first'));
 
 /* ---- colour */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -340,10 +343,10 @@ const right = [
   `<div id="use" role="region" aria-label="In use">${OBJ.map(([name, g, art, rows], i) => pane('', 'use', PAPER, g, 'use', 'step', `<div class="ttl">${i ? '' : '<h2 class="d">In use</h2>'}<h3 class="d">${name}</h3></div><div class="inline" aria-hidden="true" style="--og:${g}"><div class="ob">${art}</div></div><div>${rows.map(([k, v]) => `<div class="row"><small>${k}</small>${v}</div>`).join('')}</div>`, `data-obj="${i}"`)).join('')}</div>`,
 
   pane('downloads', 'downloads', STONE, INK, 'index', '', `<h2 class="d">Downloads</h2><div class="files">
-    <div class="file on" style="${vars(ACC)}"><h3>Logo</h3><div class="btns">${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => getBtn(k, `${n} SVG logo`, `${n} SVG`)).join('')}${getBtn('lockup-dark', 'With name PNG logo', 'With name PNG')}</div></div>
+    ${readFirst()}<div class="file on" style="${vars(ACC)}"><h3>Logo</h3><div class="btns">${[['mark-accent', B.accent], ['mark-ink', B.ink], ['mark-light', B.paper]].map(([k, n]) => getBtn(k, `${n} SVG logo`, `${n} SVG`)).join('')}${getBtn('lockup-dark', 'With name PNG logo', 'With name PNG')}</div></div>
     <div class="file on" style="${vars(BRIGHT)}"><h3>Colours</h3><div class="btns">${getBtn('css', 'CSS colours', 'CSS')}${getBtn('json', 'JSON colours', 'JSON')}</div></div>
     <div class="file on" style="${vars(PAPER)}"><h3>Fonts</h3><div class="btns">${fontFiles.map(f => { const t = `${f.say} ${f.src.startsWith('data:') ? 'WOFF2' : f.src.split('.').pop().toUpperCase()}`; return `<a class="btn line" href="${esc(f.src)}" download="${esc((f.label || f.say || t).replace(/[^A-Za-z0-9]+/g, "-"))}.woff2" aria-label="Download ${esc(t)} font">${esc(t)}</a>`; }).join('')}</div></div>
-  ${fileGroups()}
+  ${fileGroups()}${proGroup()}
   </div>`)
 ].join('');
 

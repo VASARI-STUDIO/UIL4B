@@ -173,13 +173,15 @@ Each font's licence is in the "fonts" folder, and fonts/FONTS.txt says which fam
 `;
 }
 
-export function readme({ name, s, hasFonts, notShipped, logos = false, book = false }) {
+// `appReady` false is the Free edition: the Figma and Adobe files are not in the zip, so the README names neither folder.
+export function readme({ name, s, hasFonts, notShipped, logos = false, book = false, appReady = true }) {
   return `${name}: brand files
 ${'='.repeat(name.length + 13)}
 
-figma/       Variables for Figma (primitives, light and dark), Tokens Studio, and HOW-TO-figma.txt
+${appReady ? `figma/       Variables for Figma (primitives, light and dark), Tokens Studio, and HOW-TO-figma.txt
 adobe/       ${s}-palette.ase (Illustrator, InDesign, Photoshop, Affinity) and ${s}-palette.aco (Photoshop). Brand, role and tint swatches, in groups. The .ase also holds a CMYK group, one swatch per brand colour. CMYK values are a starting conversion from the screen colour, not a press proof: your printer should match them against their own profile. The .aco is RGB only.
-code/        tokens.json, the same values as plain data for code
+` : `The Figma variables, Tokens Studio and Adobe swatch files (.ase, .aco) come with Pro. They are not in this folder.
+`}code/       tokens.json, the same values as plain data for code
 fonts/       The web fonts (.woff2), each font's licence and FONTS.txt${hasFonts ? '\nfonts/desktop/  The fonts to install on your computer (.ttf)' : ''}${logos ? '\nlogos/      The logo as outlined SVG, PNG (512, 1024, 2048) and vector PDF, no font needed' : ''}${book ? '\nbook/       The brand book as a vector PDF, fonts embedded' : ''}
 index.html   The guidelines, as a web page
 
@@ -190,7 +192,7 @@ ${hasFonts ? 'Install the fonts first. Read INSTALL FONTS FIRST.txt.\n' : ''}${(
  * Every app file for a kit. `ttf` is [{ file: 'Family-400.ttf', bytes }] already read by the caller; `notShipped` is the families with no
  * TTF to ship, listed in the install note as "get it from". `top` is the folder the files sit in ('' for none).
  */
-export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '', logos = false, book = false }) {
+export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '', logos = false, book = false, appReady = true }) {
   const name = String(theme.brand?.name || 'Brand'), s = slug(name), model = appModel(theme), out = {};
   Object.assign(out, figmaFiles(model, name), adobeFiles(model, name));
   out['figma/tokens-studio.json'] = tokensStudioFile(model, name);
@@ -198,6 +200,6 @@ export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '
   out['code/tokens.json'] = codeTokensJson(theme);
   for (const f of ttf) out[`fonts/desktop/${f.file}`] = f.bytes;
   out['INSTALL FONTS FIRST.txt'] = installFonts({ name, ttf, notShipped, notes });
-  out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped, logos, book });
+  out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped, logos, book, appReady });
   return top ? Object.fromEntries(Object.entries(out).map(([k, v]) => [`${top}${k}`, v])) : out;
 }

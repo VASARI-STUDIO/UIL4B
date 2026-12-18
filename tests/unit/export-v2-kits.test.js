@@ -70,7 +70,7 @@ test('the old launch themes are absent from both picker and route table', () => 
 for (const theme of KITS) {
   for (const page of ['16x9', 'a4-portrait']) {
     test(`${theme} ${page}: the print document (PDF and PNG pages) draws the project's palette and fonts on every Pro page`, async () => {
-      const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design, projectName: NAME, page }, E)
+      const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design, projectName: NAME, page, freeEdition: false }, E)
       assert.equal(pagesIn(html), DRAWN[theme], 'Pro gets the whole book')
       assert.ok(BRAND_HEXES.includes(COLOURS[0]) && BRAND_HEXES.length >= 4)
       for (const hex of BRAND_HEXES) assert.ok(hasHex(html, hex), `${hex} is in the book`)
@@ -93,7 +93,7 @@ for (const theme of KITS) {
   }
 
   test(`${theme}: the website is a zip with an index of the whole book`, async () => {
-    const out = await renderThemeExport({ theme, row: 'slides', format: 'html', design, projectName: NAME }, E)
+    const out = await renderThemeExport({ theme, row: 'slides', format: 'html', design, projectName: NAME, freeEdition: false }, E)
     assert.ok(Buffer.isBuffer(out.zip) || out.zip instanceof Uint8Array, 'a zip')
     assert.match(out.name, new RegExp(`brand-guidelines-${theme}\\.zip$`))
     const text = Buffer.from(out.zip).toString('latin1')
@@ -102,7 +102,7 @@ for (const theme of KITS) {
 
   test(`${theme}: a palette of one colour still draws every page`, async () => {
     const one = { ...design, palette: { base: '#F96B76', harmony: 'auto', colors: ['#F96B76'] } }
-    const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design: one, projectName: NAME, page: '16x9' }, E)
+    const { html } = await renderThemeExport({ theme, row: 'slides', format: 'pdf', design: one, projectName: NAME, page: '16x9', freeEdition: false }, E)
     assert.equal(pagesIn(html), DRAWN[theme])
   })
 
@@ -176,7 +176,7 @@ test('a logo SVG that can run, load or link out is not used; a clean one with # 
     'animate transform': '<svg><rect width="1"><animateTransform attributeName="transform" type="scale" values="1;2"/></rect></svg>',
   }
   for (const [name, svg] of Object.entries(hostile)) assert.equal(logo(svg), null, name)
-  const { html } = await renderThemeExport({ theme: '38-foundry', row: 'slides', format: 'html', design: { ...design, logo: { src: `data:image/svg+xml;base64,${Buffer.from(hostile['handler after a slash']).toString('base64')}` } }, projectName: NAME }, E)
+  const { html } = await renderThemeExport({ theme: '38-foundry', row: 'slides', format: 'html', design: { ...design, logo: { src: `data:image/svg+xml;base64,${Buffer.from(hostile['handler after a slash']).toString('base64')}` } }, projectName: NAME, freeEdition: false }, E)
     .then(async (out) => ({ html: Buffer.from(out.zip).toString('latin1') }))
   assert.ok(!/onmouseover/i.test(html), 'the hostile logo does not reach the website')
 })
