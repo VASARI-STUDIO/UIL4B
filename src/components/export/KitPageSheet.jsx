@@ -73,7 +73,7 @@ function useLookPages({ tool, design, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
-  const key = useMemo(() => JSON.stringify(documentDesign(design)), [design])
+  const key = useMemo(() => JSON.stringify(documentDesign(design, { withTool: true })), [design])
   useEffect(() => {
     let live = true
     const ctl = new AbortController()

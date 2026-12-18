@@ -25,7 +25,7 @@ test('the client sends only the design fields the documents read, with the accou
   assert.deepEqual(body.design.states, { success: 2 }, 'the chosen status roles are sent')
   assert.deepEqual(body.design.tints, { scale: ['#FAF0FF'] }, 'only the scale of the tints is sent')
   assert.equal(body.design.name, undefined)
-  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'states', 'tints', 'typeScale'])
+  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'typeScale'])
 })
 
 test('of the identity only the description is sent: trimmed, folded, capped at 280, and absent when blank', () => {

@@ -114,7 +114,7 @@ export async function requestKitPage({ theme, pageId, design, projectName, previ
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
     const token = user ? await user.getIdToken() : null
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design, { withTool: true }) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, ...(signal ? { signal } : {}),
     })

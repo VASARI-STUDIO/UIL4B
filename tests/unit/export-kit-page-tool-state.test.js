@@ -12,6 +12,7 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { requestThemeExport, requestKitPage } from '../../src/utils/exportThemeRequest.js'
 import { cleanPageStates } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { documentDesign } from '../../src/utils/exportDocument.js'
 import { kitPageFor, kitPageIsStandIn } from '../../src/config/kitToolPages.js'
@@ -29,10 +30,24 @@ const pageOf = async (theme, tool, design) => (await renderThemeKitPage({ theme,
 const has = (html, hex) => html.toUpperCase().includes(hex.toUpperCase())
 
 test('documentDesign carries the roles and the tint scale', () => {
-  const out = documentDesign({ ...base, states: { success: 2, info: { custom: 120 } }, tints: { scale: SCALE, lumBias: 1 } })
+  const out = documentDesign({ ...base, states: { success: 2, info: { custom: 120 } }, tints: { scale: SCALE, lumBias: 1 } }, { withTool: true })
   assert.deepEqual(out.states, { success: 2, info: { custom: 120 } })
   assert.deepEqual(out.tints, { scale: SCALE })
-  assert.equal(documentDesign(base).tints, undefined)
+  assert.equal(documentDesign(base, { withTool: true }).tints, undefined)
+})
+
+// The whole-kit book, the site and the theme files must not carry the tool's state: roles a person set could make a kit's dark ground refuse them.
+test('only the kit-page request carries the roles and the tint scale', async () => {
+  const design = { ...base, states: { warning: 4 }, tints: { scale: SCALE } }
+  const loadAuth = async () => ({ auth: { currentUser: { getIdToken: async () => 'token' } } })
+  const bodies = []
+  const fetchImpl = async (url, init) => { bodies.push(JSON.parse(init.body)); return { ok: false, status: 500, headers: { get: () => null }, json: async () => ({}) } }
+  await requestThemeExport({ theme: '38-foundry', row: 'book', format: 'pdf', design, projectName: 'P' }, { loadAuth, fetchImpl })
+  await requestKitPage({ theme: '38-foundry', pageId: 'pairs', design, projectName: 'P' }, { loadAuth, fetchImpl })
+  assert.equal(bodies.length, 2)
+  assert.equal('states' in bodies[0].design || 'tints' in bodies[0].design, false, 'the whole-kit request carries the tool state')
+  assert.deepEqual(bodies[1].design.states, { warning: 4 })
+  assert.deepEqual(bodies[1].design.tints, { scale: SCALE })
 })
 
 test('edited roles change the status page of the kits that draw state colours', async () => {
