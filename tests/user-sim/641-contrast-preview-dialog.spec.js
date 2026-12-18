@@ -8,6 +8,8 @@
 //   P4  the legend's first chip names the pair's ratio
 //   P5  pinning a chip draws rings and shows no tag
 //   P6  Escape and Close shut it and focus goes back to the Preview button
+//   P8  the Alert toast covers no text in the first view
+//   P9  the footer button reads Preview at 800 and keeps its full name
 //   P7  the dialog body never scrolls, and neither does the page behind it
 //
 // MUTATIONS, each to be watched going red:
@@ -133,6 +135,78 @@ test('P3 a passing pair outlines no group in any scene with Show parts on', asyn
     await expect(groups(page), `${scene}: a passing pair is not outlined`).toHaveCount(0)
     await expect(dialog(page).locator('[data-fail="on"]'), `${scene}: no part is marked`).toHaveCount(0)
   }
+  await ctx.close()
+})
+
+test('P3 Text and Form outline their failing groups, once each, and a passing pair none', async ({ browser }) => {
+  const bad = await open(browser, { width: 1440, height: 900, query: FAIL })
+  await openDialog(bad.page)
+  await showParts(bad.page).click()
+  for (const scene of ['Text', 'Form']) {
+    await pickScene(bad.page, scene)
+    await expect(dialog(bad.page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(groups(bad.page).first(), `${scene}: a failing group is outlined`).toBeAttached()
+    expect(await dialog(bad.page).locator('[data-gfail="on"] [data-gfail="on"]').count(), `${scene}: groups never nest`).toBe(0)
+    expect(await dialog(bad.page).locator('[data-group] [data-group]').count(), `${scene}: groups are never inside groups`).toBe(0)
+  }
+  await bad.ctx.close()
+  const good = await open(browser, { width: 1440, height: 900, query: PASS })
+  await openDialog(good.page)
+  await showParts(good.page).click()
+  for (const scene of ['Text', 'Form']) {
+    await pickScene(good.page, scene)
+    await expect(dialog(good.page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(dialog(good.page).locator('[data-group]').first(), `${scene} has groups to outline`).toBeAttached()
+    await expect(groups(good.page), `${scene}: a passing pair is not outlined`).toHaveCount(0)
+  }
+  await good.ctx.close()
+})
+
+// The Alert toast sits in a sticky lane at the foot of the visible stage; in the first view it must not
+// lie over any text of the page.
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`P8 the Alert toast covers no text in the first view at ${width}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height, query: FAIL })
+    await openDialog(page)
+    if (width < 768) {
+      await dialog(page).locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: /^Alert/ }).click()
+    } else {
+      await pickScene(page, 'Alert')
+    }
+    await expect(dialog(page).getByRole('tabpanel', { name: 'Alert' })).toBeVisible()
+    await expect(dialog(page).locator('.al-toast')).toBeVisible()
+    const r = await page.evaluate(() => {
+      const stage = document.querySelector('.ctd .tp-stage').getBoundingClientRect()
+      const toast = document.querySelector('.ctd .al-toast').getBoundingClientRect()
+      const hit = []
+      let seen = 0
+      for (const el of document.querySelectorAll('.ctd-pg--alert *')) {
+        if (el.closest('.al-toast') || el.closest('svg') || el.closest('.al-lane')) continue
+        const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        if (!own) continue
+        const b = el.getBoundingClientRect()
+        if (!b.width || !b.height || b.bottom <= stage.top || b.top >= stage.bottom) continue // not in the first view
+        seen++
+        const x = Math.min(b.right, toast.right) - Math.max(b.left, toast.left)
+        const y = Math.min(b.bottom, toast.bottom) - Math.max(b.top, toast.top)
+        if (x > 1 && y > 1) hit.push(`${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 30)}"`)
+      }
+      return { hit, seen, toastInView: toast.top >= stage.top && toast.bottom <= stage.bottom + 1 }
+    })
+    expect(r.seen, 'the first view holds text to be covered').toBeGreaterThan(3)
+    expect(r.toastInView, 'the toast is held inside the visible stage').toBe(true)
+    expect(r.hit, 'text under the toast').toEqual([])
+    await ctx.close()
+  })
+}
+
+test('P9 at 800 the footer button reads Preview and is still named Preview on real screens', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 800, height: 900 })
+  const btn = page.locator('.cc-preview-btn:visible')
+  await expect(btn).toHaveCount(1)
+  await expect(btn).toHaveAccessibleName('Preview on real screens')
+  expect((await btn.innerText()).trim()).toBe('Preview')
   await ctx.close()
 })
 
