@@ -1,17 +1,19 @@
-// The Palette Builder's preview scenes: UI L4B's own Brand kits screen, Learn article and social
-// card, painted with the user's palette (src/components/tool-previews/palette/scenes.jsx).
-// All three are free; only exports are Pro. This is content, not behaviour: no React.
+// The Palette Builder's preview scenes: the Kettlebird drinks website, then UI L4B's own Brand kits
+// screen, Learn article and social card, painted with the user's palette
+// (src/components/tool-previews/palette/scenes.jsx).
+// All are free; only exports are Pro. This is content, not behaviour: no React.
 // `group` and `line2` feed the grouped scene list; the order here is the list's order.
 export const PREVIEW_SCENES = [
+  { id: 'kettlebird-site', name: 'Website', hint: 'Kettlebird', free: true, group: 'Web', line2: 'Kettlebird, 1280 px' },
   { id: 'page', name: 'Web page', hint: 'Article', free: true, group: 'Web', line2: 'Learn article, 1280 px' },
   { id: 'app', name: 'App screen', hint: 'UI', free: true, group: 'Product', line2: 'Brand kits, 1280 px' },
   { id: 'card', name: 'Social card', hint: '1200 × 630', free: true, group: 'Print and social', line2: '1200 × 630' },
 ]
 
-export const DEFAULT_SCENE = 'app'
+export const DEFAULT_SCENE = 'kettlebird-site'
 
 // An unknown id falls back to the default scene, never to whichever scene is listed first.
 export const sceneById = (id) => PREVIEW_SCENES.find((s) => s.id === id) || PREVIEW_SCENES.find((s) => s.id === DEFAULT_SCENE)
 
-// The scene the viewer opens on: the last one viewed, else the App screen.
+// The scene the viewer opens on: the last one viewed, else the Kettlebird website.
 export const openingScene = (lastId) => sceneById(lastId).id

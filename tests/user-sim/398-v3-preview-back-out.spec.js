@@ -64,14 +64,15 @@ test.describe('backing out of the preview', () => {
 
   test('Escape closes the open popover first, then the dialog', async ({ page }) => {
     const dialog = await open(page)
+    // "+N more" is the footer's overflow button (.ps-more); at this width Kettlebird folds some chips into it, so it must
+    // be there. Asserting its count (not skipping when absent) keeps this test from passing without testing anything.
     const more = dialog.locator('button.ps-more')
-    if (await more.count()) {
-      await more.click()
-      await expect(dialog.getByRole('dialog', { name: 'More colours' })).toBeVisible()
-      await page.keyboard.press('Escape')
-      await expect(dialog.getByRole('dialog', { name: 'More colours' })).toHaveCount(0)
-      await expect(dialog, 'the first Escape left the dialog open').toBeVisible()
-    }
+    await expect(more, 'the footer has a "+N more" button').toHaveCount(1)
+    await more.click()
+    await expect(dialog.getByRole('dialog', { name: 'More colours' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog.getByRole('dialog', { name: 'More colours' })).toHaveCount(0)
+    await expect(dialog, 'the first Escape left the dialog open').toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
   })

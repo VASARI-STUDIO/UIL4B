@@ -5,7 +5,14 @@ const bar = (left, bottom, width, height, background) => ({ position: 'absolute'
 
 export default function SceneKey({ id, t }) {
   let parts = null
-  if (id === 'app') {
+  if (id === 'kettlebird-site') {
+    // Three cans, tallest in front: Accent, Primary, Secondary, as the scene's plate stands them.
+    parts = [
+      <i key="a" style={bar(18, 14, 20, 56, t.accent)} />,
+      <i key="b" style={bar(40, 14, 22, 68, t.primary)} />,
+      <i key="c" style={bar(64, 14, 20, 56, t.secondary)} />,
+    ]
+  } else if (id === 'app') {
     parts = [
       <i key="a" style={bar(15, 12, 18, 45, t.primary)} />,
       <i key="b" style={bar(41, 12, 18, 75, t.secondary)} />,
