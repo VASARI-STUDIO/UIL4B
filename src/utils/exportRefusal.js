@@ -4,6 +4,9 @@ import { FREE_KIT } from '../data/exportThemes.js'
 export const FAILED_LINE = 'That file didn’t build.'
 // A 403 for the free kit is not a plan verdict (the free kit needs none), so it says the check failed, not that the file is Pro.
 export const PLAN_CHECK_LINE = 'We couldn’t check your plan just now. Nothing was downloaded. Try again.'
+// A kit page the server will not draw because the project's own colours cannot reach the contrast the page needs (status 422, code
+// 'contrast'). Trying again gives the same answer, so the line says what to change. The server does not say which pair failed.
+export const KIT_PAGE_CONTRAST_LINE = 'Some of your colours are too close together on this look’s page, so it can’t be drawn. Change a status colour in Semantic Colour or a colour in Palette, or pick another look.'
 // Why the button is counting down after a 429.
 export const LIMIT_LINE = 'You’ve made a lot of exports in a short time.'
 

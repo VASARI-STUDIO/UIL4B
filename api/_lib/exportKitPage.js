@@ -79,6 +79,11 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
     if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
     return res.status(200).json({ ok: true, theme, pageId, credit: access.credit, html: out.html })
   } catch (e) {
+    // A role colour the project chose that cannot reach the contrast a page needs is a refusal the person can fix, not a broken project.
+    if (e && e.name === 'BrandInputError' && /\bContrast #[0-9A-F]{6} on #[0-9A-F]{6} is [\d.]+:1, needs/i.test(String(e.message))) {
+      console.warn('export kit page: build refused', { theme, pageId, code: 'contrast' })
+      return res.status(422).json({ code: 'contrast' })
+    }
     if (e && e.name === 'BrandInputError' && e.code === 'brand_input') {
       return res.status(400).json({ error: 'That project could not be exported', code: 'invalid_project', inputCode: 'brand_input' })
     }

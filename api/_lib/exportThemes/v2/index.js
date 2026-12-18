@@ -154,6 +154,8 @@ export function v2BrandFrom(brand, design) {
     },
     logo: svgLogo(design) || pictureOf(design),
     edition: 'slot',
+    // the Tints tool's own scale, for the kits' tints pages
+    ...(brand.tintScale ? { tintScale: brand.tintScale } : {}),
   }
 }
 

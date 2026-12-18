@@ -14,6 +14,7 @@ import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadd
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
+import { KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
 // A tool's PNG: the page of the kit the person picks, in their own colours or type. The sheet, top to bottom: the page itself (the same
@@ -83,7 +84,7 @@ function useLookPages({ tool, design, isPro }) {
       requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
         if (!live) return
         if (answer.status === 'ok') { setPages((p) => ({ ...p, [id]: answer.html })); setFailed((f) => ({ ...f, [id]: false })) }
-        else setFailed((f) => ({ ...f, [id]: true }))
+        else setFailed((f) => ({ ...f, [id]: answer.code === 'low-contrast' ? 'contrast' : true }))
       })
     })
     return () => { live = false; ctl.abort() }
@@ -167,8 +168,12 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
             <ScaledPage html={allowed ? shown : ''} sample={sample ? sample.url : ''} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
             {shownFailed && (
               <div className="kps-fail" role="status">
-                <p>The preview didn’t load.</p>
-                <button type="button" className="kps-btn kps-btn--quiet" onClick={retry}>Try again</button>
+                {shownFailed === 'contrast' ? <p>{KIT_PAGE_CONTRAST_LINE}</p> : (
+                  <>
+                    <p>The preview didn’t load.</p>
+                    <button type="button" className="kps-btn kps-btn--quiet" onClick={retry}>Try again</button>
+                  </>
+                )}
               </div>
             )}
             <figcaption className="kps-cap">

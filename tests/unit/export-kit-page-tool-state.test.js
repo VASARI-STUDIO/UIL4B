@@ -4,10 +4,11 @@
 // MUTATIONS (each turns the tests named red):
 //   1. exportDocument.js documentDesign drops `states`                       -> "documentDesign carries the roles and the tint scale"
 //   2. exportDocument.js documentDesign drops `tints`                        -> the same test
-//   3. brandFromProject.js cleanDesign stops passing `states` through         -> "edited roles change the colour roles and status pages"
+//   3. brandFromProject.js cleanDesign stops passing `states` through         -> "edited roles change the status page of the kits that draw state colours"
 //   4. a kit's tints page stops reading theme.source.tintScale (any of the
 //      three edits listed in scripts/sync-v2-kits.mjs PATCHES)               -> "a custom tint scale reaches the tints page of each kit"
 //   5. brandFromProject.js cleanTintScale accepts a non-hex entry            -> "a bad tint scale or role choice is dropped, not drawn"
+//   6. exportKitPage.js stops mapping a contrast BrandInputError to 422 (its message pattern) -> "a role the dark ground cannot carry..."
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -33,15 +34,23 @@ test('documentDesign carries the roles and the tint scale', () => {
   assert.equal(documentDesign(base).tints, undefined)
 })
 
-test('edited roles change the colour roles and status pages', async () => {
-  const custom = { success: 3, warning: 4, error: 2, info: { custom: 280 } }
+test('edited roles change the status page of the kits that draw state colours', async () => {
+  const custom = { success: 3, warning: 3, error: 2, info: { custom: 280 } }
   const shades = semanticShades(custom)
-  for (const kit of KIT_MENU) {
+  // Toolbook and Daybook map Semantic to a page that does not draw the state colours, so edited roles cannot show there (an open product question).
+  const NO_STATE_COLOURS = { '45-uil4b': 'colour-roles', '43-daybook': 'pairs' }
+  for (const [id, page] of Object.entries(NO_STATE_COLOURS)) assert.equal(kitPageFor('semantic', id), page, `${id}: Semantic maps to a different page now; add it to the drawn kits`)
+  for (const kit of KIT_MENU.filter((k) => !NO_STATE_COLOURS[k.id])) {
     const plain = await pageOf(kit.id, 'semantic', base)
     const edited = await pageOf(kit.id, 'semantic', { ...base, states: custom })
     assert.notEqual(edited, plain, `${kit.id}: the page is the same with edited roles`)
     assert.ok(Object.values(shades).some((row) => row.some((hex) => has(edited, hex))), `${kit.id}: none of the edited role colours is on the page`)
   }
+})
+
+test('a role the dark ground cannot carry is refused with the message exportKitPage.js turns into a 422 contrast answer', async () => {
+  // Warning preset 4 on the dark ground is 3.79:1 against the 4.5:1 the page needs.
+  await assert.rejects(pageOf('38-foundry', 'semantic', { ...base, states: { warning: 4 } }), (e) => e.name === 'BrandInputError' && /\bContrast #[0-9A-F]{6} on #[0-9A-F]{6} is [\d.]+:1, needs/i.test(e.message))
 })
 
 test('a custom tint scale reaches the tints page of each kit', async () => {

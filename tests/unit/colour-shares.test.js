@@ -3,7 +3,7 @@
 // MUTATIONS (each turns the tests named red):
 //   1. weight() gives 'action' 1 instead of 2          -> "the primary holds twice what each other colour does"
 //   2. the ground is not pinned to 0.4                 -> "the ground (Subtle) holds 40% and the shares sum to 1"
-//   3. a 'label' colour gets weight 1                  -> "a label colour holds no share"
+//   3. a 'label' colour gets weight 1                  -> "a label colour holds the 3% floor"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { colourShares } from '../../api/_lib/exportThemes/brandFromProject.js'
@@ -25,10 +25,16 @@ test('the primary holds twice what each other colour does, and the others are eq
   assert.ok(s[0] > s[1])
 })
 
-test('a label colour holds no share', () => {
+test('a label colour holds the 3% floor', () => {
   const s = colourShares(['action', 'ground', 'label'])
-  assert.equal(s[2], 0)
+  assert.equal(s[2], 0.03)
   assert.equal(sum(s), 1)
+})
+
+test('no colour holds a zero share', () => {
+  for (const roles of [['action', 'ground', 'label'], ['action', 'text', 'panel', 'ground', 'highlight', 'label', 'alternative', 'alternative'], ['action', 'text', 'panel']]) {
+    colourShares(roles).forEach((x, i) => assert.ok(x > 0, `${roles[i]} holds ${x}`))
+  }
 })
 
 test('with no ground the colours still sum to 1, primary larger', () => {

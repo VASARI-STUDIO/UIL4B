@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadAuthSdk } from '../utils/firebaseAccess'
 import { requestKitPage } from '../utils/exportThemeRequest'
-import { refusalOf, FAILED_LINE } from '../utils/exportRefusal'
+import { refusalOf, FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../utils/exportRefusal'
 
 // A tool's PNG: one page of the chosen guideline kit, drawn by the server (the same code as the kit's book, one page, no folio) and turned
 // into one 2x PNG here (1280 x 720 drawn at 2x is 2560 x 1440), as the PNG-pages zip does.
@@ -80,7 +80,7 @@ export default function useKitPageExport() {
       if (answer.status !== 'ok') {
         const refusal = refusalOf(answer, theme)
         if (answer.retryAfter) setRetryIn(answer.retryAfter)
-        stop(refusal.line)
+        stop(answer.code === 'low-contrast' ? KIT_PAGE_CONTRAST_LINE : refusal.line)
         return { status: refusal.proRequired ? 'pro-required' : answer.code === 'signed-out' ? 'signed-out' : 'failed' }
       }
       let png
