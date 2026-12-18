@@ -20,7 +20,8 @@
 .kb-burger{display:none}
 .kb-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;padding:64px var(--g) 40px;align-items:start}
 .kb-hero h1{font-size:96px;line-height:.92;height:177px;overflow:hidden;white-space:nowrap}
-.kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
+/* .kb prefix: the shared `.pps :where(p)` reset has the same specificity and can load later, which zeroed this margin. */
+.kb .kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
 .kb-ctas{margin-top:32px;display:flex;align-items:center;gap:28px}
 .kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
 .kb-tl{white-space:nowrap;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
