@@ -3,6 +3,7 @@
 //   - readFrameMessage: drop the `event.source !== frameWindow` check      -> "a message from another window is ignored"
 //   - readFrameMessage: drop the `isSlot(d.id)` check                       -> "an id the registry does not list is ignored"
 //   - editorDoc: allow-list 'unsafe-inline' scripts (drop the nonce)        -> "the document lets only the bridge script run"
+//   - readFrameMessage: accept any string as a swatch colour (drop the hex test) -> "swatch colours are hex only, for known slots"
 //   - textMessage: build markup (`<b>${text}</b>`)                          -> "words travel as data"
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -47,4 +48,10 @@ test('the document lets only the bridge script run, and the frame is never same-
   assert.equal(EDITOR_FRAME_SANDBOX, 'allow-scripts')
   assert.ok(!BRIDGE_SOURCE.includes('</script'))
   assert.ok(!BRIDGE_SOURCE.includes('innerHTML'))
+})
+
+test('swatch colours are hex only, for known slots', () => {
+  const m = readFrameMessage(msg({ tag: FRAME_TAG, t: 'swatches', list: [['palette.text-b', '#2F6F5E'], ['palette.text-b', 'red;background:url(x)'], ['other', '#000000'], 'x'] }), win, isSlot)
+  assert.deepEqual(m, { t: 'swatches', list: [['palette.text-b', '#2f6f5e']] })
+  assert.equal(readFrameMessage(msg({ tag: FRAME_TAG, t: 'swatches', list: 'no' }), win, isSlot), null)
 })

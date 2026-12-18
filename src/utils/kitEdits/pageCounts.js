@@ -48,6 +48,7 @@ export function pageCounts(kit, edits, shape = 'sample', opts = {}) {
     ids: on,
     all,
     total,
+    number: (id) => at.get(id) || 0,
     folio: (id) => (at.has(id) ? `${at.get(id)} / ${total}` : ''),
     pager: (id) => (at.has(id) ? `${at.get(id)} of ${total}` : ''),
     tab: `${total}/${all.length}`,

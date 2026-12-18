@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { reachOf } from '../../../utils/kitEdits/editorModel.js'
+import { pageName, reachPages } from '../../../utils/kitEdits/editorModel.js'
+import PagesTab from './PagesTab'
 
 // The Edit mode's left column: the header (back, title, undo, redo), the Words and Pages tabs, and the Words fields.
 // Fields are real labels over real inputs; the limit, where the words reach, and "Edited" are text, never colour alone.
@@ -32,29 +33,39 @@ function Field({ f, ed, kit, edits }) {
   const stored = Object.hasOwn(edits.text, f.id)
   const short = f.limit <= 12 && f.group === 'colour'
   const help = f.shared === 'name' ? ed.nameHelp : short && (isFocus || full) ? `Short word: ${f.limit} letters fit.` : ''
-  const reach = reachOf(f, ed.counts, kit, ed.reg)
+  const colour = f.group === 'colour'
+  const label = colour ? `Colour name · ${f.label}` : f.label
+  const chip = colour ? ed.swatches[f.id] : ''
+  const shows = reachPages(f, ed.counts, ed.reg)
+  const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
+    ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · Website</>
+    : <>Shows on: <button type="button" className="xk-link" onClick={() => ed.showPages(shows)}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · Website</>
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
   const ids = [help && `${uid}-h`, `${uid}-r`, !value && `${uid}-e`].filter(Boolean).join(' ')
   return (
     <div className="xk-fd" data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
-        <label htmlFor={fieldDomId(f.id)}>{f.label}</label>
+        <label htmlFor={fieldDomId(f.id)}>{label}</label>
         {stored && <span className="xk-em">Edited</span>}
         <span className={`xk-ct ${full ? 'full' : ''}`}>{len} / {f.limit}</span>
       </div>
+      <div className="xk-fiw" data-chip={colour ? '' : undefined}>
+      {colour && <span className="xk-chip" aria-hidden="true" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} />}
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
+        placeholder={f.fallback}
         type={big ? undefined : 'text'}
         value={value}
         autoComplete="off"
         spellCheck="false"
         aria-describedby={ids}
-        onFocus={() => ed.setFocus({ id: f.id, label: f.label, reach: f.brand ? 'Website' : 'Book and PNG' })}
+        onFocus={() => ed.setFocus({ id: f.id, label: colour ? `Colour name, ${f.label}` : f.label, reach: f.brand ? 'Website' : 'Book and PNG' })}
         onBlur={() => ed.focus?.id === f.id && ed.setFocus(null)}
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
+      </div>
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
       <p id={`${uid}-r`} className="xk-hp">{reach}</p>
       {!value && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {f.fallback}</p>}
@@ -62,7 +73,7 @@ function Field({ f, ed, kit, edits }) {
   )
 }
 
-export default function EditRail({ kit, ed }) {
+export default function EditRail({ kit, ed, shape }) {
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
   const group = (title, list, sub) => list.length > 0 && (
@@ -76,7 +87,7 @@ export default function EditRail({ kit, ed }) {
     <div className="xk-opt xk-ed">
       <div className="xk-seg xk-tabs" role="tablist" aria-label="Edit">
         <button type="button" role="tab" id="xk-tab-words" aria-selected={ed.tab === 'words'} aria-controls="xk-tp" onClick={() => ed.setTab('words')}>Words</button>
-        <button type="button" role="tab" id="xk-tab-pages" aria-selected={ed.tab === 'pages'} aria-controls="xk-tp" onClick={() => ed.setTab('pages')}>Pages {ed.counts.tab}</button>
+        <button type="button" role="tab" id="xk-tab-pages" aria-selected={ed.tab === 'pages'} aria-controls="xk-tp" onClick={() => ed.setTab('pages')}>Pages <span className="xk-tn">{ed.counts.tab}</span></button>
       </div>
       <div id="xk-tp" role="tabpanel" aria-labelledby={`xk-tab-${ed.tab}`} className="xk-fields xk-ef">
         {ed.tab === 'words' ? (
@@ -87,7 +98,7 @@ export default function EditRail({ kit, ed }) {
             {fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
           </>
         ) : (
-          <p className="xk-hp">Reordering and switching pages is coming. Pages on: {ed.counts.tab}.</p>
+          <PagesTab kit={kit} ed={ed} shape={shape} />
         )}
       </div>
       <p className="xk-sr" role="status" aria-live="polite">{ed.say}</p>

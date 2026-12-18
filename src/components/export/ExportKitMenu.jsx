@@ -16,6 +16,7 @@ import EditRail, { EditHeader } from './kitEditor/EditRail'
 import EditStage from './kitEditor/EditStage'
 import EditFoot from './kitEditor/EditFoot'
 import useEditor from './kitEditor/useEditor'
+import useKeyboardOpen from './kitEditor/useKeyboardOpen'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
 import '../../styles/pages/export-kit-edit.css'
@@ -84,6 +85,12 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits })
   const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
   const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, kitEdits })
+  // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
+  const kb = useKeyboardOpen(editorOn && phone)
+  useEffect(() => {
+    const el = document.activeElement
+    if (kb.open && el && el.classList?.contains('xk-fi')) el.scrollIntoView({ block: 'nearest' })
+  }, [kb.open, kb.height])
   const editedKits = useMemo(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     () => KIT_MENU.filter((k) => store.editsToSend(k.id)).map((k) => k.id), [store, version])
@@ -216,6 +223,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       data-phone={phone ? '' : undefined}
       data-full={full ? '' : undefined}
       data-kit-editing={kitEditing && editing ? '' : undefined}
+      data-kb={kb.open ? '' : undefined}
+      style={kb.open ? { '--xk-vvh': `${kb.height}px` } : undefined}
     >
       <div className="xk-b">
         {editorOn ? <EditHeader titleId={titleId} kitName={kit.name} ed={ed} onBack={() => { setKitEditing(false); setView('') }} /> : (
@@ -230,7 +239,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
-              {editorOn ? <EditRail kit={kit} ed={ed} /> : (
+              {editorOn ? <EditRail kit={kit} ed={ed} shape={bookShape} /> : (
               <KitRail
                 kitId={kit.id}
                 onKit={pickKit}

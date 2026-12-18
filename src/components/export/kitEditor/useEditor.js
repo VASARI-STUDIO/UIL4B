@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { peekKitSlots } from '../../../utils/kitEdits/slots.js'
 import { cleanSlotText } from '../../../utils/kitEdits/clean.js'
-import { pageCounts } from '../../../utils/kitEdits/pageCounts.js'
+import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
+import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
 import { BRAND_NAME_HELP, fieldsFor, filterBrandName, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
@@ -14,6 +15,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const [focus, setFocusState] = useState(null) // { id, label, reach }
   const [drafts, setDrafts] = useState({})
   const [say, setSay] = useState('')
+  const [marked, setMarked] = useState([]) // pages a "Shows on" link asked the Pages tab to mark
+  const [swatches, setSwatches] = useState({}) // slot id -> hex, as the page draws it (reported by the frame)
   const session = useRef({ id: '', n: 0 })
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,7 +38,9 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     const at = first ? reg.slots[first].pages[0] : 0
     return reg.pages[at] || reg.pages[0] || ''
   }, [reg, kit, shape])
-  const current = counts.ids.includes(pageId) ? pageId : counts.ids.includes(home) ? home : counts.ids[0] || home
+  const needs = useMemo(() => (reg ? needsWordsOf(reg.pages, counts.all) : []), [reg, counts])
+  const known = (id) => counts.all.includes(id) || needs.includes(id)
+  const current = known(pageId) && pageId ? pageId : counts.ids.includes(home) ? home : counts.ids[0] || home
   const setPageId = useCallback((id) => setPage(id), [])
 
   const fields = useMemo(() => fieldsFor(kit, reg, current, shape), [kit, reg, current, shape])
@@ -43,6 +48,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const changedPages = useMemo(() => (reg ? counts.all.filter((id) => pageEdited(reg, edits, id)).length : 0), [reg, counts, edits])
   const kitName = kit.name
   const nameOfPage = pageName(kit, current)
+  const offNow = edits.pages.off.includes(current)
+  const inBook = counts.ids.includes(current)
 
   const valueOf = useCallback((id) => (Object.hasOwn(edits.text, id) ? edits.text[id] : ''), [edits])
 
@@ -94,6 +101,28 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     setSay(`${nameOfPage} reset.`)
   }, [reg, current, edits, kit.id, store, nameOfPage])
 
+  // ---- the Pages tab: order, on and off, "Add words", "Shows on" links --------------------------------------------------------
+  const movePageTo = useCallback((id, to) => {
+    const from = counts.all.indexOf(id)
+    if (!reg || from < 1 || to === from) return false
+    const next = reorder(counts.all, from, to)
+    const full = editedPages(reg.pages, edits).all
+    if (!store.movePage(kit.id, id, fullIndexFor(full, id, next[to - 1]))) return false
+    setSay(`${pageName(kit, id)} moved to ${to + 1} of ${counts.all.length}.`)
+    return true
+  }, [reg, counts, edits, kit, store])
+  const togglePage = useCallback((id) => {
+    const on = !counts.ids.includes(id)
+    if (!store.setPageOn(kit.id, id, on)) return
+    const n = counts.total + (on ? 1 : -1)
+    setSay(`${pageName(kit, id)} is ${on ? 'on' : 'off'}. ${n} pages.`)
+  }, [counts, kit, store])
+  const addWords = useCallback((id) => { setPage(id); setTab('words'); setMarked([]) }, [])
+  const showPages = useCallback((ids) => { setMarked(ids); setTab('pages') }, [])
+  const goPage = useCallback((id) => { setPage(id); setMarked([]) }, [])
+  const resetAllEdits = useCallback(() => { if (store.resetAll(kit.id)) { setDrafts({}); setMarked([]); setSay('All edits cleared. Undo brings them back.') } }, [kit.id, store])
+  const takeSwatches = useCallback((list) => setSwatches((m) => { const n = { ...m }; for (const [id, c] of list) n[id] = c; return n }), [])
+
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
 
@@ -117,6 +146,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   }, [active, store])
 
   return {
+    movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, marked, setMarked, needs, offNow, inBook,
     reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
     focus, setFocus, type, shown, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),

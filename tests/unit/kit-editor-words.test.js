@@ -3,7 +3,7 @@
 // MUTATIONS (each must fail the test named after it):
 //   - store commit(): drop the `group && top && top.group === group` join   -> "typing three letters is one undo step"
 //   - editorModel echoText(): send `{ ...textMessage(id, text), html: text }` or wrap the text in markup -> "words reach the frame as data only"
-//   - editorModel stageHeading(): build the folio from the index instead of counts.folio -> "the stage heading reads its folio from pageCounts"
+//   - editorModel stageHeading(): build the number from the index instead of counts.number -> "the stage heading reads its folio from pageCounts"
 //   - editorModel pageEdited(): drop the `s.brand !== 'name'` test          -> "the shared name does not make every page Edited"
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -51,8 +51,8 @@ test('words reach the frame as data only', () => {
 
 test('the stage heading reads its folio from pageCounts', () => {
   const counts = pageCounts(KIT, { pages: { order: [], off: ['about'] } }, 'sample', { reg })
-  assert.equal(stageHeading(counts, 'palette', 'Colours', true), '2 / 2  Colours · Edited')
-  assert.equal(stageHeading(counts, 'about', 'About', false), 'About')
+  assert.equal(stageHeading(counts, 'palette', 'Colours', true), '2 Colours · Edited')
+  assert.equal(stageHeading(counts, 'about', 'About', false, true), 'About · Off')
 })
 
 test('the shared name does not make every page Edited', () => {

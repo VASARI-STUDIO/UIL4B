@@ -1,0 +1,117 @@
+import { useRef, useState } from 'react'
+import { samplePageUrl } from '../../../config/exportKitMenu'
+import { pageName, pageEdited } from '../../../utils/kitEdits/editorModel.js'
+import { keyTarget, moveTarget, rowState } from '../../../utils/kitEdits/pagesModel.js'
+
+// The Pages tab: one row per page of the book, in the book's order. Drag the grip (pointer events) or press Alt+Up/Down on it to move a
+// page; the switch puts it in or out of the book; the cover is always first and has no switch. A page the book leaves out until it has
+// words says "Needs words" and has an "Add words" button. Every number is pageCounts'.
+
+const Grip = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{[8, 16].map((x) => [5, 12, 19].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}</svg>
+)
+
+export default function PagesTab({ kit, ed, shape }) {
+  const { counts, reg, edits, needs, marked } = ed
+  const [drag, setDrag] = useState(null) // { id, from, to, dy }
+  const rows = useRef({})
+  const start = useRef(null)
+  const all = counts.all
+  const thumb = (id) => samplePageUrl(kit, shape, Math.max(1, reg.pages.indexOf(id) + 1))
+
+  const onDown = (e, id, from) => {
+    if (e.button !== undefined && e.button !== 0) return
+    const mids = all.map((x) => { const el = rows.current[x]; if (!el) return 0; const b = el.getBoundingClientRect(); return b.top + b.height / 2 })
+    start.current = { y: e.clientY, mids, from, id }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    setDrag({ id, from, to: from, dy: 0 })
+  }
+  const onMove = (e) => {
+    const s = start.current
+    if (!s) return
+    setDrag({ id: s.id, from: s.from, to: moveTarget(s.mids, s.from, e.clientY), dy: e.clientY - s.y })
+  }
+  const finish = (commit) => {
+    const s = start.current
+    start.current = null
+    const d = drag
+    setDrag(null)
+    if (commit && s && d && d.to !== s.from) ed.movePageTo(s.id, d.to)
+  }
+  const onKey = (e, id, from) => {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+    e.preventDefault()
+    const to = keyTarget(from, e.key === 'ArrowUp' ? -1 : 1, all.length)
+    if (to !== from) ed.movePageTo(id, to)
+  }
+
+  const line = (id) => {
+    const off = !counts.ids.includes(id)
+    const n = counts.number(id)
+    const moving = drag && drag.id === id ? `moving to ${drag.to + 1}` : ''
+    const state = rowState({ off, edited: pageEdited(reg, edits, id), moving })
+    return { off, n, state }
+  }
+  const dropAt = drag && drag.to !== drag.from ? all[drag.to] : ''
+  const dropAfter = drag ? drag.to > drag.from : false
+
+  return (
+    <div className="xk-pt">
+      <p className="xk-hp">Drag a page, or press Alt and an arrow key. Pages that are off stay here so you can turn them back on.</p>
+      {marked.length > 0 && (
+        <p className="xk-hp xk-mk" role="status">Marked: the {marked.length} {marked.length === 1 ? 'page' : 'pages'} that show these words. <button type="button" className="xk-quiet" onClick={() => ed.setMarked([])}>Clear</button></p>
+      )}
+      <ul className="xk-pl" aria-label="Pages in the book">
+        {all.map((id, i) => {
+          const { off, n, state } = line(id)
+          const cover = id === 'cover'
+          const name = pageName(kit, id)
+          return (
+            <li
+              key={id}
+              ref={(el) => { if (el) rows.current[id] = el; else delete rows.current[id] }}
+              className="xk-pr"
+              data-off={off ? '' : undefined}
+              data-marked={marked.includes(id) ? '' : undefined}
+              data-dragging={drag?.id === id ? '' : undefined}
+              data-drop={dropAt === id ? (dropAfter ? 'after' : 'before') : undefined}
+              style={drag?.id === id ? { transform: `translateY(${drag.dy}px)` } : undefined}
+            >
+              <button
+                type="button"
+                className="xk-grip"
+                disabled={cover}
+                aria-label={cover ? `${name}, always first` : `Move ${name}. Press Alt and Up or Down.`}
+                onPointerDown={cover ? undefined : (e) => onDown(e, id, i)}
+                onPointerMove={drag?.id === id ? onMove : undefined}
+                onPointerUp={drag?.id === id ? () => finish(true) : undefined}
+                onPointerCancel={drag?.id === id ? () => finish(false) : undefined}
+                onKeyDown={cover ? undefined : (e) => onKey(e, id, i)}
+              ><Grip /></button>
+              <img className="xk-pth" alt="" loading="lazy" decoding="async" src={thumb(id)} />
+              <button type="button" className="xk-pn" onClick={() => ed.goPage(id)} aria-current={ed.current === id ? 'true' : undefined}>
+                <span className="xk-pnm">{n ? `${n} ` : ''}{name}</span>
+                {state && <span className="xk-ps">{state}</span>}
+              </button>
+              {cover
+                ? <span className="xk-pa">Always first</span>
+                : <button type="button" role="switch" className="xk-sw" aria-checked={!off} aria-label={`${name} in the book`} onClick={() => ed.togglePage(id)}><span aria-hidden="true" /></button>}
+            </li>
+          )
+        })}
+        {needs.map((id) => {
+          const name = pageName(kit, id)
+          return (
+            <li key={id} className="xk-pr" data-off="">
+              <span className="xk-grip" aria-hidden="true" />
+              <img className="xk-pth" alt="" loading="lazy" decoding="async" src={thumb(id)} />
+              <span className="xk-pn"><span className="xk-pnm">{name}</span><span className="xk-ps">Needs words</span></span>
+              <button type="button" className="xk-add" onClick={() => ed.addWords(id)}>Add words</button>
+            </li>
+          )
+        })}
+      </ul>
+      <button type="button" className="xk-quiet xk-ra" onClick={ed.resetAllEdits}>Reset all edits to {kit.name}</button>
+    </div>
+  )
+}

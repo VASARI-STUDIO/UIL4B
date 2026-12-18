@@ -34,8 +34,43 @@ export const BRIDGE_SOURCE = `(function () {
     }
   }
   function rectOf(el) {
+    // The words, not the slot's box: a Range over the slot's text nodes (a slot can be as wide as its swatch).
     var b = el.getBoundingClientRect(), o = document.body.getBoundingClientRect();
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(el);
+      var t = r.getBoundingClientRect();
+      if (t.width > 0 && t.height > 0) b = t;
+    } catch (err) { /* keep the box */ }
     return { x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height };
+  }
+  function hex(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var m = /rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?/.exec(getComputedStyle(n).backgroundColor || '');
+      if (m && (m[4] === undefined || Number(m[4]) > 0.5)) {
+        var h = '#';
+        for (var i = 1; i <= 3; i++) h += ('0' + Math.min(255, Number(m[i])).toString(16)).slice(-2);
+        return h;
+      }
+    }
+    return '';
+  }
+  function sendSwatches() {
+    var list = [];
+    slots.forEach(function (els, id) { var c = hex(els[0]); if (c) list.push([id, c]); });
+    send({ t: 'swatches', list: list.slice(0, 200) });
+  }
+  // How much room is to the right of the words before the next slot on the same band, so the tag never covers a neighbour.
+  function roomRight(id, r) {
+    var best = document.body.clientWidth - (r.x + r.w);
+    slots.forEach(function (list, other) {
+      if (other === id) return;
+      for (var i = 0; i < list.length; i++) {
+        var o = rectOf(list[i]);
+        if (o.x >= r.x + r.w - 1 && o.y < r.y + r.h && o.y + o.h > r.y) best = Math.min(best, o.x - (r.x + r.w));
+      }
+    });
+    return best;
   }
   function dark(el) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
@@ -94,9 +129,13 @@ export const BRIDGE_SOURCE = `(function () {
     s.padding = 2 * u + 'px ' + 6 * u + 'px'; s.borderRadius = 3 * u + 'px'; s.top = '0'; s.left = '0';
     layer.appendChild(t);
     var w = t.offsetWidth, h = t.offsetHeight, W = document.body.clientWidth;
-    var left = r.x + r.w + 12 * u;
-    if (left + w > W - 4 * u) left = Math.max(4 * u, r.x - 12 * u - w);
-    s.left = left + 'px'; s.top = Math.max(4 * u, r.y + r.h / 2 - h / 2) + 'px';
+    if (roomRight(markId, r) >= w + 16 * u) {
+      s.left = r.x + r.w + 12 * u + 'px'; s.top = Math.max(4 * u, r.y + r.h / 2 - h / 2) + 'px';
+    } else {
+      var above = r.y - 8 * u - h;
+      s.left = Math.max(4 * u, Math.min(r.x, W - 4 * u - w)) + 'px';
+      s.top = Math.max(4 * u, above >= 4 * u ? above : r.y + r.h + 8 * u) + 'px';
+    }
     send({ t: 'rect', id: markId, x: r.x, y: r.y, w: r.w, h: r.h });
   }
   function drawHover() {
@@ -133,6 +172,7 @@ export const BRIDGE_SOURCE = `(function () {
     if (d.t === 'hover-clear') { hoverId = ''; drawHover(); }
   });
   collect();
+  sendSwatches();
   send({ t: 'ready' });
 })();`
 
@@ -170,6 +210,14 @@ export function readFrameMessage(event, frameWindow, isSlot) {
   const d = event.data
   if (!d || typeof d !== 'object' || d.tag !== FRAME_TAG) return null
   if (d.t === 'ready' || d.t === 'leave') return { t: d.t }
+  if (d.t === 'swatches') {
+    if (!Array.isArray(d.list)) return null
+    const list = []
+    for (const row of d.list.slice(0, 200)) {
+      if (Array.isArray(row) && typeof row[0] === 'string' && isSlot(row[0]) && typeof row[1] === 'string' && /^#[0-9a-f]{6}$/i.test(row[1])) list.push([row[0], row[1].toLowerCase()])
+    }
+    return { t: 'swatches', list }
+  }
   if (typeof d.id !== 'string' || !isSlot(d.id)) return null
   if (d.t === 'hover' || d.t === 'click') return { t: d.t, id: d.id }
   if (d.t === 'rect' && finite(d.x) && finite(d.y) && finite(d.w) && finite(d.h) && d.w >= 0 && d.h >= 0) return { t: 'rect', id: d.id, x: d.x, y: d.y, w: d.w, h: d.h }

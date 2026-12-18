@@ -126,10 +126,16 @@ export function pageEdited(reg, edits, pageId) {
   return all.indexOf(pageId) !== idx
 }
 
-/** The stage's page header: the folio from pageCounts, the page's name, and "Edited" when it is. */
-export function stageHeading(counts, pageId, name, edited) {
-  const folio = counts.folio(pageId)
-  return `${folio ? `${folio}  ` : ''}${name}${edited ? ' · Edited' : ''}`
+/** The stage's page header: "9 Palette · Edited". The number is pageCounts' (none for a page that is off, which reads "· Off"). */
+export function stageHeading(counts, pageId, name, edited, off = false) {
+  const n = counts.number(pageId)
+  return `${n ? `${n} ` : ''}${name}${off ? ' · Off' : edited ? ' · Edited' : ''}`
+}
+
+/** The pages a brand field is drawn on (only those that are on): "Shows on: 18 pages" links to them. */
+export function reachPages(field, counts, reg) {
+  if (!field.brand || !reg || !Object.hasOwn(reg.slots, field.id)) return []
+  return reg.slots[field.id].pages.map((i) => reg.pages[i]).filter((id) => counts.number(id) > 0)
 }
 
 /** Words to the frame, as data. The frame sets them with textContent; nothing here builds markup. */

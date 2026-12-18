@@ -4,7 +4,9 @@ import { KIT_SHAPES, samplePageUrl } from '../../../config/exportKitMenu'
 import { EDITOR_FRAME_SANDBOX, editorDoc, markMessage, newNonce, postToFrame, readFrameMessage, unitMessage } from '../../../utils/kitEdits/frameBridge.js'
 import { echoText, stageHeading } from '../../../utils/kitEdits/editorModel.js'
 import { useBox } from '../KitStage'
+import { zoomShift } from '../../../utils/kitEdits/pagesModel.js'
 import { fieldDomId } from './EditRail'
+import EditStrip from './EditStrip'
 
 // The Edit mode's stage: one page of the person's book in a sandboxed frame, double-buffered. A new document is loaded out of sight and
 // shown only after its `ready` message, and the last good page stays until then. Words typed show at once (echoText); the server's
@@ -18,6 +20,8 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
   const size = KIT_SHAPES[shape]
   const { reg, counts, current, edits } = ed
   const [lastGood, setLastGood] = useState(null)
+  const [rect, setRect] = useState(null) // the focused word's box in the frame (the bridge's `rect`)
+  const [whole, setWhole] = useState(false) // phone: a tap on the zoomed page shows all of it until another field is focused
   const [frames, setFrames] = useState({ shown: null, pending: null })
   const wins = useRef({})
   const seq = useRef(0)
@@ -29,7 +33,9 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
   useEffect(() => { if (liveOk && live.html) setLastGood({ html: live.html, count: live.count, ids: live.ids }) }, [liveOk, live.html, live.count, live.ids])
 
   const n = lastGood ? Math.max(1, (lastGood.ids || []).indexOf(current) + 1) : 1
-  const fw = Math.max(120, Math.floor(Math.min(w - 48, (h - 24) * (size.w / size.h))))
+  const padX = phone ? 32 : 48
+  const padY = phone ? 12 : 24
+  const fw = Math.max(120, Math.floor(Math.min(w - padX, (h - padY) * (size.w / size.h))))
   const fh = Math.round(fw * (size.h / size.w))
   const layout = useMemo(() => (lastGood && w ? wallLayout({ count: lastGood.count, size, columns: 1, width: fw, one: n, gap: 0, pad: 0, peek: 0 }) : { css: '' }), [lastGood, w, size, fw, n])
 
@@ -60,6 +66,10 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
         if (m.t === 'ready') {
           sync(win)
           setFrames((f) => (f.pending && String(f.pending.key) === key ? { shown: f.pending, pending: null } : f))
+        } else if (m.t === 'swatches') {
+          latest.current.ed.takeSwatches(m.list)
+        } else if (m.t === 'rect') {
+          setRect({ id: m.id, x: m.x, y: m.y, w: m.w, h: m.h })
         } else if (m.t === 'click') {
           const el = document.getElementById(fieldDomId(m.id))
           if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }) }
@@ -85,45 +95,72 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     if (win) for (const [id, text] of Object.entries(latest.current.edits.text)) echoText(win, id, text)
   }, [typed, shownKey])
 
+  useEffect(() => { setWhole(false); if (!ed.focus) setRect(null) }, [ed.focus?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Phone: while a field is focused the page is drawn about 2x on the word. The marks are sent at half size so they stay true size.
+  const zoomed = Boolean(phone && ed.focus && !whole && rect && rect.id === ed.focus.id)
+  const shift = zoomed ? zoomShift(rect, fw, fh, 2) : null
+  useEffect(() => {
+    const win = shownKey ? wins.current[shownKey] : null
+    if (win) postToFrame(win, unitMessage(zoomed ? 0.5 : 1))
+  }, [zoomed, shownKey])
+
   const bind = (key) => (el) => { if (el) wins.current[key] = el.contentWindow; else delete wins.current[key] }
   const list = [frames.shown, frames.pending].filter(Boolean)
   const sampleN = reg ? Math.max(1, reg.pages.indexOf(current) + 1) : 1
-  const showSample = !frames.shown
+  const inBook = ed.inBook && (!lastGood || (lastGood.ids || []).includes(current))
+  const showSample = !frames.shown || !inBook
   const pageLabel = ed.nameOfPage
   const note = (() => {
     if (offline) return 'You’re offline. Your words show on the page when you’re back.'
     if (locked) return 'Your words show in the preview and the files with Pro.'
     if (!signedIn) return 'Log in to see your words on the page. They’re kept here meanwhile.'
+    if (!inBook && lastGood) return ed.offNow ? 'This page is off. Turn it on in the Pages tab to put it in the book.' : `Fill this in to add the ${pageLabel} page.`
     if (!liveOk && live.status === 'unavailable') return 'This page didn’t redraw.'
     if (!lastGood && (live.status === 'loading' || live.status === 'idle')) return 'Drawing your page…'
     return ''
   })()
 
+  const heading = stageHeading(counts, current, pageLabel, ed.edited, ed.offNow)
+  const at = counts.ids.indexOf(current)
+  const step = (d) => { const to = counts.ids[at + d]; if (to) ed.goPage(to) }
   return (
     <section className="xk-st xk-es" aria-label="Preview">
-      <div className="xk-ebar">
-        <p className="xk-ecap"><b>{stageHeading(counts, current, pageLabel, ed.edited)}</b>
-          <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Click a word to edit it'}</span></p>
-        {ed.edited && <button type="button" className="xk-quiet xk-rp" onClick={ed.resetPageWords}>Reset page</button>}
-      </div>
+      {phone ? (
+        <div className="xk-pager">
+          <button type="button" className="xk-ib" aria-label="Previous page" disabled={at < 1} onClick={() => step(-1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
+          <p className="xk-ecap"><b>{heading}</b>
+            <span>{counts.pager(current) ? ` ${counts.pager(current)}` : ''}{zoomed ? ' · Tap the page to see all of it' : ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Tap a word to edit it'}</span></p>
+          <button type="button" className="xk-ib" aria-label="Next page" disabled={at < 0 || at >= counts.ids.length - 1} onClick={() => step(1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
+        </div>
+      ) : (
+        <div className="xk-ebar">
+          <p className="xk-ecap"><b>{heading}</b>
+            <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Click a word to edit it'}</span></p>
+          {ed.edited && <button type="button" className="xk-quiet xk-rp" onClick={ed.resetPageWords}>Reset page</button>}
+        </div>
+      )}
       {note && <p className="xk-snote">{note}</p>}
       <div className="xk-sv xk-ev" ref={svRef}>
         <div className="xk-frame xk-ef-box" style={{ width: fw, height: fh }} role="img" aria-label={`Page ${counts.pager(current) || ''}, ${pageLabel}`}>
-          {showSample && <img className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, sampleN)} style={{ left: 0, top: 0, width: fw, height: fh }} />}
-          {list.map((f) => (
-            <iframe
-              key={f.key}
-              ref={bind(f.key)}
-              className={f === frames.pending ? 'is-pending' : ''}
-              title={`${kit.name}, ${pageLabel}`}
-              sandbox={EDITOR_FRAME_SANDBOX}
-              srcDoc={f.doc}
-              tabIndex={-1}
-              style={{ width: fw, height: fh }}
-            />
-          ))}
+          <div className="xk-zoom" style={{ width: fw, height: fh, transform: shift ? `translate(${shift.x}px, ${shift.y}px) scale(2)` : undefined }}>
+            {showSample && <img className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, sampleN)} style={{ left: 0, top: 0, width: fw, height: fh }} />}
+            {inBook && list.map((f) => (
+              <iframe
+                key={f.key}
+                ref={bind(f.key)}
+                className={f === frames.pending ? 'is-pending' : ''}
+                title={`${kit.name}, ${pageLabel}`}
+                sandbox={EDITOR_FRAME_SANDBOX}
+                srcDoc={f.doc}
+                tabIndex={-1}
+                style={{ width: fw, height: fh }}
+              />
+            ))}
+          </div>
+          {zoomed && <button type="button" className="xk-unzoom" aria-label="Show the whole page" onClick={() => setWhole(true)} />}
         </div>
       </div>
+      {!phone && <EditStrip kit={kit} ed={ed} shape={shape} />}
       {!phone && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></div>}
     </section>
   )
