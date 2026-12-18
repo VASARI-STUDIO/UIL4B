@@ -36,3 +36,14 @@ export const SCENE_FONTS = [
   '400 16px "Ctd Young Serif"', '400 16px "Ctd Schibsted Grotesk"', '700 16px "Ctd Schibsted Grotesk"',
 ]
 
+
+/**
+ * The attributes for one part of the plain Text and Form pages. Their legend jobs (dialogChecks.js
+ * TEXT_JOBS and FORM_JOBS) are the roles themselves, so `roles` is the data-role string. `jobs` names
+ * the jobs the part is measured as, which can differ from its roles (a 24px heading is traced under
+ * "text" but only has to reach 3:1).
+ */
+export const plainPart = (roles, jobs, ratio, check) => ({
+  'data-role': roles,
+  'data-fail': check && jobs.some((j) => fails(j, ratio)) ? 'on' : undefined,
+})

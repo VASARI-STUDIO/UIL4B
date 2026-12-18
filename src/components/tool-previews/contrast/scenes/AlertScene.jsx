@@ -1,14 +1,38 @@
 // Alert and toast: Understorey, shade-plant boxes. Young Serif display, Schibsted Grotesk UI. An
 // account page with an inline alert and a delivery summary, a portrait photo opposite, and a toast
-// (the pair swapped, which keeps the same ratio) over the corner.
+// (the pair swapped, which keeps the same ratio) held to the bottom of the visible stage, as a real toast sits.
+import { useLayoutEffect, useRef } from 'react'
 import { Page, Photo } from './sceneKit.jsx'
 import { part } from './sceneParts.js'
 
 // Stand-in photo until the real one lands: swap this one constant.
 const PHOTO = { src: '/samples/from-image/leaf.webp', thumb: '/samples/from-image/leaf-thumb.webp' }
 
+// The toast rides the bottom of the visible stage. The scene is scaled to fit, so its sticky offset is
+// in scene pixels: 72 screen pixels clears the 56px "More below" band in the index layout, 16 in the
+// phone layout (where that band sits outside the stage).
+function useToastLane() {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const lane = ref.current
+    const page = lane?.parentElement
+    if (!page) return undefined
+    const place = () => {
+      const scale = page.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
+      const clear = lane.closest('.ctd')?.dataset.layout === 'index' ? 72 : 16
+      lane.style.bottom = `${Math.round(clear / (scale || 1))}px`
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(page)
+    return () => ro.disconnect()
+  }, [])
+  return ref
+}
+
 export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome }) {
   const p = (r) => part(r, ratio, check)
+  const laneRef = useToastLane()
   return (
     <Page scene="alert" name="Alert and toast" what="an Understorey account page" accent="oklch(0.52 0.11 150)" {...{ fg, bg, ratio, theme, check, narrow, chrome }}>
       <header className="pg-top">
@@ -45,10 +69,12 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
         </aside>
       </div>
 
-      <div className="al-toast" data-group="toast">
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" {...p('alert-icon')}><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <span {...p('alert-text')}>Delivery moved to Friday 9 January</span>
-        <u {...p('button-label')}>Undo</u>
+      <div className="al-lane" ref={laneRef}>
+        <div className="al-toast" data-group="toast">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" {...p('alert-icon')}><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <span {...p('alert-text')}>Delivery moved to Friday 9 January</span>
+          <u {...p('button-label')}>Undo</u>
+        </div>
       </div>
     </Page>
   )

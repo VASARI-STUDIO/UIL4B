@@ -3,14 +3,14 @@
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, each
 // part that fails its threshold; the legend gives the pair's ratio, then pass or fail per job, and
 // pinning a chip outlines every element doing that job.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
 import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
-import { TextScene, FormScene, chromeFor } from './scenes.jsx'
-import { SignupScene, PricingScene, AlertScene } from './scenes/DialogScenes.jsx'
+import { chromeFor } from './scenes.jsx'
+import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } from './scenes/DialogScenes.jsx'
 import { SCENE_FONTS } from './scenes/sceneParts.js'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
 import '../../../styles/tool-previews/contrast-dialog.css'
@@ -30,21 +30,12 @@ const SCENES = [
   { id: 'signup', name: 'Sign-up', subtitle: 'Moonah Point', group: PRODUCT_GROUP, line2: 'Labels, errors, focus ring', Scene: SignupScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'pricing', name: 'Pricing', subtitle: 'Bluedoor Rooms', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'alert', name: 'Alert', subtitle: 'Understorey', group: PRODUCT_GROUP, line2: 'Alert, toast, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
-  { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextScene, jobs: TEXT_JOBS, reused: true, brand: { name: 'Saltbush Review', crumb: 'Essays' } },
-  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormScene, jobs: FORM_JOBS, reused: true, brand: { name: 'Kestrel Print', crumb: 'Settings', side: ['Overview', 'Orders', 'Artwork', 'Customers', 'Settings'], current: 'Settings' } },
+  { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextPageScene, jobs: TEXT_JOBS },
+  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormPageScene, jobs: FORM_JOBS },
 ]
 
 const readCheck = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
 const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') } catch { /* private mode */ } }
-
-/** Tags the reused scenes' pair surfaces so the "Pair" chip has something to outline. */
-function PairSurface({ children }) {
-  const ref = useRef(null)
-  useLayoutEffect(() => {
-    ref.current?.querySelectorAll('.cs-cell').forEach((n) => { if (!n.dataset.role) n.dataset.role = 'pair' })
-  })
-  return <div ref={ref} className="ctd-pair-host">{children}</div>
-}
 
 /**
  * @param {object} props
@@ -121,9 +112,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   }
 
   const Scene = scene.Scene
-  const node = scene.reused
-    ? <PairSurface><Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} phone={narrow} chrome={chrome} brand={scene.brand} /></PairSurface>
-    : <Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} narrow={narrow} chrome={chrome} />
+  const node = <Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} narrow={narrow} chrome={chrome} />
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (

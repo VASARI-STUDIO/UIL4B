@@ -2,3 +2,5 @@
 export { default as SignupScene } from './SignupScene.jsx'
 export { default as PricingScene } from './PricingScene.jsx'
 export { default as AlertScene } from './AlertScene.jsx'
+export { default as TextPageScene } from './TextPageScene.jsx'
+export { default as FormPageScene } from './FormPageScene.jsx'

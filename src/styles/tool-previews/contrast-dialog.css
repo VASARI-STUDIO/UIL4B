@@ -20,7 +20,8 @@
 .ctd .tp-more-anchor:not([aria-hidden]){height:56px;background:var(--ctd-ground,var(--v3-raised));box-shadow:0 -1px 0 var(--v3-hair)}
 .ctd .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:6px}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
-.ctd .tp-viewport{display:flex;flex-direction:column}
+/* clip, not hidden: hidden would make the viewport the scroller, and the Alert toast could not stick to the stage. */
+.ctd .tp-viewport{display:flex;flex-direction:column;overflow:clip}
 .ctd .tp-viewport>.ctd-pg,.ctd .tp-viewport>.cs{flex:1 0 auto}
 
 /* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
@@ -64,10 +65,6 @@
 .ctd .ps--index .ps-sub::before{content:"\00b7\00a0"}
 .ctd .ps-title--keyed small{display:none}
 
-.ctd-pair-host{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
-
-/* The reused Text and Form scenes sit in a host div: it and the scene grow to fill the stage. */
-.ctd-pair-host>.cs{flex:1 0 auto}
 /* Dark: the stage well takes the scene's ground, so no pale strip shows round or under a dark page. */
 .ctd[data-theme="dark"] .tp-stage{background:var(--ctd-ground)}
 /* Dark: "More below" is a dark pill with light text and a visible edge. */

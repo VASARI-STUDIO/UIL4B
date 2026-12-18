@@ -613,8 +613,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   const previewActs = stageTabs || hasPalette ? (
     <>
       {stageTabs && (
-        <button type="button" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
-          <ToolIcon name="eye" size={18} />Preview on real screens
+        <button type="button" className="cc-preview-btn" aria-label="Preview on real screens" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+          <ToolIcon name="eye" size={18} />Preview<span className="cc-preview-more"> on real screens</span>
         </button>
       )}
       {hasPalette && (

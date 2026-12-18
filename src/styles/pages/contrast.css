@@ -478,6 +478,8 @@
 @media (hover: hover) { .cc .cc-preview-btn:hover { background: var(--v3-l2); } }
 /* At 320 the toolbar row has no room for the word: the eye icon stays, named for screen readers. */
 @media (max-width: 359px) { .cc .cc-preview-btn { width: 44px; padding: 0; } .cc .cc-preview-btn .cc-preview-txt { display: none; } }
+/* 768 to 1023 the footer shares its row with the legend chips and the flag: the label shortens to "Preview" (the button keeps its full accessible name). */
+@media (min-width: 768px) and (max-width: 1023.98px) { .cc .cc-preview-btn .cc-preview-more { display: none; } }
 .cc .cc-preview-btn:active { background: var(--v3-hl20); }
 .cc .cc-preview-btn:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 
