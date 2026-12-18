@@ -527,6 +527,7 @@ export default function PreviewStage({
               scroll={phone || devicePhone}
               fit="width"
               fill={frameFill}
+              moreBand={index}
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
