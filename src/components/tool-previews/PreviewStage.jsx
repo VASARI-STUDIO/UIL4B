@@ -445,12 +445,17 @@ export default function PreviewStage({
 
   // Where the traced colour is used. It is printed in the footer, never over the scene, and the
   // polite live region announces it when the selection changes.
-  const traceLine = (live) => (
+  // On a phone the legend is folded away, so the visible text names what is traced ("Primary · 2 places"); the name may
+  // end in an ellipsis, the count never does. Desktop shows the count only, beside the pressed chip.
+  const traceLine = (live, named) => (
     <span className="ps-trace" role={live ? 'status' : undefined}>
       {showing && (
         <>
           <span className="ps-vh">{traced.tagName || traced.name} {rings.boxes.length ? `used in ${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'is not used in this scene'}</span>
-          <span aria-hidden="true">{rings.boxes.length ? `${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'Not used'}</span>
+          <span className="ps-tr-vis" aria-hidden="true">
+            {named && <span className="ps-tr-n">{traced.tagName || traced.name}</span>}
+            <span className="ps-tr-c">{named ? '· ' : ''}{rings.boxes.length ? `${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'Not used'}</span>
+          </span>
         </>
       )}
     </span>
@@ -633,7 +638,7 @@ export default function PreviewStage({
         {stage}
         <div className="ps-info" role="status">
           <span data-scale-label>{label}</span>
-          {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false)}
+          {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>

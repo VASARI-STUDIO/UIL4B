@@ -109,7 +109,11 @@
 .ps-info{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:var(--s-2) 14px;border-top:1px solid var(--v3-hair);font-size:13px;color:var(--v3-sec)}
 /* One line, trace on or off: the scene label gives way first (ellipsis); the "N places" trace and the flag keep their full width. */
 .ps--phone .ps-info [data-scale-label]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ps--phone .ps-info .ps-trace{flex:none}
+/* The trace reads "<name> · N places": the name gives way with an ellipsis, the count never does. */
+.ps--phone .ps-info .ps-trace{flex:0 1 auto;min-width:0}
+.ps-info .ps-tr-vis{display:flex;gap:4px;min-width:0}
+.ps-info .ps-tr-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-info .ps-tr-c{flex:none;white-space:nowrap}
 .ps--phone .ps-info .ps-flag{margin-inline-start:auto}
 .ps-dock{flex:none;display:flex;gap:var(--s-2);padding:10px var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));border-top:1px solid var(--v3-hair)}
 .ps-pick,.ps-quiet{height:48px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:999px;border:1px solid var(--v3-hair);background:var(--v3-wash);color:var(--v3-ink);font-size:15px;font-weight:600}
