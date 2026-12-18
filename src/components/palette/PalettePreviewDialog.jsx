@@ -63,17 +63,17 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
   // come last, so the one-row legend folds those into "+N more" first.
   const legend = useMemo(() => {
-    const all = roles ? legendFromRoles(roles) : [
+    const all = roles ? legendFromRoles(roles, {}, extras) : [
       ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
       { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
     ]
-    if (phone) return all
     const withWhere = all.map((r) => ({ ...r, where: scene.where?.[r.key] }))
+    if (phone) return withWhere // the Colours sheet lists every role, in order, with its where-text
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
-  }, [t, roles, phone, scene])
-  const worst = roles ? worstText(roles, scene.textRoles) : worstColour(t)
-  const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
+  }, [t, roles, phone, scene, extras])
+  const worst = roles ? worstText(roles, scene.textRoles, extras) : worstColour(t)
+  const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: 'Brand colours pass as text' }
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630

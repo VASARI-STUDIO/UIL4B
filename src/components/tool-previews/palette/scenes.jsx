@@ -246,7 +246,6 @@ export const PALETTE_SCENES = [
     frame: { kind: 'browser', address: 'kettlebird.com.au' },
     group: 'Web', line2: 'Kettlebird, 1280 px', subtitle: 'Kettlebird, drinks website',
     where: { primary: 'Red Shift, button', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
-    textRoles: ['primary'],
   },
   {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,

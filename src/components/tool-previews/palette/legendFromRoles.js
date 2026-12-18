@@ -1,21 +1,34 @@
 // The legend under the stage for a scene painted from roles (not the older `t` tokens): the five
 // brand slots, then status, in the shape `legendEntries` gives, with the scene's `where` copy.
-// Ratios are each colour as text on the page colour. The dialog folds what does not fit into "+N more".
+// Each chip shows the pair the scene actually sets, not a colour on the page it never sits on:
+//   Primary   text: the brand-as-text colour on the page (the lifted one when Primary alone is too pale or dark)
+//   Secondary fill: the ink on the tile it fills (Gold Hour)
+//   Accent    fill: the ink on the tile it fills (Second Wind)
+// Deep and Subtle are surfaces and carry no ratio. The status line reads the same pairs (worstText),
+// so a chip and the status can never disagree. The dialog folds what does not fit into "+N more".
 import { floorRatio } from '../contrast.js'
 import { contrastRatio } from '../../../utils/colors.js'
+import { brandAsText, canRoles } from '../../../utils/palettePreviewRoles.js'
 import { sceneGround } from './sceneVars.js'
 
 const NAMES = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', subtle: 'Subtle', deep: 'Deep' }
 const TEXT_NEEDS = 4.5
 
-/** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] */
-export function legendFromRoles(roles, where = {}) {
+/** The pair the scene sets for a brand colour: its kind ('text' | 'fill') and the true ratio of that pair. */
+function pairFor(roles, key, extras) {
+  if (key === 'primary') return { kind: 'text', ratio: brandAsText(roles.primary, [sceneGround(roles)]).ratio }
+  const can = canRoles(roles, extras).cans.find((c) => c.role === key)
+  return { kind: 'fill', ratio: contrastRatio(can.ink, can.fill) }
+}
+
+/** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] @param {string[]} [extras] */
+export function legendFromRoles(roles, where = {}, extras = []) {
   const entries = ['primary', 'secondary', 'accent', 'deep', 'subtle'].map((key) => {
     const colour = roles[key]
-    const asText = key === 'primary' || key === 'secondary' || key === 'accent'
+    const pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras) : null
     return {
       key, name: NAMES[key], colour, hex: colour,
-      ratio: asText ? `${floorRatio(contrastRatio(colour, sceneGround(roles)))}:1` : null,
+      ratio: pair ? `${pair.kind} ${floorRatio(pair.ratio)}:1` : null,
       where: where[key],
     }
   })
@@ -27,10 +40,17 @@ export function legendFromRoles(roles, where = {}) {
   return entries
 }
 
-/** The brand colour that reads worst as text on the page colour, among the three that carry it. */
-export function worstText(roles, keys = ['primary', 'secondary', 'accent']) {
-  const [key, ratio] = keys
-    .map((k) => [k, contrastRatio(roles[k], sceneGround(roles))])
-    .sort((a, b) => a[1] - b[1])[0]
-  return { key, name: NAMES[key], ratio, text: `${floorRatio(ratio)}:1`, fails: ratio < TEXT_NEEDS }
+/**
+ * The weakest of the pairs the scene sets among the brand colours.
+ * `sentence` is the status line when it fails ("Primary text 3.9:1", "Text on Secondary 3.1:1").
+ */
+export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extras = []) {
+  const [key, pair] = keys
+    .map((k) => [k, pairFor(roles, k, extras)])
+    .sort((a, b) => a[1].ratio - b[1].ratio)[0]
+  const text = `${floorRatio(pair.ratio)}:1`
+  return {
+    key, name: NAMES[key], ratio: pair.ratio, text, fails: pair.ratio < TEXT_NEEDS,
+    sentence: pair.kind === 'text' ? `${NAMES[key]} ${text} as text` : `Text on ${NAMES[key]} ${text}`,
+  }
 }
