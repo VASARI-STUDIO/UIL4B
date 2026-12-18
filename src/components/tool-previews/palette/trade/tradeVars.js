@@ -35,8 +35,8 @@ export function tradeVars(roles, extras = []) {
     ...sceneVars(roles, extras),
     '--pv-field': gold.back,
     '--pv-field-sep': edgeFor(gold.back, ground, roles.text),
-    // Dots and the key are solid fills; a 1px outer ring in muted ink shows only when the fill is under 3:1 on the page.
-    '--pv-field-ring': contrastRatio(gold.back, ground) >= 3 ? 'transparent' : mixHex(roles.text, ground, 0.4),
+    // Dots and the key are solid fills; a 1px outer ring (the fill walked toward ink to 3:1) shows only when the fill is under 3:1 on the page.
+    '--pv-field-ring': contrastRatio(gold.back, ground) >= 3 ? 'transparent' : edgeFor(gold.back, ground, roles.text),
     '--pv-accent': wind.back,
     '--pv-raised': roles.raised,
     // The sidebar sits on the page-surface step; Subtle is kept for the active row only.
