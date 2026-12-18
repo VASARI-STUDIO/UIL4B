@@ -313,6 +313,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   // that the stage stands alone and the result card and colour strip sit in the Details sheet.
   const tabsLayout = useMediaQuery('(min-width: 901px)')
   const stageTabs = useMediaQuery('(min-width: 768px)')
+  // At 320 the bar has no room for a second line of name beside the icon: Preview lives in More there.
+  const toolbarTight = useMediaQuery('(max-width: 359px)')
   const [sceneId, setSceneId] = useState('text')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
@@ -627,6 +629,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
   const toolbarItems = [...(stageTabs ? [] : [{
     id: 'preview',
+    inline: !toolbarTight,
     priority: 2,
     // Its own outlined button, not a quiet ToolButton, so More and Copy stay the toolbar's quiet buttons.
     render: () => (
