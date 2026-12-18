@@ -73,3 +73,7 @@
 @media (max-width:1023.98px){
   .plb-modal--preview .ps--index .ps-foot .ps-label{display:none}
 }
+/* 320 only: the phone info row's size note gives way, as the label does below 1024 on desktop. */
+@media (max-width:359.98px){
+  .plb-modal--preview .ps--phone .ps-info [data-scale-label]{display:none}
+}
