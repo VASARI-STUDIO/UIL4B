@@ -41,7 +41,7 @@ async function openDialog(page) {
 }
 const showParts = (page) => dialog(page).getByRole('button', { name: 'Show parts' })
 
-for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) {
+for (const [width, height] of [[390, 844], [1440, 900]]) {
   test(`P1 the Preview button opens the dialog at ${width}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     const btn = page.locator('.cc-preview-btn:visible')
@@ -52,6 +52,58 @@ for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) {
     await expect(btn).toHaveAttribute('aria-expanded', 'false')
     await openDialog(page)
     await expect(btn).toHaveAttribute('aria-expanded', 'true')
+    await ctx.close()
+  })
+}
+
+// Below 360 the toolbar has no room for Preview, so it is the first item in More (before Send feedback).
+test('P1 at 320 Preview is the first More item, opens the dialog with focus inside, and focus returns to More on close', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 320, height: 640 })
+  await expect(page.locator('[data-tool-toolbar] .cc-preview-btn')).toHaveCount(0)
+  const more = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true })
+  await more.click()
+  const menu = page.getByRole('dialog', { name: 'More' })
+  await expect(menu).toBeVisible()
+  const ids = await menu.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
+  expect(ids, 'Preview comes first, then Send feedback').toEqual(['preview', 'feedback'])
+  await menu.locator('[data-tl-menu-item="preview"]').click()
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
+  expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-label="Contrast preview"], [role="dialog"][aria-modal="true"]')), 'focus is inside the dialog').toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(more, 'focus goes back to More').toBeFocused()
+  await ctx.close()
+})
+
+// With Preview out of the toolbar, a long name keeps both its lines at 320 and the bar does not grow.
+test('P1 at 320 touch a long name takes two lines with nothing cut, and the bar is as tall as with a short name', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
+  const page = await ctx.newPage()
+  await go(page, '/create/contrast')
+  await expect(page.locator('.cs').first()).toBeVisible()
+  const measure = () => page.evaluate(() => {
+    const t = document.querySelector('.tl-title:not(.sr-only)')
+    const bar = document.querySelector('[data-tool-toolbar]')
+    return { lines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)), clipY: t.scrollHeight - t.clientHeight, bar: Math.round(bar.getBoundingClientRect().height) }
+  })
+  const one = await measure()
+  expect(one.lines, 'the real name is one line').toBe(1)
+  await page.evaluate(() => { document.querySelector('.tl-title:not(.sr-only)').textContent = 'Contrast Checker and Accessibility Pairing' })
+  const two = await measure()
+  expect(two.lines, 'the long name takes two lines').toBe(2)
+  expect(two.clipY, 'two lines lose nothing').toBeLessThanOrEqual(0)
+  expect(two.bar, 'the bar is as tall as with the short name').toBe(one.bar)
+  await ctx.close()
+})
+
+for (const width of [360, 390]) {
+  test(`P1 at ${width} Preview is still in the toolbar and More holds only Send feedback`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height: 844 })
+    await expect(page.locator('[data-tool-toolbar] .cc-preview-btn:visible')).toHaveCount(1)
+    await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
+    const ids = await page.getByRole('dialog', { name: 'More' }).locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
+    expect(ids).toEqual(['feedback'])
     await ctx.close()
   })
 }
@@ -264,7 +316,7 @@ test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {
   await ctx.close()
 })
 
-for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape'], [320, 640, 'Escape']]) {
+for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape']]) {
   test(`P6 ${how} shuts the dialog at ${width} and focus returns to Preview`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     await openDialog(page)
