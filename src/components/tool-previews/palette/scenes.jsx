@@ -251,7 +251,7 @@ export const PALETTE_SCENES = [
   },
   {
     // Painted from `roles`; the stage draws a browser bar over it on desktop. Two photographs, UI L4B's own samples.
-    id: 'tidemark', name: 'Hotel site', hint: 'Tidemark', width: 1280, height: 900, fill: true, Scene: TidemarkHotel, usesRoles: true, desktopFrom: 1440,
+    id: 'tidemark', name: 'Hotel site', hint: 'Tidemark', width: 1280, height: 900, fill: true, Scene: TidemarkHotel, usesRoles: true,
     frame: { kind: 'browser', address: 'tidemark.example' },
     group: 'Web', line2: 'Tidemark House, 1280 px', subtitle: 'Tidemark House, hotel website',
     where: { primary: 'booking bar', secondary: 'tint behind Slow days', accent: 'room prices', subtle: 'page', deep: 'close band, footer', status: NOT_USED },
@@ -259,7 +259,7 @@ export const PALETTE_SCENES = [
   {
     // Desktop only, like the card: no Device switch, and the stage shows its width as text. Below 1440 the
     // 390 px layout (cards instead of a table) is drawn at actual size, so no text is scaled under 12 px.
-    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, desktopFrom: 1440,
+    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true,
     group: 'Web', line2: 'Kettlebird Trade, 1280 px', subtitle: 'Kettlebird Trade, orders dashboard',
     where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
   },
