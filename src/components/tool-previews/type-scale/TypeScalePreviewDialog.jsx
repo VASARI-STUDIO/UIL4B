@@ -69,7 +69,7 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
   const legend = useMemo(() => {
     const out = rows.map(({ step, label }) => ({
       key: step.name,
-      name: <><b className="tsd-lg-v">{step.name} {trim(step.previewPx)}</b> {label}</>,
+      name: <><b className="tsd-lg-v">{step.name} {trim(step.previewPx)}</b><span className="tsd-lg-j"> {label}</span></>,
       swatch: 'transparent',
     }))
     return out
@@ -117,6 +117,27 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
       : fitted ? { tone: 'error', text: `Previews fit ${TYPE_PREVIEW_MIN_PX} to ${TYPE_PREVIEW_MAX_PX} px; exports keep the exact scale.` }
         : { tone: 'ok', text: 'Every step is 12 px or more' }
 
+  // Pinning a chip brings the first line set in that step into view (the stage scrolls, nothing
+  // else moves). The chip's step is read from its own text; an unpin click is left alone.
+  const onPinCapture = (e) => {
+    const chip = e.target.closest?.('.ps-lg')
+    const name = chip?.querySelector('.tsd-lg-v')?.textContent.split(' ')[0]
+    if (!name) return
+    window.setTimeout(() => {
+      if (chip.isConnected && !chip.classList.contains('is-on')) return
+      const line = [...cardRef.current.querySelectorAll('.tsd-scene [data-role]')].find((n) => n.dataset.role === name && n.getClientRects().length)
+      const stage = line?.closest('.tp-stage')
+      if (!stage) return
+      const a = line.getBoundingClientRect()
+      const b = stage.getBoundingClientRect()
+      if (a.top >= b.top + 8 && a.bottom <= b.bottom - 72) return
+      const html = document.documentElement
+      const reduced = html.dataset.reducedMotion === 'true' ||
+        (html.dataset.reducedMotion !== 'false' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      stage.scrollTo({ top: Math.max(0, stage.scrollTop + a.top - b.top - b.height * 0.25), behavior: reduced ? 'auto' : 'smooth' })
+    }, 60)
+  }
+
   const Scene = scene.Scene
   const sceneLayout = device.width >= 1000 ? 'wide' : device.width >= 700 ? 'mid' : 'narrow'
   const node = <Scene steps={steps} vars={vars} theme={theme} marks={check} layout={sceneLayout} />
@@ -125,9 +146,9 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
   return (
     <div className="tsd" data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="tsd-card" ref={cardRef}>
+      <div className="tsd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
-          title="Preview"
+          title={scene.name}
           onClose={onClose}
           layout={layout}
           scenes={sceneList}
@@ -135,7 +156,7 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
           device={device.id}
           onDevice={setPicked}
           subtitle={scene.subtitle}
-          renderKey={() => <span className="ps-key-art tsd-key" aria-hidden="true" style={{ background: roles.canvas }}><i style={{ background: roles.text }} /><i style={{ background: roles.primary }} /></span>}
+          renderKey={() => null}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => { setSceneId(id); setPicked(null) }}

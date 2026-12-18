@@ -14,8 +14,6 @@
 /* Legend: step and px in mono, the job in words; no colour dot. */
 .tsd .ps-lg s{display:none}
 .tsd .tsd-lg-v{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
-.tsd-key{display:flex!important;flex-direction:column;justify-content:center;gap:3px;padding:0 8px}
-.tsd-key i{display:block;height:3px;border-radius:2px}.tsd-key i+i{width:40%}
 
 /* Scenes */
 .tsd-scene{--tsd-inv:1;position:relative;min-height:100%;box-sizing:border-box;background:var(--pv-canvas);color:var(--pv-text);font-family:var(--sb);
@@ -150,3 +148,14 @@
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
 .tsd .tp-viewport{display:flex;flex-direction:column}
 .tsd .tp-viewport>.tsd-scene{flex:1 0 auto}
+
+/* Phone dock: Check sizes lives in the header's More menu; Sizes has no icon. */
+.tsd .ps-dock>.ps-tog{display:none}
+.tsd .ps-dock .ps-swatches{display:none}
+/* No scene keys: the rail and sheets are names only. */
+.tsd .ps-key{display:none}
+/* Header: "Scene · Product"; the phone header shows the scene name alone. */
+.tsd .ps--index .ps-sub::before{content:"\00b7\00a0"}
+.tsd .ps-title--keyed small{display:none}
+/* Under 1024 the footer chip is `name px` only, so one chip fits beside "+N more". */
+@media (min-width:768px) and (max-width:1023px){.tsd .ps-chips .tsd-lg-j{display:none}}
