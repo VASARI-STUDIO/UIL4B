@@ -1,6 +1,9 @@
 // The Palette preview on the shared frame (tool-previews/PreviewStage): UI L4B's own App screen,
 // scene switching, the roles layer, dark, the phone sheet, and chrome sizes.
 //
+// The Palette preview opens on the Kettlebird website scene (tab "Website"), so a test of another scene picks it by
+// tab name first. Kettlebird's own checks are in 613-palette-kettlebird.spec.js.
+//
 // Seen to fail (make each break, watch the named test fail, restore):
 //   1  in scenes.jsx rename the `pp-krow` class back to `pp-kit`: "the App screen shows its kit table and the chart" fails
 //   2  in PreviewStage.jsx start rolesOn as true: "roles start off, then rings and the footer trace appear" fails
@@ -33,6 +36,22 @@ async function open(page, extra, colors = COLORS) {
   return dialog
 }
 
+// Opens a scene by its tab name: the tab on desktop, the Previews sheet on a phone.
+async function pick(dialog, name) {
+  const re = new RegExp(`^${name}`)
+  const tab = dialog.getByRole('tab', { name: re })
+  if (await tab.isVisible()) {
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    return
+  }
+  // The phone sheet closes on a pick, so the caller checks the scene itself.
+  const sheet = dialog.getByRole('dialog', { name: 'Previews' })
+  await dialog.locator('.ps-pick').click()
+  await sheet.getByRole('tab', { name: re }).click()
+  await expect(sheet).toHaveCount(0)
+}
+
 const lum = (rgb) => {
   const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -44,6 +63,8 @@ test.describe('desktop', () => {
   test('the App screen shows its kit table and the chart, and fills the stage', async ({ page }) => {
     watch(page, 'someone opening the palette preview')
     const dialog = await open(page)
+    await expect(dialog.getByRole('tab', { name: /^Website/ }), 'Kettlebird opens first').toHaveAttribute('aria-selected', 'true')
+    await pick(dialog, 'App screen')
     await expect(dialog.getByRole('tab', { name: /App screen/ })).toHaveAttribute('aria-selected', 'true')
     const scene = dialog.locator('.pps')
     await expect(scene).toBeVisible()
@@ -60,13 +81,14 @@ test.describe('desktop', () => {
 
   test('the scene paints the palette, not the app: Primary is the palette primary', async ({ page }) => {
     const dialog = await open(page)
+    await pick(dialog, 'App screen')
     const bg = await dialog.locator('.pps .pp-pri').first().evaluate((el) => getComputedStyle(el).backgroundColor)
     expect(bg).toBe('rgb(32, 131, 141)')
   })
 
   test('switching scenes swaps the scene and keeps the theme', async ({ page }) => {
     const dialog = await open(page)
-    for (const [name, cls] of [['Web page', '.pp-web'], ['Social card', '.pp-soc'], ['App screen', '.pp-app']]) {
+    for (const [name, cls] of [['Website', '.kb'], ['Web page', '.pp-web'], ['Social card', '.pp-soc'], ['App screen', '.pp-app']]) {
       await dialog.getByRole('tab', { name: new RegExp(name) }).click()
       await expect(dialog.locator(`.pps${cls}`)).toBeVisible()
     }
@@ -102,11 +124,15 @@ test.describe('desktop', () => {
     await expect(dialog.locator('.ps-foot .ps-acts')).toHaveCount(0)
   })
 
-  test('a palette with pale brand colours gets the error flag naming the worst colour, not the ok one', async ({ page }) => {
+  // The flag now reads the pairs the scene paints (worstText): Primary as the lifted text colour, Secondary and Accent as
+  // the ink on the can fill. A pale brand colour is lifted until it reads, so it passes; the failing sentence cannot be reached
+  // from the UI with a real palette (3000 random palettes found none), so the unit file palette-legend-pairs holds it.
+  test('a palette of pale brand colours still gets the ok flag, because the scene lifts the Primary text colour', async ({ page }) => {
     const dialog = await open(page, null, ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0'])
-    await expect(dialog.locator('.ps-flag')).toHaveText(/(Primary|Secondary|Accent) \d+\.\d:1 as text/)
-    await expect(dialog.locator('.ps-flag.is-ok')).toHaveCount(0)
-    await expect(dialog.getByText('Brand colours pass as text')).toHaveCount(0)
+    await expect(dialog.locator('.ps-flag.is-ok')).toHaveText(/Brand colours pass as text/)
+    const ratios = await dialog.locator('.ps-chips .ps-lg em').allTextContents()
+    expect(ratios.length, 'chips show a ratio').toBeGreaterThanOrEqual(2)
+    for (const r of ratios) expect(parseFloat(r.replace(/^\w+\s/, '')), `chip ${r}`).toBeGreaterThanOrEqual(4.5)
   })
 
   test('dark repaints the scene on a dark page', async ({ page }) => {
@@ -117,7 +143,8 @@ test.describe('desktop', () => {
     const dark = await bg()
     expect(light).not.toBe(dark)
     expect(lum(dark)).toBeLessThan(0.05)
-    expect(lum(light)).toBeGreaterThan(0.7)
+    // Kettlebird's page is the palette's Subtle washed toward white (about 0.70 here), not white.
+    expect(lum(light)).toBeGreaterThan(0.5)
   })
 
   test('chrome targets are 44px and text is 12px or more', async ({ page }) => {
@@ -145,6 +172,7 @@ test.describe('phone', () => {
   test('the App screen lists three kits, the chart and the sheet picks a scene', async ({ page }) => {
     // clickPaletteAction opens "Extra tools" itself when the Preview button is not inline.
     const dialog = await open(page)
+    await pick(dialog, 'App screen')
     const scene = dialog.locator('.pps')
     await expect(scene.locator('.pp-krow')).toHaveCount(3)
     const rows = await scene.locator('.pp-krow').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
