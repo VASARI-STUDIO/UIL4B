@@ -910,6 +910,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el || !phoneBar) return undefined
+    // Set on <html>, not on the page's own elements: an inline custom property on an element makes the
+    // style snapshot treat everything under it as tinted. Inherited, so the CSS reads them as before.
+    const root = document.documentElement
     const run = () => {
       const dock = document.querySelector('.tl-dock')
       const rect = el.getBoundingClientRect()
@@ -919,16 +922,19 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         if (r.height) { below += r.bottom - last; last = r.bottom }
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
-      el.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
       // The open sheet leaves about 150px of the live stage showing above it.
       const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight
-      el.closest('.grd')?.style.setProperty('--grd-sheet-max', `${Math.max(340, Math.min(Math.round(window.innerHeight * 0.55), Math.round(dockTop - rect.top - 150)))}px`)
+      root.style.setProperty('--grd-sheet-max', `${Math.max(340, Math.min(Math.round(window.innerHeight * 0.55), Math.round(dockTop - rect.top - 150)))}px`)
     }
     run()
     window.addEventListener('resize', run)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(document.body)
-    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+    return () => {
+      window.removeEventListener('resize', run); ro?.disconnect()
+      root.style.removeProperty('--grd-phone-stage'); root.style.removeProperty('--grd-sheet-max')
+    }
   }, [phoneBar])
   const sheetBtn = useRef(null)
   const sheetRef = useRef(null)
