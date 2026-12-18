@@ -8,6 +8,7 @@ import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
+import useKitEdits, { preloadKitEdits } from '../../utils/kitEdits/useKitEdits'
 import { LIMIT_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
@@ -52,6 +53,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [one, setOne] = useState(0)
   const [device, setDevice] = useState('desk')
   const [view, setView] = useState('')
+  // Set by the rail's "Edit words and pages"; the editor that reads it comes next. Until then the entry opens the content view as before.
+  const [kitEditing, setKitEditing] = useState(false)
+  const { kitEdits } = useKitEdits(project?.id == null ? null : String(project.id), kit.id, user?.uid)
   const web = shape === 'web'
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
   const fileId = web ? 'guidelines-html' : file === 'PNG' ? 'guidelines-png' : 'guidelines'
@@ -66,8 +70,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
   const wantLive = own && canLive && Boolean(user) && online
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape })
-  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand })
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, kitEdits })
+  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits })
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
 
@@ -193,6 +197,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       ref={dialogRef}
       data-phone={phone ? '' : undefined}
       data-full={full ? '' : undefined}
+      data-kit-editing={kitEditing && editing ? '' : undefined}
     >
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
@@ -201,11 +206,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           )}
           <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
           {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" aria-disabled={busy || undefined} onClick={onClose}><Icon d={ICON.x} /></button>}
-          {!phone && !editing && !checking && (
-            <button type="button" className="xk-edit" onClick={() => openView('edit')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit content
-            </button>
-          )}
         </header>
         <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
           {phone && stageEl}
@@ -216,15 +216,17 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 onKit={pickKit}
                 isPro={isPro}
                 loading={checking}
+                checking={checking}
                 shape={shape}
                 setShape={pickShape}
                 web={web}
                 file={file}
                 setFile={pickFile}
-                onEdit={() => openView('edit')}
+                onEdit={() => { setKitEditing(true); openView('edit') }}
+                onEditIntent={() => preloadKitEdits(kit.id)}
                 phone={phone}
                 edit={editing}
-                onBack={() => setView('')}
+                onBack={() => { setKitEditing(false); setView('') }}
                 name={name}
                 project={project}
                 onRenameState={onRenameState}

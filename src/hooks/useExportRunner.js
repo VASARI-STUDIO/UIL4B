@@ -16,6 +16,7 @@ import { storePick } from '../utils/kitGalleryPick'
 import { EXPORT_FORMATS } from '../config/exportFormats'
 import { needsNetwork, resolveUpgradeTarget } from '../config/dialogExport'
 import { requestThemeExport, printInWindow } from '../utils/exportThemeRequest'
+import { kitEditsToSend } from '../utils/kitEdits/useKitEdits'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
 import { FAILED_LINE, refusalOf } from '../utils/exportRefusal'
 import { formatFileName } from '../utils/exportFileName'
@@ -259,7 +260,8 @@ export default function useExportRunner() {
         labelPrintWindow(printWin, 'Preparing your document…')
         // A Pro kit is named for the identity name typed in the panel, in the request and on the zip; any other file keeps the project's name.
 
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName, page }, { loadAuth: loadAuthSdk })
+        const kitEdits = await kitEditsToSend(projectId, theme, user?.uid)
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName, page, kitEdits }, { loadAuth: loadAuthSdk })
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.

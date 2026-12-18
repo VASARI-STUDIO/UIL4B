@@ -1,0 +1,245 @@
+// The editor's kit-edit store, page counts and registry copy (src/utils/kitEdits, scripts/kit-slot-client.mjs), checked against the
+// server's own rules: whatever the client sends must survive normaliseEdits unchanged, and every page number must match the
+// server's page list for the same edits.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createKitEditStore, storageKey } from '../../src/utils/kitEdits/store.js'
+import { pageCounts } from '../../src/utils/kitEdits/pageCounts.js'
+import { cleanSlotText, readStored, MAX_EDITS_CHARS } from '../../src/utils/kitEdits/clean.js'
+import { createFirestoreRemote } from '../../src/utils/kitEdits/remote.js'
+import { KITS } from '../../src/utils/kitEdits/slots.js'
+import { build } from '../../scripts/kit-slot-client.mjs'
+import { normaliseEdits, cleanSlotText as serverClean, MAX_TEXT_SLOTS } from '../../api/_lib/exportThemes/v2/kitEdits.js'
+import { pages as serverPages, plan as serverPlan, PRO } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/pagelist.js'
+
+const regs = Object.fromEntries(KITS.map((k) => [k, JSON.parse(fs.readFileSync(`src/data/kitSlots/${k}.json`, 'utf8'))]))
+const fakeStorage = () => {
+  const m = new Map()
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)) }, removeItem: (k) => { m.delete(k) } }
+}
+async function made(opts = {}) {
+  const storage = opts.storage || fakeStorage()
+  const store = createKitEditStore({ projectId: 'p1', storage, getSlots: (k) => regs[k], ...opts })
+  await store.prepare('45-uil4b')
+  await new Promise((r) => setTimeout(r, 0))
+  return { store, storage }
+}
+const KIT = '45-uil4b'
+
+test('the client copy of the registry is current', () => {
+  for (const [name, text] of Object.entries(build())) {
+    assert.equal(fs.readFileSync(`src/data/kitSlots/${name}`, 'utf8'), text, `${name} is out of date: run node scripts/kit-slot-client.mjs`)
+  }
+})
+
+test('the client copy stays small', () => {
+  for (const k of KITS) assert.ok(fs.statSync(`src/data/kitSlots/${k}.json`).size < 100 * 1024, `${k} copy is over 100 KB`)
+})
+
+test('cleanSlotText agrees with the server on a table', () => {
+  for (const [v, max] of [['  a\u0000b\u202E  c ', 20], ['\u00e9\u0301x', 5], ['x'.repeat(3000), 5000], ['\u{1F600}'.repeat(10), 3], [5, 10], ['a\n\tb', 10]]) {
+    assert.equal(cleanSlotText(v, max), serverClean(v, max))
+  }
+})
+
+test('shared words write to all four kits at once, and undo is one step', async () => {
+  const { store } = await made()
+  assert.ok(store.setText(KIT, 'all.name', 'Lumen'))
+  for (const k of KITS) assert.equal(store.editsFor(k).text['all.name'], 'Lumen', k)
+  assert.ok(store.setText(KIT, 'colour-roles.text2', 'A line'))   // a `line` slot: reaches every kit's line slots
+  for (const k of KITS) assert.ok(Object.values(store.editsFor(k).text).includes('A line'), k)
+  assert.ok(store.undo())
+  for (const k of KITS) assert.ok(!Object.values(store.editsFor(k).text).includes('A line'), k)
+  assert.equal(store.editsFor(KIT).text['all.name'], 'Lumen')
+  assert.ok(store.redo())
+  assert.ok(Object.values(store.editsFor('38-foundry').text).includes('A line'))
+})
+
+test('a word that is not shared stays in its kit; resetText removes it', async () => {
+  const { store } = await made()
+  assert.ok(store.setText(KIT, 'palette.text-b', 'Sandbar'))
+  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Sandbar')
+  for (const k of KITS.filter((x) => x !== KIT)) assert.deepEqual(store.editsFor(k).text, {})
+  assert.ok(store.resetText(KIT, 'palette.text-b'))
+  assert.equal(store.editsToSend(KIT), undefined)
+})
+
+test('an id that is not in the registry is refused, and a repeat of the same words is not a step', async () => {
+  const { store } = await made()
+  assert.equal(store.setText(KIT, '__proto__', 'x'), false)
+  assert.equal(store.setText(KIT, 'nope', 'x'), false)
+  store.setText(KIT, 'palette.text-b', 'A')
+  assert.equal(store.setText(KIT, 'palette.text-b', 'A'), false)
+})
+
+test('undo is bounded at 100 steps', async () => {
+  const { store } = await made({ limit: 100 })
+  for (let i = 0; i < 130; i += 1) store.setText(KIT, 'palette.text-b', `w${i}`)
+  let n = 0
+  while (store.undo()) n += 1
+  assert.equal(n, 100)
+})
+
+test('pages: off, move and reset; the cover cannot move or switch off', async () => {
+  const { store } = await made()
+  assert.equal(store.setPageOn(KIT, 'cover', false), false)
+  assert.equal(store.movePage(KIT, 'cover', 3), false)
+  assert.ok(store.setPageOn(KIT, 'misuse', false))
+  assert.ok(store.movePage(KIT, 'palette', 0))               // 0 is clamped: the cover stays first
+  assert.equal(store.editsFor(KIT).pages.order[0], 'cover')
+  assert.equal(store.editsFor(KIT).pages.order[1], 'palette')
+  assert.ok(store.resetPage(KIT, 'palette'))
+  assert.deepEqual(store.editsFor(KIT).pages.order, [])
+  assert.ok(store.resetPage(KIT, 'misuse'))
+  assert.equal(store.editsToSend(KIT), undefined)
+})
+
+test('what is sent survives the server normaliseEdits unchanged', async () => {
+  const { store } = await made()
+  store.setText(KIT, 'all.name', 'Lumen Studio')
+  store.setText(KIT, 'palette.text-b', 'Sandbar')
+  store.setPageOn(KIT, 'misuse', false)
+  store.movePage(KIT, 'palette', 2)
+  for (const k of KITS) {
+    const body = store.editsFor(k)
+    assert.deepEqual(normaliseEdits(k, body, { id: 'pro' }), body, k)
+  }
+})
+
+test('saved edits come back after a reload, and bad storage is dropped, never thrown', async () => {
+  const a = await made()
+  a.store.setText(KIT, 'palette.text-b', 'Sandbar')
+  a.store.setPageOn(KIT, 'misuse', false)
+  const b = await made({ storage: a.storage })
+  assert.equal(b.store.editsFor(KIT).text['palette.text-b'], 'Sandbar')
+  assert.deepEqual(b.store.editsFor(KIT).pages.off, ['misuse'])
+  const key = storageKey('p1', KIT)
+  for (const bad of ['{not json', '[]', 'null', '"x"', JSON.stringify({ v: 2, kit: KIT }), JSON.stringify({ v: 1, kit: '38-foundry', text: { 'palette.text-b': 'x' } }), 'x'.repeat(MAX_EDITS_CHARS + 1)]) {
+    a.storage.setItem(key, bad)
+    const c = await made({ storage: a.storage })
+    assert.equal(c.store.editsToSend(KIT), undefined, bad.slice(0, 20))
+  }
+})
+
+test('read-back keeps only registry slots and pages, cuts to limits, and copies named fields only', () => {
+  const huge = {}
+  for (let i = 0; i < 600; i += 1) huge[`palette.text-b${i}`] = 'x'
+  const raw = JSON.stringify({
+    v: 1, kit: KIT,
+    text: { 'palette.text-b': 'a'.repeat(1500), 'all.name': 'Name\u0000\u202E', __proto__: 'x', constructor: 'x', 'not.a.slot': 'x', 'about.text-d': 7 },
+    pages: { order: ['palette', 'palette', 'nope', 'cover'], off: ['cover', 'misuse', 'misuse'] },
+    assets: { logo: { x: 'y' } }, layout: { a: 1 }, extra: 1,
+  })
+  const r = readStored(KIT, raw, regs[KIT])
+  assert.deepEqual(Object.keys(r.text).sort(), ['all.name', 'palette.text-b'])
+  assert.equal(r.text['all.name'], 'Name')
+  assert.equal(r.text['palette.text-b'].length, regs[KIT].slots['palette.text-b'].limit)
+  assert.deepEqual(r.pages.order, ['palette', 'cover'])
+  assert.deepEqual(r.pages.off, ['misuse'])
+  assert.deepEqual(r.assets, { logo: {}, images: {} })
+  assert.equal(Object.getPrototypeOf(r.text), null)
+  assert.ok(Object.keys(readStored(KIT, JSON.stringify({ v: 1, kit: KIT, text: huge }), { ...regs[KIT], slots: Object.fromEntries(Object.keys(huge).map((k) => [k, { limit: 5 }])) }).text).length <= MAX_TEXT_SLOTS)
+})
+
+test('a change in another tab is offered, not applied', async () => {
+  const { store, storage } = await made()
+  store.setText(KIT, 'palette.text-b', 'Mine')
+  const key = storageKey('p1', KIT)
+  const other = JSON.stringify({ v: 1, kit: KIT, text: { 'palette.text-b': 'Theirs' }, pages: { order: [], off: [] }, assets: {} })
+  assert.equal(store.onStorage({ key, newValue: other }), true)
+  assert.equal(store.conflictFor(KIT), true)
+  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Mine')
+  assert.equal(store.onStorage({ key: 'kitEdits:other:' + KIT, newValue: other }), false)
+  store.resolve(KIT, 'theirs')
+  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Theirs')
+  assert.ok(storage.getItem(key).includes('Theirs'))
+})
+
+test('signed-out edits move to the project on login', async () => {
+  const storage = fakeStorage()
+  const out = createKitEditStore({ projectId: null, storage, getSlots: (k) => regs[k] })
+  await out.prepare(KIT); await new Promise((r) => setTimeout(r, 0))
+  out.setText(KIT, 'palette.text-b', 'Kept')
+  assert.ok(storage.getItem(storageKey(null, KIT)))
+  const { store } = await made({ storage })
+  assert.equal(store.adoptSignedOut(), true)
+  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Kept')
+  assert.equal(storage.getItem(storageKey(null, KIT)), null)
+  assert.ok(storage.getItem(storageKey('p1', KIT)))
+})
+
+test('page counts agree with each other and with the server page list', () => {
+  const edits = { pages: { order: ['palette', 'wheel'], off: ['misuse', 'cover', 'space'] } }
+  const theme = { id: 'probe', pageEdit: { order: edits.pages.order, off: edits.pages.off } }
+  const server = serverPages(theme).PRO
+  const c = pageCounts('x', edits, 'project', { base: PRO, reg: { slots: {}, pages: PRO } })
+  assert.deepEqual(c.ids, server)
+  assert.equal(c.ids[0], 'cover')
+  assert.equal(c.total, PRO.length - 2)
+  assert.equal(c.tab, `${PRO.length - 2}/${PRO.length}`)
+  const plan = serverPlan('pro', theme)
+  for (const p of plan.pages) {
+    assert.equal(c.folio(p.id), `${p.folio} / ${p.total}`)
+    assert.equal(c.pager(p.id), `${p.folio} of ${p.total}`)
+  }
+  assert.equal(c.folio('misuse'), '')
+  assert.deepEqual(c.all.filter((x) => !c.ids.includes(x)).sort(), ['misuse', 'space'])
+})
+
+test('"Shows on" counts only pages that are on', () => {
+  const reg = regs[KIT]
+  const id = 'all.name'
+  const all = pageCounts(KIT, {}, 'sample', { reg })
+  assert.equal(all.showsOn(id), 22)
+  const off = pageCounts(KIT, { pages: { order: [], off: ['misuse', 'contact', 'cover'] } }, 'sample', { reg })
+  assert.equal(off.showsOn(id), 22 - 2)
+  assert.equal(off.total, 20)
+})
+
+test('the account path (flag on, tested here, dead today): rev goes up by one, a refusal reloads and keeps the local copy', async () => {
+  const writes = []
+  let refuse = false
+  const fs2 = {
+    doc: (...p) => p.slice(1).join('/'),
+    serverTimestamp: () => 'TS',
+    setDoc: async (ref, data) => { if (refuse) throw Object.assign(new Error('no'), { code: 'permission-denied' }); writes.push([ref, data]) },
+    getDoc: async () => ({ exists: () => true, data: () => ({ v: 1, kit: KIT, rev: 7, text: { 'palette.text-b': 'Theirs' }, pages: { order: [], off: [] }, assets: {} }) }),
+  }
+  const remote = createFirestoreRemote({ fs: fs2, db: {}, uid: 'u1', projectId: 'p1' })
+  const { store } = await made({ remote })
+  store.setText(KIT, 'palette.text-b', 'One')
+  await new Promise((r) => setTimeout(r, 5))
+  store.setText(KIT, 'palette.text-b', 'Two')
+  await new Promise((r) => setTimeout(r, 5))
+  const mine = writes.filter((w) => w[0].endsWith(KIT))
+  assert.deepEqual(mine.map((w) => w[1].rev), [1, 2])
+  assert.equal(mine[0][0], `users/u1/projects/p1/kitEdits/${KIT}`)
+  assert.equal(mine[1][1].updatedAt, 'TS')
+  refuse = true
+  store.setText(KIT, 'palette.text-b', 'Three')
+  await new Promise((r) => setTimeout(r, 5))
+  assert.equal(store.conflictFor(KIT), true)
+  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Three')
+})
+
+test('the three requests carry kitEdits when there are any and nothing otherwise', async () => {
+  const { requestKitPage, requestThemeExport } = await import('../../src/utils/exportThemeRequest.js')
+  const { fetchPagePreview, clearPreviewCache } = await import('../../src/components/export/exportPreviewClient.js')
+  const loadAuth = async () => ({ auth: { currentUser: { uid: 'u', getIdToken: async () => 't' } } })
+  const edits = { v: 1, kit: KIT, text: { 'all.name': 'Lumen' }, pages: { order: [], off: [] }, assets: { logo: {}, images: {} } }
+  const bodies = []
+  const fetchImpl = async (_url, init) => { bodies.push(JSON.parse(init.body)); return { ok: false, status: 500, headers: new Headers(), json: async () => null } }
+  const opts = { loadAuth, fetchImpl }
+  await requestKitPage({ theme: KIT, pageId: 'palette', design: {}, projectName: 'P', kitEdits: edits }, opts)
+  await requestKitPage({ theme: KIT, pageId: 'palette', design: {}, projectName: 'P' }, opts)
+  await requestThemeExport({ theme: KIT, row: 'guidelines', format: 'pdf', design: {}, projectName: 'P', kitEdits: edits }, opts)
+  await requestThemeExport({ theme: KIT, row: 'guidelines', format: 'pdf', design: {}, projectName: 'P' }, opts)
+  clearPreviewCache()
+  await fetchPagePreview({ theme: KIT, page: 'guideBook', brand: { name: 'P' }, size: '16x9', kitEdits: edits }, opts)
+  clearPreviewCache()
+  await fetchPagePreview({ theme: KIT, page: 'guideBook', brand: { name: 'P' }, size: '16x9' }, opts)
+  assert.equal(bodies.length, 6)
+  assert.deepEqual(bodies.map((b) => 'kitEdits' in b), [true, false, true, false, true, false])
+  assert.deepEqual(bodies[0].kitEdits, edits)
+})

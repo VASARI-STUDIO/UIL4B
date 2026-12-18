@@ -53,14 +53,17 @@ export function fileNameFrom(header, ext) {
 }
 export const zipNameFrom = (header) => fileNameFrom(header, 'zip')
 
-export async function requestThemeExport({ theme, row, format, design, projectName, page },{ loadAuth, fetchImpl } = {}) {
+/** The edits part of a request body: the kit's edits when it has any, nothing otherwise. */
+export const withKitEdits = (kitEdits) => (kitEdits && typeof kitEdits === 'object' ? { kitEdits } : {})
+
+export async function requestThemeExport({ theme, row, format, design, projectName, page, kitEdits },{ loadAuth, fetchImpl } = {}) {
   try {
     const sdk = await loadAuth?.()
     const user = sdk?.auth?.currentUser
     const token = user ? await user.getIdToken() : null
     if (!token) return fail('signed-out')
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: payload,
     })
@@ -108,13 +111,13 @@ export async function requestThemeExport({ theme, row, format, design, projectNa
  * `preview: true` is the sheet's thumbnails and big preview (a watermarked page unless Pro); the file request never sends it.
  * Never throws. Resolves { status: 'ok', html, credit } or { status: 'error', code, line, retryAfter? } like requestThemeExport.
  */
-export async function requestKitPage({ theme, pageId, design, projectName, preview = false }, { loadAuth, fetchImpl, signal } = {}) {
+export async function requestKitPage({ theme, pageId, design, projectName, preview = false, kitEdits }, { loadAuth, fetchImpl, signal } = {}) {
   try {
     let user = null
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
     const token = user ? await user.getIdToken() : null
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design, { withTool: true }) })
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design, { withTool: true }), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, ...(signal ? { signal } : {}),
     })

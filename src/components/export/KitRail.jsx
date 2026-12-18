@@ -51,7 +51,7 @@ const Seg = ({ label, items, value, onPick }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, phone, edit, onBack, name, project, onRenameState }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, onEditIntent, phone, edit, checking, onBack, name, project, onRenameState }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -90,9 +90,9 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
             <div><div className="xk-lb"><span>File</span></div><Seg label="File" value={file} onPick={setFile} items={[['PDF', 'PDF'], ['PNG', 'PNG']]} /></div>
           </div>
         )}
-        {phone && (
-          <button type="button" className="xk-edit" onClick={onEdit}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit content
+        {!checking && (
+          <button type="button" className="xk-edit" onClick={onEdit} onPointerEnter={onEditIntent} onFocus={onEditIntent}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit words and pages
           </button>
         )}
       </div>
