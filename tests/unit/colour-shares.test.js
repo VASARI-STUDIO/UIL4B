@@ -1,0 +1,37 @@
+// The share of the page each colour holds when the project gives none (brandFromProject.js colourShares).
+//
+// MUTATIONS (each turns the tests named red):
+//   1. weight() gives 'action' 1 instead of 2          -> "the primary holds twice what each other colour does"
+//   2. the ground is not pinned to 0.4                 -> "the ground (Subtle) holds 40% and the shares sum to 1"
+//   3. a 'label' colour gets weight 1                  -> "a label colour holds no share"
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { colourShares } from '../../api/_lib/exportThemes/brandFromProject.js'
+
+const sum = (a) => Math.round(a.reduce((x, y) => x + y, 0) * 1000) / 1000
+
+test('the ground (Subtle) holds 40% and the shares sum to 1', () => {
+  const s = colourShares(['action', 'text', 'panel', 'ground', 'highlight', 'label', 'alternative', 'alternative'])
+  assert.equal(s[3], 0.4)
+  assert.equal(sum(s), 1)
+})
+
+test('the primary holds twice what each other colour does, and the others are equal', () => {
+  const s = colourShares(['action', 'text', 'panel', 'ground', 'highlight'])
+  assert.equal(s[1], s[2])
+  assert.equal(s[2], s[4])
+  assert.ok(Math.abs(s[0] - 2 * s[1]) < 0.002)
+  assert.ok(s[0] > s[1])
+})
+
+test('a label colour holds no share', () => {
+  const s = colourShares(['action', 'ground', 'label'])
+  assert.equal(s[2], 0)
+  assert.equal(sum(s), 1)
+})
+
+test('with no ground the colours still sum to 1, primary larger', () => {
+  const s = colourShares(['action', 'text', 'panel'])
+  assert.equal(sum(s), 1)
+  assert.ok(s[0] > s[1] && s[1] === s[2])
+})
