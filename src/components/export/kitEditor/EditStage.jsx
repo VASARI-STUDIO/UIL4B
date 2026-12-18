@@ -49,8 +49,6 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
 
   const isSlot = useCallback((id) => Boolean(reg) && Object.hasOwn(reg.slots, id) && !reg.slots[id].fixed, [reg])
 
-  const limitOf = useCallback((id) => (reg && Object.hasOwn(reg.slots, id) ? reg.slots[id].limit : 0), [reg])
-
   // What a fresh frame needs: the scale, the mark, and any words typed since the page was drawn.
   const sync = useCallback((win) => {
     const { ed: e, edits: d } = latest.current
@@ -63,7 +61,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     const onMsg = (event) => {
       for (const key of Object.keys(wins.current)) {
         const win = wins.current[key]
-        const m = win ? readFrameMessage(event, win, isSlot, limitOf) : null
+        const m = win ? readFrameMessage(event, win, isSlot) : null
         if (!m) continue
         if (m.t === 'ready') {
           sync(win)
@@ -83,7 +81,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
-  }, [isSlot, limitOf, sync])
+  }, [isSlot, sync])
 
   // The mark follows the focused field; typing is echoed to the shown frame at once.
   const shownKey = frames.shown?.key

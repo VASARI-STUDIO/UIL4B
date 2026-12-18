@@ -1,6 +1,6 @@
 // The Edit mode stage's bridge: what the app accepts from the frame, what it sends, and the document the frame gets.
 // MUTATIONS (each must fail the test named after it):
-//   - readFrameMessage: drop the defaults length test (the limitOf check)    -> "the defaults message keeps known slots..."
+//   - readFrameMessage: drop the defaults length test (MAX_WORDS)            -> "the defaults message keeps known slots..."
 //   - readFrameMessage: drop the typeof row[1] or isSlot test in defaults    -> same test
 //   - BRIDGE_SOURCE: remove sendDefaults() or move it after ready            -> same test
 //   - readFrameMessage: drop the `event.source !== frameWindow` check      -> "a message from another window is ignored"
@@ -60,11 +60,10 @@ test('swatch colours are hex only, for known slots', () => {
 })
 
 test('the defaults message keeps known slots with words within their limit, and drops the rest', () => {
-  const limitOf = (id) => (id === 'palette.text-b' ? 10 : 0)
-  const row = (list) => readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list }), win, isSlot, limitOf)
-  assert.deepEqual(row([['palette.text-b', 'Muted Botanica']]), { t: 'defaults', list: [] }, 'over the slot limit is dropped')
-  assert.deepEqual(row([['palette.text-b', 'Raw Terraz'], ['palette.text-b', 42], ['other', 'x'], ['palette.text-b', ''], 'x']), { t: 'defaults', list: [['palette.text-b', 'Raw Terraz']] })
-  assert.equal(readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list: [['palette.text-b', 'Sand']] }, {}), win, isSlot, limitOf), null, 'another window is ignored')
-  assert.equal(readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list: 'no' }), win, isSlot, limitOf), null)
+  const row = (list) => readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list }), win, isSlot)
+  assert.deepEqual(row([['palette.text-b', 'x'.repeat(201)]]), { t: 'defaults', list: [] }, 'an over-long string is dropped')
+  assert.deepEqual(row([['palette.text-b', 'Muted Botanica'], ['palette.text-b', 42], ['other', 'x'], ['palette.text-b', ''], 'x']), { t: 'defaults', list: [['palette.text-b', 'Muted Botanica']] }, 'a longer name than the field limit is kept: the page draws it')
+  assert.equal(readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list: [['palette.text-b', 'Sand']] }, {}), win, isSlot), null, 'another window is ignored')
+  assert.equal(readFrameMessage(msg({ tag: FRAME_TAG, t: 'defaults', list: 'no' }), win, isSlot), null)
   assert.ok(BRIDGE_SOURCE.includes('sendDefaults();\n  send({ t: \'ready\' })'), 'the frame sends defaults once, just before ready')
 })

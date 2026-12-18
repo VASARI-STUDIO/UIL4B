@@ -16,7 +16,7 @@ export const EDITOR_FRAME_SANDBOX = 'allow-scripts'
 export const MAX_DOC_CHARS = 2_000_000
 const CSP_META = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/i
 const NUM_LIMIT = 100000
-const MAX_WORDS = 2000
+const MAX_WORDS = 200
 
 export const BRIDGE_SOURCE = `(function () {
   var TAG = ${JSON.stringify(FRAME_TAG)};
@@ -72,7 +72,7 @@ export const BRIDGE_SOURCE = `(function () {
     var list = [];
     slots.forEach(function (els, id) {
       var t = (els[0].textContent || '').replace(/\\s+/g, ' ').trim();
-      if (t) list.push([id, t.slice(0, 2000)]);
+      if (t && t.length <= 200) list.push([id, t]);
     });
     send({ t: 'defaults', list: list.slice(0, 200) });
   }
@@ -222,7 +222,7 @@ const finite = (n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n)
  * shapes below; a slot id must be one the kit's registry lists (`isSlot`). Anything else returns null and is ignored: the frame's
  * content is untrusted.
  */
-export function readFrameMessage(event, frameWindow, isSlot, limitOf = null) {
+export function readFrameMessage(event, frameWindow, isSlot) {
   if (!event || !frameWindow || event.source !== frameWindow) return null
   const d = event.data
   if (!d || typeof d !== 'object' || d.tag !== FRAME_TAG) return null
@@ -236,13 +236,13 @@ export function readFrameMessage(event, frameWindow, isSlot, limitOf = null) {
     return { t: 'swatches', list }
   }
   if (d.t === 'defaults') {
-    // The words the page draws for a slot: a known slot id and a string no longer than that slot's limit (`limitOf`), else the row is dropped.
+    // The words the page draws for a slot: a known slot id and a string of at most MAX_WORDS letters, else the row is dropped. (Not the
+    // slot's own limit: a project's colour names can be longer than the field's limit, and the placeholder must say what is drawn.)
     if (!Array.isArray(d.list)) return null
     const list = []
     for (const row of d.list.slice(0, 200)) {
       if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'string' || !row[1] || !isSlot(row[0])) continue
-      const cap = limitOf ? Number(limitOf(row[0])) : MAX_WORDS
-      if (!Number.isFinite(cap) || Array.from(row[1]).length > Math.min(cap, MAX_WORDS)) continue
+      if (Array.from(row[1]).length > MAX_WORDS) continue
       list.push([row[0], row[1]])
     }
     return { t: 'defaults', list }

@@ -15,6 +15,7 @@
 .xk-seg [aria-pressed="true"]:focus-visible,.xk-primary:focus-visible{outline-offset:-4px;outline-color:var(--v3-on-ink)}
 
 .xk-b{display:grid;grid-template:"hd st" 56px "mid st" minmax(0,1fr) "ft st" auto / 360px minmax(0,1fr);height:100%}
+.xk-hd.sub{margin-bottom:0} /* global.css gives every .sub a bottom margin (a page subtitle rule); the header is not one */
 .xk-hd{grid-area:hd;position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-width:0;height:56px;padding:0 16px 0 24px}
 .xd .xk-title{margin:0;min-width:0;font-size:20px;line-height:1.2;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--v3-ink)}
 .xk-mid{display:contents}
