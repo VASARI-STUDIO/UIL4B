@@ -397,7 +397,7 @@ export default function PreviewStage({
   const [role, setRole] = useState(legend[0]?.key)
   const [picked, setPicked] = useState(false)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
-  const [rings, setRings] = useState({ boxes: [], tag: null })
+  const [rings, setRings] = useState({ boxes: [], count: 0 })
   const [scenesOpen, setScenesOpen] = useState(false)
   const [coloursOpen, setColoursOpen] = useState(false)
   const panesRef = useRef(null)
@@ -428,7 +428,7 @@ export default function PreviewStage({
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
-    if (!showing || !host) { setRings((r) => (r.boxes.length || r.tag ? { boxes: [], tag: null } : r)); return }
+    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0 } : r)); return }
     const hr = host.getBoundingClientRect()
     const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')]
       // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
@@ -439,25 +439,27 @@ export default function PreviewStage({
       const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
       return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
-    const first = boxes[0]
-    const tag = first ? {
-      left: Math.max(4, first.left),
-      top: Math.max(4, first.top - 32),
-      count: nodes.length,
-    } : null
-    const next = { boxes, tag }
+    const next = { boxes, count: nodes.length }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes])
 
-  // Pull the tag in from the right edge by its own measured width (it varies with the name and hex).
-  const tagRef = useRef(null)
-  useLayoutEffect(() => {
-    const t = tagRef.current
-    const host = panesRef.current
-    if (!t || !host || !rings.tag) return
-    const room = host.getBoundingClientRect().width - t.offsetWidth - 8
-    t.style.left = `${Math.max(4, Math.min(rings.tag.left, room))}px`
-  }, [rings, traced, showing])
+  // Where the traced colour is used. It is printed in the footer, never over the scene, and the
+  // polite live region announces it when the selection changes.
+  // On a phone the legend is folded away, so the visible text names what is traced ("Primary · 2 places"); the name may
+  // end in an ellipsis, the count never does. Desktop shows the count only, beside the pressed chip.
+  const traceLine = (live, named) => (
+    <span className="ps-trace" role={live ? 'status' : undefined}>
+      {showing && (
+        <>
+          <span className="ps-vh">{traced.tagName || traced.name} {rings.boxes.length ? `used in ${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'is not used in this scene'}</span>
+          <span className="ps-tr-vis" aria-hidden="true">
+            {named && <span className="ps-tr-n">{traced.tagName || traced.name}</span>}
+            <span className="ps-tr-c">{named ? '· ' : ''}{rings.boxes.length ? `${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'Not used'}</span>
+          </span>
+        </>
+      )}
+    </span>
+  )
 
   useEffect(() => () => window.clearTimeout(pinTimer.current), [])
 
@@ -533,16 +535,7 @@ export default function PreviewStage({
       {showing && (
         <div className="ps-rings" aria-hidden="true">
           {rings.boxes.map((b, i) => <i key={i} className="ps-ring" style={b} />)}
-          {rings.tag && (
-            <span ref={tagRef} className="ps-rtag" style={{ left: rings.tag.left, top: rings.tag.top }}>
-              <s style={{ background: traced.swatch || traced.colour }} />
-              {traced.tagName || traced.name}{traced.hex && <> <em>{traced.hex}</em></>} used in {rings.tag.count} {rings.tag.count === 1 ? 'place' : 'places'}
-            </span>
-          )}
         </div>
-      )}
-      {showing && !rings.boxes.length && (
-        <p className="ps-none" role="status">{traced.tagName || traced.name} is not used in this scene.</p>
       )}
       {overlay && <div className="ps-overlay">{overlay}</div>}
     </div>
@@ -593,7 +586,7 @@ export default function PreviewStage({
             {!compare && legend.length > 0 && (
               <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
             )}
-            {(compare || legend.length === 0) && <span className="ps-sp" />}
+            {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
             {flagNode}
             <span className="ps-label" data-scale-label>{label}</span>
           </div>
@@ -611,7 +604,7 @@ export default function PreviewStage({
         ? <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
         : <Legend legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} />
       )}
-      {(!folded || compare || legend.length === 0) && <span className="ps-sp" />}
+      {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true)}
       {flagNode}
       <span className="ps-label" data-scale-label>{label}</span>
     </div>
@@ -645,7 +638,7 @@ export default function PreviewStage({
         {stage}
         <div className="ps-info" role="status">
           <span data-scale-label>{label}</span>
-          <span className="ps-sp" />
+          {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
@@ -653,7 +646,7 @@ export default function PreviewStage({
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
               aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
               {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
-              <span className={keyed ? 'ps-pick-n' : undefined}>{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
+              <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>
           )}
           {dockActions && <div className="ps-dock-act">{footerActions}</div>}
@@ -695,7 +688,7 @@ export default function PreviewStage({
             <p className="ps-sheet-t">More</p>
             {roleToggle && (
               <div className="ps-more-row">
-                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); if (!rolesOn) setMoreOpen(false) }}>
+                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); setMoreOpen(false) }}>
                   <i aria-hidden="true" />{checkLabel}
                 </button>
               </div>

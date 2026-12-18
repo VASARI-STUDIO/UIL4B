@@ -35,8 +35,7 @@ const TOKENS = { free: 'tok-free', pro: 'tok-pro' }
 // The preview page ids the Export dialog sends, each with the row and file format the access table is asked about. Written out by hand
 // here (not imported) so a wrong mapping in the route shows up as a failure of the hand-checked verdicts below.
 const PREVIEW_PAGES = {
-  guideCover: { row: 'slides', format: 'pdf' },
-  guidePalette: { row: 'slides', format: 'pdf' },
+  guideBook: { row: 'slides', format: 'pdf' },
 }
 
 const FREE_SLIDES_THEMES = []
@@ -62,9 +61,11 @@ function expectedFor(plan, theme, row) {
   return 'pro_required'
 }
 
-// The preview of a guideline kit's slides is open to Free (a cover and a palette); every other preview keeps the plain verdict.
+// The preview of a guideline kit (its whole book) is gated like the kit's download.
 function expectedPreviewFor(plan, theme, row) {
-  return KITS.includes(theme) && row === 'slides' ? 'allow' : expectedFor(plan, theme, row)
+  // A kit's whole book is gated like its download (the free kit alone for Free); a theme that is not a kit has no whole book, so no preview.
+  if (!KITS.includes(theme)) return 'unknown_theme'
+  return expectedExportFor(plan, theme, row)
 }
 
 // A download of a Pro theme's guidelines (slides) or style guide (guide) by Free is the free edition: allowed, drawn short with the credit.

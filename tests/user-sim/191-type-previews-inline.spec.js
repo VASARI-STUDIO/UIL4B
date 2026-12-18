@@ -91,17 +91,21 @@ test.describe('desktop 1440 x 900', () => {
     })
   }
 
-  test('Font Pair: Show faces is off, and turning it on tags the faces', async ({ page }) => {
+  test('Font Pair: Show faces is off, and turning it on traces the faces in the footer', async ({ page }) => {
     const host = await open(page, 'font-pair')
     const toggle = host.getByRole('button', { name: 'Show faces' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace .ps-vh')).toHaveCount(0)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await expect(host.locator('.ps-rtag')).toHaveCount(1)
+    await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace[role="status"]')).toHaveCount(1)
+    await expect(host.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?/)
+    await expect(host.locator('.ps-trace [aria-hidden="true"]')).toHaveText(/^\d+ places?$/)
     expect(await host.locator('.ps-ring').count()).toBeGreaterThan(0)
     await toggle.click()
-    await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace .ps-vh')).toHaveCount(0)
   })
 })
 
