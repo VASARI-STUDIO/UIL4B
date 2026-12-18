@@ -1,7 +1,7 @@
 // Daybook, batch 1 (CP3 fix round): cover, palette, tone-scale, statusPage. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
 // and neutral slots in place of Marlow Studio's sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
-import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
+import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
@@ -54,8 +54,8 @@ export const PRODUCT_ICONS = [];   // the status page draws no product icons: th
 // The poster tag: the page's tag as an object. Flat fills, no blur. Lit from the left, so the left face is light and the slot's top wall is dark.
 // Words in Instrument Sans 600 caps, the time alone in mono; the stamp ends at least 96 px short of the page edge.
 function tagObject(P, { x, y, s, fs, d, lines }) {
-  const W0 = TAG_W * s, H0 = 48 * s, front = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, ink = front === C.flare ? C.chalk : P.ground;
-  const sx0 = d + 14 * s, sx1 = d + 30 * s, sy0 = 16 * s, sy1 = 32 * s, F = d;
+  const W0 = TAG_W * s, H0 = tagH(lines) * s, front = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, ink = front === C.flare ? C.chalk : P.ground;
+  const sx0 = d + 14 * s, sx1 = d + 30 * s, sy0 = (H0 / s / 2 - 8) * s, sy1 = (H0 / s / 2 + 8) * s, F = d;
   const poly = (pts, fill) => `<path d="M${pts.map((p) => p.join(' ')).join('L')}Z" fill="${fill}"/>`;
   const sans = `font-family:${P.theme.fonts.body};font-size:${fs}px;font-weight:600;letter-spacing:.03em;`, mono = `font-family:${P.theme.fonts.mono};font-size:${fs}px;font-weight:400;`;
   const tx = F + 36 * s, tcol = tx + 0.74 * fs * 11 + 0.5 * fs + 0.6 * fs * 5;
@@ -70,7 +70,7 @@ function tagObject(P, { x, y, s, fs, d, lines }) {
     + `<rect x="${sx0}" y="${sy0 + d}" width="${sx1 - sx0 - d}" height="${sy1 - sy0 - d}" fill="${P.ground}"/>`
     + poly([[sx0, sy0], [sx1, sy0], [sx1 - d, sy0 + d], [sx0, sy0 + d]], mix(front, C.iron, 0.45))
     + poly([[sx1, sy0], [sx1, sy1], [sx1 - d, sy1], [sx1 - d, sy0 + d]], mix(front, C.chalk, 0.12))
-    + txt(lines[0], 16 * s) + txt(lines[1], 32 * s) + '</svg>';
+    + txt(lines[0], 16 * s) + (lines[1] ? txt(lines[1], 32 * s) : '') + '</svg>';
   return demo('3d', rect(P, { x: x - d, y, w: W0 + d, h: H0 + d, html: svg }));
 }
 
@@ -127,7 +127,7 @@ export const cover = page((P, g, ctx, th) => {
   // the object: bleeds off the right and the bottom edges, captioned so the 3D output reads as a tool's
   // FX2a: the tag is lifted (A4 32 px, 16:9 20 px) so BEST BEFORE has room under it; the builder caption "Tag, 3D" is gone
   const sc = a4 ? 3.9 : 6, fs = a4 ? 24 : 48, d = a4 ? 16 : 24, bx = a4 ? 64 : 80, by = a4 ? 4 : 28;
-  const ox = g.w - TAG_W * sc + bx, oy = g.h - 48 * sc + by;
+  const ox = g.w - TAG_W * sc + bx, oy = g.h - tagH(stampOf(th, 1)) * sc + by;
   s += tagObject(P, { x: ox, y: oy, s: sc, fs, d, lines: stampOf(th, 1) });
   // 16:9: the folio shares the "Made with" baseline; A4: the tag bleed starts at x 218, so the folio stays top right
   // (the Pro foot line is long, so the Pro cover keeps it top right too)

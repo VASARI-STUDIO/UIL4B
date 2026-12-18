@@ -5,6 +5,7 @@
 //   1. v2/index.js stops passing the role through jobOfRole (role: c.role)  -> "no kit's palette page prints a role key as a colour's job"
 //   2. colourJobs.js drops the `action` entry                                -> "every role a tool gives a colour reads as a sentence"
 //   3. colourJobs.js returns a one-word role as it is                        -> "a one-word role the tools do not know reads as the plain line, never as the word"
+//   4. Daybook tokens.js stampOf returns a second line, 'VALID TO', for a project brand     -> "a Daybook page for a project prints the ISSUED stamp and no VALID TO"
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -52,4 +53,15 @@ test('the tints and semantic pages of each kit print no role key either', async 
     for (const key of ['action', 'text', 'panel', 'highlight', 'label', 'alternative']) assert.doesNotMatch(html, new RegExp(`>\\s*${key}\\.?\\s*<`, 'i'), `${theme} ${tool}: ">${key}<"`)
   }
   assert.deepEqual(TOOLS.length, 3)
+})
+
+test('a Daybook page for a project prints the ISSUED stamp and no VALID TO', async () => {
+  for (const tool of TOOLS) {
+    const html = await pageOf('43-daybook', tool)
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    assert.doesNotMatch(text, /VALID TO/, `${tool}: a valid-to line with nothing after it`)
+    if (tool === 'semantic') continue   // that page carries no corner stamp
+    assert.match(text, /ISSUED [A-Z]{3} \d{4}/, `${tool}: no issued line`)
+    assert.match(html, /viewBox="0 0 176 32"/, `${tool}: the stamp box is not sized to its one line`)
+  }
 })

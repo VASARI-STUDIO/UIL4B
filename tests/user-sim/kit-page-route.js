@@ -17,7 +17,7 @@ export async function routeKitPage(page, { plan = null } = {}) {
       status(n) { reply.status = n; return this },
       json(b) { reply.body = b; return this },
     }
-    let body = {}
+    let body
     try { body = JSON.parse(request.postData() || '{}') } catch { body = {} }
     seen.push({ theme: body.theme, pageId: body.pageId, preview: body.preview === true })
     await serveKitPage({ headers: { 'x-vercel-forwarded-for': '203.0.113.9' } }, res, {
