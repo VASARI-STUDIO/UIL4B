@@ -543,3 +543,13 @@
   .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
   .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
 }
+
+/* At 320 the dock's three buttons share about 270px. "On your palette" becomes a 44px icon button (its
+   name stays on the button as an aria-label) so the scene button keeps a readable name and
+   "Check sizes" is not clipped. 360 and wider keep the words. */
+.cc .ps-quiet .cc-around-icon { display: none; }
+@media (max-width: 359.98px) {
+  .cc .ps--phone .ps-dock .cc-around { flex: none; width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; align-self: center; }
+  .cc .ps--phone .ps-dock .cc-around .cc-around-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cc .ps--phone .ps-dock .cc-around .cc-around-icon { display: block; }
+}
