@@ -143,3 +143,10 @@
 .tsd-scene.is-narrow .tsd-rgrid{gap:4px}
 .tsd-note-un{display:block;margin-bottom:6px}
 .tsd-note-un b{font-family:var(--mono);font-weight:500}
+
+/* "More below" gets its own band at the foot of the stage, so it never sits on scene text. */
+.tsd .tp-more-anchor:not([aria-hidden]){height:56px;background:var(--v3-raised);box-shadow:0 -1px 0 var(--v3-hair)}
+.tsd .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:6px}
+/* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
+.tsd .tp-viewport{display:flex;flex-direction:column}
+.tsd .tp-viewport>.tsd-scene{flex:1 0 auto}
