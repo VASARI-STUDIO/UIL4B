@@ -108,7 +108,7 @@ test.describe('Type Scale Generator', () => {
     // The page preview is a dialog now: Preview opens it, closing it leaves the ladder as it was, and the
     // steps the controls above just moved are still there.
     const dialog = await openTypeScalePreview(page)
-    await expect(dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')).toHaveText([/Editorial article/, /Order tracking/])
+    await expect(dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')).toHaveText([/Editorial article/, /Docs page/, /Order tracking/, /Landing hero/])
     await closeTypeScalePreview(page)
     await showTypeScaleLadder(page)
     await expect(largest).toHaveText(/^102\.8 \//)
@@ -180,12 +180,17 @@ test.describe('Type Scale Generator', () => {
     // The scenes are ONE tablist inside the dialog; the arrows move focus and selection together.
     const scenes = dialog.getByRole('tablist', { name: 'Previews' })
     const article = scenes.getByRole('tab', { name: /Editorial article/ })
+    const docs = scenes.getByRole('tab', { name: /Docs page/ })
     const order = scenes.getByRole('tab', { name: /Order tracking/ })
     await expect(article).toHaveAttribute('aria-selected', 'true')
     await article.focus()
     await page.keyboard.press('ArrowDown')
+    await expect(docs).toBeFocused()
+    await expect(docs).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowDown')
     await expect(order).toBeFocused()
     await expect(order).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
     await expect(article).toBeFocused()
     await expect(article).toHaveAttribute('aria-selected', 'true')

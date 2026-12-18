@@ -96,13 +96,9 @@ export async function closeTypeScalePreview(page) {
  * sheet the dock opens, so open the sheet on its Settings tab.
  */
 export async function showTypeScaleLadder(page) {
+  // The ladder is on the page at every width (a phone's sheet no longer holds a second copy),
+  // so this only waits for the rows.
   const layout = await settleTypeScaleView(page)
-  if (layout === 'stack') {
-    const sheet = page.locator('#tsc-sheet')
-    if ((await sheet.getAttribute('data-open')) !== 'true') await page.locator('.tsc-dock-ratio:visible').first().click()
-    await expect(sheet).toBeVisible()
-    await sheet.getByRole('button', { name: 'Settings', exact: true }).click()
-  }
-  await expect(page.locator('.tsc-row').first()).toBeVisible()
+  await expect(page.locator('.tsc-output .tsc-row').first()).toBeVisible()
   return layout
 }

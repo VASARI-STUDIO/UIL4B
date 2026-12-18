@@ -29,8 +29,9 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
       await showTypeScaleLadder(page)
       // The heading rows read "Loading <family>" at 15px until the face is in.
       await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
-      // Below 1024 the ladder this test reads is the one in the settings sheet (the sheet is where the phone's controls live).
-      const ladderHost = w < 1024 ? page.locator('#tsc-sheet') : page.locator('.tsc-output')
+      // One ladder, on the page, at every width: a phone's sheet no longer holds a second copy.
+      const ladderHost = page.locator('.tsc-output')
+      await expect(page.locator('#tsc-sheet .tsc-row'), 'the sheet has no copy of the ladder').toHaveCount(0)
       const rows = await ladderHost.locator('.tsc-row').evaluateAll(els => els.map(el => {
         const text = el.querySelector('.tsc-row-text')
         const transforms = []
@@ -56,9 +57,8 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
         expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the width the window opens on`).toBe(Math.round(LARGEST[w < 768 ? 390 : 768] * 10) / 10)
         await expect(page.locator('.tsc-fit-note')).toHaveCount(0)
         // Desktop width puts the 102.8 step past the cap: drawn at 96, still printed 102.8px.
-        // The width pills above the settings sheet stay live: one tap switches width with the sheet open.
+        // The width pills are on the page: one tap switches the previewed width.
         await page.locator('#tsc-width').getByRole('button', { name: /Desktop/ }).click()
-        await expect(page.locator('#tsc-sheet')).toBeVisible()
         await expect(page.locator('.tsc-fit-note')).toHaveText('Preview sizes are fitted between 8px and 96px to keep the preview readable. The code keeps the true values.')
         const top = page.locator('.tsc-row').first()
         await expect(top.locator('.tsc-row-num')).toHaveText('102.8px')
@@ -359,7 +359,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
   // A phone shows the width segment, then the page preview, then the dock. The ladder,
   // Base, Ratio and the families are in the settings sheet the dock opens, which stays
   // out of the way (and out of the Tab order) until it is opened.
-  test('at 390 the width, the page and the dock run in that order, the ladder is in the sheet, and the closed sheet is out of reach', async ({ page }) => {
+  test('at 390 the Preview button, the width and the dock run in that order, the ladder is on the page once, and the closed sheet is out of reach', async ({ page }) => {
     watch(page, 'keyboard designer on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/type-scale')
@@ -371,16 +371,18 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
       const screen = document.querySelector('.tsc-preview-btn')
       const dock = document.querySelector('[data-tl-dock]')
       return {
-        widthThenScreen: follows(width, screen),
-        screenThenDock: !!dock && follows(screen, dock),
+        screenThenWidth: follows(screen, width),
+        widthThenDock: !!dock && follows(width, dock),
         ladderInSheet: !!document.querySelector('#tsc-sheet .tsc-ladder'),
+        ladders: document.querySelectorAll('.tsc-ladder').length,
         tabs: document.querySelectorAll('.tsc-view-switch, [role="tablist"][aria-label="Output view"]').length,
         orders: [...document.querySelectorAll('.tsc-config, .tsc-config *, .tsc-output, .tsc-output *')].filter(el => getComputedStyle(el).order !== '0').map(el => el.className),
       }
     })
-    expect(source.widthThenScreen, 'Preview width comes before the Preview button').toBe(true)
-    expect(source.screenThenDock, 'the dock is last, as it is on screen').toBe(true)
-    expect(source.ladderInSheet, 'the ladder is in the settings sheet').toBe(true)
+    expect(source.screenThenWidth, 'the Preview button comes before Preview width').toBe(true)
+    expect(source.widthThenDock, 'the dock is last, as it is on screen').toBe(true)
+    expect(source.ladderInSheet, 'the sheet holds no second ladder').toBe(false)
+    expect(source.ladders, 'the ladder renders once').toBe(1)
     expect(source.tabs, 'a phone has no Scale / Page switch').toBe(0)
     expect(source.orders.filter(c => !/snapv-value/.test(c)), 'nothing is reordered with CSS').toEqual([])
 
@@ -388,7 +390,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
       const top = sel => document.querySelector(sel).getBoundingClientRect().top + window.scrollY
       return { width: top('#tsc-width'), screen: top('.tsc-preview-btn') }
     })
-    expect(tops.width, 'Preview width is above the Preview button').toBeLessThan(tops.screen)
+    expect(tops.screen, 'the Preview button is above Preview width').toBeLessThan(tops.width)
 
     await expect(page.locator('#tsc-sheet')).toBeHidden()
     await page.locator('[data-tool-toolbar] button:visible').last().focus()
@@ -405,8 +407,9 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
     const zones = stops.map(s => s.zone).filter(z => z !== 'other').filter((z, i, all) => z !== all[i - 1])
     const walked = `Tab walked ${stops.map(s => `${s.zone}:${s.name}`).join(' > ')}`
     expect(zones, walked).not.toContain('sheet')
-    expect(zones, walked).not.toContain('row')
-    expect(zones.slice(0, 2), walked).toEqual(['width', 'preview'])
+    // The ladder is on the page now, so its rows' Copy buttons are tab stops, after the width and before the dock.
+    expect(zones.slice(0, 3), walked).toEqual(['preview', 'width', 'row'])
+    expect(stops.filter(s => s.zone === 'row'), walked).toHaveLength(6)
   })
 
   for (const [w, h] of [[1024, 800], [1200, 900], [1440, 900]]) {

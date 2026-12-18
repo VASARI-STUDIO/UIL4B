@@ -71,13 +71,14 @@ test.describe('Type Scale · the overhaul', () => {
     // every width. Stacked, the bar is above the ladder. In the 1440 split the
     // panel is the column beside the ladder, so the bar cannot be above it: it
     // has to start level with it instead, not below it or after it.
-    for (const [w, h] of [[1440, 900], [1200, 900], [768, 1024]]) {
+    // Below 1024 the scale bar lives in the settings sheet and the ladder on the page, so the
+    // adjacency only holds from 1024; the phone layout is covered in 306.
+    for (const [w, h] of [[1440, 900], [1200, 900], [1024, 800]]) {
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
       await showTypeScaleLadder(page)
       const bar = await page.locator('.tsc-scale-bar').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left } })
-      // Below 1024 the settings sheet is open on its Settings tab and holds the ladder this test measures.
-      const ladder = await (w < 1024 ? page.locator('#tsc-sheet .tsc-ladder') : page.locator('.tsc-output .tsc-ladder')).evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right } })
+      const ladder = await page.locator('.tsc-output .tsc-ladder').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right } })
       // The split is retired: the scale bar leads the ladder at every width.
       expect(bar.top, `${w}px: the scale bar leads the ladder`).toBeLessThan(ladder.top)
     }
