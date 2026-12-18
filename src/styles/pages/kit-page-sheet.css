@@ -95,3 +95,4 @@
   .kps-close, .kps-btn, .kps-thumb { transition: none; }
   .kps-btn:active:not(:disabled), .kps-close:active { transform: none; }
 }
+.kps-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

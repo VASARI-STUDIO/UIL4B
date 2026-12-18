@@ -11,7 +11,7 @@ import { requestKitPage } from '../../utils/exportThemeRequest'
 import { documentDesign } from '../../utils/exportDocument'
 import { detectCurrency } from '../../utils/currency'
 import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadder'
-import { BOOK_FRAME_SANDBOX, KIT_MENU } from '../../config/exportKitMenu'
+import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
 import '../../styles/pages/kit-page-sheet.css'
@@ -27,7 +27,7 @@ import '../../styles/pages/kit-page-sheet.css'
 // projectName   the brand name for the page and the file name, or ''
 
 const PAGE = Object.freeze({ width: 1280, height: 720 })
-const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name }))
+const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
 const GATE = 'kit-page-png'
 
@@ -38,7 +38,7 @@ const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-function ScaledPage({ html, title }) {
+function ScaledPage({ html, sample, title }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
@@ -53,7 +53,8 @@ function ScaledPage({ html, title }) {
   const srcDoc = useMemo(() => (html ? fitted(html) : ''), [html])
   return (
     <div ref={box} className="kps-page">
-      {srcDoc && scale > 0 && (
+      {sample && <img src={sample} alt="" decoding="async" />}
+      {!sample && srcDoc && scale > 0 && (
         <iframe
           title={title}
           sandbox={BOOK_FRAME_SANDBOX}
@@ -67,7 +68,7 @@ function ScaledPage({ html, title }) {
 }
 
 /** One draw of every look's page, drawn once per design. The old page stays until its replacement arrives. */
-function useLookPages({ tool, design }) {
+function useLookPages({ tool, design, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
@@ -75,6 +76,8 @@ function useLookPages({ tool, design }) {
   useEffect(() => {
     let live = true
     LOOKS.forEach(({ id }) => {
+      // A Pro look without Pro is never asked for: the server refuses it, and the sheet shows the premade sample page.
+      if (id !== FREE_KIT && !isPro) return
       const pageId = kitPageFor(tool, id)
       requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk }).then((answer) => {
         if (!live) return
@@ -83,7 +86,7 @@ function useLookPages({ tool, design }) {
       })
     })
     return () => { live = false }
-  }, [tool, key, attempt])
+  }, [tool, key, attempt, isPro])
   return { pages, failed, retry: () => setAttempt((n) => n + 1) }
 }
 
@@ -96,7 +99,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const { prices } = usePrices()
   const exporter = useKitPageExport()
   const [look, setLook] = useState(FREE_KIT)
-  const { pages, failed, retry } = useLookPages({ tool, design })
+  const { pages, failed, retry } = useLookPages({ tool, design, isPro })
   // The last page that arrived stays on screen while the picked look is still being drawn.
   const [lastShown, setLastShown] = useState('')
   if (pages[look] && pages[look] !== lastShown) setLastShown(pages[look])
@@ -154,8 +157,8 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
         </header>
 
         <div className="kps-body">
-          <figure className="kps-preview" aria-busy={!pages[look] && !shownFailed ? 'true' : undefined}>
-            <ScaledPage html={lastShown} title={`${kit.name} page, your brand`} />
+          <figure className="kps-preview" aria-busy={allowed && !pages[look] && !shownFailed ? 'true' : undefined}>
+            <ScaledPage html={allowed ? lastShown : ''} sample={allowed ? '' : samplePageOf(kit.kit, tool)} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
             {shownFailed && (
               <div className="kps-fail" role="status">
                 <p>The preview didn’t load.</p>
@@ -163,17 +166,17 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
               </div>
             )}
             <figcaption className="kps-cap">
-              {kit.name} · PNG · {KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}{credit ? ' · With the UI L4B mark' : ''}
+              {allowed ? <>{kit.name} · PNG · {KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}{credit ? ' · With the UI L4B mark' : ''}</> : <>{kit.name} · Sample: UI L4B</>}
             </figcaption>
           </figure>
 
           <fieldset className="kps-looks">
             <legend className="kps-label">Look</legend>
             <div className="kps-grid">
-              {LOOKS.map(({ id, name }) => (
+              {LOOKS.map(({ id, name, kit: kit0 }) => (
                 <label key={id} className="kps-look">
                   <input type="radio" name={`${titleId}-look`} value={id} checked={look === id} onChange={() => setLook(id)} />
-                  <span className="kps-thumb"><ScaledPage html={pages[id] || ''} title={`${name} thumbnail`} /></span>
+                  <span className="kps-thumb"><ScaledPage html={id === FREE_KIT || isPro ? pages[id] || '' : ''} sample={id === FREE_KIT || isPro ? '' : samplePageOf(kit0, tool)} title={`${name} thumbnail`} /></span>
                   <span className="kps-look-name">{name}</span>
                   {!isPro && <span className={`kps-tag ${id === FREE_KIT ? 'is-free' : 'is-pro'}`}>{id === FREE_KIT ? 'Free' : 'Pro'}</span>}
                 </label>
@@ -185,7 +188,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
           {!allowed && (
             <p className="kps-pro" role="status">
-              Pro opens {kit.name} and the other looks, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
+              This is a sample page. Pro draws {kit.name} in your own colours and type, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
             </p>
           )}
           {error && <p className="kps-error" role="alert">{error}</p>}
@@ -200,4 +203,10 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
     </div>,
     document.body,
   )
+}
+
+/** The kit's premade page for this tool's section (a sample brand), matched by the page's name in the kit's own sample book. */
+function samplePageOf(kit, tool) {
+  const n = kit.sample.names.indexOf(kit.own.names[kitPageFor(tool, kit.id)]) + 1
+  return n > 0 ? samplePageUrl(kit, '16x9', n) : ''
 }
