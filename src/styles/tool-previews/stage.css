@@ -79,7 +79,7 @@
 .ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
 .ps-ring{position:absolute;border:2px solid #0F0F10;border-radius:10px;box-shadow:0 0 0 1px #FFFFFF}
 /* Where the traced colour is used: one line in the footer, never over the scene. After a folded legend row it keeps a fixed width, so selecting a chip never re-folds the row. */
-.ps-trace{flex:1 1 3.5rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
+.ps-trace{flex:1 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
 .ps-lrow ~ .ps-trace{flex:none;width:9rem}
 /* On a phone the .ps-info row is the live region, so an empty trace takes no room (and no gap) from the scene label. */
 .ps-info .ps-trace:empty{display:none}
