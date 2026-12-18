@@ -1,5 +1,7 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import KitPageSheet from '../components/export/KitPageSheet'
+import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
@@ -22,8 +24,6 @@ import { textColorForBg } from '../utils/colors'
 import { bestPole, contrastNotes, GRADE_WORDS, GRADE_MARKS } from '../utils/tintContrast'
 import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
-import { lazyRoute as lazy } from '../utils/lazyRoute'
-import { resolvePreset } from '../config/dialogExport'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
 import { activeColour, tintsFor, tintsNeedWrite } from '../utils/projectTints'
@@ -57,11 +57,6 @@ import '../styles/pages/tint.css'
 // Saturation sliders and the Spacing pills shape every scale, the way Steps and
 // Curve do, and sit at their neutral values (0, 100%, Perceived) on open.
 
-// Code-split: the export dialog loads the first time its menu row is chosen.
-// `lazy` is lazyRoute, which waits for the recovery reload if the file fails to download.
-const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
-// The "Export design system…" row opens the dialog on the CSS stylesheet.
-const TINT_EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
 
 const MAX_SOURCES = 8
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -232,7 +227,7 @@ function distToTip(label, x, y) {
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
 // not call the export hook (tests/unit/activation-exports.test.js).
 export default function TintTool({ onCopy, toast }) {
-  const { design, setTints, saveProject, canSaveProjects } = useProject()
+  const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
   const { requireLogin } = useLoginPrompt()
   const gatedDownload = useGatedDownload()
   const { lumBias, satDecay, oled } = design?.tints || {}
@@ -308,7 +303,7 @@ export default function TintTool({ onCopy, toast }) {
   const listRef = useRef(null)
   const [copiedHex, setCopiedHex] = useState('')
   const [saveOpen, setSaveOpen] = useState(false)
-  const [exportOpen, setExportOpen] = useState(false)
+  const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName }
 
   // Commit the Palette Builder hand-off exactly once (effects only run for a
   // committed tree).
@@ -702,7 +697,7 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    { id: 'export-system', label: 'Export design system…', icon: 'arrow-square-out', hint: accountHint, onSelect: () => setExportOpen(true) },
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design, projectName: documentProjectName(exportProjectName({ projects, design })) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`
@@ -985,12 +980,7 @@ export default function TintTool({ onCopy, toast }) {
           onClose={() => setSaveOpen(false)}
         />
       )}
-      {exportOpen && createPortal(
-        <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={TINT_EXPORT_PRESET} />
-        </Suspense>,
-        document.querySelector('.app-shell') || document.body,
-      )}
+      {pngSheet && <KitPageSheet tool="tints" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
       <ToolGrid>
         <ToolMain>
           <div className="tt-stage" ref={stageRef} data-view={view} data-swapped={swapped ? 'true' : undefined}>
