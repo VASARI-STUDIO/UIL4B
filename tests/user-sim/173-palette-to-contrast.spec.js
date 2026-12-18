@@ -505,17 +505,17 @@ test.describe('R1 the layout of the hand-off', () => {
     await expect(back.locator('.tl-btn-label')).toBeHidden()
     expect((await back.boundingBox()).width, 'the arrow is a touch target').toBeGreaterThanOrEqual(44)
     await ctx.close()
-    // From 360px the word is back, and the title is still whole beside it.
-    const wider = await openAt(browser, PHONE(360, 640), READING)
-    watch(wider.page, 'a 360px phone')
+    // From 400px the word is back, and the title is still whole beside it.
+    const wider = await openAt(browser, PHONE(400, 640), READING)
+    watch(wider.page, 'a 400px phone')
     await expect(backLink(wider.page).locator('.tl-btn-label')).toHaveText('Palette')
     const wide = await wider.page.evaluate(() => {
       const t = document.querySelector('.tl-title')
       return { clip: t.scrollWidth - t.clientWidth, clipY: t.scrollHeight - t.clientHeight, text: t.textContent }
     })
     expect(wide.text).toBe('Contrast Checker')
-    expect(wide.clip, 'the title is cut with an ellipsis at 360').toBeLessThanOrEqual(0)
-    expect(wide.clipY, 'the title loses a line at 360').toBeLessThanOrEqual(0)
+    expect(wide.clip, 'the title is cut with an ellipsis at 400').toBeLessThanOrEqual(0)
+    expect(wide.clipY, 'the title loses a line at 400').toBeLessThanOrEqual(0)
     await wider.ctx.close()
   })
 
@@ -568,6 +568,33 @@ test.describe('R1 the layout of the hand-off', () => {
       expect(three.lines, 'a name that needs three lines still shows two').toBe(2)
       expect(three.clipY, 'the third line is cut').toBeGreaterThan(0)
       expect(three.bar, 'and the toolbar does not grow').toBe(one.bar)
+      await ctx.close()
+    })
+  }
+
+  // Below 400 the way back is the arrow alone and Preview is an icon on the row, so a long name keeps its two lines.
+  for (const width of [360, 390]) {
+    test(`R1 at ${width} touch from the palette: Preview stays on the toolbar, the way back is a named 44px arrow, and a long name keeps two lines`, async ({ browser }) => {
+      const { ctx, page } = await openAt(browser, PHONE(width, 844), READING)
+      watch(page, `a ${width}px phone`)
+      const preview = page.locator('[data-tool-toolbar] .cc-preview-btn')
+      await expect(preview, 'Preview is a visible toolbar button').toBeVisible()
+      await expect(preview).toHaveAccessibleName('Preview on real screens')
+      const back = backLink(page)
+      await expect(back).toBeVisible()
+      expect(await back.getAttribute('aria-label'), 'the arrow still names the palette').toMatch(/palette/i)
+      const box = await back.boundingBox()
+      expect(box.width, 'the arrow is wide enough to touch').toBeGreaterThanOrEqual(44)
+      expect(box.height, 'the arrow is tall enough to touch').toBeGreaterThanOrEqual(44)
+      const one = await page.evaluate(() => Math.round(document.querySelector('[data-tool-toolbar]').getBoundingClientRect().height))
+      await page.evaluate((n) => { document.querySelector('.tl-title:not(.sr-only)').textContent = n }, 'Contrast Checker and Accessibility Pairing')
+      const two = await page.evaluate(() => {
+        const t = document.querySelector('.tl-title:not(.sr-only)')
+        return { clipY: t.scrollHeight - t.clientHeight, bar: Math.round(document.querySelector('[data-tool-toolbar]').getBoundingClientRect().height) }
+      })
+      expect(two.clipY, 'two lines lose nothing').toBeLessThanOrEqual(0)
+      expect(two.bar, 'the bar does not grow').toBe(one)
+      await expect(preview, 'Preview is still on the row with the long name').toBeVisible()
       await ctx.close()
     })
   }

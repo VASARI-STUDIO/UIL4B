@@ -97,6 +97,26 @@ test('P1 at 320 touch a long name takes two lines with nothing cut, and the bar 
   await ctx.close()
 })
 
+// 360 to 399 the toolbar's Preview is the icon alone, 44px square, still named in full; from 400 it shows its word.
+for (const [width, iconOnly] of [[360, true], [390, true], [400, false]]) {
+  test(`P1 at ${width} the toolbar Preview is ${iconOnly ? 'icon-only at 44px' : 'labelled'} and named Preview on real screens`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height: 844 })
+    const btn = page.locator('[data-tool-toolbar] .cc-preview-btn:visible')
+    await expect(btn).toHaveCount(1)
+    await expect(btn).toHaveAccessibleName('Preview on real screens')
+    const box = await btn.boundingBox()
+    if (iconOnly) {
+      expect(box.width, 'the icon button is 44 wide').toBeGreaterThanOrEqual(44)
+      expect(box.height, 'the icon button is 44 tall').toBeGreaterThanOrEqual(44)
+      await expect(btn.locator('.cc-preview-txt')).toBeHidden()
+    } else {
+      await expect(btn.locator('.cc-preview-txt')).toBeVisible()
+      expect((await btn.innerText()).trim()).toBe('Preview')
+    }
+    await ctx.close()
+  })
+}
+
 for (const width of [360, 390]) {
   test(`P1 at ${width} Preview is still in the toolbar and More holds only Send feedback`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 844 })
