@@ -656,6 +656,8 @@ test.describe('the stop list is a fixed window', () => {
           window.__maxPageY = 0
           const tick = () => { window.__maxPageY = Math.max(window.__maxPageY, window.scrollY); requestAnimationFrame(tick) }
           tick()
+          // A scroll the page snaps back before the next frame never reaches the sampler above, so each scroll event records too.
+          window.addEventListener('scroll', () => { window.__maxPageY = Math.max(window.__maxPageY, window.scrollY) }, true)
         })
         const maxPageY = () => page.evaluate(() => window.__maxPageY)
 
