@@ -8,8 +8,6 @@
 .tsd-card>.ps{flex:1;min-height:0}
 @media (min-width:1024px){.tsd{padding:24px}.tsd-card{width:min(1392px,100%);height:min(852px,calc(100dvh - 48px));border-radius:24px}}
 .tsd :focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
-/* No floating tag: the selection is an outline in place. */
-.tsd .ps-rtag,.tsd .ps-none{display:none}
 .tsd .ps-stagewrap,.tsd .tp-stage{overscroll-behavior:contain}
 /* Legend: step and px in mono, the job in words; no colour dot. */
 .tsd .ps-lg s{display:none}
@@ -54,7 +52,7 @@
 .tsd-scene.is-narrow .tsd-mast{padding:16px 18px;flex-direction:column;align-items:flex-start}
 .tsd-scene.is-narrow .tsd-art{padding:24px 18px 40px}
 
-.tsd-ord{padding:48px 64px 64px 180px;max-width:none}
+.tsd-ord{padding:48px 64px 8px 180px;max-width:none}
 .tsd-scene.is-narrow .tsd-ord{padding:24px 18px 40px}
 .tsd-scene.is-mid .tsd-ord{padding-left:150px;padding-right:32px}
 .tsd-tl{list-style:none;margin-top:32px!important;border-left:2px solid var(--pv-border);margin-left:4px!important}
@@ -139,7 +137,7 @@
 .tsd-scene.is-narrow .tsd-hh{max-width:none}
 .tsd-scene.is-narrow .tsd-rcard{padding:14px}
 .tsd-scene.is-narrow .tsd-rgrid{gap:4px}
-.tsd-note-un{display:block;margin-bottom:6px}
+.tsd-note-un{display:block;overflow:hidden;text-overflow:ellipsis}
 .tsd-note-un b{font-family:var(--mono);font-weight:500}
 
 /* "More below" gets its own band at the foot of the stage, so it never sits on scene text. */
@@ -171,6 +169,7 @@
 }
 /* Header: "Scene · Product"; the phone header shows the scene name alone. */
 .tsd .ps--index .ps-sub::before{content:"\00b7\00a0"}
+.tsd .ps--index .ps-sub{margin-left:-4px}
 .tsd .ps-title--keyed small{display:none}
 /* Under 1024 the footer chip is `name px` only, so one chip fits beside "+N more". */
 @media (min-width:768px) and (max-width:1023px){.tsd .ps-chips .tsd-lg-j{display:none}}

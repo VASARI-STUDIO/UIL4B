@@ -74,10 +74,10 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
     }))
     return out
   }, [rows])
-  // "Not used here" is plain text, never a chip: it rides in the frame's note (rail foot, phone sheet).
-  const note = unused.length
-    ? <><span className="tsd-note-un">Not used here: <b>{unused.join(', ')}</b></span>{NOTE}</>
-    : NOTE
+  // "Not used here" is plain text, never a chip: it rides in the footer note (a phone shows it in the Sizes sheet).
+  const footerNote = unused.length
+    ? <span className="tsd-note-un">Not used here: <b>{unused.join(', ')}</b></span>
+    : null
 
   // Lines the scene's headline (data-headline) takes at this device width, counted from the text's
   // own client rects so a size mark above it never counts.
@@ -164,6 +164,8 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
           onTheme={setTheme}
           checkLabel="Check sizes"
           traceOnCheck={false}
+          pinSetsCheck={false}
+          flagShort="Steps 12 px+"
           check={check}
           onCheckChange={(on) => { setCheck(on); writeCheck(on) }}
           panes={[{ key: 'one', node }]}
@@ -174,7 +176,8 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
           legendLabel="Sizes"
           legend={legend}
           flag={flag}
-          note={note}
+          footerNote={footerNote}
+          note={NOTE}
         />
       </div>
     </div>
