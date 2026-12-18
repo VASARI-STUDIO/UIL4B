@@ -8,3 +8,5 @@
   .fg-use-host.tpv-host>.ps--phone{border:0;border-radius:0;background:transparent}
   .fg-use-fallback{border-radius:0}
 }
+/* Phone footer: the long face flag wraps to two lines before it squeezes the "<name> · N places" trace; the row stays 40px. */
+.fg-use-host .ps--phone .ps-info .ps-flag{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.2}

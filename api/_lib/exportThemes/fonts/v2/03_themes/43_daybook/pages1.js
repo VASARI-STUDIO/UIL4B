@@ -1,7 +1,7 @@
 // Daybook, batch 1 (CP3 fix round): cover, palette, tone-scale, statusPage. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
 // and neutral slots in place of Marlow Studio's sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
-import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
+import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
@@ -54,8 +54,8 @@ export const PRODUCT_ICONS = [];   // the status page draws no product icons: th
 // The poster tag: the page's tag as an object. Flat fills, no blur. Lit from the left, so the left face is light and the slot's top wall is dark.
 // Words in Instrument Sans 600 caps, the time alone in mono; the stamp ends at least 96 px short of the page edge.
 function tagObject(P, { x, y, s, fs, d, lines }) {
-  const W0 = TAG_W * s, H0 = 48 * s, front = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, ink = front === C.flare ? C.chalk : P.ground;
-  const sx0 = d + 14 * s, sx1 = d + 30 * s, sy0 = 16 * s, sy1 = 32 * s, F = d;
+  const W0 = TAG_W * s, H0 = tagH(lines) * s, front = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, ink = front === C.flare ? C.chalk : P.ground;
+  const sx0 = d + 14 * s, sx1 = d + 30 * s, sy0 = (H0 / s / 2 - 8) * s, sy1 = (H0 / s / 2 + 8) * s, F = d;
   const poly = (pts, fill) => `<path d="M${pts.map((p) => p.join(' ')).join('L')}Z" fill="${fill}"/>`;
   const sans = `font-family:${P.theme.fonts.body};font-size:${fs}px;font-weight:600;letter-spacing:.03em;`, mono = `font-family:${P.theme.fonts.mono};font-size:${fs}px;font-weight:400;`;
   const tx = F + 36 * s, tcol = tx + 0.74 * fs * 11 + 0.5 * fs + 0.6 * fs * 5;
@@ -70,7 +70,7 @@ function tagObject(P, { x, y, s, fs, d, lines }) {
     + `<rect x="${sx0}" y="${sy0 + d}" width="${sx1 - sx0 - d}" height="${sy1 - sy0 - d}" fill="${P.ground}"/>`
     + poly([[sx0, sy0], [sx1, sy0], [sx1 - d, sy0 + d], [sx0, sy0 + d]], mix(front, C.iron, 0.45))
     + poly([[sx1, sy0], [sx1, sy1], [sx1 - d, sy1], [sx1 - d, sy0 + d]], mix(front, C.chalk, 0.12))
-    + txt(lines[0], 16 * s) + txt(lines[1], 32 * s) + '</svg>';
+    + txt(lines[0], 16 * s) + (lines[1] ? txt(lines[1], 32 * s) : '') + '</svg>';
   return demo('3d', rect(P, { id: 'box', x: x - d, y, w: W0 + d, h: H0 + d, html: svg }));
 }
 
@@ -127,12 +127,12 @@ export const cover = page((P, g, ctx, th) => {
   // the object: bleeds off the right and the bottom edges, captioned so the 3D output reads as a tool's
   // FX2a: the tag is lifted (A4 32 px, 16:9 20 px) so BEST BEFORE has room under it; the builder caption "Tag, 3D" is gone
   const sc = a4 ? 3.9 : 6, fs = a4 ? 24 : 48, d = a4 ? 16 : 24, bx = a4 ? 64 : 80, by = a4 ? 4 : 28;
-  const ox = g.w - TAG_W * sc + bx, oy = g.h - 48 * sc + by;
+  const ox = g.w - TAG_W * sc + bx, oy = g.h - tagH(stampOf(th, 1)) * sc + by;
   s += tagObject(P, { x: ox, y: oy, s: sc, fs, d, lines: stampOf(th, 1) });
   // 16:9: the folio shares the "Made with" baseline; A4: the tag bleed starts at x 218, so the folio stays top right
   // (the Pro foot line is long, so the Pro cover keeps it top right too)
   const inFoot = !a4 && ctx.free;
-  if (!inFoot) s += lab(P, { fixed: true, f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
+  if (!inFoot && !ctx.single) s += lab(P, { fixed: true, f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
   // A4 cover: the 3D tag starts at x 218, so the Pro foot is the name alone (the full line ended 6 px short of the bevel)
   // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and drops to the first words of the name if it would not fit
   const room = ox - d - 32 - m, fits = (str) => str.length * 6.8 <= room;
@@ -190,7 +190,7 @@ export const palette = page((P, g, ctx, th) => {
 // One object: the tone chart. Five columns step up in weight, each in the colour of its step. Right (or below): the Gradient ramp and the Tint and shade rows.
 export const toneScale = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin;
-  const steps = [['Lightest', C.straw100, 30], ['Light', C.straw200, 35], ['Mid', C.straw, 40], ['Deep', C.rust400, 45], ['Darkest', C.rust, 50]];
+  const steps = [['Lightest', C.straw100, 30], ['Light', C.straw200, 35], ['Mid', C.straw, 40], ['Deep', C.rust400, 45], ['Darkest', C.rust, 50]].map(([nm, hex, mins], i) => [nm, th.source?.tintScale?.five[i] || hex, mins]);
   const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk';
   let s = head(P, th, 'tone-scale', a4);
   const sw = a4 ? g.inner / 5 : 140, sb = a4 ? 480 : 584, k = a4 ? 5 : 8, ny = a4 ? 176 : 144;
@@ -207,7 +207,7 @@ export const toneScale = page((P, g, ctx, th) => {
   // the Gradient tool: Pale to Dark in nine joined steps
   const rx = a4 ? m : 800, rw = a4 ? g.inner : 432, gy = a4 ? 524 : 144, barH = a4 ? 56 : 72;
   s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
-  const ramp = Array.from({ length: 9 }, (_, i) => mix(C.straw100, C.rust, i / 8));
+  const ramp = Array.from({ length: 9 }, (_, i) => th.source?.tintScale?.nine[i] || mix(C.straw100, C.rust, i / 8));
   let rb = '';
   ramp.forEach((hex, i) => { const a = Math.round((rw * i) / 9), b = Math.round((rw * (i + 1)) / 9); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
   s += demo('swatch', rb);
@@ -219,7 +219,7 @@ export const toneScale = page((P, g, ctx, th) => {
   const ty = a4 ? 676 : 328;
   s += t(P, { id: 'tint-shade', x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
   const T = [0, 0.3, 0.6, 0.8, 0.92], U = [0, 0.2, 0.4, 0.6, 0.8];
-  const rows = [[br ? 'Mid tone toward light' : 'Straw toward Chalk', T.map((q) => mix(C.straw, C.chalk, q))], [br ? 'Dark tone toward ink' : 'Rust toward Iron', U.map((q) => mix(C.rust, C.iron, q))]];
+  const rows = [[br ? 'Mid tone toward light' : 'Straw toward Chalk', T.map((q) => mix(th.source?.tintScale?.five[2] || C.straw, C.chalk, q))], [br ? 'Dark tone toward ink' : 'Rust toward Iron', U.map((q) => mix(th.source?.tintScale?.five[4] || C.rust, C.iron, q))]];
   rows.forEach(([lb, hexes], r) => {
     const ry = ty + 32 + r * (a4 ? 136 : 128);
     // the ground each ratio is measured against (the higher of Iron and Chalk, as the swatches print it)

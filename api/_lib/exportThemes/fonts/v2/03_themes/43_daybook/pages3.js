@@ -5,7 +5,7 @@
 import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, contrast, PARTS, num, lab, mix, hair, onGround, inkOn, firstColour } from './tokens.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
+import { faceFor, wrap, measure, fitWord } from '../../08_v2_book/lib/brand/fit.js';
 import { ico } from './pages1.js';
 
 const TITLES = { contents: 'A working day, in six parts', who: 'Small studio, front shop', mark: 'The mark is a stamp', pairs: 'Which colours read on a label' };
@@ -265,7 +265,7 @@ function hangTags(P, g, ctx, th) {
     s += rect(P, { x: cx - 1, y: railY + 6, w: 2, h: ty + 20 - railY - 6, bg: ink0 });
     s += rect(P, { x, y: ty, w, h: TH, bg: c.hex, bd: ink0 });
     s += rect(P, { x: cx - 12, y: ty + 14, w: 24, h: 12, bg: P.ground, bd: ink0 });
-    s += t(P, { id: 'text', f: 'd', x: x + PAD, y: ty + 56, w: w - 2 * PAD, size: a4 ? 24 : 32, line: a4 ? 28 : 36, wt: 600, c: tc, h: c.name });
+    s += t(P, { id: 'text', f: 'd', x: x + PAD, y: ty + 56, w: w - 2 * PAD, size: fitWord(c.name, faceFor(th, 'display', 600), w - 2 * PAD, a4 ? 24 : 32, { floor: 14 }), line: a4 ? 28 : 36, wt: 600, c: tc, h: c.name });
     s += rect(P, { x: x + PAD, y: ty + TH - 84, w: w - 2 * PAD, h: 1, bg: tc, cls: 'hl' });
     s += t(P, { fixed: true, f: 'm', x: x + PAD, y: ty + TH - 68, size: 13, line: 17, c: tc, h: c.hex });
     s += t(P, { fixed: true, x: x + PAD, y: ty + TH - 44, w: w - 2 * PAD, size: 13, line: 17, c: tc, html: `${tn} text ${num(P, r.toFixed(1))} ${esc(verdictWord(r))}` });

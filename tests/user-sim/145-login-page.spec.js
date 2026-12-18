@@ -120,6 +120,11 @@ test.describe('the /login page is a page, not a dialog', () => {
     test(`sent from ${label}, the heading says what logging in opens and Back goes home`, async ({ page }) => {
       watch(page, 'visitor sent to log in from a page that needs an account')
       await go(page, path)
+      if (path.endsWith('/export')) {
+        // the export link first says what is needed and why; its Log in button carries on to /login
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to export this kit')
+        await page.getByRole('link', { name: 'Log in', exact: true }).click()
+      }
       await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
       await expect(page.getByRole('link', { name: 'Back to plans' })).toHaveCount(0)

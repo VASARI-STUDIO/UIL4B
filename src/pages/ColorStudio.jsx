@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import KitPageSheet from '../components/export/KitPageSheet'
 import { ToolLayout, ToolButton } from '../components/tool/ToolLayout'
 import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
-import { lazyRoute as lazy } from '../utils/lazyRoute'
-import { resolvePreset } from '../config/dialogExport'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
@@ -35,9 +33,6 @@ import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
 
-// `lazy` is lazyRoute, which waits for the recovery reload if the file fails to download.
-const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
-const EXPORT_PRESET = resolvePreset({ file: 'guidelines' })
 
 // The stage's logical size per scene, and the phone's actual-size column.
 const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
@@ -195,7 +190,7 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'reset', inline: false, menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset } },
     { id: 'about', inline: false, menu: () => <div className="stc-about"><b>About this page</b><p>{INTRO}</p></div> },
   ]
-  const exportBtn = <ToolButton variant="accent" icon="download-simple" onClick={() => setExportOpen(true)}>Export</ToolButton>
+  const exportBtn = <ToolButton variant="accent" icon="download-simple" aria-label={phone ? 'Download page, colour roles' : undefined} aria-haspopup="dialog" onClick={() => setExportOpen(true)}>{phone ? 'Download page' : 'Download colour roles page'}</ToolButton>
   const primary = phone ? (
     <div className="stc-dock">
       {narrow ? <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} /> : <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>}
@@ -208,12 +203,7 @@ export default function ColorStudio({ onCopy, toast }) {
     // `.stc` is the root every selector in semantic-color.css is scoped under.
     <ToolLayout className="stc" title="Semantic Colour" titleId="stc-title" items={items} primary={primary}>
       {panel && <ProjectPanel mode={panel} toast={toast} onClose={() => setPanel(null)} />}
-      {exportOpen && createPortal(
-        <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={EXPORT_PRESET} />
-        </Suspense>,
-        document.querySelector('.app-shell') || document.body,
-      )}
+      {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={documentProjectName(exportProjectName({ projects, design }))} onClose={() => setExportOpen(false)} />}
       <div className="stc-page">
         <div className="stc-controls">
           <StartFromMenu activeBundle={api.activeBundle} infoHue={api.infoHue} baseIdx={api.baseIdx} onPick={api.pickBundle} />
@@ -252,6 +242,7 @@ export default function ColorStudio({ onCopy, toast }) {
                   theme={mode}
                   onTheme={setPickedMode}
                   checkLabel="Show roles"
+                  legendFold
                   legendTitle={narrow ? 'Roles' : undefined}
                   legend={shownBoth || (phone && !narrow) ? [] : legend}
                   flag={flag}

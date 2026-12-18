@@ -447,7 +447,7 @@ function headBox(th, G, part) {
   const face = faceFor(th, 'body', 500), k = face.approx ? 1.15 : 1, wd = (s) => measure(s, face, 12, 0) * k;
   return { x: 0, y: 0, w: G.m + wd(th.brand.name) + (part ? 16 + wd(part) : 0) + 16, h: G.m };
 }
-const folio = (P, ctx, G, colour, right = G.w - G.m) => t(P, { fixed: true, f: 'm', right, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
+const folio = (P, ctx, G, colour, right = G.w - G.m) => ctx.single ? '' : t(P, { fixed: true, f: 'm', right, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
 const credit = (P, ctx, x, y, colour, right) => (ctx.free ? T(P, { fixed: true, ...(right != null ? { right } : { x }), y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
 
 // ---- the Field: one rectangle of whole modules, the mark cropped by its edges, and its locator (the whole mark at 48 px with the crop drawn on it)

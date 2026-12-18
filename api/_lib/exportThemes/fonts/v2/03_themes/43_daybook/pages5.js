@@ -99,9 +99,9 @@ export const tagPage = page((P, g, ctx, th) => {
     });
   }
   const rows = br
-    ? [['The slot', 'The cord goes through it. It stays at the left end.'], ['Line one', 'The month and year this issue of the book went out.'], ['Line two', 'The part of the book the page is in, counted out of six.']]
+    ? [['The slot', 'The cord goes through it. It stays at the left end.'], ['Line one', 'The month and year this issue of the book went out.']]
     : [['The slot', 'The cord goes through it. It stays at the left end.'], ['The words', say.tagOrder], ['The times', say.tagTime]];
-  const lead = br ? 'One tag closes every page. It says when the book was issued and which part the page is in.' : 'One day, two times: when the doors open and when they close.';
+  const lead = br ? 'One tag closes every page. It says when the book was issued.' : 'One day, two times: when the doors open and when they close.';
   if (!a4) {
     s += t(P, { id: 'lead', x: m, y: 136, w: 640, size: 24, line: 32, c: C.iron, h: lead });
     s += openDay(P, th, m, 232, 640, br);

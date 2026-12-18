@@ -105,6 +105,12 @@ for (const suffix of ['', '/export']) {
     watch(page, 'someone opening an emailed project link while signed out')
     await signIn(page, { plan: 'free', lateSignIn: true, projects: [remoteProject('p1', 'Autumn Rebrand')] })
     await go(page, `/projects/p1${suffix}`)
+    if (suffix) {
+      // the export link says what is needed and why before it sends them to sign in
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in to export this kit')
+      await expect(page.getByText('This project is saved to an account')).toBeVisible()
+      await page.getByRole('link', { name: 'Log in', exact: true }).click()
+    }
 
     await expect.poll(() => new URL(page.url()).pathname).toBe('/login')
     // Both links say what the sign-in opens; the export link also names the export in the line under the heading.

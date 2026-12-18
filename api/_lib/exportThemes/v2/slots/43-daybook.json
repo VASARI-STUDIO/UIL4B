@@ -6148,7 +6148,7 @@
    "size": 16,
    "lines": 1,
    "width": 1132,
-   "limit": 17,
+   "limit": 15,
    "pages": [
     "pairs"
    ],
@@ -6163,7 +6163,7 @@
    "size": 16,
    "lines": 1,
    "width": 904,
-   "limit": 12,
+   "limit": 13,
    "pages": [
     "pairs"
    ],
@@ -6303,7 +6303,7 @@
   },
   "palette.band-size-follows": {
    "type": "text",
-   "default": "Band size follows share of use. Flare is held at its 96 px floor; its true share is 8%.",
+   "default": "Band size follows share of use.",
    "size": 13,
    "lines": 1,
    "width": 960,
@@ -6352,7 +6352,7 @@
    "size": 13,
    "lines": 2,
    "width": 169,
-   "limit": 28,
+   "limit": 32,
    "pages": [
     "palette"
    ],
@@ -6441,7 +6441,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 8,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -6499,35 +6499,22 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 69,
+   "limit": 65,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "palette.label-c4": {
    "type": "text",
-   "default": "AAA",
+   "default": "AA",
    "size": 13,
    "lines": 1,
-   "width": 456,
-   "limit": 44,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "palette.label-c5": {
-   "type": "text",
-   "default": "No",
-   "size": 13,
-   "lines": 1,
-   "width": 323,
-   "limit": 31,
+   "width": 676,
+   "limit": 65,
    "pages": [
     "palette"
    ],
@@ -6541,7 +6528,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 31,
+   "limit": 38,
    "pages": [
     "palette"
    ],
@@ -6556,7 +6543,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 19,
+   "limit": 24,
    "pages": [
     "palette"
    ],
@@ -6571,7 +6558,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 19,
+   "limit": 24,
    "pages": [
     "palette"
    ],
@@ -6586,7 +6573,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 8,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -6878,7 +6865,7 @@
    "size": 16,
    "lines": 1,
    "width": 169,
-   "limit": 12,
+   "limit": 16,
    "pages": [
     "palette"
    ],
@@ -6893,7 +6880,7 @@
    "size": 16,
    "lines": 1,
    "width": 145,
-   "limit": 13,
+   "limit": 12,
    "pages": [
     "palette"
    ],
@@ -6952,7 +6939,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 32,
+   "limit": 39,
    "pages": [
     "palette"
    ],
@@ -7011,7 +6998,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 9,
+   "limit": 12,
    "pages": [
     "palette"
    ],
@@ -7026,7 +7013,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 10,
+   "limit": 12,
    "pages": [
     "palette"
    ],
@@ -7201,7 +7188,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 45,
+   "limit": 68,
    "pages": [
     "palette"
    ],
@@ -7216,7 +7203,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 45,
+   "limit": 62,
    "pages": [
     "palette"
    ],
@@ -8122,7 +8109,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 45,
+   "limit": 48,
    "pages": [
     "rules"
    ],
@@ -9768,7 +9755,7 @@
    "size": 13,
    "lines": 1,
    "width": 166,
-   "limit": 14,
+   "limit": 16,
    "pages": [
     "stamp"
    ],
@@ -9778,20 +9765,6 @@
    ]
   },
   "stamp.label11": {
-   "type": "text",
-   "default": "On the light panel",
-   "size": 13,
-   "lines": 1,
-   "width": 148,
-   "limit": 18,
-   "pages": [
-    "stamp"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "stamp.label12": {
    "type": "text",
    "default": "On the ink",
    "size": 13,
@@ -9805,7 +9778,7 @@
     "project"
    ]
   },
-  "stamp.label13": {
+  "stamp.label12": {
    "type": "text",
    "default": "On the mid tone",
    "size": 13,
@@ -9819,21 +9792,7 @@
     "project"
    ]
   },
-  "stamp.label14": {
-   "type": "text",
-   "default": "On the light panel",
-   "size": 13,
-   "lines": 1,
-   "width": 166,
-   "limit": 18,
-   "pages": [
-    "stamp"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "stamp.label15": {
+  "stamp.label13": {
    "type": "text",
    "default": "On the ink",
    "size": 13,
@@ -9847,7 +9806,7 @@
     "project"
    ]
   },
-  "stamp.label16": {
+  "stamp.label14": {
    "type": "text",
    "default": "On the mid tone",
    "size": 13,
@@ -9861,9 +9820,23 @@
     "project"
    ]
   },
-  "stamp.label4": {
+  "stamp.label3": {
    "type": "text",
    "default": "Open",
+   "size": 13,
+   "lines": 1,
+   "width": 102,
+   "limit": 9,
+   "pages": [
+    "stamp"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "stamp.label4": {
+   "type": "text",
+   "default": "Set up",
    "size": 13,
    "lines": 1,
    "width": 148,
@@ -9878,7 +9851,7 @@
   },
   "stamp.label5": {
    "type": "text",
-   "default": "Set up",
+   "default": "Make",
    "size": 13,
    "lines": 1,
    "width": 148,
@@ -9893,7 +9866,7 @@
   },
   "stamp.label6": {
    "type": "text",
-   "default": "Make",
+   "default": "Hand over",
    "size": 13,
    "lines": 1,
    "width": 148,
@@ -9908,7 +9881,7 @@
   },
   "stamp.label7": {
    "type": "text",
-   "default": "Hand over",
+   "default": "Tell",
    "size": 13,
    "lines": 1,
    "width": 148,
@@ -9923,7 +9896,7 @@
   },
   "stamp.label8": {
    "type": "text",
-   "default": "Tell",
+   "default": "Close",
    "size": 13,
    "lines": 1,
    "width": 166,
@@ -9938,11 +9911,11 @@
   },
   "stamp.label9": {
    "type": "text",
-   "default": "Close",
+   "default": "Flare on Iron",
    "size": 13,
    "lines": 1,
    "width": 166,
-   "limit": 13,
+   "limit": 14,
    "pages": [
     "stamp"
    ],
@@ -10079,8 +10052,7 @@
     "stamp"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "stamp.text-c": {
@@ -10124,8 +10096,7 @@
     "stamp"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "stamp.text-d": {
@@ -10169,8 +10140,7 @@
     "stamp"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "stamp.text10": {
@@ -10247,20 +10217,6 @@
   "stamp.text15": {
    "type": "text",
    "default": "Line one",
-   "size": 16,
-   "lines": 1,
-   "width": 440,
-   "limit": 42,
-   "pages": [
-    "stamp"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "stamp.text16": {
-   "type": "text",
-   "default": "Line two",
    "size": 16,
    "lines": 1,
    "width": 440,

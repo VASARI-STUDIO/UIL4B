@@ -39,6 +39,10 @@ export function siteHidden(themeId, theme) {
   return { voice: Boolean(map.voice) && off.includes(map.voice), words: Boolean(map.words) && off.includes(map.words) }
 }
 
+// The app-ready files a Free kit leaves out (see the edition gate in buildKitSite), and the one line the Free page shows in their place.
+const PRO_ONLY_PATH = /^(?:figma\/|adobe\/)/
+const PRO_FILES_NOTE = Object.freeze({ group: 'Figma and Adobe files', note: 'The Figma variables, Tokens Studio and Adobe swatch files (.ase, .aco) come with Pro.' })
+
 const FONT_ROOT = resolve(fileURLToPath(new URL('../fonts/', import.meta.url)))
 // the folders a site font may come from: the shared font folder and each kit's own fonts/ folder, nothing else
 const inFontFolder = (dir) => dir === FONT_ROOT || (dir.startsWith(join(FONT_ROOT, 'v2', '03_themes') + sep) && /^[\\/][0-9]{2}_[a-z0-9]+[\\/]fonts$/.test(dir.slice(join(FONT_ROOT, 'v2', '03_themes').length)))
@@ -188,7 +192,7 @@ const DEFAULT_COLOURS = [{ name: 'Ink', hex: '#16181D', job: 'Text and the mark.
  * into `bundle` ({ path: Buffer }) for the zip and the data holds the relative path as well as the bytes, so the page works when it is
  * opened from disk.
  */
-export function siteData(theme, brand, design, { embed = false, bundle = {}, free = false, hide = {} } = {}) {
+export function siteData(theme, brand, design, { embed = false, bundle = {}, free = true, hide = {} } = {}) {
   const b = theme.brand || {}
   const name = cleanText(b.name, 80) || 'Your name'
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
@@ -226,7 +230,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
     line: splitLine(!cleanText(b.line, 120) || NO_LINE.test(cleanText(b.line, 120)) ? name : b.line),
     about: prose(b.description, 400), support: prose(b.supports?.[0]?.t, 200) || prose(b.audience, 200),
     version: cleanText(b.version, 80),
-    contact, free: free === true,
+    contact, free: free === true, ...(free === true ? { proFiles: PRO_FILES_NOTE } : {}),
     paper: byHex(pal.ground) || colours[0].name, ink: byHex(pal.ink) || colours[0].name, accent: byHex(pal.accent) || colours[Math.min(1, colours.length - 1)].name,
     colours, ...(status.length ? { status } : {}), mark: markOf(theme, design), font, voice, words,
   }
@@ -393,21 +397,25 @@ export function listCovers(list, path) {
  * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is
  * more files for the zip (the logo pack, the book PDF), made by the caller; the page lists them.
  */
-export function buildKitSite({ themeId, theme, brand, design, free = false, extra = {} }) {
+export function buildKitSite({ themeId, theme, brand, design, free = true, extra = {} }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   const bundle = {}
   const data = siteData(theme, brand, design, { embed: false, bundle, free, hide: siteHidden(themeId, theme) })
   const dk = desktopFonts(theme)
   const notes = (theme.faceInfo || []).map((r) => cleanText(r?.note, 160)).filter(Boolean)
   const paths = Object.keys(extra)
-  const files = { ...bundle, ...appFiles({ theme, ttf: dk.ttf, notShipped: dk.notShipped, notes, logos: paths.some((p) => p.startsWith('logos/')), book: paths.some((p) => p.startsWith('book/')) }), ...extra }
+  const files = { ...bundle, ...appFiles({ theme, ttf: dk.ttf, notShipped: dk.notShipped, notes, logos: paths.some((p) => p.startsWith('logos/')), book: paths.some((p) => p.startsWith('book/')), appReady: !free }), ...extra }
+  // EDITION GATE (server-enforced, the one place): the Free kit has no app-ready files. Whatever built them above, nothing under
+  // figma/ or adobe/ (Figma variables, Tokens Studio, .ase, .aco) leaves the server in a Free zip; the page list below is made from
+  // the files that remain, so it cannot link one. Pro is untouched. Code tokens (code/), fonts and logos stay free.
+  if (free) for (const p of Object.keys(files)) if (PRO_ONLY_PATH.test(p)) delete files[p]
   Object.assign(files, fontLicenceFiles([data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]))
   data.files = downloadList(Object.keys(files))
   return { html: assemble(templateOf(themeId), data), files, data }
 }
 
 /** The same page as one self-contained HTML string (fonts inside it), for the menu's Web view. */
-export function buildKitSitePreview({ themeId, theme, brand, design, free = false }) {
+export function buildKitSitePreview({ themeId, theme, brand, design, free = true }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   return { html: assemble(templateOf(themeId), siteData(theme, brand, design, { embed: true, free, hide: siteHidden(themeId, theme) })) }
 }

@@ -9,7 +9,7 @@ import { LAYER_PATCHES, applyIds, applyPatches } from './sync-v2-kits.mjs'
 
 export const V2_REL = 'api/_lib/exportThemes/fonts/v2'
 // the commit the kit copy had before the slot layer; a repository that no longer has it cannot run the round trip
-export const BASE_REF = '9969b3986'
+export const BASE_REF = '06d4e5995'
 
 /** Extracts the v2 folder at `ref` into `dest`, applies the layer patches and (unless ids is false) the ids table; returns the v2 root. */
 export function layerFromGit(ref, dest, { ids = true } = {}) {

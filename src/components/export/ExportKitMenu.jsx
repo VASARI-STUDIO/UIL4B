@@ -207,7 +207,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             </button>
           )}
         </header>
-        <div className="xk-mid">
+        <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
           {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>

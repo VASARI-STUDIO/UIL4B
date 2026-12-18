@@ -167,6 +167,8 @@
   .xk-card .xk-nm{flex:1;min-width:0;height:auto;flex-direction:column;align-items:flex-start;gap:0}.xk-card .xk-tag{height:18px}
   .xk-sk .xk-im{aspect-ratio:16/9}
   .xk-pk{padding-top:8px}.xk-grid{gap:4px 8px}
+  /* while the sign-in is open the preview steps aside (it stays mounted), so the kit names and the picked kit stay on screen above the form */
+  .xk-mid[data-signin] .xk-st{display:none}
   /* the Pro gate and the sign-in panel scroll inside themselves instead of squeezing the kit strip */
   .xk:not([data-full]) .xk-ft{max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
   /* on a phone the Free/Pro table is already said by the tags on the kit rows, so the gate drops it and the kit strip keeps its height */

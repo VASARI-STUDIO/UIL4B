@@ -5274,7 +5274,7 @@
    "size": 15,
    "lines": 1,
    "width": 348,
-   "limit": 35,
+   "limit": 36,
    "pages": [
     "palette"
    ],
@@ -5610,7 +5610,7 @@
    "size": 12,
    "lines": 1,
    "width": 240,
-   "limit": 24,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -5625,7 +5625,7 @@
    "size": 12,
    "lines": 1,
    "width": 240,
-   "limit": 24,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -5640,7 +5640,7 @@
    "size": 12,
    "lines": 1,
    "width": 240,
-   "limit": 24,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -5655,7 +5655,7 @@
    "size": 12,
    "lines": 1,
    "width": 240,
-   "limit": 24,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -5670,7 +5670,7 @@
    "size": 12,
    "lines": 1,
    "width": 240,
-   "limit": 24,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -6396,21 +6396,7 @@
   },
   "proportion.text-b3": {
    "type": "text",
-   "default": "Muted Malachite 9%",
-   "size": 32,
-   "lines": 1,
-   "width": 1184,
-   "limit": 32,
-   "pages": [
-    "proportion"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "proportion.text-b4": {
-   "type": "text",
-   "default": "Warm Alabaster 8%",
+   "default": "Warm Alabaster 11%",
    "size": 32,
    "lines": 1,
    "width": 1184,
@@ -6876,12 +6862,13 @@
    "size": 12,
    "lines": 1,
    "width": 623,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "proportion"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "proportion.text3": {

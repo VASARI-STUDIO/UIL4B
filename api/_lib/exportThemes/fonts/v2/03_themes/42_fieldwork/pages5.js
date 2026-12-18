@@ -21,7 +21,7 @@ export function tints(theme, size, ctx) {
   s += t(P, { id: 'text-b', f: 'm', x: a4 ? g.col(0) : cx0, y: a4 ? 1008 : 620, size: 12, c: 'quiet', h: B.copy.tintsKey });
   STEP_NAMES.forEach((n, k) => { s += t(P, { id: 'text-c', f: 'm', x: cx0 + k * (ch + cg), y: 96, w: ch, ta: 'center', size: 12, c: 'quiet', h: String(n) }); });
   fieldList().forEach((field, i) => {
-    const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = ramp(field), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();
+    const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = i === 0 && theme.source?.tintScale ? ((r) => ({ ...r, steps: r.steps.map((x, k) => ({ ...x, hex: theme.source.tintScale.ten[k] })) }))(ramp(field)) : ramp(field), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();
     s += t(P, { id: 'text-d', x: g.col(0), y, size: a4 ? g.body.size : 16, wt: 500, h: fieldName(theme, i) });
     s += t(P, { id: 'text-e', f: 'm', ...(a4 ? { x: g.col(1), y: y + 3 } : { x: g.col(0), y: y + 28 }), size: 12, c: 'quiet', h: field.toUpperCase() });
     const sp = heat(P, { ...B.artefact.heat.before, at: 0.2 + (i % 3) * 0.22, mode: B.artefact.heat.before.mode + (i % 3 - 1) * 0.04, x: sx, y: sy, w: sw, h: sh, cell: 8, hi: field, lo: C.paper, seed: i + 1, steps, gain: 1.7, tint: levels });
@@ -373,25 +373,25 @@ export function versions(theme, size, ctx) {
 }
 
 // ---------------------------------------------------------------- social (6.3): one photo post at 4:5, its rules beside it
-// ---------------------------------------------------------------- social, a customer's book: "Outdoors". One rule across the page, a billboard standing on it, a poster beside it running off the right edge.
+// ---------------------------------------------------------------- social, a customer's book: "Outdoors". One rule across the page, a billboard standing on it, a poster beside it that ends at the right margin.
 function outdoors(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, bf = firstColour(theme), TB = tn(bf), TI = tn(C.ink);
   const ry = a4 ? Math.round(g.h * 2 / 3) : 592, bw = a4 ? g.inner : 760, bh = Math.round(bw / (a4 ? 1.2 : 1.75)), bx = g.col(0), by = ry - bh, ah = Math.round(bh * 0.76), lw = Math.round(bw * 0.03);
-  const pw = a4 ? 290 : 320, ph = Math.round(pw / 0.68), px = a4 ? 550 : 1000, py = ry - ph;
+  const pw = a4 ? 290 : 320, px = a4 ? 550 : g.w - g.margin - pw, ph = Math.round(pw / 0.68), py = ry - ph;   // the poster stays inside the right content margin
   let s = hr(P, 0, ry, g.w, 'ink', 2);
   // the billboard: two legs, the panel in the first colour, the line on the left, the mark on the right
   s += rect(P, { x: bx + Math.round(bw * 0.14), y: by + ah, w: lw, h: ry - by - ah, bg: C.ink }) + rect(P, { x: bx + bw - Math.round(bw * 0.14) - lw, y: by + ah, w: lw, h: ry - by - ah, bg: C.ink });
   s += rect(P, { x: bx, y: by, w: bw, h: ah, bg: bf });
-  const tw = Math.round(bw * 0.52), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.082 * 1.0), min: 24, maxLines: 4 }), lh1 = Math.round(l1.size * 1.0);
+  const tw = Math.round(bw * 0.52), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.082 * 1.0), min: 14, maxLines: 4 }), lh1 = Math.round(l1.size * 1.0);
   s += t(P, { id: 'text', f: 'd', x: bx + Math.round(bw * 0.045), y: by + Math.round(bw * 0.045), w: tw, size: l1.size, line: lh1, c: TB.ink, html: l1.rows.map(esc).join('<br>') });
   const mh = Math.round(ah * 0.56);
   s += rect(P, { id: 'box', x: bx + bw - mh - Math.round(bw * 0.07), y: by + Math.round((ah - mh) / 2), w: mh, h: mh, html: markFor(theme, mh, TB.ink, 'ob1') });
   if (a4) return fwFrame(P, s, { sz: g.lead.size });   // A4 drops the poster; the billboard fills the text width
-  // the poster: Ink, the line at the top, the mark below; it runs off the right edge
+  // the poster: Ink, the line at the top, the mark below; it ends at the right margin
   s += rect(P, { x: px, y: py, w: pw, h: ph, bg: C.ink });
-  const pt = Math.round(pw * 0.08), l2 = bigLine(theme, B.line, B.lineHtml, g.w - px - 2 * pt - 8, { max: Math.round(pw * 0.145), min: 24, maxLines: 5 });
-  s += t(P, { id: 'text-b', f: 'd', x: px + pt, y: py + pt, w: g.w - px - 2 * pt, size: l2.size, line: l2.size, c: TI.ink, html: l2.rows.map(esc).join('<br>') });
-  const pm = Math.min(g.w - px - 2 * pt - 8, ph - 2 * pt - l2.rows.length * l2.size - 24);
+  const pt = Math.round(pw * 0.08), l2 = bigLine(theme, B.line, B.lineHtml, pw - 2 * pt - 8, { max: Math.round(pw * 0.145), min: 14, maxLines: 5 });
+  s += t(P, { id: 'text-b', f: 'd', x: px + pt, y: py + pt, w: pw - 2 * pt, size: l2.size, line: l2.size, c: TI.ink, html: l2.rows.map(esc).join('<br>') });
+  const pm = Math.min(pw - 2 * pt - 8, ph - 2 * pt - l2.rows.length * l2.size - 24);
   s += rect(P, { id: 'box-b', x: px + pt, y: py + ph - pt - pm, w: pm, h: pm, html: markFor(theme, pm, TI.ink, 'ob2') });
   return fwFrame(P, s, { sz: g.lead.size });
 }

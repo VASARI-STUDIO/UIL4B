@@ -4646,13 +4646,12 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 40,
+   "limit": 41,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.job2": {
@@ -4661,12 +4660,13 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 64,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "palette.text": {
@@ -4740,8 +4740,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text-c": {
@@ -4765,12 +4764,13 @@
    "size": 40,
    "lines": 1,
    "width": 1184,
-   "limit": 29,
+   "limit": 26,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "print.fold": {

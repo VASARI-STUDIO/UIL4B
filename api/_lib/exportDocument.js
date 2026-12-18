@@ -62,7 +62,14 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
   res.setHeader('Vary', 'Authorization')
 
   const header = req.headers?.authorization
+  const hasPageId = req.body && typeof req.body === 'object' && req.body.pageId !== undefined
   if (!header?.startsWith('Bearer ')) {
+    // One page of a guideline kit (a tool's PNG) may be asked for signed out. The gate (assertKitPageAccess) lets that through for
+    // the free kit only, or for a preview; anything else it answers 401, and a request with no pageId never gets here.
+    if (hasPageId) {
+      const { serveKitPage } = await import('./exportKitPage.js')
+      return serveKitPage(req, res, { body: req.body, decoded: null, plan: null, consume })
+    }
     return res.status(401).json({ error: 'Authentication required', code: 'auth_required' })
   }
 
@@ -86,6 +93,18 @@ export async function serveExportDocument(req, res, { verifyIdToken, readUser, c
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {}
+
+  // One page of a guideline kit for a tool's PNG: api/_lib/exportKitPage.js owns its allow-list, gate and limits.
+  if (body.pageId !== undefined) {
+    const { serveKitPage, kitPageProblem } = await import('./exportKitPage.js')
+    const problem = kitPageProblem(body)
+    if (problem) return res.status(400).json(problem)
+    let kitPlan
+    try { kitPlan = await planOf(decoded, readUser) } catch {
+      return res.status(500).json({ error: 'Could not check your plan' })
+    }
+    return serveKitPage(req, res, { body, decoded, plan: kitPlan, consume, engine })
+  }
 
   // A request that names a theme or a row is a themed export: api/_lib/exportThemeRoute.js owns its allowlist, gate and
   // limits. The session is already verified. A theme, row or format outside its table is refused before the plan is read, so it
