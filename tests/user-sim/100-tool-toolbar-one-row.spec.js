@@ -341,7 +341,7 @@ test('/create/semantic-color · on a phone Copy CSS is a square 44px-plus icon i
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/create/semantic-color')
   const dock = page.locator('[data-tl-dock]')
-  await expect(dock.getByRole('button', { name: 'Download colour roles page' })).toBeVisible()
+  await expect(dock.getByRole('button', { name: 'Download page, colour roles' })).toBeVisible()
   const copy = dock.getByRole('button', { name: 'Copy CSS' })
   await expect(copy).toBeVisible()
   const box = await copy.boundingBox()

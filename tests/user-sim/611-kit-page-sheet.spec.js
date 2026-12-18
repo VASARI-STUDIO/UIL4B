@@ -125,7 +125,7 @@ for (const tool of TOOLS.slice(1)) {
 // MUTATIONS: in useKitPageExport.js stop mapping 'low-contrast' to KIT_PAGE_CONTRAST_LINE (the download test fails);
 // in exportRefusal.js change KIT_PAGE_CONTRAST_LINE (both tests fail).
 const CAPTURE_DIR = process.env.KIT_PAGE_CAPTURE_DIR
-const CONTRAST_LINE = /Some of your colours are too close together on this look’s page, so it can’t be drawn\. Change a status colour in Semantic Colour or a colour in Palette, or pick another look\./
+const CONTRAST_LINE = /Some of your colours are too close on this look’s page\. Change a status colour in Semantic Colour or a colour in Palette, or pick another look\./
 
 async function openRefused(page) {
   watch(page, 'a designer whose colours the page cannot be drawn in')

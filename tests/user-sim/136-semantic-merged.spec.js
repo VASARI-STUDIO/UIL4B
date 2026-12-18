@@ -198,7 +198,7 @@ test.describe('Semantic Colour, rebuilt', () => {
 
       const accentFills = () => page.evaluate(() => {
         const root = document.querySelector('.stc')
-        const accent = getComputedStyle([...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Download colour roles page')).backgroundColor
+        const accent = getComputedStyle([...root.querySelectorAll('button')].find((b) => /^Download .*colour roles/.test(b.getAttribute('aria-label') || b.textContent.trim()))).backgroundColor
         const found = { outside: [], inside: [], accent }
         for (const el of root.querySelectorAll('button, a[href], [role=button], summary, input')) {
           if (!el.getClientRects().length) continue

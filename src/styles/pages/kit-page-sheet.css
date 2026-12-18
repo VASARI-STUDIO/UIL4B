@@ -48,6 +48,9 @@
 
 .kps-preview { margin: 0; display: grid; gap: 8px; position: relative; }
 .kps-page { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: var(--v3-l2); box-shadow: 0 0 0 1px var(--v3-outl); }
+.kps-page[data-loading] { background: var(--v3-wash); }
+.kps-drawing { position: absolute; inset: 0; display: grid; place-content: center; font-size: 14px; color: var(--v3-sec); animation: kps-fade 1.6s ease-in-out infinite alternate; }
+@keyframes kps-fade { from { opacity: .55; } to { opacity: 1; } }
 .kps-page iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 .kps-cap { font-size: 12px; line-height: 16px; color: var(--v3-sec); font-variant-numeric: tabular-nums; }
 .kps-fail { position: absolute; inset: 0 0 24px; display: grid; place-content: center; justify-items: center; gap: 8px; border-radius: 12px; background: var(--v3-raised); font-size: 14px; }
@@ -68,7 +71,6 @@
 .kps-tag.is-pro { background: var(--v3-wash); color: var(--v3-sec); }
 
 .kps-file { display: flex; align-items: center; gap: 8px; }
-.kps-file-val { padding: 4px 12px; border-radius: 999px; background: var(--v3-ink); color: var(--v3-on-ink); font-size: 12px; letter-spacing: 0; text-transform: none; }
 
 .kps-pro, .kps-error, .kps-note { margin: 0; font-size: 14px; line-height: 20px; max-width: 65ch; }
 .kps-pro { padding: 12px; border-radius: 12px; background: var(--v3-wash); }
@@ -92,6 +94,7 @@
 .kps-btn:disabled { opacity: .56; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
+  .kps-drawing { animation: none; }
   .kps-close, .kps-btn, .kps-thumb { transition: none; }
   .kps-btn:active:not(:disabled), .kps-close:active { transform: none; }
 }

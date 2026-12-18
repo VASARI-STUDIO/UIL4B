@@ -39,7 +39,7 @@ const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-function ScaledPage({ html, sample, title }) {
+function ScaledPage({ html, sample, title, loading = false, label = false }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
@@ -53,7 +53,8 @@ function ScaledPage({ html, sample, title }) {
   }, [])
   const srcDoc = useMemo(() => (html ? fitted(html) : ''), [html])
   return (
-    <div ref={box} className="kps-page">
+    <div ref={box} className="kps-page" data-loading={loading || undefined}>
+      {loading && label && <span className="kps-drawing">Drawing the page…</span>}
       {sample && <img src={sample} alt="" decoding="async" />}
       {!sample && srcDoc && scale > 0 && (
         <iframe
@@ -165,7 +166,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
         <div className="kps-body">
           <figure className="kps-preview" aria-busy={allowed && !shown && !shownFailed ? 'true' : undefined}>
-            <ScaledPage html={allowed ? shown : ''} sample={sample ? sample.url : ''} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
+            <ScaledPage loading={allowed && !shown && !shownFailed} label html={allowed ? shown : ''} sample={sample ? sample.url : ''} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
             {shownFailed && (
               <div className="kps-fail" role="status">
                 {shownFailed === 'contrast' ? <p>{KIT_PAGE_CONTRAST_LINE}</p> : (
@@ -187,7 +188,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
               {LOOKS.map(({ id, name, kit: kit0 }) => (
                 <label key={id} className="kps-look">
                   <input type="radio" name={`${titleId}-look`} value={id} checked={look === id} onChange={() => pick(id)} />
-                  <span className="kps-thumb"><ScaledPage html={id === FREE_KIT || isPro ? pages[id] || '' : ''} sample={id === FREE_KIT || isPro ? '' : samplePageOf(kit0, tool).url} title={`${name} thumbnail`} /></span>
+                  <span className="kps-thumb"><ScaledPage loading={(id === FREE_KIT || isPro) && !pages[id] && !failed[id]} html={id === FREE_KIT || isPro ? pages[id] || '' : ''} sample={id === FREE_KIT || isPro ? '' : samplePageOf(kit0, tool).url} title={`${name} thumbnail`} /></span>
                   <span className="kps-look-name">{name}</span>
                   {!isPro && <span className={`kps-tag ${id === FREE_KIT ? 'is-free' : 'is-pro'}`}>{id === FREE_KIT ? 'Free' : 'Pro'}</span>}
                 </label>
@@ -197,14 +198,14 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
           {standIn && <p className="kps-note">{kit.name} has no {TOOL_TITLE[tool]?.replace(/ page$/, '')} page, so this is its “{pageName}” page.</p>}
 
-          <p className="kps-label kps-file">File <span className="kps-file-val">PNG</span></p>
+          <p className="kps-label kps-file">File: PNG</p>
 
           {!allowed && (
             <p className="kps-pro" role="status">
               This is a sample page. Pro draws {kit.name} in your own colours and type, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
             </p>
           )}
-          {error && <p className="kps-error" role="alert">{error}</p>}
+          {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error}</p>}
           {!user && allowed && <p className="kps-note">No account needed for the Toolbook PNG.</p>}
         </div>
 

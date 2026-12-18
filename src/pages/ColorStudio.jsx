@@ -190,7 +190,7 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'reset', inline: false, menu: { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: reset } },
     { id: 'about', inline: false, menu: () => <div className="stc-about"><b>About this page</b><p>{INTRO}</p></div> },
   ]
-  const exportBtn = <ToolButton variant="accent" icon="download-simple" aria-label="Download colour roles page" aria-haspopup="dialog" onClick={() => setExportOpen(true)}>{phone ? 'Download page' : 'Download colour roles page'}</ToolButton>
+  const exportBtn = <ToolButton variant="accent" icon="download-simple" aria-label={phone ? 'Download page, colour roles' : undefined} aria-haspopup="dialog" onClick={() => setExportOpen(true)}>{phone ? 'Download page' : 'Download colour roles page'}</ToolButton>
   const primary = phone ? (
     <div className="stc-dock">
       {narrow ? <ToolButton variant="square" icon="copy" aria-label="Copy CSS" title="Copy CSS" onClick={copyCss} /> : <ToolButton icon="copy" onClick={copyCss}>Copy CSS</ToolButton>}
