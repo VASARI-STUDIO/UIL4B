@@ -47,7 +47,9 @@ const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 // Where focus lands when the More menu opens: the first usable item row, or the first
 // control inside a custom item. Never the phone sheet's Close button ahead of the list.
-const FIRST_MENU_CONTROL = 'button[data-tl-menu-item]:not([disabled]):not([aria-disabled="true"]), [data-tl-menu-item] :is(button, a[href], input, select, textarea, [tabindex]):not([disabled]):not([tabindex="-1"])'
+// The arrow keys, Home and End visit menu items only; the sheet's Close stays a Tab stop.
+const ARROW_STOPS = '[data-tl-menu-item], [data-tl-menu-item] *'
+const FIRST_MENU_CONTROL ='button[data-tl-menu-item]:not([disabled]):not([aria-disabled="true"]), [data-tl-menu-item] :is(button, a[href], input, select, textarea, [tabindex]):not([disabled]):not([tabindex="-1"])'
 const PHONE = '(max-width: 767px)'
 
 function useMedia(query) {
@@ -243,10 +245,30 @@ export function ToolToolbar({
   const phone = useMedia(PHONE)
   const menuId = useId().replace(/:/g, '')
   const close = useCallback(() => setOpen(false), [setOpen])
-  const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true, modal: phone, initialFocus: FIRST_MENU_CONTROL })
+  const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true, modal: phone, initialFocus: FIRST_MENU_CONTROL, arrowSelector: ARROW_STOPS })
+  // Whether the last press on More was a pointer (touch or mouse) rather than a key.
+  const openedByPointer = useRef(false)
   useToolSheet(open && phone, closeToTrigger, { ref: popRef, escape: false, initialFocus: FIRST_MENU_CONTROL })
   // On a phone the More sheet owns one history entry, so Back closes it instead of leaving the page.
   useCloseOnBack(open && phone, close)
+  // A menu opened by touch or mouse keeps focus on its first item (so a later key
+  // works) without the ring. Focus lands in two places (the sheet's dialog hook,
+  // then usePopover on the next frame), so settle after both: blur, then re-focus
+  // with focusVisible off. Browsers without the option keep their own heuristic.
+  useEffect(() => {
+    if (!open) return undefined
+    const byPointer = openedByPointer.current
+    openedByPointer.current = false
+    if (!byPointer) return undefined
+    let f2 = 0
+    const f1 = requestAnimationFrame(() => { f2 = requestAnimationFrame(() => {
+      const el = document.activeElement
+      if (!el || el === document.body || !popRef.current?.contains(el) || !el.matches(ARROW_STOPS)) return
+      el.blur()
+      el.focus({ preventScroll: true, focusVisible: false })
+    }) })
+    return () => { cancelAnimationFrame(f1); cancelAnimationFrame(f2) }
+  }, [open, popRef])
   // The phone sheet covers the page, so the page behind it must not scroll.
   useEffect(() => (open && phone ? lockScroll() : undefined), [open, phone])
   // The page can react to the phone sheet (the Font Pair scrolls its headline clear of it).
@@ -471,6 +493,8 @@ export function ToolToolbar({
             aria-controls={open ? menuId : undefined}
             aria-label={overflowLabel}
             title={overflowLabel}
+            onPointerDown={() => { openedByPointer.current = true }}
+            onKeyDown={() => { openedByPointer.current = false }}
             onClick={() => setOpen((v) => !v)}
           >
             <ToolIcon name={overflowIcon} size={16} className="tl-btn-ico" />
