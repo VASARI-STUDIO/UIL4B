@@ -59,10 +59,10 @@ const TOOLS = [
   { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
-  // Export (the primary) opens the shared dialog and Copy CSS is on the row where it fits, else in More.
+  // Download colour roles page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
   // Reset is in More at every width. On a phone Copy CSS is a 48px icon in the dock beside Export, so
   // it leaves the row (the dock test below checks it is there).
-  { route: '/create/semantic-color', actions: ['Copy CSS'], menuOnly: ['Reset'], primary: /^Export/, title: 'Semantic Colour', phoneDock: true, dockedBelow: 768, docked: ['Copy CSS'] },
+  { route: '/create/semantic-color', actions: ['Copy CSS'], menuOnly: ['Reset'], primary: /^Download (colour roles )?page/, title: 'Semantic Colour', phoneDock: true, dockedBelow: 768, docked: ['Copy CSS'] },
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no
   // primary; /seo's three tools are tabs under the toolbar, so its row is the
