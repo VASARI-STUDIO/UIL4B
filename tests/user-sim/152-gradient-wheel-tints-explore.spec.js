@@ -13,7 +13,7 @@ import { openGeometry } from './gradient-controls.js'
 // keyboard test goes red. MUTATION (tints): in StopTintMenu.jsx apply the tint
 // for a free account too; "a free account sees the ramp" goes red.
 import { test, expect } from './base.js'
-import { go, signIn, watch, openGradientControls } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
@@ -477,7 +477,6 @@ test.describe('the Explore the library panel', () => {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
-      await openGradientControls(page)
       await openPresets(page)
       const cta = page.getByRole('link', { name: 'Browse all gradients' })
       await expect(cta).toBeVisible()
@@ -582,7 +581,7 @@ test.describe('the live position over a dragged stop', () => {
     watch(page, 'a designer dragging a stop')
     await page.setViewportSize({ width, height: 900 })
     await go(page, ROUTE)
-    await openGradientControls(page)
+    // The rail is inert behind the open Controls sheet, so the sheet stays closed for the drag.
     for (const [n, toPct] of [[2, 40], [1, 0], [3, 100]]) {
       const handle = page.getByRole('button', { name: new RegExp(`^Gradient stop ${n} at`) })
       const rail = page.locator('.grd-rail')
@@ -817,7 +816,6 @@ test.describe('the presets', () => {
     for (const [width, cols, rows] of [[390, 2, 6], [768, 4, 3], [1200, 6, 2], [1280, 6, 2], [1440, 6, 2]]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
-      await openGradientControls(page)
       await openPresets(page)
       const s = await shape()
       expect(s, `${width}px`).toMatchObject({ count: 12, cols, rows, cut: [] })
@@ -863,18 +861,21 @@ test.describe('on a phone', () => {
     await signIn(page, { plan: 'pro' })
     await open(page)
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
-    await openPresets(page)
 
-    const sizes = await page.evaluate(() => {
+    const measure = (sels) => page.evaluate((list) => {
       const size = (sel) => [...document.querySelectorAll(sel)].map((el) => {
         const b = el.getBoundingClientRect()
         return { sel, w: Math.round(b.width), h: Math.round(b.height), font: parseFloat(getComputedStyle(el).fontSize) }
       })
-      return [
-        ...size('.grd-wheel'), ...size('.grd-angle-input'), ...size('.grd-stop-swatch'),
-        ...size('.grd-tints-btn'), ...size('.grd-explore-cta'),
-      ]
-    })
+      return list.flatMap(size)
+    }, sels)
+    // The Controls sheet and the Presets dialog are not both reachable: read the sheet's targets, then close it for the dialog's.
+    // The angle bar is open and the sheet closed after open(); the swatches and the Tints button are in the sheet.
+    await openGradientControls(page)
+    const inSheet = await measure(['.grd-wheel', '.grd-angle-input', '.grd-stop-swatch', '.grd-tints-btn'])
+    await closeGradientControls(page)
+    await openPresets(page)
+    const sizes = [...inSheet, ...(await measure(['.grd-explore-cta']))]
     // POSITIVE CONTROL: every kind of target was found (3 stop swatches).
     for (const sel of ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta']) {
       expect(sizes.filter((s) => s.sel === sel).length, `${sel} found`).toBe(1)
@@ -891,6 +892,7 @@ test.describe('on a phone', () => {
     watch(page, 'a designer opening tints on a phone')
     await signIn(page, { plan: 'pro' })
     await open(page)
+    await openGradientControls(page)
     await page.getByRole('button', { name: 'Tints of stop 1', exact: true }).tap()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
     await expect(menu).toBeVisible()
