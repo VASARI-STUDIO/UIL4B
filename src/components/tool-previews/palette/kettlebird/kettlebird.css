@@ -114,3 +114,8 @@
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
 .kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}
 .kb--phone .kb-legal{flex-direction:column;gap:8px}
+
+/* 320 only: the stage scales this 390px scene to 0.82, so 14px reads 11.5px. 14.7px x 0.82 = 12.05px. 390 and up do not move. */
+@media (max-width:359.98px){
+  .kb--phone .kb-legal,.kb--phone .kb-legal *,.kb--phone .kb-foot h4,.kb--phone .kb-bar,.kb--phone .kb-bar *,.kb--phone .kb-cart b,.kb--phone .kb-facts span{font-size:14.7px}
+}
