@@ -56,7 +56,7 @@ test.describe('Tint · Copy or save menu', () => {
     await go(page, '/create/tint')
     await expect(page.getByRole('button', { name: 'Copy variables' })).toHaveCount(0)
     await openMenu(page)
-    await expect(page.getByRole('menuitem')).toHaveText(['Copy CSS', 'Save to projectFree account', 'DownloadFree account', 'Export design system…Free account'])
+    await expect(page.getByRole('menuitem')).toHaveText(['Copy CSS', 'Save to projectFree account', 'DownloadFree account', 'Download tints page'])
   })
 
   test('the button is not called Export (the header owns that word) and signed out the account rows carry a hint', async ({ page }) => {
@@ -226,11 +226,11 @@ test.describe('Tint · Copy or save menu', () => {
     await page.keyboard.press('ArrowDown')
     await expect(row(page, 'Download')).toBeFocused()
     await page.keyboard.press('ArrowDown')
-    await expect(row(page, 'Export design system…')).toBeFocused()
+    await expect(row(page, 'Download tints page')).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(row(page, 'Copy CSS'), 'the arrows wrap').toBeFocused()
     await page.keyboard.press('End')
-    await expect(row(page, 'Export design system…')).toBeFocused()
+    await expect(row(page, 'Download tints page')).toBeFocused()
     await page.keyboard.press('Home')
     await expect(row(page, 'Copy CSS')).toBeFocused()
     await page.keyboard.press('Escape')
@@ -241,11 +241,12 @@ test.describe('Tint · Copy or save menu', () => {
     await expect(row(page, 'Copy CSS')).toBeFocused()
     await page.keyboard.press('Escape')
     await page.keyboard.press('ArrowUp')
-    await expect(row(page, 'Export design system…'), 'ArrowUp opens onto the last row').toBeFocused()
-    // The last row opens the export popup, with no account asked for. The old Code / Export type radios are gone.
+    await expect(row(page, 'Download tints page'), 'ArrowUp opens onto the last row').toBeFocused()
+    // The last row opens the tints page sheet, with no account asked for. The old design-system dialog and its Code / Export radios are gone.
     await page.keyboard.press('Space')
-    await expect(page.getByRole('dialog', { name: /^Export/ })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('dialog', { name: 'Download tints page' })).toBeVisible({ timeout: 10000 })
     await expect(page.getByRole('radio', { name: 'Code' })).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: /^Export/ })).toHaveCount(0)
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
   })
 

@@ -132,7 +132,10 @@ test('every tool and kit draws one page, no folio', async () => {
       const r = await call({ theme: kit.id, pageId: kitPageFor(tool, kit.id), design }, { plan: PRO })
       assert.equal(r.status, 200, `${kit.id} ${tool}`)
       assert.equal(pages(r.body.html), 1, `${kit.id} ${tool}`)
-      assert.doesNotMatch(r.body.html.replace(/<style[\s\S]*?<\/style>/g, ""), />\s*\d{1,2}\s\/\s\d{1,2}\s*</, `${kit.id} ${tool} has no "n / total" folio`)
+      // Mono <span>s carry literal values such as a "48 / 52" size and line height (type pages), which are not folios: drop them first.
+      const text = r.body.html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<span\b[^>]*>[\s\S]*?<\/span>/g, "")
+      assert.doesNotMatch(text, />\s*\d{1,2}\s\/\s\d{1,2}\s*</, `${kit.id} ${tool} has no "n / total" folio`)
+      assert.doesNotMatch(text, /class="[^"]*\bfolio\b[^"]*"[^>]*>\s*[^<\s]/, `${kit.id} ${tool} has no folio element with text`)
     }
   }
 })

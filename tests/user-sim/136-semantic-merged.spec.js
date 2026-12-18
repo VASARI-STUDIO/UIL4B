@@ -191,14 +191,14 @@ test.describe('Semantic Colour, rebuilt', () => {
   //
   // MUTATION: give `.stc-seg-btn[aria-pressed="true"]` (or `.stc-hue[aria-pressed="true"]`,
   // or `.stc-mi[aria-pressed="true"]`) the same fill as Export in semantic-color.css, or pass
-  // `variant="accent"` to the Copy CSS ToolButton: the list grows past ["Export"].
+  // `variant="accent"` to the Copy CSS ToolButton: the list grows past ["Download colour roles page"].
   for (const theme of ['light', 'dark']) {
-    test(`Export is the only accent-filled control outside the Save panel, in ${theme}`, async ({ browser }) => {
+    test(`The page download is the only accent-filled control outside the Save panel, in ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, { theme, account: { plan: 'free', projects: 1 } })
 
       const accentFills = () => page.evaluate(() => {
         const root = document.querySelector('.stc')
-        const accent = getComputedStyle([...root.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Export')).backgroundColor
+        const accent = getComputedStyle([...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Download colour roles page')).backgroundColor
         const found = { outside: [], inside: [], accent }
         for (const el of root.querySelectorAll('button, a[href], [role=button], summary, input')) {
           if (!el.getClientRects().length) continue
@@ -212,7 +212,7 @@ test.describe('Semantic Colour, rebuilt', () => {
         return found
       })
 
-      expect((await accentFills()).outside).toEqual(['Export'])
+      expect((await accentFills()).outside).toEqual(['Download colour roles page'])
       // States that move paint: another set, a hue chip, Custom, Purple, Base 600.
       await startFrom(page, 'Vivid')
       await roleBlock(page, 'warning').getByRole('button', { name: 'Orange', exact: true }).click()
@@ -220,10 +220,10 @@ test.describe('Semantic Colour, rebuilt', () => {
       await page.locator('.stc-base .tl-pill', { hasText: '600' }).click()
       await page.getByRole('button', { name: 'More options for Error' }).click()
       await page.locator('.stc-mi', { hasText: 'Custom' }).click()
-      expect((await accentFills()).outside, 'after changing things, still only Export').toEqual(['Export'])
+      expect((await accentFills()).outside, 'after changing things, still only the page download').toEqual(['Download colour roles page'])
       // Hover is paint too.
-      await page.locator('.tl-btn--accent', { hasText: 'Export' }).hover()
-      expect((await accentFills()).outside).toEqual(['Export'])
+      await page.locator('.tl-btn--accent', { hasText: 'Download' }).hover()
+      expect((await accentFills()).outside).toEqual(['Download colour roles page'])
 
       // POSITIVE CONTROL: with the Save panel open the detector does see an accent fill, inside it.
       await page.getByRole('button', { name: 'More' }).first().click()
@@ -232,7 +232,7 @@ test.describe('Semantic Colour, rebuilt', () => {
       await expect(dialog).toBeVisible()
       const open = await accentFills()
       expect(open.inside.length + open.outside.length, 'the measurement can still see accent fills with the panel open').toBeGreaterThanOrEqual(1)
-      expect(open.outside, 'and Export is still the only one outside').toEqual(['Export'])
+      expect(open.outside, 'and the page download is still the only one outside').toEqual(['Download colour roles page'])
       await ctx.close()
     })
   }

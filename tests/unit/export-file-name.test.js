@@ -82,19 +82,20 @@ test('src/ holds no download named for the product and no -tokens.css suffix', (
 
 test('the tools save through fileName', () => {
   for (const [file, artefact] of [
-    ['src/pages/PaletteBuilder.jsx', "'palette', 'png'"],
     ['src/pages/GradientGenerator.jsx', "'gradient', 'svg'"],
     ['src/pages/TintTool.jsx', "stem, 'css'"],
   ]) assert.ok(read(file).includes(`fileName(design?.name, ${artefact})`), `${file} does not name ${artefact} through fileName`)
 })
 
-// Semantic Colour no longer names a file itself: Export opens the shared export dialog on
-// the CSS code preset, and the runner (tested below) names whatever that saves.
-test('Semantic Colour exports through the shared dialog, not a file name of its own', () => {
-  const page = read('src/pages/ColorStudio.jsx')
-  assert.match(page, /resolvePreset\(\{ file: 'guidelines' \}\)/, 'Export no longer opens the kit preset')
-  assert.match(page, /<ExportDialog[\s\S]*?preset=\{EXPORT_PRESET\}/, 'Export no longer renders the shared dialog with that preset')
-  assert.doesNotMatch(page, /\.download\s*=|fileName\(/, 'the page names a download of its own again')
+// Palette, Tints and Semantic Colour draw a kit page: they open the sheet and never name a PNG themselves.
+// The file is named once, by kitPageFileName in the sheet's hook (<brand-or-tool>-<page>-<kit>.png).
+test('the colour tools name their page PNG through the kit page sheet, not a file name of their own', () => {
+  for (const [file, tool] of [['src/pages/PaletteBuilder.jsx', 'palette'], ['src/pages/TintTool.jsx', 'tints'], ['src/pages/ColorStudio.jsx', 'semantic']]) {
+    const page = read(file)
+    assert.match(page, new RegExp(`<KitPageSheet tool="${tool}"`), `${file} no longer opens the kit page sheet`)
+    assert.doesNotMatch(page, /\.download\s*=|fileName\([^)]*'png'\)/, `${file} names a PNG of its own again`)
+  }
+  assert.match(read('src/hooks/useKitPageExport.js'), /save\(png, kitPageFileName\(/, 'the hook does not name the file with kitPageFileName')
 })
 
 test('the export runner names every file through the helper', () => {
