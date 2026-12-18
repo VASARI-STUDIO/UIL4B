@@ -252,6 +252,16 @@ for (const edition of ['free', 'pro']) {
   }
 }
 
+console.log('\nthe Free kit zip leaves out the app-ready files')
+for (const kit of KITS) {
+  const files = unzip((await buildKit(kit, { free: true })).zip), names = Object.keys(files)
+  ok(!names.some((n) => /^(?:figma|adobe)\//.test(n)), `${kit} free: no figma/ or adobe/ file in the zip`)
+  ok(['code/tokens.json', 'README.txt'].every((n) => n in files) && names.some((n) => n.startsWith('fonts/desktop/')) && names.some((n) => n.startsWith('logos/svg/')), `${kit} free: code tokens, fonts and logos stay`)
+  const data = JSON.parse(files['index.html'].toString('utf8').match(/<script type="application\/json" id="brand">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/gi, '<'))
+  const dead = data.files.flatMap((g) => g.links).filter((l) => !(l.href in files)).map((l) => l.href)
+  ok(!dead.length && /Pro/.test(data.proFiles?.note || ''), `${kit} free: every link resolves, and the page says the app files come with Pro ${dead.join(', ')}`)
+}
+
 console.log('\nthe book manifest and the shell list follow the PDF')
 {
   const th = await v2Theme('45-uil4b', brand, DESIGN)
