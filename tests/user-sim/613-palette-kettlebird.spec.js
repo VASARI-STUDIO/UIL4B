@@ -18,9 +18,18 @@ const TEAL = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 const PALE = ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0']
 const GREY = ['#777777', '#808080', '#7a7a7a', '#888888', '#666666']
 
-// Visible chips and the "+N more" count the footer has at each width, for TEAL (measured on this build, hand-read from the
-// footer): 768 3 +3, 900 6, 1024 2 +4, 1280 6, 1366 3 +3, 1440 4 +2.
-const CHIPS = { 768: [3, 3], 900: [6, 0], 1024: [2, 4], 1280: [6, 0], 1366: [3, 3], 1440: [4, 2] }
+// What the footer must hold at each width, for TEAL: at least `min` named chips, and `where` of them carrying their
+// where-text. Widths are not pinned to an exact count because chip text is set in 'Switzer' with 'Switzer Fallback'
+// behind it (local Arial or Liberation Sans, then system-ui): Switzer is licensed and gitignored, so a build without it
+// measures whatever face the machine has, and the chip that just fits on one machine is pushed into "+N more" on
+// another. Windows measured 768 3, 900 6, 1024 2, 1280 6, 1366 3, 1440 4; CI (Linux) measured 3 at 1440. The ruling is
+// kept instead: one 56 px row, every chip named, visible + "+N more" is all six roles, and a floor that stops the
+// legend collapsing. 1024 stays exact: its popover test needs Accent to be in "+N more".
+const ROLES = 6
+const CHIPS = {
+  768: { min: 2 }, 900: { min: 5 }, 1024: { min: 2, max: 2 }, 1280: { min: 5 }, 1366: { min: 2 }, 1440: { min: 3, where: 3 },
+}
+const describeWant = (w) => `at least ${w.min} named chips${w.where ? ' with where-text' : ''}${w.max === w.min ? ' (exactly)' : ''}, "+N more" for the rest`
 
 async function open(page, { width, height = 900, colours = TEAL, plan = 'pro' } = {}) {
   if (width) await page.setViewportSize({ width, height })
@@ -49,7 +58,7 @@ async function open(page, { width, height = 900, colours = TEAL, plan = 'pro' } 
 
 // ---- measurements: each returns a list of problems ----
 
-/** The footer is one 56 px row, every visible chip sits on that row, and the counts match `want` = [visible, more]. */
+/** The footer is one 56 px row, every visible chip sits on that row, there are at least `want.min` of them, and visible + "+N more" is every role. */
 const footerProblems = (dialog, want) => dialog.evaluate((root, w) => {
   const out = []
   const foot = root.querySelector('.ps-foot')
@@ -57,7 +66,9 @@ const footerProblems = (dialog, want) => dialog.evaluate((root, w) => {
   const fh = foot.getBoundingClientRect()
   if (Math.abs(fh.height - 56) > 0.5) out.push(`footer is ${fh.height}px, not 56`)
   const chips = [...root.querySelectorAll('.ps-chips .ps-lg')].filter((c) => c.getBoundingClientRect().height > 0)
-  if (chips.length !== w[0]) out.push(`${chips.length} visible chips, not ${w[0]}`)
+  if (chips.length < w.min) out.push(`${chips.length} visible chips, fewer than ${w.min}`)
+  if (w.max && chips.length > w.max) out.push(`${chips.length} visible chips, more than ${w.max}`)
+  if (w.where && chips.filter((c) => c.querySelector('i')?.textContent.trim()).length < w.where) out.push(`fewer than ${w.where} chips show their where-text`)
   const tops = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top)))
   if (tops.size > 1) out.push(`chips sit on ${tops.size} rows`)
   for (const c of chips) {
@@ -67,10 +78,10 @@ const footerProblems = (dialog, want) => dialog.evaluate((root, w) => {
   }
   const more = root.querySelector('button.ps-more')
   const n = more ? Number(/\+(\d+) more/.exec(more.textContent)?.[1]) : 0
-  if (n !== w[1]) out.push(`"+${n} more", not +${w[1]}`)
+  if (chips.length + n !== w.roles) out.push(`${chips.length} shown + ${n} more is not ${w.roles} roles`)
   if (row.getBoundingClientRect().height > 56) out.push('the legend row is taller than the footer')
   return out
-}, want)
+}, { ...want, roles: ROLES })
 
 /** "More below" is outside the scene's own box, so it never covers scene content. */
 const moreBelowProblems = (page) => page.evaluate(() => {
@@ -119,7 +130,7 @@ test.describe('Kettlebird is the default scene', () => {
 
 test.describe('the footer is one 56 px row at every width', () => {
   for (const [w, want] of Object.entries(CHIPS)) {
-    test(`${w}: ${want[0]} named chips${want[1] ? ` and "+${want[1]} more"` : ''}, one row, 56 px tall`, async ({ page }) => {
+    test(`${w}: ${describeWant(want)}, one row, 56 px tall`, async ({ page }) => {
       const dialog = await open(page, { width: Number(w) })
       expect(await footerProblems(dialog, want)).toEqual([])
     })
@@ -127,14 +138,20 @@ test.describe('the footer is one 56 px row at every width', () => {
 
   test('the footer check can fail: a taller footer, and a hidden legend, are both reported', async ({ page }) => {
     const dialog = await open(page, { width: 1440 })
-    expect(await footerProblems(dialog, [4, 2])).toEqual([])
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
     const tall = await page.addStyleTag({ content: '.ps-foot { min-height: 90px !important; }' })
-    expect((await footerProblems(dialog, [4, 2])).join(' ')).toMatch(/footer is \d+(\.\d+)?px, not 56/)
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/footer is \d+(\.\d+)?px, not 56/)
     await tall.evaluate((el) => el.remove())
-    expect(await footerProblems(dialog, [4, 2])).toEqual([])
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
     const hidden = await page.addStyleTag({ content: '.ps-chips .ps-lg { display: none !important; }' })
-    expect((await footerProblems(dialog, [4, 2])).join(' ')).toMatch(/0 visible chips, not 4/)
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/0 visible chips, fewer than 3/)
     await hidden.evaluate((el) => el.remove())
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+    // Short of the floor: every chip after the second hidden.
+    const short = await page.addStyleTag({ content: '.ps-chips .ps-lg:nth-child(n+3) { display: none !important; }' })
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/2 visible chips, fewer than 3/)
+    await short.evaluate((el) => el.remove())
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
   })
 
   test('footer chips hide their ratios and the "+N more" popover shows them', async ({ page }) => {
