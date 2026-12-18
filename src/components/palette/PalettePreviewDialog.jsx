@@ -60,10 +60,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const extras = useMemo(() => seen(colors).slice(5), [colors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
   const extras2 = useMemo(() => (compareColors ? seen(compareColors).slice(5) : []), [compareColors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const painted = useMemo(() => (roles && scene.painted ? scene.painted(roles, extras) : {}), [roles, scene, extras])
   // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
   // come last, so the one-row legend folds those into "+N more" first.
   const legend = useMemo(() => {
-    const all = roles ? legendFromRoles(roles, {}, extras) : [
+    const all = roles ? legendFromRoles(roles, {}, extras, painted) : [
       ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
       { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
     ]
@@ -71,8 +72,8 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
     if (phone) return withWhere // the Colours sheet lists every role, in order, with its where-text
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
-  }, [t, roles, phone, scene, extras])
-  const worst = roles ? worstText(roles, scene.textRoles, extras) : worstColour(t)
+  }, [t, roles, phone, scene, extras, painted])
+  const worst = roles ? worstText(roles, scene.textRoles, extras, painted) : worstColour(t)
   // When the scene lifts Primary to read as text, the flag (what is painted) still passes. The footer gets a
   // short marker; the full line, with the as-picked ratio, sits with the chips (the rail, the phone Colours
   // sheet) so the one-row footer and the 44px phone info row never grow.

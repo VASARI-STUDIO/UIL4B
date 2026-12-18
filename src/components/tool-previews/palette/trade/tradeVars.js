@@ -11,9 +11,20 @@ import { sceneGround, sceneVars } from '../sceneVars.js'
 export function tradeTouches(roles, extras = []) {
   // Gold Hour is always the Secondary the legend shows (its can fill), so the chart shows it. The 1.5px edge and the
   // page-colour gap (trade.css) part it from Red Shift; only Second Wind moves, against the Secondary it meets.
-  const gold = { id: 'red-gold', back: canRoles(roles, extras).cans.find((c) => c.role === 'secondary')?.fill || roles.secondary, front: roles.primary }
+  const raw = canRoles(roles, extras).cans.find((c) => c.role === 'secondary')?.fill || roles.secondary
+  const gold = { id: 'red-gold', back: paintedGold(roles, raw), front: roles.primary }
   const [wind] = separateFills([{ id: 'gold-wind', back: roles.accent, front: gold.back }], roles)
   return [gold, wind]
+}
+
+/** Gold Hour as the scene paints it: the can's Secondary fill, lifted to 3:1 on the page when it is under (dark, in practice). */
+function paintedGold(roles, raw) { return edgeFor(raw, sceneGround(roles), roles.text) }
+
+/** The fills the scene paints in place of a role's raw colour, for the legend chip: { secondary } when Gold Hour is lifted, else {}. */
+export function paintedFills(roles, extras = []) {
+  const raw = canRoles(roles, extras).cans.find((c) => c.role === 'secondary')?.fill || roles.secondary
+  const lifted = paintedGold(roles, raw)
+  return lifted.toLowerCase() === raw.toLowerCase() ? {} : { secondary: lifted }
 }
 
 /** The colour walked toward the ink until it holds 3:1 on the page; itself when it already does. */
@@ -31,7 +42,7 @@ export function tradeVars(roles, extras = []) {
   const ground = sceneGround(roles)
   const [gold, wind] = tradeTouches(roles, extras)
   const word = (c) => brandAsText(c, [ground]).hex
-  const fill = edgeFor(gold.back, ground, roles.text) // gold.back itself when it already holds 3:1
+  const fill = gold.back // already lifted by tradeTouches
   return {
     ...sceneVars(roles, extras),
     '--pv-field': fill,

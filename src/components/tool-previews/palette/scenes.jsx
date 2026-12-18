@@ -9,6 +9,7 @@ import { paintVars, chartRows, worstColour, CHART_MAX } from './tokens.js'
 import KettlebirdSite from './kettlebird/KettlebirdSite.jsx'
 import TidemarkHotel from './tidemark/TidemarkHotel.jsx'
 import TradeDashboard from './trade/TradeDashboard.jsx'
+import { paintedFills as tradePainted } from './trade/tradeVars.js'
 import '../../../styles/tool-previews/palette-scenes.css'
 
 // The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
@@ -259,7 +260,7 @@ export const PALETTE_SCENES = [
   {
     // Desktop only, like the card: no Device switch, and the stage shows its width as text. Below 1440 the
     // 390 px layout (cards instead of a table) is drawn at actual size, so no text is scaled under 12 px.
-    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true,
+    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, painted: tradePainted,
     group: 'Web', line2: 'Kettlebird Trade, 1280 px', subtitle: 'Kettlebird Trade, orders dashboard',
     where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
   },
