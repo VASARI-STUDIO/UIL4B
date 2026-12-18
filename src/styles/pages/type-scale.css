@@ -52,11 +52,15 @@
    bar cost 53px of chrome on a short landscape screen. */
 
 /* ── The ladder ─────────────────────────────────────────────────────────── */
-/* From 1024 the tool page does not scroll: the ladder ends above the docked bar
-   (useFitPanel sets --tpv-h from its top) and scrolls inside. */
-@media (min-width: 1024px) {
-  .tsc-page .tsc-view { max-height: var(--tpv-h, none); overflow-y: auto; overscroll-behavior: contain; }
-}
+/* The tool page does not scroll: the ladder card ends above the docked bar (useFitView sets --tpv-h from
+   its top) and scrolls inside it. */
+.tsc-page .tsc-view { max-height: var(--tpv-h, none); overflow-y: auto; overscroll-behavior: contain; }
+/* The phone toolbar Preview: an outlined pill; at 320 the eye icon stays, named for screen readers. */
+.tsc-page .tsc-preview-tb { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; height: 44px; padding: 0 var(--s-4); border: 1px solid var(--v3-ink); border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+@media (hover: hover) { .tsc-page .tsc-preview-tb:hover { background: var(--v3-l2); } }
+.tsc-page .tsc-preview-tb:active { background: var(--v3-hl20); }
+.tsc-page .tsc-preview-tb:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
+@media (max-width: 359px) { .tsc-page .tsc-preview-tb { width: 44px; padding: 0; } .tsc-page .tsc-preview-tb .tsc-preview-txt { display: none; } }
 .tsc-page .tsc-ladder { display: flex; flex-direction: column; min-width: 0; scroll-margin-top: calc(var(--tsc-top) + 4px); }
 .tsc-page .tsc-fit-note {
   margin: 0;

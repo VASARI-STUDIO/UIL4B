@@ -127,6 +127,35 @@ function useMedia(query) {
   return match
 }
 
+// The ladder card ends above whatever is docked under it and scrolls inside, so the tool page never
+// scrolls. `--tpv-h` is the room from the card's top: to the docked bar from 1024, and on a smaller
+// screen to the body's bottom padding (which clears the dock) less whatever follows the card.
+function useFitView(selector, layoutKey) {
+  useLayoutEffect(() => {
+    const run = () => {
+      const el = document.querySelector(selector)
+      if (!el) return
+      const top = Math.round(el.getBoundingClientRect().top)
+      let below = 84
+      if (window.innerWidth < 1024) {
+        const body = el.closest('.tl-body')
+        below = (body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 84) + 8
+        for (let node = el; node && node !== body; node = node.parentElement) {
+          for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+            if (getComputedStyle(next).position !== 'fixed') below += next.getBoundingClientRect().height
+          }
+        }
+      }
+      el.style.setProperty('--tpv-h', `${Math.max(200, window.innerHeight - top - below)}px`)
+    }
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(document.body)
+    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+  }, [selector, layoutKey])
+}
+
 const DEFAULTS = {
   base: 15,
   // The mobile anchor. Slightly smaller base, and the ratio is chosen separately
@@ -255,7 +284,10 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetTab, setSheetTab] = useState('settings')
   const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
-  useFitPanel('.tsc-page .tsc-view')
+  // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
+  const narrow = useMedia('(max-width: 767px)')
+  useFitView('.tsc-page .tsc-view', narrow)
+  const previewOpener = useRef(null)
   const ladderRef = useRef(null)
   const dockRatioRef = useRef(null)
   // Whichever control opened the sheet, so closing it gives focus back there.
@@ -760,8 +792,22 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     ),
     menu: { label: 'Copy font import', icon: 'copy', onSelect: () => importUrl && onCopy?.(importUrl), disabled: !importUrl },
   }
+  const openPreview = (e) => { previewOpener.current = e?.currentTarget || previewBtnRef.current; setPreviewOpen(true) }
+  const previewItem = {
+    id: 'preview',
+    // Above the scale switcher (99), which leaves the row first on a phone: the button stays beside the back arrow.
+    priority: 100,
+    render: () => (
+      <button type="button" className="tsc-preview-tb" aria-label="Preview" aria-haspopup="dialog" aria-expanded={previewOpen} onClick={openPreview}>
+        <ToolIcon name="eye" size={18} /><span className="tsc-preview-txt">Preview</span>
+      </button>
+    ),
+    // From the More menu the item leaves with the closed menu, so focus goes back to the More button.
+    menu: { label: 'Preview', icon: 'eye', onSelect: () => { previewOpener.current = document.querySelector('.tsc-page .tl-more-btn'); setPreviewOpen(true) } },
+  }
   const items = [
     ...bar.filter(it => it !== groundItem),
+    ...(narrow ? [previewItem] : []),
     // On a phone everything past the switcher is in More, in the board's order,
     // and the ground is a section of the settings sheet.
     ...(phone
@@ -1370,19 +1416,21 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             there is no switch: the width, the page and the ladder are one
             scroll, and Code is a tab in the sheet. */}
         <ToolMain className="tsc-output" ref={setWorkEl}>
-          <div className="tsc-view-bar">
-            <ToolButton
-              ref={previewBtnRef}
-              icon="eye"
-              className="tsc-preview-btn"
-              aria-haspopup="dialog"
-              aria-expanded={previewOpen}
-              title="See your scale on an article, an order screen and more"
-              onClick={() => setPreviewOpen(true)}
-            >
-              Preview
-            </ToolButton>
-          </div>
+          {!narrow && (
+            <div className="tsc-view-bar">
+              <ToolButton
+                ref={previewBtnRef}
+                icon="eye"
+                className="tsc-preview-btn"
+                aria-haspopup="dialog"
+                aria-expanded={previewOpen}
+                title="See your scale on an article, an order screen and more"
+                onClick={openPreview}
+              >
+                Preview
+              </ToolButton>
+            </div>
+          )}
 
           {/* The page header: the width every size on the page is read at. */}
           {(
@@ -1447,7 +1495,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           initialTheme={ground === 'l' ? 'light' : 'dark'}
           heading={{ stack: headingStack, weight: headingW }}
           body={{ stack: bodyStack, weight: bodyW }}
-          onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => previewBtnRef.current?.focus({ preventScroll: true })) }}
+          onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => { const o = previewOpener.current?.isConnected ? previewOpener.current : previewBtnRef.current; o?.focus({ preventScroll: true }) }) }}
         />
       )}
 
