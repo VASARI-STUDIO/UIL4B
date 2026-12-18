@@ -328,8 +328,8 @@ export async function renderV2Page({ theme: themeId, brand, design, page, size, 
  * section.pg and no folio. `free` puts the credit plate on it (V2_FREE_CREDIT, as every Free page carries it). The caller has
  * already checked that `pageId` is one the kit lists and that the plan may have the kit.
  */
-export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false }) {
-  const theme = await v2Theme(themeId, brand, design, { free, single: pageId })
+export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false, kitEdits, plan }) {
+  const theme = await v2Theme(themeId, brand, design, { free, single: pageId, edits: normaliseEdits(themeId, kitEdits, plan) })
   if (!pageList(theme).PRO.includes(pageId)) throw new Error('unknown_page')
   const doc = buildDoc(theme, { size: 'wide', edition: 'pro' })
   if ((doc.html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"/g) || []).length !== 1) throw new Error('kit page did not draw one page')

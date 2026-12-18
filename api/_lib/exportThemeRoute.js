@@ -122,12 +122,12 @@ export async function renderThemePage({ theme, page, size, design, projectName, 
  * One page of a guideline kit on its own (a tool's PNG), as a print document: stand-alone, fonts embedded, CSP meta first, no folio.
  * `free` puts the credit plate on it. The caller (api/_lib/exportKitPage.js) has checked the page id and the plan.
  */
-export async function renderThemeKitPage({ theme, pageId, design, projectName, free = false }, engine) {
+export async function renderThemeKitPage({ theme, pageId, design, projectName, free = false, kitEdits, plan }, engine) {
   if (!isV2ExportTheme(theme)) throw new Error('unknown_theme')
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: true })
   const { renderV2KitPage } = await v2Kits()
-  return { html: withCsp((await renderV2KitPage({ theme, brand, design, pageId, free })).html) }
+  return { html: withCsp((await renderV2KitPage({ theme, brand, design, pageId, free, kitEdits, plan })).html) }
 }
 
 /**
