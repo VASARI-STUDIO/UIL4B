@@ -10,6 +10,8 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { applySlotIds, TABLE_FILE } from './kit-slot-ids.mjs'
+import { SLOT_PATCHES } from './kit-slot-patches.mjs'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
@@ -21,7 +23,7 @@ const KEEP = /\.(m?js|woff2?|ttf|otf|txt|webp|png|jpe?g|svg)$/i
 const SKIP = /\.pre-|^_out$|^0\d_contact_sheet|\.(log|prompt\.txt|run\.out|shot\.txt)$|(^|[\\/])README/i
 
 // [file under the copy, what to find, what to put]
-const PATCHES = [
+export const PATCHES = [
   // opentype.js from the app's own dependencies, not a checkout path
   ['08_v2_book/lib/brand/fit.js', /const NODE_MODULES = '[^']*';\n/, ''],
   ['08_v2_book/lib/brand/fit.js', "createRequire(NODE_MODULES + 'x.js')", 'createRequire(import.meta.url)'],
@@ -285,7 +287,46 @@ new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
   // 3. Foundry's compact rail rows hold from 1024 up only; below it the phone rule's 44px rows apply.
   [SITE + 'systems/foundry.js', '.row{min-height:36px}', '@media (min-width:1024px){.row{min-height:36px}}'],
   [SITE + 'systems/foundry.js', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0}\n@media (min-width:1024px){.pgs .row{min-height:32px}}'],
+
+  // ---- Slot ids (the editor's registry). t() and rect() take `id` and write it as data-slot; the page files get their ids from
+  // kit-slot-ids.json, applied after these patches (see applySlotIds). Only code that reads the markup t() writes is patched here.
+  ['08_v2_book/lib/blocks.js', '// Text. base = baseline y (else y = top of the line box). Without w the text does not wrap.\nexport function t(P, o) {', [
+    '// Slot ids. `id` on t() and rect() names a thing a person can change: \'title\' on the cover page is "cover.title" (data-slot). An id with a dot is',
+    '// shared and kept as written (\'all.footer\'). The same id drawn twice on one page is numbered after the first: title, title2, title3, in draw order.',
+    '// `fixed` marks text the book works out itself (a folio, a section number): nothing to edit. `kind` (\'logo\' | \'image\') says what a rect holds.',
+    '// slotProbe.log, when set, is told about every slot as it is drawn, so the registry builder can measure it; the page HTML is the same either way.',
+    'const USED = new WeakMap();',
+    'export const slotProbe = { log: null };',
+    'function slotOf(P, o) {',
+    '  if (o.id == null) return null;',
+    '  const key = P.ctx || P, seen = USED.get(key) || USED.set(key, new Map()).get(key);',
+    '  const base = String(o.id).includes(\'.\') ? String(o.id) : `${P.ctx?.id ?? \'\'}.${o.id}`;',
+    '  if (o.shared) return base;',
+    '  const k = (seen.get(base) || 0) + 1;',
+    '  seen.set(base, k);',
+    '  return k > 1 ? base + k : base;',
+    '}',
+    'export const slotAttr = (P, o, type) => {',
+    '  const id = slotOf(P, o);',
+    '  if (id == null) return o.fixed ? \' data-fixed\' : \'\';',
+    '  if (slotProbe.log) slotProbe.log({ P, o, id, type });',
+    '  return ` data-slot="${esc(id)}"${o.kind || type !== \'text\' ? ` data-kind="${o.kind || type}"` : \'\'}`;',
+    '};',
+    '',
+    '// Text. base = baseline y (else y = top of the line box). Without w the text does not wrap.',
+    'export function t(P, o) {'].join('\n')],
+  ['08_v2_book/lib/blocks.js', 'return `<div class="t${o.cls ? \' \' + o.cls : \'\'}" style="${st}">', 'return `<div class="t${o.cls ? \' \' + o.cls : \'\'}"${slotAttr(P, o, \'text\')} style="${st}">'],
+  ['08_v2_book/lib/blocks.js', 'return `<div class="a${o.cls ? \' \' + o.cls : \'\'}" style="${st}">${o.html || \'\'}</div>`;', 'return `<div class="a${o.cls ? \' \' + o.cls : \'\'}"${slotAttr(P, o, o.kind || (/class="a lg"/.test(o.html || \'\') ? \'logo\' : /<img\\b/.test(o.html || \'\') ? \'image\' : \'text\'))} style="${st}">${o.html || \'\'}</div>`;'],
+  ['08_v2_book/lib/blocks.js', 'export const logo = (P, kind, o) => `<div class="a lg" style="', 'export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, \'logo\')} style="'],
+  ['08_v2_book/lib/blocks.js', 'export const logoIn = (P, kind, o) => rect(P, { x: o.x,', 'export const logoIn = (P, kind, o) => rect(P, { ...LOGO_SLOT, x: o.x,'],
+  ['08_v2_book/lib/blocks.js', 'export const slotAttr = (P, o, type) => {', 'const LOGO_SLOT = { id: \'all.logo\', shared: true, kind: \'logo\' };\nexport const slotAttr = (P, o, type) => {'],
+  ['08_v2_book/lib/brand/logo.js', "import { esc, logoHtml as baseLogoHtml } from '../blocks.js';", "import { esc, logoHtml as baseLogoHtml, slotAttr } from '../blocks.js';\nconst LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };"],
+  ['08_v2_book/lib/brand/logo.js', 'export const logo = (P, kind, o) => `<div class="a lg" style="', 'export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, \'logo\')} style="'],
+  ['08_v2_book/lib/brand/logo.js', 'return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;', 'return `<div class="a"${slotAttr(P, LOGO_SLOT, \'logo\')} style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;'],
+  // Foundry drops a customer's sample-only lines by matching the markup t() writes; the slot attribute may sit before style
+  ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*")? style="[^"]*">\\s*(?:<span style="opacity:'],
 ]
+PATCHES.push(...SLOT_PATCHES)
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
 
@@ -343,9 +384,12 @@ function main() {
     const next = CREDIT.reduce((s, [a, b]) => s.replace(a, b), src)
     if (next !== src) writeFileSync(p, next)
   }
+  // The slot ids go in last: the table counts the calls to draw in each page file as it stands once the patches above have run.
+  const table = JSON.parse(readFileSync(TABLE_FILE, 'utf8'))
+  for (const file of Object.keys(table)) writeFileSync(join(OUT, file), applySlotIds(file, readFileSync(join(OUT, file), 'utf8'), table))
   // No path into a checkout may survive in the copy.
   for (const p of walk(OUT)) if (/['"`][A-Z]:[\\/]/.test(readFileSync(p, 'utf8'))) throw new Error(`absolute path left in ${relative(OUT, p)}`)
   console.log(`copied ${n} files into ${relative(process.cwd(), OUT)}`)
 }
 
-main()
+if (process.argv[1] && process.argv[1].endsWith('sync-v2-kits.mjs')) main()

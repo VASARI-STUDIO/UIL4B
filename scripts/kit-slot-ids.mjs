@@ -1,0 +1,174 @@
+// Slot ids for the v2 kits' page files. A page names every piece of text a person could change by passing `id` to the call that draws it
+// (t, T, tx, lab, body, specimen, secNum, and a rect that holds words). The ids live in kit-slot-ids.json: for each page file, one entry per call in
+// source order. sync-v2-kits.mjs calls applySlotIds() after its patches, so a re-sync from the kit source puts the same ids back.
+//
+//   node scripts/kit-slot-ids.mjs --plan <kits folder>   write kit-slot-ids.json from the unedited files under <kits folder>/api/_lib/exportThemes/fonts/v2
+//   node scripts/kit-slot-ids.mjs --write <kits folder>  write the page files from <kits folder> with the ids in place
+//
+// Table entries: a name ('title': id), '!' (fixed: the book works it out, nothing to edit), or '' (leave the call alone).
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+export const TABLE_FILE = join(HERE, 'kit-slot-ids.json')
+const V2 = 'api/_lib/exportThemes/fonts/v2/'
+export const SLOT_ROOTS = ['03_themes/', '08_v2_book/lib/pages.js']
+
+const HELPERS = ['slab', 'kv', 'button', 'pill', 'figure']
+const CALL = /(?<![\w.$])(?:(t|T|lab|body|specimen|secNum|rect|slab|kv|button|pill|figure)\(\s*P\w*\s*,\s*\{|tx\(\s*P\w*\s*,\s*'[^']*'\s*,\s*\{)/g
+
+// the index just past the matching close of the bracket at src[i]; strings, template literals and comments are skipped
+function closeOf(src, i) {
+  const stack = []
+  for (let p = i; p < src.length; p++) {
+    const c = src[p]
+    if (c === "'" || c === '"') { p = skipString(src, p); continue }
+    if (c === '`') { p = skipTemplate(src, p); continue }
+    if (c === '/' && src[p + 1] === '/') { while (p < src.length && src[p] !== '\n') p++; continue }
+    if (c === '/' && src[p + 1] === '*') { p = src.indexOf('*/', p) + 1; continue }
+    if (c === '/' && isRegexAt(src, p)) { p = skipRegex(src, p); continue }
+    if ('({['.includes(c)) stack.push(c)
+    else if (')}]'.includes(c)) { stack.pop(); if (!stack.length) return p + 1 }
+  }
+  return -1
+}
+function skipString(src, p) {
+  const q = src[p]
+  for (p++; p < src.length && src[p] !== q && src[p] !== '\n'; p++) if (src[p] === '\\') p++
+  return p
+}
+const isRegexAt = (src, p) => { let k = p - 1; while (k >= 0 && /[ \t]/.test(src[k])) k--; return k < 0 || '(,=:[!&|?{};+*'.includes(src[k]) || /\b(return|typeof)$/.test(src.slice(Math.max(0, k - 6), k + 1)) }
+function skipRegex(src, p) {
+  let cls = false
+  for (p++; p < src.length && src[p] !== '\n'; p++) {
+    if (src[p] === '\\') p++
+    else if (src[p] === '[') cls = true
+    else if (src[p] === ']') cls = false
+    else if (src[p] === '/' && !cls) return p
+  }
+  return p
+}
+function skipTemplate(src, p) {
+  for (p++; p < src.length && src[p] !== '`'; p++) {
+    if (src[p] === '\\') p++
+    else if (src[p] === '$' && src[p + 1] === '{') p = closeOf(src, p + 1) - 1
+  }
+  return p
+}
+// the top-level `key: value` pairs of the object literal src[open..close)
+function props(src, open, close) {
+  const out = {}
+  let depth = 0, start = open + 1
+  const take = (end) => {
+    const m = /^\s*([A-Za-z_]\w*)\s*:\s*([\s\S]*?)\s*$/.exec(src.slice(start, end))
+    if (m) out[m[1]] = m[2]
+    else if (/^\s*([A-Za-z_]\w*)\s*$/.test(src.slice(start, end))) out[src.slice(start, end).trim()] = src.slice(start, end).trim()
+  }
+  for (let p = open + 1; p < close - 1; p++) {
+    const c = src[p]
+    if (c === "'" || c === '"') { p = skipString(src, p); continue }
+    if (c === '`') { p = skipTemplate(src, p); continue }
+    if (c === '/' && src[p + 1] === '/') { while (p < src.length && src[p] !== '\n') p++; continue }
+    if (c === '/' && isRegexAt(src, p)) { p = skipRegex(src, p); continue }
+    if ('({['.includes(c)) depth++
+    else if (')}]'.includes(c)) depth--
+    else if (c === ',' && depth === 0) { take(p); start = p + 1 }
+  }
+  take(close - 1)
+  return out
+}
+
+// every call to draw: { at (index just after the object's `{`), name, expr, fn } in source order, calls that already carry an id left out
+export function findCalls(src) {
+  const calls = []
+  for (const m of src.matchAll(CALL)) {
+    const lineStart = src.lastIndexOf('\n', m.index) + 1
+    if (/\/\//.test(src.slice(lineStart, m.index))) continue
+    const open = m.index + m[0].length - 1, close = closeOf(src, open)
+    if (close < 0) continue
+    const pr = props(src, open, close)
+    if (pr.id !== undefined || pr.fixed !== undefined) continue
+    const fn = m[1] || 'tx'
+    if (fn === 'rect' && pr.html === undefined) continue
+    const helper = HELPERS.includes(fn)
+    const own = helper ? pr.label ?? pr.name ?? pr.rows ?? pr.caption : pr.h ?? pr.html
+    if (fn !== 'rect' && own === undefined && pr.html === undefined && !/\.\.\./.test(src.slice(open, close))) continue
+    calls.push({ at: open + 1, fn, expr: own ?? pr.html ?? '', text: src.slice(open, close), index: m.index })
+  }
+  return calls
+}
+
+// ---- naming
+const FIXED = /\b(ctx\.folio|ctx\.total|ctx\.secNo|ctx\.secName|CREDIT|folio|pad2\(|\.toFixed|ratio\(|verdictWord|hex\b|contrast\()/
+const words = (text) => String(text).replace(/\$\{[^}]*\}/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').match(/[A-Za-z]{2,}/g) || []
+const slug = (ws) => ws.slice(0, 3).join('-').toLowerCase().slice(0, 24).replace(/-+$/, '')
+export function nameOf(call) {
+  const e = call.expr.trim()
+  if (e === '') return 'text'
+  // the running head and foot every page draws: the footer words are shared by all pages, the section and the folio are worked out
+  if (/\bfootBase\b|\bfootY\b/.test(call.text)) return /brand\.name/.test(e) || /^['"`]Made with/.test(e) ? 'all.footer' : '!'
+  if (/\bheadBase\b/.test(call.text)) return /ctx\.title/.test(e) ? 'runhead' : '!'
+  if (FIXED.test(e)) return '!'
+  if (/\bctx\.title\b/.test(e)) return 'title'
+  if (/\bbrand\.name\b/.test(e)) return 'name'
+  if (/\bbrand\.(line|tagline)\b/.test(e)) return 'line'
+  if (/^(['"`])/.test(e)) { const w = words(e); return w.length ? slug(w) : '!' }
+  const m = /([A-Za-z_]\w*)\s*(?:\)|\]|\})?\s*$/.exec(e)
+  if (m && m[1].length >= 4 && !/^(html|text|join|map|esc|ctx|th|undefined|null|true|false|string|lines|slice|trim|label)$/.test(m[1])) return m[1].replace(/\d+$/, '').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() || 'text'
+  const w = words(e)
+  return w.length ? slug(w) : 'text'
+}
+
+// statement boundaries: a line that starts a top-level declaration
+const STMT = /^(export |const |let |function |async |class |import )/gm
+export function planFile(src) {
+  const calls = findCalls(src), starts = [0, ...[...src.matchAll(STMT)].map((m) => m.index)]
+  const stmtOf = (i) => { let k = 0; while (k + 1 < starts.length && starts[k + 1] <= i) k++; return k }
+  const seen = new Map(), letters = 'bcdefghijklmnopqrstuvwxyz'
+  return calls.map((c) => {
+    let name = nameOf(c)
+    if (name === '!') return '!'
+    const key = `${stmtOf(c.index)}|${name}`, n = seen.get(key) || 0
+    seen.set(key, n + 1)
+    return n ? `${name}-${letters[n - 1] || 'z'}` : name
+  })
+}
+
+// the file with ids written in; a table whose length does not match the calls found is a source that has moved: throws
+export function applySlotIds(rel, src, table = JSON.parse(readFileSync(TABLE_FILE, 'utf8'))) {
+  const list = table[rel]
+  if (!list) return src
+  const calls = findCalls(src)
+  if (calls.length !== list.length) throw new Error(`slot ids: ${rel} has ${calls.length} calls to name, the table has ${list.length}; re-plan it`)
+  let out = '', last = 0
+  calls.forEach((c, i) => {
+    const e = list[i]
+    if (e === '') return
+    out += src.slice(last, c.at) + (e === '!' ? ' fixed: true,' : ` id: '${e}',`)
+    last = c.at
+  })
+  return out + src.slice(last)
+}
+
+export function slotFiles(root) {
+  const out = []
+  const walk = (d) => { for (const e of readdirSync(join(root, V2, d), { withFileTypes: true })) { if (e.isDirectory()) { if (e.name !== 'fonts') walk(d + e.name + '/') } else if (e.name.endsWith('.js')) out.push(d + e.name) } }
+  walk('03_themes/')
+  out.push('08_v2_book/lib/pages.js')
+  return out.filter((f) => !/menufiles/.test(f))
+}
+
+if (process.argv[1] && process.argv[1].endsWith('kit-slot-ids.mjs')) {
+  const [mode, root] = process.argv.slice(2)
+  if (mode === '--plan') {
+    const table = {}
+    for (const f of slotFiles(root)) { const p = planFile(readFileSync(join(root, V2, f), 'utf8')); if (p.length) table[f] = p }
+    writeFileSync(TABLE_FILE, JSON.stringify(table, null, 1).replace(/\n\s+("|!)/g, ' $1').replace(/\n\s+\]/g, ' ]') + '\n')
+    console.log('planned', Object.keys(table).length, 'files,', Object.values(table).reduce((a, l) => a + l.length, 0), 'calls')
+  } else if (mode === '--write') {
+    const table = JSON.parse(readFileSync(TABLE_FILE, 'utf8'))
+    for (const f of Object.keys(table)) writeFileSync(join(HERE, '..', V2, f), applySlotIds(f, readFileSync(join(root, V2, f), 'utf8'), table))
+    console.log('wrote', Object.keys(table).length, 'files')
+  }
+}

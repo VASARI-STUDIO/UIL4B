@@ -15,6 +15,30 @@ export function kit(theme, size, ctx, ground, opts = {}) {
 export const col = (P, c) => (c && P.T[c]) || (c && P.theme.palette?.[c]) || c || P.T.ink;
 const FAM = (P, f) => (f === 'd' ? P.theme.fonts.display : f === 'm' ? P.theme.fonts.mono : P.theme.fonts.body);
 
+// Slot ids. `id` on t() and rect() names a thing a person can change: 'title' on the cover page is "cover.title" (data-slot). An id with a dot is
+// shared and kept as written ('all.footer'). The same id drawn twice on one page is numbered after the first: title, title2, title3, in draw order.
+// `fixed` marks text the book works out itself (a folio, a section number): nothing to edit. `kind` ('logo' | 'image') says what a rect holds.
+// slotProbe.log, when set, is told about every slot as it is drawn, so the registry builder can measure it; the page HTML is the same either way.
+const USED = new WeakMap();
+export const slotProbe = { log: null };
+function slotOf(P, o) {
+  if (o.id == null) return null;
+  const key = P.ctx || P, seen = USED.get(key) || USED.set(key, new Map()).get(key);
+  const base = String(o.id).includes('.') ? String(o.id) : `${P.ctx?.id ?? ''}.${o.id}`;
+  if (o.shared) return base;
+  const k = (seen.get(base) || 0) + 1;
+  seen.set(base, k);
+  return k > 1 ? base + k : base;
+}
+const LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };
+export const logoSlot = (P) => slotAttr(P, LOGO_SLOT, 'logo');
+export const slotAttr = (P, o, type) => {
+  const id = slotOf(P, o);
+  if (id == null) return o.fixed ? ' data-fixed' : '';
+  if (slotProbe.log) slotProbe.log({ P, o, id, type });
+  return ` data-slot="${esc(id)}"${o.kind || type !== 'text' ? ` data-kind="${o.kind || type}"` : ''}`;
+};
+
 // Text. base = baseline y (else y = top of the line box). Without w the text does not wrap.
 export function t(P, o) {
   const size = o.size ?? 16, line = o.line ?? (size <= 12 ? 16 : size <= 16 ? 24 : size <= 24 ? 32 : Math.round(size * 1.05 / 8) * 8 || 8);
@@ -27,11 +51,11 @@ export function t(P, o) {
   const x = o.right != null ? `right:${n(P.g.w - o.right)}px;` : `left:${n(o.x)}px;`;
   const ta = o.ta ? `text-align:${o.ta};` : o.right != null ? 'text-align:right;' : '';
   const st = `${x}top:${n(top)}px;${w}font-family:${FAM(P, f)};font-size:${size}px;line-height:${line}px;font-weight:${wt};letter-spacing:${ls}em;color:${col(P, o.c || 'ink')};${ta}${o.up ? 'text-transform:uppercase;' : ''}${o.st || ''}`;
-  return `<div class="t${o.cls ? ' ' + o.cls : ''}" style="${st}">${o.html ?? esc(o.h ?? '')}</div>`;
+  return `<div class="t${o.cls ? ' ' + o.cls : ''}"${slotAttr(P, o, 'text')} style="${st}">${o.html ?? esc(o.h ?? '')}</div>`;
 }
 export function rect(P, o) {
   const st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;${o.bg ? `background:${col(P, o.bg)};` : ''}${o.bd ? `border:${o.bw || 1}px solid ${col(P, o.bd)};` : ''}${o.r ? `border-radius:${o.r}px;` : ''}${o.st || ''}`;
-  return `<div class="a${o.cls ? ' ' + o.cls : ''}" style="${st}">${o.html || ''}</div>`;
+  return `<div class="a${o.cls ? ' ' + o.cls : ''}"${slotAttr(P, o, o.kind || (/class="a lg"/.test(o.html || '') ? 'logo' : /<img\b/.test(o.html || '') ? 'image' : 'text'))} style="${st}">${o.html || ''}</div>`;
 }
 export const hr = (P, x, y, w, c = 'hair', h = 1) => rect(P, { x, y, w, h, bg: c, cls: 'hl' });
 export const vr = (P, x, y, h, c = 'hair') => rect(P, { x, y, w: 1, h, bg: c, cls: 'hl' });
@@ -68,9 +92,9 @@ export function slab(P, o) {
   const tx = textOn(o.hex, P.theme.inkDark, P.theme.inkLight), tn = tones(o.hex, P.theme.inkDark, P.theme.inkLight);
   const pad = o.pad ?? 16;
   let s = rect(P, { x: o.x, y: o.y, w: o.w, h: o.h, bg: o.hex, r: o.r || 0, bd: o.bd, cls: 'slab' });
-  if (o.name) s += t(P, { x: o.x + pad, y: o.y + pad, size: o.nameSize ?? 16, f: o.nameF || 'b', wt: o.nameWt ?? 500, c: tn.ink, h: o.name, w: o.w - 2 * pad, ...(o.nameF === 'd' ? { line: 32 } : {}) });
+  if (o.name) s += t(P, { id: o.id && o.id + '-name', x: o.x + pad, y: o.y + pad, size: o.nameSize ?? 16, f: o.nameF || 'b', wt: o.nameWt ?? 500, c: tn.ink, h: o.name, w: o.w - 2 * pad, ...(o.nameF === 'd' ? { line: 32 } : {}) });
   const rows = o.rows || [];
-  rows.forEach((r, i) => { s += t(P, { x: o.x + pad, base: o.y + o.h - pad - 4 - (rows.length - 1 - i) * 16, size: 12, f: 'm', c: i ? tn.quiet : tn.ink, h: r }); });
+  rows.forEach((r, i) => { s += t(P, { id: o.id && o.id + '-r' + (i + 1), x: o.x + pad, base: o.y + o.h - pad - 4 - (rows.length - 1 - i) * 16, size: 12, f: 'm', c: i ? tn.quiet : tn.ink, h: r }); });
   return s;
 }
 // Type specimen line: the face set in itself
@@ -82,15 +106,15 @@ export function kv(P, o) {
   o.rows.forEach(([k, v], i) => {
     const y = o.y + i * rh;
     s += hr(P, o.x, y + rh - 1, o.w);
-    s += t(P, { x: o.x, base: y + rh - 10, size: 12, c: 'quiet', h: k });
-    s += t(P, { right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: 'ink', h: v });
+    s += t(P, { id: o.id && `${o.id}-k${i + 1}`, x: o.x, base: y + rh - 10, size: 12, c: 'quiet', h: k });
+    s += t(P, { id: o.id && `${o.id}-v${i + 1}`, right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: 'ink', h: v });
   });
   return s;
 }
 // Figure with caption (caption in label size under the frame)
 export function figure(P, o) {
   return rect(P, { x: o.x, y: o.y, w: o.w, h: o.h, bg: o.bg, bd: o.bd, r: o.r, html: o.html, cls: 'fig', st: o.st }) +
-    (o.caption ? t(P, { x: o.x, y: o.y + o.h + 8, w: o.w, size: 12, c: 'quiet', h: o.caption }) : '');
+    (o.caption ? t(P, { id: o.id && o.id + '-caption', x: o.x, y: o.y + o.h + 8, w: o.w, size: 12, c: 'quiet', h: o.caption }) : '');
 }
 // Buttons and pills, drawn in CSS. kind: primary | outline | ring | quiet
 export function button(P, o) {
@@ -98,13 +122,13 @@ export function button(P, o) {
   const c = th.button || {}; let st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${w}px;height:${h}px;border-radius:${r}px;`;
   if (kind === 'primary') st += `background:${c.fill || P.T.ink};color:${c.label || P.ground};`;
   else st += `background:${c.outlineBg || 'transparent'};color:${P.T.ink};box-shadow:inset 0 0 0 1px ${P.T.hair};`;
-  return `<div class="btn${kind === 'ring' ? ' ring' : ''}" style="${st}font-family:${FAM(P, 'b')};font-size:${o.size ?? 16}px;font-weight:500">${esc(o.label)}</div>`;
+  return `<div class="btn${kind === 'ring' ? ' ring' : ''}"${slotAttr(P, o, 'text')} style="${st}font-family:${FAM(P, 'b')};font-size:${o.size ?? 16}px;font-weight:500">${esc(o.label)}</div>`;
 }
 export function pill(P, o) {
   const h = o.h ?? 32, w = o.w ?? Math.round(o.label.length * 7.4 + 28);
   const ring = o.ring ? ' ring' : '';
   const st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${w}px;height:${h}px;border-radius:${P.theme.radius.pill}px;background:${o.bg ? col(P, o.bg) : 'transparent'};color:${col(P, o.c || 'ink')};${o.bg ? '' : `box-shadow:inset 0 0 0 1px ${P.T.hair};`}font-family:${FAM(P, o.f || 'b')};font-size:${o.size ?? 12}px;font-weight:500`;
-  return `<div class="btn${ring}" style="${st}">${esc(o.label)}</div>`;
+  return `<div class="btn${ring}"${slotAttr(P, o, 'text')} style="${st}">${esc(o.label)}</div>`;
 }
 // Logos: symbol, wordmark, lockup at a height, in a foreground and accent colour
 export function logoHtml(P, kind, o) {
@@ -115,9 +139,9 @@ export function logoHtml(P, kind, o) {
   const wm = (sz) => `<span style="font-family:${th.fonts.display};font-weight:${th.type.displayWeight};${th.type.wordmarkStyle ? `font-style:${th.type.wordmarkStyle};` : ''}font-size:${sz}px;line-height:1;letter-spacing:${th.type.track(sz)}em;color:${fg};white-space:nowrap">${esc(th.brand.name)}</span>`;
   return kind === 'symbol' ? sym : kind === 'wordmark' ? wm(Math.round(h * 0.78)) : `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * 0.28)}px">${sym}${wm(Math.round(h * 0.62))}</span>`;
 }
-export const logo = (P, kind, o) => `<div class="a lg" style="left:${n(o.x)}px;top:${n(o.y)}px;${o.w ? `width:${o.w}px;` : ''}">${logoHtml(P, kind, o)}</div>`;
+export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, 'logo')} style="left:${n(o.x)}px;top:${n(o.y)}px;${o.w ? `width:${o.w}px;` : ''}">${logoHtml(P, kind, o)}</div>`;
 // a logo centred in a box
-export const logoIn = (P, kind, o) => rect(P, { x: o.x, y: o.y, w: o.w, h: o.h, st: 'display:flex;align-items:center;justify-content:center;', html: logoHtml(P, kind, { ...o, h: o.lh ?? o.h }) });
+export const logoIn = (P, kind, o) => rect(P, { ...LOGO_SLOT, x: o.x, y: o.y, w: o.w, h: o.h, st: 'display:flex;align-items:center;justify-content:center;', html: logoHtml(P, kind, { ...o, h: o.lh ?? o.h }) });
 // Crop-mark corner ticks etc. are theme business; this is the one generic caption row used under diagrams
 export const caption = (P, x, y, w, h) => t(P, { x, y, w, size: 12, c: 'quiet', h });
 export { geom, tones, textOn };
