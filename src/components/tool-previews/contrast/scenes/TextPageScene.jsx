@@ -1,9 +1,12 @@
 // Text, as a page: "Saltbush Review", a made-up quarterly. Literata display, Instrument Sans body.
 // One article with a headline, standfirst, two paragraphs, a captioned figure and a footnote, so every
 // size step has a real job on a real page. Dialog only; the inline stage keeps its own TextScene.
-import { Page } from './sceneKit.jsx'
+import { Page, Photo } from './sceneKit.jsx'
 import { plainPart } from './sceneParts.js'
 import { TEXT_JOBS } from '../dialogChecks.js'
+
+// Stand-in photo until a final one lands: swap this one constant.
+const PHOTO = { src: '/samples/from-image/coast.webp', thumb: '/samples/from-image/coast-thumb.webp' }
 
 const [LARGE, BODY, BOLD] = TEXT_JOBS
 
@@ -35,8 +38,8 @@ export default function TextPageScene({ fg, bg, ratio, theme, check, narrow, chr
             <p {...p('body', BODY)}>Today two members of the local sea rescue group walk up on Sundays to wipe the lens and check the timer against the tide tables. It takes forty minutes, and in a good week it is the only visit the tower gets.</p>
           </div>
           <figure className="tx-fig" data-group="figure">
-            <svg viewBox="0 0 320 120" aria-hidden="true" focusable="false"><path d="M0 108h320" stroke="var(--line)" strokeWidth="1" /><path d="M150 108 156 34h8l6 74Z" fill="none" stroke="var(--pair-fg)" strokeWidth="1.500" /><path d="M153 34h14l-3-9h-8Z" fill="var(--accent)" /><path d="M170 28 270 12M170 30 270 40" stroke="var(--accent)" strokeWidth="1.500" strokeLinecap="round" /></svg>
-            <figcaption {...p('body', BODY)}>Figure 1. The lamp room at Cape Hollis, redrawn from the keeper's logbook.</figcaption>
+            <Photo photo={PHOTO} sizes={narrow ? "350px" : "720px"} alt="A rocky headland at dusk, with the Cape Hollis light on its tip." />
+            <figcaption {...p('body', BODY)}>Cape Hollis from the north track, an hour before the light comes on.</figcaption>
           </figure>
           <p className="tx-note" data-group="footnote" {...p('body', BODY)}>Logbook entries are quoted with the permission of the Cape Hollis Historical Society, which holds volumes from 1912 to 2024.</p>
         </article>
