@@ -140,16 +140,98 @@
 .tsd-scene.is-narrow .tsd-e-fw{grid-column:1/-1}
 .tsd-scene.is-narrow .tsd-e-fcol{grid-column:span 6}
 .tsd-scene.is-narrow .tsd-e-legal{flex-direction:column}
-.tsd-ord{padding:48px 64px 8px 180px;max-width:none}
-.tsd-scene.is-narrow .tsd-ord{padding:24px 18px 40px}
-.tsd-scene.is-mid .tsd-ord{padding-left:150px;padding-right:32px}
-.tsd-tl{list-style:none;margin-top:32px!important;border-left:2px solid var(--pv-border);margin-left:4px!important}
-.tsd-tl li{display:flex;justify-content:space-between;gap:16px;padding:10px 0 10px 16px;color:var(--pv-muted)}
-.tsd-tl li.is-done{color:var(--pv-text);border-left:2px solid var(--pv-primary);margin-left:-2px}
-.tsd-h2{margin-top:40px!important;padding-bottom:8px;border-bottom:1px solid var(--pv-text)}
-.tsd-items{list-style:none}
-.tsd-items li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--pv-border)}
-.tsd-num{text-align:right}
+/* Order tracking: a bar, a left column (status and order) and a map. The scene fills the stage
+   (the map takes the full height), and it has no spacer below its last row. */
+.tsd-scene:has(>.tsd-o){display:flex}
+.tsd-o{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto 1fr}
+.tsd-o-bar{grid-column:1;grid-row:1;height:64px;display:flex;align-items:center;gap:24px;padding:0 var(--g);border-bottom:1px solid var(--pv-border)}
+.tsd-o-word{display:flex;align-items:center;gap:8px}
+.tsd-o-word i{width:12px;height:12px;border-radius:50%;border:3px solid var(--pv-text)}
+.tsd-o-w6{font-weight:600!important}
+.tsd-o-help{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;font-weight:600!important}
+.tsd-o-panel{grid-column:1;grid-row:2;padding:40px var(--g) 32px;min-width:0}
+.tsd-scene[data-marks="on"]:not(.is-narrow) :is(.tsd-o-bar,.tsd-o-panel){padding-left:calc(var(--g) + 104px)}
+.tsd-o-map{--ground:color-mix(in oklab,var(--pv-canvas),var(--pv-text) 7%);--roads:invert(1);--park-o:.08;--water-o:.14;--case:color-mix(in oklab,var(--pv-canvas),white 60%);
+  --shadow:0 1px 2px color-mix(in oklab,var(--pv-text) 12%,transparent),0 8px 24px color-mix(in oklab,var(--pv-text) 10%,transparent);
+  grid-column:2;grid-row:1/span 2;position:relative;overflow:hidden;background:var(--ground);isolation:isolate;container-type:size}
+.tsd-scene[data-theme="dark"] .tsd-o-map{--ground:color-mix(in oklab,var(--pv-canvas),black 25%);--roads:invert(.25);--park-o:.12;--water-o:.2;--case:color-mix(in oklab,var(--pv-canvas),white 22%);
+  --shadow:0 1px 2px oklch(0 0 0 / .3),0 8px 24px oklch(0 0 0 / .3)}
+.tsd-o-canvas{position:absolute;left:0;bottom:0;width:max(100cqw,calc(100cqh * 1200 / 970));aspect-ratio:1200/970}
+.tsd-o-canvas>img,.tsd-o-canvas>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tsd-o-canvas .is-park{opacity:var(--park-o)}.tsd-o-canvas .is-water{opacity:var(--water-o)}.tsd-o-canvas .is-roads{filter:var(--roads)}
+.tsd-o-route{overflow:visible}
+.tsd-o-route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tsd-o-route .is-case{stroke:var(--case);stroke-width:9}
+.tsd-o-route .is-line{stroke:var(--pv-primary)}
+.tsd-o-pin{position:absolute;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tsd-o-pin i{flex:none;width:14px;height:14px;border-radius:4px;background:var(--pv-text);box-shadow:0 0 0 3px var(--pv-canvas)}
+.tsd-o-pin .tsd-t{background:var(--pv-canvas);padding:3px 8px;border-radius:6px;box-shadow:var(--shadow)}
+.tsd-o-pin.is-store{flex-direction:column-reverse;gap:6px;transform:translate(-50%,calc(-100% + 7px))}
+.tsd-o-pin.is-home{transform:translate(-7px,-50%)}
+.tsd-o-pin.is-home i{border-radius:50%}
+.tsd-o-rider{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--pv-primary);box-shadow:0 0 0 3px var(--pv-canvas),var(--shadow);transform:translate(-50%,-50%)}
+.tsd-o-credit{position:absolute;right:12px;bottom:12px;background:var(--pv-canvas);padding:2px 8px;border-radius:4px}
+.tsd-o-status{margin-top:12px;max-width:28ch;text-wrap:balance}
+.tsd-o-eta .tsd-t:first-child{margin-bottom:4px}
+.tsd-o-time{white-space:nowrap}
+.tsd-o-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:32px!important;position:relative}
+.tsd-o-steps::before,.tsd-o-steps::after{content:"";position:absolute;top:5px;height:2px;border-radius:1px}
+.tsd-o-steps::before{left:6px;right:calc(25% - 6px);background:var(--pv-border)}
+.tsd-o-steps::after{left:6px;width:50%;background:var(--pv-primary)}
+.tsd-o-steps li{position:relative;z-index:1;padding-right:8px;min-width:0}
+.tsd-o-dot{display:block;width:12px;height:12px;border-radius:50%;background:var(--pv-text);margin-bottom:12px}
+.tsd-o-steps .is-now .tsd-o-dot{background:var(--pv-primary);box-shadow:0 0 0 4px var(--pv-canvas),0 0 0 5px var(--pv-primary)}
+.tsd-o-steps .is-next .tsd-o-dot{background:var(--pv-canvas);border:2px solid var(--pv-border)}
+.tsd-o-steps .tsd-t{display:block}
+.tsd-o-steps .is-now .tsd-o-lb{font-weight:600!important}
+.tsd-o-rider-row{margin-top:32px;padding:16px 0;border-top:1px solid var(--pv-border);border-bottom:1px solid var(--pv-border);display:flex;align-items:center;gap:12px}
+.tsd-o-disc{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pv-surface);border:1px solid var(--pv-border);display:grid;place-items:center;font-weight:600!important}
+.tsd-o-who{flex:1;min-width:0}
+.tsd-o-btns{display:flex;gap:8px}
+.tsd-o-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font-weight:600!important;white-space:nowrap}
+.tsd-o-b.is-o{border:1px solid var(--pv-border)}
+.tsd-o-b.is-f{background:var(--pv-text);color:var(--pv-canvas)}
+.tsd-o-shop{margin-top:32px;display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center}
+.tsd-o-shopph{aspect-ratio:16/9;border-radius:10px}
+.tsd-o-shopph img{border-radius:10px}
+.tsd-o-order{margin-top:56px}
+.tsd-o-order h2{margin-bottom:12px}
+.tsd-o-items{list-style:none}
+.tsd-o-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--pv-border)}
+.tsd-o-q{color:var(--pv-muted);min-width:3ch;text-align:right}
+.tsd-o-p{min-width:6ch;text-align:right}
+.tsd-o-items li.is-total{border-bottom:0;border-top:1px solid var(--pv-text);margin-top:-1px;padding-top:14px}
+.tsd-o-items li.is-total .tsd-t{font-weight:600!important}
+.tsd-o-rows{list-style:none;margin-top:24px!important}
+.tsd-o-rows li{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--pv-border)}
+.tsd-o-k{flex:none;width:96px}
+.tsd-o-v{flex:1;min-width:0}
+.tsd-o-edit{margin-left:auto;font-weight:600!important}
+/* Tablet: the map sits on top, 360 tall; the status and the order go side by side below it. */
+.tsd-scene.is-mid .tsd-o{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+.tsd-scene.is-mid :is(.tsd-o-bar,.tsd-o-panel,.tsd-o-map){grid-column:1;grid-row:auto}
+.tsd-scene.is-mid .tsd-o-map{height:360px}
+.tsd-scene.is-mid .tsd-o-canvas{width:100%;bottom:auto;top:calc(180px - 55cqw)}
+.tsd-scene.is-mid .tsd-o-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;padding-top:32px;align-items:start}
+.tsd-scene.is-mid .tsd-o-order{margin-top:0}
+/* Phone: the map is 300 tall and the sheet overlaps it by 24; the credit moves to the bottom-left. */
+.tsd-scene.is-narrow .tsd-o{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+.tsd-scene.is-narrow :is(.tsd-o-bar,.tsd-o-panel,.tsd-o-map){grid-column:1;grid-row:auto}
+.tsd-scene.is-narrow .tsd-o-bar{gap:12px}
+.tsd-scene.is-narrow .tsd-o-ord{display:none}
+.tsd-scene.is-narrow .tsd-o-map{height:300px}
+.tsd-scene.is-narrow .tsd-o-canvas{width:720px;bottom:auto;top:-244px}
+.tsd-scene.is-narrow .tsd-o-credit{bottom:32px;right:auto;left:8px}
+.tsd-scene.is-narrow .tsd-o-panel{position:relative;z-index:1;margin-top:-24px;background:var(--pv-canvas);border-radius:20px 20px 0 0;padding:12px var(--g) 32px;box-shadow:0 -1px 0 var(--pv-border)}
+.tsd-scene.is-narrow .tsd-o-panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--pv-border);margin:0 auto 20px}
+.tsd-scene.is-narrow .tsd-o-steps{margin-top:24px!important}
+.tsd-scene.is-narrow .tsd-o-rider-row{flex-wrap:wrap;row-gap:16px}
+.tsd-scene.is-narrow .tsd-o-btns{flex-basis:100%}
+.tsd-scene.is-narrow .tsd-o-b.is-f{flex:1}
+.tsd-scene.is-narrow .tsd-o-b.is-o{width:44px;padding:0}
+.tsd-scene.is-narrow .tsd-o-b.is-o .tsd-t{display:none}
+.tsd-scene.is-narrow .tsd-o-order{margin-top:40px}
+.tsd-scene.is-narrow .tsd-o-shop{grid-template-columns:120px minmax(0,1fr)}
 @media (prefers-reduced-motion:reduce){.tsd *{transition:none!important;animation:none!important}}
 
 /* Docs page */
@@ -289,7 +371,7 @@
 .tsd-note-un b{font-family:var(--mono);font-weight:500}
 
 /* "More below" gets its own band at the foot of the stage, so it never sits on scene text. */
-.tsd .tp-more-anchor:not([aria-hidden]){height:56px;background:var(--tsd-ground,var(--v3-raised));box-shadow:0 -1px 0 var(--v3-hair)}
+.tsd .tp-more-anchor:not([aria-hidden]){height:56px;margin-top:-56px;background:var(--tsd-ground,var(--v3-raised));box-shadow:0 -1px 0 var(--v3-hair)}
 .tsd .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:6px}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
 .tsd .tp-viewport{display:flex;flex-direction:column}
