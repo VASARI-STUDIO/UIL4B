@@ -33,7 +33,7 @@ import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
 import { EXPORT_FORMATS, EXPORT_THEMES, unbuiltFormats } from '../../src/config/exportFormats.js'
 import { freeEditionKitNames } from '../../src/config/exportThemePicker.js'
-import { createTools } from '../../src/data/toolTree.js'
+import { toolGroups } from '../../src/data/toolGroups.js'
 import { HERO_HEADLINE } from '../../src/data/positioning.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
@@ -191,9 +191,9 @@ test('not one of the prototype\'s proof numbers survives, and the bar\'s figures
 /* ── counts ────────────────────────────────────────────────────────────────── */
 
 test('the tool count is counted off the tree, not typed', () => {
-  const live = createTools().filter((t) => !t.soon && !t.beta)
+  const live = toolGroups({ betaGroup: true }).flatMap((g) => g.tools)
   assert.equal(TOOL_COUNT, live.length)
-  // Today that is thirteen, which is what the prototype says — so the check that
+  // Today that is fourteen (what /tools lists, beta included), which is what the prototype says — so the check that
   // matters is not the value but that nothing typed it.
   //
   // BOTH FILES, and that is the point: a first pass of this check only looked at

@@ -777,7 +777,7 @@ export default function RatioCalculator({ onCopy }) {
             </div>
           </ToolSection>
 
-          <ToolSection label="Pixel density (optional — unlocks inches)">
+          <ToolSection label="Pixel density (optional, unlocks inches)">
             <div className="arc-ppi-row">
               <label className="arc-ppi-field">
                 <input type="number" min="0" value={ppi} onChange={e => setPpi(e.target.value)} aria-label="Pixels per inch" placeholder="PPI" />

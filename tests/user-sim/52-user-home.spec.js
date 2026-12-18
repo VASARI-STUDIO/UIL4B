@@ -20,7 +20,7 @@ import { test, expect } from './base.js'
 import { go, watch, expectRendered, signIn, routePalettePreview } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
-import { createTools } from '../../src/data/toolTree.js'
+import { TOOL_COUNT } from '../../src/config/planFacts.js'
 import { GALLERY_PALETTES } from '../../api/_lib/library/paletteGallery.js'
 import { exportPanel } from './export-rows.js'
 import { COMPLETE_COLOURS, HALF_COLOURS, DAY, HOUR, ago, archived, blank, complete, half, many, noSemantic } from './fixtures/dashboard-projects.js'
@@ -284,7 +284,7 @@ test.describe('"All … tools" goes to the tools page', () => {
     watch(page, 'a visitor looking for the rest of the tools')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    const live = createTools().filter((t) => !t.soon && !t.beta).length
+    const live = TOOL_COUNT
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
     await expect(shelfOf(page).getByRole('link', { name: /^All \w+ tools$/ })).toHaveText(`All ${words[live] || live} tools`)
   })

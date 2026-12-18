@@ -29,7 +29,8 @@ import { stepName, stepPx } from '../utils/fluidType'
 import { DEFAULT_DESIGN } from '../data/designDefaults'
 import { unbuiltFormats } from '../config/exportFormats'
 import { OFFERED_THEMES, FREE_KIT } from '../data/exportThemes'
-import { LIVE_TOOLS, SOON_TOOLS } from '../data/helpStart'
+import { SOON_TOOLS } from '../data/helpStart'
+import { TOOL_COUNT } from '../config/planFacts'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import { useTheme } from '../contexts/ThemeContext'
 
@@ -307,7 +308,7 @@ export function SoonProof() {
     <figure className="prn-sn">
       <div className="prn-sn-figures">
         <span className="prn-sn-fig">
-          <b>{LIVE_TOOLS.length}</b>
+          <b>{TOOL_COUNT}</b>
           <span>open now</span>
         </span>
         {isAdmin && SOON_TOOLS.length > 0 && (

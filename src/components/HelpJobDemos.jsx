@@ -10,7 +10,8 @@ import { stepName, stepPx } from '../utils/fluidType'
 import { DEFAULT_DESIGN, tintConfigFor } from '../data/designDefaults'
 import { freeFormats } from '../config/exportFormats'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../config/plans'
-import { LIVE_TOOLS, SOON_TOOLS } from '../data/helpStart'
+import { SOON_TOOLS } from '../data/helpStart'
+import { TOOL_COUNT } from '../config/planFacts'
 import { SCALE_RATIOS } from './spectrum/spectrumKit'
 import { PH_REGULAR } from './spectrum/phosphorRegular'
 import PhIcon from './spectrum/PhIcon'
@@ -225,7 +226,7 @@ export function CostDemo() {
 }
 
 export function SoonDemo() {
-  const open = LIVE_TOOLS.length
+  const open = TOOL_COUNT
   const soon = SOON_TOOLS.length
   return (
     <div className="hlr-demo">

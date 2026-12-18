@@ -36,9 +36,9 @@ test.describe('/tools shell', () => {
   test('the count line agrees with the rows on the page', async ({ page }) => {
     await go(page, '/tools')
     const rows = await page.locator(ROWS).count()
-    // TOOL_COUNT counts the live tools; the Beta group is part of the page.
+    // TOOL_COUNT counts every tool the page lists, the Beta group included.
     expect(rows).toBe(LIVE.length)
-    expect(TOOL_COUNT, 'the headline count is the live public tools').toBe(LIVE.filter((t) => !t.beta).length)
+    expect(TOOL_COUNT, 'the headline count is every tool the page lists, the Beta group included').toBe(LIVE.length)
   })
 
   test('the Tools link goes to /tools and is current only there', async ({ page }) => {
