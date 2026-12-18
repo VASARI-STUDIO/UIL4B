@@ -49,3 +49,17 @@
 .ps-browser-nav::before{left:4px;transform:rotate(45deg)}
 .ps-browser-nav::after{left:28px;transform:rotate(225deg)}
 .ps-browser-url{flex:0 1 420px;min-width:0;height:24px;display:flex;align-items:center;padding:0 var(--s-3);border-radius:12px;background:var(--v3-ground);font-size:13px;line-height:1;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Legend: from 1280 the footer is two rows, so the chips keep their where-text. Row one is the title,
+   the chips and "+N more"; row two is the trace, the status and the scale. */
+@media (min-width:1280px){
+  .plb-modal--preview .ps--index .ps-foot{height:auto;flex-wrap:wrap;padding:var(--s-1) var(--s-4) var(--s-2);row-gap:0}
+  .plb-modal--preview .ps--index .ps-lrow{flex:1 1 100%}
+  .plb-modal--preview .ps--index .ps-chips .ps-lg{padding:0 10px}
+  .plb-modal--preview .ps--index .ps-lrow ~ .ps-trace{flex:1 1 0;width:auto}
+}
+
+/* Phone Colours sheet: each role's where-text sits after its name, the ratio at the end. */
+.ps-sheet-chips .ps-lg{width:100%}
+.ps-sheet-chips .ps-lg i{font-style:normal;color:var(--v3-sec);font-size:13px}
+.ps-sheet-chips .ps-lg em{margin-left:auto}

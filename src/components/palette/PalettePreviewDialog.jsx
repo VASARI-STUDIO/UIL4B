@@ -142,6 +142,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           railHeading="Your palette in use"
           legendTitle="Where each colour lands"
           legend={legend}
+          legendKeepWhere={4}
           flag={flag}
           note={fromRoles ? NOTE_BRAND : NOTE}
           extra={compare && !phone && wide ? (
