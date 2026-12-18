@@ -587,6 +587,7 @@ test('no stylesheet writes a literal Geist Mono or monospace font outside the --
 const INLINE_MONO_OK = {
   'pages/Admin.jsx': 5,
   'pages/StyleGuide.jsx': 13,
+  'components/tool-previews/type-scale/scenes/common.jsx': 1, // the Docs scene's code samples (T mono): text a reader copies as code
   'pages/SurfaceIndex.jsx': 1,
   'utils/exportTemplates/book/monograph.js': 2,
   'utils/exportTemplates/book/specification.js': 14,
