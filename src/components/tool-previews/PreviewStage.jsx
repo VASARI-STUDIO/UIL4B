@@ -234,7 +234,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
     const guard = new ResizeObserver(() => { if (chips.scrollWidth > chips.clientWidth + 1) fit() })
     guard.observe(chips)
     return () => { live = false; ro.disconnect(); guard.disconnect(); document.fonts?.removeEventListener?.('loadingdone', late) }
-  }, [legend])
+  }, [legend, keepWhere])
 
   // The popover opens beside its button, then slides inside the card if it would leave it.
   useLayoutEffect(() => {
