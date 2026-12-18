@@ -1,0 +1,138 @@
+// A tool's PNG, one page of a guideline kit: the table of pages, and the gate on the document route's `pageId`.
+//
+// MUTATIONS (each turns the tests named red):
+//   1. themeAccess.js assertKitPageAccess lets a locked kit through when signed out (return { ok: true, credit: true, watermark: false })
+//        -> "signed out: Foundry is 401, Toolbook is the page with the credit"
+//   2. themeAccess.js assertKitPageAccess answers `{ preview: true }` ok for any kit (the old preview branch)
+//        -> "a preview is gated like the file: a Pro kit without Pro gets no page"
+//   3. v2/index.js renderV2KitPage drops the ctx.single flag (the folio comes back)
+//        -> "every tool and kit draws one page, no folio"
+//   4. kitToolPages.js isKitToolPage uses `in` instead of Object.hasOwn
+//        -> "ids that are not in the table are 400"
+import test, { mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { assertKitPageAccess } from '../../api/_lib/themeAccess.js'
+import { serveKitPage, KIT_PAGE_LIMIT, KIT_PAGE_PREVIEW_LIMIT } from '../../api/_lib/exportKitPage.js'
+import { loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { KIT_TOOL_PAGES, KIT_PAGE_TOOLS, kitPageFor, isKitToolPage } from '../../src/config/kitToolPages.js'
+import { KIT_MENU } from '../../src/config/exportKitMenu.js'
+import { FREE_KIT } from '../../src/data/exportThemes.js'
+
+mock.method(console, 'warn', () => {})
+mock.method(console, 'error', () => {})
+const E = await loadEngine()
+const FOUNDRY = '38-foundry'
+const FREE = { id: 'free' }
+const PRO = { id: 'pro' }
+const design = { palette: { base: '#2E7BB8', harmony: 'auto', colors: ['#2E7BB8', '#06070A', '#F2B544', '#EEF3F8'] }, fonts: { heading: { family: 'Barlow Condensed', weight: 700, category: 'sans-serif' }, body: { family: 'Roboto', weight: 400, category: 'sans-serif' } } }
+const pages = (html) => (html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg[\s"]/g) || []).length
+
+const call = async (body, { plan = null, decoded = plan ? { uid: 'u1' } : null, allowed = true, ip = '203.0.113.9' } = {}) => {
+  const out = { status: 0, body: null, headers: {} }
+  const res = { setHeader: (k, v) => { out.headers[k] = v }, status(n) { out.status = n; return this }, json(b) { out.body = b; return this } }
+  const seen = []
+  const consume = async (arg) => { seen.push(arg); return { allowed, retryAfter: 7 } }
+  await serveKitPage({ headers: { 'x-vercel-forwarded-for': ip } }, res, { body, decoded, plan, consume, engine: E })
+  return { ...out, seen }
+}
+
+test('every tool page id is a page id of that kit, and nothing else is allowed', () => {
+  for (const kit of KIT_MENU) {
+    const known = kit.own.names
+    for (const tool of KIT_PAGE_TOOLS) {
+      const id = kitPageFor(tool, kit.id)
+      assert.ok(id, `${tool} has a page in ${kit.id}`)
+      assert.ok(Object.hasOwn(known, id) || known.includes?.(id) || id in known, `${kit.id} has page ${id}`)
+      assert.ok(isKitToolPage(kit.id, id))
+    }
+  }
+})
+
+test('ids that are not in the table are 400', async () => {
+  for (const pageId of ['__proto__', 'constructor', 'toString', 'cover', 'faces' /* a Foundry page, not a Toolbook one */, '', 7, null]) {
+    const r = await call({ theme: FREE_KIT, pageId, design })
+    assert.equal(r.status, 400, String(pageId))
+    assert.equal(r.body.code, 'unknown_page')
+  }
+  assert.equal((await call({ theme: '__proto__', pageId: 'palette', design })).status, 400)
+  assert.equal((await call({ theme: 'nope', pageId: 'palette', design })).body.code, 'unknown_theme')
+})
+
+test('signed out: Foundry is 401, Toolbook is the page with the credit', async () => {
+  const locked = await call({ theme: FOUNDRY, pageId: 'palette', design })
+  assert.equal(locked.status, 401)
+  assert.equal(locked.body.code, 'auth_required')
+  assert.ok(!locked.body.html)
+  const open = await call({ theme: FREE_KIT, pageId: 'palette', design })
+  assert.equal(open.status, 200)
+  assert.equal(open.body.credit, true)
+  assert.equal(pages(open.body.html), 1)
+  assert.match(open.body.html, /Made with UI L4B/)
+})
+
+test('Free: Toolbook with the credit, a Pro kit is 403 and never a fallback', async () => {
+  const ok = await call({ theme: FREE_KIT, pageId: 'palette', design }, { plan: FREE })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.credit, true)
+  const no = await call({ theme: FOUNDRY, pageId: 'palette', design }, { plan: FREE })
+  assert.equal(no.status, 403)
+  assert.equal(no.body.code, 'pro_required')
+  assert.ok(!no.body.html)
+})
+
+test('Pro: every kit, no credit', async () => {
+  for (const kit of KIT_MENU) {
+    const r = await call({ theme: kit.id, pageId: kitPageFor('palette', kit.id), design }, { plan: PRO })
+    assert.equal(r.status, 200, kit.id)
+    assert.equal(r.body.credit, false)
+    assert.doesNotMatch(r.body.html, /Made with UI L4B/)
+  }
+})
+
+test('a preview is gated like the file: a Pro kit without Pro gets no page', async () => {
+  for (const plan of [null, FREE]) {
+    const r = await call({ theme: FOUNDRY, pageId: 'palette', design, preview: true }, { plan })
+    assert.equal(r.status, plan ? 403 : 401)
+    assert.ok(!r.body.html)
+    assert.equal(pages(JSON.stringify(r.body)), 0)
+  }
+  const free = await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true })
+  assert.equal(free.status, 200)
+  assert.equal(pages(free.body.html), 1)
+  const pro = await call({ theme: FOUNDRY, pageId: 'palette', design, preview: true }, { plan: PRO })
+  assert.equal(pro.status, 200)
+  assert.equal(pro.body.credit, false)
+})
+
+test('forged plan, credit and watermark fields in the body are ignored', () => {
+  assert.deepEqual(assertKitPageAccess({ id: 'free', plan: 'pro' }, { theme: FOUNDRY }).ok, false)
+  return call({ theme: FOUNDRY, pageId: 'palette', design, plan: { id: 'pro' }, credit: false, watermark: false, free: false, isPro: true }).then((r) => {
+    assert.equal(r.status, 401)
+    return call({ theme: FREE_KIT, pageId: 'palette', design, plan: { id: 'pro' }, credit: false, watermark: false, free: false }).then((o) => {
+      assert.equal(o.body.credit, true)
+      assert.match(o.body.html, /Made with UI L4B/)
+    })
+  })
+})
+
+test('the limiter: a refusal is 429 with Retry-After, previews are counted apart, signed out is keyed by address', async () => {
+  const r = await call({ theme: FREE_KIT, pageId: 'palette', design }, { allowed: false })
+  assert.equal(r.status, 429)
+  assert.equal(r.headers['Retry-After'], '7')
+  assert.equal(r.seen[0].bucket, KIT_PAGE_LIMIT.bucket)
+  assert.equal(r.seen[0].key, 'ip:203.0.113.9')
+  const p = await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true }, { plan: FREE })
+  assert.equal(p.seen[0].bucket, KIT_PAGE_PREVIEW_LIMIT.bucket)
+  assert.equal(p.seen[0].key, 'u1')
+})
+
+test('every tool and kit draws one page, no folio', async () => {
+  for (const kit of KIT_MENU) {
+    for (const tool of KIT_PAGE_TOOLS) {
+      const r = await call({ theme: kit.id, pageId: kitPageFor(tool, kit.id), design }, { plan: PRO })
+      assert.equal(r.status, 200, `${kit.id} ${tool}`)
+      assert.equal(pages(r.body.html), 1, `${kit.id} ${tool}`)
+      assert.doesNotMatch(r.body.html.replace(/<style[\s\S]*?<\/style>/g, ""), />\s*\d{1,2}\s\/\s\d{1,2}\s*</, `${kit.id} ${tool} has no "n / total" folio`)
+    }
+  }
+})

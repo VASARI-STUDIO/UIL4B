@@ -11,14 +11,16 @@
 //   anything else that throws                                  500 { code: 'build_failed' }, logged by error name only
 //   ok                                                         200 { ok: true, theme, pageId, credit, html }
 //
-// The gate is assertKitPageAccess (themeAccess.js). `preview: true` is the sheet's thumbnails and big preview: any kit for anyone,
-// drawn with the credit and the diagonal mark unless the plan is Pro. The PNG file request never sends it.
+// The gate is assertKitPageAccess (themeAccess.js). `preview: true` is the sheet's thumbnails and big preview: it is gated exactly like the file
+// (a Pro kit needs Pro, signed out or Free is refused 401 or 403), and counted in its own bucket. The PNG file request never sends it.
+//
+// What this does not do: the free kit's credit is HTML, drawn into the PNG in the browser, so a caller who calls this route directly can
+// remove it before rasterising. That is accepted. The credit is a growth line, not a wall, and nothing here claims to enforce it.
 
 import { assertKitPageAccess } from './themeAccess.js'
 import { isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { isKitToolPage } from '../../src/config/kitToolPages.js'
 import { MAX_THEME_BODY_CHARS, renderThemeKitPage } from './exportThemeRoute.js'
-import { watermarked } from './exportLivePreview.js'
 import { clientIp } from './rateLimit.js'
 
 // A file, and the sheet's previews, each counted apart. The key is the account, or the address when signed out.
@@ -75,7 +77,7 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
   try {
     const out = await renderThemeKitPage({ theme, pageId, design: body.design, projectName: body.projectName, free: access.credit }, engine)
     if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
-    return res.status(200).json({ ok: true, theme, pageId, credit: access.credit, html: access.watermark ? watermarked(out.html) : out.html })
+    return res.status(200).json({ ok: true, theme, pageId, credit: access.credit, html: out.html })
   } catch (e) {
     if (e && e.name === 'BrandInputError' && e.code === 'brand_input') {
       return res.status(400).json({ error: 'That project could not be exported', code: 'invalid_project', inputCode: 'brand_input' })

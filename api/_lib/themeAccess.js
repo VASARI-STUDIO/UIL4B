@@ -71,16 +71,16 @@ export function assertThemeAccess(plan, { theme, row, format } = {}, { freeEditi
  *   plan null (signed out)   the free kit only, with the credit; any other kit is 401 auth_required
  *   plan not Pro             the free kit with the credit; any other kit is 403 pro_required, never a quiet fallback
  *   Pro                      every kit, no credit
- *   { preview: true }        any kit for anyone, for the sheet's thumbnails; the credit and the diagonal mark when the plan is not Pro.
- *                            A preview is never the file: the PNG request does not send it.
+ *   { preview: true }        the sheet's thumbnails and big preview. It gets no more than the file: a Pro kit without Pro is refused the same way (401 or 403),
+ *                            because a preview is the full page in HTML. The sheet shows a premade sample page for those looks instead.
  * -> { ok: true, credit, watermark } | { ok: false, status, code }
  * Only a plan the server read from the account counts as Pro; nothing in the request can say it is.
  */
-export function assertKitPageAccess(plan, { theme } = {}, { preview = false, freeKit = FREE_KIT } = {}) {
+export function assertKitPageAccess(plan, { theme } = {}, { freeKit = FREE_KIT } = {}) {
   if (typeof theme !== 'string' || !isV2ExportTheme(theme)) return deny(400, 'unknown_theme')
   const pro = plan !== null && typeof plan === 'object' && plan.id === 'pro'
   if (pro) return { ok: true, credit: false, watermark: false }
-  if (preview === true) return { ok: true, credit: true, watermark: true }
+  // A preview is never more than the file: no clean Pro-kit page is sent to a caller without Pro, marked or not.
   if (theme === freeKit) return { ok: true, credit: true, watermark: false }
   return plan === null || typeof plan !== 'object' ? deny(401, 'auth_required') : deny(403, 'pro_required')
 }
