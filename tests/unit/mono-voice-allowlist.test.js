@@ -127,6 +127,12 @@ const ALLOWED = {
   'tool-previews/type-scenes.css': {
     '.tpv-host[data-ck="on"] .tv-m': 'value',
   },
+  // The Type Scale preview dialog: the legend's step and size ("3xl 61.04") and the size marks in the
+  // scene margin ("3xl 61.04") are measured values in the code face.
+  'tool-previews/type-scale-dialog.css': {
+    '.tsd .tsd-lg-v': 'value',
+    '.tsd-mk': 'value',
+  },
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',

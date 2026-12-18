@@ -88,7 +88,7 @@ test.describe('Type Scale · the foot of the screen', () => {
     test('there is no page dock, and the shell dock holds the scale trigger, Save and Copy CSS', async ({ page }) => {
       watch(page, 'someone copying a scale on a phone')
       await go(page, ROUTE)
-      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+      await expect(page.locator('.tsc-preview-btn')).toBeVisible()
 
       await expect(page.locator('.tsc-dock'), 'the page’s own dock is gone').toHaveCount(0)
       const dock = page.locator('.tl-dock')
@@ -107,7 +107,7 @@ test.describe('Type Scale · the foot of the screen', () => {
       watch(page, `someone on a ${width}px screen`)
       await page.setViewportSize({ width, height })
       await go(page, ROUTE)
-      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+      await expect(page.locator('.tsc-preview-btn')).toBeVisible()
       await expect(page.locator('[data-tl-dock]'), 'the phone shell dock is not drawn').toHaveCount(0)
       const dock = page.locator('.tsc-dock')
       await expect(dock).toHaveCount(1)
@@ -211,25 +211,26 @@ test.describe('Type Scale · the ladder starts on the first screen of a phone', 
     test.describe(`${width}`, () => {
       test.use({ viewport: { width, height }, ...TOUCH })
 
-      // A phone shows the width segment and the page preview; the ladder is in the settings
+      // A phone shows the Preview button and the width segment; the ladder is in the settings
       // sheet. What matters is that no step is stuck under the dock or the sheet's edge: the
       // last one scrolls into the sheet and a tap on the first lands on it.
       // MUTATION: put the catalogue notice back above the work so it covers the page, take the
       // ladder out of the sheet, bring the view tabs back, or let the sheet clip its last step.
-      test(`${width}px: the page leads, the ladder is in the sheet and every step is reachable, with the catalogue loaded and with it degraded`, async ({ page }) => {
+      test(`${width}px: the Preview button leads, the ladder is in the sheet and every step is reachable, with the catalogue loaded and with it degraded`, async ({ page }) => {
         watch(page, `someone opening Type Scale on a ${width}px phone`)
         const reachable = async (when) => {
-          await expect(page.locator('.tpv-host[data-tool="type-scale"]'), `${when}: the page preview is on screen`).toBeVisible()
+          await expect(page.locator('.tsc-preview-btn'), `${when}: the Preview button is on screen`).toBeVisible()
           await expect(page.locator('.tsc-view-switch'), `${when}: a phone has no Scale / Page switch`).toHaveCount(0)
+          await expect(page.locator('.tpv-host'), `${when}: no inline page frame`).toHaveCount(0)
           const seg = await box(page.locator('#tsc-width'))
-          const host = await box(page.locator('.tpv-host'))
-          expect(host.y, `${when}: the preview follows the width segment`).toBeGreaterThanOrEqual(seg.y + seg.height - 1)
+          const btn = await box(page.locator('.tsc-preview-btn'))
+          expect(btn.y + btn.height, `${when}: the Preview button leads the width segment`).toBeLessThanOrEqual(seg.y + 1)
           await expect(page.locator('#tsc-sheet'), `${when}: the ladder is out of reach until the sheet opens`).toBeHidden()
 
           await showTypeScaleLadder(page)
           const sheet = await box(page.locator('#tsc-sheet'))
-          const first = page.locator('.tsc-row').first()
-          const lastRow = page.locator('.tsc-row').last()
+          const first = page.locator('#tsc-sheet .tsc-row').first()
+          const lastRow = page.locator('#tsc-sheet .tsc-row').last()
           // The sheet scrolls inside itself; the Settings tab ends with the families and fine tuning,
           // so scroll the sheet's own body until the last step is in it.
           await lastRow.evaluate((el) => {
@@ -262,18 +263,18 @@ test.describe('Type Scale · the ladder starts on the first screen of a phone', 
 })
 
 // ── The view bar ──────────────────────────────────────────────────────────────
-test.describe('Type Scale · the view switch and the width menu are one bar from 768', () => {
+test.describe('Type Scale · the Preview button and the width menu are one bar from 768', () => {
   for (const [width, height, touch] of [[1024, 768, false]]) {
     test.describe(`${width}`, () => {
       test.use({ viewport: { width, height }, ...(touch ? TOUCH : {}) })
 
       // MUTATION: put Preview width back inside `.tsc-view-bar`, drop it to a menu, or
-      // move it above the view switch.
-      test(`${width}px: Preview width is a three-way segment on the view switch's row`, async ({ page }) => {
+      // move it above the Preview button.
+      test(`${width}px: Preview width is a three-way segment on the Preview button's row`, async ({ page }) => {
         watch(page, `someone choosing a view at ${width}px`)
         await go(page, ROUTE)
-        expect(await settleTypeScaleView(page)).toBe('switch')
-        const tabs = page.locator('.tsc-view-switch')
+        expect(await settleTypeScaleView(page)).toBe('ladder')
+        const tabs = page.locator('.tsc-view-bar .tsc-preview-btn')
         const seg = page.locator('#tsc-width')
         await expect(tabs).toBeVisible()
         await expect(seg).toBeVisible()
@@ -281,8 +282,8 @@ test.describe('Type Scale · the view switch and the width menu are one bar from
         await expect(seg.locator('button[aria-pressed="true"]'), 'one width is pressed').toHaveCount(1)
         const t = await box(tabs)
         const s = await box(seg)
-        // The view switch leads and the width segment shares its row, to its right (one bar, as a 1024-tall window draws it).
-        expect(s.x, `${width}px: the segment sits to the right of the view switch`).toBeGreaterThanOrEqual(t.x + t.width - 1)
+        // The Preview button leads and the width segment shares its row, to its right (one bar, as a 768-tall window draws it).
+        expect(s.x, `${width}px: the segment sits to the right of the Preview button`).toBeGreaterThanOrEqual(t.x + t.width - 1)
         expect(Math.abs((s.y + s.height / 2) - (t.y + t.height / 2)), `${width}px: the two share one row`).toBeLessThanOrEqual(8)
         await expect(page.locator('.tsc-view-bar .tsc-width-seg'), 'the segment is not in the view bar').toHaveCount(0)
       })
@@ -295,8 +296,8 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
   test.use({ viewport: { width: 390, height: 844 }, ...TOUCH })
 
   // MUTATION: bring the Scale / Page / Code tablist back on a phone, put Preview
-  // width after the preview, or take the preview out of the page.
-  test('Preview width, then the page preview, with the ladder in the sheet and no page-level tabs', async ({ page }) => {
+  // width above the Preview button, or take the Preview button off the page.
+  test('the Preview button, then Preview width, with the ladder in the sheet and no page-level tabs', async ({ page }) => {
     watch(page, 'someone reading Type Scale on a phone')
     await go(page, ROUTE)
     expect(await settleTypeScaleView(page)).toBe('stack')
@@ -304,10 +305,11 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     const seg = page.locator('#tsc-width')
     await expect(seg.getByRole('button'), 'Mobile, Tablet, Desktop').toHaveText([/^Mobile\s*375$/, /^Tablet\s*768$/, /^Desktop\s*1440$/])
     await expect(seg.locator('button[aria-pressed="true"]'), 'it opens on the phone width').toContainText('Mobile')
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]'), 'the preview is on the page').toBeVisible()
+    await expect(page.locator('.tsc-preview-btn'), 'the Preview button is on the page').toBeVisible()
+    await expect(page.locator('.tpv-host'), 'there is no inline page frame').toHaveCount(0)
     const s = await box(seg)
-    const k = await box(page.locator('.tpv-host'))
-    expect(k.y, 'the preview is under the width segment').toBeGreaterThanOrEqual(s.y + s.height - 1)
+    const k = await box(page.locator('.tsc-preview-btn'))
+    expect(k.y + k.height, 'the Preview button is above the width segment').toBeLessThanOrEqual(s.y + 1)
     await showTypeScaleLadder(page)
     await expect(page.locator('#tsc-sheet .tsc-row'), 'the ladder is in the sheet').toHaveCount(6)
   })
@@ -331,16 +333,19 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     const ratio = sheet.locator('#tsc-ratio')
     await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Golden\s*1\.618$/)
     await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
-    // The ground moved out of Settings into the preview frame's Light / Dark switch.
-    // On an inline phone host the frame has no head row: the switch sits in the
-    // frame's own scene picker sheet, so open that (the Settings sheet first goes away).
+    // The ground moved out of Settings into the preview dialog's Light / Dark switch.
+    // On a phone the dialog has no head row: the switch sits in its own scene picker sheet,
+    // so open the dialog from the Preview button, then that (the Settings sheet first goes away).
     await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
-    const pick = page.locator('.tpv-host .ps-pick')
-    await expect(pick, 'the frame has a scene picker button').toBeVisible()
+    await page.locator('.tsc-preview-btn').tap()
+    const preview = page.getByRole('dialog', { name: 'Type scale preview' })
+    await expect(preview).toBeVisible()
+    const pick = preview.locator('.ps-pick')
+    await expect(pick, 'the dialog has a scene picker button').toBeVisible()
     await pick.tap()
-    await expect(page.locator('.tpv-host').getByRole('dialog').getByRole('group', { name: 'Preview theme' }), 'the frame carries the ground switch').toBeVisible()
+    await expect(preview.getByRole('dialog', { name: 'Previews' }).getByRole('group', { name: 'Preview theme' }), 'the dialog carries the ground switch').toBeVisible()
   })
 
   // MUTATION: make the Code tab a page-level view again, unmount Settings behind
@@ -478,7 +483,7 @@ test.describe('Type Scale · at 1440 Code is a drawer over the foot of the page'
     watch(page, 'developer taking the scale into code at 1440')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await go(page, ROUTE)
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
     const codeBtn = page.locator('.tsc-dock .tsc-code-btn')
     await expect(codeBtn).toHaveAttribute('aria-expanded', 'false')
@@ -520,7 +525,7 @@ test.describe('Type Scale · at 1440 Code is a drawer over the foot of the page'
     await expect(page.locator('#tsc-code-drawer')).toBeHidden()
     await expect(codeBtn).toHaveAttribute('aria-expanded', 'false')
     await expect(codeBtn, 'focus did not return to the Code button').toBeFocused()
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+    await expect(page.locator('.tsc-preview-btn')).toBeVisible()
   })
 })
 
@@ -558,7 +563,7 @@ test.describe('Type Scale · nothing scrolls sideways on a phone', () => {
       test(`${width}px: the page is no wider than the screen in the one scroll, the width the Desktop preview takes, and the sheet's Settings and Code tabs`, async ({ page }) => {
         watch(page, `someone on a ${width}px phone`)
         await go(page, ROUTE)
-        await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+        await expect(page.locator('.tsc-preview-btn')).toBeVisible()
 
         const seen = []
         const measure = async (what) => {
