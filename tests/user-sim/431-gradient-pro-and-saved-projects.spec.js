@@ -22,7 +22,7 @@ import { openRandomSettings } from './gradient-controls.js'
 //
 // Every expected string and colour is written out by hand.
 import { test, expect } from './base.js'
-import { go, signIn, watch, overlaysSettled, openGradientControls, closeGradientControls } from './helpers.js'
+import { go, signIn, watch, overlaysSettled, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const HANDOFF = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb`
@@ -68,8 +68,9 @@ async function open(page, url = HANDOFF) {
 }
 
 async function openMore(page) {
-  // The Random settings tray is in the page, which the phone's Controls sheet makes inert while it is open.
-  await closeGradientControls(page)
+  // The Random settings tray is in the page, which the phone's Controls sheet makes inert while it is open,
+  // and opening the sheet collapses the tray on a phone: close the sheet, then open the tray again.
+  await openRandomSettings(page)
   const toggle = genOf(page).getByRole('button', { name: /^(More|Fewer) options$/ })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
   await expect(genOf(page).locator('#grd-gen-more')).toBeVisible()
