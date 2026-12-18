@@ -1,5 +1,5 @@
 // EXP-52: Fieldwork's big line (billboard and poster headline) never splits a word across rows. When the widest word does not fit,
-// the size steps down; at the floor the line is shortened with an ellipsis.
+// the size steps down; at the floor the word overflows whole.
 //
 // MUTATION: in 42_fieldwork/pages.js bigLine, remove the `widest(text, sz) <= w` test -> the long-word tests go red (rows hold word pieces).
 import test from 'node:test'
@@ -26,11 +26,11 @@ for (const text of ['Design systems that travel everywhere', 'Internationalisati
     for (const row of r.rows) assert.ok(measure(row, df, r.size) <= W, `row "${row}" fits at ${r.size}`)
   })
 }
-test('at the floor a word that still does not fit is shortened with an ellipsis, not broken', () => {
-  const r = bigLine(theme, 'Pneumonoultramicroscopicsilicovolcanoconiosis', null, 120, OPTS)
+test('at the floor a word that still does not fit stays whole and overflows its row; it is not cut', () => {
+  const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis'
+  const r = bigLine(theme, word, null, 120, OPTS)
   assert.equal(r.size, OPTS.min)
-  assert.equal(r.rows.length, 1)
-  assert.ok(r.rows[0].endsWith('…') && measure(r.rows[0], df, r.size) <= 120)
+  assert.deepEqual(r.rows, [word])
 })
 test('too many rows at the floor are cut to maxLines with one ellipsis', () => {
   const r = bigLine(theme, 'one two three four five six seven eight nine ten eleven twelve', null, 60, { max: 30, min: 24, maxLines: 2 })
