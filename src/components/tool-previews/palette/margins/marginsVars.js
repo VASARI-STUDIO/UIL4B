@@ -63,7 +63,8 @@ export function marginsVars(roles, extras = []) {
   }
 }
 
-/** What the post paints in place of a role's raw colour, for the legend chips: the field (Secondary) and the Accent as is. */
+/** What the post paints in place of a role's raw colour, for the legend chips: the field (Secondary) with its ink, and the year line (Accent) on the cover. */
 export function paintedFills(roles) {
-  return { secondary: marginsPaint(roles).bg, accent: roles.accent }
+  const p = marginsPaint(roles)
+  return { secondary: p.bg, accent: p.horizon, against: { accent: p.cover }, ink: { secondary: p.bgOn } }
 }
