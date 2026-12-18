@@ -15,10 +15,13 @@
 //      guardPages(); a Free book loses its credit when the credit's own slot is edited.
 //   6c. EVERY SLOT DRAWN: see the mutation above the test.
 //   9. NO EDITS. MUTATION: set theme.pageEdit in v2Theme() whenever `edits` is given; an empty edit changes the pages.
+//  9b. PARITY WITH THE BASELINE: see the note above the test.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadEngine, renderKitWhole, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
 import { renderKitPages, SHAPES, SIZES } from '../../scripts/kit-render-pages.mjs'
+import { readFileSync } from 'node:fs'
+import { FIXTURE, pageHashes } from '../../scripts/kit-parity-hashes.mjs'
 import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, editsTooLarge, hasEdits, normaliseEdits, registryOf } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 
 const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
@@ -218,4 +221,13 @@ test('9. a request with no usable edits draws the book as it does today', async 
     const b = await renderThemeExport({ theme: kit, row: 'slides', format: 'pdf', design, projectName: NAME, page: 'a4-portrait', freeEdition: true, kitEdits: { text: {} }, plan: FREE }, E)
     assert.equal(a.html, b.html, `${kit}: download`)
   }
+})
+
+// 9b. The pages are what the kits drew before slot ids and edits existed: one hash per page against a fixture made from that commit, slot attributes stripped.
+//     MUTATION: change anything a page draws (a style value in a kit page, a default text in blocks.js); the test names the pages. Regenerate only for a
+//     change meant to alter the pages: node scripts/kit-parity-hashes.mjs --from-ref 9969b3986
+test('9b. every kit page matches the pre-slot baseline (attributes stripped)', async () => {
+  const want = JSON.parse(readFileSync(FIXTURE, 'utf8')), have = await pageHashes()
+  assert.deepEqual(Object.keys(have).sort(), Object.keys(want).sort(), 'the same pages')
+  assert.deepEqual(Object.keys(have).filter((k) => have[k] !== want[k]), [], 'pages that differ from the baseline')
 })
