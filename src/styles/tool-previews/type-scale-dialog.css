@@ -28,10 +28,6 @@
 .tsd-scene[data-marks="on"] .tsd-mk{display:inline-flex}
 .tsd-scene.is-narrow[data-marks="on"] .tsd-mk{position:static;transform:none;display:flex;margin:8px 0 4px}
 .tsd-scene.is-narrow .tsd-mk::after{display:none}
-.tsd-kicker{color:var(--pv-primary-ink);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.tsd-hl{margin-top:16px;max-width:15ch;text-wrap:balance}
-.tsd-stand{margin-top:24px;color:var(--pv-muted);max-width:44ch}
-.tsd-by{margin-top:24px;padding-bottom:20px;border-bottom:1px solid var(--pv-border);color:var(--pv-muted)}
 
 /* Shared scene parts: the 12-column grid, gutters per device, photo boxes, the brand button. */
 .tsd-scene{--g:40px;--cg:24px}
@@ -335,38 +331,75 @@
 .tsd-scene.is-narrow .tsd-d-pager{grid-template-columns:minmax(0,1fr);margin-bottom:40px}
 
 /* Landing hero */
-.tsd-hero{padding:0 0 72px}
-.tsd-hnav{display:flex;align-items:center;gap:32px;padding:20px 64px 20px 180px;border-bottom:1px solid var(--pv-border)}
-.tsd-hword{font-weight:700!important;margin-right:auto}
-.tsd-hlinks{color:var(--pv-muted)}
-.tsd-hbtn{display:inline-flex;align-items:center;justify-content:center;padding:.7em 1.3em;border-radius:8px;background:var(--pv-primary);color:var(--tsd-on-field);font-weight:600!important;white-space:nowrap}
-.tsd-hbtn.is-ghost{background:none;color:var(--pv-text);border:1px solid var(--pv-border-strong)}
-.tsd-hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;padding:72px 64px 0 180px}
-.tsd-scene.is-wide .tsd-hgrid{grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:start;gap:56px}
-.tsd-hh{max-width:12ch}
-.tsd-hsub{max-width:34ch}
-.tsd-hcta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.tsd-hcta .tsd-hbtn{position:relative}
-.tsd-hproof{margin-top:20px;color:var(--pv-muted);max-width:44ch}
-.tsd-rcard{padding:20px;border-radius:12px;background:var(--pv-surface);border:1px solid var(--pv-border)}
-.tsd-rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--pv-border)}
+.tsd-hnav{height:72px;display:flex;align-items:center;gap:32px}
+.tsd-hword{margin-right:auto;font-weight:600!important}
+.tsd-hlinks{display:flex;gap:32px}
+.tsd-hbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--pv-primary);color:var(--tsd-on-field);font-weight:600!important;white-space:nowrap}
+.tsd-hbtn.is-ghost{min-height:40px;padding:0 18px;background:none;color:var(--pv-text);border:1px solid var(--pv-border)}
+.tsd-hlink{display:inline-flex;align-items:center;min-height:48px;font-weight:600!important;text-decoration:underline;text-decoration-color:var(--pv-border);text-decoration-thickness:1px;text-underline-offset:5px}
+.tsd-hgrid{padding:56px 0 0;align-items:start}
+.tsd-hcopy{grid-column:1/span 6;align-self:center;padding-right:48px}
+.tsd-hh{margin-top:12px;text-wrap:balance;max-width:12ch}
+.tsd-hsub{margin-top:20px;max-width:36ch}
+.tsd-hcta{margin-top:36px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px}
+.tsd-hfact{margin-top:20px;max-width:44ch}
+.tsd-hvisual{grid-column:7/span 6;position:relative;padding-bottom:48px}
+.tsd-hphoto{aspect-ratio:4/5;border-radius:4px}
+/* The roster card floats over the photograph, so it alone gets a shadow. */
+.tsd-rcard{position:absolute;left:-64px;bottom:0;width:min(460px,calc(100% + 32px));background:var(--pv-canvas);border:1px solid var(--pv-border);border-radius:14px;
+  box-shadow:0 1px 2px color-mix(in oklab,var(--pv-text) 7%,transparent),0 12px 32px -4px color-mix(in oklab,var(--pv-text) 14%,transparent);padding:20px 20px 18px;isolation:isolate}
+.tsd-rhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:16px}
 .tsd-rweek{font-weight:600!important}
-.tsd-rgap{padding:1px 10px;border-radius:999px;background:var(--pv-accent);color:var(--pv-on-accent);font-weight:600!important}
-.tsd-rgrid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:6px;align-items:center;padding:14px 0}
-.tsd-rday{text-align:center;color:var(--pv-muted)}
-.tsd-rname{font-weight:600!important}
-.tsd-rcell{padding:6px 2px;border-radius:6px;text-align:center;background:var(--pv-raised);border:1px solid var(--pv-border);white-space:nowrap}
-.tsd-rcell.is-off{background:none;border-color:transparent}
-.tsd-rcell.is-open{background:none;border:1px dashed var(--pv-accent-ink);color:var(--pv-accent-ink);font-weight:600!important}
-.tsd-rfoot{color:var(--pv-muted);padding-top:12px;border-top:1px solid var(--pv-border)}
-.tsd-scene.is-mid .tsd-hnav{padding:16px 32px 16px 150px}
-.tsd-scene.is-mid .tsd-hgrid{padding:48px 32px 0 150px}
-.tsd-scene.is-narrow .tsd-hnav{padding:14px 18px;gap:12px}
-.tsd-scene.is-narrow .tsd-hlinks{display:none}
-.tsd-scene.is-narrow .tsd-hgrid{padding:32px 18px 0;gap:32px}
+.tsd-rgap{display:inline-flex;align-items:center;gap:8px;font-weight:600!important}
+.tsd-rgap::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pv-primary);flex:none}
+.tsd-rgrid{display:grid;grid-template-columns:56px repeat(5,minmax(0,1fr));gap:6px;align-items:center}
+.tsd-rday{color:var(--pv-muted);text-align:center;padding-bottom:2px}
+.tsd-rday.is-sat{color:var(--pv-text);font-weight:600!important}
+.tsd-rname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsd-rcell{height:30px;border-radius:6px;display:grid;place-items:center;white-space:nowrap;min-width:0}
+.tsd-rcell.is-on{background:color-mix(in oklab,var(--pv-canvas),var(--pv-text) 9%)}
+.tsd-rcell.is-off{border:1px dashed var(--pv-border);color:var(--pv-muted)}
+.tsd-rcell.is-open{border:1.5px solid var(--pv-primary);background:var(--pv-canvas);font-weight:600!important}
+.tsd-rfoot{margin-top:14px;padding-top:12px;border-top:1px solid var(--pv-border)}
+.tsd-hweek{padding:96px 0 96px;align-items:end}
+.tsd-hlead{grid-column:1/span 5}
+.tsd-hlead h2{text-wrap:balance;max-width:14ch}
+.tsd-hfig{margin-top:40px;padding-top:20px;border-top:1px solid var(--pv-text)}
+.tsd-hn{color:var(--pv-primary-ink)}
+.tsd-hlbl{margin-top:6px;max-width:30ch}
+.tsd-hfeats{grid-column:7/span 6;list-style:none}
+.tsd-hfeats li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;padding:20px 0;border-top:1px solid var(--pv-border)}
+.tsd-hfeats li:last-child{border-bottom:1px solid var(--pv-border)}
+.tsd-hdot{width:8px;height:8px;border-radius:50%;background:var(--pv-text);margin-top:.6em}
+.tsd-hfoot{border-top:1px solid var(--pv-border);padding:24px 0 32px}
+.tsd-hfrow{display:flex;flex-wrap:wrap;gap:8px 24px}
+/* Tablet */
+.tsd-scene.is-mid .tsd-hcopy{grid-column:1/span 7;padding-right:0}
+.tsd-scene.is-mid .tsd-hvisual{grid-column:8/span 5}
+.tsd-scene.is-mid .tsd-rcard{left:-24px;width:calc(100% + 24px)}
+.tsd-scene.is-mid .tsd-hlinks{gap:24px}
+.tsd-scene.is-mid .tsd-hweek{padding:80px 0}
+/* Phone: copy, then the photograph full width with the roster overlapping its foot. */
+.tsd-scene.is-narrow .tsd-hnav{height:64px}
+.tsd-scene.is-narrow .tsd-hlinks,.tsd-scene.is-narrow .tsd-hstart{display:none}
+.tsd-scene.is-narrow .tsd-menu{display:inline-flex}
+.tsd-scene.is-narrow .tsd-hgrid{padding-top:24px}
+.tsd-scene.is-narrow .tsd-hcopy,.tsd-scene.is-narrow .tsd-hvisual{grid-column:1/-1}
+.tsd-scene.is-narrow .tsd-hcopy{padding:0}
 .tsd-scene.is-narrow .tsd-hh{max-width:none}
-.tsd-scene.is-narrow .tsd-rcard{padding:14px}
-.tsd-scene.is-narrow .tsd-rgrid{gap:4px}
+.tsd-scene.is-narrow .tsd-hsub{margin-top:12px}
+.tsd-scene.is-narrow .tsd-hcta{margin-top:24px;gap:4px 20px}
+.tsd-scene.is-narrow .tsd-hcta .tsd-hbtn{flex:1 1 auto}
+.tsd-scene.is-narrow .tsd-hfact{margin-top:12px}
+.tsd-scene.is-narrow .tsd-hvisual{margin:32px calc(-1 * var(--g)) 0;padding-bottom:0}
+.tsd-scene.is-narrow .tsd-hphoto{border-radius:0}
+.tsd-scene.is-narrow .tsd-rcard{position:relative;left:auto;bottom:auto;width:auto;margin:-48px 16px 0;padding:16px 14px 14px}
+.tsd-scene.is-narrow .tsd-rgrid{grid-template-columns:44px repeat(5,minmax(0,1fr));gap:4px}
+.tsd-scene.is-narrow .tsd-rcell{height:28px}
+.tsd-scene.is-narrow .tsd-hweek{padding:72px 0 56px;row-gap:40px}
+.tsd-scene.is-narrow .tsd-hlead,.tsd-scene.is-narrow .tsd-hfeats{grid-column:1/-1}
+.tsd-scene.is-narrow .tsd-hfig{margin-top:28px}
+.tsd-scene.is-narrow .tsd-hweek{align-items:start}
 .tsd-note-un{display:block;overflow:hidden;text-overflow:ellipsis}
 .tsd-note-un b{font-family:var(--mono);font-weight:500}
 
