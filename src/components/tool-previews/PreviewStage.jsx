@@ -328,6 +328,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.railHeading] the small heading over the scene list
  * @param {string} [props.legendTitle]
  * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
+ * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
@@ -353,7 +354,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, flagShort = 'Pass as text', frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -563,7 +564,7 @@ export default function PreviewStage({
 
   const flagNode = flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
-      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">Pass as text</span></span> : flagObj.text}
+      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">{flagShort}</span></span> : flagObj.text}
     </span>
   )
 
