@@ -121,6 +121,7 @@
 .ps-pick,.ps-quiet{height:48px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:999px;border:1px solid var(--v3-hair);background:var(--v3-wash);color:var(--v3-ink);font-size:15px;font-weight:600}
 .ps-pick{flex:1;min-width:0;justify-content:space-between}
 /* The scene name gives way to the buttons beside it and ends in an ellipsis; it never runs over them. */
+.ps-pick{min-width:44px}
 .ps-pick .ps-pick-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-pick>svg{flex:none}
 /* At 320 the three dock buttons share 294px: trim padding and gaps so the scene button keeps its 44px touch target (name ellipsised) and nothing overlaps. */
