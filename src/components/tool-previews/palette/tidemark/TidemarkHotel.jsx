@@ -53,7 +53,7 @@ export default function TidemarkHotel({ roles, extras = [], theme = 'light', pho
           <p className="tm-where">Point Lonsdale, on the Bellarine</p>
           <h1 className="tm-serif">Stay for<br />the <em>tide.</em></h1>
           <p className="tm-lede">Six rooms in a 1920s guesthouse above the rip, with the bay on one side and Bass Strait on the other. Breakfast runs until eleven.</p>
-          <ul className="tm-meta"><li><b>6</b>rooms</li><li><b>1 hr 30</b>from Melbourne</li><li><b>2 min</b>walk to the beach</li></ul>
+          <ul className="tm-meta tm-meta--in"><li><b>6</b>rooms</li><li><b>1 hr 30</b>from Melbourne</li><li><b>2 min</b>walk to the beach</li></ul>
         </div>
         <figure className="tm-photo">
           <img src={COAST} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" style={{ objectPosition: '30% 55%' }} />
@@ -67,6 +67,8 @@ export default function TidemarkHotel({ roles, extras = [], theme = 'light', pho
         <div className="tm-field"><span>Guests</span><b>2 adults</b></div>
         <span className="tm-go">Check availability</span>
       </div>
+      {/* Desktop: the stats sit under the booking bar so the bar clears the first view. The phone keeps them in the copy. */}
+      <ul className="tm-meta tm-meta--under" aria-hidden="true"><li><b>6</b>rooms</li><li><b>1 hr 30</b>from Melbourne</li><li><b>2 min</b>walk to the beach</li></ul>
 
       <section className="tm-rooms">
         <div className="tm-rhead"><h2 className="tm-serif">Two rooms open<br />this summer.</h2><p>The other four are being re-plastered and open in March. Both rooms have wool blankets, linen from Ballarat, and no television.</p></div>

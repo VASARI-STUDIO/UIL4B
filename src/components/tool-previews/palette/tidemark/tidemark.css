@@ -23,7 +23,9 @@
 .tm .tm-lede{margin-top:28px;font-size:19px;line-height:1.6;max-width:430px}
 .tm .tm-meta{margin-top:48px;padding:20px 0 72px;border-top:1px solid var(--pv-line);display:flex;gap:40px;font-size:15px;color:var(--pv-muted)}
 .tm .tm-meta b{display:block;color:var(--pv-ink);font:400 28px/1.1 var(--pv-serif);margin-bottom:4px;font-variant-numeric:tabular-nums}
-.tm-photo{height:620px;position:relative}
+.tm .tm-meta--in{display:none}
+.tm .tm-meta--under{margin:40px var(--g) 0;padding:20px 0 0;width:808px}
+.tm-photo{height:500px;position:relative}
 .tm-photo figcaption{position:absolute;right:0;bottom:-30px;font-size:14px;color:var(--pv-muted)}
 /* The booking bar is the page's only Primary fill; its button is the page colour, moved to a neutral when that reads as the bar. */
 .tm-booking{margin:-48px var(--g) 0;position:relative;z-index:1;background:var(--pv-primary);color:var(--pv-on-primary);display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:stretch;width:808px}
@@ -77,6 +79,8 @@
 .tm--phone .tm-copy{padding:28px var(--g) 0}
 .tm--phone .tm-hero h1{font-size:48px;margin-top:16px}
 .tm--phone .tm-lede{font-size:16px;margin-top:16px}
+.tm--phone .tm-meta--under{display:none}
+.tm--phone .tm-meta--in{display:flex}
 .tm--phone .tm-meta{margin-top:28px;padding:16px 0 0;gap:24px;flex-wrap:wrap}.tm--phone .tm-meta b{font-size:22px}
 .tm--phone .tm-booking{margin:28px var(--g) 0;width:auto;grid-template-columns:1fr 1fr}
 .tm--phone .tm-field{padding:14px 16px;border-bottom:1px solid color-mix(in oklab,var(--pv-on-primary) 28%,transparent)}
