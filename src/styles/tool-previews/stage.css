@@ -78,10 +78,9 @@
 /* Roles layer: a ring on each element the traced colour paints, and one tag. */
 .ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
 .ps-ring{position:absolute;border:2px solid #0F0F10;border-radius:10px;box-shadow:0 0 0 1px #FFFFFF}
-.ps-rtag{position:absolute;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 var(--s-3) 0 6px;border-radius:999px;background:#0F0F10;color:#F5F5F2;font-size:13px;font-weight:500;line-height:1;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.24)}
-.ps-rtag s{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);text-decoration:none}
-.ps-rtag em{font-style:normal;opacity:.78;font-variant-numeric:tabular-nums}
-.ps-none{position:absolute;left:var(--s-4);bottom:var(--s-4);z-index:3;margin:0;padding:var(--s-2) var(--s-3);border-radius:999px;background:#0F0F10;color:#F5F5F2;font-size:13px}
+/* Where the traced colour is used: one line in the footer, never over the scene. After a folded legend row it keeps a fixed width, so selecting a chip never re-folds the row. */
+.ps-trace{flex:1 1 3.5rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
+.ps-lrow ~ .ps-trace{flex:none;width:9rem}
 @keyframes ps-fade{from{opacity:0}to{opacity:1}}
 
 /* The rail: title, close, the scene list. */
