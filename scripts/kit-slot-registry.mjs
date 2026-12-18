@@ -60,7 +60,7 @@ function capacity(e) {
 
 /** The registry of one kit: { kit, pages, slots }. */
 export async function buildRegistry(kit) {
-  const slots = {}, pages = []
+  const slots = {}, pages = [], seenText = {}
   for (const shape of SHAPES) for (const size of SIZES) {
     const events = []
     slotProbe.log = (e) => events.push(e)
@@ -75,10 +75,16 @@ export async function buildRegistry(kit) {
       const cur = slots[e.id] || (slots[e.id] = { type, default: e.text, ...(type === 'text' ? capacity(e) : {}), pages: [], shapes: [] })
       // a shared slot has to fit every page that draws it: it takes the tightest limit (never under its own default)
       if (type === 'text' && cur.limit != null) { const cap = capacity(e); if (cap.limit < cur.limit) cur.limit = Math.max(cap.limit, [...cur.default].length) }
+      if (type === 'text') { const c = seenText[e.id] || (seenText[e.id] = new Map()); c.set(e.text, (c.get(e.text) || 0) + 1) }
       if (page && !cur.pages.includes(page)) cur.pages.push(page)
       if (!page && !cur.pages.includes(e.P.ctx.id)) cur.pages.push(e.P.ctx.id)
       if (!cur.shapes.includes(shape)) cur.shapes.push(shape)
     }
+  }
+  // a slot drawn on many pages shows the words most of them draw (the first page may draw a variant); its limit is never under that default
+  for (const [id, c] of Object.entries(seenText)) {
+    const best = [...c].reduce((a, b) => (b[1] > a[1] ? b : a))[0], cur = slots[id]
+    if (best !== cur.default) { cur.default = best; cur.limit = Math.max(cur.limit, [...best].length) }
   }
   return { kit, pages, slots: Object.fromEntries(Object.entries(slots).sort(([a], [b]) => a.localeCompare(b))) }
 }

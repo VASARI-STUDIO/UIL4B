@@ -20,19 +20,19 @@ const FAM = (P, f) => (f === 'd' ? P.theme.fonts.display : f === 'm' ? P.theme.f
 // `fixed` marks text the book works out itself (a folio, a section number): nothing to edit. `kind` ('logo' | 'image') says what a rect holds.
 // slotProbe.log, when set, is told about every slot as it is drawn, so the registry builder can measure it; the page HTML is the same either way.
 const USED = new WeakMap();
-export const slotProbe = { log: null };
-// Sample content that a kit draws on many pages (client names and dates in the invoice mock-ups, a status word, the sample tagline) is one shared slot,
-// named here by its text, so a person changes it once.
-const SHARED_TEXT = { 'Harlow Joinery': 'all.client-one', 'Mende Studio': 'all.client-two', 'Okoro Print': 'all.client-three', '12 Sep': 'all.date-one', '03 Sep': 'all.date-two', '26 Aug': 'all.date-three', 'Every event, delivered.': 'all.tagline', 'IR 0214': 'all.report-code', 'Open': 'all.open' };
+export const slotProbe = { log: null, raw: false };
+// A slot a kit draws on many pages (the sample invoice rows, a status word) is one shared slot. SHARED_IDS names it by the slot's own id (kit and numbered page id),
+// never by the words drawn, so a person's text that happens to read like the sample never changes which slot an element is. slotProbe.raw turns the lookup off.
+const SHARED_IDS = {"daybook|booking.kind":"all.open","daybook|booking.kind3":"all.open","daybook|booking.kind5":"all.open","daybook|boxes.label2":"all.open","daybook|cover.text-b":"all.open","daybook|cover.text-d":"all.open","daybook|pairs.word":"all.open","daybook|price-board.text2":"all.open","daybook|status.word":"all.open","daybook|status.word-b":"all.open","daybook|who.label":"all.open","fieldwork|faces.text":"all.tagline","fieldwork|lines.text-b":"all.tagline","fieldwork|mark.text20":"all.report-code","fieldwork|open-brand.write-b4":"all.tagline","fieldwork|open-use.code":"all.report-code","fieldwork|print.code":"all.report-code","fieldwork|print.code-b":"all.report-code","fieldwork|report.code":"all.report-code","fieldwork|scale.sample-b3":"all.tagline","fieldwork|terminal.text-c":"all.tagline","fieldwork|type-use.text":"all.report-code","fieldwork|versions.text-c":"all.report-code","fieldwork|voice.text-g":"all.tagline","fieldwork|words.write4":"all.tagline","foundry|device.text-b":"all.date-one","foundry|device.text-b2":"all.date-two","foundry|device.text-b3":"all.date-three","foundry|device.text3":"all.client-one","foundry|device.text4":"all.client-two","foundry|device.text5":"all.client-three","foundry|grid.text-c2":"all.client-one","foundry|grid.text-c3":"all.client-two","foundry|grid.text-c4":"all.client-three","foundry|grid.text-d":"all.date-one","foundry|grid.text-d2":"all.date-two","foundry|grid.text-d3":"all.date-three","foundry|grid.text4":"all.client-one","foundry|grid.text5":"all.client-two","foundry|grid.text6":"all.client-three","foundry|imagery.text-c2":"all.client-one","foundry|imagery.text-c3":"all.client-two","foundry|imagery.text-c4":"all.client-three","foundry|imagery.text-d":"all.date-one","foundry|imagery.text-d2":"all.date-two","foundry|imagery.text-d3":"all.date-three","foundry|money.text-d":"all.client-one","foundry|money.text-e5":"all.date-one","foundry|pairs.text-s2":"all.client-three","foundry|pairs.text-s3":"all.client-two","foundry|pairs.text-s4":"all.client-one","foundry|pairs.text-t2":"all.date-three","foundry|pairs.text-t3":"all.date-two","foundry|pairs.text-t4":"all.date-one","foundry|social.text-c2":"all.client-one","foundry|social.text-c3":"all.client-two","foundry|social.text-c4":"all.client-three","foundry|social.text-c5":"all.client-one","foundry|social.text-c6":"all.client-two","foundry|social.text-c7":"all.client-three","foundry|social.text-d":"all.date-one","foundry|social.text-d2":"all.date-two","foundry|social.text-d3":"all.date-three","foundry|social.text-d4":"all.date-one","foundry|social.text-d5":"all.date-two","foundry|social.text-d6":"all.date-three","foundry|type-use.text-b":"all.client-one","foundry|type-use.text-b2":"all.client-two","foundry|type-use.text-b3":"all.client-three","foundry|type-use.text-c2":"all.date-one","foundry|type-use.text-c3":"all.date-two","foundry|type-use.text-c4":"all.date-three","foundry|voice.text-d":"all.client-one","foundry|voice.text-d2":"all.client-two","foundry|voice.text-d3":"all.client-three"};
 function slotOf(P, o) {
   if (o.id == null) return null;
   const key = P.ctx || P, seen = USED.get(key) || USED.set(key, new Map()).get(key);
-  const own = (o.h != null || o.html != null) && SHARED_TEXT[String(o.html ?? o.h).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').trim()];
-  const base = own || (String(o.id).includes('.') ? String(o.id) : `${P.ctx?.id ?? ''}.${o.id}`);
+  const base = (String(o.id).includes('.') ? String(o.id) : `${P.ctx?.id ?? ''}.${o.id}`);
   if (o.shared || base.startsWith('all.')) return base;
   const k = (seen.get(base) || 0) + 1;
   seen.set(base, k);
-  return k > 1 ? base + k : base;
+  const id = k > 1 ? base + k : base;
+  return (!slotProbe.raw && SHARED_IDS[`${P.theme.id}|${id}`]) || id;
 }
 const LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };
 export const logoSlot = (P) => slotAttr(P, LOGO_SLOT, 'logo');
@@ -98,7 +98,7 @@ export function slab(P, o) {
   let s = rect(P, { x: o.x, y: o.y, w: o.w, h: o.h, bg: o.hex, r: o.r || 0, bd: o.bd, cls: 'slab' });
   if (o.name) s += t(P, { id: o.id && o.id + '-name', x: o.x + pad, y: o.y + pad, size: o.nameSize ?? 16, f: o.nameF || 'b', wt: o.nameWt ?? 500, c: tn.ink, h: o.name, w: o.w - 2 * pad, ...(o.nameF === 'd' ? { line: 32 } : {}) });
   const rows = o.rows || [];
-  rows.forEach((r, i) => { s += t(P, { id: o.id && o.id + '-r' + (i + 1), x: o.x + pad, base: o.y + o.h - pad - 4 - (rows.length - 1 - i) * 16, size: 12, f: 'm', c: i ? tn.quiet : tn.ink, h: r }); });
+  rows.forEach((r, i) => { s += t(P, { id: o.id && o.id + '-row' + (i + 1), x: o.x + pad, base: o.y + o.h - pad - 4 - (rows.length - 1 - i) * 16, size: 12, f: 'm', c: i ? tn.quiet : tn.ink, h: r }); });
   return s;
 }
 // Type specimen line: the face set in itself
@@ -110,8 +110,8 @@ export function kv(P, o) {
   o.rows.forEach(([k, v], i) => {
     const y = o.y + i * rh;
     s += hr(P, o.x, y + rh - 1, o.w);
-    s += t(P, { id: o.id && `${o.id}-k${i + 1}`, x: o.x, base: y + rh - 10, size: 12, c: 'quiet', h: k });
-    s += t(P, { id: o.id && `${o.id}-v${i + 1}`, right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: 'ink', h: v });
+    s += t(P, { id: o.id && `${o.id}-label${i + 1}`, x: o.x, base: y + rh - 10, size: 12, c: 'quiet', h: k });
+    s += t(P, { id: o.id && `${o.id}-value${i + 1}`, right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: 'ink', h: v });
   });
   return s;
 }

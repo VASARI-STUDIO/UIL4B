@@ -107,9 +107,9 @@ PAGES.type = page((P, g, ctx, th) => {
     const nameH = spec.lines.length * spec.lh;
     const glyphs = (th.chars || []).filter((c) => measure(c, face, 24, 0) <= colAw * 0.97);
     const nGl = Math.max(0, Math.min(glyphs.length, 4, Math.floor((budgetA - nameH - 16) / GLH)));
-    html += nc(t(P, { id: 'spec-lines-map', f: fkey, x: M, y, size: spec.s, line: spec.lh, wt: f.wt, c: C.ink, ls: tr(spec.s), html: spec.lines.map(esc).join('<br>') }));
+    html += nc(t(P, { id: 'text', f: fkey, x: M, y, size: spec.s, line: spec.lh, wt: f.wt, c: C.ink, ls: tr(spec.s), html: spec.lines.map(esc).join('<br>') }));
     const gy0 = stacked ? y + nameH + 16 : y + Hf - nGl * GLH;
-    for (let i = 0; i < nGl; i++) html += nc(t(P, { id: 'glyphs', f: fkey, x: M, y: gy0 + i * GLH, size: 24, line: GLH, wt: f.wt, c: C.t1, h: glyphs[i] }));
+    for (let i = 0; i < nGl; i++) html += nc(t(P, { id: 'text-b', f: fkey, x: M, y: gy0 + i * GLH, size: 24, line: GLH, wt: f.wt, c: C.t1, h: glyphs[i] }));
     const colAh = stacked ? nameH + 16 + nGl * GLH : Hf;
 
     // ---- place the list: beside the specimen (wide), or under it (A4); spare height goes into the row padding
@@ -119,10 +119,10 @@ PAGES.type = page((P, g, ctx, th) => {
     while (rowsH(p) > space && p > PADMIN) p--;
     rows.forEach((r, i) => {
       const rh = r.lines * r.lh + 2 * p;
-      html += t(P, { id: 'text', x: colBx, y: by + p + (r.lh === 24 ? 3 : 0), size: lab.size, line: lab.line, wt: 500, c: C.t2, h: r.k });
-      if (r.weights) html += t(P, { id: 'wrow-map-join', x: colBx + labW + 16, y: by + p, w: valW + 40, size: body.size, line: 24, wt: 400, c: C.ink, st: 'display:flex;flex-wrap:wrap;gap:0 16px;', html: wRow.map((x) => `<span style="white-space:nowrap"><span style="font-weight:${x.w}">${esc(x.nm)}</span><span style="font-family:${th.fonts.mono};font-weight:400;font-size:${lab.size}px;color:${C.t2};margin-left:8px">${x.w}</span></span>`).join('') });
-      else if (r.mono) html += t(P, { id: 'html', f: 'm', x: colBx + labW + 16, y: by + p, w: valW, size: lab.size, line: 18, wt: 400, c: C.ink, st: 'overflow-wrap:anywhere;', html: r.html });
-      else html += t(P, { id: 'html-b', x: colBx + labW + 16, y: by + p, w: valW, size: body.size, line: 24, wt: 400, c: C.ink, html: r.html });
+      html += t(P, { id: 'text-c', x: colBx, y: by + p + (r.lh === 24 ? 3 : 0), size: lab.size, line: lab.line, wt: 500, c: C.t2, h: r.k });
+      if (r.weights) html += t(P, { id: 'text-d', x: colBx + labW + 16, y: by + p, w: valW + 40, size: body.size, line: 24, wt: 400, c: C.ink, st: 'display:flex;flex-wrap:wrap;gap:0 16px;', html: wRow.map((x) => `<span style="white-space:nowrap"><span style="font-weight:${x.w}">${esc(x.nm)}</span><span style="font-family:${th.fonts.mono};font-weight:400;font-size:${lab.size}px;color:${C.t2};margin-left:8px">${x.w}</span></span>`).join('') });
+      else if (r.mono) html += t(P, { id: 'text-e', f: 'm', x: colBx + labW + 16, y: by + p, w: valW, size: lab.size, line: 18, wt: 400, c: C.ink, st: 'overflow-wrap:anywhere;', html: r.html });
+      else html += t(P, { id: 'text-f', x: colBx + labW + 16, y: by + p, w: valW, size: body.size, line: 24, wt: 400, c: C.ink, html: r.html });
       by += rh;
       if (i < rows.length - 1) html += hr(P, colBx, by - 1, colBw);
     });
@@ -188,23 +188,23 @@ PAGES.scale = page((P, g, ctx, th) => {
     const unit = (a4 ? ' px' : '');
     if (a4) {
       html += t(P, { id: 'text-b', x: M, y: y + pad, size: lab.size, line: lab.line, wt: 500, c: C.t2, h: r.k });
-      html += t(P, { id: 'unit', f: 'm', x: M + 80, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[0] + unit });
-      html += t(P, { id: 'vals', f: 'm', x: M + 80 + 120, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[1] });
-      html += t(P, { id: 'vals-b', f: 'm', x: M + 80 + 120 + 96, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[2] });
+      html += t(P, { id: 'text-c', f: 'm', x: M + 80, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[0] + unit });
+      html += t(P, { id: 'text-d', f: 'm', x: M + 80 + 120, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[1] });
+      html += t(P, { id: 'text-e', f: 'm', x: M + 80 + 120 + 96, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.ink, h: vals[2] });
       if (r.figures) html += t(P, { id: 'tabular-nums', f: 'm', x: M + 80 + 120 + 96 + 56, y: y + pad, size: val.size, line: val.line, wt: 400, c: C.t2, h: 'tabular-nums' });
     } else {
-      html += t(P, { id: 'text-c', x: M, y: mid(r.figures ? lab.line + val.line : lab.line), size: lab.size, line: lab.line, wt: 500, c: C.t2, h: r.k });
+      html += t(P, { id: 'text-f', x: M, y: mid(r.figures ? lab.line + val.line : lab.line), size: lab.size, line: lab.line, wt: 500, c: C.t2, h: r.k });
       if (r.figures) html += t(P, { id: 'tabular-nums-b', f: 'm', x: M, y: mid(lab.line + val.line) + lab.line, size: val.size, line: val.line, wt: 400, c: C.t2, h: 'tabular-nums' });
       const vx = [M + g.inner - valsW, M + g.inner - valsW + cSize + 16, M + g.inner - cWt];
-      vals.forEach((v, j) => { html += t(P, { id: 'text-d', f: 'm', x: vx[j], y: mid(val.line), size: val.size, line: val.line, wt: 400, c: C.ink, h: v }); });
+      vals.forEach((v, j) => { html += t(P, { id: 'text-g', f: 'm', x: vx[j], y: mid(val.line), size: val.size, line: val.line, wt: 400, c: C.ink, h: v }); });
     }
     if (r.figures) {
       const lines = ['0123456789', '1111111111', '9999999999'];
-      html += nc(t(P, { id: 'lines-map-esc', f: 'b', x: a4 ? M : specX, y: spy, w: specW, size: r.size, line: r.line, wt: r.wt, c: C.ink, ls: 0, st: 'font-variant-numeric:tabular-nums;white-space:nowrap;', html: lines.map(esc).join('<br>') }));
+      html += nc(t(P, { id: 'text-h', f: 'b', x: a4 ? M : specX, y: spy, w: specW, size: r.size, line: r.line, wt: r.wt, c: C.ink, ls: 0, st: 'font-variant-numeric:tabular-nums;white-space:nowrap;', html: lines.map(esc).join('<br>') }));
     } else {
       const raw = fitWords(th, r.text, r.role, r.wt, r.size, specW * 0.98, r.ls);
       const cut = tidy(raw === r.text ? raw : tidy(raw).replace(/,\s*\S+$/, '').replace(/\s+(who|which|that|where|when)\b.*$/i, ''));   // a cut line does not end on a lone word after a comma
-      html += nc(t(P, { id: 'cut', f: r.f, x: a4 ? M : specX, y: spy, w: specW, size: r.size, line: r.line, wt: r.wt, c: C.ink, ls: r.ls, st: 'white-space:nowrap;', h: cut }));
+      html += nc(t(P, { id: 'text-i', f: r.f, x: a4 ? M : specX, y: spy, w: specW, size: r.size, line: r.line, wt: r.wt, c: C.ink, ls: r.ls, st: 'white-space:nowrap;', h: cut }));
     }
     y += rowH;
     if (i < rows.length - 1) html += hr(P, M, y - 1, g.inner);
@@ -274,7 +274,7 @@ PAGES['app-screen'] = page((P, g, ctx, th) => {
   const Ws = a4 ? g.inner : g.inner - LEG - GAP, Hs = Math.round(Ws * MH / MW);
   const ys = a4 ? y0 : y0 + Math.max(0, Math.floor((H - Hs) / 2));
   const k = Ws / MW;
-  html += nc(rect(P, { id: 'hs', x: M, y: ys, w: Ws, h: Hs, r: 12, st: 'overflow:hidden;', html: board(P, th, 'app-screen').replace('__K__', k.toFixed(5)) }));
+  html += nc(rect(P, { id: 'box', x: M, y: ys, w: Ws, h: Hs, r: 12, st: 'overflow:hidden;', html: board(P, th, 'app-screen').replace('__K__', k.toFixed(5)) }));
   html += rect(P, { x: M, y: ys, w: Ws, h: Hs, bd: C.hair, r: 12 });
   // the role legend: swatch, name, hex, job. 16:9 stacks it to the right of the screen; A4 sets one line per role under it.
   const ROWH = a4 ? Math.floor((yEnd - (ys + Hs + 32)) / 7) : Math.floor(Hs / 7), ly = a4 ? ys + Hs + 32 : ys, lx = a4 ? M : M + Ws + GAP, lw = a4 ? g.inner : LEG;
@@ -285,12 +285,12 @@ PAGES['app-screen'] = page((P, g, ctx, th) => {
     html += rect(P, { x: lx, y: y + (ROWH - sw) / 2, w: sw, h: sw, bg: R[key], bd: C.hair, r: 6 });
     if (a4) {
       const mid = (h) => y + (ROWH - h) / 2, nx = lx + sw + 16, hx = nx + 112, jx = hx + 96;
-      html += t(P, { id: 'nm', x: nx, y: mid(body.line), size: body.size, line: body.line, wt: 600, c: C.ink, h: nm });
+      html += t(P, { id: 'text', x: nx, y: mid(body.line), size: body.size, line: body.line, wt: 600, c: C.ink, h: nm });
       html += t(P, { fixed: true, f: 'm', x: hx, y: mid(lab.line), size: lab.size, line: lab.line, wt: 400, c: C.ink, html: num(P, hex) });
       html += t(P, { id: 'job', x: jx, y: mid(lab.line), w: lx + lw - jx, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: job });
     } else {
       const tx0 = lx + sw + 12, tw = lw - sw - 12, bh = body.line + jlMax * lab.line, y1 = y + Math.floor((ROWH - bh) / 2);
-      html += t(P, { id: 'nm-b', x: tx0, y: y1, size: body.size, line: body.line, wt: 600, c: C.ink, h: nm });
+      html += t(P, { id: 'text-b', x: tx0, y: y1, size: body.size, line: body.line, wt: 600, c: C.ink, h: nm });
       html += t(P, { fixed: true, right: lx + lw, y: y1 + (body.line - lab.line) / 2, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: num(P, hex) });
       html += t(P, { id: 'job-b', x: tx0, y: y1 + body.line, w: tw, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: job });
     }
@@ -352,11 +352,11 @@ PAGES.images = page((P, g, ctx, th) => {
     const cr = CROPS[i], ratio = cr.rw / cr.rh, fh = rp.h, fw = cw(i, rp.h), kk = fh / cr.win.h, BESIDE = false, CAPGAP = 0;
     const fx = Math.round(cx), fy = Math.round(cy);
     cx += capW + rp.gap;
-    html += nc(rect(P, { id: 'fh', x: fx, y: fy, w: fw, h: fh, r: 6, st: 'overflow:hidden;', html: board(P, th, `im-${i}`, cr.win).replace('__K__', kk.toFixed(5)) }));
+    html += nc(rect(P, { id: 'box', x: fx, y: fy, w: fw, h: fh, r: 6, st: 'overflow:hidden;', html: board(P, th, `im-${i}`, cr.win).replace('__K__', kk.toFixed(5)) }));
     html += rect(P, { x: fx, y: fy, w: fw, h: fh, bd: C.hair, r: 6 });   // the 1 px outline a content image gets (a sheet colour, so the rules sheet still owns every border)
     const [dw, dh] = dims(ratio), tx0 = BESIDE ? fx + fw + CAPGAP : fx, ty = BESIDE ? fy : fy + fh + 12;
     html += t(P, { fixed: true, f: 'm', x: tx0, y: ty, size: lab.size, line: 18, wt: 400, c: C.ink, html: `<span>${cr.label}</span><span style="color:${C.t2};margin-left:12px">${dw} x ${dh}</span>` });
-    html += t(P, { id: 'alts', x: tx0, y: ty + 18 + 8, w: capW, size: body.size, line: LINE, wt: 400, c: C.t1, h: alts[i] });
+    html += t(P, { id: 'text', x: tx0, y: ty + 18 + 8, w: capW, size: body.size, line: LINE, wt: 400, c: C.t1, h: alts[i] });
     });
     cy += rp.h + rp.cap + GR;
   });
@@ -402,7 +402,7 @@ const GROUPS = [
 const SIZES = [16, 20, 24, 32];
 const strokeOf = (size) => String(+(size * ICON.stroke / ICON.size).toFixed(2));   // the stroke in px at a size: size x 1.5 / 24
 // one glyph at a size: the 24 grid scaled by size / 24, so the 1.5 stroke scales with it
-const glyph = (P, inner, c, x, y, size) => rect(P, { id: 'size', x, y, w: size, h: size, st: 'line-height:0;', html: `<svg style="display:block" width="${size}" height="${size}" viewBox="0 0 ${ICON.size} ${ICON.size}" fill="none" stroke="${c}" stroke-width="${ICON.stroke}" stroke-linecap="round" stroke-linejoin="round">${inner.replace(/<(path|circle|rect)/g, '<$1 fill="none"')}</svg>` });
+const glyph = (P, inner, c, x, y, size) => rect(P, { id: 'box', x, y, w: size, h: size, st: 'line-height:0;', html: `<svg style="display:block" width="${size}" height="${size}" viewBox="0 0 ${ICON.size} ${ICON.size}" fill="none" stroke="${c}" stroke-width="${ICON.stroke}" stroke-linecap="round" stroke-linejoin="round">${inner.replace(/<(path|circle|rect)/g, '<$1 fill="none"')}</svg>` });
 
 PAGES.iconography = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g, th, ctx), lab = sc(g, 'label'), body = sc(g, 'body'), R = th.roles.light, H = yEnd - y0;
@@ -426,19 +426,19 @@ PAGES.iconography = page((P, g, ctx, th) => {
     const by = y0 + HEAD + gi * bandH, gy = by + Math.round((bandH - (32 + 10 + lab.line)) / 2);
     html += hr(P, M, by, sheetW);
     const nl = wrap(name, bf6, body.size, labW - 12, 0).length;
-    html += t(P, { id: 'name', x: M, y: gy + 4, w: labW - 12, size: body.size, line: body.line, wt: 600, c: C.ink, h: name });
+    html += t(P, { id: 'text-b', x: M, y: gy + 4, w: labW - 12, size: body.size, line: body.line, wt: 600, c: C.ink, h: name });
     html += lbl(M, gy + 4 + nl * body.line, labW, `${list.length} icons`);
     list.forEach(([nm, inner], k) => {
       const cx = M + labW + (k + 0.5) * cw;
       html += gl(inner, R.text, Math.round(cx - 16), gy, 32);
-      html += t(P, { id: 'nm', x: cx - cw / 2, y: gy + 32 + 10, w: cw, size: lab.size, line: lab.line, wt: 400, c: C.ink, ta: 'center', h: nm });
+      html += t(P, { id: 'text-c', x: cx - cw / 2, y: gy + 32 + 10, w: cw, size: lab.size, line: lab.line, wt: 400, c: C.ink, ta: 'center', h: nm });
     });
   });
   html += hr(P, M, y0 + sheetH, sheetW);
 
   // sizes: each glyph sits in a square of its own size (the grid at that size) with its computed stroke. 16:9 stacks them as rows; A4 sets them across, left on a baseline.
   html += t(P, { id: 'sizes', x: a4 ? M : colX, y: sizesY + (HEAD - body.line) / 2 - 2, w: colW, size: body.size, line: body.line, wt: 600, c: C.ink, h: 'Sizes' });
-  const area = sizesH - HEAD, note = (y) => t(P, { id: 'stroke-is', x: a4 ? M : colX, y, w: colW, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: `Stroke is ${num(P, 'size x 1.5 / 24')}` });
+  const area = sizesH - HEAD, note = (y) => t(P, { id: 'stroke', x: a4 ? M : colX, y, w: colW, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: `Stroke is ${num(P, 'size x 1.5 / 24')}` });
   const sq = (size, x, y) => rect(P, { x, y, w: size, h: size, bg: R.sunken }) + gl(GROUPS[0][1][2][1], R.text, x, y, size);
   const noteH = lab.line + 12;
   if (!a4) {
@@ -476,8 +476,8 @@ PAGES.iconography = page((P, g, ctx, th) => {
   STATES.forEach((s, i) => {
     const cx = (a4 ? M : colX) + pad + (i + 0.5) * cell;
     html += rect(P, { x: Math.round(cx - tile / 2), y: ty, w: tile, h: tile, r: 12, ...s.tile }) + gl(GROUPS[2][1][2][1], s.c, Math.round(cx - 16), ty + (tile - 32) / 2, 32);
-    html += t(P, { id: 'name-b', x: cx - cell / 2, y: ty + tile + 10, w: cell, size: lab.size, line: lab.line, wt: 500, c: C.ink, ta: 'center', h: s.name });
-    html += t(P, { id: 'role', x: cx - cell / 2, y: ty + tile + 10 + lab.line, w: cell, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'center', h: s.role });
+    html += t(P, { id: 'text-d', x: cx - cell / 2, y: ty + tile + 10, w: cell, size: lab.size, line: lab.line, wt: 500, c: C.ink, ta: 'center', h: s.name });
+    html += t(P, { id: 'text-e', x: cx - cell / 2, y: ty + tile + 10 + lab.line, w: cell, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'center', h: s.role });
   });
   return frame(P, html, { ground: 'bone', lit: [] });
 }, 'bone');

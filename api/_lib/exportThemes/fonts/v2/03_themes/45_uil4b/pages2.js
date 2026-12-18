@@ -34,11 +34,11 @@ function app(P, x, y, w, h, R, flags, title, valueText) {
     + rect(P, { x: x + 1, y: y + 1, w: w - 2, h: CH, bg: R.sunken, st: 'border-radius:11px 11px 0 0;' })
     + rect(P, { x: x + 1, y: by, w: SW - 1, h: bh - 1, bg: R.sunken, st: 'border-radius:0 0 0 11px;' })
     + rect(P, { x: x + 1, y: by - 1, w: w - 2, h: 1, bg: R.border, cls: 'hl' }) + rect(P, { x: mx, y: by, w: 1, h: bh - 1, bg: R.border, cls: 'hl' })
-    + t(P, { id: 'title', x: x + 16, y: y + 1, size: lab.size, line: lab.line, wt: 600, c: R.text, h: title, st: centred(CH) });
+    + t(P, { id: 'text', x: x + 16, y: y + 1, size: lab.size, line: lab.line, wt: 600, c: R.text, h: title, st: centred(CH) });
   TOOLS_SIDE.forEach((n, i) => {
     const sel = i === TOOLS_SIDE.length - 1, ry = by + 12 + i * 32;
     s += (sel ? rect(P, { x: x + 9, y: ry, w: SW - 18, h: 28, bg: R.action, r: 6 }) : '')
-      + t(P, { id: 'text', x: x + 21, y: ry, size: lab.size, line: lab.line, wt: 500, c: sel ? R.actionLabel : R.textSoft, h: n, st: centred(28) });
+      + t(P, { id: 'text-b', x: x + 21, y: ry, size: lab.size, line: lab.line, wt: 500, c: sel ? R.actionLabel : R.textSoft, h: n, st: centred(28) });
   });
   s += flag(x + 21, by + 12 + 5 * 32 + 6, 18, 'Selected', R.action, true);
   let cy = by + pad;
@@ -46,12 +46,12 @@ function app(P, x, y, w, h, R, flags, title, valueText) {
   const X = mx + pad;
   // title and soft line
   let yy = at('title');
-  s += t(P, { id: 'colours', x: X, y: yy, size: body.size, line: body.line, wt: 600, c: R.text, h: 'Colours' }) + t(P, { id: 'pick-colour-for', x: X, y: yy + body.line + (a4 ? 2 : 0), size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: 'Pick a colour for each job.' })
+  s += t(P, { id: 'colours', x: X, y: yy, size: body.size, line: body.line, wt: 600, c: R.text, h: 'Colours' }) + t(P, { id: 'pick-colour-each', x: X, y: yy + body.line + (a4 ? 2 : 0), size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: 'Pick a colour for each job.' })
     + flag(fx, yy, 18, 'Text', R.text) + flag(fx, yy + 22, 18, 'Text soft', R.textSoft) + tick(yy + 9) + tick(yy + 31);
   // field with a focus ring
   yy = at('field');
   s += rect(P, { x: X - 3, y: yy - 3, w: ew + 6, h: H.field + 6, bd: R.focus, bw: 2, r: 10 }) + rect(P, { x: X, y: yy, w: ew, h: H.field, bg: R.raised, bd: R.focus, r: 7 })
-    + t(P, { id: 'clip-theme-valuetext', x: X + 12, y: yy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(P.theme, valueText, body.size, ew - 28), st: centred(H.field) })
+    + t(P, { id: 'text-c', x: X + 12, y: yy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(P.theme, valueText, body.size, ew - 28), st: centred(H.field) })
     + flag(fx, yy, H.field, 'Focus', R.focus) + tick(yy + H.field / 2);
   // primary and disabled buttons
   yy = at('btn');
@@ -88,9 +88,9 @@ export const colourRoles = page((P, g, ctx, th) => {
   let rows = '';
   pairs.forEach(([name, fg, bg], i) => {
     const cx = cp.inner.x + (i % cols) * (cellW + gapC), r0 = Math.floor(i / cols), ry = cp.inner.y + r0 * pitch, r = contrast(fg, bg);
-    rows += t(P, { id: 'name', x: cx, y: ry, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: name, st: centred(pitch) })
-      + t(P, { id: 'ratiotext', f: 'm', right: cx + cellW - 56, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: ratioText(r), st: centred(pitch) })
-      + t(P, { id: 'gradeof', right: cx + cellW, y: ry, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: gradeOf(r), st: centred(pitch) })
+    rows += t(P, { id: 'text', x: cx, y: ry, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: name, st: centred(pitch) })
+      + t(P, { id: 'text-b', f: 'm', right: cx + cellW - 56, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: ratioText(r), st: centred(pitch) })
+      + t(P, { id: 'text-c', right: cx + cellW, y: ry, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: gradeOf(r), st: centred(pitch) })
       + (i % cols === 0 && r0 < rowsN - 1 ? rect(P, { x: cp.inner.x, y: ry + pitch - 1, w: cp.inner.w, h: 1, bg: C.hair, cls: 'hl' }) : '');
   });
 

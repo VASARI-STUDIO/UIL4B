@@ -9,11 +9,11 @@ const NEUTRAL = { labels: 'Labels and stickers', stationery: 'Card, letterhead, 
 const R = Math.round;
 const drawMark = (th, h, fg, id) => (th.source ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', '<svg data-role="mark" ')}</div>` : cpMark(h, fg, true));
 const markW = (th, h) => (th.source ? h : h * 3);
-const mk = (P, th, x, y, h, fg, id) => rect(P, { id: 'text', x: R(x), y: R(y), w: markW(th, h), h, html: drawMark(th, h, fg, id) });
-const head = (P, th, id, w) => t(P, { id: 'th-source-neutral', f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: C.iron, st: 'text-wrap:balance;', h: th.source ? NEUTRAL[id] : TITLES[id] });
+const mk = (P, th, x, y, h, fg, id) => rect(P, { id: 'box', x: R(x), y: R(y), w: markW(th, h), h, html: drawMark(th, h, fg, id) });
+const head = (P, th, id, w) => t(P, { id: 'text', f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: C.iron, st: 'text-wrap:balance;', h: th.source ? NEUTRAL[id] : TITLES[id] });
 const hl = (P, x, y, w, c = C.fog4) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 // a caption: hairline, a key in 16 semibold, then the sentence in 16
-const cap = (P, x, y, w, key, html) => hl(P, x, y, w, C.iron) + t(P, { id: 'key', x, y: y + 12, w, size: 16, line: 24, wt: 600, c: C.iron, h: key }) + t(P, { id: 'html', x, y: y + 36, w, size: 16, line: 24, c: C.iron, st: 'text-wrap:pretty;', html });
+const cap = (P, x, y, w, key, html) => hl(P, x, y, w, C.iron) + t(P, { id: 'text', x, y: y + 12, w, size: 16, line: 24, wt: 600, c: C.iron, h: key }) + t(P, { id: 'text-b', x, y: y + 36, w, size: 16, line: 24, c: C.iron, st: 'text-wrap:pretty;', html });
 const top = (g) => (g.a4 ? 200 : 168);
 
 // ================================================================== labels
@@ -34,17 +34,17 @@ export const labels = page((P0, g, ctx, th) => {
   { const [w, h] = sizes[0], x = xs[0], y = ys[0];
     s += rect(P, { x, y, w, h, bg: C.chalk, bd: C.iron });
     s += mk(P, th, x + 16, y + 16, 28, C.iron, 'lb1');
-    s += t(P, { id: 'br-product-name', x: x + 16, y: y + 88, w: w - 32, size: 24, line: 32, wt: 600, c: C.iron, h: br ? 'Product name' : 'Tote bag' });
-    s += t(P, { id: 'br-one-line', x: x + 16, y: y + 128, w: w - 32, size: 13, line: 17, c: C.iron, h: br ? 'One line on what it is and what it is made of.' : 'Natural cotton, printed in one ink.' });
+    s += t(P, { id: 'text', x: x + 16, y: y + 88, w: w - 32, size: 24, line: 32, wt: 600, c: C.iron, h: br ? 'Product name' : 'Tote bag' });
+    s += t(P, { id: 'text-b', x: x + 16, y: y + 128, w: w - 32, size: 13, line: 17, c: C.iron, h: br ? 'One line on what it is and what it is made of.' : 'Natural cotton, printed in one ink.' });
     s += hl(P, x + 16, y + h - 52, w - 32, C.iron);
-    s += lab(P, { id: 'br-edition-edition', x: x + 16, y: y + h - 36, c: C.iron6, h: br ? 'Edition' : 'Edition of 40' }) + t(P, { id: 'num-br-size', right: x + w - 16, y: y + h - 38, size: 13, line: 17, c: C.iron, html: num(P, br ? 'Size' : '90 x 60 mm') });
+    s += lab(P, { id: 'label', x: x + 16, y: y + h - 36, c: C.iron6, h: br ? 'Edition' : 'Edition of 40' }) + t(P, { id: 'text-c', right: x + w - 16, y: y + h - 38, size: 13, line: 17, c: C.iron, html: num(P, br ? 'Size' : '90 x 60 mm') });
   }
   // 2 seal sticker
   { const [w, h] = sizes[1], x = xs[1], y = ys[1];
     s += rect(P, { x, y, w, h, bg: gc });
     s += mk(P, th, x + (w - markW(th, 40)) / 2, y + 56, 40, ink, 'lb2');
-    s += t(P, { id: 'thank-you', x: x + 16, y: y + h - 88, w: w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, h: 'Thank you' });
-    s += t(P, { id: 'sealed-by-hand', x: x + 16, y: y + h - 48, w: w - 32, ta: 'center', size: 13, line: 17, c: ink, h: 'Sealed by hand' });
+    s += t(P, { id: 'thank', x: x + 16, y: y + h - 88, w: w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, h: 'Thank you' });
+    s += t(P, { id: 'sealed-hand', x: x + 16, y: y + h - 48, w: w - 32, ta: 'center', size: 13, line: 17, c: ink, h: 'Sealed by hand' });
   }
   // 3 address label
   { const [w, h] = sizes[2], x = xs[2], y = ys[2];
@@ -52,10 +52,10 @@ export const labels = page((P0, g, ctx, th) => {
     s += mk(P, th, x + 16, y + 16, 24, C.iron, 'lb3');
     s += rect(P, { x: x + w - 72, y: y + 16, w: 56, h: 64, bd: C.fog4 }) + lab(P, { id: 'stamp', x: x + w - 72, y: y + 40, w: 56, ta: 'center', c: C.iron6, h: 'Stamp' });
     (br ? ['Name', 'Street', 'Suburb and postcode'] : ['Alex Chen', '14 Salamanca Place', 'Hobart TAS 7000']).forEach((v, i) => {
-      s += br ? lab(P, { id: 'text', x: x + 16, y: y + 110 + i * 40, c: C.iron6, h: v }) : t(P, { id: 'text-b', x: x + 16, y: y + 106 + i * 40, w: w - 32, size: 16, line: 24, wt: 600, c: C.iron, h: v });
+      s += br ? lab(P, { id: 'label-b', x: x + 16, y: y + 110 + i * 40, c: C.iron6, h: v }) : t(P, { id: 'text-d', x: x + 16, y: y + 106 + i * 40, w: w - 32, size: 16, line: 24, wt: 600, c: C.iron, h: v });
       s += hl(P, x + 16, y + 134 + i * 40, w - 32);
     });
-    s += lab(P, { id: 'br-return-address', x: x + 16, y: y + h - 28, w: w - 32, c: C.iron6, h: br ? 'Return address' : 'Return: Marlow Studio, North Hobart' });
+    s += lab(P, { id: 'label-c', x: x + 16, y: y + h - 28, w: w - 32, c: C.iron6, h: br ? 'Return address' : 'Return: Marlow Studio, North Hobart' });
   }
   caps.forEach(([k, v], i) => {
     const [w, h] = sizes[i];
@@ -78,17 +78,17 @@ export const stationery = page((P, g, ctx, th) => {
   // letterhead
   s += rect(P, { x: L.x, y: L.y, w: L.w, h: L.h, bg: C.chalk, bd: C.iron });
   s += mk(P, th, L.x + 16, L.y + 16, a4 ? 20 : 24, C.iron, 'sl1');
-  s += lab(P, { id: 'br-date-friday', x: L.x + 16, y: L.y + 56, c: C.iron6, h: br ? 'Date' : 'Friday 12 December' });
-  s += t(P, { id: 'br-dear-name', x: L.x + 16, y: L.y + 84, w: L.w - 32, size: 13, line: 17, wt: 600, c: C.iron, h: br ? 'Dear name,' : 'Dear Alex,' });
+  s += lab(P, { id: 'label', x: L.x + 16, y: L.y + 56, c: C.iron6, h: br ? 'Date' : 'Friday 12 December' });
+  s += t(P, { id: 'text', x: L.x + 16, y: L.y + 84, w: L.w - 32, size: 13, line: 17, wt: 600, c: C.iron, h: br ? 'Dear name,' : 'Dear Alex,' });
   for (let i = 0; i < (a4 ? 5 : 7); i++) s += hl(P, L.x + 16, L.y + 124 + i * 24, i % 4 === 3 ? (L.w - 32) * 0.6 : L.w - 32);
   s += hl(P, L.x + 16, L.y + L.h - 48, L.w - 32, C.iron);
-  s += lab(P, { id: 'br-address-and', x: L.x + 16, y: L.y + L.h - 36, w: L.w - 32, c: C.iron6, h: br ? 'Address and contact' : 'North Hobart, Tasmania' });
+  s += lab(P, { id: 'label-b', x: L.x + 16, y: L.y + L.h - 36, w: L.w - 32, c: C.iron6, h: br ? 'Address and contact' : 'North Hobart, Tasmania' });
   // business card, front then back
   s += rect(P, { x: C1.x, y: C1.y, w: C1.w, h: C1.h, bg: C.chalk, bd: C.iron });
   s += mk(P, th, C1.x + 16, C1.y + 16, 24, C.iron, 'sc1');
-  s += t(P, { id: 'br-name-jess', x: C1.x + 16, y: C1.y + C1.h - 76, w: C1.w - 32, size: 16, line: 24, wt: 600, c: C.iron, h: br ? 'Name' : 'Jess Rowe' });
-  s += t(P, { id: 'br-role-print', x: C1.x + 16, y: C1.y + C1.h - 52, w: C1.w - 32, size: 13, line: 17, c: C.iron6, h: br ? 'Role' : 'Print lead' });
-  s += t(P, { id: 'br-email-and', x: C1.x + 16, y: C1.y + C1.h - 32, w: C1.w - 32, size: 13, line: 17, c: C.iron, h: br ? 'Email and phone' : 'hello@marlowstudio.example' });
+  s += t(P, { id: 'text-b', x: C1.x + 16, y: C1.y + C1.h - 76, w: C1.w - 32, size: 16, line: 24, wt: 600, c: C.iron, h: br ? 'Name' : 'Jess Rowe' });
+  s += t(P, { id: 'text-c', x: C1.x + 16, y: C1.y + C1.h - 52, w: C1.w - 32, size: 13, line: 17, c: C.iron6, h: br ? 'Role' : 'Print lead' });
+  s += t(P, { id: 'text-d', x: C1.x + 16, y: C1.y + C1.h - 32, w: C1.w - 32, size: 13, line: 17, c: C.iron, h: br ? 'Email and phone' : 'hello@marlowstudio.example' });
   s += rect(P, { x: C2.x, y: C2.y, w: C2.w, h: C2.h, bg: gc });
   s += mk(P, th, C2.x + (C2.w - markW(th, 40)) / 2, C2.y + (C2.h - 40) / 2, 40, ink, 'sc2');
   // envelope (DL), mark top left, address window, stamp square
@@ -97,7 +97,7 @@ export const stationery = page((P, g, ctx, th) => {
   s += rect(P, { x: E.x + E.w - 72, y: E.y + 16, w: 56, h: 64, bd: C.fog4 }) + lab(P, { id: 'stamp', x: E.x + E.w - 72, y: E.y + 40, w: 56, ta: 'center', c: C.iron6, h: 'Stamp' });
   (br ? ['Name', 'Street', 'Suburb and postcode'] : ['Alex Chen', '14 Salamanca Place', 'Hobart TAS 7000']).forEach((v, i) => {
     const yy = E.y + E.h - 132 + i * 32;
-    s += br ? lab(P, { id: 'text', x: E.x + E.w * 0.4, y: yy, c: C.iron6, h: v }) : t(P, { id: 'text-b', x: R(E.x + E.w * 0.4), y: yy, w: E.w * 0.55, size: 16, line: 24, wt: i ? 400 : 600, c: C.iron, h: v });
+    s += br ? lab(P, { id: 'label-c', x: E.x + E.w * 0.4, y: yy, c: C.iron6, h: v }) : t(P, { id: 'text-e', x: R(E.x + E.w * 0.4), y: yy, w: E.w * 0.55, size: 16, line: 24, wt: i ? 400 : 600, c: C.iron, h: v });
   });
   // captions
   const cp = [
@@ -129,8 +129,8 @@ export const event = page((P, g, ctx, th) => {
   // pull-up banner: panel, mark, a line, a base bar
   s += rect(P, { x: ban.x, y: ban.y, w: ban.w, h: ban.h, bg: gc });
   s += mk(P, th, ban.x + (ban.w - markW(th, 36)) / 2, ban.y + 40, 36, ink, 'ev1');
-  s += t(P, { id: 'br-what-you', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? 'What you do, in one line' : 'Labels, cards and packaging' });
-  s += t(P, { id: 'br-where-to', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? 'Where to find us' : 'North Hobart' });
+  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? 'What you do, in one line' : 'Labels, cards and packaging' });
+  s += t(P, { id: 'text-b', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? 'Where to find us' : 'North Hobart' });
   s += rect(P, { x: ban.x - 8, y: floor - 12, w: ban.w + 16, h: 12, bg: C.iron6 });
   // table: top, cloth with the mark, goods on the top
   const tt = floor - tb.h - 12;
@@ -138,7 +138,7 @@ export const event = page((P, g, ctx, th) => {
   s += rect(P, { x: tb.x, y: tt + 12, w: tb.w, h: tb.h, bg: gc });
   s += mk(P, th, tb.x + (tb.w - markW(th, 48)) / 2, tt + 12 + (tb.h - 48) / 2, 48, ink, 'ev2');
   [[0.06, 96, 64], [0.26, 72, 96], [0.42, 120, 48], [0.7, 88, 72]].forEach(([f, w, h]) => { s += rect(P, { x: R(tb.x + tb.w * f), y: tt - h, w, h, bg: C.straw, bd: C.iron }); });
-  s += t(P, { id: 'br-price-list', x: R(tb.x + tb.w * 0.7) + 96, y: tt - 28, size: 13, line: 17, wt: 600, c: C.iron, h: br ? 'Price list' : 'Price list' });
+  s += t(P, { id: 'text-c', x: R(tb.x + tb.w * 0.7) + 96, y: tt - 28, size: 13, line: 17, wt: 600, c: C.iron, h: br ? 'Price list' : 'Price list' });
   // captions
   const cy = floor + (a4 ? 40 : 24);
   s += cap(P, m, cy, a4 ? 300 : 340, 'Pull-up banner', `${num(P, '850 x 2000 mm')}. The mark high, one line, the place.`);

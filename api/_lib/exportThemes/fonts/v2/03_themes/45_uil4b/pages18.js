@@ -67,26 +67,26 @@ PAGES.about = page((P, g, ctx, th) => {
     let pl = plan(44);
     if (pl.sum > y1 - y0 - 24 || pl.wraps) pl = plan(36);   // one step down (the A4 title size), so no part name breaks over two lines
     const extra = Math.max(0, (y1 - y0 - pl.sum) / Math.max(parts.length, 1));
-    s += t(P, { id: 'parts-and-where', x: ix, y: G.m / 2 - 8, size: 12, line: 16, wt: 500, c: cl.text, h: 'Parts and where they start' });
+    s += t(P, { id: 'parts-where-they', x: ix, y: G.m / 2 - 8, size: 12, line: 16, wt: 500, c: cl.text, h: 'Parts and where they start' });
     let y = y0;
     pl.items.forEach((it) => {
       s += rect(P, { x: ix, y: Math.round(y), w: iw, h: 1, bg: cl.text, cls: 'hl' });
       s += t(P, { fixed: true, f: 'd', x: ix, y: Math.round(y + 12), size: pl.z, line: pl.lh, wt: 400, ls: lsOf(th, pl.z, -0.03), c: cl.text, h: pad2(it.n, ctx.total) });   // page numbers are headings here, so Geist, not mono
-      s += T(P, { id: 'it-ln-map', f: 'd', x: ix, y: Math.round(y + 12 + pl.lh), w: iw, size: pl.z, line: pl.lh, wt: dispWt(th), ls: lsOf(th, pl.z, -0.03), c: cl.text, html: it.ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
+      s += T(P, { id: 'text', f: 'd', x: ix, y: Math.round(y + 12 + pl.lh), w: iw, size: pl.z, line: pl.lh, wt: dispWt(th), ls: lsOf(th, pl.z, -0.03), c: cl.text, html: it.ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
       y += it.h + extra;
     });
   } else {
     // A4: a list of rows, one module tall each with a hairline on top: the page number in the first column, the name in the sheet's second column (x = 3 modules, as the labels above)
     // up to 5 parts fit between row 8 and the foot row; more: 4 columns of 2 modules, two rows (Lead for the names)
     const four = parts.length > 5;
-    s += t(P, { id: 'parts-and-where-b', x: G.m, y: 7 * G.m + 20, size: 12, line: 16, wt: 500, c: cl.text, h: 'Parts and where they start' });
+    s += t(P, { id: 'parts-where-they-b', x: G.m, y: 7 * G.m + 20, size: 12, line: 16, wt: 500, c: cl.text, h: 'Parts and where they start' });
     if (!four) {
       const nz = 36, nl = 38, nx = 3 * G.m, nw = G.w - G.m - nx, r1 = (v) => Math.round(v * 10) / 10;
       parts.forEach((p, i) => {
         const y = r1((8 + i) * G.m), ty = r1(y + (G.m - nl) / 2);
         s += rect(P, { x: G.m, y, w: G.w - 2 * G.m, h: 1, bg: cl.text, cls: 'hl' });
         s += t(P, { fixed: true, f: 'd', x: G.m, y: ty, size: nz, line: nl, wt: 400, ls: lsOf(th, nz, -0.03), c: cl.text, h: pad2(p.n, ctx.total) });
-        s += T(P, { id: 'name', f: 'd', x: nx, y: ty, w: nw, size: nz, line: nl, wt: dispWt(th), ls: lsOf(th, nz, -0.03), c: cl.text, h: p.name, st: 'white-space:nowrap;' });
+        s += T(P, { id: 'text-b', f: 'd', x: nx, y: ty, w: nw, size: nz, line: nl, wt: dispWt(th), ls: lsOf(th, nz, -0.03), c: cl.text, h: p.name, st: 'white-space:nowrap;' });
       });
       s += rect(P, { x: G.m, y: r1((8 + parts.length) * G.m), w: G.w - 2 * G.m, h: 1, bg: cl.text, cls: 'hl' });
     } else {
@@ -96,7 +96,7 @@ PAGES.about = page((P, g, ctx, th) => {
         const ln = clampLines(face, p.name, nz, w, 2, lsOf(th, nz, -0.03));
         s += rect(P, { x, y, w, h: 1, bg: cl.text, cls: 'hl' });
         s += t(P, { fixed: true, f: 'd', x, y: y + 12, size: 36, line: 38, wt: 400, ls: lsOf(th, 36, -0.03), c: cl.text, h: pad2(p.n, ctx.total) });
-        s += T(P, { id: 'ln-map-esc', f: 'd', x, y: y + 12 + 38, w, size: nz, line: nl, wt: dispWt(th), ls: lsOf(th, nz, -0.03), c: cl.text, html: ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
+        s += T(P, { id: 'text-c', f: 'd', x, y: y + 12 + 38, w, size: nz, line: nl, wt: dispWt(th), ls: lsOf(th, nz, -0.03), c: cl.text, html: ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
       });
     }
   }
@@ -112,7 +112,7 @@ PAGES.about = page((P, g, ctx, th) => {
     if (big && ln.length > 4) ln = clampLines(face, text, lead, lw, 4, ls);
     const html = rect(P, { x: sx, y, w: sw, h: 1, bg: C.hair, cls: 'hl' })
       + t(P, { id: 'label', x: sx, y: ty + Math.round((lh - 16) / 2), w: 200, size: 12, line: 16, wt: 500, c: C.t1, h: label })
-      + t(P, { id: 'ln-map-esc-b', f: big ? 'd' : 'b', x: lx, y: ty, w: lw, size: lead, line: lh, wt: big ? dispWt(th) : 400, ls, c: C.ink, html: ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
+      + t(P, { id: 'text-d', f: big ? 'd' : 'b', x: lx, y: ty, w: lw, size: lead, line: lh, wt: big ? dispWt(th) : 400, ls, c: C.ink, html: ln.map(esc).join('<br>'), st: 'white-space:nowrap;' });
     return { html, bottom: ty + ln.length * lh };
   };
   const blocks = [[B.description, 'What we do'], [B.audience, 'Who it is for']].filter(([v]) => String(v || '').trim());
@@ -214,14 +214,14 @@ PAGES.files = page((P, g, ctx, th) => {
   for (const p of [32, 30, 28, 26, 24, 22]) { const pl = plan(p); if (total(pl) <= avail) { pitch = p; picked = pl; break; } }
   const drawGroup = (gr, x0, y) => {
     s += rect(P, { x: x0, y: Math.round(y), w: gr.W, h: 1, bg: C.hair, cls: 'hl' });
-    s += t(P, { id: 'gr-dl-map', f: 'm', x: x0, y: Math.round(y + 12), w: gr.W, size: nameZ, line: nameLH, wt: 400, c: C.ink, html: gr.dl.map(esc).join('<br>'), st: hang });
+    s += t(P, { id: 'text', f: 'm', x: x0, y: Math.round(y + 12), w: gr.W, size: nameZ, line: nameLH, wt: 400, c: C.ink, html: gr.dl.map(esc).join('<br>'), st: hang });
     const dirW = measure(gr.dl[gr.dl.length - 1], mono, nameZ, 0) * padOf(mono);
     s += inline(gr)
       ? t(P, { id: 'note', x: x0 + dirW + 16, y: Math.round(y + 12 + (nameLH - 16) / 2), w: gr.W - dirW - 16, size: noteZ, line: 16, wt: 400, c: C.t1, h: gr.note, st: 'white-space:nowrap;' })
       : t(P, { id: 'note-b', x: x0, y: Math.round(y + 12 + gr.dl.length * nameLH + 4), w: gr.W, size: noteZ, line: 16, wt: 400, c: C.t1, h: gr.note });
     y += headH(gr);
     gr.files.forEach((fi, i) => {
-      s += t(P, { id: 'gr-fl-map', f: 'm', x: x0, y: Math.round(y + (pitch - nameLH) / 2), w: gr.W, size: nameZ, line: nameLH, wt: 400, c: C.ink, html: gr.fl[i].map(esc).join('<br>'), st: hang });
+      s += t(P, { id: 'text-b', f: 'm', x: x0, y: Math.round(y + (pitch - nameLH) / 2), w: gr.W, size: nameZ, line: nameLH, wt: 400, c: C.ink, html: gr.fl[i].map(esc).join('<br>'), st: hang });
       y += (gr.fl[i].length - 1) * nameLH + pitch;
     });
     return y + GAPG;

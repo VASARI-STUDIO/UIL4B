@@ -14,12 +14,12 @@ const NEUTRAL = { 'type-roles': 'Type, set as it is used', space: 'Space around 
 const title = (th, id) => (th.source ? NEUTRAL[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
-const head = (P, th, id, w) => t(P, { id: 'title-th-id', f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.ground === C.iron ? inkOn(C.iron) : C.iron, h: title(th, id) });
+const head = (P, th, id, w) => t(P, { id: 'text', f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.ground === C.iron ? inkOn(C.iron) : C.iron, h: title(th, id) });
 const sentences = (s, max) => { const parts = String(s).match(/[^.!?]+[.!?]+/g) || [String(s)]; let out = ''; for (const p of parts) { if (out && (out + p).length > max) break; out += p; } return out.trim(); };
 const pal = (th) => normalise(th.colours);
 const fam = (css) => String(css).split(',')[0].replace(/['"]/g, '').trim();
 const abs = (x, y, w, h, html, st = '') => `<div class="a" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${html}</div>`;
-const svgBox = (P, x, y, w, h, inner) => rect(P, { id: 'text', x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${inner}</svg>` });
+const svgBox = (P, x, y, w, h, inner) => rect(P, { id: 'box', x, y, w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${inner}</svg>` });
 const dashed = (w, h, c, r = 0) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="${r}" fill="none" stroke="${c}" stroke-dasharray="5 4"/></svg>`;
 // the mark: Marlow Studio's tag, or a customer's symbol (square) drawn by their hook
 const drawMark = (th, h, fg, id, role) => (th.source ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
@@ -55,19 +55,19 @@ export const typeRoles = page((P, g, ctx, th) => {
     s += t(P, { id: 'text', f: b.f, x: tx, y: b.ty, w: tw, size: b.size, line: b.line, wt: b.wt, c: C.iron, ...(b.role === 'Body' && !br ? { html: esc(b.text).replace('open from 09:00.', '<span style="white-space:nowrap">sold out by 14:00.</span>') } : { h: b.text }) });
     const spec = `${esc(b.face)} ${num(P, b.wtx)}, ${num(P, b.set)}`;
     if (a4) {
-      s += t(P, { id: 'role', x: tx, y: b.y + padV, size: 16, line: 24, wt: 600, c: C.iron, h: b.role });
-      s += lab(P, { id: 'spec', right: g.right - pad, y: b.y + padV + 3.5, wt: 400, c: C.iron6, html: spec });
+      s += t(P, { id: 'text-b', x: tx, y: b.y + padV, size: 16, line: 24, wt: 600, c: C.iron, h: b.role });
+      s += lab(P, { id: 'label', right: g.right - pad, y: b.y + padV + 3.5, wt: 400, c: C.iron6, html: spec });
     } else {
       const ym = b.ty + (b.nl * b.line) / 2, gx = m + cw + 48;
       s += rect(P, { x: m + cw, y: Math.round(ym), w: 32, h: 1, bg: C.iron, cls: 'hl' });
-      s += t(P, { id: 'role-b', x: gx, y: Math.round(ym) - 28, size: 16, line: 24, wt: 600, c: C.iron, h: b.role });
-      s += lab(P, { id: 'spec-b', x: gx, y: Math.round(ym) + 6, wt: 400, c: C.iron6, html: spec });
+      s += t(P, { id: 'text-c', x: gx, y: Math.round(ym) - 28, size: 16, line: 24, wt: 600, c: C.iron, h: b.role });
+      s += lab(P, { id: 'label-b', x: gx, y: Math.round(ym) + 6, wt: 400, c: C.iron6, html: spec });
     }
   });
   const ny = top + (a4 ? 32 : 28), nw = a4 ? Math.floor((g.inner - 40) / 2) : 400;   // FX1a: the two notes are one row of two equal columns
   const n1 = br ? 'Mono sets only literal values: a time, a hex, a ratio or a size.' : th.rules.say.mono, n2 = br ? 'Sizes and line heights are in pixels.' : th.rules.say.money;
-  s += t(P, { id: 'text-b', x: m, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n1 });
-  s += t(P, { id: 'text-c', x: m + nw + 40, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n2 });
+  s += t(P, { id: 'text-d', x: m, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n1 });
+  s += t(P, { id: 'text-e', x: m + nw + 40, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n2 });
   return frame(P, s);
 });
 
@@ -88,7 +88,7 @@ export const space = page((P0, g, ctx, th) => {
   grid += `<rect x=".5" y="${L + .5}" width="${zw - 1}" height="${zh - 1}" fill="none" stroke="${k}" stroke-dasharray="6 4"/>`;
   s += rect(P, { x: zx, y: oy - 8, w: W + 8, h: H + 16, bg: C.chalk });   // a chalk plate, so the dimensions read as they did on the pale ground
   s += svgBox(P, zx, oy, W, H, grid);
-  s += rect(P, { id: 'mh', x: zx + 2 * X, y: zy + 2 * X, w: mw, h: mh, html: drawMark(th, mh, C.iron, 'sp1', true) });
+  s += rect(P, { id: 'box', x: zx + 2 * X, y: zy + 2 * X, w: mw, h: mh, html: drawMark(th, mh, C.iron, 'sp1', true) });
   // construction over the mark (Chalk lines), then the dimension lines
   const mx0 = 2 * X, mx1 = 2 * X + mw, my0 = L + 2 * X, my1 = L + 6 * X;
   let over = '';
@@ -101,7 +101,7 @@ export const space = page((P0, g, ctx, th) => {
   over += dV(zw + 24, my0, my1) + lead(`M${mx1} ${my0}H${zw + 24}M${mx1} ${my1}H${zw + 24}`); // its height
   over += dH(0, mx0, L + 4 * X) + dV(X, my0, my0 + X) + dV(mx0 + mw / 2, my1, L + zh);
   s += svgBox(P, zx, oy, W, H, over);
-  const dl = (x, y, w, txt, ta = 'center', bg = false) => lab(P, { id: 'num-txt', x, y, w, ta, c: C.iron, st: bg ? `background:${C.chalk};` : '', html: num(P, txt) });
+  const dl = (x, y, w, txt, ta = 'center', bg = false) => lab(P, { id: 'label', x, y, w, ta, c: C.iron, st: bg ? `background:${C.chalk};` : '', html: num(P, txt) });
   s += dl(zx + (mx0 + mx1) / 2 - 24, oy - 2, 48, `${mu}X`);
   s += dl(zx + zw + 34, zy + 4 * X - 8.5, 32, '4X', 'left');
   s += dl(zx + X - 16, zy + 4 * X - 26, 32, '2X', 'center', true);
@@ -109,26 +109,26 @@ export const space = page((P0, g, ctx, th) => {
   s += dl(zx + mx0 + mw / 2 + 10, zy + 7 * X - 8.5, 32, '2X', 'left', true);
   // below the drawing: what X is
   const capY = zy + zh + 24;
-  s += t(P, { id: 'is-quarter-of', x: zx, y: capY, w: a4 ? g.inner : 560, size: 16, line: 24, c: ink, html: `${num(P, 'X')} is a quarter of the mark's height. Clear space is ${num(P, '2X')} on every side, and nothing enters it: no type, no photo edge, no other mark.` });
+  s += t(P, { id: 'quarter-mark-height', x: zx, y: capY, w: a4 ? g.inner : 560, size: 16, line: 24, c: ink, html: `${num(P, 'X')} is a quarter of the mark's height. Clear space is ${num(P, '2X')} on every side, and nothing enters it: no type, no photo edge, no other mark.` });
   // the two smaller measures, ruled
   const rx = a4 ? m : 784, rw = a4 ? g.inner : g.right - 784, r1 = a4 ? capY + 96 : zy;
   s += rect(P, { x: rx, y: r1, w: rw, h: 1, bg: ink, cls: 'hl' });
   s += t(P, { id: 'smallest-size', x: rx, y: r1 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'Smallest size' });
   const bigH = br ? 96 : 64, smH = br ? 48 : 16, my = r1 + 56;
-  s += rect(P, { id: 'smh', x: rx, y: my + bigH - smH, w: markW(th, smH), h: smH, html: drawMark(th, smH, ink, 'sp2', true) });
-  s += rect(P, { id: 'big-h', x: rx + 96, y: my, w: markW(th, bigH), h: bigH, html: drawMark(th, bigH, ink, 'sp3', true) });
-  s += lab(P, { id: 'actual-size', x: rx, y: my + bigH + 8, c: ink, h: 'Actual size' }) + lab(P, { id: 'br-twice-four', x: rx + 96, y: my + bigH + 8, c: ink, h: br ? 'Twice' : 'Four times' });
+  s += rect(P, { id: 'box-b', x: rx, y: my + bigH - smH, w: markW(th, smH), h: smH, html: drawMark(th, smH, ink, 'sp2', true) });
+  s += rect(P, { id: 'box-c', x: rx + 96, y: my, w: markW(th, bigH), h: bigH, html: drawMark(th, bigH, ink, 'sp3', true) });
+  s += lab(P, { id: 'actual-size', x: rx, y: my + bigH + 8, c: ink, h: 'Actual size' }) + lab(P, { id: 'label-b', x: rx + 96, y: my + bigH + 8, c: ink, h: br ? 'Twice' : 'Four times' });
   const minTxt = `${num(P, '48 px')} wide on screen, ${num(P, '16 mm')} wide in print.`;
-  s += a4 ? t(P, { id: 'min-txt', x: rx + 360, y: my, w: rw - 360, size: 16, line: 24, c: ink, html: minTxt }) : t(P, { id: 'min-txt-b', x: rx, y: my + bigH + 36, w: rw, size: 16, line: 24, c: ink, html: minTxt });
+  s += a4 ? t(P, { id: 'text', x: rx + 360, y: my, w: rw - 360, size: 16, line: 24, c: ink, html: minTxt }) : t(P, { id: 'text-b', x: rx, y: my + bigH + 36, w: rw, size: 16, line: 24, c: ink, html: minTxt });
   const r2 = a4 ? r1 + 188 : my + bigH + 36 + 24 + 28;
   s += rect(P, { x: rx, y: r2, w: rw, h: 1, bg: ink, cls: 'hl' });
-  s += t(P, { id: 'the-stamp-has', x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'The stamp has its own space' });
+  s += t(P, { id: 'stamp-own-space', x: rx, y: r2 + 12, size: 16, line: 24, wt: 600, c: ink, h: 'The stamp has its own space' });
   const ty = r2 + 52;
-  s += rect(P, { id: 'text', x: rx, y: ty, w: TAG_W + 48, h: 96, html: dashed(TAG_W + 48, 96, k) });
-  s += rect(P, { id: 'text-b', x: rx + 24, y: ty + 24, w: TAG_W, h: 48, html: `<svg width="${TAG_W}" height="48" viewBox="0 0 ${TAG_W} 48" style="display:block"><rect x=".5" y=".5" width="${TAG_W - 1}" height="47" fill="none" stroke="${ink}"/><rect x="10.5" y="16.5" width="7" height="15" fill="none" stroke="${ink}"/></svg>` });
+  s += rect(P, { id: 'box-d', x: rx, y: ty, w: TAG_W + 48, h: 96, html: dashed(TAG_W + 48, 96, k) });
+  s += rect(P, { id: 'box-e', x: rx + 24, y: ty + 24, w: TAG_W, h: 48, html: `<svg width="${TAG_W}" height="48" viewBox="0 0 ${TAG_W} 48" style="display:block"><rect x=".5" y=".5" width="${TAG_W - 1}" height="47" fill="none" stroke="${ink}"/><rect x="10.5" y="16.5" width="7" height="15" fill="none" stroke="${ink}"/></svg>` });
   s += svgBox(P, rx + 104, ty, 12, 24, `<path d="M6 0V24M1 .5H11M1 23.5H11" stroke="${ink}" fill="none"/>`);
-  s += lab(P, { id: 'num-px', x: rx + 120, y: ty + 3.5, c: ink, html: num(P, '24 px') });
-  s += t(P, { id: 'the-stamp-keeps', x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: ink, html: `The stamp ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
+  s += lab(P, { id: 'label-c', x: rx + 120, y: ty + 3.5, c: ink, html: num(P, '24 px') });
+  s += t(P, { id: 'stamp-keeps-every', x: rx + TAG_W + 72, y: ty - 4, w: rw - TAG_W - 72, size: 16, line: 24, c: ink, html: `The stamp ${num(P, `${TAG_W} x 48`)} keeps ${num(P, '24 px')} of ${gN} or ${lN} on every side.` });
   return frame(P, s, { ink, strip: true });
 });
 
@@ -196,11 +196,11 @@ export const misuse = page((P, g, ctx, th) => {
     else if (!br) y = i < 4 ? g1 + Math.floor(i / 2) * G.hd : g2;
     cx = (cw - mw) / 2;
     s += rect(P, { x, y, w: cw, h: 1, bg: C.iron, cls: 'hl' });
-    s += rect(P, { id: 'text', x, y: y + 10, w: 24, h: 24, html: ico('sold', 24, C.iron) });
-    s += t(P, { id: 'name', x: x + 34, y: y + 10, size: 16, line: 24, wt: 600, c: C.iron, h: name });
+    s += rect(P, { id: 'box', x, y: y + 10, w: 24, h: 24, html: ico('sold', 24, C.iron) });
+    s += t(P, { id: 'text', x: x + 34, y: y + 10, size: 16, line: 24, wt: 600, c: C.iron, h: name });
     const bh = !br && (key === 'r5' || key === 'r6') ? stT : stH;   // the tag row's art box is taller
-    s += demo('dont', rect(P, { id: 'bh', x, y: y + 44, w: cw, h: bh, html: cell[key]() }));
-    if (key === 'r6') s += lab(P, { id: 'flare-on-iron', x: x + (cw - 280) / 2, y: y + 44 + (bh - 100) / 2 + 78, w: 280, ta: 'center', c: C.chalk, wt: 600, html: `Flare on Iron ${num(P, tgRatio)}` });
+    s += demo('dont', rect(P, { id: 'box-b', x, y: y + 44, w: cw, h: bh, html: cell[key]() }));
+    if (key === 'r6') s += lab(P, { id: 'flare-iron', x: x + (cw - 280) / 2, y: y + 44 + (bh - 100) / 2 + 78, w: 280, ta: 'center', c: C.chalk, wt: 600, html: `Flare on Iron ${num(P, tgRatio)}` });
     const fixAttr = typeof fix === 'string' && !fix.includes('<') ? { h: fix } : { html: fix };
     s += t(P, { id: 'text-b', x, y: y + 44 + bh + 12, w: !br && !a4 && key === 'r6' ? 380 : cw, size: 16, line: 24, c: C.iron, ...fixAttr });   // 16:9: the tag-on-Iron line stops short of the stamp
   });

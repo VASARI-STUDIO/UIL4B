@@ -211,14 +211,14 @@ PAGES.construction = page((P, g, ctx, th) => {
         S.push(`<circle cx="${u(c.cx)}" cy="${my + c.cy * s}" r="${c.r * s}" fill="none" stroke="${C.accentText}" stroke-width="1" stroke-dasharray="6 4"/><circle cx="${u(c.cx)}" cy="${my + c.cy * s}" r="2.5" fill="${C.accentText}"/>`);
         const rl = `r ${fx(c.r / NOTCH_UNITS)}`, dx = u(c.cx), dy = my + c.cy * s;   // c2 reads to the left of its dot, c3 centred just above its dot, c1 below and to the right of its dot
         const at = c.cx === 76.39 ? { right: dx - 8, y: dy - 8 } : c.cx === 177.79 ? { ta: 'center', x: dx - 40, w: 80, y: dy - 26 } : { x: dx + 12, y: dy + 16 };
-        L.push(t(P, { id: 'rl', f: 'm', ...at, size: 12, line: 16, wt: 400, c: C.accentText, h: rl }));
+        L.push(t(P, { id: 'text-c', f: 'm', ...at, size: 12, line: 16, wt: 400, c: C.accentText, h: rl }));
       });
     } else { bh(mx, mx + mw, my - 28); lab(fx(8 * ar), mx + mw / 2, my - 28 - 18); }
   }
   // the clear space: 4x, from the mark's right edge to the clear box
   const ym = my + mh / 2 + (mono ? mh * 0.28 : 0);
   bh(mx + mw, cx0 + cw, ym); lab('4x', (mx + mw + cx0 + cw) / 2, ym - 18);
-  const art = nc(rect(P, { id: 'text-c', x: 0, y: 0, w: g.w, h: g.h, html: `<svg width="${g.w}" height="${g.h}" style="position:absolute;left:0;top:0" fill="none">${S.join('')}</svg>` }) + `<div style="position:absolute;left:${mx}px;top:${my}px;line-height:0">${mkHtml}</div>`);
+  const art = nc(rect(P, { id: 'box', x: 0, y: 0, w: g.w, h: g.h, html: `<svg width="${g.w}" height="${g.h}" style="position:absolute;left:0;top:0" fill="none">${S.join('')}</svg>` }) + `<div style="position:absolute;left:${mx}px;top:${my}px;line-height:0">${mkHtml}</div>`);
   // the Field: the title, one sentence, the measures, and the 16 px minimum at true size
   const fieldW = a4 ? G.w : 5 * G.m, fieldH = a4 ? 4 * G.m : g.h;
   let s = rect(P, { x: 0, y: 0, w: fieldW, h: fieldH, bg: cl.field });
@@ -324,7 +324,7 @@ PAGES.misuse = page((P, g, ctx, th) => {
     if (it.outline) html = outlineEdge(html, big ? 2 : 1.5, `ms${n}o`);
     if (it.fillbox) { const f = html.replace(/(<rect\b[^>]*?)fill="none"/, `$1fill="${base}"`).replace(/(<text\b[^>]*?)fill="[^"]*"/, `$1fill="${bg}"`); html = f === html ? outlineEdge(html, big ? 2 : 1.5, `ms${n}o`) : f; }   // the box takes the mark's colour, the letter the ground's
     const ox = it.crowd ? -(mw * 0.5 + gap) / 2 : 0, tf = it.sx ? `transform:scale(${it.sx},${it.sy});` : it.rot ? `transform:rotate(${ROT}deg);` : '';
-    let inner = nc(rect(P, { id: 'mh', x: mcx - mw / 2 + ox, y: mcy - mh / 2, w: mw, h: mh, st: `display:flex;align-items:center;line-height:0;${tf}`, html }));
+    let inner = nc(rect(P, { id: 'box', x: mcx - mw / 2 + ox, y: mcy - mh / 2, w: mw, h: mh, st: `display:flex;align-items:center;line-height:0;${tf}`, html }));
     if (it.crowd) {   // text bars pressed against the mark: the neighbours that break the clear space
       const bx = mcx - mw / 2 + ox + mw + gap, bt = mcy - mh / 2, bhh = Math.max(3, mh / 11);
       inner += rect(P, { x: bx, y: bt + mh * 0.025, w: mw * 0.5, h: bhh, bg: C.t2 }) + rect(P, { x: bx, y: bt + mh * 0.2, w: mw * 0.38, h: bhh, bg: C.t2 }) + rect(P, { x: mcx - mw / 2 + ox, y: mcy + mh / 2 + gap, w: mw * 0.8, h: bhh, bg: C.t2 });
@@ -332,12 +332,12 @@ PAGES.misuse = page((P, g, ctx, th) => {
     s += `<div data-rule-demo="misuse" style="position:absolute;left:0;top:0;width:0;height:0">${inner}</div>`;
     // the strike: one diagonal across the distorted mark, in Ink (Bone on a dark cell), the brand's own pair
     const ah = ch - capH, ex = Math.min(cw / 2 - 12, (it.sx ? mw * it.sx : mw) / 2 + 28), ey = Math.min(ah / 2 - 10, (it.sy ? mh * it.sy : mh) / 2 + 22);
-    s += rect(P, { id: 'ah', x: cx, y: cy, w: cw, h: ah, html: `<svg width="${cw}" height="${ah}" style="position:absolute;left:0;top:0"><line x1="${cw / 2 - ex}" y1="${ah / 2 + ey}" x2="${cw / 2 + ex}" y2="${ah / 2 - ey}" fill="none" stroke="${textOn(bg)}" stroke-width="${big ? 3 : 1.5}" stroke-linecap="round"/></svg>` });
+    s += rect(P, { id: 'box-b', x: cx, y: cy, w: cw, h: ah, html: `<svg width="${cw}" height="${ah}" style="position:absolute;left:0;top:0"><line x1="${cw / 2 - ex}" y1="${ah / 2 + ey}" x2="${cw / 2 + ex}" y2="${ah / 2 - ey}" fill="none" stroke="${textOn(bg)}" stroke-width="${big ? 3 : 1.5}" stroke-linecap="round"/></svg>` });
     if (big) {   // the primary's caption sits inside its cell; the list rows carry theirs beside the thumbnail
       const sz = a4 ? 13 : 15, ln = a4 ? 20 : 22, by = cy + ch - (a4 ? 60 : 68);
-      s += t(P, { id: 'do-not', x: G.m, y: by, w: cw - 2 * G.m, size: sz, line: ln, wt: 500, c: C.ink, h: `Do not ${it.say}` }) + t(P, { id: 'it-why', x: G.m, y: by + ln, w: cw - 2 * G.m, size: sz, line: ln, wt: 400, c: C.t1, h: it.why });
+      s += t(P, { id: 'do-not', x: G.m, y: by, w: cw - 2 * G.m, size: sz, line: ln, wt: 500, c: C.ink, h: `Do not ${it.say}` }) + t(P, { id: 'why', x: G.m, y: by + ln, w: cw - 2 * G.m, size: sz, line: ln, wt: 400, c: C.t1, h: it.why });
     } else {
-      s += t(P, { id: 'do-not-b', x: textX, y: cy + 22, w: textW, size: 12, line: 16, wt: 500, c: C.ink, h: `Do not ${it.say}` }) + t(P, { id: 'it-why-b', x: textX, y: cy + 38, w: textW, size: 12, line: 16, wt: 400, c: C.t1, h: it.why });
+      s += t(P, { id: 'do-not-b', x: textX, y: cy + 22, w: textW, size: 12, line: 16, wt: 500, c: C.ink, h: `Do not ${it.say}` }) + t(P, { id: 'why-b', x: textX, y: cy + 38, w: textW, size: 12, line: 16, wt: 400, c: C.t1, h: it.why });
     }
   });
   for (let i = 0; i <= 5; i++) s += rect(P, { x: listX, y: listY + i * rowH, w: listW, h: 1, bg: C.hair });   // the list's ruled lines

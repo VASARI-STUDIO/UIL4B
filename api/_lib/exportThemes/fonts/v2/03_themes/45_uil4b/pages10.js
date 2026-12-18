@@ -12,7 +12,7 @@ const ratioTxt = (r) => (r >= 10 ? r.toFixed(1) : r.toFixed(2));
 const grade = (r) => { const w = verdictWord(r); return w === 'No' ? 'Fail' : w; };
 // Every colour drawn is a role colour: a hover or pressed tint is a layer of the text (or label) colour at low opacity over the fill, and a disabled control is its own colours at low opacity.
 const DIS = 0.45;
-const svgBox = (P, x, y, w, h, body, view, st = '') => rect(P, { id: 'text', x, y, w, h, st: 'line-height:0;' + st, html: `<svg style="display:block" width="${w}" height="${h}" viewBox="${view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` });
+const svgBox = (P, x, y, w, h, body, view, st = '') => rect(P, { id: 'box', x, y, w, h, st: 'line-height:0;' + st, html: `<svg style="display:block" width="${w}" height="${h}" viewBox="${view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` });
 const hline = (P, x, y, w, c) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 // A focus ring in the danger colour (or a colour within an RGB distance of 60 of it) reads as an error, so it is drawn in the text role instead. Ninecolour is the brand that triggers it.
 const rgbOf = (h) => { const m = String(h).replace('#', ''), f = m.length === 3 ? m.replace(/./g, '$&$&') : m; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
@@ -63,14 +63,14 @@ PAGES.buttons = page((P, g, ctx, th) => {
 
   // column heads, then the row heads and the hairlines between rows
   cols.forEach(([, name, sub], i) => {
-    s += t(P, { id: 'name', x: x0 + i * pitch, y: y0 + 10, w: pitch - 8, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
-      + t(P, { id: 'sub', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text', x: x0 + i * pitch, y: y0 + 10, w: pitch - 8, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-b', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
   });
   s += hline(P, M, y0 + headBand - 1, g.inner, R.border);
   rows.forEach(([, name, sub], j) => {
     const cy = rowTop + rowH * (j + 0.5);
-    s += t(P, { id: 'name-b', x: M + pad, y: cy - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: name })
-      + t(P, { id: 'sub-b', x: M + pad, y: cy - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text-c', x: M + pad, y: cy - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-d', x: M + pad, y: cy - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
     if (j < rows.length - 1) s += hline(P, M, rowTop + rowH * (j + 1), g.inner, R.border);
   });
 
@@ -95,11 +95,11 @@ PAGES.buttons = page((P, g, ctx, th) => {
   if (a4) {
     const ry = yEnd - contRow;
     s += hline(P, M, ry, g.inner, R.border) + cap(M + pad, ry + (contRow - 2 * lab.line) / 2, headW - 8);
-    KINDS.forEach((k, ki) => { s += t(P, { id: 'ratiohtml-labelratio-key', x: x0 + ki * pitch, y: ry, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(contRow) }); });
+    KINDS.forEach((k, ki) => { s += t(P, { id: 'text-e', x: x0 + ki * pitch, y: ry, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(contRow) }); });
   } else {
     const cx = M + g.inner - pad - contW + 20;
     s += cap(cx, y0 + 10, contW - 20);
-    KINDS.forEach((k, ki) => { s += t(P, { id: 'ratiohtml-labelratio-key-b', x: cx, y: rowTop + rowH * ki, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(rowH) }); });
+    KINDS.forEach((k, ki) => { s += t(P, { id: 'text-f', x: cx, y: rowTop + rowH * ki, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(rowH) }); });
   }
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
@@ -126,13 +126,13 @@ PAGES.inputs = page((P, g, ctx, th) => {
   const headRow = a4 ? 34 : 0;   // A4 puts each control's name on a line above its row, so the five states get the full width
 
   ISTATES.forEach(([, name, sub], i) => {
-    s += t(P, { id: 'name', x: x0 + i * pitch, y: y0 + 10, w: pitch - 6, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
-      + t(P, { id: 'sub', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 6, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text', x: x0 + i * pitch, y: y0 + 10, w: pitch - 6, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-b', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 6, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
   });
   s += hline(P, M, y0 + headBand - 1, g.inner, R.border);
 
   const message = (x, y) => svgBox(P, x, y + (msgH - 14) / 2, 14, 14, DANGER, '0 0 24 24').replace('<svg ', `<svg stroke="${R.danger}" stroke-width="2.4" `)
-    + t(P, { id: 'check-this-field', x: x + 20, y, size: lab.size, line: lab.line, wt: 500, c: R.danger, h: 'Check this field', st: 'white-space:nowrap;' });
+    + t(P, { id: 'check-field', x: x + 20, y, size: lab.size, line: lab.line, wt: 500, c: R.danger, h: 'Check this field', st: 'white-space:nowrap;' });
   const ring = (x, y, w, h, r) => rect(P, { x: x - 5, y: y - 5, w: w + 10, h: h + 10, bd: focusOf(R), bw: 2, r: r + 5 });
 
   const field = (c, st, x, y) => {
@@ -141,11 +141,11 @@ PAGES.inputs = page((P, g, ctx, th) => {
     let h = t(P, { id: 'label', x, y, w: fw, size: lab.size, line: lab.line, wt: 600, c: R.text, h: c.label })
       + rect(P, { x, y: fy, w: fw, h: fh, bg, bd, bw: bwid, r: rb });
     if (c.key === 'text') {
-      if (st === 'filled') h += t(P, { id: 'clip-th-val', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(th, val, body.size, fw - 28), st: centred(fh) });
+      if (st === 'filled') h += t(P, { id: 'text-c', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(th, val, body.size, fw - 28), st: centred(fh) });
       if (st === 'focus') h += rect(P, { x: x + 12, y: fy + (fh - 20) / 2, w: 1.5, h: 20, bg: R.text });
     } else {
       const set = st === 'filled';
-      h += t(P, { id: 'set-option-select', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: set ? R.text : R.textSoft, h: set ? 'Option 1' : 'Select', st: centred(fh) })
+      h += t(P, { id: 'text-d', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: set ? R.text : R.textSoft, h: set ? 'Option 1' : 'Select', st: centred(fh) })
         + svgBox(P, x + fw - 28, fy + (fh - 16) / 2, 16, 16, `<path d="M4 6l4 4 4-4" stroke="${R.textSoft}" stroke-width="1.6"/>`, '0 0 16 16');
     }
     if (st === 'error') h += message(x, fy + fh + 6);
@@ -179,14 +179,14 @@ PAGES.inputs = page((P, g, ctx, th) => {
       s += t(P, { fixed: true, x: M + pad, y: rt + 12, size: body.size, line: body.line, wt: 600, c: R.text, html: `${esc(c.name)}<span style="font-weight:400;color:${R.textSoft};font-size:${lab.size}px;margin-left:10px">${esc(c.sub)}</span>` });
       by = rt + headRow + (rowH - headRow - block) / 2;
     } else {
-      s += t(P, { id: 'name-b', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: c.name })
-        + t(P, { id: 'sub-b', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: c.sub });
+      s += t(P, { id: 'text-e', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: c.name })
+        + t(P, { id: 'text-f', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: c.sub });
       by = rt + (rowH - block) / 2;
     }
     ISTATES.forEach(([sk], i) => { const cell = (isField ? field : inline)(c, sk, x0 + i * pitch, by);
-      s += sk === 'disabled' ? rect(P, { id: 'text', x: 0, y: 0, w: 0, h: 0, st: `opacity:${DIS};`, html: cell }) : cell;; });   // a disabled control is the same drawing at low opacity
+      s += sk === 'disabled' ? rect(P, { id: 'box', x: 0, y: 0, w: 0, h: 0, st: `opacity:${DIS};`, html: cell }) : cell;; });   // a disabled control is the same drawing at low opacity
   });
-  if (swapped) s += t(P, { id: 'focus-uses-the', x: M, y: yEnd + 12, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Focus uses the text colour because the accent is also the error colour.' });
+  if (swapped) s += t(P, { id: 'focus-uses-text', x: M, y: yEnd + 12, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Focus uses the text colour because the accent is also the error colour.' });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
 
@@ -236,7 +236,7 @@ PAGES.cards = page((P, g, ctx, th) => {
     + group('Badges', 'Icon and word, never colour alone', `<div style="display:flex;flex-wrap:wrap;gap:12px">${STAT.map(badge).join('')}</div>`)
     + '</div></div></div>';
   return frame(P, tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title })
-    + rect(P, { id: 'yend', x: M, y: y0, w: g.inner, h: yEnd - y0, bg: R.surface, bd: R.border, r: rc, st: 'overflow:hidden;', html: inner }), { ground: 'bone' });
+    + rect(P, { id: 'box', x: M, y: y0, w: g.inner, h: yEnd - y0, bg: R.surface, bd: R.border, r: rc, st: 'overflow:hidden;', html: inner }), { ground: 'bone' });
 }, 'bone');
 
 // ---- voice (p22): the brand's 3 or 4 voice principles, each with its example line (th.brand.voice, { t, ex }). Set as type, not cards: the first principle is the lead, large, with its example set under it;
@@ -274,7 +274,7 @@ PAGES.voice = page((P, g, ctx, th) => {
     + `<div data-nocheck style="font-family:${dfam};font-size:${listZ.size}px;line-height:${listZ.line}px;font-weight:${dw};letter-spacing:${th.type.track(listZ.size)}em;color:${C.ink};text-wrap:balance">${esc(v.t)}</div>`
     + (v.ex ? `<div data-nocheck style="margin-top:12px;font-size:${listZ.q}px;line-height:${listZ.ql}px;font-weight:400;color:${C.t1};text-wrap:balance">${hang(v.ex)}</div>` : '') + '</div></div>';
   const list = `<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;${a4 ? 'margin-top:40px;' : ''}">${rest.map(row).join('')}</div>`;
-  s += rect(P, { id: 'text', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 0 : 64}px;font-family:${fam};justify-content:space-between">${lead}${list}</div>` });
+  s += rect(P, { id: 'box', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 0 : 64}px;font-family:${fam};justify-content:space-between">${lead}${list}</div>` });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
 
@@ -307,6 +307,6 @@ PAGES.words = page((P, g, ctx, th) => {
     + `<div data-nocheck style="font-family:${dfam};font-size:${sz}px;line-height:${Math.round(sz * 1.12)}px;font-weight:${dw};letter-spacing:${th.type.track(sz)}em;color:${C.ink};text-wrap:balance">${esc(x.t)}</div>`
     + (x.use ? `<div style="margin-top:8px;${ts(lab, 400, C.t2)}">Used in: ${esc(x.use)}</div>` : '') + '</div>';
   const supports = sup.length ? `<div style="${a4 ? `height:${supH}px;` : 'flex:1 1 0;'}min-width:0;min-height:0;display:flex;flex-direction:column"><div style="border-top:2px solid ${C.ink};padding-top:12px;height:${headH}px;box-sizing:border-box;${ts(lab, 600, C.t2)}">Supporting lines</div>${sup.map(supRow).join('')}</div>` : '';
-  s += rect(P, { id: 'text-b', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 48 : gap}px;font-family:${fam}">${table}${supports}</div>` });
+  s += rect(P, { id: 'box-b', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 48 : gap}px;font-family:${fam}">${table}${supports}</div>` });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');

@@ -75,7 +75,7 @@ export const typePage = page((P, g, ctx, th) => {
   // ---------- Font Gallery
   const A = panel(P, { x: M, y: y0, w: LW, h: hA, title: T.fonts, right: hero.role });
   const nameY = A.inner.y + 12;
-  html += A.html + nc(t(P, { id: 'hs-ls-map', f: 'd', x: A.inner.x, y: nameY, size: hs.size, line: hs.lh, wt: dwt, c: C.ink, html: hs.ls.map(esc).join('<br>') }));
+  html += A.html + nc(t(P, { id: 'text', f: 'd', x: A.inner.x, y: nameY, size: hs.size, line: hs.lh, wt: dwt, c: C.ink, html: hs.ls.map(esc).join('<br>') }));
   const wy = nameY + nameH - weights.length * 24;
   weights.forEach(([w, name], i) => {
     html += t(P, { fixed: true, x: A.inner.x + innerW - colW, y: wy + i * 24, size: body.size, line: 24, wt: w, c: C.ink, html: `<span>${esc(name)}</span><span style="font-family:${th.fonts.mono};font-weight:400;font-size:${val.size}px;color:${C.t2};margin-left:8px">${w}</span>` });
@@ -83,7 +83,7 @@ export const typePage = page((P, g, ctx, th) => {
   let ly = A.y + hA - 16 - licH;
   licLines.forEach(({ i, files }) => {
     html += t(P, { fixed: true, x: A.inner.x, y: ly, size: lab.size, line: 18, wt: 400, c: C.t1, html: `<b style="font-weight:600;color:${C.ink}">${esc(i.family)}</b>, ${esc(i.note || i.licence)}` });
-    if (files.length) html += t(P, { id: 'files-map-join', f: 'm', x: A.inner.x, y: ly + 18, size: val.size, line: 18, wt: 400, c: C.t1, html: files.map((f) => `<span style="margin-right:16px">${esc(f)}</span>`).join('') });
+    if (files.length) html += t(P, { id: 'text-b', f: 'm', x: A.inner.x, y: ly + 18, size: val.size, line: 18, wt: 400, c: C.t1, html: files.map((f) => `<span style="margin-right:16px">${esc(f)}</span>`).join('') });
     ly += 18 + (files.length ? 18 : 0) + 6;
   });
 
@@ -100,10 +100,10 @@ export const typePage = page((P, g, ctx, th) => {
     const ry = B.inner.y + top0 + i * vp;
     if (a4) {
       html += t(P, { id: 'label', x: B.inner.x, y: ry + 2, size: lab.size, line: 18, wt: 400, c: C.t2, h: label });
-      html += t(P, { id: 'text', f: 'm', x: B.inner.x, y: ry + 20, size: body.size, line: body.line, wt: 400, c: C.ink, h: v });
+      html += t(P, { id: 'text-c', f: 'm', x: B.inner.x, y: ry + 20, size: body.size, line: body.line, wt: 400, c: C.ink, h: v });
     } else {
       html += t(P, { id: 'label-b', x: B.inner.x, y: ry, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: label, st: `height:${vp + 8}px;line-height:${vp + 8}px;` });
-      html += t(P, { id: 'text-b', f: 'm', x: B.inner.x + 170, y: ry, size: body.size, line: vp, wt: 400, c: C.ink, h: v, st: `height:${vp}px;line-height:${vp}px;` });
+      html += t(P, { id: 'text-d', f: 'm', x: B.inner.x + 170, y: ry, size: body.size, line: vp, wt: 400, c: C.ink, h: v, st: `height:${vp}px;line-height:${vp}px;` });
     }
     if (i < values.length - 1) html += rect(P, { x: B.inner.x, y: ry + vp - 1, w: B.inner.w, h: 1, bg: C.hair, cls: 'hl' });
   });
@@ -133,8 +133,8 @@ export const typePage = page((P, g, ctx, th) => {
   const ch = a4 ? bh : Math.max(pairNeed, 0), cy = a4 ? by : y0;
   const Cp = panel(P, { x: cx, y: cy, w: cw, h: ch, title: T.pairs, right: dispFam === bodyFam ? `${dispFam} ${dwt} over 400` : `${dispFam} over ${bodyFam}` });
   const off = a4 ? Math.max(12, Math.round((Cp.inner.h - (hp.ls.length * hp.lh + 10 + (leadSrc ? lead.n * body.line : 0))) / 2)) : 12;
-  html += Cp.html + t(P, { id: 'hp-ls-map', f: 'd', x: Cp.inner.x, y: Cp.inner.y + off, w: cInner, size: hp.size, line: hp.lh, wt: dwt, c: C.ink, html: hp.ls.map(esc).join('<br>') });
-  if (leadSrc) html += t(P, { id: 'lead-text', x: Cp.inner.x, y: Cp.inner.y + off + hp.ls.length * hp.lh + 10, w: cInner, size: body.size, line: body.line, wt: 400, c: C.t1, h: lead.text });
+  html += Cp.html + t(P, { id: 'text-e', f: 'd', x: Cp.inner.x, y: Cp.inner.y + off, w: cInner, size: hp.size, line: hp.lh, wt: dwt, c: C.ink, html: hp.ls.map(esc).join('<br>') });
+  if (leadSrc) html += t(P, { id: 'text-f', x: Cp.inner.x, y: Cp.inner.y + off + hp.ls.length * hp.lh + 10, w: cInner, size: body.size, line: body.line, wt: 400, c: C.t1, h: lead.text });
 
   // ---------- Type Scale: five rows, the sample set at its size, the value on the right
   const dx = a4 ? M : RX, dw = a4 ? g.inner : RW, dy = a4 ? by + bh + GAP : cy + ch + GAP, dh = y0 + H - dy;
@@ -173,7 +173,7 @@ const GLYPHS = [
 ];
 const SEL = 4;
 const MAGNIFIER = 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M21 21l-4.35-4.35';
-const glyph = (P, d, x, y, s, color, sw = 1.5) => rect(P, { id: 'text', x, y, w: s, h: s, html: `<svg style="position:absolute;left:0;top:0" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
+const glyph = (P, d, x, y, s, color, sw = 1.5) => rect(P, { id: 'box', x, y, w: s, h: s, html: `<svg style="position:absolute;left:0;top:0" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const iconsPage = page((P, g, ctx, th) => {
@@ -224,7 +224,7 @@ export const iconsPage = page((P, g, ctx, th) => {
   html += glyph(P, MAGNIFIER, W.inner.x + 12, fy + 8, ICON.size, C.t2);
   html += t(P, { id: 'arrow', x: W.inner.x + 48, y: fy, size: body.size, line: body.line, wt: 400, c: C.ink, h: 'arrow', st: `height:${fh}px;line-height:${fh}px;` });
   const cy = fy + fh + 12;
-  html += t(P, { id: 'icons-for-carrow', x: W.inner.x, y: cy, size: lab.size, line: 18, wt: 400, c: C.t2, h: `${GLYPHS.length} icons for \u201Carrow\u201D` });
+  html += t(P, { id: 'icons-carrow', x: W.inner.x, y: cy, size: lab.size, line: 18, wt: 400, c: C.t2, h: `${GLYPHS.length} icons for \u201Carrow\u201D` });
   const gy = cy + 18 + 10, cols = 6, rows = Math.ceil(GLYPHS.length / cols), cw = W.inner.w / cols, rh = (W.inner.y + W.inner.h - gy) / rows;
   for (let i = 0; i < GLYPHS.length; i++) {
     const c = i % cols, r = Math.floor(i / cols), cx = W.inner.x + c * cw, cyy = gy + r * rh, sel = i === SEL;
@@ -232,7 +232,7 @@ export const iconsPage = page((P, g, ctx, th) => {
     if (sel) html += rect(P, { x: cx + 4, y: cyy + 4, w: cw - 8, h: rh - 8, bg: C.accent, r: 10 });
     const fg = sel ? C.accentInk : C.ink;
     html += glyph(P, GLYPHS[i][1], ix, iy, ICON.size, fg, ICON.stroke);
-    html += t(P, { id: 'glyphs', x: cx, y: iy + 32, w: cw, ta: 'center', size: lab.size, line: 18, wt: 400, c: sel ? C.accentInk : C.t2, h: GLYPHS[i][0], st: 'white-space:nowrap;' });
+    html += t(P, { id: 'text-b', x: cx, y: iy + 32, w: cw, ta: 'center', size: lab.size, line: 18, wt: 400, c: sel ? C.accentInk : C.t2, h: GLYPHS[i][0], st: 'white-space:nowrap;' });
   }
   }
 
@@ -244,14 +244,14 @@ export const iconsPage = page((P, g, ctx, th) => {
   html += rect(P, { x: px, y: py, w: prevW, h: prevH, bg: C.bone, bd: C.hair, r: 8 });
   const PV = Math.min(own && a4 ? 152 : 96, prevH - 16, prevW - 24);   // the preview is drawn at 96 px: four times the 24 px grid, so its stroke is four times too, and the box says so
   if (own) html += tile(px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, 'ic-prev');
-  else html += glyph(P, GLYPHS[SEL][1], px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, C.ink, ICON.stroke) + t(P, { id: 'shown-at', x: px + 10, y: py + prevH - 26, size: lab.size, line: 18, wt: 400, c: C.t2, h: `Shown at ${PV / ICON.size}x` });
+  else html += glyph(P, GLYPHS[SEL][1], px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, C.ink, ICON.stroke) + t(P, { id: 'shown', x: px + 10, y: py + prevH - 26, size: lab.size, line: 18, wt: 400, c: C.t2, h: `Shown at ${PV / ICON.size}x` });
   const ox = a4 ? px + prevW + 24 : px, ow = a4 ? E.inner.w - prevW - 24 : E.inner.w, oy = a4 ? py : py + prevH + 14, R = ox + ow;
   const opts = own ? ['Format', 'Size', 'Colour', 'File'] : ['Format', 'Size', 'Stroke width', 'Colour', 'File'];
   const by = E.y + eh - 16 - 40, pitch = Math.max(44, Math.min(a4 ? (own ? 110 : 72) : 54, Math.floor((by - 10 - oy) / opts.length)));   // the rows share the room above the buttons
-  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { id: 'text-b', f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
+  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { id: 'text-c', f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
   opts.forEach((name, i) => {
     const ry = oy + i * pitch + Math.round((pitch - 44) / 2);   // a roomy row keeps its content centred between its rules
-    html += t(P, { id: 'name', x: ox, y: ry, size: lab.size, line: 18, wt: 500, c: C.ink, h: name, st: 'height:32px;line-height:32px;' });
+    html += t(P, { id: 'text-d', x: ox, y: ry, size: lab.size, line: 18, wt: 500, c: C.ink, h: name, st: 'height:32px;line-height:32px;' });
     if (name === 'Format') {
       const on = own ? 52 : 0;   // a customer's icon is a PNG: the right half is the one on
       html += rect(P, { x: R - 104, y: ry + 2, w: 104, h: 28, bd: C.hair, r: 8 }) + rect(P, { x: R - 104 + on, y: ry + 2, w: 52, h: 28, bg: C.ink, r: 8 });
@@ -270,8 +270,8 @@ export const iconsPage = page((P, g, ctx, th) => {
     html += rect(P, { x: ox, y: oy + (i + 1) * pitch - 6, w: ow, h: 1, bg: C.hair, cls: 'hl' });
   });
   const b1 = Math.round(ow * 0.6) - 6, b2 = ow - b1 - 12;
-  html += rect(P, { x: ox, y: by, w: b1, h: 40, bg: C.accent, r: 8 }) + t(P, { id: 'own-download-png', x: ox, y: by, w: b1, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.accentInk, h: own ? 'Download PNG' : 'Copy SVG' });
-  html += rect(P, { x: ox + b1 + 12, y: by, w: b2, h: 40, bg: C.white, bd: C.hair, r: 8 }) + t(P, { id: 'own-copy-download', x: ox + b1 + 12, y: by, w: b2, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.ink, h: own ? 'Copy' : 'Download' });
+  html += rect(P, { x: ox, y: by, w: b1, h: 40, bg: C.accent, r: 8 }) + t(P, { id: 'text-e', x: ox, y: by, w: b1, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.accentInk, h: own ? 'Download PNG' : 'Copy SVG' });
+  html += rect(P, { x: ox + b1 + 12, y: by, w: b2, h: 40, bg: C.white, bd: C.hair, r: 8 }) + t(P, { id: 'text-f', x: ox + b1 + 12, y: by, w: b2, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.ink, h: own ? 'Copy' : 'Download' });
 
   return frame(P, html, { ground: 'bone', lit: ['icons'] });
 }, 'bone');

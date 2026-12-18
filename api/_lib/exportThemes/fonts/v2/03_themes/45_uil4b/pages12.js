@@ -453,7 +453,7 @@ const credit = (P, ctx, x, y, colour, right) => (ctx.free ? T(P, { fixed: true, 
 // ---- the Field: one rectangle of whole modules, the mark cropped by its edges, and its locator (the whole mark at 48 px with the crop drawn on it)
 function field(P, th, o) {   // o: x, y, w, h, kind, a (an anchor from anchorsFor or crop), id; m (the module, by width when absent), nx (x in modules, NX when absent)
   const M = markModel(th), cl = fieldColours(o.kind), b = M.bbox, a = o.a;
-  const art = rect(P, { id: 'text', x: o.x, y: o.y, w: o.w, h: o.h, bg: cl.field, st: 'overflow:hidden;', html: wholeOwn(th) ? wholeBox(th, o.w, o.h) : `<div style="position:absolute;left:${a.ox}px;top:${a.oy}px;line-height:0">${cropMark(th, M, b.h * a.s, cl.mark, o.id)}</div>` });
+  const art = rect(P, { id: 'box', x: o.x, y: o.y, w: o.w, h: o.h, bg: cl.field, st: 'overflow:hidden;', html: wholeOwn(th) ? wholeBox(th, o.w, o.h) : `<div style="position:absolute;left:${a.ox}px;top:${a.oy}px;line-height:0">${cropMark(th, M, b.h * a.s, cl.mark, o.id)}</div>` });
   // keep: boxes (page coordinates) where the page sets its own text on the field (the folio, the running head). Where the crop's ink reaches a box, a plate of the field colour clears it,
   // so the text always has the field under it and never the mark.
   // A box wholly inside the ink needs no plate: the text takes the field colour instead (inkAll[i]), the pair the mark and field already hold at 3:1.
@@ -497,10 +497,10 @@ function openerLocator(P, th, F, a, cl, id, xpx) {
 function strip(P, th, o) {   // o: cells, heights, ai (anchor index), fg, bg, id
   const M = markModel(th), b = M.bbox, PM = pickModel(th);
   return nc(o.cells.map((cell, n) => {
-    if (wholeOwn(th)) return rect(P, { id: 'cell', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: wholeBox(th, cell.w, cell.h, o.heights[n]) });
+    if (wholeOwn(th)) return rect(P, { id: 'box', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: wholeBox(th, cell.w, cell.h, o.heights[n]) });
     if (cell.whole && o.heights[n] === STRIP_H[1] && !PM.mono) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
       const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = inkTile ? o.fg : o.bg, bx = 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;
-      return rect(P, { id: 'cell-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${markHtml(th, M, h, fg, `${o.id}s${n}`)}</div>` });
+      return rect(P, { id: 'box-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${markHtml(th, M, h, fg, `${o.id}s${n}`)}</div>` });
     }
     const [c, r] = ORDER[cell.whole ? 0 : o.ai], s = o.heights[n] / b.h, pt = o.pick && o.pick[n], ax = pt ? (pt.au - b.x) * s : ((b.w * (2 * c + 1)) / 6) * s, ay = pt ? (pt.av - b.y) * s : ((b.h * (2 * r + 1)) / 6) * s;
     return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${cell.w / 2 - ax}px;top:${cell.h / 2 - ay}px;line-height:0">${cropMark(th, M, o.heights[n], o.fg, `${o.id}s${n}`)}</div>` });
@@ -574,16 +574,16 @@ function coverOrBack(P, g, ctx, th, back) {
     body += hl(2 * G.m, 0, 1, 794) + cells.slice(1).map((c) => hl(2 * G.m, c.top, G.w - 2 * G.m, 1)).join('') + hl(2 * G.m, 793, G.w - 2 * G.m, 1);
     labels.forEach((n, i) => { body += stripLabel(P, n, 20, cells[i].top + cells[i].rh - 36, cl.text); });
     const fy = 1123 - 90.8 / 2 - 8;   // row 13 holds the name and the version (row 0 is the Strip's)
-    body += T(P, { id: 'name', x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: `<span>${esc(th.brand.name)}</span>${back ? '' : `<span style="font-weight:400">${esc(th.brand.version)}</span>`}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+    body += T(P, { fixed: true, id: null, x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${back ? '' : `<span${slotAttr(P, { id: 'version', h: th.brand.version, x: G.m, w: 120, size: 12, wt: 400 }, 'text')} style="font-weight:400">${esc(th.brand.version)}</span>`}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
     body += credit(P, ctx, 0, fy, cl.text, G.w - G.m);
   }
   if (!back) {   // the title: two lines of display, left at the margin, on clear field under the small cells (80 px clear of the crops); the last baseline is y 616 at 16:9
     const w = g.a4 ? G.w - 2 * G.m : 480, d = balance2(th, ctxTitle(th, ctx), displayFit(th, ctxTitle(th, ctx), STEPS(Ty), w, 2), w), line = Math.round(d.size * 0.95), base = g.a4 ? 13 * G.m - 20 : 616;
-    body += t(P, { id: 'lines-map-esc', f: 'd', x: G.m, base, lines: d.lines.length, w: w + 40, size: d.size, line, wt: dispWt(th), ls: dispLs(th, d.size), c: cl.text, html: d.lines.map(esc).join('<br>'), st: 'white-space:nowrap;' });
+    body += t(P, { id: 'text', f: 'd', x: G.m, base, lines: d.lines.length, w: w + 40, size: d.size, line, wt: dispWt(th), ls: dispLs(th, d.size), c: cl.text, html: d.lines.map(esc).join('<br>'), st: 'white-space:nowrap;' });
   } else {       // the contact, at lead size: 16:9 hangs its last line at y 624 under the small cells' frames (x 660); A4 starts 40 px under the Strip
     const rows = [th.brand.site, th.brand.email, th.brand.phone].map((v) => String(v || '').trim()).filter(Boolean), lh = Math.round(Ty.lead * 1.4);
     const x = g.a4 ? G.m : 660, y0 = g.a4 ? 10 * G.m + 40 : 624 - rows.length * lh;
-    rows.forEach((v, i) => { body += T(P, { id: 'text', x, y: y0 + i * lh, size: Ty.lead, line: lh, wt: 400, c: cl.text, h: v }); });
+    rows.forEach((v, i) => { body += T(P, { id: 'text-b', x, y: y0 + i * lh, size: Ty.lead, line: lh, wt: 400, c: cl.text, h: v }); });
   }
   return section(P, ctx, g, cl.field, cl.text, body);
 }
@@ -605,7 +605,7 @@ function opener(P, g, ctx, th) {
   ids.slice(0, 5).forEach((id, i) => {
     const n = ctx.list.indexOf(id) + 1;
     body += t(P, { fixed: true, f: 'm', x: G.m, y: y0 + i * rh, size: Ty.body, line: rh, wt: 400, c: quiet, h: pad2(n, ctx.total) });
-    body += t(P, { id: 'tt-id-id', x: nx, y: y0 + i * rh, size: Ty.body, line: rh, wt: 400, c: sheetInk, h: TT[id] || id, st: `max-width:${(g.a4 ? G.w - G.m : 640) - nx}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` });
+    body += t(P, { id: 'text-b', x: nx, y: y0 + i * rh, size: Ty.body, line: rh, wt: 400, c: sheetInk, h: TT[id] || id, st: `max-width:${(g.a4 ? G.w - G.m : 640) - nx}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` });
   });
   // chrome: the running head sits on the sheet at 16:9 and on the field on A4; the folio sits on the sheet
   body += g.a4 ? runHead(P, th, G, { part: title, c: cl.text, c2: cl.text }) : runHead(P, th, G, { part: title, c: sheetInk, c2: quiet });

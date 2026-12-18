@@ -12,11 +12,11 @@ export function cover(theme, size, ctx) {
   // BL1b: a customer's long name is fitted to the page (the line above is kept as it is for the unbranded book): 96 on one line, else 48 on up to two, then "Visual guidelines" last.
   if (theme.source) {
     const r = fitDisplay(theme, theme.brand.name, g.inner, [g.display(96), g.display(48)], { maxLines: 2 }), big = r.size === g.display(96);
-    s = t(P, { id: 'lines-visual-guidelines', f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: r.lines.length + 1, size: r.size, line: big ? (a4 ? 64 : 104) : r.size + 8, c: C.ink, html: [...r.lines, 'Visual guidelines'].map(esc).join('<br>') });
+    s = t(P, { id: 'text', f: 'd', x: g.col(0), base: a4 ? 240 : 280, lines: r.lines.length + 1, size: r.size, line: big ? (a4 ? 64 : 104) : r.size + 8, c: C.ink, html: [...r.lines, 'Visual guidelines'].map(esc).join('<br>') });
   }
   // R5c: the meter runs the full measure from the left margin, bars 8 wide and 8 apart, no axis (it is a share, never a time). The caption sits under its left end; the lockup (mark, Ink, 24 tall) is top right.
   s += meter(P, { x: g.col(0), bottom, h0, width: g.inner, fill: C.ink, flush: true });
-  s += t(P, { id: 'cover-note', f: 'm', x: g.col(0), y: bottom + 12, w: g.span(4), size: 12, line: 16, c: T.ink, h: theme.brand.copy.coverNote });
+  s += t(P, { id: 'text-b', f: 'm', x: g.col(0), y: bottom + 12, w: g.span(4), size: 12, line: 16, c: T.ink, h: theme.brand.copy.coverNote });
   s += lg(P, 'lockup', { x: g.right - 320, y: a4 ? 40 : 48, w: 320, h: 24, fg: C.ink, id: 'cv' }).replace('style="', 'style="text-align:right;');
   // The receipt band: a perforated rule along the bottom edge, then version, date and region as one line each, like the foot of a delivery receipt.
   const by = a4 ? 1076 : 672, cells = theme.brand.copy.coverBand;
@@ -24,7 +24,7 @@ export function cover(theme, size, ctx) {
   cells.forEach(([k, v], i) => {
     const pos = i === 0 ? { x: g.col(0) } : i === cells.length - 1 ? { right: g.right } : { x: g.col(a4 ? 2 : 4) };
     // the Free edition's cover carries the credit in the middle cell, as every Free foot does
-    if (P.ctx && P.ctx.free && i > 0 && i < cells.length - 1) { s += t(P, { id: 'made-with-ui', f: 'm', ...pos, base: by + 24, size: 12, c: T.quiet, h: 'Made with UI L4B' }); return; }
+    if (P.ctx && P.ctx.free && i > 0 && i < cells.length - 1) { s += t(P, { id: 'made-ui', f: 'm', ...pos, base: by + 24, size: 12, c: T.quiet, h: 'Made with UI L4B' }); return; }
     s += t(P, { fixed: true, f: 'm', ...pos, base: by + 24, size: 12, c: T.quiet, html: `${esc(k)}&nbsp;&nbsp;<span style="color:${T.ink}">${esc(v)}</span>` });
   });
   return fwFrame(P, s, { head: false, foot: false });
@@ -37,7 +37,7 @@ export function contents(theme, size, ctx) {
   const bfc = faceFor(theme, "body", 400), iw = g.inner, il = wrap(String(theme.brand.contentsLead).replace(/<[^>]+>/g, ""), bfc, g.lead.size, iw).length, y0 = a4 ? 64 + il * 32 + 24 : 72 + il * 32 + 40, pitch = Math.min(n < 7 ? (a4 ? 176 : 112) : a4 ? 120 : 80, Math.floor(((a4 ? 1048 : 648) - y0) / n / 8) * 8), bx = a4 ? g.col(4) : g.col(9), bw = a4 ? g.span(2) : g.span(3);
   const nameOf = (hex) => (theme.colours.find((c) => c.hex.toUpperCase() === hex.toUpperCase()) || {}).name || '';
   // R5e: the intro runs the width on A4 (two lines) and sits higher (y 72 on 16:9, 64 on A4); 16:9 keeps 48 px (two steps of 24) between it and the first rule, A4 24 px, which also gives the page titles room under each name.
-  let s = t(P, { id: 'contents-lead', x: g.col(0), y: a4 ? 64 : 72, w: iw, size: g.lead.size, line: g.lead.line, h: theme.brand.contentsLead });
+  let s = t(P, { id: 'text', x: g.col(0), y: a4 ? 64 : 72, w: iw, size: g.lead.size, line: g.lead.line, h: theme.brand.contentsLead });
   const last = secs[n - 1].to;
   secs.forEach((x, i) => {
     // The back page (On call) is Butter, so its swatch is Butter; the Butter row lists the cover and the back page with the section's own.
@@ -48,17 +48,17 @@ export function contents(theme, size, ctx) {
     if (a4) {
       // A4: number and name share a baseline, and the section's page titles run under the name, so the rows read as a real contents list.
       s += t(P, { fixed: true, f: 'm', x: g.col(0), base: y + 48, size: 12, c: 'quiet', h: `${x.n}.0` });
-      s += t(P, { id: 'name', f: 'd', x: g.col(1), base: y + 48, size: ds, line: ds, c: 'ink', h: x.name });
-      s += t(P, { id: 'ids-filter-id', x: g.col(1), y: y + 60, w: bx - g.col(1) - 32, size: 12, line: 16, c: 'quiet', h: x.ids.filter((id) => !id.startsWith('open-')).map((id) => theme.titles[id] || id).join(', ') });
+      s += t(P, { id: 'text-b', f: 'd', x: g.col(1), base: y + 48, size: ds, line: ds, c: 'ink', h: x.name });
+      s += t(P, { id: 'text-c', x: g.col(1), y: y + 60, w: bx - g.col(1) - 32, size: 12, line: 16, c: 'quiet', h: x.ids.filter((id) => !id.startsWith('open-')).map((id) => theme.titles[id] || id).join(', ') });
     } else {
       s += t(P, { fixed: true, f: 'm', x: g.col(0), y: y + 12, size: 12, c: 'quiet', h: `${x.n}.0` });
-      s += t(P, { id: 'name-b', f: 'd', x: g.col(1), base: y + pitch - 16, size: ds, line: ds, c: 'ink', h: x.name });
+      s += t(P, { id: 'text-d', f: 'd', x: g.col(1), base: y + pitch - 16, size: ds, line: ds, c: 'ink', h: x.name });
     }
     s += rect(P, { x: bx, y, w: bw, h: pitch, bg: F, bd: F.toUpperCase() === C.paper.toUpperCase() ? 'ink' : null });
-    s += t(P, { id: 'range', f: 'm', x: bx + 16, y: y + 12, size: 12, c: Tf.ink, h: range }) + t(P, { fixed: true, f: 'm', x: bx + 16, base: y + pitch - 14, size: 12, c: Tf.quiet, h: `${nameOf(F)}  ${F}` });
+    s += t(P, { id: 'text-e', f: 'm', x: bx + 16, y: y + 12, size: 12, c: Tf.ink, h: range }) + t(P, { fixed: true, f: 'm', x: bx + 16, base: y + pitch - 14, size: 12, c: Tf.quiet, h: `${nameOf(F)}  ${F}` });
   });
   // FF1: the key under the list. The Butter row owns pp 5 to 8 only; the cover and the back page wear the same field.
-  s += t(P, { id: 'also-cover-and', f: 'm', x: g.col(0), y: y0 + n * pitch + 8, size: 12, c: 'quiet', h: `Also ${nameOf(secField(1))}: cover (p 1) and ${secs[n - 1].name} (p ${last}). On a document, one field is one job (4.1).` });
+  s += t(P, { id: 'also-cover-document', f: 'm', x: g.col(0), y: y0 + n * pitch + 8, size: 12, c: 'quiet', h: `Also ${nameOf(secField(1))}: cover (p 1) and ${secs[n - 1].name} (p ${last}). On a document, one field is one job (4.1).` });
   return fwFrame(P, s, { head: false, footLine: false });
 }
 // ---------------------------------------------------------------- dividers: one opener for the six chapters. The field, the name, the page list at the right,
@@ -71,7 +71,7 @@ function figTerms(P, b, theme) {
     const wl = est(w.write), nl = est(w.not), rh = 8 + (wl + nl) * 32 + 8;
     if (y + rh > b.y + b.h + 1) break;
     s += hr(P, b.x, y, b.w, T.ink) + t(P, { id: 'write', f: 'm', x: b.x, y: y + 12, size: 12, c: T.ink, h: 'Write' }) + t(P, { id: 'write-b', x: b.x + 72, y: y + 8, w: tw, size: sz, line: 32, c: T.ink, h: w.write });
-    s += t(P, { id: 'not', f: 'm', x: b.x, y: y + 12 + wl * 32, size: 12, c: T.quiet, h: 'Not' }) + t(P, { id: 'not-b', x: b.x + 72, y: y + 8 + wl * 32, w: tw, size: sz, line: 32, c: T.quiet, st: 'text-decoration:line-through;', h: w.not });
+    s += t(P, { id: 'not', f: 'm', x: b.x, y: y + 12 + wl * 32, size: 12, c: T.quiet, h: 'Not' }) + t(P, { id: 'text', x: b.x + 72, y: y + 8 + wl * 32, w: tw, size: sz, line: 32, c: T.quiet, st: 'text-decoration:line-through;', h: w.not });
     y += rh;
   }
   return s;
@@ -81,17 +81,17 @@ function figMark(P, b, theme) {
   const a4 = b.a4, T = b.T, u = a4 ? 32 : 24, mw = 9 * u, B = theme.brand.copy.construct;
   const my = a4 ? b.y + 28 : b.y + b.h - mw, base = my + mw;
   const bars = [9, 7, 5, 3, 1].map((v, i) => `<rect x="${i * 2 * u}" y="${(9 - v) * u}" width="${u}" height="${v * u}" fill="${T.ink}"/>`).join('');
-  let s = rect(P, { id: 'mw', x: b.x, y: my, w: mw, h: mw, html: `<svg width="${mw}" height="${mw}" viewBox="0 0 ${mw} ${mw}" style="overflow:visible">${bars}<line x1="0" y1="0" x2="${mw}" y2="${mw}" stroke="${T.ink}" stroke-width="1" stroke-dasharray="4 4"/></svg>` });
-  [9, 7, 5, 3, 1].forEach((v, i) => { s += t(P, { id: 'string', f: 'm', x: b.x + i * 2 * u, y: my + (9 - v) * u - 20, size: 12, c: T.ink, h: String(v) }); });
+  let s = rect(P, { id: 'box', x: b.x, y: my, w: mw, h: mw, html: `<svg width="${mw}" height="${mw}" viewBox="0 0 ${mw} ${mw}" style="overflow:visible">${bars}<line x1="0" y1="0" x2="${mw}" y2="${mw}" stroke="${T.ink}" stroke-width="1" stroke-dasharray="4 4"/></svg>` });
+  [9, 7, 5, 3, 1].forEach((v, i) => { s += t(P, { id: 'text', f: 'm', x: b.x + i * 2 * u, y: my + (9 - v) * u - 20, size: 12, c: T.ink, h: String(v) }); });
   // BL1b2: a branded book shows the customer's own mark here, with no bar heights or 45 degree line
-  if (theme.source) s = rect(P, { id: 'mw-b', x: b.x, y: my, w: mw, h: mw, html: `<div data-nocheck>${markFor(theme, mw, T.ink, 'fgm')}</div>` });
+  if (theme.source) s = rect(P, { id: 'box-b', x: b.x, y: my, w: mw, h: mw, html: `<div data-nocheck>${markFor(theme, mw, T.ink, 'fgm')}</div>` });
   const cap = theme.source ? [B.x[0], B.diag[0]] : [B.x[0], B.diag[0], 'Heights 9, 7, 5, 3 and 1 X'], cx = a4 ? b.x : b.x + mw + 32, cy = a4 ? base + 16 : my + 8;
-  cap.forEach((c, i) => { s += t(P, { id: 'text', f: 'm', x: cx, y: cy + i * 20, w: a4 ? b.w : 232, size: 12, c: i ? T.quiet : T.ink, h: c }); });
+  cap.forEach((c, i) => { s += t(P, { id: 'text-b', f: 'm', x: cx, y: cy + i * 20, w: a4 ? b.w : 232, size: 12, c: i ? T.quiet : T.ink, h: c }); });
   const sizes = a4 ? [80, 56, 40, 24, 16] : [128, 96, 64, 32, 16], gap = a4 ? 16 : 32, sb = a4 ? b.y + b.h - 32 : base;
   // R5h: each size takes a slot at least as wide as its label ("16 px" is about 42 px of mono), so no label runs into the next and the last ends on the margin.
   const slot = (h) => Math.max(h, 42);
   let x = a4 ? b.x : b.x + b.w - (sizes.reduce((q, h) => q + slot(h), 0) + gap * 4);
-  sizes.forEach((h) => { s += rect(P, { id: 'text-b', x, y: sb - h, w: h, h, html: markFor(theme, h, T.ink, 'dv' + h) }) + t(P, { id: 'px', f: 'm', x, y: sb + 8, size: 12, c: T.quiet, h: `${h} px` }); x += slot(h) + gap; });
+  sizes.forEach((h) => { s += rect(P, { id: 'box-c', x, y: sb - h, w: h, h, html: markFor(theme, h, T.ink, 'dv' + h) }) + t(P, { id: 'px', f: 'm', x, y: sb + 8, size: 12, c: T.quiet, h: `${h} px` }); x += slot(h) + gap; });
   return s;
 }
 // 3 Meter: the retry table, one bar a try, each 0.8 of the last (the schedule on the 3.1 page).
@@ -102,7 +102,7 @@ function figMeter(P, b, theme) {
   S.rows.forEach(([n, at], i) => {
     const x = b.x + Math.round(i * cw), h = Math.max(8, Math.round(h0 * Math.pow(S.k, i)));
     s += rect(P, { x, y: base - h, w: 8, h, bg: T.ink });
-    s += t(P, { id: 'try', f: 'm', x, y: base + 8, size: 12, c: T.quiet, h: `Try ${n}` }) + t(P, { id: 'at-replace-min', f: 'm', x, y: base + 28, size: 12, c: T.quiet, h: b.a4 ? at.replace(" min", "m").replace(" ", "") : at }) + t(P, { fixed: true, f: 'm', x, y: base + 48, size: 12, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` });
+    s += t(P, { id: 'try', f: 'm', x, y: base + 8, size: 12, c: T.quiet, h: `Try ${n}` }) + t(P, { id: 'text', f: 'm', x, y: base + 28, size: 12, c: T.quiet, h: b.a4 ? at.replace(" min", "m").replace(" ", "") : at }) + t(P, { fixed: true, f: 'm', x, y: base + 48, size: 12, c: T.ink, h: `${Math.round(100 * Math.pow(S.k, i))}%` });
   });
   return s;
 }
@@ -112,9 +112,9 @@ function figFields(P, b, theme) {
   let s = heat(P, { ...A.heat.before, x: hx, y: hy, w: hw, h: hh, cell: 8, hi: C.ink, lo: b.field, seed: 5 });
   H.bands.forEach(([lab, v]) => {
     const yy = Math.round(hy + hh - (Math.log(v / 20) / Math.log(100)) * hh);
-    s += hr(P, hx - 8, yy, 8, T.ink) + t(P, { id: 'lab', f: 'm', right: hx - 16, base: yy + 4, size: 12, c: T.ink, h: lab });
+    s += hr(P, hx - 8, yy, 8, T.ink) + t(P, { id: 'text', f: 'm', right: hx - 16, base: yy + 4, size: 12, c: T.ink, h: lab });
   });
-  s += t(P, { id: 'axis', f: 'm', x: hx, y: hy + hh + 8, size: 12, c: T.ink, h: H.axis[0] }) + t(P, { id: 'axis-b', f: 'm', right: hx + hw, y: hy + hh + 8, size: 12, c: T.ink, h: H.axis[1] });
+  s += t(P, { id: 'text-b', f: 'm', x: hx, y: hy + hh + 8, size: 12, c: T.ink, h: H.axis[0] }) + t(P, { id: 'text-c', f: 'm', right: hx + hw, y: hy + hh + 8, size: 12, c: T.ink, h: H.axis[1] });
   return s;
 }
 // 6 Documents: the six document covers at their field, each with its code and the meter at the foot.
@@ -125,7 +125,7 @@ function figDocs(P, b, theme) {
   covers.forEach(([name, code], i) => {
     const x = b.x + (i % cols) * (w + gx), y = b.y + Math.floor(i / cols) * (h + gy), F = fieldList()[[1, 4, 5, 3, 2, 0][i]], Tf = tn(F);
     s += rect(P, { x, y, w, h, bg: F, bd: T.ink });
-    s += t(P, { id: 'code', f: 'm', x: x + 16, y: y + 16, size: 12, c: Tf.ink, h: code }) + t(P, { id: 'name', f: 'm', x: x + 16, y: y + 36, size: 12, c: Tf.quiet, h: name });
+    s += t(P, { id: 'code', f: 'm', x: x + 16, y: y + 16, size: 12, c: Tf.ink, h: code }) + t(P, { id: 'text', f: 'm', x: x + 16, y: y + 36, size: 12, c: Tf.quiet, h: name });
     s += meter(P, { x: x + 16, bottom: y + h - 16, h0: Math.min(64, Math.floor(h / 3)), width: w - 32, fill: C.ink });
   });
   return s;
@@ -164,13 +164,13 @@ export function divider(theme, size, ctx) {
   while (nameW(sz) > room && sz > 48) sz = g.display(sz - 48);
   const line = Math.round((sz * 1.05) / 8) * 8, nl = nameLines.length, sb = a4 ? 936 : 576, nameY = low ? sb - nl * line : 144, nameBottom = nameY + nl * line, top = 144 + nl * line + 32;
   // The eyebrow counts against the contents: chapter n.0 of the last chapter (0 Summary runs to 7 On call).
-  let s = t(P, { id: 'chapter-of', f: 'm', x: g.col(0), y: 96, size: 12, c: T.ink, h: `Chapter ${n}.0 of ${last}.0` });
-  s += t(P, { id: 'namelines-join', f: 'd', x: g.col(0), y: nameY, lines: nl, size: sz, line, c: T.ink, html: nameLines.join('<br>') });
+  let s = t(P, { id: 'chapter', f: 'm', x: g.col(0), y: 96, size: 12, c: T.ink, h: `Chapter ${n}.0 of ${last}.0` });
+  s += t(P, { id: 'text', f: 'd', x: g.col(0), y: nameY, lines: nl, size: sz, line, c: T.ink, html: nameLines.join('<br>') });
   const lpw = low && list.length > 5 ? 36 : 40, ly = a4 ? top : low ? sb - list.length * lpw : 96;
   const lp = a4 ? Math.min(144, Math.floor((sb - top) / list.length / 8) * 8) : lpw, ls = a4 ? g.lead.size : g.body.size, ll = a4 ? g.lead.line : 24;
   list.forEach((id, i) => {
     const y = ly + i * lp, no = ctx.list.indexOf(id) + 1;
-    s += hr(P, lx, y, lw, T.ink) + t(P, { fixed: true, f: 'm', x: lx, y: y + 12, size: 12, c: T.quiet, h: `${n}.${i + 1}` }) + t(P, { id: 'theme-titles-id', x: lx + 56, y: y + 8, w: lw - 112, size: ls, line: ll, c: T.ink, h: theme.titles[id] || id }) + t(P, { id: 'string-no', f: 'm', right: lx + lw, y: y + 12, size: 12, c: T.ink, h: String(no) });
+    s += hr(P, lx, y, lw, T.ink) + t(P, { fixed: true, f: 'm', x: lx, y: y + 12, size: 12, c: T.quiet, h: `${n}.${i + 1}` }) + t(P, { id: 'text-b', x: lx + 56, y: y + 8, w: lw - 112, size: ls, line: ll, c: T.ink, h: theme.titles[id] || id }) + t(P, { id: 'text-c', f: 'm', right: lx + lw, y: y + 12, size: 12, c: T.ink, h: String(no) });
   });
   // The chapter's own figure: wide, a strip across the middle (or across the top, when the name sits low); A4, the column under the name, left of the list.
   const box = a4 ? { x: g.col(0), y: top, w: g.col(3) - g.col(0) - 32, h: sb - top } : low ? { x: g.col(0), y: 152, w: g.inner, h: ly - 48 - 152 } : { x: g.col(0), y: 328, w: g.inner, h: 232 };
@@ -180,7 +180,7 @@ export function divider(theme, size, ctx) {
   secs.forEach((q, k) => {
     const x = g.col(0) + k * (cw + gap), cur = q.n === n;
     s += rect(P, { x, y: sy, w: cw, h: 16, bg: q.n <= n ? C.ink : null, bd: T.ink });
-    s += t(P, { id: 'cur-string', f: 'm', x, y: sy + 24, size: 12, c: cur ? T.ink : T.quiet, wt: 400, h: a4 || !cur ? String(q.n) : `${q.n} ${q.name.length > 12 ? q.name.split(" ")[0] : q.name}` });
+    s += t(P, { id: 'text-d', f: 'm', x, y: sy + 24, size: 12, c: cur ? T.ink : T.quiet, wt: 400, h: a4 || !cur ? String(q.n) : `${q.n} ${q.name.length > 12 ? q.name.split(" ")[0] : q.name}` });
   });
   return fwFrame(P, s, { head: false, footLine: false });
 }
@@ -208,6 +208,6 @@ export function lines(theme, size, ctx) {
   // the two supporting lines, 20 px, at the top under the head
   const sw = a4 ? g.span(3) : g.span(5);
   B.supports.slice(0, 2).forEach((x, i) => { s += t(P, { id: 'text', x: i ? g.col(a4 ? 3 : 6) : g.col(0), y: g.liveTop + 8, w: sw, size: 20, line: 28, c: T.ink, h: x.t }); });
-  s += t(P, { id: 'rows-map-esc', f: 'd', x: g.col(0), y: top, w: g.inner, size: hs, line: lh, c: T.ink, html: rows.map(esc).join('<br>') });
+  s += t(P, { id: 'text-b', f: 'd', x: g.col(0), y: top, w: g.inner, size: hs, line: lh, c: T.ink, html: rows.map(esc).join('<br>') });
   return fwFrame(P, s, { mk: T.ink });
 }

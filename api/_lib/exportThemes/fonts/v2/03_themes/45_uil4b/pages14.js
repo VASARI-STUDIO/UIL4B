@@ -111,11 +111,11 @@ PAGES.palette = page((P, g, ctx, th) => {
   };
   function block(c, x, top, L, z, ink) {
     let s = '', yy = top;
-    if (L.lab) { s += T(P, { id: 'lab-t', x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
+    if (L.lab) { s += T(P, { id: 'text', x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
     s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
-    s += T(P, { id: 'string-name-split', x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
+    s += T(P, { id: 'text-b', x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
     s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
-    if (L.jL) s += T(P, { id: 'jt', x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
+    if (L.jL) s += T(P, { id: 'text-c', x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
     return s;
   }
   // band positions, then the singles share one top for their blocks and one Block size for their marks (the numbers read as one row)
@@ -192,11 +192,11 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
     const LK = lockupFit(P, th, markH, R.text, `r${si}`, w);
     body += nc(rect(P, { id: 'mark', x: x0, y, w: LK.w, h: LK.h, st: 'display:flex;align-items:center;line-height:0;', html: LK.html }));
     y += LK.h + (a4 ? 20 : 24);
-    if (B.line) { const n = Math.min(2, nLines(th, B.line, lead, w)); body += T(P, { id: 'line', x: x0, y, w, size: lead, line: leadL, wt: 400, c: R.text, h: B.line }); y += n * leadL + (a4 ? 14 : 16); }
+    if (B.line) { const n = Math.min(2, nLines(th, B.line, lead, w)); body += T(P, { id: 'text', x: x0, y, w, size: lead, line: leadL, wt: 400, c: R.text, h: B.line }); y += n * leadL + (a4 ? 14 : 16); }
     const para = clipLines(th, sentence(B.description), Ty.body, a4 ? 560 : 440, a4 ? 2 : 3);
-    if (para) { const n = nLines(th, para, Ty.body, a4 ? 560 : 440); body += T(P, { id: 'para', x: x0, y, w: a4 ? 560 : 440, size: Ty.body, line: Ty.bl, wt: 400, c: R.textSoft, h: para }); y += n * Ty.bl + 12; }
+    if (para) { const n = nLines(th, para, Ty.body, a4 ? 560 : 440); body += T(P, { id: 'text-b', x: x0, y, w: a4 ? 560 : 440, size: Ty.body, line: Ty.bl, wt: 400, c: R.textSoft, h: para }); y += n * Ty.bl + 12; }
     const cap = clipLines(th, B.audience, Ty.lab, w, 2);   // the whole audience line, never cut to a sentence
-    if (cap) { const n = nLinesC(th, cap, Ty.lab, w); body += T(P, { id: 'cap', x: x0, y, w, size: Ty.lab, line: Ty.ll, wt: 400, c: R.quiet, h: cap }); y += n * Ty.ll; }
+    if (cap) { const n = nLinesC(th, cap, Ty.lab, w); body += T(P, { id: 'text-c', x: x0, y, w, size: Ty.lab, line: Ty.ll, wt: 400, c: R.quiet, h: cap }); y += n * Ty.ll; }
     // the contrast table: one row per pair drawn, aligned at the foot of the set
     const rows = [
       { label: `${S.word} surface`, key: 'surface', hex: R.surface, val: num(P, up(R.surface)) },
@@ -209,7 +209,7 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
       body += hair(P, x0, ry, w, 1, R.border);
       body += T(P, { id: 'label', x: x0, y: ry, size: 12, line: rowH, wt: 500, c: R.text, h: r.label, st: 'white-space:nowrap;' });
       body += T(P, { fixed: true, x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });
-      body += T(P, { id: 'val', right: x0 + w, y: ry, size: 12, line: rowH, wt: 400, c: R.text, html: r.val, st: 'white-space:nowrap;' });
+      body += T(P, { id: 'text-d', right: x0 + w, y: ry, size: 12, line: rowH, wt: 400, c: R.text, html: r.val, st: 'white-space:nowrap;' });
     });
   });
   // chrome: the running head on the light set, the credit under it, the folio on the dark set
@@ -329,10 +329,10 @@ PAGES.type = page((P, g, ctx, th) => {
       const c = cols[ci], x = R.edge(j), cwid = (j === R.nr - 1 ? G.w : R.edge(j + 1)) - x, on = ci === hot, ink = on ? fc.mark : C.ink, soft = on ? fc.mark : C.t2;
       let s = on ? rect(P, { x, y: Y0, w: cwid, h: R.end - Y0, bg: fc.field }) : '';
       if (j > 0 && !on && ci - 1 !== hot) s += hair(P, x, Y0, 1, R.end - Y0);
-      s += nc(rect(P, { id: 'end', x, y: Y0, w: cwid, h: R.end - Y0, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${(cwid - adv[ci] * S) / 2}px;top:${boxTop(S * gk(c)) - Y0}px;line-height:0">${t(P, { id: 'gl', f: fam(c), x: 0, y: 0, size: S * gk(c), line: S * gk(c), wt: c.wt, ls: 0, c: ink, h: gl(c), st: 'white-space:nowrap;' })}</div>` }));
+      s += nc(rect(P, { id: 'box', x, y: Y0, w: cwid, h: R.end - Y0, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${(cwid - adv[ci] * S) / 2}px;top:${boxTop(S * gk(c)) - Y0}px;line-height:0">${t(P, { id: 'text-c', f: fam(c), x: 0, y: 0, size: S * gk(c), line: S * gk(c), wt: c.wt, ls: 0, c: ink, h: gl(c), st: 'white-space:nowrap;' })}</div>` }));
       s += T(P, { fixed: true, x: x + 20, y: Y0 + 20, w: cwid - 40, size: 12, line: 16, wt: 500, c: ink, html: `<span>${esc(c.nm)}</span> ${num(P, String(c.wt))}`, st: 'white-space:nowrap;' });
-      if (faces.length > 1) s += T(P, { id: 'info-note-match', x: x + 20, y: Y0 + 36, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
-      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { id: 'cliplines-th-info', x: x + 20, y: Y0 + 52, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: clipLines(th, c.f.info.role, 12, cwid - 40, 2) });   // its job, in its own cell
+      if (faces.length > 1) s += T(P, { id: 'text-d', x: x + 20, y: Y0 + 36, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
+      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { id: 'text-e', x: x + 20, y: Y0 + 52, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: clipLines(th, c.f.info.role, 12, cwid - 40, 2) });   // its job, in its own cell
       body += s;
     });
   });

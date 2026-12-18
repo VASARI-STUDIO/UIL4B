@@ -42,13 +42,13 @@ PAGES.contents = page((P, g, ctx, th) => {
       if (gi && gp.name) u += GAP_HEAD;
       if (gp.name) {
         const hy = pn.inner.y + u * pitch;
-        rows += t(P, { id: 'name', x: cx, y: hy, w: colW, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: gp.name, st: centred(pitch) }) + rect(P, { x: cx, y: hy + pitch - 1, w: colW, h: 1, bg: C.hair, cls: 'hl' });
+        rows += t(P, { id: 'text', x: cx, y: hy, w: colW, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: gp.name, st: centred(pitch) }) + rect(P, { x: cx, y: hy + pitch - 1, w: colW, h: 1, bg: C.hair, cls: 'hl' });
         u += 1;
       }
       gp.rows.forEach((p) => {
         const ry = pn.inner.y + u * pitch, here = p.id === ctx.id;
         rows += (here ? rect(P, { x: cx - 8, y: ry + 2, w: colW + 16, h: pitch - 4, bg: C.accent, r: 6 }) : '')
-          + t(P, { id: 'true', x: cx, y: ry, size: rs.size, line: rs.line, wt: here ? 600 : 400, c: here ? C.accentInk : C.ink, h: clip(th, p.title, rs.size, titleW / TRUE), st: centred(pitch) })
+          + t(P, { id: 'text-b', x: cx, y: ry, size: rs.size, line: rs.line, wt: here ? 600 : 400, c: here ? C.accentInk : C.ink, h: clip(th, p.title, rs.size, titleW / TRUE), st: centred(pitch) })
           + t(P, { fixed: true, f: 'm', right: cx + colW, y: ry, size: val.size, line: val.line, wt: 400, c: here ? C.accentInk : C.t2, h: pad2(p.folio), st: centred(pitch) });
         u += 1;
       });
@@ -72,7 +72,7 @@ PAGES.about = page((P, g, ctx, th) => {
     supports.length ? blk('Lines we use', supports.map((s, i) => `<div style="padding:${i ? 12 : 0}px 0 ${i < supports.length - 1 ? 12 : 0}px;${i < supports.length - 1 ? `border-bottom:1px solid ${C.hair};` : ''}"><div style="${ts(body, 600, C.ink)}">${esc(s.t)}</div>${s.use ? `<div style="${ts(lab, 400, C.t2)}">${esc(s.use)}</div>` : ''}</div>`).join('')) : '',
   ].filter(Boolean).join('');
   const leftH = a4 ? 330 : yEnd - y0, leftW = a4 ? g.inner : 540;
-  const lx = rect(P, { id: 'left-h', x: M, y: y0, w: leftW, h: leftH, html: `<div style="width:${leftW}px;height:${leftH}px;display:flex;flex-direction:column;font-family:${fam}">${left}</div>` });
+  const lx = rect(P, { id: 'box', x: M, y: y0, w: leftW, h: leftH, html: `<div style="width:${leftW}px;height:${leftH}px;display:flex;flex-direction:column;font-family:${fam}">${left}</div>` });
 
   const voice = (B.voice || []).filter((v) => v.t);
   const py = a4 ? y0 + leftH + 32 : y0, pw = a4 ? g.inner : g.inner - leftW - 56, px = a4 ? M : M + leftW + 56;
@@ -81,9 +81,9 @@ PAGES.about = page((P, g, ctx, th) => {
   let rows = '';
   voice.forEach((v, i) => {
     const cy = pn.inner.y + i * pitch, y1 = cy + Math.round((pitch - cell) / 2);
-    rows += t(P, { id: 'text', x: pn.inner.x, y: y1, w: pn.inner.w, size: body.size, line: body.line, wt: 600, c: C.ink, h: v.t })
+    rows += t(P, { id: 'text-c', x: pn.inner.x, y: y1, w: pn.inner.w, size: body.size, line: body.line, wt: 600, c: C.ink, h: v.t })
       + rect(P, { x: pn.inner.x, y: y1 + body.line + 8, w: pn.inner.w, h: TH, bg: C.bone, bd: C.hair, r: 8 })
-      + (v.ex ? t(P, { id: 'ex', x: pn.inner.x + 16, y: y1 + body.line + 8, w: pn.inner.w - 32, size: lab.size, line: lab.line, wt: 400, c: C.ink, h: v.ex, st: centred(TH) }) : '')
+      + (v.ex ? t(P, { id: 'text-d', x: pn.inner.x + 16, y: y1 + body.line + 8, w: pn.inner.w - 32, size: lab.size, line: lab.line, wt: 400, c: C.ink, h: v.ex, st: centred(TH) }) : '')
       + (i < voice.length - 1 ? rect(P, { x: pn.inner.x, y: cy + pitch - 1, w: pn.inner.w, h: 1, bg: C.hair, cls: 'hl' }) : '');
   });
   return frame(P, tx(P, 'title', { id: 'title-b', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + lx + (voice.length ? pn.html + rows : ''), { ground: 'bone' });
@@ -105,8 +105,8 @@ PAGES.mark = page((P, g, ctx, th) => {
   let body = '';
   slots.forEach((s, i) => {
     body += rect(P, { x: s.x, y: s.y, w: s.w, h: s.h, bg: s.bg, bd: s.bd, r: 12 })
-      + rect(P, { id: 'text-b', x: s.x, y: s.y, w: s.w, h: s.h, st: 'display:flex;align-items:center;justify-content:center;', html: `<div data-nocheck style="display:flex;align-items:center;justify-content:center">${logoHtml(P, s.kind, { h: Math.round(s.lh), fg: s.fg, ac: s.fg, id: `mk${i}`, maxW: s.maxW })}</div>` })
-      + t(P, { id: 'name-b', x: s.x, y: s.y + s.h + 12, w: s.w, size: lab.size, line: lab.line, wt: 600, c: C.darkText, h: s.name })
+      + rect(P, { id: 'box-b', x: s.x, y: s.y, w: s.w, h: s.h, st: 'display:flex;align-items:center;justify-content:center;', html: `<div data-nocheck style="display:flex;align-items:center;justify-content:center">${logoHtml(P, s.kind, { h: Math.round(s.lh), fg: s.fg, ac: s.fg, id: `mk${i}`, maxW: s.maxW })}</div>` })
+      + t(P, { id: 'text-e', x: s.x, y: s.y + s.h + 12, w: s.w, size: lab.size, line: lab.line, wt: 600, c: C.darkText, h: s.name })
       + t(P, { id: 'why', x: s.x, y: s.y + s.h + 12 + lab.line, w: s.w, size: lab.size, line: lab.line, wt: 400, c: C.darkMuted, h: s.why });
   });
   return frame(P, tx(P, 'title', { id: 'title-c', x: M, y: top, w: g.inner, c: C.darkText, h: ctx.title }) + body, { ground: 'night' });
@@ -167,22 +167,22 @@ PAGES['ink-ladder'] = page((P, g, ctx, th) => {
   const cell = (x, y, w, h, bg, fg, name, r, ink) => {
     const fails = r < 4.5, word = fails ? 'No' : verdictWord(r), rt = `${ratioTxt(r)}`;
     return rect(P, { x, y, w, h, bg, bd: bg === C.night ? C.nightHair : C.hair })
-      + t(P, { id: 'name', x: x + 16, y: y + 14, w: w - 32, size: body.size, line: body.line, wt: 400, c: fg, h: B.name })
-      + t(P, { id: 'fails', f: 'm', x: x + 16, y: y + h - 14 - val.line, size: val.size, line: val.line, wt: 400, c: ink, html: fails ? `<s>${esc(rt)}</s> ${word}` : `${esc(rt)} ${word}` });
+      + t(P, { id: 'all.name', x: x + 16, y: y + 14, w: w - 32, size: body.size, line: body.line, wt: 400, c: fg, h: B.name })
+      + t(P, { id: 'text-c', f: 'm', x: x + 16, y: y + h - 14 - val.line, size: val.size, line: val.line, wt: 400, c: ink, html: fails ? `<s>${esc(rt)}</s> ${word}` : `${esc(rt)} ${word}` });
   };
   let s = '';
-  grounds.forEach(([n, hex], i) => { s += t(P, { id: 'text-c', x: hx(i), y: y0, w: cw, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: n, st: centred(headH) }) + t(P, { fixed: true, f: 'm', right: hx(i) + cw - 16, y: y0, size: val.size, line: val.line, wt: 400, c: C.t2, h: hex.toUpperCase(), st: centred(headH) }); });
+  grounds.forEach(([n, hex], i) => { s += t(P, { id: 'text-d', x: hx(i), y: y0, w: cw, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: n, st: centred(headH) }) + t(P, { fixed: true, f: 'm', right: hx(i) + cw - 16, y: y0, size: val.size, line: val.line, wt: 400, c: C.t2, h: hex.toUpperCase(), st: centred(headH) }); });
   steps.forEach(([n, hex], k) => {
     const ry = y0 + headH + k * rowH;
-    s += t(P, { id: 'text-d', x: M, y: ry + 14, size: body.size, line: body.line, wt: 600, c: C.ink, h: n }) + t(P, { fixed: true, f: 'm', x: M, y: ry + 14 + body.line, size: val.size, line: val.line, wt: 400, c: C.t2, h: hex.toUpperCase() });
+    s += t(P, { id: 'text-e', x: M, y: ry + 14, size: body.size, line: body.line, wt: 600, c: C.ink, h: n }) + t(P, { fixed: true, f: 'm', x: M, y: ry + 14 + body.line, size: val.size, line: val.line, wt: 400, c: C.t2, h: hex.toUpperCase() });
     grounds.forEach(([gn, gh], i) => { s += cell(hx(i), ry, cw, rowH, gh, hex, B.name, contrast(hex, gh), C.ink); });
   });
   const by = yEnd - bandH, dw = Math.floor(g.inner / 3);
   s += rect(P, { x: M, y: by, w: g.inner, h: bandH, bg: C.night, r: 12 });
   dark.forEach(([n, hex], i) => {
     const x = M + i * dw, r = contrast(hex, C.night);
-    s += t(P, { id: 'name-b', x: x + 20, y: by + 18, w: dw - 40, size: body.size, line: body.line, wt: 400, c: hex, h: B.name })
-      + t(P, { id: 'text-e', x: x + 20, y: by + bandH - 18 - lab.line * 2, w: dw - 40, size: lab.size, line: lab.line, wt: 600, c: C.darkText, h: n })
+    s += t(P, { id: 'all.name', x: x + 20, y: by + 18, w: dw - 40, size: body.size, line: body.line, wt: 400, c: hex, h: B.name })
+      + t(P, { id: 'text-f', x: x + 20, y: by + bandH - 18 - lab.line * 2, w: dw - 40, size: lab.size, line: lab.line, wt: 600, c: C.darkText, h: n })
       + t(P, { fixed: true, f: 'm', x: x + 20, y: by + bandH - 18 - lab.line, size: val.size, line: val.line, wt: 400, c: C.darkMuted, h: `${hex.toUpperCase()}  ${ratioTxt(r)} ${verdictWord(r)}` });
   });
   return frame(P, tx(P, 'title', { id: 'title-b', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + s, { ground: 'bone' });

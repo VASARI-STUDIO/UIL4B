@@ -8,10 +8,10 @@ const P = (file, find, put) => [file, d(find), d(put)]
 export const SLOT_PATCHES = [
   // swatch slab: the name, then each value row
   P(B, `if (o.name) s += t(P, { x: o.x + pad,`, `if (o.name) s += t(P, { id: o.id && o.id + '-name', x: o.x + pad,`),
-  P(B, `rows.forEach((r, i) => { s += t(P, { x: o.x + pad,`, `rows.forEach((r, i) => { s += t(P, { id: o.id && o.id + '-r' + (i + 1), x: o.x + pad,`),
+  P(B, `rows.forEach((r, i) => { s += t(P, { x: o.x + pad,`, `rows.forEach((r, i) => { s += t(P, { id: o.id && o.id + '-row' + (i + 1), x: o.x + pad,`),
   // label / value list: each label and each value
-  P(B, `s += t(P, { x: o.x, base: y + rh - 10,`, `s += t(P, { id: o.id && §¤{o.id}-k¤{i + 1}§, x: o.x, base: y + rh - 10,`),
-  P(B, `s += t(P, { right: o.x + o.w, base: y + rh - 10,`, `s += t(P, { id: o.id && §¤{o.id}-v¤{i + 1}§, right: o.x + o.w, base: y + rh - 10,`),
+  P(B, `s += t(P, { x: o.x, base: y + rh - 10,`, `s += t(P, { id: o.id && §¤{o.id}-label¤{i + 1}§, x: o.x, base: y + rh - 10,`),
+  P(B, `s += t(P, { right: o.x + o.w, base: y + rh - 10,`, `s += t(P, { id: o.id && §¤{o.id}-value¤{i + 1}§, right: o.x + o.w, base: y + rh - 10,`),
   // figure caption
   P(B, `(o.caption ? t(P, { x: o.x, y: o.y + o.h + 8,`, `(o.caption ? t(P, { id: o.id && o.id + '-caption', x: o.x, y: o.y + o.h + 8,`),
   // button and pill labels
@@ -62,3 +62,17 @@ for (const f of RUN) SLOT_PATCHES.push(
   P(f, `function runHead(P, th, G, o) {`, `import { slotAttr } from '../../08_v2_book/lib/blocks.js';\nfunction runHead(P, th, G, o) {`),
   P(f, `html: ${SPANS[0]}`, `fixed: true, id: null, html: ${SPANS[1]}`),
 )
+
+// The shared sample slots, by slot id (see kit-slot-share.mjs)
+import { readFileSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+const SHARED = fileURLToPath(new URL('./kit-slot-shared.json', import.meta.url))
+SLOT_PATCHES.push([B, 'const SHARED_IDS = {};', `const SHARED_IDS = ${existsSync(SHARED) ? JSON.stringify(JSON.parse(readFileSync(SHARED, 'utf8'))) : '{}'};`])
+
+// Foundry's misuse boxes each draw the brand's lockup (stretched, tinted, moved): they are the shared logo slot, not words
+SLOT_PATCHES.push(P(F, `s += rect(P, { x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: §<span data-rule-demo="dont"`, `s += rect(P, { id: 'all.logo', shared: true, kind: 'logo', x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: §<span data-rule-demo="dont"`))
+
+// Toolbook's back page draws the name beside the version in one box: the name is the shared slot, the version its own
+SLOT_PATCHES.push(P('03_themes/45_uil4b/pages12.js',
+  `T(P, { x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: §<span>¤{esc(th.brand.name)}</span>¤{back ? '' : §<span style="font-weight:400">¤{esc(th.brand.version)}</span>§}§,`,
+  `T(P, { fixed: true, id: null, x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: §<span¤{slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>¤{esc(th.brand.name)}</span>¤{back ? '' : §<span¤{slotAttr(P, { id: 'version', h: th.brand.version, x: G.m, w: 120, size: 12, wt: 400 }, 'text')} style="font-weight:400">¤{esc(th.brand.version)}</span>§}§,`))

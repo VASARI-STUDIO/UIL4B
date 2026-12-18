@@ -185,7 +185,7 @@ export function foot(P, { colour }) {
   const count = `page ${String(ctx.folio).padStart(digits, '0')} of ${ctx.total}`;
   const y = DEVICE.footY[wide ? 'wide' : 'a4'];
   if (wide) return t(P, { fixed: true, x: 0, right: g.right, y, size: f.size, line: f.line, wt: f.wt, c: colour, cls: 'folio', html: `${ctx.free ? `<span>${esc(CREDIT)}</span>` : ''}<span>${esc(count)}</span>`, st: `display:flex;gap:${DEVICE.folioClear}px;` });
-  return (ctx.free ? t(P, { fixed: true, x: g.margin, y, size: f.size, line: f.line, wt: f.wt, c: colour, h: CREDIT }) : '') + t(P, { id: 'count', right: g.right, y, size: f.size, line: f.line, wt: f.wt, c: colour, cls: 'folio', h: count });
+  return (ctx.free ? t(P, { fixed: true, x: g.margin, y, size: f.size, line: f.line, wt: f.wt, c: colour, h: CREDIT }) : '') + t(P, { id: 'text', right: g.right, y, size: f.size, line: f.line, wt: f.wt, c: colour, cls: 'folio', h: count });
 }
 // the strip and foot colour for a ground
 export const furniture = (ground) => (ground === 'accent' ? C.accentInk : ground === 'night' ? C.darkMuted : C.t3);
@@ -206,8 +206,8 @@ export const page = (fn, gk = 'bone') => (theme, size, ctx) => {
 export function panel(P, { x, y, w, h, title, right = '' }) {
   const { g } = P, pd = DEVICE.panel.pad, f = sc(g, 'label');
   const html = rect(P, { x, y, w, h, bg: C.white, bd: C.hair, r: DEVICE.panel.radius })
-    + t(P, { id: 'title', x: x + pd, y: y + pd, size: f.size, line: f.line, wt: 600, c: C.ink, h: title })
-    + (right ? t(P, { id: 'right', right: x + w - pd, y: y + pd, size: f.size, line: f.line, wt: f.wt, c: C.t2, h: right }) : '')
+    + t(P, { id: 'text', x: x + pd, y: y + pd, size: f.size, line: f.line, wt: 600, c: C.ink, h: title })
+    + (right ? t(P, { id: 'text-b', right: x + w - pd, y: y + pd, size: f.size, line: f.line, wt: f.wt, c: C.t2, h: right }) : '')
     + rect(P, { x, y: y + DEVICE.panel.headH - 1, w, h: 1, bg: C.hair, cls: 'hl' });
   return { html, x, y, w, h, inner: { x: x + pd, y: y + DEVICE.panel.headH, w: w - 2 * pd, h: h - DEVICE.panel.headH - pd } };
 }

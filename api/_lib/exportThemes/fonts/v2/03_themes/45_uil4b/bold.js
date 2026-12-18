@@ -37,9 +37,9 @@ PAGES.email = page((P, g, ctx, th) => {
   let s = rect(P, { x: 0, y: 0, w: g.w, h: g.h, bg: cl.field });
   s += runHead(P, th, G, { part: partName(ctx), c: cl.text, c2: cl.text }) + titleBlock(P, th, ctx.title, a4, G, a4 ? 1.35 * G.m : 97, a4 ? G.w - 2 * G.m : 480, cl.text).html;
   const sy = a4 ? 240 : 224;
-  s += rect(P, { id: 'sg', x: G.m, y: sy, w: sw, h: sg.h, bg: C.bone, html: sg.html });
+  s += rect(P, { id: 'box', x: G.m, y: sy, w: sw, h: sg.h, bg: C.bone, html: sg.html });
   s += t(P, { id: 'email-signature-real', x: G.m, y: sy + sg.h + 12, w: sw, size: 12, line: 16, wt: 500, c: cl.text, h: 'Email signature, real size' });
-  s += rect(P, { id: 'lh', x: lx, y: ly, w: lw, h: lh, st: 'overflow:hidden;', html: `<div style="position:absolute;left:0;top:0;width:${art.w}px;height:${art.h}px;transform-origin:0 0;transform:scale(${k.toFixed(5)})">${art.html}</div>` });
+  s += rect(P, { id: 'box-b', x: lx, y: ly, w: lw, h: lh, st: 'overflow:hidden;', html: `<div style="position:absolute;left:0;top:0;width:${art.w}px;height:${art.h}px;transform-origin:0 0;transform:scale(${k.toFixed(5)})">${art.html}</div>` });
   s += credit(P, ctx, G.m, footY(a4), cl.text) + folio(P, ctx, G, a4 ? C.ink : cl.text);
   return section(P, ctx, g, cl.field, cl.text, s);
 }, 'ink');

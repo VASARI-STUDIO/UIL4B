@@ -53,8 +53,8 @@ function supportBlock(P, th, o, lay, y) {   // y: the top of the label row
   let h = T(P, { id: 'support-lines-font', x: o.x, y, size: 12, line: 16, wt: 500, c: C.t2, html: `<span>Support lines</span>${lay.shared ? `<span style="color:${C.t3};font-weight:400">${esc(lay.shared)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
   lay.items.forEach((it) => {
     const iy = y + it.at;
-    h += hair(P, o.x, iy, o.w, 1) + T(P, { id: 'it-text', x: o.x, y: iy + 12, w: o.w, size: o.Ty.lead, line: o.Ty.ll, wt: 400, c: C.ink, h: it.text, st: 'text-wrap:balance;' });   // a two-line support line breaks in the middle, not after one word
-    if (it.use) h += T(P, { id: 'it-use', x: o.x, y: iy + 12 + it.L * o.Ty.ll + 4, size: 12, line: 16, wt: 400, c: C.t2, h: it.use });
+    h += hair(P, o.x, iy, o.w, 1) + T(P, { id: 'text', x: o.x, y: iy + 12, w: o.w, size: o.Ty.lead, line: o.Ty.ll, wt: 400, c: C.ink, h: it.text, st: 'text-wrap:balance;' });   // a two-line support line breaks in the middle, not after one word
+    if (it.use) h += T(P, { id: 'text-b', x: o.x, y: iy + 12 + it.L * o.Ty.ll + 4, size: 12, line: 16, wt: 400, c: C.t2, h: it.use });
   });
   return h;
 }
@@ -71,7 +71,7 @@ PAGES.voice = page((P, g, ctx, th) => {
   let body = rect(P, { x: 0, y: 0, w: fW, h: fH, bg: cl.field });
   body += runHead(P, th, G, { part: partName(ctx), c: cl.text });
   body += T(P, { id: 'primary-line', x: lx, y: m + 16, size: 12, line: 16, wt: 500, c: cl.text, h: 'Primary line' });
-  body += T(P, { id: 'primary', f: 'd', x: lx, y: m + 48, w: lw, size, line: Math.round(size * 1.05), wt: dispWt(th), ls: dispLs(th, size), c: cl.text, h: primary });
+  body += T(P, { id: 'text-c', f: 'd', x: lx, y: m + 48, w: lw, size, line: Math.round(size * 1.05), wt: dispWt(th), ls: dispLs(th, size), c: cl.text, h: primary });
   // the sheet: the title, then the principles, one example each
   const sx = a4 ? m : 7 * m, sw = G.w - sx - m, ty = a4 ? fH + 40 : 97, y0 = a4 ? ty + Ty.tl + 36 : 200, yEnd = a4 ? 13 * m : G.h - m;
   body += title(P, th, ctx.title, sx, ty, sw, Ty);
@@ -88,7 +88,7 @@ PAGES.voice = page((P, g, ctx, th) => {
   vs.forEach((v, i) => {
     const ry = y0 + i * rh, pl = plOf(v), ey = ry + 16 + pl * Ty.ll + 6, avail = Math.floor((ry + rh - 12 - ey) / Ty.ll);
     body += hair(P, sx, ry, sw, 1);
-    body += T(P, { id: 'text', x: sx, y: ry + 16, w: sw, size: Ty.lead, line: Ty.ll, wt: 600, c: C.ink, h: v.t });
+    body += T(P, { id: 'text-d', x: sx, y: ry + 16, w: sw, size: Ty.lead, line: Ty.ll, wt: 600, c: C.ink, h: v.t });
     if (v.ex && avail >= 1) body += T(P, { fixed: true, x: sx, y: ey, w: sw, size: Ty.lead, line: Ty.ll, wt: 400, c: C.t1, h: `“${clipLines(th, v.ex, Ty.lead, sw, Math.min(2, avail))}”` });
   });
   // chrome: the folio and the Free credit sit on Bone
@@ -224,16 +224,16 @@ PAGES.words = page((P, g, ctx, th) => {
   }
   body += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t3 });
   body += title(P, th, ctx.title, m, a4 ? 1.35 * m : 97, G.w - 2 * m, Ty);
-  body += T(P, { id: 'we-write', x: wx, y: fy + 20, size: 12, line: 16, wt: 500, c: cl.text, h: 'We write' }) + T(P, { id: 'not', x: nx, y: fy + 20, size: 12, line: 16, wt: 500, c: C.t2, h: 'Not' });
+  body += T(P, { id: 'write', x: wx, y: fy + 20, size: 12, line: 16, wt: 500, c: cl.text, h: 'We write' }) + T(P, { id: 'not', x: nx, y: fy + 20, size: 12, line: 16, wt: 500, c: C.t2, h: 'Not' });
   let ry = r0;
   mt.forEach((x, i) => {
     const h = free > 0 ? x.h + each : equal, wy = ry + 14 + x.wl * zl + 8;
     body += hair(P, wx, ry, ww, 1, line) + hair(P, nx, ry, nw, 1, C.hair);
-    body += T(P, { id: 'not-b', f: 'd', x: nx, y: ry + 14, w: nw, size: z, line: zl, wt: 400, ls: dispLs(th, z), c: C.t2, h: x.r.not || '' });
+    body += T(P, { id: 'text', f: 'd', x: nx, y: ry + 14, w: nw, size: z, line: zl, wt: 400, ls: dispLs(th, z), c: C.t2, h: x.r.not || '' });
     const lines = free > 0 ? x.whyL : Math.min(x.whyL, Math.floor((ry + h - 10 - wy) / wlh));
     // the reason is set in the same block as its write line, 8 px under the line's last row, whatever the line count turns out to be on the page
     const why = x.r.why && lines >= 1 ? `<div style="margin-top:8px;font-family:${P.theme.fonts.body};font-size:${wz}px;line-height:${wlh}px;font-weight:400;letter-spacing:0;text-wrap:pretty">${esc(clipLines(th, x.r.why, wz, ww, lines))}</div>` : '';
-    body += T(P, { id: 'esc-write-why', f: 'd', x: wx, y: ry + 14, w: ww, size: z, line: zl, wt: 500, ls: dispLs(th, z), c: cl.text, html: esc(x.r.write) + why });
+    body += T(P, { id: 'why', f: 'd', x: wx, y: ry + 14, w: ww, size: z, line: zl, wt: 500, ls: dispLs(th, z), c: cl.text, html: esc(x.r.write) + why });
     ry += h;
   });
   // chrome: on the band (A4) the folio and credit take the colour the plate or the ink leaves them; else the folio is on Bone and the credit on the field column
@@ -335,8 +335,8 @@ PAGES.device = page((P, g, ctx, th) => {
   ];
   const capText = parts.map((p, i) => (i === 0 && anc.gap ? caps[0] : clipLines(th, caps[i], Ty.body, p.tw, p.n)));   // the gap caption is fixed text and fits 4 lines; the line estimator runs about 25% wide for this face and would cut it
   parts.forEach((p, i) => {
-    body += T(P, { id: 'heads', x: p.tx, y: p.top + 16, size: 12, line: 16, wt: 500, c: C.ink, h: heads[i] });
-    body += T(P, { id: 'captext', x: p.tx, y: p.top + 40, w: p.tw, size: Ty.body, line: Ty.bl, wt: 400, c: C.t1, h: capText[i] });
+    body += T(P, { id: 'text', x: p.tx, y: p.top + 16, size: 12, line: 16, wt: 500, c: C.ink, h: heads[i] });
+    body += T(P, { id: 'text-b', x: p.tx, y: p.top + 40, w: p.tw, size: Ty.body, line: Ty.bl, wt: 400, c: C.t1, h: capText[i] });
   });
   // 1. the mark in the field colour with its 3 x 3 thirds and nine anchors, the one in use ringed
   const p1 = parts[0], mw = Math.min(p1.aw, ((p1.ah - 32) * b.w) / b.h), mh = (mw * b.h) / b.w, mx = p1.ax + (p1.aw - mw) / 2, my = p1.ay, gl = mix(C.bone, C.ink, 0.3);
@@ -351,7 +351,7 @@ PAGES.device = page((P, g, ctx, th) => {
     art += rect(P, { x: ax - 12, y: ay - 12, w: 24, h: 24, bg: C.bone, bd: C.ink, bw: 2, r: 12, st: 'box-sizing:border-box;' }) + rect(P, { x: ax - 4, y: ay - 4, w: 8, h: 8, bg: C.ink, r: 4 }); }
   // the facts of the mark under its words (16:9: under the drawing; A4: under the caption in the text column)
   const fx = a4 ? m : mx, fy0 = a4 ? p1.top + 40 + nLines(th, capText[0], Ty.body, p1.tw) * Ty.bl + 16 : my + mh + 16;
-  const fact = (i, label, val) => T(P, { id: 'label', x: fx, y: fy0 + i * 20, size: 12, line: 16, wt: 500, c: C.t2, h: label }) + T(P, { id: 'val', f: 'm', x: fx + 96, y: fy0 + i * 20, size: 12, line: 16, wt: 400, c: C.ink, h: val });
+  const fact = (i, label, val) => T(P, { id: 'label', x: fx, y: fy0 + i * 20, size: 12, line: 16, wt: 500, c: C.t2, h: label }) + T(P, { id: 'text-c', f: 'm', x: fx + 96, y: fy0 + i * 20, size: 12, line: 16, wt: 400, c: C.ink, h: val });
   body += nc(art) + fact(0, 'Anchor', aname) + fact(1, 'Box', `${fmt(b.w)} x ${fmt(b.h)}`) + fact(2, 'x', fmt(b.h / 8));
   // 2. one Field of whole modules at x = 1 module, its anchor at the centre, with its locator and the x label
   const p2 = parts[1], fa = cropOn(M, G, { w: fw, h: fh }, anc, 1);
@@ -369,7 +369,7 @@ PAGES.device = page((P, g, ctx, th) => {
   }).join(''));
   cells.forEach((cell, n) => {
     body += rect(P, { x: cell.x, y: cell.y, w: cell.w, h: cell.h, bd: mix(C.bone, C.ink, 0.3), bw: 1, st: 'box-sizing:border-box;' });
-    body += T(P, { id: 'num-strip-label', x: cell.x, y: cell.y + cell.h + 8, size: 12, line: 16, wt: 500, c: C.ink, html: num(P, STRIP_LABEL[n][0]) }) + T(P, { id: 'strip-label', x: cell.x, y: cell.y + cell.h + 24, size: 12, line: 16, wt: 500, c: C.t1, h: STRIP_LABEL[n][1] });
+    body += T(P, { id: 'text-d', x: cell.x, y: cell.y + cell.h + 8, size: 12, line: 16, wt: 500, c: C.ink, html: num(P, STRIP_LABEL[n][0]) }) + T(P, { id: 'text-e', x: cell.x, y: cell.y + cell.h + 24, size: 12, line: 16, wt: 500, c: C.t1, h: STRIP_LABEL[n][1] });
   });
   // chrome
   body += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t3 });

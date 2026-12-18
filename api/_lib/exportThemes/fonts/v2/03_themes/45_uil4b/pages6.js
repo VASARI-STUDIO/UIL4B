@@ -39,13 +39,13 @@ PAGES['clear-space'] = page((P, g, ctx, th) => {
   const pitch = a4 ? 52 : 64, sizesH = lab.line + 6 + body.line + 14 + sizes.length * pitch, mcw = Math.min(200, Math.max(...sizes.map(([s]) => mk(P, th, s, '#000000', 'pr').w)));
   const sizesBlock = (x, y, w) => {
     let s = t(P, { id: 'smallest-size', x, y, w, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Smallest size' })
-      + t(P, { id: 'do-not-set', x, y: y + lab.line + 6, w, size: body.size, line: body.line, wt: 400, c: C.ink, h: 'Do not set the mark smaller than 16 px high.' });
+      + t(P, { id: 'set-mark-smaller', x, y: y + lab.line + 6, w, size: body.size, line: body.line, wt: 400, c: C.ink, h: 'Do not set the mark smaller than 16 px high.' });
     const y1 = y + lab.line + 6 + body.line + 14;
     sizes.forEach(([sz, use], i) => {
       const ry = y1 + i * pitch, m = markAt(P, th, x, ry + Math.round((pitch - sz) / 2), sz, markOn(C.bone), `cs${sz}`);
       s += rect(P, { x, y: ry, w, h: 1, bg: C.hair, cls: 'hl' }) + m.html
         + t(P, { id: 'px', f: 'm', x: x + mcw + 20, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: `${sz} px`, st: centred(pitch) })
-        + t(P, { id: 'use', x: x + mcw + 20 + 64, y: ry, w: w - mcw - 84, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: use, st: centred(pitch) });
+        + t(P, { id: 'text', x: x + mcw + 20 + 64, y: ry, w: w - mcw - 84, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: use, st: centred(pitch) });
     });
     return s + rect(P, { x, y: y1 + sizes.length * pitch, w, h: 1, bg: C.hair, cls: 'hl' });
   };
@@ -53,7 +53,7 @@ PAGES['clear-space'] = page((P, g, ctx, th) => {
   const rule = own ? 'Keep a space of x clear on every side of the mark, with no text, edges or other marks inside the dashed line. x is a quarter of the mark’s height.'
     : 'Keep a space of x clear on every side of the mark, with no text, edges or other marks inside the dashed line. x is the width of the notch at the mark’s top right.';
   const textBlock = (x, y, w) => t(P, { id: 'clear-space', x, y, w, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Clear space' })
-    + t(P, { id: 'esc-rule-own', x, y: y + lab.line + 6, w, size: body.size, line: body.line, wt: 400, c: C.ink, html: esc(rule) + (own ? '' : ` In this mark, ${num(P, `x = ${NOTCH_TXT}`)} of ${num(P, `${MARK_H}`)} units high.`) });
+    + t(P, { id: 'text-b', x, y: y + lab.line + 6, w, size: body.size, line: body.line, wt: 400, c: C.ink, html: esc(rule) + (own ? '' : ` In this mark, ${num(P, `x = ${NOTCH_TXT}`)} of ${num(P, `${MARK_H}`)} units high.`) });
 
   // geometry: 16:9 the diagram tile left (60%) and the words and sizes right; A4 the tile on top, words and sizes in two columns below
   const dw = a4 ? g.inner : Math.round(g.inner * 0.6), tileH = a4 ? H - gap - sizesH : H;
@@ -107,7 +107,7 @@ PAGES['mark-grounds'] = page((P, g, ctx, th) => {
     const mx = big ? x + Math.round((w - m.w) / 2) : x + pd, my = big ? y + Math.round((h - txtH - pd - mh) / 2) : y + Math.round((h - mh) / 2);
     s += nc(rect(P, { id: 'mark', x: mx, y: my, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
     const tx0 = big ? x + pd : x + pd + Math.min(m.w, 130) + 24, ty = big ? y + h - pd - txtH : y + Math.round((h - txtH) / 2), rw = x + w - pd;
-    s += t(P, { id: 'name', x: tx0, y: ty, w: Math.max(80, (rw - tx0) * 0.6), size: body.size, line: body.line, wt: 600, c: tc, h: o.name })
+    s += t(P, { id: 'text-c', x: tx0, y: ty, w: Math.max(80, (rw - tx0) * 0.6), size: body.size, line: body.line, wt: 600, c: tc, h: o.name })
       + t(P, { fixed: true, x: tx0, y: ty + body.line, w: Math.max(80, (rw - tx0) * 0.6), size: lab.size, line: lab.line, wt: 400, c: tc, h: `${o.fgName} ${isMono(th) ? 'monogram' : 'mark'}` })
       + t(P, { fixed: true, f: 'm', right: rw, y: ty, size: val.size, line: body.line, wt: 400, c: tc, h: `${ratioTxt(o.r)} ${verdictWord(o.r)}`, st: centred(body.line) })
       + t(P, { fixed: true, f: 'm', right: rw, y: ty + body.line, size: val.size, line: lab.line, wt: 400, c: tc, h: o.hex.toUpperCase(), st: centred(lab.line) });
@@ -130,7 +130,7 @@ PAGES['mark-grounds'] = page((P, g, ctx, th) => {
     s += tile(M, y0, bw, H - failH, big, true);
     ok.forEach((c, i) => { s += tile(sx, y0 + i * (bh + 16), sw, bh, { ...c, mark: c.fg }, false); });
   }
-  if (bad.length) s += t(P, { id: 'not-for-the', x: M, y: yEnd - lab.line, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: `Not for the mark, under 3 to 1: ${bad.map((c) => `${c.name} ${ratioTxt(c.r)}`).join(', ')}.` });
+  if (bad.length) s += t(P, { id: 'mark-under-join', x: M, y: yEnd - lab.line, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: `Not for the mark, under 3 to 1: ${bad.map((c) => `${c.name} ${ratioTxt(c.r)}`).join(', ')}.` });
   return frame(P, tx(P, 'title', { id: 'title-b', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + s, { ground: 'bone' });
 }, 'bone');
 
@@ -169,8 +169,8 @@ PAGES.misuse = page((P, g, ctx, th) => {
       const ox = it.crowd ? -(mw * 0.5 + 6) / 2 : 0;
       let tf = '';
       if (it.sx) tf = `transform:scale(${it.sx},${it.sy});`; else if (it.rot) tf = `transform:rotate(${ROT}deg);`;
-      let inner = nc(rect(P, { id: 'mh', x: mcx - mw / 2 + ox, y: mcy - mh / 2, w: mw, h: mh, st: `display:flex;align-items:center;line-height:0;${tf}${it.fx ? 'filter:drop-shadow(5px 6px 3px rgba(0,0,0,.45));' : ''}`, html }));
-      if (it.fx) inner += nc(rect(P, { id: 'mh-b', x: mcx - mw / 2 + 9, y: mcy - mh / 2 + 9, w: mw, h: mh, st: 'display:flex;align-items:center;line-height:0;opacity:.45;', html: mk(P, th, mh, C.edge, `msx${n}`).html }));
+      let inner = nc(rect(P, { id: 'box', x: mcx - mw / 2 + ox, y: mcy - mh / 2, w: mw, h: mh, st: `display:flex;align-items:center;line-height:0;${tf}${it.fx ? 'filter:drop-shadow(5px 6px 3px rgba(0,0,0,.45));' : ''}`, html }));
+      if (it.fx) inner += nc(rect(P, { id: 'box-b', x: mcx - mw / 2 + 9, y: mcy - mh / 2 + 9, w: mw, h: mh, st: 'display:flex;align-items:center;line-height:0;opacity:.45;', html: mk(P, th, mh, C.edge, `msx${n}`).html }));
       if (it.crowd) {   // text bars pressed against the mark: the neighbours that break the clear space
         const bx = mcx - mw / 2 + ox + mw + 5, bc = dk ? C.darkMuted : C.t2;
         inner += rect(P, { x: bx, y: mcy - mh / 2 + 2, w: mw * 0.5, h: 8, bg: bc, r: 4 }) + rect(P, { x: bx, y: mcy - mh / 2 + 18, w: mw * 0.38, h: 8, bg: bc, r: 4 }) + rect(P, { x: mcx - mw / 2 + ox, y: mcy + mh / 2 + 5, w: mw * 0.8, h: 8, bg: bc, r: 4 });
@@ -178,9 +178,9 @@ PAGES.misuse = page((P, g, ctx, th) => {
       s += demo('misuse', inner);
       // the strike: one diagonal across the distorted mark, in the book's danger role (the customer's own error colour)
       const ex = Math.min(w / 2 - 12, (it.sx ? mw * it.sx : mw) / 2 + 28), ey = Math.min(tileH / 2 - 10, (it.sy ? mh * it.sy : mh) / 2 + 22);
-      s += rect(P, { id: 'tile-h', x: cx, y, w, h: tileH, html: `<svg width="${w}" height="${tileH}" style="position:absolute;left:0;top:0"><line x1="${w / 2 - ex}" y1="${tileH / 2 + ey}" x2="${w / 2 + ex}" y2="${tileH / 2 - ey}" fill="none" stroke="${th.roles.light.danger}" stroke-width="3" stroke-linecap="round"/></svg>` });
+      s += rect(P, { id: 'box-c', x: cx, y, w, h: tileH, html: `<svg width="${w}" height="${tileH}" style="position:absolute;left:0;top:0"><line x1="${w / 2 - ex}" y1="${tileH / 2 + ey}" x2="${w / 2 + ex}" y2="${tileH / 2 - ey}" fill="none" stroke="${th.roles.light.danger}" stroke-width="3" stroke-linecap="round"/></svg>` });
       s += t(P, { id: 'do-not', x: cx, y: y + tileH + 8, w, size: lab.size, line: lab.line, wt: 600, c: C.ink, html: `<span style="color:${th.roles.light.danger}">Do not</span> ${esc(it.say)}` })
-        + t(P, { id: 'it-why', x: cx, y: y + tileH + 8 + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: it.why });
+        + t(P, { id: 'why', x: cx, y: y + tileH + 8 + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: it.why });
       cx += w + gap;
     });
   });
@@ -199,7 +199,7 @@ PAGES.icons = page((P, g, ctx, th) => {
     return rect(P, { x, y, w: sz, h: sz, bg: C.accent, r: Math.round(sz * 0.2237) })
       + nc(rect(P, { id: 'mark-b', x, y, w: sz, h: sz, html: `<div class="a lg" style="left:0;top:0;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
   };
-  const labelAt = (x, y, w, px, note) => t(P, { id: 'px', f: 'm', x, y, w, size: val.size, line: lab.line, wt: 400, c: C.ink, h: px }) + (note ? t(P, { id: 'note', x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: note }) : '');
+  const labelAt = (x, y, w, px, note) => t(P, { id: 'text', f: 'm', x, y, w, size: val.size, line: lab.line, wt: 400, c: C.ink, h: px }) + (note ? t(P, { id: 'note', x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: note }) : '');
   const LBL = 14, labH = lab.line * 2 + LBL;
   // the big tile: left; true-size tiles on its baseline: right
   const S = a4 ? 360 : Math.min(H - labH, 480), by = y0 + S, rx = M + S + (a4 ? 36 : 48), rw = g.inner - S - (a4 ? 36 : 48);
@@ -215,14 +215,14 @@ PAGES.icons = page((P, g, ctx, th) => {
     + rect(P, { x: wx + 1, y: wy + 1, w: ww - 2, h: 48, bg: C.stone, st: 'border-radius:11px 11px 0 0;' })
     + rect(P, { x: wx + 16, y: wy + 9, w: Math.min(260, ww - 48), h: 40, bg: C.white, st: 'border-radius:10px 10px 0 0;' })
     + tile(wx + 30, wy + 21, 16, 'ictab')
-    + t(P, { id: 'clip-th-name', x: wx + 56, y: wy + 9, w: Math.min(260, ww - 48) - 56, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: clip(th, B.name, lab.size, Math.min(260, ww - 48) - 64), st: centred(40) })
+    + t(P, { id: 'text-b', x: wx + 56, y: wy + 9, w: Math.min(260, ww - 48) - 56, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: clip(th, B.name, lab.size, Math.min(260, ww - 48) - 64), st: centred(40) })
     + rect(P, { x: wx + 16, y: wy + 57, w: ww - 32, h: 28, bg: C.bone, r: 999 })
     + rect(P, { x: wx, y: wy + 93, w: ww, h: 1, bg: C.hair, cls: 'hl' });
   // the page in the window: the brand's own mark, name and line
   const mh = a4 ? 56 : 40, px = wx + 32, py = wy + 94 + (a4 ? 40 : 24), pw = Math.min(ww - 64, 420);
   s += markAt(P, th, px, py, mh, markOn(C.white), 'icpg').html
-    + t(P, { id: 'name', x: px, y: py + mh + 16, w: pw, size: body.size, line: body.line, wt: 600, c: C.ink, h: B.name })
-    + t(P, { id: 'line', x: px, y: py + mh + 16 + body.line, w: pw, size: body.size, line: body.line, wt: 400, c: C.t1, h: B.line });
-  s += t(P, { id: 'the-px-icon', x: wx, y: wy + wh + 12, w: ww, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'The 16 px icon in a browser tab, at true size.' });
+    + t(P, { id: 'all.name', x: px, y: py + mh + 16, w: pw, size: body.size, line: body.line, wt: 600, c: C.ink, h: B.name })
+    + t(P, { id: 'text-c', x: px, y: py + mh + 16 + body.line, w: pw, size: body.size, line: body.line, wt: 400, c: C.t1, h: B.line });
+  s += t(P, { id: 'px-icon-browser', x: wx, y: wy + wh + 12, w: ww, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'The 16 px icon in a browser tab, at true size.' });
   return frame(P, tx(P, 'title', { id: 'title-b', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + s, { ground: 'bone' });
 }, 'bone');

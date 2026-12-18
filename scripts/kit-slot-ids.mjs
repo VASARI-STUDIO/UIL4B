@@ -5,8 +5,10 @@
 //   node scripts/kit-slot-ids.mjs --plan <kits folder>   write kit-slot-ids.json from the unedited files under <kits folder>/api/_lib/exportThemes/fonts/v2
 //   node scripts/kit-slot-ids.mjs --write <kits folder>  write the page files from <kits folder> with the ids in place
 //
-// Table entries: a name ('title': id), '!' (fixed: the book works it out, nothing to edit), or '' (leave the call alone).
+// Table entries: a name ('title': id), '!' (fixed: the book works it out, nothing to edit), or '' (leave the call alone), each followed by ~ and a
+// short hash of the call's source text ('title~1a2b3c'). A call whose text has changed since the plan no longer matches its entry, and the apply stops.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -102,10 +104,15 @@ export function findCalls(src) {
 // ---- naming
 const FIXED = /\b(ctx\.folio|ctx\.total|ctx\.secNo|ctx\.secName|CREDIT|folio|pad2\(|\.toFixed|ratio\(|verdictWord|hex\b|contrast\()/
 const words = (text) => String(text).replace(/\$\{[^}]*\}/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').match(/[A-Za-z]{2,}/g) || []
-const slug = (ws) => ws.slice(0, 3).join('-').toLowerCase().slice(0, 24).replace(/-+$/, '')
+const STOP = new Set(['the', 'this', 'that', 'and', 'for', 'you', 'your', 'are', 'was', 'with', 'from', 'not', 'but', 'can', 'has', 'have', 'its', 'any', 'all', 'one', 'an', 'of', 'to', 'in', 'by', 'we', 'so', 'no', 'at', 'on', 'or', 'it', 'as', 'if', 'do', 'be', 'is', 'a'])
+const slug = (ws) => { const k = ws.filter((w) => !STOP.has(w.toLowerCase())); return (k.length ? k : ws).slice(0, 3).join('-').toLowerCase().slice(0, 24).replace(/-+$/, '') }
+// the name a call takes when its text is not a literal: what it is, not how the code builds it
+const ROLE = { t: 'text', T: 'text', tx: 'text', lab: 'label', body: 'body', specimen: 'sample', secNum: 'number', rect: 'box', slab: 'swatch', kv: 'row', button: 'button', pill: 'pill', figure: 'figure' }
+// properties that are words a reader would recognise (anything else a page's code calls its data is not a name)
+const READABLE = new Set(['note', 'sample', 'caption', 'email', 'word', 'lead', 'why', 'step', 'code', 'job', 'write', 'source', 'part', 'parts', 'item', 'price', 'date', 'version', 'kind', 'section', 'contact', 'tagline', 'heading', 'description', 'address', 'status', 'family', 'sentence', 'reading', 'question', 'answer', 'quote', 'label', 'value', 'hours', 'incidents', 'covers', 'chapter', 'subject', 'signoff', 'promise', 'principle', 'example', 'audience', 'client', 'header', 'footer', 'standfirst', 'headline', 'summary', 'detail', 'details', 'action', 'message', 'rule'])
 export function nameOf(call) {
   const e = call.expr.trim()
-  if (e === '') return 'text'
+  if (e === '') return ROLE[call.fn] || 'text'
   // the running head and foot every page draws: the footer words are shared by all pages, the section and the folio are worked out
   if (/\bfootBase\b|\bfootY\b/.test(call.text)) return /brand\.name/.test(e) || /^['"`]Made with/.test(e) ? 'all.footer' : '!'
   if (/\bheadBase\b/.test(call.text)) return /ctx\.title/.test(e) ? 'runhead' : '!'
@@ -117,27 +124,35 @@ export function nameOf(call) {
   if (/\bctx\.title\b/.test(e)) return 'title'
   // the brand's name on its own is one shared slot; the name inside a longer line stays the page's own
   if (/^(?:esc\()?(?:\w+\.)*brand\.name\)?$/.test(e)) return 'all.name'
+  // a local that the statement set to the brand's name (name = th.brand.name) or to the brand itself (bd = theme.brand): its `name` is the brand's name
+  const nm = /^(\w+)\.name$|^name$/.exec(e)
+  if (nm && call.before) {
+    const bare = nm[1] ? new RegExp(`\\b${nm[1]}\\s*=\\s*\\w+(?:\\.\\w+)*\\.brand\\s*[,;]`) : /\bname\s*=\s*(?:esc\(|String\()?\w+(?:\.\w+)*\.brand\.name\s*[,;)]|\bname\s*=\s*String\(\s*b\.name\s*\|\|\s*''\s*\)/
+    if (bare.test(call.before)) return 'all.name'
+  }
   if (/\bbrand\.name\b/.test(e)) return 'name'
   if (/\bbrand\.(line|tagline)\b/.test(e)) return 'line'
   if (/^(['"`])/.test(e)) { const w = words(e); return w.length ? slug(w) : '!' }
+  // a property that reads as a word names the slot; any other expression (a variable, a map, an escape, a join) takes its role
   const m = /([A-Za-z_]\w*)\s*(?:\)|\]|\})?\s*$/.exec(e)
-  if (m && m[1].length >= 4 && !/^(html|text|join|map|esc|ctx|th|undefined|null|true|false|string|lines|slice|trim|label)$/.test(m[1])) return m[1].replace(/\d+$/, '').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() || 'text'
-  const w = words(e)
-  return w.length ? slug(w) : 'text'
+  if (m && READABLE.has(m[1].replace(/\d+$/, '').toLowerCase())) return m[1].replace(/\d+$/, '').toLowerCase()
+  return ROLE[call.fn] || 'text'
 }
 
 // statement boundaries: a line that starts a top-level declaration
 const STMT = /^(export |const |let |function |async |class |import )/gm
+export const hashOf = (text) => createHash('sha1').update(text.replace(/\s+/g, ' ')).digest('hex').slice(0, 6)
 export function planFile(src) {
   const calls = findCalls(src), starts = [0, ...[...src.matchAll(STMT)].map((m) => m.index)]
   const stmtOf = (i) => { let k = 0; while (k + 1 < starts.length && starts[k + 1] <= i) k++; return k }
   const seen = new Map(), letters = 'bcdefghijklmnopqrstuvwxyz'
   return calls.map((c) => {
+    c.before = src.slice(starts[stmtOf(c.index)], c.index)
     let name = nameOf(c)
-    if (name === '!') return '!'
+    if (name === '!') return '!~' + hashOf(c.text)
     const key = `${stmtOf(c.index)}|${name}`, n = seen.get(key) || 0
     seen.set(key, n + 1)
-    return n && !name.startsWith('all.') ? `${name}-${letters[n - 1] || 'z'}` : name
+    return (n && !name.startsWith('all.') ? `${name}-${letters[n - 1] || 'z'}` : name) + '~' + hashOf(c.text)
   })
 }
 
@@ -149,7 +164,8 @@ export function applySlotIds(rel, src, table = JSON.parse(readFileSync(TABLE_FIL
   if (calls.length !== list.length) throw new Error(`slot ids: ${rel} has ${calls.length} calls to name, the table has ${list.length}; re-plan it`)
   let out = '', last = 0
   calls.forEach((c, i) => {
-    const e = list[i]
+    const [e, h] = String(list[i]).split('~')
+    if (h !== hashOf(c.text)) throw new Error(`slot ids: ${rel}:${src.slice(0, c.index).split('\n').length} is not the call the table was planned for (hash ${hashOf(c.text)}, table ${h}); re-plan it`)
     if (e === '') return
     out += src.slice(last, c.at) + (e === '!' ? ' fixed: true,' : ` id: '${e}',`)
     last = c.at

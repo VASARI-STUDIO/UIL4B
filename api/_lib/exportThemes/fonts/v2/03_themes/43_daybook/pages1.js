@@ -9,7 +9,7 @@ import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 const NEUTRAL_PARTS = ['Open', 'Set up', 'Make', 'Hand over', 'Tell', 'Close'];
 const TITLES = { palette: 'Six colours, Flare is the stamp', 'tone-scale': 'Rust, in five steps', statusPage: 'Open, busy, closed' };
 const NEUTRAL_TITLES = { palette: 'The brand colours', 'tone-scale': 'Five steps of one colour', statusPage: 'Open, busy, closed' };
-const head = (P, th, id) => t(P, { id: 'th-source-neutral', f: 'd', x: P.g.margin, y: 56, w: P.g.inner, size: 48, line: 52, c: C.iron, h: th.source ? NEUTRAL_TITLES[id] : TITLES[id] });
+const head = (P, th, id) => t(P, { id: 'text', f: 'd', x: P.g.margin, y: 56, w: P.g.inner, size: 48, line: 52, c: C.iron, h: th.source ? NEUTRAL_TITLES[id] : TITLES[id] });
 const vw = (r) => (r < 1.01 ? 'n/a' : verdictWord(r));
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -71,7 +71,7 @@ function tagObject(P, { x, y, s, fs, d, lines }) {
     + poly([[sx0, sy0], [sx1, sy0], [sx1 - d, sy0 + d], [sx0, sy0 + d]], mix(front, C.iron, 0.45))
     + poly([[sx1, sy0], [sx1, sy1], [sx1 - d, sy1], [sx1 - d, sy0 + d]], mix(front, C.chalk, 0.12))
     + txt(lines[0], 16 * s) + txt(lines[1], 32 * s) + '</svg>';
-  return demo('3d', rect(P, { id: 'text', x: x - d, y, w: W0 + d, h: H0 + d, html: svg }));
+  return demo('3d', rect(P, { id: 'box', x: x - d, y, w: W0 + d, h: H0 + d, html: svg }));
 }
 
 export const cover = page((P, g, ctx, th) => {
@@ -85,8 +85,8 @@ export const cover = page((P, g, ctx, th) => {
   // a customer's book opens on its own mark (the logo hook: the brand's symbol, or the monogram); Marlow Studio's mark is the tag object itself
   const mk = a4 ? 64 : 72, my = 56, ny = br ? my + mk + 24 : 56, vy = ny + lines * line + 16;
   let s = br ? rect(P, { id: 'mark', x: m, y: my, w: mk, h: mk, html: `<div data-nocheck>${th.hooks.mark(mk, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` }) : '';
-  s += t(P, { id: 'name', f: 'd', x: m, y: ny, w: g.inner, size, line, c: C.iron, h: name });
-  s += t(P, { id: 'th-brand-version', x: m, y: vy, w: g.inner, size: 24, line: 32, c: C.iron6, h: th.brand.version ? `Visual guidelines, ${th.brand.version}` : 'Visual guidelines' });
+  s += t(P, { id: 'all.name', f: 'd', x: m, y: ny, w: g.inner, size, line, c: C.iron, h: name });
+  s += t(P, { id: 'text', x: m, y: vy, w: g.inner, size: 24, line: 32, c: C.iron6, h: th.brand.version ? `Visual guidelines, ${th.brand.version}` : 'Visual guidelines' });
   // the day, in six parts: the contents of the book is the working day. Times are the only mono.
   // A4: Marlow Studio's first rule sits 72 px under the subtitle (rule at sy - 16); a long customer name keeps 72 under its subtitle too
   const sy = a4 ? (fit || !br ? vy + 32 + 72 + 16 : Math.max(300, vy + 72)) : Math.max(296, vy + 56);
@@ -95,8 +95,8 @@ export const cover = page((P, g, ctx, th) => {
     PARTS.forEach(([nm, at], i) => {
       const x = m + Math.round((i * g.inner) / 6), cw = Math.round(g.inner / 6) - 16;
       s += rect(P, { x, y: sy - 8, w: 1, h: 8, bg: C.iron, cls: 'hl' });
-      s += t(P, { id: 'br-neutral-parts', x, y: sy + 16, w: cw, size: 24, line: 32, wt: 600, c: C.iron, h: br ? NEUTRAL_PARTS[i] : nm });
-      s += br ? t(P, { id: 'part', x, y: sy + 56, size: 24, line: 32, c: C.iron6, h: `Part ${i + 1}` }) : t(P, { id: 'at', f: 'm', x, y: sy + 56, size: 24, line: 32, c: C.iron6, h: at });
+      s += t(P, { id: 'text-b', x, y: sy + 16, w: cw, size: 24, line: 32, wt: 600, c: C.iron, h: br ? NEUTRAL_PARTS[i] : nm });
+      s += br ? t(P, { id: 'part', x, y: sy + 56, size: 24, line: 32, c: C.iron6, h: `Part ${i + 1}` }) : t(P, { id: 'text-c', f: 'm', x, y: sy + 56, size: 24, line: 32, c: C.iron6, h: at });
     });
   } else {
     // FX2a: each row carries its span on a 24-hour axis (x0 to g.right), the clock idea of the 16:9 cover: Open in Straw, the rest Iron at 30%. The axis labels sit above the first rule.
@@ -111,8 +111,8 @@ export const cover = page((P, g, ctx, th) => {
     PARTS.forEach(([nm, at, to], i) => {
       const y = sy + i * pitch;
       s += rect(P, { x: m, y: y - 16, w: g.inner, h: 1, bg: C.iron, cls: 'hl' });
-      s += t(P, { id: 'br-neutral-parts-b', x: m + 128, y: y - 4, size: 24, line: 32, wt: 600, c: C.iron, h: br ? NEUTRAL_PARTS[i] : nm });
-      s += br ? t(P, { id: 'part-b', x: m, y: y - 4, size: 24, line: 32, c: C.iron6, h: `Part ${i + 1}` }) : t(P, { id: 'at-b', f: 'm', x: m, y: y - 4, size: 24, line: 32, c: C.iron6, h: at });
+      s += t(P, { id: 'text-d', x: m + 128, y: y - 4, size: 24, line: 32, wt: 600, c: C.iron, h: br ? NEUTRAL_PARTS[i] : nm });
+      s += br ? t(P, { id: 'part-b', x: m, y: y - 4, size: 24, line: 32, c: C.iron6, h: `Part ${i + 1}` }) : t(P, { id: 'text-e', f: 'm', x: m, y: y - 4, size: 24, line: 32, c: C.iron6, h: at });
       if (br) {   // DU1: the part's real page range, right-aligned, tabular, in the body face
         const pl = pageList(th), list = ctx.free ? pl.FREE : pl.PRO, at2 = (pl.SECTIONS[i]?.ids || []).filter((id) => list.includes(id)).map((id) => list.indexOf(id) + 1), pad2 = (n) => String(n).padStart(2, '0');
         if (at2.length) s += t(P, { fixed: true, right: g.right, y: y - 4, size: 24, line: 32, c: C.iron6, st: 'font-variant-numeric:tabular-nums;', h: at2.length > 1 ? `${pad2(Math.min(...at2))} to ${pad2(Math.max(...at2))}` : pad2(at2[0]) });
@@ -154,23 +154,23 @@ export const palette = page((P, g, ctx, th) => {
     let b = rect(P, { x, y, w, h, bg: hex });
     const share = `${Math.round(c.share)}%`;
     if (a4) {
-      b += t(P, { id: 'share', x: x + pad, y: y + 12, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
-      b += t(P, { id: 'nm', x: x + 96, y: y + 12, size: 16, wt: 600, c: ink, h: nm }) + (tok ? lab(P, { fixed: true, x: x + 96, y: y + 38, c: ink, wt: 400, html: `${num(P, hex)}  ${num(P, tok)}` }) : lab(P, { fixed: true, f: 'm', x: x + 96, y: y + 38, c: ink, wt: 400, h: hex }));
-      b += lab(P, { id: 'role', x: x + 296, y: y + 12, w: 200, c: ink, h: br ? c.role || '' : c.role });
+      b += t(P, { id: 'text', x: x + pad, y: y + 12, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
+      b += t(P, { id: 'text-b', x: x + 96, y: y + 12, size: 16, wt: 600, c: ink, h: nm }) + (tok ? lab(P, { fixed: true, x: x + 96, y: y + 38, c: ink, wt: 400, html: `${num(P, hex)}  ${num(P, tok)}` }) : lab(P, { fixed: true, f: 'm', x: x + 96, y: y + 38, c: ink, wt: 400, h: hex }));
+      b += lab(P, { id: 'label', x: x + 296, y: y + 12, w: 200, c: ink, h: br ? c.role || '' : c.role });
       const rx = x + w - pad - 150;
       b += rl(P, { x: rx, y: y + 12, w: 150, c: ink, ta: 'right' }, nI, rI).replace('</div>', `  ${vw(rI)}</div>`);
       b += rl(P, { x: rx, y: y + 38, w: 150, c: ink, ta: 'right' }, nL, rL).replace('</div>', `  ${vw(rL)}</div>`);
     } else {
-      b += t(P, { id: 'share-b', x: x + pad, y: y + 16, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
-      b += lab(P, { id: 'role-b', x: x + pad, y: y + 56, w: w - 2 * pad, c: ink, h: br ? c.role || '' : c.role });
-      const fy = y1 - 16 - (br ? 126 : 146), ln = (yy, r, n) => rl(P, { x: x + pad, y: yy, c: ink, wt: 400 }, n, r) + lab(P, { id: 'vw', x: x + pad, y: yy + 17, c: ink, h: vw(r) });
+      b += t(P, { id: 'text-c', x: x + pad, y: y + 16, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
+      b += lab(P, { id: 'label-b', x: x + pad, y: y + 56, w: w - 2 * pad, c: ink, h: br ? c.role || '' : c.role });
+      const fy = y1 - 16 - (br ? 126 : 146), ln = (yy, r, n) => rl(P, { x: x + pad, y: yy, c: ink, wt: 400 }, n, r) + lab(P, { id: 'label-c', x: x + pad, y: yy + 17, c: ink, h: vw(r) });
       // A thin band cannot hold its name on one line: past what fits, the name drops to 14 px and wraps (a long word breaks), up to three lines, rising off the hex below it.
       const inner = w - 2 * pad, fit16 = nm.length * 8.8 <= inner, ns = fit16 ? 16 : 14, per = fit16 ? 8.8 : 7.7;
       let nl = 1, cur = 0;
       if (!fit16) { nl = 0; for (const wd of String(nm).split(' ')) { const wl = Math.ceil(wd.length * per / inner), add = (cur ? cur + per : 0) + wd.length * per; if (cur && add <= inner) cur = add; else { nl += wl; cur = (wd.length * per) % inner || inner; if (wl > 1) cur = (wd.length * per) % inner; } } nl = Math.min(3, Math.max(1, nl)); }
       const rise = nl > 1 ? nl * 18 - 22 : 0;
-      b += t(P, { id: 'nm-b', x: x + pad, y: fy - rise, w: inner, size: ns, line: fit16 ? 24 : 18, wt: 600, c: ink, st: 'overflow-wrap:anywhere;', h: nm }) + lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex });
-      if (tok) b += lab(P, { id: 'tok', f: 'm', x: x + pad, y: fy + 44, c: ink, wt: 400, h: tok });
+      b += t(P, { id: 'text-d', x: x + pad, y: fy - rise, w: inner, size: ns, line: fit16 ? 24 : 18, wt: 600, c: ink, st: 'overflow-wrap:anywhere;', h: nm }) + lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex });
+      if (tok) b += lab(P, { id: 'label-d', f: 'm', x: x + pad, y: fy + 44, c: ink, wt: 400, h: tok });
       const r0 = fy + (tok ? 72 : 52);
       b += ln(r0, rI, nI) + ln(r0 + 40, rL, nL);
     }
@@ -194,37 +194,37 @@ export const toneScale = page((P, g, ctx, th) => {
   const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk';
   let s = head(P, th, 'tone-scale', a4);
   const sw = a4 ? g.inner / 5 : 140, sb = a4 ? 480 : 584, k = a4 ? 5 : 8, ny = a4 ? 176 : 144;
-  s += lab(P, { id: 'br-five-steps', x: m, y: ny, w: a4 ? g.inner : 600, h: br ? 'Five steps, light to dark.' : 'Five steps, light to dark. Taller is darker.' });
+  s += lab(P, { id: 'label', x: m, y: ny, w: a4 ? g.inner : 600, h: br ? 'Five steps, light to dark.' : 'Five steps, light to dark. Taller is darker.' });
   steps.forEach(([nm, hex, mins], i) => {
     const x = m + Math.round(sw * i), w = Math.round(sw * (i + 1)) - Math.round(sw * i), h = mins * k, top = sb - h;
     const ink = textOn(hex, C.iron, C.chalk), n = ink === C.iron ? nI : nL, r = contrast(ink, hex), pad = 12, fy = sb - 12 - 100;
     s += rect(P, { x, y: top, w, h, bg: hex });
     s += br ? t(P, { id: 'step', x, y: top - 28, w, size: 16, wt: 600, c: C.iron, h: `Step ${i + 1}` }) : t(P, { id: 'step-b', x, y: top - 28, w, size: 16, wt: 600, c: C.iron, h: `Step ${i + 1}` });
-    s += t(P, { id: 'br-step-nm', x: x + pad, y: fy, size: 16, wt: 600, c: ink, h: br ? `Step ${i + 1}` : nm });
+    s += t(P, { id: 'text', x: x + pad, y: fy, size: 16, wt: 600, c: ink, h: br ? `Step ${i + 1}` : nm });
     s += lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex.toUpperCase() });
     s += rl(P, { x: x + pad, y: fy + 46, c: ink, wt: 400 }, n, r) + lab(P, { fixed: true, x: x + pad, y: fy + 63, c: ink, h: verdictWord(r) });
   });
   // the Gradient tool: Pale to Dark in nine joined steps
   const rx = a4 ? m : 800, rw = a4 ? g.inner : 432, gy = a4 ? 524 : 144, barH = a4 ? 56 : 72;
-  s += t(P, { id: 'br-gradient-light', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
+  s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
   const ramp = Array.from({ length: 9 }, (_, i) => mix(C.straw100, C.rust, i / 8));
   let rb = '';
   ramp.forEach((hex, i) => { const a = Math.round((rw * i) / 9), b = Math.round((rw * (i + 1)) / 9); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
   s += demo('swatch', rb);
   const hy = gy + 32 + barH + 8;
-  s += lab(P, { id: 'ramp-touppercase', f: 'm', x: rx, y: hy, c: C.iron, wt: 400, h: ramp[0].toUpperCase() });
-  s += lab(P, { id: 'ramp-touppercase-b', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[4].toUpperCase() });
-  s += lab(P, { id: 'ramp-touppercase-c', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[8].toUpperCase() });
+  s += lab(P, { id: 'label-b', f: 'm', x: rx, y: hy, c: C.iron, wt: 400, h: ramp[0].toUpperCase() });
+  s += lab(P, { id: 'label-c', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[4].toUpperCase() });
+  s += lab(P, { id: 'label-d', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[8].toUpperCase() });
   // the Tint and shade tool: ten swatches, each with its best ratio
   const ty = a4 ? 676 : 328;
-  s += t(P, { id: 'tint-and-shade', x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
+  s += t(P, { id: 'tint-shade', x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
   const T = [0, 0.3, 0.6, 0.8, 0.92], U = [0, 0.2, 0.4, 0.6, 0.8];
   const rows = [[br ? 'Mid tone toward light' : 'Straw toward Chalk', T.map((q) => mix(C.straw, C.chalk, q))], [br ? 'Dark tone toward ink' : 'Rust toward Iron', U.map((q) => mix(C.rust, C.iron, q))]];
   rows.forEach(([lb, hexes], r) => {
     const ry = ty + 32 + r * (a4 ? 136 : 128);
     // the ground each ratio is measured against (the higher of Iron and Chalk, as the swatches print it)
     const wins = hexes.map((hx) => (contrast(C.iron, hx) >= contrast(C.chalk, hx) ? nI : nL)), gnd = wins.every((w) => w === wins[0]) ? wins[0] : `${nI} or ${nL}, the higher`;
-    s += lab(P, { id: 'lb', x: rx, y: ry, h: lb }) + lab(P, { id: 'ratios-against', right: rx + rw, y: ry, wt: 400, h: `Ratios against ${gnd}` });
+    s += lab(P, { id: 'label-e', x: rx, y: ry, h: lb }) + lab(P, { id: 'ratios-against', right: rx + rw, y: ry, wt: 400, h: `Ratios against ${gnd}` });
     let sw5 = '';
     hexes.forEach((hex, i) => {
       const a = Math.round((rw * i) / 5), b = Math.round((rw * (i + 1)) / 5), best = Math.max(contrast(C.iron, hex), contrast(C.chalk, hex));
@@ -259,7 +259,7 @@ function statusBands(P, g, ctx, th) {
   rows.forEach(([word, k, hex], i) => {
     const y = y0 + i * bh, tc = inkOn(hex), r = contrast(tc, hex), tn = contrast(tc, C.chalk) <= contrast(tc, C.iron) ? 'Paper' : 'Ink', cy = y + Math.round((bh - IC) / 2);
     s += rect(P, { x: 0, y, w: g.w, h: bh, bg: hex });
-    s += rect(P, { id: 'ic', x: m, y: cy, w: IC, h: IC, html: k === 'info' ? `<svg width="${IC}" height="${IC}" viewBox="0 0 24 24" fill="none" stroke="${tc}" stroke-width="1.1" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>` : ico(k, IC, tc, 1.1) });
+    s += rect(P, { id: 'box', x: m, y: cy, w: IC, h: IC, html: k === 'info' ? `<svg width="${IC}" height="${IC}" viewBox="0 0 24 24" fill="none" stroke="${tc}" stroke-width="1.1" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>` : ico(k, IC, tc, 1.1) });
     s += t(P, { id: 'word', f: 'd', x: m + IC + 32, y: cy + Math.round((IC - (a4 ? 52 : 64)) / 2), size: a4 ? 48 : 56, line: a4 ? 52 : 64, wt: 600, c: tc, h: word });
     s += t(P, { fixed: true, f: 'm', right: g.right, y: cy + (a4 ? 8 : 12), size: 16, line: 24, c: tc, h: hex.toUpperCase() });
     s += t(P, { fixed: true, right: g.right, y: cy + (a4 ? 36 : 44), size: 13, line: 17, c: tc, html: `${tn} text ${num(P, r.toFixed(1))} ${esc(verdictWord(r))}` });
@@ -274,10 +274,10 @@ export const statusPage = page((P, g, ctx, th) => {
   items.forEach((it, i) => {
     const x = m + i * (lw + lgap), y = ly, sold = it.state === 'sold', strike = '';
     s += rect(P, { x, y, w: lw, h: lh, bg: C.chalk, bd: C.iron });
-    s += rect(P, { id: 'text', x: x + pad, y: y + 20, w: 24, h: 24, html: ico(it.state, 24, C.iron) });
+    s += rect(P, { id: 'box', x: x + pad, y: y + 20, w: 24, h: 24, html: ico(it.state, 24, C.iron) });
     s += t(P, { id: 'word', x: x + pad + 32, y: y + 20, size: 16, wt: 600, c: C.iron, h: it.word, line: 24 });
     s += hair(P, x + pad, y + 56, iw);
-    s += t(P, { id: 'name', x: x + pad, y: y + 72, w: iw, size: 16, wt: 600, c: C.iron, h: it.name, st: strike });
+    s += t(P, { id: 'text', x: x + pad, y: y + 72, w: iw, size: 16, wt: 600, c: C.iron, h: it.name, st: strike });
     s += t(P, { fixed: true, x: x + pad, y: y + 100, w: iw, size: 24, line: 32, wt: 600, c: C.iron, st: `font-variant-numeric:tabular-nums;${strike}`, html: `<span style="font-variant-numeric:tabular-nums">${esc(it.price)}</span>` });
     s += t(P, { fixed: true, x: x + pad, y: y + 142, w: iw, size: 16, c: C.iron6, html: `${esc(it.time[0])}${it.time[1] ? num(P, it.time[1]) : ''}` });
     s += hair(P, x + pad, y + 176, iw);
@@ -287,11 +287,11 @@ export const statusPage = page((P, g, ctx, th) => {
       row += `<div class="a" style="left:${cx}px;top:0;width:${ip}px;height:${ip}px">${ico(k, ip, on ? C.iron : C.iron6, on ? 2 : 1.25)}</div>`;
       if (on) row += `<div class="a" style="left:${cx}px;top:${ip + 6}px;width:${ip}px;height:3px;background:${C.iron}"></div>`;
     });
-    s += rect(P, { id: 'ip', x: x + pad, y: y + 192, w: iw, h: ip + 10, html: row });
+    s += rect(P, { id: 'box-b', x: x + pad, y: y + 192, w: iw, h: ip + 10, html: row });
     s += t(P, { fixed: true, x: x + pad, y: y + 240, w: iw, size: 16, c: C.iron, html: `${esc(it.contains)}<br>${esc(it.may)}` });
     // A4: the shared-kitchen line prints once, beside the icon heading; each card keeps only its own traces line, with 24 px under it
-    s += a4 ? lab(P, { id: 'br-add-the', x: x + pad, y: y + lh - 24 - 34, w: iw, html: br ? 'Add the next step.' : 'The website and the<br>door show the same word.' })
-      : lab(P, { id: 'br-add-the-b', x: x + pad, y: y + lh - 20 - 34, w: iw, h: br ? 'Add the next step.' : 'The website and the door sign show the same word.' });
+    s += a4 ? lab(P, { id: 'label', x: x + pad, y: y + lh - 24 - 34, w: iw, html: br ? 'Add the next step.' : 'The website and the<br>door show the same word.' })
+      : lab(P, { id: 'label-b', x: x + pad, y: y + lh - 20 - 34, w: iw, h: br ? 'Add the next step.' : 'The website and the door sign show the same word.' });
   });
   // the rail the labels hang from
   const railW = 3 * lw + 2 * lgap;
@@ -302,7 +302,7 @@ export const statusPage = page((P, g, ctx, th) => {
   
   PRODUCT_ICONS.forEach(([k, nm], j) => {
     const x = Math.round(gx + (a4 ? j : j % 4) * cw), y = a4 ? gy : gy + Math.floor(j / 4) * 56;
-    s += rect(P, { id: 'text-b', x: x - INK_L[k], y, w: 24, h: 24, html: ico(k, 24, C.iron) }) + lab(P, { id: 'nm', x, y: y + 30, c: C.iron, h: nm });
+    s += rect(P, { id: 'box-c', x: x - INK_L[k], y, w: 24, h: 24, html: ico(k, 24, C.iron) }) + lab(P, { id: 'label-c', x, y: y + 30, c: C.iron, h: nm });
   });
   
   // the Semantic Colour output
@@ -316,7 +316,7 @@ export const statusPage = page((P, g, ctx, th) => {
     if (a4 && i) s += rect(P, { x, y: y - 8, w: 1, h: 190, bg: C.fog4 });
     const ox = a4 ? x + (i ? 12 : 0) : x; // the first cell sits on the margin; later cells sit 12 px inside their divider
     s += rect(P, { x: ox, y: y + 4, w: 56, h: 56, bg: hex });
-    s += rect(P, { id: 'text-c', x: a4 ? x + cw3 - 36 : px + pw - 24, y: y + 4, w: 24, h: 24, html: ico(k, 24, hex) });
+    s += rect(P, { id: 'box-d', x: a4 ? x + cw3 - 36 : px + pw - 24, y: y + 4, w: 24, h: 24, html: ico(k, 24, hex) });
     const tx = a4 ? ox : ox + 72, ty = a4 ? y + 72 : y;
     s += t(P, { id: 'word-b', x: tx, y: ty, size: 16, wt: 600, c: C.iron, h: word });
     s += lab(P, { fixed: true, f: 'm', x: tx, y: ty + 26, c: C.iron, wt: 400, h: hex.toUpperCase() });

@@ -8,7 +8,7 @@ import { rect, t, hr, kit, C, tn, clause, rows, fwFrame, fieldOf, fieldList, bra
 
 // Logos carry their own type sizes, so the audit skips them (data-nocheck).
 export const lg = (P, kind, o) => logo(P, kind, o).replace('class="a lg"', 'class="a lg" data-nocheck');
-export const clauseBody = (P, o) => clause(P, o) + t(P, { id: 'body', x: o.x, y: o.y + 40, w: o.w, size: o.size ?? P.g.body.size, line: 24, c: (o.T || P.T).ink, h: o.body });
+export const clauseBody = (P, o) => clause(P, o) + t(P, { id: 'text', x: o.x, y: o.y + 40, w: o.w, size: o.size ?? P.g.body.size, line: 24, c: (o.T || P.T).ink, h: o.body });
 export const fieldName = (theme, i) => theme.colours.find((c) => c.hex.toUpperCase() === fieldList()[i])?.name ?? `${theme.source ? SEC[i].split(" ")[0] : SEC[i]} field`;
 const num = (v, d = 0) => Number(v).toFixed(d);
 
@@ -18,13 +18,13 @@ export function photoSlot(P, { x, y, w, h, id, field, label, desk }) {
   const file = IMG_DIR + id + '.webp';
   if (fs.existsSync(file)) {
     const src = 'data:image/webp;base64,' + fs.readFileSync(file).toString('base64');
-    return rect(P, { id: 'text', x, y, w, h, st: 'overflow:hidden', html: `<img src="${src}" alt="" style="display:block;width:100%;height:100%;object-fit:cover">` });
+    return rect(P, { id: 'box', x, y, w, h, st: 'overflow:hidden', html: `<img src="${src}" alt="" style="display:block;width:100%;height:100%;object-fit:cover">` });
   }
   // no photograph yet: the drawn on-call desk (a real photo with the same id replaces it)
-  if (desk) return rect(P, { id: 'text-b', x, y, w, h, st: 'overflow:hidden', bd: 'ink', html: deskSvg(w, h, desk.shape, desk.crop, desk.hi) });
+  if (desk) return rect(P, { id: 'box-b', x, y, w, h, st: 'overflow:hidden', bd: 'ink', html: deskSvg(w, h, desk.shape, desk.crop, desk.hi) });
   const bg = mix(field || C.stone, C.paper, 0.45), T = tn(bg), tw = Math.round(label.length * 8.4 + 24);
   const svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="0" y1="0" x2="${w}" y2="${h}" stroke="${T.hair}"/><line x1="${w}" y1="0" x2="0" y2="${h}" stroke="${T.hair}"/></svg>`;
-  let s = rect(P, { id: 'text-c', x, y, w, h, bg, bd: 'ink', html: svg });
+  let s = rect(P, { id: 'box-c', x, y, w, h, bg, bd: 'ink', html: svg });
   s += rect(P, { x: x + 12, y: y + h - 36, w: tw, h: 24, bg: C.paper });
   s += t(P, { id: 'label', f: 'm', x: x + 24, base: y + h - 24, size: 12, c: C.ink, h: label });
   return s;
@@ -35,7 +35,7 @@ export function photoSlot(P, { x, y, w, h, id, field, label, desk }) {
 const hash = (a, b, s) => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
 export function heat(P, o) {
   const { svg, cols, rowsN } = heatCells(o);
-  return rect(P, { id: 'cell', x: o.x, y: o.y, w: cols * o.cell, h: rowsN * o.cell, bg: o.lo, html: `<svg width="${cols * o.cell}" height="${rowsN * o.cell}" viewBox="0 0 ${cols * o.cell} ${rowsN * o.cell}">${svg}</svg>` });
+  return rect(P, { id: 'box', x: o.x, y: o.y, w: cols * o.cell, h: rowsN * o.cell, bg: o.lo, html: `<svg width="${cols * o.cell}" height="${rowsN * o.cell}" viewBox="0 0 ${cols * o.cell} ${rowsN * o.cell}">${svg}</svg>` });
 }
 // the heatmap cells as SVG rects (shared by heat() and the desk drawing's monitor)
 function heatCells(o) {
@@ -119,7 +119,7 @@ export function weights(theme, size, ctx) {
   W.forEach(([wt, nm], i) => {
     const ry = fy + 24 + i * pitch;
     s += hr(P, fx + 24, ry, fw - 48, T.ink) + t(P, { fixed: true, f: 'm', x: fx + 24, y: ry + 12, size: 12, c: T.ink, h: `${wt}  ${nm}` }) + t(P, { id: 'px', f: 'm', right: fx + fw - 24, y: ry + 12, size: 12, c: T.quiet, h: `${fs} px` });
-    s += t(P, { id: 'weight-sample', f: 'd', x: fx + 24, y: ry + 40, size: fs, line: fs + 8, wt, c: T.ink, h: B.copy.weightSample });
+    s += t(P, { id: 'text', f: 'd', x: fx + 24, y: ry + 40, size: fs, line: fs + 8, wt, c: T.ink, h: B.copy.weightSample });
   });
   const ux = a4 ? g.col(0) : g.col(9), uw = a4 ? g.inner : g.span(3), uy = a4 ? fy + 24 + 3 * pitch + 32 : 96;
   s += clauseBody(P, { x: ux, y: uy, w: uw, no: `${ctx.secNo}.1`, title: 'Use', body: B.copy.weightsUse });
@@ -127,7 +127,7 @@ export function weights(theme, size, ctx) {
   theme.chars.forEach((c, i) => {
     const y = cy + i * cp;
     s += hr(P, ux, y, cw, 'ink') + t(P, { fixed: true, f: 'm', x: ux, y: y + 12, size: 12, c: 'quiet', h: `${ctx.secNo}.${i + 2}` }) + t(P, { fixed: true, f: 'm', right: ux + cw, y: y + 12, size: 12, c: 'quiet', h: `${cwt[i]}  ${cl[i]}` });
-    s += t(P, { id: 'text', x: ux, y: y + 40, size: a4 ? g.body.size : 12, line: 24, wt: cwt[i], ls: 0.04, c: 'ink', h: c });
+    s += t(P, { id: 'text-b', x: ux, y: y + 40, size: a4 ? g.body.size : 12, line: 24, wt: cwt[i], ls: 0.04, c: 'ink', h: c });
   });
   return fwFrame(P, s, { sz: g.lead.size });
 }
@@ -155,11 +155,11 @@ export function proportion(theme, size, ctx) {
       s += hr(P, x + 24, y + h - 40, w - 48, 'ink');
     }
     const cap = asType ? `${c.name}, as type` : c.name, label = asType ? C.ink : Tc.ink, fit = w >= 16 + 7.3 * cap.length;
-    if (hex !== C.paper) s += t(P, { id: 'fit-cap-string', f: 'm', x: x + 12, y: y + 12, size: 12, c: label, h: fit ? cap : String(c.sh) });
+    if (hex !== C.paper) s += t(P, { id: 'text', f: 'm', x: x + 12, y: y + 12, size: 12, c: label, h: fit ? cap : String(c.sh) });
   });
   s += rect(P, { x: sx, y: sy, w: sw, h: sh, bd: 'ink' });
   const lx = a4 ? g.col(0) : g.col(9), lw = a4 ? g.inner : g.span(3), ly = a4 ? sy + sh + 24 : 96;
-  s += t(P, { id: 'spread', f: 'm', x: lx, y: ly, w: lw, size: 12, c: 'quiet', h: B.copy.spread });
+  s += t(P, { id: 'text-b', f: 'm', x: lx, y: ly, w: lw, size: 12, c: 'quiet', h: B.copy.spread });
   const pitch = a4 ? 40 : 52, y0 = ly + 16 * Math.ceil(String(B.copy.spread).length * 8.4 / lw) + 8; // R5g: the caption sets the first rule
   s += hr(P, lx, y0, lw, 'ink');
   // FF1: a key line that wraps to two lines (the new "Chapter. Job on a document." wording) takes a taller row on 16:9, so it never meets the rule under it
@@ -169,9 +169,9 @@ export function proportion(theme, size, ctx) {
     acc += rowH;
     s += rect(P, { x: lx, y: y + (rowH - 24) / 2, w: 24, h: 24, bg: hex, bd: hex === C.paper ? 'ink' : 'hair' });
     if (a4) {
-      s += t(P, { id: 'name', x: lx + 40, base: y + pitch / 2 + 4, size: g.body.size, wt: 500, h: c.name }) + t(P, { id: 'role', x: g.col(2), base: y + pitch / 2 + 4, size: 12, c: 'quiet', h: c.role }) + t(P, { fixed: true, f: 'm', right: lx + lw, base: y + pitch / 2 + 4, size: 12, h: `${Math.round((c.sh / tot) * 100)}` });
+      s += t(P, { id: 'text-c', x: lx + 40, base: y + pitch / 2 + 4, size: g.body.size, wt: 500, h: c.name }) + t(P, { id: 'text-d', x: g.col(2), base: y + pitch / 2 + 4, size: 12, c: 'quiet', h: c.role }) + t(P, { fixed: true, f: 'm', right: lx + lw, base: y + pitch / 2 + 4, size: 12, h: `${Math.round((c.sh / tot) * 100)}` });
     } else {
-      s += t(P, { id: 'name-b', x: lx + 36, y: y + 6, size: 16, wt: 500, h: c.name }) + t(P, { fixed: true, f: 'm', right: lx + lw, y: y + 10, size: 12, h: `${Math.round((c.sh / tot) * 100)}` }) + t(P, { id: 'role-b', x: lx + 36, y: y + 30, w: lw - 36, size: 12, c: 'quiet', h: c.role });
+      s += t(P, { id: 'text-e', x: lx + 36, y: y + 6, size: 16, wt: 500, h: c.name }) + t(P, { fixed: true, f: 'm', right: lx + lw, y: y + 10, size: 12, h: `${Math.round((c.sh / tot) * 100)}` }) + t(P, { id: 'text-f', x: lx + 36, y: y + 30, w: lw - 36, size: 12, c: 'quiet', h: c.role });
     }
     s += hr(P, lx, y + rowH - 1, lw, 'hair');
   });
@@ -192,9 +192,9 @@ export function system(theme, size, ctx) {
     const bg = roles.surface, T = tn(bg), ix = ax + pad, iw = aw - 2 * pad, cx = [28, a4 ? 200 : 150, a4 ? 360 : 300];
     s += rect(P, { x: ax, y: ay, w: aw, h: ph, bg, bd: T.hair });
     s += clause(P, { x: ix, y: ay + 16, w: iw, no: `${ctx.secNo}.${i + 1}`, title: K[key], T });
-    s += t(P, { id: 'bg-touppercase', f: 'm', right: ix + iw, y: ay + 28, size: 12, c: T.quiet, h: bg.toUpperCase() });
+    s += t(P, { id: 'text', f: 'm', right: ix + iw, y: ay + 28, size: 12, c: T.quiet, h: bg.toUpperCase() });
     const hy = ay + 56;
-    K.cols.forEach((h, j) => { s += t(P, { id: 'text', f: 'm', ...(j === 3 ? { right: ix + iw } : { x: ix + cx[j] }), y: hy, size: 12, c: T.quiet, h }); });
+    K.cols.forEach((h, j) => { s += t(P, { id: 'text-b', f: 'm', ...(j === 3 ? { right: ix + iw } : { x: ix + cx[j] }), y: hy, size: 12, c: T.quiet, h }); });
     s += hr(P, ix, hy + 24, iw, T.ink);
     rows.forEach(([k, label, token], j) => {
       const y = hy + 25 + j * rh, hex = roles[k], base = y + rh / 2 + 5;
@@ -207,7 +207,7 @@ export function system(theme, size, ctx) {
     // the parts that use the roles: the action, the focus ring, three states of a delivery
     const sy = hy + 25 + rows.length * rh + (a4 ? 12 : 20), bw = 168;
     s += rect(P, { x: ix, y: sy, w: bw, h: 32, bg: roles.action }) + t(P, { id: 'action', x: ix, y: sy + 8, w: bw, ta: 'center', size: 12, wt: 500, c: roles.actionLabel, h: K.action });
-    s += rect(P, { x: ix + bw + 16, y: sy, w: 96, h: 32, bd: roles.focus, bw: 2 }) + t(P, { id: 'focus', f: 'm', x: ix + bw + 16, y: sy + 8, w: 96, ta: 'center', size: 12, c: roles.text, h: K.focus });
+    s += rect(P, { x: ix + bw + 16, y: sy, w: 96, h: 32, bd: roles.focus, bw: 2 }) + t(P, { id: 'text-c', f: 'm', x: ix + bw + 16, y: sy + 8, w: 96, ta: 'center', size: 12, c: roles.text, h: K.focus });
     let rx = ix + iw;
     [['danger', K.states[2]], ['warning', K.states[1]], ['success', K.states[0]]].forEach(([k, word]) => { s += t(P, { id: 'word', f: 'm', right: rx, y: sy + 8, size: 12, c: roles[k], h: word }); rx -= Math.round(word.length * 8.4) + 24; });
   });
@@ -256,23 +256,23 @@ export function palette(theme, size, ctx) {
       const y0 = 36, pc = tp * 2.4, n = Math.floor((H - y0 - 12) / pc) + 1;
       for (let k = 0; k < n; k++) { const yy = y0 + k * pc; tx += `<rect x="16.5" y="${yy - 4.5}" width="9" height="9" fill="none" stroke="${T.ink}" stroke-opacity=".6"/>` + (k < n - 1 ? `<path d="M18.5 ${yy} L20.5 ${yy + 2} L24 ${yy - 3}" fill="none" stroke="${T.ink}" stroke-opacity=".8"/>` : '') + line(36, yy, Wd - 16 - 20 * hash(k, 9, 4), yy); }
     }
-    s += rect(P, { id: 'text', x: wx + X, y: wy + Y, w: Wd, h: H, bg: field, bd: 'ink', html: tx ? `<svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${tx}</svg>` : '' });
+    s += rect(P, { id: 'box', x: wx + X, y: wy + Y, w: Wd, h: H, bg: field, bd: 'ink', html: tx ? `<svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${tx}</svg>` : '' });
     if (slot === 0) s += lg(P, 'lockup', { x: wx + X + 44, y: wy + Y + (H - 24) / 2, h: 24, fg: br ? T.ink : C.ink, id: 'wl' });
     s += rect(P, { x: wx + X + 8, y: wy + Y + 8, w: 24, h: 24, bg: C.paper }) + t(P, { fixed: true, f: 'm', x: wx + X + 8, y: wy + Y + 12, w: 24, ta: 'center', size: 12, c: C.ink, h: br ? (brKey.find((k) => k.hex === up(field))?.n ?? '') : String(i + 1) });
   });
   s += rect(P, { x: wx, y: wy, w: ww, h: wh, bd: 'ink' });
   const dy = wy + wh + 16;
-  s += t(P, { id: 'wall-note', f: 'm', x: wx, y: dy + 8, w: ww, size: 12, c: 'quiet', h: B.copy.wallNote });
+  s += t(P, { id: 'text', f: 'm', x: wx, y: dy + 8, w: ww, size: 12, c: 'quiet', h: B.copy.wallNote });
   // the key: every colour in panel order, its one job and its values
   const key = brKey || [...Wl.panels.map(([slot], i) => ({ hex: fieldList()[slot], name: fieldName(theme, slot), mat: B.material[fieldName(theme, slot)] || mat[slot] || 'Painted finish', n: String(i + 1) })),{ hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
   const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? (key.length > 8 ? 54 : 58) : key.length > 8 ? 60 : 64;
-  s += t(P, { id: 'colour-colour', f: 'm', x: kx, y: ky, size: 12, c: 'quiet', h: a4 ? 'Colour' : `Colour, ${B.copy.usedOn.toLowerCase()}` }) + t(P, { id: 'copy-usedon', f: 'm', x: a4 ? g.col(3) : kx + 44, y: ky, size: 12, c: 'quiet', h: a4 ? B.copy.usedOn : '' }) + t(P, { id: 'hex-rgb-hex', f: 'm', right: kx + kw, y: ky, size: 12, c: 'quiet', h: a4 ? 'Hex, RGB' : 'Hex' });
+  s += t(P, { id: 'text-b', f: 'm', x: kx, y: ky, size: 12, c: 'quiet', h: a4 ? 'Colour' : `Colour, ${B.copy.usedOn.toLowerCase()}` }) + t(P, { id: 'text-c', f: 'm', x: a4 ? g.col(3) : kx + 44, y: ky, size: 12, c: 'quiet', h: a4 ? B.copy.usedOn : '' }) + t(P, { id: 'text-d', f: 'm', right: kx + kw, y: ky, size: 12, c: 'quiet', h: a4 ? 'Hex, RGB' : 'Hex' });
   s += hr(P, kx, ky + 24, kw, 'ink');
   key.forEach((k, i) => {
     const y = ky + 25 + i * kp, T = tn(k.hex), o = oklch(k.hex), hc = `H ${Math.round(o.h)}  C ${o.c.toFixed(3)}  Text ${contrast(T.ink, k.hex).toFixed(1)}:1`;
-    s += rect(P, { x: kx, y: y + (kp - 32) / 2, w: 32, h: 32, bg: k.hex, bd: k.hex === C.paper ? 'ink' : 'hair' }) + t(P, { id: 'text-b', f: 'm', x: kx, y: y + (kp - 32) / 2 + 8, w: 32, ta: 'center', size: 12, c: T.ink, h: k.n });
-    if (a4) s += t(P, { id: 'name', x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + t(P, { id: 'mat', x: g.col(3), base: y + kp / 2 + 4, size: g.body.size, h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, base: y + kp / 2 + 4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { id: 'hc', f: 'm', right: kx + kw, base: y + kp / 2 + 20, size: 12, c: 'quiet', h: hc });
-    else s += t(P, { id: 'name-b', x: kx + 44, y: y + 4, size: 16, wt: 500, h: k.name }) + t(P, { id: 'mat-b', x: kx + 44, y: y + 28, size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + 10, size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'hc-b', f: 'm', x: kx + 44, y: y + 44, size: 12, c: 'quiet', h: hc });
+    s += rect(P, { x: kx, y: y + (kp - 32) / 2, w: 32, h: 32, bg: k.hex, bd: k.hex === C.paper ? 'ink' : 'hair' }) + t(P, { id: 'text-e', f: 'm', x: kx, y: y + (kp - 32) / 2 + 8, w: 32, ta: 'center', size: 12, c: T.ink, h: k.n });
+    if (a4) s += t(P, { id: 'text-f', x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + t(P, { id: 'text-g', x: g.col(3), base: y + kp / 2 + 4, size: g.body.size, h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, base: y + kp / 2 + 4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { id: 'text-h', f: 'm', right: kx + kw, base: y + kp / 2 + 20, size: 12, c: 'quiet', h: hc });
+    else s += t(P, { id: 'text-i', x: kx + 44, y: y + 4, size: 16, wt: 500, h: k.name }) + t(P, { id: 'text-j', x: kx + 44, y: y + 28, size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + 10, size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'text-k', f: 'm', x: kx + 44, y: y + 44, size: 12, c: 'quiet', h: hc });
     s += hr(P, kx, y + kp - 1, kw, 'hair');
   });
   return fwFrame(P, s, { sz: g.body.size });
@@ -298,9 +298,9 @@ export function misuse(theme, size, ctx) {
     [[8, 8], [w - 17, 8], [8, h - 17], [w - 17, h - 17]].forEach(([cx, cy]) => { o += rect(P, { x: x + cx, y: y + cy + 4, w: 9, h: 1, bg: Tt.ink }) + rect(P, { x: x + cx + 4, y: y + cy, w: 1, h: 9, bg: Tt.ink }); });
     const my = y + (a4 ? 40 : 36);
     for (let k = 0; k <= 9; k++) o += rect(P, { x: x + 28, y: my + mh - (k * mh) / 9, w: k % 3 === 0 ? 8 : 4, h: 1, bg: Tt.ink });
-    o += rect(P, { id: 'mh', x: x + 52, y: my, w: bw, h: mh, html: svg });
+    o += rect(P, { id: 'box', x: x + 52, y: my, w: bw, h: mh, html: svg });
     const vx = x + 24, vy = y + h - 56;
-    o += t(P, { id: 'ok-pass-fail', f: 'm', x: vx, y: vy, size: 12, wt: 400, c: Tt.ink, h: ok ? 'PASS' : 'FAIL' }) + t(P, { id: 'fail', f: 'm', x: vx, y: vy + 20, size: 12, c: Tt.quiet, h: ok ? ck.pass : ck.fail });
+    o += t(P, { id: 'text', f: 'm', x: vx, y: vy, size: 12, wt: 400, c: Tt.ink, h: ok ? 'PASS' : 'FAIL' }) + t(P, { id: 'text-b', f: 'm', x: vx, y: vy + 20, size: 12, c: Tt.quiet, h: ok ? ck.pass : ck.fail });
     if (!ok) o += hr(P, x + 52, my + mh + 8, bw, Tt.ink, 1).replace('class="a hl"', 'class="a hl" data-x="1"');
     return o;
   };
@@ -339,22 +339,22 @@ export function who(theme, size, ctx) {
   // the one dashed box: round the slowest service
   svg += `<rect x="${slow.x - 8}" y="${slow.y - 8}" width="${bw + 16}" height="${bh + 16}" fill="none" stroke="${C.ink}" stroke-width="1" stroke-dasharray="3 4"/>`;
   svg += `</svg>`;
-  s += rect(P, { id: 'rh', x: rx, y: ry, w: rw, h: rh, bg: C.paper, bd: 'ink', bw: 2, html: svg });
+  s += rect(P, { id: 'box', x: rx, y: ry, w: rw, h: rh, bg: C.paper, bd: 'ink', bw: 2, html: svg });
   boxes.forEach((b, i) => {
     const bx = rx + b.x, by = ry + b.y;
     s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: C.paper, bd: 'ink' });
     s += t(P, { fixed: true, f: 'm', x: bx + 8, y: by + 8, size: 12, c: C.ink, h: `S${i + 1}` }) + t(P, { id: 'ms', f: 'm', right: bx + bw - 8, y: by + 8, size: 12, c: C.ink, h: `${fmtN(b.ms)} ms` });
-    s += t(P, { id: 'name', x: bx + 8, y: by + 28, w: bw - 16, size: 12, c: C.ink, wt: 500, h: b.name });
+    s += t(P, { id: 'text', x: bx + 8, y: by + 28, w: bw - 16, size: 12, c: C.ink, wt: 500, h: b.name });
   });
   // the caption under the plot
-  s += t(P, { id: 'arch-scale', f: 'm', x: rx, y: ry + rh + 16, size: 12, c: T.ink, h: C2.archScale });
+  s += t(P, { id: 'text-b', f: 'm', x: rx, y: ry + rh + 16, size: 12, c: T.ink, h: C2.archScale });
   // readings list
   const lx = rx + rw + (a4 ? 28 : 32), lw = fx + fw - 24 - lx;
   A.mics.forEach(([name, , , ms], i) => {
     const y = ry + i * 48;
-    s += hr(P, lx, y, lw, T.ink) + t(P, { fixed: true, f: 'm', x: lx, y: y + 8, size: 12, c: T.ink, h: `S${i + 1}` }) + t(P, { id: 'fmtn-ms', f: 'm', right: lx + lw, y: y + 8, size: 12, c: T.ink, h: fmtN(ms) }) + t(P, { id: 'name-b', x: lx, y: y + 26, size: 12, c: T.quiet, h: name });
+    s += hr(P, lx, y, lw, T.ink) + t(P, { fixed: true, f: 'm', x: lx, y: y + 8, size: 12, c: T.ink, h: `S${i + 1}` }) + t(P, { id: 'text-c', f: 'm', right: lx + lw, y: y + 8, size: 12, c: T.ink, h: fmtN(ms) }) + t(P, { id: 'text-d', x: lx, y: y + 26, size: 12, c: T.quiet, h: name });
   });
-  s += t(P, { id: 'arch-slow', f: 'm', x: lx, y: ry + 264, size: 12, c: T.quiet, h: C2.archSlow }) + t(P, { id: 'fmtn-mic', f: 'd', x: lx, y: ry + 288, size: g.display(48), line: g.display(48), c: T.ink, h: fmtN(mic[3]) }) + t(P, { id: 'ms-b', f: 'm', x: lx, y: ry + 288 + g.display(48) + 8, size: 12, c: T.ink, h: 'ms' });
+  s += t(P, { id: 'text-e', f: 'm', x: lx, y: ry + 264, size: 12, c: T.quiet, h: C2.archSlow }) + t(P, { id: 'text-f', f: 'd', x: lx, y: ry + 288, size: g.display(48), line: g.display(48), c: T.ink, h: fmtN(mic[3]) }) + t(P, { id: 'ms-b', f: 'm', x: lx, y: ry + 288 + g.display(48) + 8, size: 12, c: T.ink, h: 'ms' });
   const cx = a4 ? g.col(0) : g.col(8), cw = a4 ? g.inner : g.span(4), y1 = a4 ? fy + fh + 32 : 96, y2 = a4 ? y1 + 144 : 296, y3 = a4 ? y2 + 128 : 440;
   s += clause(P, { x: cx, y: y1, w: cw, no: `${ctx.secNo}.1`, title: 'What we do' }) + t(P, { id: 'description', x: cx, y: y1 + 40, w: a4 ? g.span(5) : cw, size: g.lead.size, line: g.lead.line, h: B.description });
   s += clause(P, { x: cx, y: y2, w: cw, no: `${ctx.secNo}.2`, title: 'For whom' }) + t(P, { id: 'audience', x: cx, y: y2 + 40, w: a4 ? g.span(4) : cw, size: g.body.size, line: 24, h: B.audience });
