@@ -96,7 +96,9 @@ test.describe('desktop 1440 x 900', () => {
   test('Type Scale: Show steps is on when the page opens, and the flag follows the base size', async ({ page }) => {
     const host = await open(page, 'type-scale')
     await expect(host.getByRole('button', { name: 'Show steps' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(host.locator('.ps-rtag')).toHaveCount(1)
+    await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace[role="status"]')).toHaveCount(1)
+    await expect(host.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?|is not used/)
     // Base 15 on the golden ratio puts the smallest step at 9.27 px.
     await expect(host.locator('.ps-flag')).toHaveText('sm is 9.27 px, under 12 px')
     await expect(host.locator('.ps-flag.is-ok')).toHaveCount(0)
@@ -108,17 +110,21 @@ test.describe('desktop 1440 x 900', () => {
     await expect(host.locator('.ps-flag.is-ok')).toHaveText('Every step is 12 px or more')
   })
 
-  test('Font Pair: Show faces is off, and turning it on tags the faces', async ({ page }) => {
+  test('Font Pair: Show faces is off, and turning it on traces the faces in the footer', async ({ page }) => {
     const host = await open(page, 'font-pair')
     const toggle = host.getByRole('button', { name: 'Show faces' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace .ps-vh')).toHaveCount(0)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await expect(host.locator('.ps-rtag')).toHaveCount(1)
+    await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace[role="status"]')).toHaveCount(1)
+    await expect(host.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?/)
+    await expect(host.locator('.ps-trace [aria-hidden="true"]')).toHaveText(/^\d+ places?$/)
     expect(await host.locator('.ps-ring').count()).toBeGreaterThan(0)
     await toggle.click()
-    await expect(host.locator('.ps-rtag')).toHaveCount(0)
+    await expect(host.locator('.ps-trace .ps-vh')).toHaveCount(0)
   })
 })
 

@@ -3,7 +3,7 @@
 //
 // Seen to fail (make each break, watch the named test fail, restore):
 //   1  in scenes.jsx rename the `pp-krow` class back to `pp-kit`: "the App screen shows its kit table and the chart" fails
-//   2  in PreviewStage.jsx start rolesOn as true: "roles start off, then one tag and rings appear" fails
+//   2  in PreviewStage.jsx start rolesOn as true: "roles start off, then rings and the footer trace appear" fails
 //   3  in stage.css set `.ps-seg button` height to 36px: "chrome targets are 44px and text is 12px or more" fails
 //   4  in tokens.js drop the `settle(` calls: "dark repaints the scene on a dark page" fails
 import { test, expect } from './base.js'
@@ -72,14 +72,18 @@ test.describe('desktop', () => {
     }
   })
 
-  test('roles start off, then one tag and rings appear', async ({ page }) => {
+  test('roles start off, then rings and the footer trace appear', async ({ page }) => {
     const dialog = await open(page)
     await expect(dialog.locator('.ps-ring')).toHaveCount(0)
     await expect(dialog.locator('.ps-rtag')).toHaveCount(0)
+    await expect(dialog.locator('.ps-trace .ps-vh')).toHaveCount(0)
     await dialog.locator('.ps-tog').click()
     await expect(dialog.locator('.ps-tog')).toHaveAttribute('aria-pressed', 'true')
     await dialog.locator('.ps-lg').first().click()
-    await expect(dialog.locator('.ps-rtag')).toHaveCount(1)
+    await expect(dialog.locator('.ps-rtag')).toHaveCount(0)
+    await expect(dialog.locator('.ps-trace[role="status"]')).toHaveCount(1)
+    await expect(dialog.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?/)
+    await expect(dialog.locator('.ps-trace [aria-hidden="true"]')).toHaveText(/^\d+ places?$/)
     expect(await dialog.locator('.ps-ring').count()).toBeGreaterThan(0)
   })
 

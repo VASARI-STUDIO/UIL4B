@@ -815,3 +815,4 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 
 /* The scene footer wraps so the Sizes legend gets its own line instead of a sideways scroll strip. */
 .tpv-host[data-tool="type-scale"] .ps-foot { flex-wrap: wrap; }
+.tpv-host[data-tool="type-scale"] .ps-foot .ps-trace { flex: 1 0 auto; }
