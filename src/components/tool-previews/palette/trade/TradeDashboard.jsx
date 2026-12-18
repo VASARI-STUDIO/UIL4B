@@ -28,7 +28,7 @@ const ROWS = [
   ['KB-2270', 'Merri Creek Climbing', 'Thornbury', 'red', 36, '$1,620', 'Mon 15 Dec', 'Delivered', 'mu'],
   ['KB-2266', 'Northcote Social Club', 'Northcote', 'gold', 48, '$2,160', 'Fri 12 Dec', 'Delivered', 'mu'],
 ]
-const FLAVOUR = { red: ['Red Shift', 'var(--pv-primary)'], gold: ['Gold Hour', 'var(--pv-field)', 'var(--pv-field-sep)'], wind: ['Second Wind', 'var(--pv-accent)'] }
+const FLAVOUR = { red: ['Red Shift', 'var(--pv-primary)'], gold: ['Gold Hour', 'var(--pv-field)', 'var(--pv-field-ring)'], wind: ['Second Wind', 'var(--pv-accent)'] }
 
 const Fl = ({ k }) => {
   const [name, dot, edge] = FLAVOUR[k]
@@ -81,7 +81,7 @@ export default function TradeDashboard({ roles, extras = [], theme = 'light', ph
             </div>
             <div className="tr-keys">
               <div><i style={{ background: 'var(--pv-primary)' }} />Red Shift <span>5,117</span></div>
-              <div><i style={{ background: 'var(--pv-field)', boxShadow: 'inset 0 0 0 1.5px var(--pv-field-sep)' }} />Gold Hour <span>2,657</span></div>
+              <div><i style={{ background: 'var(--pv-field)', boxShadow: '0 0 0 1px var(--pv-field-ring)' }} />Gold Hour <span>2,657</span></div>
               <div><i style={{ background: 'var(--pv-accent)' }} />Second Wind <span>2,066</span></div>
             </div>
           </div>
