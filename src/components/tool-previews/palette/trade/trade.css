@@ -85,7 +85,7 @@
 /* Phone: the scene is 390 wide. Table out, cards in. Every text size stays 14 px or more. */
 .pps.tr--phone{display:block}
 .tr--phone .tr-side,.tr--phone .tr-table{display:none}
-.tr--phone .tr-mtop{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;border-bottom:1px solid var(--pv-line);background:var(--pv-surface)}
+.tr--phone .tr-mtop{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;border-bottom:1px solid var(--pv-line);background:var(--pv-side)}
 .tr .tr-mtop b{display:flex;align-items:center;gap:8px;font:700 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.02em}
 .tr-mtop .tr-logo{width:24px;height:13px}
 .tr-mtop>span{width:44px;height:44px;display:grid;place-items:center}
