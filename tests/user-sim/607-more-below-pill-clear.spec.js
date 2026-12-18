@@ -10,6 +10,7 @@
 // the intersection check fails on every tool that scrolls.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 
@@ -32,7 +33,7 @@ const TOOLS = [
   ['Palette preview sheet', openPalette],
   ['Tint preview', openTint],
   ['Contrast', (page) => go(page, '/create/contrast')],
-  ['Type Scale preview', (page) => go(page, '/create/type-scale')],
+  ['Type Scale preview', async (page) => { await go(page, '/create/type-scale'); await openTypeScalePreview(page) }],
 ]
 
 // Boxes inside the stage that a person reads or presses, clipped to what the stage shows.

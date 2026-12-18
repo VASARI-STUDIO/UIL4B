@@ -386,34 +386,44 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     expect(over, 'the dialog card scrolls').toBeLessThanOrEqual(0)
   })
 
-  test('with the settings sheet open the page does not scroll under it', async ({ page }) => {
+  test('with the settings sheet open nothing scrolls under it', async ({ page }) => {
     watch(page, 'someone adjusting the scale on a short phone')
-    await page.setViewportSize({ width: 390, height: 560 }) // short enough that the page itself scrolls
+    await page.setViewportSize({ width: 390, height: 560 }) // short enough that the ladder has to scroll
     await go(page, ROUTE)
     expect(await settleTypeScaleView(page)).toBe('stack')
+    const ladder = page.locator('.tsc-view')
     const top = () => page.evaluate(() => (document.scrollingElement || document.documentElement).scrollTop)
+    const ladderTop = () => ladder.evaluate((el) => el.scrollTop)
+
+    // The page itself never scrolls; the ladder card scrolls inside it.
+    const room = await page.evaluate(() => ({ page: document.documentElement.scrollHeight - innerHeight, ladder: document.querySelector('.tsc-view').scrollHeight - document.querySelector('.tsc-view').clientHeight }))
+    expect(room.page, 'the page has nothing to scroll').toBeLessThanOrEqual(0)
 
     // `overflow: hidden` only stops the user; script (focus, scrollIntoView, a driver) still moves
-    // the page, which is what `hold` pins. So the check scrolls by script, then lets two frames pass.
+    // a scroller, which is what `hold` pins. So the check scrolls by script, then lets two frames pass.
     const nudge = () => page.evaluate(async () => {
       window.scrollBy({ top: 300, behavior: 'instant' })
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     })
 
-    // Control: the page does scroll with the sheet shut, so "stays at 0" below means something.
+    // Control: the ladder does scroll with the sheet shut, so "stays at 0" below means something.
+    expect(room.ladder, 'the ladder has more rows than the short screen shows').toBeGreaterThan(150)
     await nudge()
-    expect(await top(), 'the page scrolls when the sheet is closed').toBeGreaterThan(0)
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-    await expect.poll(top).toBe(0)
+    await ladder.evaluate((el) => el.scrollBy({ top: 150, behavior: 'instant' }))
+    expect(await ladderTop(), 'the ladder scrolls when the sheet is closed').toBeGreaterThan(0)
+    await ladder.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }))
+    await expect.poll(ladderTop).toBe(0)
 
     await page.locator('.tl-dock .tsc-dock-ratio').click()
     await expect(page.locator('#tsc-sheet')).toBeVisible()
     await nudge()
     expect(await top(), 'the page moved under the open sheet').toBe(0)
+    // A person's wheel over the sheet must not carry through to the ladder card behind it.
     await page.mouse.move(195, 80)
     await page.mouse.wheel(0, 600)
     await nudge()
     expect(await top(), 'the wheel moved the page under the open sheet').toBe(0)
+    expect(await ladderTop(), 'the wheel moved the ladder under the open sheet').toBe(0)
   })
 
   // MUTATION: drop the words from the flag and leave the warning colour and icon: the failing step is then

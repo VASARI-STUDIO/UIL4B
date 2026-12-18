@@ -408,7 +408,9 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
     const walked = `Tab walked ${stops.map(s => `${s.zone}:${s.name}`).join(' > ')}`
     expect(zones, walked).not.toContain('sheet')
     // The ladder is on the page now, so its rows' Copy buttons are tab stops, after the width and before the dock.
-    expect(zones.slice(0, 3), walked).toEqual(['preview', 'width', 'row'])
+    // The Preview item is a toolbar item on a phone, so the walk (which starts from the toolbar's last button) meets the width, then the rows.
+    await expect(page.locator('[data-tool-toolbar] .tsc-preview-tb')).toHaveCount(1)
+    expect(zones.slice(0, 2), walked).toEqual(['width', 'row'])
     expect(stops.filter(s => s.zone === 'row'), walked).toHaveLength(6)
   })
 
