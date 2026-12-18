@@ -28,8 +28,8 @@ const SCENES = [
   { id: 'signup', name: 'Sign-up form', subtitle: 'Tidewater Swim School', group: PRODUCT_GROUP, line2: 'Labels, errors, focus ring', Scene: SignupScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'pricing', name: 'Pricing table', subtitle: 'Northgate Storage', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'alert', name: 'Alert and toast', subtitle: 'Bluegum Energy', group: PRODUCT_GROUP, line2: 'Tinted field, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.ui] },
-  { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextScene, jobs: TEXT_JOBS, reused: true },
-  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormScene, jobs: FORM_JOBS, reused: true },
+  { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextScene, jobs: TEXT_JOBS, reused: true, brand: { name: 'Saltbush Review', crumb: 'Essays' } },
+  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormScene, jobs: FORM_JOBS, reused: true, brand: { name: 'Kestrel Print', crumb: 'Settings', side: ['Overview', 'Orders', 'Artwork', 'Customers', 'Settings'], current: 'Settings' } },
 ]
 
 const readCheck = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
@@ -113,12 +113,12 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
 
   const Scene = scene.Scene
   const node = scene.reused
-    ? <PairSurface><Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} phone={narrow} chrome={chrome} /></PairSurface>
+    ? <PairSurface><Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} phone={narrow} chrome={chrome} brand={scene.brand} /></PairSurface>
     : <Scene fg={fg} bg={bg} ratio={ratio} theme={theme} check={check} narrow={narrow} chrome={chrome} />
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg }} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage

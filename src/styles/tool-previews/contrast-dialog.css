@@ -41,6 +41,10 @@
   .ctd .ps--index .ps-head{gap:var(--s-1)}
   .ctd .ps--index .ps-seg button{min-width:0;padding:0 10px}
   .ctd .ps-chips .ctd-lg-j{display:none}
+  /* A compact legend: the footer note wraps to two lines (it was one long line that took the row),
+     and the chips lose some padding, so "Pair 4.4:1" and a job chip sit beside "+N more". */
+  .ctd .ps--index .ps-foot .ps-flag{flex:0 1 200px;min-width:0;white-space:normal;font-size:12px;line-height:16px}
+  .ctd .ps--index .ps-chips .ps-lg{gap:4px;padding:0 8px;font-size:12px}
 }
 /* Header: "Scene · Product"; the phone header shows the scene name alone. */
 .ctd .ps--index .ps-sub::before{content:"\00b7\00a0"}
@@ -115,3 +119,11 @@
 .ctd-s [data-fail="on"]{outline:2px dashed var(--ctd-c-err);outline-offset:2px;box-shadow:0 0 0 4px var(--ctd-halo)}
 .ctd-s .ctd-in.is-focus[data-fail="on"]{box-shadow:0 0 0 3px var(--ctd-bg),0 0 0 5px var(--ctd-fg),0 0 0 8px var(--ctd-halo)}
 .ctd-pair-host{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
+
+/* The reused Text and Form scenes sit in a host div: it and the scene grow to fill the stage. */
+.ctd-pair-host>.cs{flex:1 0 auto}
+/* Dark: the stage well takes the scene's ground, so no pale strip shows round or under a dark page. */
+.ctd[data-theme="dark"] .tp-stage{background:var(--ctd-ground)}
+/* Dark: "More below" is a dark pill with light text and a visible edge. */
+.ctd[data-theme="dark"] .tp-frame .tp-more{background:color-mix(in oklab,var(--ctd-ground) 88%,var(--ctd-ink));color:var(--ctd-ink);border-color:color-mix(in oklab,var(--ctd-ground) 55%,var(--ctd-ink))}
+@media (hover:hover){.ctd[data-theme="dark"] .tp-frame .tp-more:hover{background:color-mix(in oklab,var(--ctd-ground) 78%,var(--ctd-ink))}}
