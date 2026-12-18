@@ -51,9 +51,9 @@
 .ps-browser-url{flex:0 1 420px;min-width:0;height:24px;display:flex;align-items:center;padding:0 var(--s-3);border-radius:12px;background:var(--v3-ground);font-size:13px;line-height:1;color:var(--v3-sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Phone Colours sheet: each role's where-text sits after its name, the ratio at the end. */
-.ps-sheet-chips .ps-lg{width:100%}
-.ps-sheet-chips .ps-lg i{font-style:normal;color:var(--v3-sec);font-size:13px}
-.ps-sheet-chips .ps-lg em{margin-left:auto}
+.plb-modal--preview .ps-sheet-chips .ps-lg{width:100%}
+.plb-modal--preview .ps-sheet-chips .ps-lg i{font-style:normal;color:var(--v3-sec);font-size:13px}
+.plb-modal--preview .ps-sheet-chips .ps-lg em{margin-left:auto}
 
 /* Footer: one 56px row at every width. The trace needs room for "10 places" only, and the legend
    title is read out but not drawn, so the chips (with their where-text) get the row. */
