@@ -50,7 +50,7 @@ test('nobody else reads or writes it, signed in or not', async () => {
 
 test('only the fields of the schema, with v 1 and kit equal to the document id', async () => {
   await assertFails(setDoc(ref(ALICE), record({ extra: 1 })))
-  const { text, ...noText } = record()
+  const { text: _text, ...noText } = record()
   await assertFails(setDoc(ref(ALICE), noText))
   await assertFails(setDoc(ref(ALICE), record({ v: 2 })))
   await assertFails(setDoc(ref(ALICE), record({ kit: '38-foundry' })))
