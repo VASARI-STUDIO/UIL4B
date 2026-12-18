@@ -32,7 +32,7 @@ test('an id the registry does not list is ignored', () => {
 test('words travel as data', () => {
   const m = textMessage('palette.text-b', '<img src=x onerror=alert(1)>')
   assert.equal(m.text, '<img src=x onerror=alert(1)>')
-  assert.deepEqual(Object.keys(m).sort(), ['id', 'tag', 't', 'text'])
+  assert.deepEqual(Object.keys(m).sort(), ['id', 't', 'tag', 'text'])
 })
 
 test('the document lets only the bridge script run, and the frame is never same-origin', () => {
