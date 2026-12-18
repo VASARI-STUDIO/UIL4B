@@ -4,12 +4,14 @@
 //   --pv-field is the painted Gold Hour; --pv-field-sep is the edge that carries its 3:1 boundary against the page.
 //   --pv-ok-ink .. --pv-info-ink are the status words, read on the page (not on the canvas the roles were made on).
 import { contrastRatio, mixHex } from '../../../../utils/colors.js'
-import { brandAsText, separateFills } from '../../../../utils/palettePreviewRoles.js'
+import { brandAsText, canRoles, separateFills } from '../../../../utils/palettePreviewRoles.js'
 import { sceneGround, sceneVars } from '../sceneVars.js'
 
 /** The segments as painted, left to right. Each pair is checked against the one on its left. */
-export function tradeTouches(roles) {
-  const [gold] = separateFills([{ id: 'red-gold', back: roles.secondary, front: roles.primary }], roles)
+export function tradeTouches(roles, extras = []) {
+  // Gold Hour is always the Secondary the legend shows (its can fill), so the chart shows it. The 1.5px edge and the
+  // page-colour gap (trade.css) part it from Red Shift; only Second Wind moves, against the Secondary it meets.
+  const gold = { id: 'red-gold', back: canRoles(roles, extras).cans.find((c) => c.role === 'secondary')?.fill || roles.secondary, front: roles.primary }
   const [wind] = separateFills([{ id: 'gold-wind', back: roles.accent, front: gold.back }], roles)
   return [gold, wind]
 }
@@ -27,7 +29,7 @@ function edgeFor(fill, ground, ink) {
 /** @param {object} roles from derivePaletteRoles @param {string[]} [extras] */
 export function tradeVars(roles, extras = []) {
   const ground = sceneGround(roles)
-  const [gold, wind] = tradeTouches(roles)
+  const [gold, wind] = tradeTouches(roles, extras)
   const word = (c) => brandAsText(c, [ground]).hex
   return {
     ...sceneVars(roles, extras),
@@ -35,6 +37,9 @@ export function tradeVars(roles, extras = []) {
     '--pv-field-sep': edgeFor(gold.back, ground, roles.text),
     '--pv-accent': wind.back,
     '--pv-raised': roles.raised,
+    // The sidebar sits on the page-surface step; Subtle is kept for the active row only.
+    '--pv-side': roles.surface,
+    '--pv-active': ground === roles.canvas ? roles.canvas : roles.subtle,
     '--pv-ok-ink': word(roles.success.fill),
     '--pv-warn-ink': word(roles.warning.fill),
     '--pv-err-ink': word(roles.error.fill),

@@ -8,14 +8,14 @@
 .tr :where(ul){list-style:none}
 .tr-i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tr-mtop{display:none}
-.tr-side{background:var(--pv-surface);border-right:1px solid var(--pv-line);padding:20px 16px;display:flex;flex-direction:column;gap:20px}
+.tr-side{background:var(--pv-side);border-right:1px solid var(--pv-line);padding:20px 16px;display:flex;flex-direction:column;gap:20px}
 .tr-ws{display:flex;align-items:center;gap:10px;padding:4px 8px}
 .tr-logo{width:28px;height:15px;flex:none}
 .tr .tr-ws b{display:block;font:700 20px/1 var(--pv-head);letter-spacing:.02em;text-transform:uppercase}
 .tr-ws span{font-size:14px;color:var(--pv-muted)}
 .tr-nav{display:flex;flex-direction:column;gap:2px}
 .tr-nav>span{height:40px;display:flex;align-items:center;gap:12px;padding:0 10px;border-radius:6px;font-size:15px;color:var(--pv-muted)}
-.tr-nav>.is-on{background:var(--pv-ground);color:var(--pv-ink);font-weight:600;box-shadow:inset 2px 0 0 var(--pv-ink)}
+.tr-nav>.is-on{background:var(--pv-active);color:var(--pv-ink);font-weight:600;box-shadow:inset 2px 0 0 var(--pv-ink)}
 .tr-c{margin-left:auto;font-size:14px;font-style:normal;font-variant-numeric:tabular-nums}
 .tr-me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid var(--pv-line);font-size:14px}
 .tr-me i{width:32px;height:32px;border-radius:50%;background:var(--pv-deep);color:var(--pv-on-deep);display:grid;place-items:center;font:600 14px/1 var(--pv-body);font-style:normal}
