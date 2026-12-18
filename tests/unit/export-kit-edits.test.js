@@ -167,7 +167,7 @@ for (const [kit, plan] of [['45-uil4b', FREE], ['45-uil4b', PRO], ['38-foundry',
 // Both ways: every slot the registry lists is drawn on some page (the editor offers nothing a page lacks), and every data-slot a page draws is in the registry
 // (nothing a person could want to edit is out of reach).
 // MUTATION: add a slot to a kit's slots/<kit>.json that no page draws (or rename an id in a page's t() call without refreshing the registry); or make a helper
-// write data-slot for text the registry skips (drop the `!hasWords(...)` line from slotAttr in 08_v2_book/lib/blocks.js, or `o.label` from the registry's text).
+// write data-slot for text the registry skips (empty scripts/kit-slot-fixed.json and rebuild, or `o.label` from the registry's text).
 for (const kit of KITS) {
   test(`6c. ${kit}: every registry slot is drawn, and every drawn slot is in the registry`, async () => {
     const drawn = new Set()
@@ -176,6 +176,22 @@ for (const kit of KITS) {
     assert.deepEqual(missing, [], `${kit}: listed but never drawn`)
     const unlisted = [...drawn].filter((k) => !registryOf(kit).slots[k])
     assert.deepEqual(unlisted, [], `${kit}: drawn but not in the registry`)
+  })
+}
+
+// A short name or line ("3M", "H&M") has no two letters in a row, but it is still the person's own words: it keeps every slot a longer name has.
+// The slot set of a project never depends on what it draws, so it equals a plain project's, page for page, at both sizes.
+// MUTATION: in slotAttr (patched in by scripts/sync-v2-kits.mjs), return ' data-fixed' when !hasWords(drawn text) instead of looking up FIXED_IDS; the names' slots vanish.
+for (const kit of KITS) {
+  test(`6d. ${kit}: a project named "3M" or "H&M" keeps the slots a plain project has`, async () => {
+    const ids = async (size, own) => (await renderKitPages(kit, 'project', size, own)).map((p) => [p.id, [...p.html.matchAll(/data-slot="([^"]+)"/g)].map((m) => m[1]).sort().join(',')])
+    for (const size of SIZES) {
+      const plain = await ids(size, { name: 'Plain Co', line: 'Plain words for plain things' })
+      for (const own of [{ name: '3M', line: '3M' }, { name: 'H&M', line: 'H&M' }]) {
+        const got = await ids(size, own)
+        assert.deepEqual(got.filter(([, s], i) => s !== plain[i][1]).map(([id]) => id), [], `${kit} ${size}: pages whose slots change for "${own.name}"`)
+      }
+    }
   })
 }
 

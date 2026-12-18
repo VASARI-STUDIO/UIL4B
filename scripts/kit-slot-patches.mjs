@@ -76,3 +76,7 @@ SLOT_PATCHES.push(P(F, `s += rect(P, { x, y, w: tw, h: th, st: 'display:flex;ali
 SLOT_PATCHES.push(P('03_themes/45_uil4b/pages12.js',
   `T(P, { x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: §<span>¤{esc(th.brand.name)}</span>¤{back ? '' : §<span style="font-weight:400">¤{esc(th.brand.version)}</span>§}§,`,
   `T(P, { fixed: true, id: null, x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: §<span¤{slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>¤{esc(th.brand.name)}</span>¤{back ? '' : §<span¤{slotAttr(P, { id: 'version', h: th.brand.version, x: G.m, w: 120, size: 12, wt: 400 }, 'text')} style="font-weight:400">¤{esc(th.brand.version)}</span>§}§,`))
+
+// The slots that carry no words in the kit's sample render (a folio, a figure, a colour code), by slot id (see kit-slot-fixed.mjs)
+const FIXED = fileURLToPath(new URL('./kit-slot-fixed.json', import.meta.url))
+SLOT_PATCHES.push([B, 'const FIXED_IDS = {};', `const FIXED_IDS = ${existsSync(FIXED) ? JSON.stringify(JSON.parse(readFileSync(FIXED, 'utf8'))) : '{}'};`])
