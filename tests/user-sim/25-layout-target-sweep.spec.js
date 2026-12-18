@@ -20,7 +20,7 @@
 // viewports, because a desktop Chromium narrowed to 390px still reports
 // `hover: hover` and hides this whole class of defect.
 import { test, expect } from './base.js'
-import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
+import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet, openGradientControls } from './helpers.js'
 import { openRoles } from './semantic-stage.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 
@@ -1088,7 +1088,10 @@ test('N2 · the gradient stop hex input shows its whole value', async ({ browser
   budget(GGN_WIDTHS.length)
   const damage = []
   for (const w of GGN_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/gradient', '.grd-hex', { touch: w < 800 })
+    // Below 768 the stop editor lives in the Controls sheet: wait for the pill, then open it.
+    const { ctx, page } = await open(browser, w, 900, '/create/gradient', w < 768 ? '.grd-sheet-pill' : '.grd-hex', { touch: w < 800 })
+    await openGradientControls(page)
+    await page.locator('.grd-hex').first().waitFor({ state: 'attached' })
     const r = await page.evaluate(() => {
       // The rebuilt screen shows each stop's hex as text in its
       // STOPS row and edits the selected one in a single field; all of them

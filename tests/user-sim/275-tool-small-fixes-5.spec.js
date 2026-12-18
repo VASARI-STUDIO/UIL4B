@@ -26,7 +26,7 @@
 //     (or add a Link or `.lidx-go` to the row): "the unwritten topics are plain
 //     rows" fails at all three widths; change the lede and it fails on the text.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls } from './helpers.js'
 
 const SHOTS = '.claude/scratch/misc5'
 
@@ -42,6 +42,7 @@ for (const [width, touch] of [[320, true], [360, true], [320, false], [360, fals
       watch(page, `a free designer at ${width}px`)
       await signIn(page, { plan: 'free' })
       await go(page, '/create/gradient')
+      await openGradientControls(page)
       const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
       await expect(button).toBeVisible()
       // innerText leaves out what is display:none, so this is what a person can read.
