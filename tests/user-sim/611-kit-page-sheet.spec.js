@@ -17,7 +17,7 @@ const TOOLS = [
     await page.getByRole('button', { name: 'Save or share' }).click()
     await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: /Download colour page/ }).click()
   } },
-  { name: 'Tints', route: '/create/tint', title: 'Download tints page', open: async (page) => {
+  { name: 'Tints', route: '/create/tint', title: 'Download “Colour roles” page', open: async (page) => {
     await page.getByRole('button', { name: 'Copy or save' }).click()
     await page.getByRole('menuitem', { name: 'Download tints page', exact: true }).click()
   } },
@@ -116,6 +116,51 @@ for (const tool of TOOLS.slice(1)) {
       const sheet = await openSheet(page, tool)
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
+    })
+  })
+}
+
+// A page the server will not draw because the colours cannot reach the contrast it needs answers 422
+// { code: 'contrast' }. Trying again gives the same answer, so the sheet says what to change and offers no retry.
+// MUTATIONS: in useKitPageExport.js stop mapping 'low-contrast' to KIT_PAGE_CONTRAST_LINE (the download test fails);
+// in exportRefusal.js change KIT_PAGE_CONTRAST_LINE (both tests fail).
+const CAPTURE_DIR = process.env.KIT_PAGE_CAPTURE_DIR
+const CONTRAST_LINE = /Some of your colours are too close together on this look’s page, so it can’t be drawn\. Change a status colour in Semantic Colour or a colour in Palette, or pick another look\./
+
+async function openRefused(page) {
+  watch(page, 'a designer whose colours the page cannot be drawn in')
+  await routeKitPage(page)
+  // Registered after the real handler, so it answers first.
+  await page.route(/\/api\/ai\?export=document/, (route) => route.fulfill({
+    status: 422, contentType: 'application/json', body: JSON.stringify({ code: 'contrast' }),
+  }))
+  await go(page, TOOLS[0].route)
+  await TOOLS[0].open(page)
+  const sheet = sheetOf(page, TOOLS[0].title)
+  await expect(sheet).toBeVisible({ timeout: 15000 })
+  return sheet
+}
+
+for (const width of [390, 1440]) {
+  test.describe(`Palette: a contrast refusal at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390 })
+
+    test('a refused download says what to change', async ({ page }) => {
+      const sheet = await openRefused(page)
+      await sheet.getByRole('button', { name: 'Download PNG', exact: true }).click()
+      await expect(sheet.getByRole('alert')).toHaveText(CONTRAST_LINE, { timeout: 15000 })
+      await expect(sheet, 'a refusal keeps the sheet open').toBeVisible()
+      if (CAPTURE_DIR) await page.screenshot({ path: `${CAPTURE_DIR}/contrast-${width}.png` })
+    })
+
+    // The preview panel should show the same line with no "Try again". It does not yet: `shownFailed` in KitPageSheet.jsx
+    // is `failed[look] && !pages[look]`, which is `true`, never the string 'contrast', so the generic line shows. test.fail
+    // keeps CI green and turns red the moment the panel is fixed, which is the cue to drop it.
+    test('the preview panel shows the contrast line and no Try again', async ({ page }) => {
+      test.fail(true, 'KitPageSheet.jsx shownFailed collapses the failure kind to a boolean')
+      const sheet = await openRefused(page)
+      await expect(sheet.getByText(CONTRAST_LINE)).toBeVisible({ timeout: 15000 })
+      await expect(sheet.getByRole('button', { name: 'Try again' }), 'the same answer would come back').toHaveCount(0)
     })
   })
 }

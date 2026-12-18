@@ -7,6 +7,7 @@
 //        -> "a preview is gated like the file: a Pro kit without Pro gets no page"
 //   3. v2/index.js renderV2KitPage drops the ctx.single flag (the folio comes back)
 //        -> "every tool and kit draws one page, no folio"
+//   5. exportKitPage.js no longer maps the contrast BrandInputError message to 422 (its pattern stops matching) -> "a role colour the dark ground cannot carry answers 422"
 //   4. kitToolPages.js isKitToolPage uses `in` instead of Object.hasOwn
 //        -> "ids that are not in the table are 400"
 import test, { mock } from 'node:test'
@@ -138,4 +139,14 @@ test('every tool and kit draws one page, no folio', async () => {
       assert.doesNotMatch(text, /class="[^"]*\bfolio\b[^"]*"[^>]*>\s*[^<\s]/, `${kit.id} ${tool} has no folio element with text`)
     }
   }
+})
+
+test('a role colour the dark ground cannot carry answers 422 { code: "contrast" }, not a 400 or a 500', async () => {
+  // Warning preset 4 on the dark ground is 3.79:1 against the 4.5:1 the page needs.
+  const refused = { ...design, states: { warning: 4 } }
+  const r = await call({ theme: FOUNDRY, pageId: kitPageFor('semantic', FOUNDRY), design: refused }, { plan: PRO })
+  assert.equal(r.status, 422)
+  assert.deepEqual(r.body, { code: 'contrast' })
+  const ok = await call({ theme: FOUNDRY, pageId: kitPageFor('semantic', FOUNDRY), design: { ...design, states: { warning: 3 } } }, { plan: PRO })
+  assert.equal(ok.status, 200, 'a role that does reach the contrast is drawn')
 })

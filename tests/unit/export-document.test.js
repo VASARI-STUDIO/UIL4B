@@ -16,15 +16,16 @@ const sent = { format: 'guidelines', design: DESIGN, projectName: 'Harbour' }
 test('the client sends only the design fields the documents read, with the account token', async () => {
   const seen = []
   const fetchImpl = async (url, init) => { seen.push({ url, init }); return reply(200, { ok: true, format: 'guidelines', html: '<html></html>' }) }
-  const out = await requestExportDocument({ ...sent, design: { ...DESIGN, name: 'x', states: { a: 1 } } }, { loadAuth: sdkFor(async () => 'tok'), fetchImpl })
+  const out = await requestExportDocument({ ...sent, design: { ...DESIGN, name: 'x', states: { success: 2 }, tints: { scale: ['#FAF0FF'], lumBias: 1 } } }, { loadAuth: sdkFor(async () => 'tok'), fetchImpl })
   assert.deepEqual(out, { status: 'ok', html: '<html></html>' })
   assert.equal(seen[0].url, '/api/ai?export=document')
   assert.equal(seen[0].init.headers.Authorization, 'Bearer tok')
   const body = JSON.parse(seen[0].init.body)
   assert.equal(body.format, 'guidelines')
-  assert.equal(body.design.states, undefined)
+  assert.deepEqual(body.design.states, { success: 2 }, 'the chosen status roles are sent')
+  assert.deepEqual(body.design.tints, { scale: ['#FAF0FF'] }, 'only the scale of the tints is sent')
   assert.equal(body.design.name, undefined)
-  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'typeScale'])
+  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'states', 'tints', 'typeScale'])
 })
 
 test('of the identity only the description is sent: trimmed, folded, capped at 280, and absent when blank', () => {
