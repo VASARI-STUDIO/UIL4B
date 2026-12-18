@@ -10,8 +10,7 @@
 //     caller's (credential, revocation lookup)         500 / 503 { code: 'auth_unavailable' }
 //   a page, theme or brand outside the table           400 { code: 'unknown_theme' | 'unknown_page' | 'unknown_row' | ... }
 //   plan lookup failed                                 500, no page
-//   Free on a Pro template (a guideline kit is not one:
-//     its cover and palette preview for any plan)      403 { error: 'pro_required', code: 'pro_required' }, no page
+//   Free on a Pro template                             403 { error: 'pro_required', code: 'pro_required' }, no page
 //   Free on a free template                            200 { ok, html } with the Free watermark drawn into the page
 //   Pro                                                200 { ok, html }
 //   guideBook, guideSite (a kit's whole book or website): Free is refused (403 pro_required) on every kit but the free one, whose pages carry
@@ -33,8 +32,9 @@ export const PREVIEW_LIMIT = Object.freeze({ bucket: 'export-preview', limit: 12
 // row is asked for in the access table, the engine's kind, and the engine's own page id. Tier is never kept here: assertThemeAccess
 // decides it from the row and theme.
 const PAGES = Object.freeze({
-  guideCover: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'cover' }),
-  guidePalette: Object.freeze({ row: 'slides', format: 'pdf', kind: 'guidelines', engine: 'palette' }),
+  // No single-page entries live here: a lone kit page could only carry a CSS mark, not one drawn into the document. A locked kit shows
+  // its premade sample page instead (src/config/exportKitMenu.js), and an id outside this table is a 400 unknown_page. Only pages Free is
+  // refused outright, or whose credit is drawn into the document (the free kit's book), are served.
   // A guideline kit drawn whole: the book (every page, one document) or the website. These are the kit's guidelines in full, so no plan
   // gets one by being a preview: Free is let through for the free kit alone (assertThemeAccess with freeEdition), and refused on every other.
   guideBook: Object.freeze({ row: 'slides', format: 'pdf', whole: 'book' }),
@@ -97,7 +97,6 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
     return res.status(500).json({ error: 'Could not check your plan' })
   }
 
-  // A guideline kit's cover and palette preview for any plan, locked kits included: the Pro prompt shows the kit's own page.
   if (page.whole && !isV2ExportTheme(body.theme)) return res.status(400).json({ error: 'Unknown preview', code: 'unknown_theme' })
   const bookSize = body.size === undefined ? '16x9' : body.size
   if (page.whole === 'book' && !(BOOK_SIZES.includes(bookSize) && themeHasPage(body.theme, bookSize))) {
