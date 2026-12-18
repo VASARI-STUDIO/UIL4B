@@ -132,6 +132,9 @@ const ALLOWED = {
   'tool-previews/type-scale-dialog.css': {
     '.tsd .tsd-lg-v': 'value',
     '.tsd-mk': 'value',
+    // The Docs scene's inline code samples, and the step names in the "Not used here" line (identifiers).
+    '.tsd-scene code': 'code',
+    '.tsd-note-un b': 'token',
   },
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
