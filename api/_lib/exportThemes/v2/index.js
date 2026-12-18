@@ -23,6 +23,7 @@ import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates } from '../brandFromProject.js'
+import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
@@ -137,7 +138,7 @@ export function v2BrandFrom(brand, design) {
     const f = faces[role]
     for (const w of f.weights) if (!files.some((x) => x.family === f.family && x.weight === w)) files.push({ family: f.family, weight: w, file: `${FONT_FROM_KITS}${f.file}-${w}.woff2` })
   }
-  const colours = uniqueNames(brand.colours.filter((c) => c.role !== 'label').slice(0, 9).map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), role: c.role, share: Math.round(c.share * 100) })))
+  const colours = uniqueNames(brand.colours.filter((c) => c.role !== 'label').slice(0, 9).map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: Math.round(c.share * 100) })))
   const own = new Set(brand.ownCopy || [])
   const info = faceInfoFor(faces, files)
   return {
