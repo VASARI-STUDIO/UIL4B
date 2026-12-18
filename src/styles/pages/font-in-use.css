@@ -10,8 +10,8 @@
 }
 /* Phone footer: the long face flag wraps to two lines before it squeezes the "<name> · N places" trace; the row stays 40px. */
 .fg-use-host .ps--phone .ps-info .ps-flag{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.2}
-/* Below 360px the Faces button keeps only its swatch icon (the text stays in the accessible name) so the scene button has room for a whole scene name. */
-@media (max-width:359.98px){
+/* Below 430px the Faces button keeps only its swatch icon (the text stays in the accessible name) so the scene button has room for a whole scene name. */
+@media (max-width:429.98px){
   .fg-use-host .ps.ps--phone .ps-dock .ps-quiet{font-size:0;gap:0;padding-inline:0;justify-content:center;flex:none;width:44px}
   .fg-use-host .ps.ps--phone .ps-dock .ps-tog{gap:6px;padding-inline:6px}
 }

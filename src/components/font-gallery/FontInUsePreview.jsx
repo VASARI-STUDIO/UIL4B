@@ -19,8 +19,8 @@ const noop = () => {}
 const siteTheme = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
 const PHONE_QUERY = '(max-width: 767px)'
 const NAMES = { article: 'Article', app: 'App screen', code: 'Code' }
-// Below 360px the dock's scene button has room for one short word.
-const TINY_QUERY = '(max-width: 359.98px)'
+// Below 430px the dock's scene button has room for one short word.
+const TINY_QUERY = '(max-width: 429.98px)'
 const SHORT = { article: 'Article', app: 'App', code: 'Code' }
 
 function CodeScene({ theme, fonts }) {
