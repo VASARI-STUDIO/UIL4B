@@ -6,6 +6,7 @@
 // marks what a legend colour paints; the roles layer in PreviewStage traces one at a time.
 import ToolIcon from '../../tool/ToolIcon'
 import { paintVars, chartRows, worstColour, CHART_MAX } from './tokens.js'
+import KettlebirdSite from './kettlebird/KettlebirdSite.jsx'
 import '../../../styles/tool-previews/palette-scenes.css'
 
 // The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
@@ -239,6 +240,13 @@ const NOT_USED = 'not used here'
  * `where` says what each legend colour paints in the scene.
  */
 export const PALETTE_SCENES = [
+  {
+    // Painted from `roles` (derivePaletteRoles), not `t`; the stage draws a browser bar over it on desktop.
+    id: 'kettlebird-site', name: 'Website', hint: 'Kettlebird', width: 1280, height: 756, fill: true, Scene: KettlebirdSite, usesRoles: true,
+    frame: { kind: 'browser', address: 'kettlebird.com.au' },
+    group: 'Web', line2: 'Kettlebird, 1280 px', subtitle: 'Kettlebird, drinks website',
+    where: { primary: 'Red Shift, button', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
+  },
   {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,
     group: 'Web', line2: 'Learn article, 1280 px', subtitle: 'Learn article, web page',

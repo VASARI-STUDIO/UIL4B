@@ -2,8 +2,9 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
+import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
-import { semanticShades } from '../../../src/data/semanticPresets.js';
+import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
 import { toOklch, fromOklch, ratio, luminance } from './engine/color.js';
 import { loadBrand } from './engine/brand.js';
@@ -11,6 +12,21 @@ import { BrandInputError } from './engine/validate.js';
 import { TTF_FAMILIES, CATEGORIES, standInFor, isKnownFamily, catalogueEntry } from './fontCatalogue.js';
 
 const HEX = /^#[0-9A-F]{6}$/;
+
+// The share of the whole each colour holds on the palette pages (a project has no share field, so this always applies): the ground (the
+// Subtle colour) holds 40%, a label colour (text on the primary, not a surface) holds a small floor of 3%, the primary holds twice what each
+// of the others does, and the others split the rest. No colour holds 0: a kit that treats 0 as "unset" would draw that colour as the
+// largest band. Three decimals, summing to 1.
+const LABEL_SHARE = 0.03;
+export function colourShares(roles) {
+  const weight = (r) => (r === 'ground' || r === 'label' ? 0 : r === 'action' ? 2 : 1);
+  const units = roles.reduce((a, r) => a + weight(r), 0), hasGround = roles.includes('ground');
+  const rest = (hasGround ? 0.6 : 1) - roles.filter((r) => r === 'label').length * LABEL_SHARE;
+  const out = roles.map((r) => (r === 'ground' ? 0.4 : r === 'label' ? LABEL_SHARE : units ? Math.round((weight(r) / units) * rest * 1000) / 1000 : 0));
+  const i = hasGround ? roles.indexOf('ground') : roles.findIndex((r) => weight(r) > 0);
+  if (i >= 0) out[i] = Math.round((out[i] + 1 - out.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+  return out;
+}
 const up = (h) => String(h).toUpperCase();
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -254,7 +270,32 @@ function onColourways(cw, onGround, label, primary, accent, support) {
 // ---- the brand ----
 const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // readDesign and the kit helpers expect objects and an array of colours; any other shape in the request counts as absent.
-const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts) }; };
+// The Semantic Colour tool's choices (design.states), reduced to what the shade lookup reads: a preset index 0 to 9 or { custom: hue } per role, and
+// the Information hue family. Anything else is dropped, so a role the project did not choose keeps its default.
+const STATE_ROLES = ['success', 'warning', 'error', 'info'];
+const cleanStates = (v) => {
+  const s = plain(v), out = {};
+  for (const r of STATE_ROLES) {
+    const x = s[r];
+    if (Number.isInteger(x) && x >= 0 && x <= 9) out[r] = x;
+    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: clamp(x.custom, 0, 360) };
+  }
+  if (s.infoHue === 'purple' || s.infoHue === 'blue') out.infoHue = s.infoHue;
+  return out;
+};
+// The Tints tool's scale (design.tints.scale): 5 to 13 hex colours, light to dark, or null. Resampled to the lengths the kit pages draw.
+const TINT_MIN = 5, TINT_MAX = 13;
+const cleanTintScale = (tints) => {
+  const sc = plain(tints).scale;
+  if (!Array.isArray(sc) || sc.length < TINT_MIN || sc.length > TINT_MAX) return null;
+  const hexes = sc.map((h) => (typeof h === 'string' ? up(h.trim()) : ''));
+  return hexes.every((h) => HEX.test(h)) ? hexes : null;
+};
+const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
+const tintScaleBlock = (scale) => (scale ? { five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) } : null);
+// The same choices for the kit pages' status colours, which also read the shade step the roles sit on. Nothing else passes.
+export const cleanPageStates = (v) => { const out = cleanStates(v), b = plain(v).baseStep; return BASE_STEPS.includes(b) ? { ...out, baseStep: b } : out; };
+const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts), states: d.states === undefined ? undefined : cleanStates(d.states) }; };
 
 // What the project has said about itself (design.identity, the name and description the UI kit is personalised with), trimmed. Anything it
 // has not said stays the skeleton's example copy.
@@ -276,14 +317,15 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const ink = slot.ink.hex, canvas = slot.chalk.hex, prim = slot.pine.hex;
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
-  const extra = d.palette.slice(5).map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
-  const raw = [...kit.map(([, , , sh]) => sh), 0.03, ...extra.map(() => 0.1 / extra.length)], total = raw.reduce((a, b) => a + b, 0);
-  const shares = raw.map((v) => Math.round((v / total) * 1000) / 1000);
-  shares[3] = Math.round((shares[3] + 1 - shares.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+  // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
+  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
+  // an extra carries its colour's name, as the five slots do; the numbered name only when that name is empty or already on the page
+  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name; });
+  const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),
     { id: 'label', name: 'Label', hex: actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']).actionLabel, role: 'label', lands: 'Text on the primary colour.', share: shares[5] },
-    ...extra.map((hex, i) => ({ id: `alt-${i + 1}`, name: `Alternative ${i + 1}`, hex, role: 'alternative', lands: 'Where the main colours need a companion.', share: shares[6 + i] })),
+    ...extra.map((hex, i) => ({ id: `alt-${i + 1}`, name: extraNames[i], hex, role: 'alternative', lands: 'Where the main colours need a companion.', share: shares[6 + i] })),
   ];
   const pairs = [['ink', 'canvas', ink, canvas, 'Body text and headlines'], ['canvas', 'ink', canvas, ink, 'Reversed text'], ['ink', 'support', ink, slot.lilac.hex, 'Text on panels'],
     ['ink', 'accent', ink, slot.citron.hex, 'Text on the accent'], ['canvas', 'primary', canvas, prim, 'Text on the primary'], ['primary', 'canvas', prim, canvas, 'Links']]
@@ -292,7 +334,7 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs,
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tintScaleBlock(cleanTintScale(design.tints)) ? { tintScale: tintScaleBlock(cleanTintScale(design.tints)) } : null),
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',

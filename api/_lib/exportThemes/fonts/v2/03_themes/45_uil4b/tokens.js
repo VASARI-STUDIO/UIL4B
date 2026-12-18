@@ -184,6 +184,7 @@ export function foot(P, { colour }) {
   const { g, ctx } = P, f = sc(g, 'foot'), wide = !g.a4, digits = String(ctx.total).length;
   const count = `page ${String(ctx.folio).padStart(digits, '0')} of ${ctx.total}`;
   const y = DEVICE.footY[wide ? 'wide' : 'a4'];
+  if (ctx.single) return '';   // one page on its own carries no page count
   if (wide) return t(P, { x: 0, right: g.right, y, size: f.size, line: f.line, wt: f.wt, c: colour, cls: 'folio', html: `${ctx.free ? `<span>${esc(CREDIT)}</span>` : ''}<span>${esc(count)}</span>`, st: `display:flex;gap:${DEVICE.folioClear}px;` });
   return (ctx.free ? t(P, { x: g.margin, y, size: f.size, line: f.line, wt: f.wt, c: colour, h: CREDIT }) : '') + t(P, { right: g.right, y, size: f.size, line: f.line, wt: f.wt, c: colour, cls: 'folio', h: count });
 }

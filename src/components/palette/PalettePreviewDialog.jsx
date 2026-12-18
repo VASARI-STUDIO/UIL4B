@@ -8,16 +8,19 @@ import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import SceneKey from '../tool-previews/palette/SceneKey.jsx'
+import { legendFromRoles, worstText, liftNote } from '../tool-previews/palette/legendFromRoles.js'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
 import useBackClosesDialog from '../../hooks/useBackClosesDialog'
-import { sceneById } from '../../data/palettePreviewScenes'
+import { DEFAULT_SCENE, sceneById } from '../../data/palettePreviewScenes'
+import { derivePaletteRoles } from '../../utils/palettePreviewRoles'
 import { simCvd } from '../../utils/colors'
 import '../../styles/pages/palette-preview-dialog.css'
 
 const DEVICES = [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }]
-const NOTE ='Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
+const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
+const NOTE_BRAND = 'Kettlebird is a made-up brand. Every ratio is worked out from your colours.'
 
 /**
  * @param {object} props
@@ -48,20 +51,34 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const compareColors = compare?.colors
   const t2 = useMemo(() => (compareColors ? paint(compareColors) : null), [compareColors, vision, dark]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Scenes that set `usesRoles` paint from derivePaletteRoles (the Kettlebird site); the older three
+  // read `t`. The legend and the text flag follow whichever the open scene paints from.
+  const fromRoles = Boolean(scene.usesRoles)
+  const seen = (list) => (vision === 'normal' ? list : list.map((c) => simCvd(c, vision)))
+  const roles = useMemo(() => (fromRoles ? derivePaletteRoles(seen(colors), { mode }) : null), [fromRoles, colors, vision, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  const roles2 = useMemo(() => (fromRoles && compareColors ? derivePaletteRoles(seen(compareColors), { mode }) : null), [fromRoles, compareColors, vision, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  const extras = useMemo(() => seen(colors).slice(5), [colors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
+  const extras2 = useMemo(() => (compareColors ? seen(compareColors).slice(5) : []), [compareColors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
   // come last, so the one-row legend folds those into "+N more" first.
   const legend = useMemo(() => {
-    const all = [
+    const all = roles ? legendFromRoles(roles, {}, extras) : [
       ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
       { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
     ]
-    if (phone) return all
     const withWhere = all.map((r) => ({ ...r, where: scene.where?.[r.key] }))
+    if (phone) return withWhere // the Colours sheet lists every role, in order, with its where-text
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
-  }, [t, phone, scene])
-  const worst = worstColour(t)
-  const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
+  }, [t, roles, phone, scene, extras])
+  const worst = roles ? worstText(roles, scene.textRoles, extras) : worstColour(t)
+  // When the scene lifts Primary to read as text, the flag (what is painted) still passes. The footer gets a
+  // short marker; the full line, with the as-picked ratio, sits with the chips (the rail, the phone Colours
+  // sheet) so the one-row footer and the 44px phone info row never grow.
+  const lift = roles ? liftNote(roles, scene) : null
+  const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: lift ? 'Primary lifted for text' : 'Brand colours pass as text' }
+  const note = fromRoles ? <>{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630
@@ -82,10 +99,10 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const theme = dark ? 'dark' : 'light'
   const panes = compare
     ? [
-      { key: 'a', label: 'Current', node: <Scene t={t} theme={theme} phone={false} /> },
-      { key: 'b', label: compare.label, node: <Scene t={t2} theme={theme} phone={false} /> },
+      { key: 'a', label: 'Current', node: <Scene t={t} roles={roles} extras={extras} theme={theme} phone={false} /> },
+      { key: 'b', label: compare.label, node: <Scene t={t2} roles={roles2} extras={extras2} theme={theme} phone={false} /> },
     ]
-    : [{ key: 'one', node: <Scene t={t} theme={theme} phone={devicePhone} /> }]
+    : [{ key: 'one', node: <Scene t={t} roles={roles} extras={extras} theme={theme} phone={devicePhone} eager={scene.id === DEFAULT_SCENE} /> }]
 
   return (
     <div
@@ -126,11 +143,14 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           panes={panes}
           viewport={viewport}
           fill={scene.fill}
+          frame={scene.frame}
           railHeading="Your palette in use"
           legendTitle="Where each colour lands"
           legend={legend}
+          legendKeepWhere={3}
+          flagShort={lift ? 'Primary lifted' : 'Pass as text'}
           flag={flag}
-          note={NOTE}
+          note={note}
           extra={compare && !phone && wide ? (
             <button type="button" className="ps-use" onClick={onUse}>Use {compare.label}</button>
           ) : null}

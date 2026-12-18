@@ -172,7 +172,7 @@ function LegendChips({ legend, active, onTrace, showWhere = false, hiddenFrom = 
 // The index layout's legend: always one row. Every chip is measured once per legend change and per
 // resize; the chips that do not fit are hidden (out of the tab order too) and listed in a "More
 // colours" popover behind a "+N more" button. Tracing never re-measures.
-function LegendMore({ legend, active, onTrace, title, label, noun }) {
+function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0 }) {
   const rowRef = useRef(null)
   const chipsRef = useRef(null)
   const titleRef = useRef(null)
@@ -207,7 +207,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
       // A chip gives up its "used here" text before it gives up its place in the row.
       chips.classList.remove('is-compact')
       let n = take()
-      if (n < els.length) {
+      if (n < els.length && !(keepWhere && n >= keepWhere)) { // keepWhere: this many chips with where-text beat all of them without
         const full = n
         chips.classList.add('is-compact')
         els.forEach((c, i) => { widths[i] = c.offsetWidth })
@@ -234,7 +234,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
     const guard = new ResizeObserver(() => { if (chips.scrollWidth > chips.clientWidth + 1) fit() })
     guard.observe(chips)
     return () => { live = false; ro.disconnect(); guard.disconnect(); document.fonts?.removeEventListener?.('loadingdone', late) }
-  }, [legend])
+  }, [legend, keepWhere])
 
   // The popover opens beside its button, then slides inside the card if it would leave it.
   useLayoutEffect(() => {
@@ -327,6 +327,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
  * @param {boolean} [props.fill] the scene fills the stage height
  * @param {string} [props.railHeading] the small heading over the scene list
  * @param {string} [props.legendTitle]
+ * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
+ * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
@@ -344,6 +346,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun }) {
  * @param {string} [props.subtitle] index layout: one line after the title (hidden below 1024px)
  * @param {(scene: object, size: 'list') => import('react').ReactNode} [props.renderKey] index layout: a scene's colour key;
  *   scenes may also carry `group` and `line2`, and legend entries `where`
+ * @param {{kind: 'browser', address: string}} [props.frame] index layout, desktop device: a 36 px browser bar above the scene
  * @param {'light'|'dark'} [props.siteTheme] the site's theme, to tell whether the scene theme differs; read
  *   from the page when not given
  */
@@ -351,7 +354,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, flagShort = 'Pass as text', frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -518,11 +521,15 @@ export default function PreviewStage({
         <section key={p.key} className="ps-pane" aria-label={p.label || undefined}>
           {p.label && <p className="ps-pane-l">{p.label}</p>}
           <div className="ps-pane-stage">
+            {frame?.kind === 'browser' && index && !devicePhone && !compare && (
+              <div className="ps-browser" aria-hidden="true"><i className="ps-browser-nav" /><span className="ps-browser-url">{frame.address}</span></div>
+            )}
             <SceneFrame
               bare
               scroll={phone || devicePhone}
               fit="width"
               fill={frameFill}
+              moreBand={index}
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
@@ -557,7 +564,7 @@ export default function PreviewStage({
 
   const flagNode = flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
-      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">Pass as text</span></span> : flagObj.text}
+      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">{flagShort}</span></span> : flagObj.text}
     </span>
   )
 
@@ -584,7 +591,7 @@ export default function PreviewStage({
           <div className="ps-stagewrap">{stage}</div>
           <div className="ps-foot">
             {!compare && legend.length > 0 && (
-              <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
+              <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} keepWhere={legendKeepWhere} />
             )}
             {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
             {flagNode}
@@ -703,7 +710,7 @@ export default function PreviewStage({
           <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label={legendTitle || 'Colours'} tabIndex={-1}>
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close colours" onClick={closeColours}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{legendTitle}</p>
-            <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} /></div>
+            <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} showWhere /></div>
             {note && <p className="ps-note">{note}</p>}
           </div>
         )}

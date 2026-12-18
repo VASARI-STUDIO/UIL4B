@@ -219,7 +219,7 @@ export function fwFoot(P, o = {}) {
     const bx = g.a4 ? g.col(4) : g.col(9), top = g.footBase - 18;
     s += rect(P, { x: bx, y: top, w: 18, h: 18, html: markFor(theme, 18, o.mk || C.ink, 'ft').replace('<svg ', '<svg data-role="mark" ') });
   }
-  s += t(P, { f: 'm', right: g.right, base: g.footBase, size: 12, c: 'ink', h: String(ctx.folio), cls: 'folio' });
+  if (!ctx.single) s += t(P, { f: 'm', right: g.right, base: g.footBase, size: 12, c: 'ink', h: String(ctx.folio), cls: 'folio' });
   return s;
 }
 export function fwFrame(P, body, o = {}) {
