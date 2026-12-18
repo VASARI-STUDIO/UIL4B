@@ -41,13 +41,14 @@ for (const width of [390, 820]) {
         // Tint's base colour field lives in the Controls sheet on a phone, which is closed on arrival.
         if (route === '/create/tint') await openTintControls(page)
         // Gradient's controls (the stop hex and the angle field) sit in the Controls sheet on a phone, closed on arrival.
-        if (route === '/create/gradient') await openGradientControls(page)
         // Gradient keeps the angle wheel's number field behind "Angle and
         // interpolation" on a phone, so open it before counting what a person can reach.
         if (route === '/create/gradient') {
           const more = page.getByRole('button', { name: 'Angle and interpolation' })
           if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
         }
+        // The angle bar is inert behind an open sheet, so it is expanded first and the sheet opened after.
+        if (route === '/create/gradient') await openGradientControls(page)
         await expect.poll(() => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length).length, TEXTLIKE), {
           message: `${route} never showed its ${expected} text field(s)`, timeout: 15000,
         }).toBeGreaterThanOrEqual(expected)
