@@ -641,7 +641,7 @@ export default function PreviewStage({
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
               aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
               {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
-              <span className={keyed ? 'ps-pick-n' : undefined}>{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
+              <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>
           )}
           {dockActions && <div className="ps-dock-act">{footerActions}</div>}
@@ -683,7 +683,7 @@ export default function PreviewStage({
             <p className="ps-sheet-t">More</p>
             {roleToggle && (
               <div className="ps-more-row">
-                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); if (!rolesOn) setMoreOpen(false) }}>
+                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); setMoreOpen(false) }}>
                   <i aria-hidden="true" />{checkLabel}
                 </button>
               </div>
