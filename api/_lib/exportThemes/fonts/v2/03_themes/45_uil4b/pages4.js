@@ -63,7 +63,7 @@ export const imagesPage = page((P, g, ctx, th) => {
   const fitLabel = (name, i) => { const lw = LWi(i); for (const sz of [FS, 42, FS_MIN]) if (measure(name, lf, sz, 0) <= lw) return { label: name, ls: sz }; return { label: cut(name.split(' ')[0], FS_MIN, lw), ls: FS_MIN }; };
   const cols = (pick ? [pick, ...all.filter((c) => c !== pick)] : all).slice(0, MAXC).map((c, i) => ({ ...c, ...fitLabel(c.name, i) })), n = cols.length;
   const project = clip(th, th.brand.name, FS_MIN, 380).replace(/…$/, '');                       // the window header carries the brand's own name (cut on a word if it is long)
-  let html = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let html = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
 
   const Pn = panel(P, { x: M, y: y0, w: g.inner, h: H, title: own ? 'Images' : toolLabel('ratio'), right: own ? 'Crops and descriptions' : 'Crops with alt text' });
   html += Pn.html;
@@ -104,11 +104,11 @@ export const imagesPage = page((P, g, ctx, th) => {
     const [label, rw, rh] = CROPS[i], ratio = rw / rh, win = windowOf(ratio), fh = h, fw = cw(i, h), kk = fh / MH;
     const fx = Math.round(IN.x + (c ? pl.colW[0] + GC : 0)), fy = Math.round(cy + (r ? h + pl.rowCap[0] + GR : 0));
     const board = `<div style="position:absolute;left:0;top:0;width:${MW}px;height:${MH}px;transform-origin:0 0;transform:scale(${kk.toFixed(5)}) translateX(${-win.x0}px)">${shot(P, th, R, cols, project, `im-${i}`)}</div>`;
-    html += nc(rect(P, { x: fx, y: fy, w: fw, h: fh, r: 6, st: 'overflow:hidden;', html: board }));
+    html += nc(rect(P, { id: 'fh', x: fx, y: fy, w: fw, h: fh, r: 6, st: 'overflow:hidden;', html: board }));
     html += rect(P, { x: fx, y: fy, w: fw, h: fh, bd: C.hair, r: 6 });   // the 1 px outline a content image gets (a sheet colour, so the rules sheet still owns every border)
     const [dw, dh] = dims(ratio), tx0 = BESIDE ? fx + fw + CAPGAP : fx, ty = BESIDE ? fy : fy + fh + 12;
-    html += t(P, { f: 'm', x: tx0, y: ty, size: lab.size, line: 18, wt: 400, c: C.ink, html: `<span>${label}</span><span style="color:${C.t2};margin-left:12px">${dw} x ${dh}</span>` });
-    html += t(P, { x: tx0, y: ty + 18 + 8, w: capW, size: body.size, line: LINE, wt: 400, c: C.t1, h: alts[i] });
+    html += t(P, { fixed: true, f: 'm', x: tx0, y: ty, size: lab.size, line: 18, wt: 400, c: C.ink, html: `<span>${label}</span><span style="color:${C.t2};margin-left:12px">${dw} x ${dh}</span>` });
+    html += t(P, { id: 'alts', x: tx0, y: ty + 18 + 8, w: capW, size: body.size, line: LINE, wt: 400, c: C.t1, h: alts[i] });
   }));
 
   return frame(P, html, { ground: 'bone', lit: ['ratio'] });
@@ -132,17 +132,17 @@ export const converterPage = page((P, g, ctx, th) => {
   const customer = own, px = `${SRC.w} x ${SRC.h} px`;   // the sample shows a pixel size; a customer's book invents none (format names only)
   const file = fileBase(th.brand.name), ln = (n, c, wt = 500, st = '') => ({ size: lab.size, line: lab.line, wt, c, st, h: n });
   const mid = (h) => `height:${h}px;line-height:${h}px;`;
-  let html = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let html = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
 
   // the window: title bar, sidebar with Convert selected
   html += rect(P, { x: M, y: y0, w: ww, h: wh, bg: R.surface, bd: R.border, r: 12 })
     + rect(P, { x: M + 1, y: y0 + 1, w: ww - 2, h: CH, bg: R.sunken, st: 'border-radius:11px 11px 0 0;' })
     + rect(P, { x: M + 1, y: by, w: SW - 1, h: wh - CH - 1, bg: R.sunken, st: 'border-radius:0 0 0 11px;' })
     + rect(P, { x: M + 1, y: by - 1, w: ww - 2, h: 1, bg: R.border, cls: 'hl' }) + rect(P, { x: mx, y: by, w: 1, h: wh - CH - 1, bg: R.border, cls: 'hl' })
-    + t(P, { x: M + 16, y: y0 + 1, size: lab.size, line: lab.line, wt: 600, c: R.text, h: own ? 'Files' : toolLabel('convert'), st: mid(CH) });
+    + t(P, { id: 'own-files-toollabel', x: M + 16, y: y0 + 1, size: lab.size, line: lab.line, wt: 600, c: R.text, h: own ? 'Files' : toolLabel('convert'), st: mid(CH) });
   SIDE.forEach((n, i) => {
     const sel = n === 'Convert', ry = by + 12 + i * 32;
-    html += (sel ? rect(P, { x: M + 9, y: ry, w: SW - 18, h: 28, bg: R.action, r: 6 }) : '') + t(P, { x: M + 21, y: ry, size: lab.size, line: lab.line, wt: 500, c: sel ? R.actionLabel : R.textSoft, h: n, st: mid(28) });
+    html += (sel ? rect(P, { x: M + 9, y: ry, w: SW - 18, h: 28, bg: R.action, r: 6 }) : '') + t(P, { id: 'text', x: M + 21, y: ry, size: lab.size, line: lab.line, wt: 500, c: sel ? R.actionLabel : R.textSoft, h: n, st: mid(28) });
   });
 
   // geometry of the four blocks: the dropped file, the formats, the arrow between, the results
@@ -158,54 +158,54 @@ export const converterPage = page((P, g, ctx, th) => {
   const ts = a4 ? 200 : 88, tY = iy + 48 + (a4 ? 0 : (IH - 48 - 16 - ts) / 2);
   const tX = a4 ? X0 + 20 : X0 + 20 + ts + 16, tYs = a4 ? tY + ts + 16 : tY + ts / 2 - (customer ? 18 : 27), tStep = a4 ? 20 : 18;   // A4: the name sits under the picture; 16:9: beside it
   html += rect(P, { x: X0, y: iy, w: iw, h: IH, bg: R.raised, bd: R.border, r: 10, st: 'border-style:dashed;' })
-    + t(P, { x: X0 + 20, y: iy + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Dropped file' })
-    + nc(rect(P, { x: X0 + 20, y: tY, w: ts, h: ts, bg: R.surface, bd: R.border, r: 8, html: `<div class="a lg" style="left:0;top:0;width:${ts}px;height:${ts}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(ts * 0.34), R.text, R.text, 'cv-in')}</div>` }))
-    + t(P, { f: 'm', x: tX, y: tYs, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.png` })
-    + t(P, { f: 'm', x: tX, y: tYs + tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: 'PNG' })
-    + (customer ? '' : t(P, { f: 'm', x: tX, y: tYs + 2 * tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: px }));
+    + t(P, { id: 'dropped-file', x: X0 + 20, y: iy + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Dropped file' })
+    + nc(rect(P, { id: 'ts', x: X0 + 20, y: tY, w: ts, h: ts, bg: R.surface, bd: R.border, r: 8, html: `<div class="a lg" style="left:0;top:0;width:${ts}px;height:${ts}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(ts * 0.34), R.text, R.text, 'cv-in')}</div>` }))
+    + t(P, { id: 'png', f: 'm', x: tX, y: tYs, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.png` })
+    + t(P, { id: 'png-b', f: 'm', x: tX, y: tYs + tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: 'PNG' })
+    + (customer ? '' : t(P, { id: 'px', f: 'm', x: tX, y: tYs + 2 * tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: px }));
 
   // arrows: file to formats (both layouts), formats to results (A4 only, where the results sit below)
-  const arrow = (x, y) => nc(rect(P, { x, y, w: 24, h: 24, html: `<svg width="24" height="24" viewBox="0 0 24 24" style="display:block"><path d="M3 12h17M14 6l6 6-6 6" fill="none" stroke="${R.textSoft}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` }));
+  const arrow = (x, y) => nc(rect(P, { id: 'text-b', x, y, w: 24, h: 24, html: `<svg width="24" height="24" viewBox="0 0 24 24" style="display:block"><path d="M3 12h17M14 6l6 6-6 6" fill="none" stroke="${R.textSoft}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` }));
   html += arrow(X0 + iw + (GX - 24) / 2, iy + IH / 2 - 12);
 
   // 2. the output formats: a 2 x 2 grid of options, three picked, and the Convert button
   const picked = OUTS.filter((o) => o[2]).length, gw = (fw - 40) / 2, rowH = a4 ? 56 : 36, gy = fy + 52;   // A4: one column of four (the block is narrow and tall); 16:9: 2 x 2
   html += rect(P, { x: fx, y: fy, w: fw, h: FH, bg: R.raised, bd: R.border, r: 10 })
-    + t(P, { x: fx + 20, y: fy + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Output formats' })
-    + t(P, { right: fx + fw - 20, y: fy + 16, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: `${picked} chosen` });
+    + t(P, { id: 'output-formats', x: fx + 20, y: fy + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Output formats' })
+    + t(P, { id: 'chosen', right: fx + fw - 20, y: fy + 16, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: `${picked} chosen` });
   OUTS.forEach(([name, , on], i) => {
     const cx = a4 ? fx + 20 : fx + 20 + (i % 2) * gw, cy = a4 ? gy + i * rowH : gy + Math.floor(i / 2) * rowH, bx = cx;
     html += rect(P, { x: bx, y: cy + (rowH - 20) / 2, w: 20, h: 20, bg: on ? R.action : R.surface, bd: on ? R.action : R.border, r: 5 })
-      + (on ? nc(rect(P, { x: bx + 3, y: cy + (rowH - 20) / 2 + 3, w: 14, h: 14, html: `<svg width="14" height="14" viewBox="0 0 14 14" style="display:block"><path d="M2.5 7.4l2.9 2.9 5.6-6" fill="none" stroke="${R.actionLabel}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` })) : '')
-      + t(P, { x: bx + 32, y: cy, size: lab.size, line: lab.line, wt: on ? 600 : 500, c: on ? R.text : R.textSoft, h: name, st: mid(rowH) });
+      + (on ? nc(rect(P, { id: 'text-c', x: bx + 3, y: cy + (rowH - 20) / 2 + 3, w: 14, h: 14, html: `<svg width="14" height="14" viewBox="0 0 14 14" style="display:block"><path d="M2.5 7.4l2.9 2.9 5.6-6" fill="none" stroke="${R.actionLabel}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` })) : '')
+      + t(P, { id: 'name', x: bx + 32, y: cy, size: lab.size, line: lab.line, wt: on ? 600 : 500, c: on ? R.text : R.textSoft, h: name, st: mid(rowH) });
   });
   const bw = a4 ? 140 : 132, bh = 40;
   html += rect(P, { x: fx + fw - 20 - bw, y: fy + FH - 16 - bh, w: bw, h: bh, bg: R.action, r: 8 })
-    + t(P, { x: fx + fw - 20 - bw, y: fy + FH - 16 - bh, w: bw, ta: 'center', size: lab.size, line: lab.line, wt: 600, c: R.actionLabel, h: 'Convert', st: mid(bh) });
+    + t(P, { id: 'convert', x: fx + fw - 20 - bw, y: fy + FH - 16 - bh, w: bw, ta: 'center', size: lab.size, line: lab.line, wt: 600, c: R.actionLabel, h: 'Convert', st: mid(bh) });
 
   // 3. the result list: one row per chosen format, same pixel size, each marked Done in a word, an icon and the success colour
   const rows = OUTS.filter((o) => o[2]), rw = a4 ? Math.floor((RH - 48) / 3) : (RH - 48 - 12) / 3, rx = X0, rwid = W, th2 = a4 ? Math.min(88, rw - 32) : 36;
   html += rect(P, { x: rx, y: ry, w: rwid, h: RH, bg: R.raised, bd: R.border, r: 10 })
-    + t(P, { x: rx + 20, y: ry + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Results' })
-    + t(P, { right: rx + rwid - 20, y: ry + 16, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: `${rows.length} files` })
+    + t(P, { id: 'results', x: rx + 20, y: ry + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Results' })
+    + t(P, { id: 'files', right: rx + rwid - 20, y: ry + 16, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: `${rows.length} files` })
     + rect(P, { x: rx, y: ry + 47, w: rwid, h: 1, bg: R.border, cls: 'hl' });
   rows.forEach(([name, ext], i) => {
     const cy = ry + 48 + i * rw, ty = cy + (rw - th2) / 2, tx0 = rx + 20;
     html += (i ? rect(P, { x: rx + 20, y: cy, w: rwid - 40, h: 1, bg: R.border, cls: 'hl' }) : '')
-      + nc(rect(P, { x: tx0, y: ty, w: th2, h: th2, bg: R.surface, bd: R.border, r: 6, html: `<div class="a lg" style="left:0;top:0;width:${th2}px;height:${th2}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(th2 * 0.36), R.text, R.text, 'cv-' + i)}</div>` }));
+      + nc(rect(P, { id: 'th', x: tx0, y: ty, w: th2, h: th2, bg: R.surface, bd: R.border, r: 6, html: `<div class="a lg" style="left:0;top:0;width:${th2}px;height:${th2}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(th2 * 0.36), R.text, R.text, 'cv-' + i)}</div>` }));
     if (a4) {
-      html += t(P, { f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 - 19, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.${ext}` })
-        + t(P, { f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 + 1, size: val.size, line: 18, wt: 400, c: R.textSoft, h: customer ? name : `${name}, ${px}` })
-        + nc(rect(P, { x: rx + rwid - 20 - 70, y: cy + (rw - 16) / 2, w: 16, h: 16, html: tick(R.success, R.surface) }))
-        + t(P, { right: rx + rwid - 20, y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Done', st: mid(rw) });
+      html += t(P, { fixed: true, f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 - 19, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.${ext}` })
+        + t(P, { id: 'customer-name', f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 + 1, size: val.size, line: 18, wt: 400, c: R.textSoft, h: customer ? name : `${name}, ${px}` })
+        + nc(rect(P, { id: 'text-d', x: rx + rwid - 20 - 70, y: cy + (rw - 16) / 2, w: 16, h: 16, html: tick(R.success, R.surface) }))
+        + t(P, { id: 'done', right: rx + rwid - 20, y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Done', st: mid(rw) });
     } else {
-      html += t(P, { f: 'm', x: tx0 + th2 + 16, y: cy, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.${ext}`, st: mid(rw) })
-        + t(P, { x: rx + 400, y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: name, st: mid(rw) })
-        + (customer ? '' : t(P, { f: 'm', x: rx + 520, y: cy, size: val.size, line: 18, wt: 400, c: R.textSoft, h: px, st: mid(rw) }))
-        + nc(rect(P, { x: rx + (customer ? 520 : 720), y: cy + (rw - 16) / 2, w: 16, h: 16, html: tick(R.success, R.surface) }))
-        + t(P, { x: rx + (customer ? 544 : 744), y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Done', st: mid(rw) })
+      html += t(P, { fixed: true, f: 'm', x: tx0 + th2 + 16, y: cy, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.${ext}`, st: mid(rw) })
+        + t(P, { id: 'name-b', x: rx + 400, y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: name, st: mid(rw) })
+        + (customer ? '' : t(P, { id: 'px-b', f: 'm', x: rx + 520, y: cy, size: val.size, line: 18, wt: 400, c: R.textSoft, h: px, st: mid(rw) }))
+        + nc(rect(P, { id: 'text-e', x: rx + (customer ? 520 : 720), y: cy + (rw - 16) / 2, w: 16, h: 16, html: tick(R.success, R.surface) }))
+        + t(P, { id: 'done-b', x: rx + (customer ? 544 : 744), y: cy, size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Done', st: mid(rw) })
         + rect(P, { x: rx + rwid - 20 - 96, y: cy + (rw - 28) / 2, w: 96, h: 28, bg: R.surface, bd: R.border, r: 6 })
-        + t(P, { x: rx + rwid - 20 - 96, y: cy + (rw - 28) / 2, w: 96, ta: 'center', size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Download', st: mid(28) });
+        + t(P, { id: 'download', x: rx + rwid - 20 - 96, y: cy + (rw - 28) / 2, w: 96, ta: 'center', size: lab.size, line: lab.line, wt: 500, c: R.text, h: 'Download', st: mid(28) });
     }
   });
 
