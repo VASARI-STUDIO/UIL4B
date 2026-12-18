@@ -3,6 +3,11 @@
 // path, unzipped, and served over local HTTP (not file://, where relative links and `download` behave differently).
 // The Free site must offer no Figma, Tokens Studio, .ase or .aco link (it says they come with Pro); the Pro site must offer them.
 //
+// Each link is clicked on a freshly loaded page. Chromium counts automatic downloads per page and, from about the eleventh,
+// stops starting them and shows a "download multiple files" prompt, so a headless run saw no download event for the 11th font link
+// onwards (every kit, local and CI). A navigation clears the count; reloading before each click is what a person who opens the site
+// and presses one button does anyway.
+//
 // Per-link results go to testInfo.outputPath('link-proof-<kit>-<edition>.txt'), and to LINK_PROOF_DIR as well when that is set.
 //
 // MUTATION: drop `download` from `fileLinks` in api/_lib/exportThemes/fonts/v2/sites/<kit>.html (the page then opens the file instead of
@@ -49,11 +54,14 @@ for (const kit of KITS) for (const edition of ['free', 'pro']) {
       await section.scrollIntoViewIfNeeded()
       const items = section.locator('a[href], button')
       const n = await items.count()
+      const siteUrl = page.url()
       expect(n, 'the Downloads section has links').toBeGreaterThan(10)
       const lines = [`${kit} ${edition}: ${n} link(s) and button(s) in Downloads`]
       const offered = []
       for (let i = 0; i < n; i++) {
+        if (i > 0) await page.mainFrame().goto(siteUrl)  // same served site; clears Chromium's per-page download count
         const el = items.nth(i)
+        await el.scrollIntoViewIfNeeded()
         const info = await el.evaluate((e) => ({ tag: e.tagName, href: e.getAttribute('href'), dl: e.getAttribute('download'), get: e.getAttribute('data-get'), text: e.textContent.trim() }))
         offered.push(info)
         const [d] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), el.click()])
