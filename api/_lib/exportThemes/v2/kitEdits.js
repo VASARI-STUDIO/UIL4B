@@ -46,6 +46,8 @@ export const registryOf = (kit) => (typeof kit === 'string' && own(REGISTRY, kit
 
 export function editsTooLarge(edits) {
   if (edits === undefined || edits === null) return false
+  // more text keys than the bound is refused the same way as more bytes (the route's 413), never a quiet 200 with every edit dropped
+  if (isObj(edits) && isObj(edits.text) && Object.keys(edits.text).length > MAX_TEXT_SLOTS) return true
   try { return JSON.stringify(edits).length > MAX_EDITS_CHARS } catch { return true }
 }
 
@@ -111,7 +113,8 @@ function cleanAssets(reg, assets, ownedImages) {
 export function normaliseEdits(kit, edits, plan, { images = [] } = {}) {
   const reg = registryOf(kit)
   if (!reg || !isObj(edits) || editsTooLarge(edits)) return emptyEdits(typeof kit === 'string' ? kit : '')
-  if (isObj(edits.text) && Object.keys(edits.text).length > MAX_TEXT_SLOTS) return emptyEdits(kit)
+  // edits saved for another kit are not this kit's: ignored
+  if ('kit' in edits && edits.kit !== kit) return emptyEdits(kit)
   const out = emptyEdits(kit)
   out.text = cleanText(reg, edits.text)
   if (isObj(edits.pages)) {

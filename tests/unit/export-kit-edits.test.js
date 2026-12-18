@@ -102,6 +102,8 @@ test('5. size bounds', () => {
   assert.ok(ids.length > MAX_TEXT_SLOTS, 'Foundry holds more text slots than the bound')
   const keys = (n) => Object.fromEntries(ids.slice(0, n).map((k) => [k, 'x']))
   assert.equal(hasEdits(normaliseEdits('38-foundry', { text: keys(MAX_TEXT_SLOTS + 1) }, PRO)), false, 'over the slot count')
+  assert.equal(editsTooLarge({ text: keys(MAX_TEXT_SLOTS + 1) }), true, 'the route answers 413 for more text keys than the bound')
+  assert.equal(editsTooLarge({ text: keys(MAX_TEXT_SLOTS) }), false)
   assert.equal(Object.keys(normaliseEdits('38-foundry', { text: keys(MAX_TEXT_SLOTS) }, PRO).text).length, MAX_TEXT_SLOTS, 'at the slot count')
   const circular = {}; circular.self = circular
   assert.equal(editsTooLarge(circular), true)
@@ -109,6 +111,15 @@ test('5. size bounds', () => {
   const reg = registryOf('45-uil4b'), key = 'cover.huge'
   reg.slots[key] = { type: 'text', limit: 99999, pages: ['cover'], default: '' }
   try { assert.equal([...normaliseEdits('45-uil4b', { text: { [key]: 'y'.repeat(5000) } }, FREE).text[key]].length, 2000) } finally { delete reg.slots[key] }
+})
+
+// 5b. EDITS FOR ANOTHER KIT. MUTATION: drop the `'kit' in edits` line from normaliseEdits(); another kit's text is drawn into this one.
+test('5b. edits that name another kit are ignored', () => {
+  const [id] = roomySlot('45-uil4b')
+  assert.equal(hasEdits(normaliseEdits('45-uil4b', { kit: '38-foundry', text: { [id]: 'Hello' } }, PRO)), false)
+  assert.equal(hasEdits(normaliseEdits('45-uil4b', { kit: 5, text: { [id]: 'Hello' } }, PRO)), false)
+  assert.equal(hasEdits(normaliseEdits('45-uil4b', { kit: '45-uil4b', text: { [id]: 'Hello' } }, PRO)), true)
+  assert.equal(hasEdits(normaliseEdits('45-uil4b', { text: { [id]: 'Hello' } }, PRO)), true, 'no kit named: this kit')
 })
 
 for (const kit of KITS) {
@@ -153,14 +164,18 @@ for (const [kit, plan] of [['45-uil4b', FREE], ['45-uil4b', PRO], ['38-foundry',
   })
 }
 
-// Every slot the registry lists is drawn on some page, in some shape and size: the editor offers no slot a page does not draw.
-// MUTATION: add a slot to a kit's slots/<kit>.json that no page draws (or rename an id in a page's t() call without refreshing the registry).
+// Both ways: every slot the registry lists is drawn on some page (the editor offers nothing a page lacks), and every data-slot a page draws is in the registry
+// (nothing a person could want to edit is out of reach).
+// MUTATION: add a slot to a kit's slots/<kit>.json that no page draws (or rename an id in a page's t() call without refreshing the registry); or make a helper
+// write data-slot for text the registry skips (drop the `!hasWords(...)` line from slotAttr in 08_v2_book/lib/blocks.js, or `o.label` from the registry's text).
 for (const kit of KITS) {
-  test(`6c. ${kit}: every registry slot is drawn`, async () => {
+  test(`6c. ${kit}: every registry slot is drawn, and every drawn slot is in the registry`, async () => {
     const drawn = new Set()
     for (const shape of SHAPES) for (const size of SIZES) for (const p of await renderKitPages(kit, shape, size)) for (const m of p.html.matchAll(/data-slot="([^"]+)"/g)) drawn.add(m[1])
     const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k))
     assert.deepEqual(missing, [], `${kit}: listed but never drawn`)
+    const unlisted = [...drawn].filter((k) => !registryOf(kit).slots[k])
+    assert.deepEqual(unlisted, [], `${kit}: drawn but not in the registry`)
   })
 }
 
