@@ -505,17 +505,17 @@ test.describe('R1 the layout of the hand-off', () => {
     await expect(back.locator('.tl-btn-label')).toBeHidden()
     expect((await back.boundingBox()).width, 'the arrow is a touch target').toBeGreaterThanOrEqual(44)
     await ctx.close()
-    // From 400px the word is back, and the title is still whole beside it.
-    const wider = await openAt(browser, PHONE(400, 640), READING)
-    watch(wider.page, 'a 400px phone')
+    // From 430px the word is back, and the title is still whole beside it.
+    const wider = await openAt(browser, PHONE(430, 640), READING)
+    watch(wider.page, 'a 430px phone')
     await expect(backLink(wider.page).locator('.tl-btn-label')).toHaveText('Palette')
     const wide = await wider.page.evaluate(() => {
       const t = document.querySelector('.tl-title')
       return { clip: t.scrollWidth - t.clientWidth, clipY: t.scrollHeight - t.clientHeight, text: t.textContent }
     })
     expect(wide.text).toBe('Contrast Checker')
-    expect(wide.clip, 'the title is cut with an ellipsis at 400').toBeLessThanOrEqual(0)
-    expect(wide.clipY, 'the title loses a line at 400').toBeLessThanOrEqual(0)
+    expect(wide.clip, 'the title is cut with an ellipsis at 430').toBeLessThanOrEqual(0)
+    expect(wide.clipY, 'the title loses a line at 430').toBeLessThanOrEqual(0)
     await wider.ctx.close()
   })
 
@@ -572,8 +572,8 @@ test.describe('R1 the layout of the hand-off', () => {
     })
   }
 
-  // Below 400 the way back is the arrow alone and Preview is an icon on the row, so a long name keeps its two lines.
-  for (const width of [360, 390]) {
+  // Below 430 the way back is the arrow alone and Preview is an icon on the row, so a long name keeps its two lines.
+  for (const width of [360, 390, 400]) {
     test(`R1 at ${width} touch from the palette: Preview stays on the toolbar, the way back is a named 44px arrow, and a long name keeps two lines`, async ({ browser }) => {
       const { ctx, page } = await openAt(browser, PHONE(width, 844), READING)
       watch(page, `a ${width}px phone`)
@@ -733,5 +733,90 @@ test.describe('R2 hand-off fix round', () => {
     await expect(fgField(page)).toHaveValue('#7C2D12')
     await expect(page.locator('label[for="cc-fg"] .cc-field-role')).toHaveText(/Alternative 3/)
     await expect(root(page)).toHaveAttribute('data-fg-role', 'alt-3')
+  })
+})
+
+// The worst case for the toolbar row on a phone: the way back names the palette, Preview must stay on the
+// row, and the longest name the title can take still fits on its two lines without growing the bar.
+// MUTATION: put the `backNamed` query in ContrastChecker.jsx back to (min-width: 400px); the 414 case goes red.
+const BAR_PROBE = () => {
+  const bar = document.querySelector('[data-tool-toolbar]')
+  const t = document.querySelector('.tl-title:not(.sr-only)')
+  return { bar: Math.round(bar.getBoundingClientRect().height), clipY: t.scrollHeight - t.clientHeight, clipX: t.scrollWidth - t.clientWidth }
+}
+test.describe('R1 the toolbar row, worst case from the palette', () => {
+  for (const width of [360, 414, 428, 430]) {
+    test(`R1 at ${width} touch from the palette with a long two-line name: Preview is inline, the bar keeps its height, the way back is a named 44px target`, async ({ browser }) => {
+      const { ctx, page } = await openAt(browser, PHONE(width, 844), READING)
+      watch(page, `a ${width}px phone`)
+      const one = await page.evaluate(BAR_PROBE)
+      await page.evaluate((n) => { document.querySelector('.tl-title:not(.sr-only)').textContent = n }, 'Contrast Checker and Accessibility Pairing')
+      const two = await page.evaluate(BAR_PROBE)
+      const preview = page.locator('[data-tool-toolbar] .cc-preview-btn')
+      await expect(preview, 'Preview is inline on the bar, not in More').toBeVisible()
+      await expect(preview).toHaveAccessibleName('Preview on real screens')
+      expect(two.bar, 'the bar is as tall as with the one-line name').toBe(one.bar)
+      expect(two.clipY, 'the long name loses no line').toBeLessThanOrEqual(0)
+      const back = backLink(page)
+      await expect(back).toBeVisible()
+      expect(await back.getAttribute('aria-label'), 'the way back still names the palette').toMatch(/palette/i)
+      const box = await back.boundingBox()
+      expect(box.width, 'Back is wide enough to touch').toBeGreaterThanOrEqual(44)
+      expect(box.height, 'Back is tall enough to touch').toBeGreaterThanOrEqual(44)
+      await ctx.close()
+    })
+  }
+})
+
+// Every other place a visitor can open Contrast from. The way back to Home, Tools, Dashboard or Discover is
+// the default Back, which is an arrow square below 1100px; its named pill is hidden. Tools like Tints or
+// Semantic colour record no origin at all (they are not on the allow-list in navOrigin.js), so they get the
+// default "Back to all tools". Either way Preview must stay inline and the name must not be clipped.
+test.describe('R1 the toolbar row, opened from somewhere other than the palette', () => {
+  const ORIGINS = [
+    { path: '/', label: 'Home' },
+    { path: '/tools', label: 'Tools' },
+    { path: '/dashboard', label: 'Dashboard' },
+    { path: '/discover', label: 'Discover' },
+  ]
+  for (const width of [360, 414, 430]) {
+    test(`R1 at ${width} touch from Home, Tools, Dashboard and Discover: Preview is inline, the name is whole, Back is an arrow`, async ({ browser }) => {
+      const { ctx, page } = await openAt(browser, PHONE(width, 844), '/create/contrast?fg=0B1220&bg=F7F7F4', { palette: false })
+      watch(page, `a ${width}px phone`)
+      for (const o of ORIGINS) {
+        // The origin App records on an in-app visit, put where App keeps it; a reload is not a fresh visit, so it is read back.
+        await page.evaluate((origin) => sessionStorage.setItem('uil4b:origin:/create/contrast', JSON.stringify({ path: origin.path, search: '', hash: '', label: origin.label, scrollY: 0 })), o)
+        await page.reload()
+        await page.evaluate(() => document.fonts.ready)
+        const back = page.getByRole('link', { name: `Back to ${o.label}` })
+        await expect(back, `the way back names ${o.label}`).toBeVisible()
+        const shown = await page.evaluate(() => [...document.querySelectorAll('[data-tool-toolbar] a[aria-label^="Back to"]')]
+          .filter((a) => a.getBoundingClientRect().width > 0)
+          .map((a) => { const l = a.querySelector('.tl-btn-label'); const r = l && l.getBoundingClientRect(); return { w: Math.round(a.getBoundingClientRect().width), labelW: r ? Math.round(r.width) : 0 } }))
+        expect(shown, `one way back is on the bar for ${o.label}`).toHaveLength(1)
+        expect(shown[0].labelW, `${o.label}: no word beside the arrow on a phone`).toBe(0)
+        const preview = page.locator('[data-tool-toolbar] .cc-preview-btn')
+        await expect(preview, `${o.label}: Preview is inline`).toBeVisible()
+        const one = await page.evaluate(BAR_PROBE)
+        await page.evaluate((n) => { document.querySelector('.tl-title:not(.sr-only)').textContent = n }, 'Contrast Checker and Accessibility Pairing')
+        const two = await page.evaluate(BAR_PROBE)
+        expect(two.clipY, `${o.label}: the long name loses no line`).toBeLessThanOrEqual(0)
+        expect(two.bar, `${o.label}: the bar does not grow`).toBe(one.bar)
+      }
+      await ctx.close()
+    })
+  }
+
+  test('R1 opened from the Tools list by a click, the way back names Tools and Preview stays inline at 414', async ({ browser }) => {
+    const ctx = await browser.newContext(PHONE(414, 844))
+    const page = await ctx.newPage()
+    watch(page, 'a visitor who found Contrast in the tools list')
+    await go(page, '/tools/?q=contrast')
+    await page.locator('[data-tool-row]').first().click()
+    await expect(page).toHaveURL(/\/create\/contrast/)
+    await expect(page.getByRole('link', { name: 'Back to Tools' })).toBeVisible()
+    await expect(page.locator('[data-tool-toolbar] .cc-preview-btn')).toBeVisible()
+    expect((await page.evaluate(BAR_PROBE)).clipY, 'the name is whole').toBeLessThanOrEqual(0)
+    await ctx.close()
   })
 })
