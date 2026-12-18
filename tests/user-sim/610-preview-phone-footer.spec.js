@@ -19,6 +19,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -26,14 +27,14 @@ const COLOURS = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 
 // `.ps-info` height in px at 390 on the build before the footer trace (dist-104, the floating-tag frame), measured once with the legend
 // closed and again with a legend chip on; the two were equal on every tool.
-const INFO_H = { palette: 44, contrast: 0, 'semantic-color': 44, 'font-pair': 40, 'type-scale': 40 }
+const INFO_H = { palette: 44, contrast: 0, 'semantic-color': 44, 'font-pair': 40, 'type-scale': 44 }
 
 const TOOLS = [
   { route: 'palette', more: 'header' },
   { route: 'contrast', more: null },
   { route: 'semantic-color', more: 'dock' },
   { route: 'font-pair', more: null },
-  { route: 'type-scale', more: null },
+  { route: 'type-scale', more: 'header' },
 ]
 
 async function open(page, route) {
@@ -54,19 +55,20 @@ async function open(page, route) {
     await clickPaletteAction(page, 'Preview')
     await expect(page.getByRole('dialog', { name: 'Palette preview' })).toBeVisible()
   }
+  // Type Scale's frame lives in a dialog: the Preview button opens it.
+  if (route === 'type-scale') await openTypeScalePreview(page)
   await expect(page.locator('.ps--phone').first()).toBeVisible()
 }
 
-// Turns a trace on the way a phone user would: the check toggle where the tool has one, else a legend chip in the sheet.
+// Turns a trace on the way a phone user would: the dock check toggle where it shows, then a legend chip in the sheet.
 async function traceOn(page, route) {
-  const tog = page.locator('.ps-tog')
+  const tog = page.locator('.ps-dock .ps-tog:visible')
   if (await tog.count() && (await tog.getAttribute('aria-pressed')) === 'false') await tog.click()
   // Contrast shows the pair as a comparison on a phone: it has no legend chips, so no trace can be turned on.
   if (route === 'contrast') return
-  if (route !== 'type-scale') {
-    await page.locator('.ps-dock .ps-quiet').last().click()
-    await page.locator('.ps-sheet .ps-lg').first().click()
-  }
+  // Type Scale's dock check is hidden (the check lives in the header More sheet), so it traces through the Sizes chip like the rest.
+  await page.locator('.ps-dock .ps-quiet').last().click()
+  await page.locator('.ps-sheet .ps-lg').first().click()
   await expect(page.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?/)
 }
 
@@ -75,7 +77,7 @@ const measure = (page) => page.evaluate(() => {
   const ps = document.querySelector('.ps--phone')
   const info = ps.querySelector('.ps-info')
   const name = (e) => e.getAttribute('aria-label') || e.textContent.trim()
-  const dock = [...ps.querySelectorAll('.ps-dock button')]
+  const dock = [...ps.querySelectorAll('.ps-dock button')].filter((b) => b.getClientRects().length > 0)
   const headMore = ps.querySelector('.ps-x[aria-label="More"]')
   const dockMore = dock.find((b) => name(b) === 'More' || b.textContent.trim().startsWith('More'))
   return {
