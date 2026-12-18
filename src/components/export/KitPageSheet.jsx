@@ -208,5 +208,6 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 /** The kit's premade page for this tool's section (a sample brand), matched by the page's name in the kit's own sample book. */
 function samplePageOf(kit, tool) {
   const n = kit.sample.names.indexOf(kit.own.names[kitPageFor(tool, kit.id)]) + 1
-  return n > 0 ? samplePageUrl(kit, '16x9', n) : ''
+  // No page of that name in the sample book: show the book's first page rather than an empty box.
+  return samplePageUrl(kit, '16x9', n > 0 ? n : 1)
 }

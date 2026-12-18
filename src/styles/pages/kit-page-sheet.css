@@ -77,7 +77,7 @@
 
 .kps-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--v3-hair); background: inherit; border-radius: inherit; }
 .kps-btn {
-  min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px;
+  min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; white-space: nowrap; flex: 1 1 auto;
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: background-color 150ms var(--v3-ease), transform 120ms var(--v3-ease), opacity 150ms var(--v3-ease);
 }

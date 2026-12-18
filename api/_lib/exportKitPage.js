@@ -43,7 +43,7 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
   const problem = kitPageProblem(body)
   if (problem) return res.status(400).json(problem)
 
-  const access = assertKitPageAccess(plan, { theme }, { preview })
+  const access = assertKitPageAccess(plan, { theme })
   if (!access.ok) {
     return res.status(access.status).json(access.code === 'pro_required'
       ? { error: 'Pro plan required', code: 'pro_required', theme }

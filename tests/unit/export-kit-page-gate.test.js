@@ -1,7 +1,7 @@
 // A tool's PNG, one page of a guideline kit: the table of pages, and the gate on the document route's `pageId`.
 //
 // MUTATIONS (each turns the tests named red):
-//   1. themeAccess.js assertKitPageAccess lets a locked kit through when signed out (return { ok: true, credit: true, watermark: false })
+//   1. themeAccess.js assertKitPageAccess lets a locked kit through when signed out (return { ok: true, credit: true })
 //        -> "signed out: Foundry is 401, Toolbook is the page with the credit"
 //   2. themeAccess.js assertKitPageAccess answers `{ preview: true }` ok for any kit (the old preview branch)
 //        -> "a preview is gated like the file: a Pro kit without Pro gets no page"
