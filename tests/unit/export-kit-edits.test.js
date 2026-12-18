@@ -20,7 +20,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadEngine, renderKitWhole, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
 import { renderKitPages, SHAPES, SIZES } from '../../scripts/kit-render-pages.mjs'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { FIXTURE, pageHashes } from '../../scripts/kit-parity-hashes.mjs'
 import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, editsTooLarge, hasEdits, normaliseEdits, registryOf } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 
@@ -230,4 +230,15 @@ test('9b. every kit page matches the pre-slot baseline (attributes stripped)', a
   const want = JSON.parse(readFileSync(FIXTURE, 'utf8')), have = await pageHashes()
   assert.deepEqual(Object.keys(have).sort(), Object.keys(want).sort(), 'the same pages')
   assert.deepEqual(Object.keys(have).filter((k) => have[k] !== want[k]), [], 'pages that differ from the baseline')
+})
+
+// 10. The kit ids the Firestore rules accept are the kits the registry lists.
+//     MUTATION: add a kit id to (or drop one from) the `kitId in [...]` list in firestore.rules, or add a registry file under v2/slots.
+test('10. the rules\' kit id list equals the registry kits', () => {
+  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+  const list = /function kitEditsShapeOk\(\)[\s\S]*?kitId in \[([^\]]*)\]/.exec(rules)
+  assert.ok(list, 'the rules hold a kit id list')
+  const ids = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
+  assert.deepEqual(ids, [...KITS].sort())
+  assert.deepEqual(readdirSync(new URL('../../api/_lib/exportThemes/v2/slots/', import.meta.url)).map((f) => f.replace(/\.json$/, '')).sort(), ids)
 })

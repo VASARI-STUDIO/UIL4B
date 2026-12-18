@@ -9,6 +9,7 @@
 //   REV.      MUTATION: in `allow update` replace `resource.data.rev + 1` with `resource.data.rev + 5`; the stale and skipped writes pass.
 //   CLOCK.    MUTATION: drop `d.updatedAt == request.time`; a made-up time passes.
 //   SIZE.     MUTATION: drop the `size() <= 400` or `<= 200` bounds.
+//   KITS.     MUTATION: drop the `kitId in [...]` line from kitEditsShapeOk(); a record for an unknown kit id is written.
 import test, { after, before, beforeEach } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -74,4 +75,9 @@ test('a record is bounded: 400 text slots, 200 page ids a list', async () => {
   await assertSucceeds(setDoc(ref(ALICE), record({ rev: 2, pages: { order: ids(200), off: [] } })))
   await assertFails(setDoc(ref(ALICE), record({ rev: 3, pages: { order: ids(201), off: [] } })))
   await assertFails(setDoc(ref(ALICE), record({ rev: 3, pages: { order: [], off: ids(201) } })))
+})
+
+test('the kit id is one of the four kits', async () => {
+  for (const kit of ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']) await assertSucceeds(setDoc(ref(ALICE, kit), record({ kit })))
+  for (const kit of ['99-other', '45-uil4b-x', '']) await assertFails(setDoc(ref(ALICE, kit || 'x'), record({ kit: kit || 'x' })))
 })

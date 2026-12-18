@@ -67,6 +67,7 @@ service cloud.firestore {
             return d.keys().hasOnly(['v', 'kit', 'rev', 'updatedAt', 'text', 'pages', 'assets', 'layout'])
               && d.keys().hasAll(['v', 'kit', 'rev', 'updatedAt', 'text', 'pages', 'assets'])
               && d.v == 1
+              && kitId in ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
               && d.kit == kitId
               && d.rev is int
               && d.updatedAt == request.time
