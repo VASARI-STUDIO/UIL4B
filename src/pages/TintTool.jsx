@@ -224,6 +224,13 @@ function distToTip(label, x, y) {
   return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
 }
 
+// A field where Escape means "leave my edit": text-like inputs and textareas, not buttons, boxes or sliders.
+function isEditingField(el) {
+  if (!el || !el.tagName) return false
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true
+  return el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(el.type)
+}
+
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
 // not call the export hook (tests/unit/activation-exports.test.js).
 export default function TintTool({ onCopy, toast }) {
@@ -291,7 +298,14 @@ export default function TintTool({ onCopy, toast }) {
   const sheetRef = useRef(null)
   const sheetWas = useRef(false)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
-  useEscapeLayer(sheetOpen && phone, closeSheet)
+  // Escape in a text or number field answers the field first and the sheet stays open; the field is
+  // then "armed", so the next Escape closes the sheet. While a field is focused and not armed, the
+  // sheet is not an Escape layer, so the key reaches the field instead of the layer (same as Gradient).
+  const [inField, setInField] = useState(false)
+  const [escArmed, setEscArmed] = useState(false)
+  const escTarget = useRef(null)
+  useEscapeLayer(sheetOpen && phone && !(inField && !escArmed), closeSheet)
+  useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
   useToolSheet(sheetOpen && phone, closeSheet, { ref: sheetRef, escape: false })
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
@@ -1043,7 +1057,11 @@ export default function TintTool({ onCopy, toast }) {
         <div ref={setTipHost} className="tt-tips" />
       </ToolGrid>
       {phone && sheetOpen && (
-        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-modal="true" aria-label="Tint controls" tabIndex={-1}>
+        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-modal="true" aria-label="Tint controls" tabIndex={-1}
+          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
+          onBlur={() => setInField(false)}
+          onInput={() => setEscArmed(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="tt-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="tt-sheet-t">Controls</p>
           <div className="tt-sheet-body">
