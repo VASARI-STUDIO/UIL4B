@@ -170,6 +170,18 @@ const WINDOW = 400
 // what we charge."
 const NOT_A_PLAN_PRICE = [
   {
+    file: 'src/components/tool-previews/palette/tidemark/TidemarkHotel.jsx',
+    context: /a night|Garden Room|Sea Room/,
+    why: 'The Palette preview\'s Tidemark House scene is a made-up boutique hotel. Its room rates '
+      + '("From $340 a night") are set dressing for a hotel page, not tiers of UIL4B.',
+  },
+  {
+    file: 'src/components/tool-previews/palette/trade/TradeDashboard.jsx',
+    context: /KB-22|cases|selected/,
+    why: 'The Palette preview\'s Kettlebird Trade scene is a made-up wholesale orders screen. Its order '
+      + 'values and totals are set dressing for a stockist table, not tiers of UIL4B.',
+  },
+  {
     file: 'src/utils/communityHandle.js',
     context: /\.replace\(\/\[\$5\]\/g, 's'\)|collapse repeated-character padding/,
     why: 'Regex syntax in the community-handle lookalike filter: "[$5]" is a character class '

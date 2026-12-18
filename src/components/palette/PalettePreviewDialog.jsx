@@ -84,10 +84,13 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630
   // image, and a 4:5 image (CARD_PHONE) wherever the web scenes would show Phone, so the frame keeps
   // its width on a scene switch.
-  const hasDevices = scene.id !== 'card' && !compare
+  // A `desktopOnly` scene (the orders dashboard) has no Device switch either: it shows its width as text and
+  // follows the card's rule, its 390 layout wherever the web scenes would show Phone.
+  const noSwitch = scene.id === 'card' || Boolean(scene.desktopOnly)
+  const hasDevices = !noSwitch && !compare
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
-  const devicePhone = hasDevices ? webPhone : (scene.id === 'card' && !compare ? (webPhone || phone) : phone)
+  const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
   const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
@@ -128,10 +131,10 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           layout={layout}
           scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
-          phoneFrame={scene.id === 'card' && !compare}
+          phoneFrame={noSwitch && !compare}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
-          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
+          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
           renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
