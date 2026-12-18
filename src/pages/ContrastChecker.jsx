@@ -601,6 +601,11 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const dialogOpener = useRef(null)
   const openDialog = (e) => { dialogOpener.current = e?.currentTarget || null; setDialogOpen(true) }
+  // From the More menu the item leaves with the closed menu, so focus goes back to the More button.
+  const openFromMenu = () => {
+    dialogOpener.current = document.querySelector('.cc .tl-more-btn')
+    setDialogOpen(true)
+  }
   const closeDialog = () => {
     setDialogOpen(false)
     requestAnimationFrame(() => { if (dialogOpener.current?.isConnected) dialogOpener.current.focus({ preventScroll: true }) })
@@ -622,11 +627,13 @@ export default function ContrastChecker({ onCopy, toast }) {
   // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
   const toolbarItems = [...(stageTabs ? [] : [{
     id: 'preview',
-    priority: 2,
+    // Overflow-only: the More button stays the first quiet toolbar button on a phone, as it was before
+    // Preview existed, and the dialog is one tap away inside it.
+    inline: false,
     render: () => (
       <ToolButton variant="quiet" icon="eye" className="cc-preview-btn" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</ToolButton>
     ),
-    menu: { label: 'Preview', icon: 'eye', onSelect: () => setDialogOpen(true) },
+    menu: { label: 'Preview', icon: 'eye', onSelect: openFromMenu },
   }]), ...(wide ? [{
     id: 'pairs',
     priority: 1,
