@@ -6,6 +6,8 @@
 //   2. colourJobs.js drops the `action` entry                                -> "every role a tool gives a colour reads as a sentence"
 //   3. colourJobs.js returns a one-word role as it is                        -> "a one-word role the tools do not know reads as the plain line, never as the word"
 //   4. Daybook tokens.js stampOf returns a second line, 'VALID TO', for a project brand     -> "a Daybook page for a project prints the ISSUED stamp and no VALID TO"
+//   5. Daybook pages1.js Tint and shade strips go back to C.straw / C.rust                          -> "the Daybook Tint and shade strips follow the Tints tool's scale"
+//   6. brandFromProject.js lists only d.palette.slice(5) as extras again                          -> "every colour the person chose is on each kit's palette page"
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -63,5 +65,25 @@ test('a Daybook page for a project prints the ISSUED stamp and no VALID TO', asy
     if (tool === 'semantic') continue   // that page carries no corner stamp
     assert.match(text, /ISSUED [A-Z]{3} \d{4}/, `${tool}: no issued line`)
     assert.match(html, /viewBox="0 0 176 32"/, `${tool}: the stamp box is not sized to its one line`)
+  }
+})
+
+// The Tints tool alone: a scale, and no palette of the person's own.
+const tintsPage = async (scale) => (await renderThemeKitPage({ theme: '43-daybook', pageId: kitPageFor('tints', '43-daybook'), design: { palette: { colors: [] }, tints: { scale } }, projectName: 'Probe', free: false }, E)).html
+const hexesOf = (html) => new Set((html.match(/#[0-9A-Fa-f]{6}/g) || []).map((x) => x.toUpperCase()))
+
+test('the Daybook Tint and shade strips follow the Tints tool’s scale, not a fixed blue', async () => {
+  const A = hexesOf(await tintsPage(['#FFF0F0', '#F4B8B8', '#D96060', '#B02020', '#601010'])), B = hexesOf(await tintsPage(['#F0FFF0', '#B8F4B8', '#60D960', '#20B020', '#106010']))
+  const FIXED = ['#6D9BFF', '#EEF3FF', '#022C85', '#040E23']
+  for (const hs of [A, B]) for (const f of FIXED) assert.ok(!hs.has(f), `fixed sample colour ${f} is on the page`)
+  assert.ok(A.has('#D96060') && B.has('#60D960'), 'the Mid step is the first strip’s first swatch')
+  assert.ok([...A].some((h) => !B.has(h)) && [...B].some((h) => !A.has(h)), 'two bases give two sets of strip colours')
+})
+
+test('every colour the person chose is on each kit’s palette page, even one the five slots could not use', async () => {
+  const chosen = ['#DDE3EA', '#026492', '#002C43', '#5C91E4', '#30B5FF']   // the fourth is too dark for a canvas, the fifth cannot carry text
+  for (const theme of KITS) {
+    const html = (await renderThemeKitPage({ theme, pageId: kitPageFor('palette', theme), design: { palette: { base: chosen[1], colors: chosen } }, projectName: 'Probe', free: false }, E)).html.toUpperCase()
+    for (const hex of chosen) assert.ok(html.includes(hex), `${theme}: ${hex} is missing`)
   }
 })

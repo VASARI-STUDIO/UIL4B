@@ -316,7 +316,8 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const ink = slot.ink.hex, canvas = slot.chalk.hex, prim = slot.pine.hex;
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
-  const extra = d.palette.slice(5).map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
+  // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
+  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),

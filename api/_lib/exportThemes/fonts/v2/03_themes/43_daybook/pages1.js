@@ -219,7 +219,7 @@ export const toneScale = page((P, g, ctx, th) => {
   const ty = a4 ? 676 : 328;
   s += t(P, { x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
   const T = [0, 0.3, 0.6, 0.8, 0.92], U = [0, 0.2, 0.4, 0.6, 0.8];
-  const rows = [[br ? 'Mid tone toward light' : 'Straw toward Chalk', T.map((q) => mix(C.straw, C.chalk, q))], [br ? 'Dark tone toward ink' : 'Rust toward Iron', U.map((q) => mix(C.rust, C.iron, q))]];
+  const rows = [[br ? 'Mid tone toward light' : 'Straw toward Chalk', T.map((q) => mix(th.source?.tintScale?.five[2] || C.straw, C.chalk, q))], [br ? 'Dark tone toward ink' : 'Rust toward Iron', U.map((q) => mix(th.source?.tintScale?.five[4] || C.rust, C.iron, q))]];
   rows.forEach(([lb, hexes], r) => {
     const ry = ty + 32 + r * (a4 ? 136 : 128);
     // the ground each ratio is measured against (the higher of Iron and Chalk, as the swatches print it)
