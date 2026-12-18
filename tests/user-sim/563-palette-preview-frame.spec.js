@@ -129,7 +129,8 @@ test.describe('desktop', () => {
   // from the UI with a real palette (3000 random palettes found none), so the unit file palette-legend-pairs holds it.
   test('a palette of pale brand colours still gets the ok flag, because the scene lifts the Primary text colour', async ({ page }) => {
     const dialog = await open(page, null, ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0'])
-    await expect(dialog.locator('.ps-flag.is-ok')).toHaveText(/Brand colours pass as text/)
+    await expect(dialog.locator('.ps-flag.is-ok')).toHaveText(/Primary lifted for text/)
+    await expect(dialog.locator('.ps-note [role="status"]')).toHaveText(/^Primary is lifted to #[0-9a-f]{6} for text; as picked it's \d\.\d:1 on /)
     const ratios = await dialog.locator('.ps-chips .ps-lg em').allTextContents()
     expect(ratios.length, 'chips show a ratio').toBeGreaterThanOrEqual(2)
     for (const r of ratios) expect(parseFloat(r.replace(/^\w+\s/, '')), `chip ${r}`).toBeGreaterThanOrEqual(4.5)
