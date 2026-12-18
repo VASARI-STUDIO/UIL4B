@@ -25,10 +25,10 @@ function mark(h, fg, ac, id, filled = [0]) {
 }
 
 // Hairline callout: a leader from the component to a mono note
-const callout = (P, fromX, y, toX, txt) => hr(P, fromX, y, toX - fromX - 8, tk(P.theme).line) + t(P, { f: 'm', x: toX, base: y + 4, size: 12, c: 'ink', h: txt });
+const callout = (P, fromX, y, toX, txt) => hr(P, fromX, y, toX - fromX - 8, tk(P.theme).line) + t(P, { id: 'txt', f: 'm', x: toX, base: y + 4, size: 12, c: 'ink', h: txt });
 
 // The one big figure, set from the sheet: Display 48 on 48, Medium 500, tabular. A role-tagged element the check reads.
-const fig = (P, o) => { const m = moneyOf(P.theme); return t(P, { f: 'd', size: m.size, line: m.line, wt: m.weight, ls: -0.02, st: 'font-variant-numeric:tabular-nums', ...o }).replace('<div class="t"', '<div data-role="money" class="t"'); };
+const fig = (P, o) => { const m = moneyOf(P.theme); return t(P, { id: 'text', f: 'd', size: m.size, line: m.line, wt: m.weight, ls: -0.02, st: 'font-variant-numeric:tabular-nums', ...o }).replace('<div class="t"', '<div data-role="money" class="t"'); };
 const TAB = 'font-variant-numeric:tabular-nums';
 const INVOICES = [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00']];
 
@@ -36,24 +36,24 @@ const INVOICES = [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '0
 // Nothing sits in a card or a panel, so the parts read as the system and not as a screenshot.
 function device(P, R) {
   const K = tk(P.theme), x = R.x, y = R.y, cw = 352, nx = x + cw + 24;
-  let s = t(P, { x, y, size: 12, c: 'quiet', h: 'Pills' });
-  s += button(P, { x, y: y + 24, label: 'Lodge BAS', kind: 'primary', w: 112 });
-  s += button(P, { x: x + 128, y: y + 24, label: 'See invoices', kind: 'outline', w: 128 });
-  s += rect(P, { x: x + 272, y: y + 24, w: 80, h: 40, r: 999, bg: S('Paper 200'), bd: K.line }) + t(P, { x: x + 272, y: y + 24, w: 80, ta: 'center', size: 16, line: 40, wt: 500, st: 'padding-top:1px', h: 'Hover' });
+  let s = t(P, { id: 'pills', x, y, size: 12, c: 'quiet', h: 'Pills' });
+  s += button(P, { id: 'lodge-bas', x, y: y + 24, label: 'Lodge BAS', kind: 'primary', w: 112 });
+  s += button(P, { id: 'see-invoices', x: x + 128, y: y + 24, label: 'See invoices', kind: 'outline', w: 128 });
+  s += rect(P, { x: x + 272, y: y + 24, w: 80, h: 40, r: 999, bg: S('Paper 200'), bd: K.line }) + t(P, { id: 'hover', x: x + 272, y: y + 24, w: 80, ta: 'center', size: 16, line: 40, wt: 500, st: 'padding-top:1px', h: 'Hover' });
   s += callout(P, x + cw + 4, y + 44, nx, 'pill 40, radius 999');
-  s += t(P, { x, y: y + 88, size: 12, c: 'quiet', h: 'Hairline rows' });
+  s += t(P, { id: 'hairline-rows', x, y: y + 88, size: 12, c: 'quiet', h: 'Hairline rows' });
   [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00']].forEach(([n, d, a], i) => {
     const ry = y + 112 + i * 48;
-    s += hr(P, x, ry, cw, K.line) + t(P, { x, base: ry + 29, size: 16, h: n }) + t(P, { f: 'm', x: x + Math.round(cw * 0.52), base: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { right: x + cw, base: ry + 29, size: 16, h: a });
+    s += hr(P, x, ry, cw, K.line) + t(P, { id: 'text', x, base: ry + 29, size: 16, h: n }) + t(P, { id: 'text-b', f: 'm', x: x + Math.round(cw * 0.52), base: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { id: 'text-c', right: x + cw, base: ry + 29, size: 16, h: a });
   });
   s += hr(P, x, y + 112 + 144, cw, K.line);
   s += callout(P, x + cw + 8, y + 112 + 72, nx, 'row 48, hairline 1');
-  s += t(P, { x, y: y + 280, size: 12, c: 'quiet', h: 'Highlight' });
-  s += t(P, { x, y: y + 304, size: 16, html: `Lodge by <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 4px">28 October</span>` });
+  s += t(P, { id: 'highlight', x, y: y + 280, size: 12, c: 'quiet', h: 'Highlight' });
+  s += t(P, { id: 'lodge-by-october', x, y: y + 304, size: 16, html: `Lodge by <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 4px">28 October</span>` });
   s += callout(P, x + 200, y + 316, nx, 'highlight, 4 px pad');
-  s += t(P, { x, y: y + 352, size: 12, c: 'quiet', h: 'Toast' });
+  s += t(P, { id: 'toast', x, y: y + 352, size: 12, c: 'quiet', h: 'Toast' });
   s += rect(P, { x, y: y + 376, w: cw, h: 64, r: 26, bg: K.ink });
-  s += t(P, { x: x + 24, y: y + 376 + 20, size: 16, wt: 600, c: K.paper, h: 'Set aside $312 from invoice 0048' });
+  s += t(P, { id: 'set-aside-from', x: x + 24, y: y + 376 + 20, size: 16, wt: 600, c: K.paper, h: 'Set aside $312 from invoice 0048' });
   s += callout(P, x + cw + 8, y + 408, nx, 'radius 26');
   return s;
 }
@@ -72,7 +72,7 @@ function wheel(P, R, cs) {
     a0 = a1;
   });
   svg += '</svg>';
-  return rect(P, { x: cx - C0, y: cy - C0, w: 2 * C0, h: 2 * C0, html: svg, cls: 'wheel' });
+  return rect(P, { id: 'text', x: cx - C0, y: cy - C0, w: 2 * C0, h: 2 * C0, html: svg, cls: 'wheel' });
 }
 
 // Signature 3: the component plate. Quarterday's "This quarter" screen at 1:1 on a raised card with the app's one permitted shadow.
@@ -82,35 +82,35 @@ function digital(P, box) {
     // the grid page's miniature (shown at 0.5:1): the screen across all 12 columns, with no search field, paragraph, dates or caption, so every string is 16 px or more
     const wp = 32, h = box.h, half = Math.round(w / 2) + 16, rx = x + half, rw = w - half - wp, top = 48, pitch = 80;
     let s = rect(P, { x, y, w, h, bg: K.raised, bd: K.line, r: P.theme.radius.panel ?? 26 });
-    s += t(P, { x: x + wp, y: y + top, size: 16, wt: 600, h: 'July to September' });
+    s += t(P, { id: 'july-to-september', x: x + wp, y: y + top, size: 16, wt: 600, h: 'July to September' });
     s += fig(P, { x: x + wp, y: y + top + 32, c: K.money, h: '$4,180' });
-    s += button(P, { x: x + wp, y: y + h - top - 40, label: 'Lodge BAS', kind: 'primary', w: 128 });
-    s += button(P, { x: x + wp + 144, y: y + h - top - 40, label: 'See invoices', kind: 'ring', w: 144 });
+    s += button(P, { id: 'lodge-bas', x: x + wp, y: y + h - top - 40, label: 'Lodge BAS', kind: 'primary', w: 128 });
+    s += button(P, { id: 'see-invoices', x: x + wp + 144, y: y + h - top - 40, label: 'See invoices', kind: 'ring', w: 144 });
     INVOICES.forEach(([n, , a], i) => {
       const ry = y + top + i * pitch;
-      s += hr(P, rx, ry, rw, K.line) + t(P, { x: rx, y: ry + 28, size: 16, h: n }) + t(P, { right: rx + rw, y: ry + 28, size: 16, st: TAB, h: a });
+      s += hr(P, rx, ry, rw, K.line) + t(P, { id: 'text', x: rx, y: ry + 28, size: 16, h: n }) + t(P, { id: 'text-b', right: rx + rw, y: ry + 28, size: 16, st: TAB, h: a });
     });
     return s + hr(P, rx, y + top + 3 * pitch, rw, K.line);
   }
   let s = rect(P, { x, y, w, h: 400, bg: K.raised, bd: K.line, r: P.theme.radius.panel ?? 26 });
   s += rect(P, { x: x + pad, y: y + pad, w: w - 2 * pad, h: 44, r: 22, st: `box-shadow:inset 0 0 0 1px ${K.line}` });
-  s += t(P, { x: x + pad + 20, base: y + pad + 27, size: 16, c: 'quiet', h: 'Search invoices' });
+  s += t(P, { id: 'search-invoices', x: x + pad + 20, base: y + pad + 27, size: 16, c: 'quiet', h: 'Search invoices' });
   const cu = !!P.theme.source; // a customer's book draws no period, figure or caption, so a fourth row takes their place and the rows start 48 px higher
   if (!cu) {
-    s += t(P, { x: x + pad, y: y + 84, size: 16, wt: 600, h: 'July to September' });
+    s += t(P, { id: 'july-to-september-b', x: x + pad, y: y + 84, size: 16, wt: 600, h: 'July to September' });
     s += fig(P, { x: x + pad, y: y + 112, c: K.money, h: '$4,180' });
-    s += t(P, { x: x + pad + 176, base: y + 152, size: 16, c: 'quiet', h: 'set aside' });
+    s += t(P, { id: 'set-aside', x: x + pad + 176, base: y + 152, size: 16, c: 'quiet', h: 'set aside' });
   }
   [['Harlow Joinery', '12 Sep', '$2,400.00'], ['Mende Studio', '03 Sep', '$860.00'], ['Okoro Print', '26 Aug', '$920.00'], ...(cu ? [['Lindqvist Studio', '19 Aug', '$640.00']] : [])].forEach(([n, d, a], i) => {
     const ry = y + (cu ? 128 : 176) + i * 48;
     s += hr(P, x + pad, ry, w - 2 * pad, K.line);
-    s += t(P, { x: x + pad, base: ry + 29, size: 16, h: n });
-    s += t(P, { f: 'm', x: x + pad + Math.round((w - 2 * pad) * 0.5), base: ry + 28, size: 12, c: 'quiet', h: d });
-    s += t(P, { right: x + w - pad, base: ry + 29, size: 16, h: a });
+    s += t(P, { id: 'text-c', x: x + pad, base: ry + 29, size: 16, h: n });
+    s += t(P, { id: 'text-d', f: 'm', x: x + pad + Math.round((w - 2 * pad) * 0.5), base: ry + 28, size: 12, c: 'quiet', h: d });
+    s += t(P, { id: 'text-e', right: x + w - pad, base: ry + 29, size: 16, h: a });
   });
   s += hr(P, x + pad, y + (cu ? 128 + 4 * 48 : 176 + 144), w - 2 * pad, K.line);
-  s += button(P, { x: x + pad, y: y + 336, label: 'Lodge BAS', kind: 'primary', w: 128 });
-  s += button(P, { x: x + pad + 144, y: y + 336, label: 'See invoices', kind: 'ring', w: 144 });
+  s += button(P, { id: 'lodge-bas-b', x: x + pad, y: y + 336, label: 'Lodge BAS', kind: 'primary', w: 128 });
+  s += button(P, { id: 'see-invoices-b', x: x + pad + 144, y: y + 336, label: 'See invoices', kind: 'ring', w: 144 });
   return s;
 }
 
@@ -120,21 +120,21 @@ function print(P, at) {
   const fold = !!(at && at.fold); // On the print page the sheet floats on the ground with its fold line; the brand page keeps the plain sheet
   let s = rect(P, { x, y, w, h, bg: K.paper, bd: K.line });
   s += logo(P, 'lockup', { x: x + pad, y: y + pad, h: 26, fg: K.ink });
-  s += t(P, { f: 'm', right: x + w - pad, y: y + pad + 4, size: 12, c: 'quiet', h: 'Statement 0003' });
-  s += t(P, { x: x + pad, y: y + 96, size: 12, c: 'quiet', h: 'Set aside, July to September' });
+  s += t(P, { id: 'statement', f: 'm', right: x + w - pad, y: y + pad + 4, size: 12, c: 'quiet', h: 'Statement 0003' });
+  s += t(P, { id: 'set-aside-july', x: x + pad, y: y + 96, size: 12, c: 'quiet', h: 'Set aside, July to September' });
   s += fig(P, { x: x + pad, y: y + 120, c: K.ink, h: '$4,180' }).replace('data-role="money"', 'data-role="money" data-keep'); // the one figure a customer's book keeps on the statement (data-keep: swapSample's DROP skips it), like the card's on the states page
   [['Invoiced', '$24,900.00'], ['Tax set aside', '$4,180.00'], ['Next BAS due', '28 October']].forEach(([k, v], i) => {
     const ry = y + 208 + i * 40;
     s += hr(P, x + pad, ry, w - 2 * pad, K.line);
-    s += t(P, { x: x + pad, base: ry + 26, size: 16, c: 'quiet', h: k });
-    s += t(P, { right: x + w - pad, base: ry + 26, size: 16, h: v });
+    s += t(P, { id: 'text', x: x + pad, base: ry + 26, size: 16, c: 'quiet', h: k });
+    s += t(P, { id: 'text-b', right: x + w - pad, base: ry + 26, size: 16, h: v });
   });
   s += hr(P, x + pad, y + 208 + 120, w - 2 * pad, K.line);
   if (fold) {
     // the sheet folds at half height, between the figure and the rows; the dashes run 12 px past the edge and the label sits outside
     s += rect(P, { x: x - 12, y: y + Math.round(h / 2), w: w + 24, h: 0, st: `border-top:1px dashed ${K.quiet}` });
-    s += t(P, { f: 'm', x: x + w + 20, base: y + Math.round(h / 2) + 4, size: 12, c: 'quiet', h: 'Fold' });
-    s += t(P, { x: x + pad, y: y + h - pad - 16, size: 12, c: 'quiet', h: `Questions: ${P.theme.brand.email}` });
+    s += t(P, { id: 'fold', f: 'm', x: x + w + 20, base: y + Math.round(h / 2) + 4, size: 12, c: 'quiet', h: 'Fold' });
+    s += t(P, { id: 'questions', x: x + pad, y: y + h - pad - 16, size: 12, c: 'quiet', h: `Questions: ${P.theme.brand.email}` });
   }
   return s;
 }
@@ -152,29 +152,29 @@ function phone(P, R) {
   let s = svg(`${grp}${palm}${fing}${body}</g>`);
   // the lit screen: the This quarter screen, rows as lines so it stays a picture
   const c0 = py + Math.round(48 * k);
-  s += rect(P, { x: sx, y: c0, w: iw, h: 28, r: 14, st: `box-shadow:inset 0 0 0 1px ${K.line}` }) + t(P, { x: sx + 12, y: c0 + 6, size: 12, c: 'quiet', h: 'Search invoices' });
+  s += rect(P, { x: sx, y: c0, w: iw, h: 28, r: 14, st: `box-shadow:inset 0 0 0 1px ${K.line}` }) + t(P, { id: 'search-invoices', x: sx + 12, y: c0 + 6, size: 12, c: 'quiet', h: 'Search invoices' });
   // a customer's book draws no period, figure or caption; a fourth row takes their place and the rows start 52 px higher (r0)
   const cu = !!P.theme.source, r0 = cu ? c0 + 52 : c0 + 104, rows = cu ? [...INVOICES, ['Lindqvist Studio', '19 Aug', '$640.00']] : INVOICES;
   if (!cu) {
-    s += t(P, { x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
-    s += t(P, { f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.money, st: TAB, h: '$4,180' }) + t(P, { x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
+    s += t(P, { id: 'july-to-september', x: sx, y: c0 + 44, size: 12, wt: 600, h: 'July to September' });
+    s += t(P, { fixed: true, f: 'd', x: sx, y: c0 + 62, size: 24, line: 32, wt: 500, ls: -0.02, c: K.money, st: TAB, h: '$4,180' }) + t(P, { id: 'set-aside', x: sx + 88, y: c0 + 70, size: 12, c: 'quiet', h: 'set aside' });
   }
   rows.forEach(([n, , a], i) => {
     const ry = r0 + i * 36;
-    s += hr(P, sx, ry, iw, K.line) + t(P, { x: sx, y: ry + 10, size: 12, h: n }) + t(P, { x: sx + iw - 80, w: 80, ta: 'right', y: ry + 10, size: 12, st: TAB, h: a });
+    s += hr(P, sx, ry, iw, K.line) + t(P, { id: 'text', x: sx, y: ry + 10, size: 12, h: n }) + t(P, { id: 'text-b', x: sx + iw - 80, w: 80, ta: 'right', y: ry + 10, size: 12, st: TAB, h: a });
   });
-  s += hr(P, sx, r0 + rows.length * 36, iw, K.line) + button(P, { x: sx, y: r0 + rows.length * 36 + 20, label: 'Lodge BAS', kind: 'primary', w: 128, h: 40 });
+  s += hr(P, sx, r0 + rows.length * 36, iw, K.line) + button(P, { id: 'lodge-bas', x: sx, y: r0 + rows.length * 36 + 20, label: 'Lodge BAS', kind: 'primary', w: 128, h: 40 });
   // numbered pins (R.pins) mark the four parts the page's callouts name: search, figure, row, pill (a customer's book has no figure: three pins, numbered 1 to 3)
   if (R.pins) {
     const mono = P.theme.fonts.mono, pins = [[sx + iw - 16, c0 + 14], [sx + iw - 12, c0 + 78], [sx + Math.round(iw / 2) + 10, c0 + 122], [sx + 144, c0 + 252]];
     if (cu) { pins.splice(1, 1); pins[1][1] = r0 + 18; pins[2][1] = r0 + rows.length * 36 + 40; }
     pins.forEach(([cx, cy], i) => {
-      s += rect(P, { x: cx - 12, y: cy - 12, w: 24, h: 24, r: 12, bg: G, bd: K.raised, bw: 2, st: 'display:flex;align-items:center;justify-content:center', html: `<span style="font:600 12px/1 ${mono};color:${H}">${i + 1}</span>` });
+      s += rect(P, { id: 'text-c', x: cx - 12, y: cy - 12, w: 24, h: 24, r: 12, bg: G, bd: K.raised, bw: 2, st: 'display:flex;align-items:center;justify-content:center', html: `<span style="font:600 12px/1 ${mono};color:${H}">${i + 1}</span>` });
     });
   }
   // in front of the phone: the thumb, outlined only where it crosses the phone
   if (R.hand !== false) s += svg(`<defs><clipPath id="phclip"><rect width="230" height="400" rx="38"/></clipPath></defs>${grp}<line x1="-8" y1="372" x2="30" y2="326" fill="none" stroke="${G}" stroke-width="42" stroke-linecap="round" clip-path="url(#phclip)"/><line x1="-8" y1="372" x2="30" y2="326" fill="none" stroke="${H}" stroke-width="34" stroke-linecap="round"/></g>`);
-  return rect(P, { x, y, w, h, bg: G, r: 12, st: 'overflow:hidden', html: s });
+  return rect(P, { id: 'text-d', x, y, w, h, bg: G, r: 12, st: 'overflow:hidden', html: s });
 }
 
 // In a feed: two posts at 1:1, 384 x 384
@@ -183,37 +183,37 @@ function social(P) {
   const size = g.a4 ? 357 : S, X2 = g.a4 ? g.col(0) : x2, Y2 = g.a4 ? y + size + 64 : y;
   let s = rect(P, { x: x1, y, w: size, h: size, bg: K.ink, r: P.theme.radius.card });
   s += logo(P, 'symbol', { x: x1 + 32, y: y + 32, h: 32, fg: K.paper });
-  s += t(P, { f: 'd', x: x1 + 32, base: y + size - 32 - 56, size: 48, line: 56, lines: 3, w: size - 64, c: K.paper, html: `Every quarter, already <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 6px">sorted.</span>` });
+  s += t(P, { id: 'every-quarter-already', f: 'd', x: x1 + 32, base: y + size - 32 - 56, size: 48, line: 56, lines: 3, w: size - 64, c: K.paper, html: `Every quarter, already <span data-role="highlight" style="background:${K.marker};color:${K.markerInk};padding:0 6px">sorted.</span>` });
   s += rect(P, { x: X2, y: Y2, w: size, h: size, bg: K.raised, bd: K.line, r: P.theme.radius.card });
-  s += t(P, { x: X2 + 32, y: Y2 + 32, size: 12, c: 'quiet', h: 'This quarter' });
-  s += t(P, { f: 'b', x: X2 + 32, base: Y2 + 160, size: 48, line: 56, wt: 600, ls: -0.02, c: K.money, h: '$4,180' });
-  s += t(P, { x: X2 + 32, y: Y2 + size - 32 - 96, w: size - 64, size: 24, line: 32, h: 'Your BAS is due on 28 October. Your set-aside is ready.' });
-  s += t(P, { x: x1, y: y + size + 8, size: 12, c: 'quiet', h: 'Post 1, 1:1, 384 x 384' });
-  s += t(P, { x: X2, y: Y2 + size + 8, size: 12, c: 'quiet', h: 'Post 2, 1:1, 384 x 384' });
+  s += t(P, { id: 'this-quarter', x: X2 + 32, y: Y2 + 32, size: 12, c: 'quiet', h: 'This quarter' });
+  s += t(P, { fixed: true, f: 'b', x: X2 + 32, base: Y2 + 160, size: 48, line: 56, wt: 600, ls: -0.02, c: K.money, h: '$4,180' });
+  s += t(P, { id: 'your-bas-is', x: X2 + 32, y: Y2 + size - 32 - 96, w: size - 64, size: 24, line: 32, h: 'Your BAS is due on 28 October. Your set-aside is ready.' });
+  s += t(P, { id: 'post', x: x1, y: y + size + 8, size: 12, c: 'quiet', h: 'Post 1, 1:1, 384 x 384' });
+  s += t(P, { id: 'post-b', x: X2, y: Y2 + size + 8, size: 12, c: 'quiet', h: 'Post 2, 1:1, 384 x 384' });
   return s;
 }
 
 // Imagery: type as image, colour as image, product UI drawn in code
 function imagery(P, tiles) {
   const T = P.theme, K = tk(T), B = T.brand, out = [], [a, b, c] = tiles;
-  out.push(rect(P, { x: a.x, y: a.y, w: a.w, h: a.h, bg: K.ink, r: 12, st: 'overflow:hidden', html: `<div data-bleed class="a" style="left:-16px;top:${a.h - 300 + 30}px;white-space:nowrap;font:600 300px/300px ${T.fonts.display};letter-spacing:-0.04em;color:${K.paper}">${esc(B.imagery.figure)}</div>` }));
-  out.push(t(P, { x: a.x, y: a.y + a.h + 8, w: a.w, size: 12, c: 'quiet', h: B.imagery.type }));
+  out.push(rect(P, { id: 'text', x: a.x, y: a.y, w: a.w, h: a.h, bg: K.ink, r: 12, st: 'overflow:hidden', html: `<div data-bleed class="a" style="left:-16px;top:${a.h - 300 + 30}px;white-space:nowrap;font:600 300px/300px ${T.fonts.display};letter-spacing:-0.04em;color:${K.paper}">${esc(B.imagery.figure)}</div>` }));
+  out.push(t(P, { id: 'type', x: a.x, y: a.y + a.h + 8, w: a.w, size: 12, c: 'quiet', h: B.imagery.type }));
   // the two largest fields stack; the rest share one row, each as wide as its share of that row, so every field keeps its true area and has room for its label
   const cs = [...T.colours].sort((p, q) => q.share - p.share), tot = cs.reduce((n, x) => n + x.share, 0), [c1, c2, ...rest] = cs;
   const restTot = rest.reduce((n, x) => n + x.share, 0) || 1;
   const fld = (col, left, top, wd, ht, two) => { const tc = textOn(col.hex, T.inkDark, T.inkLight), sh = sharePct(col.share, tot), box = `<div class="a" style="left:${left}px;top:${top}px;width:${wd}px;height:${ht}px;background:${col.hex}"></div>`; if (wd < 40) return box; return `${box}<div class="t" style="left:${left + (two ? 12 : 16)}px;top:${top + (two ? 8 : Math.max(0, Math.round(ht / 2 - 8)))}px;font:400 12px/16px ${T.fonts.mono};color:${tc};white-space:nowrap">${two ? `${sh}<br>${esc(col.name)}` : `${sh} ${esc(col.name)}`}</div>`; };
   const hP = Math.round(b.h * 0.55), hL = Math.round(b.h * 0.25), hS = b.h - hP - hL; let bars = fld(c1, 0, 0, b.w, hP) + fld(c2, 0, hP, b.w, hL), sx = 0;
   rest.forEach((col, i) => { const wd = i === rest.length - 1 ? b.w - sx : Math.round((b.w * col.share) / restTot); bars += fld(col, sx, hP + hL, wd, hS, true); sx += wd; });
-  out.push(rect(P, { x: b.x, y: b.y, w: b.w, h: b.h, r: 12, bd: K.line, st: 'overflow:hidden', html: bars }));
-  out.push(t(P, { x: b.x, y: b.y + b.h + 8, w: b.w, size: 12, c: 'quiet', h: B.imagery.colour }));
+  out.push(rect(P, { id: 'text-b', x: b.x, y: b.y, w: b.w, h: b.h, r: 12, bd: K.line, st: 'overflow:hidden', html: bars }));
+  out.push(t(P, { id: 'colour', x: b.x, y: b.y + b.h + 8, w: b.w, size: 12, c: 'quiet', h: B.imagery.colour }));
   out.push(rect(P, { x: c.x, y: c.y, w: c.w, h: c.h, bg: K.raised, bd: K.line, r: 12 }));
-  out.push(button(P, { x: c.x + 24, y: c.y + 16, label: 'Lodge BAS', kind: 'primary', w: 128 }));
+  out.push(button(P, { id: 'lodge-bas', x: c.x + 24, y: c.y + 16, label: 'Lodge BAS', kind: 'primary', w: 128 }));
   // the list as p20 draws it: client in Body, date in Mono, amount in Body with tabular figures
   INVOICES.forEach(([n, d, a], i) => {
     const ry = c.y + 72 + i * 48;
-    out.push(hr(P, c.x + 24, ry, c.w - 48, K.line) + t(P, { x: c.x + 24, y: ry + 4, size: 16, h: n }) + t(P, { f: 'm', x: c.x + 24, y: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { x: c.x + c.w - 24 - 100, w: 100, ta: 'right', y: ry + 4, size: 16, st: TAB, h: a }));
+    out.push(hr(P, c.x + 24, ry, c.w - 48, K.line) + t(P, { id: 'text-c', x: c.x + 24, y: ry + 4, size: 16, h: n }) + t(P, { id: 'text-d', f: 'm', x: c.x + 24, y: ry + 28, size: 12, c: 'quiet', h: d }) + t(P, { id: 'text-e', x: c.x + c.w - 24 - 100, w: 100, ta: 'right', y: ry + 4, size: 16, st: TAB, h: a }));
   });
-  out.push(t(P, { x: c.x, y: c.y + c.h + 8, w: c.w, size: 12, c: 'quiet', h: B.imagery.ui }));
+  out.push(t(P, { id: 'imagery-ui', x: c.x, y: c.y + c.h + 8, w: c.w, size: 12, c: 'quiet', h: B.imagery.ui }));
   return out;
 }
 
@@ -500,9 +500,9 @@ function coverPage(theme, size, ctx) {
   let s = logo(P, 'lockup', { x: g.col(0), y: 20, h: 32, fg: K.ink }); // centre y 36, where the running head holds it
   // the quarter mark, large and cropped by the right edge; the filled quarter stays in view
   const mh = g.a4 ? 400 : 440, vis = Math.round(mh * 0.8), my = g.a4 ? 152 : 144;
-  s += rect(P, { x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
-  s += t(P, { f: 'd', x: g.col(0), base: g.a4 ? 1000 : 600, size: g.display(96), line: g.display(96) + 8, lines: 2, w: g.inner, html: `Visual<br><span data-role="highlight" style="background:${K.marker};${theme.source ? `color:${K.markerInk};` : ''}padding:0 ${g.a4 ? 8 : 16}px">guidelines</span>` });
-  s += t(P, { f: 'm', x: g.col(0), base: g.a4 ? 1100 : 700, size: 12, c: 'quiet', h: B.version });
+  s += rect(P, { id: 'mh', x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
+  s += t(P, { id: 'visual-guidelines', f: 'd', x: g.col(0), base: g.a4 ? 1000 : 600, size: g.display(96), line: g.display(96) + 8, lines: 2, w: g.inner, html: `Visual<br><span data-role="highlight" style="background:${K.marker};${theme.source ? `color:${K.markerInk};` : ''}padding:0 ${g.a4 ? 8 : 16}px">guidelines</span>` });
+  s += t(P, { id: 'version', f: 'm', x: g.col(0), base: g.a4 ? 1100 : 700, size: 12, c: 'quiet', h: B.version });
   s += credit(P, ctx, g.right);
   return frame(P, s, { head: false, foot: false });
 }
