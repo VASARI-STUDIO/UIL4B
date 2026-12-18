@@ -77,7 +77,28 @@ function declared(theme) {
   return { PRO: pro, FREE: free, SECTIONS: secs, TITLES: pl.TITLES ? { ...TITLES, ...pl.TITLES } : TITLES };
 }
 
+// theme.pageEdit = { order, off }: pages named in order come first, in that order, then the rest in the kit's order; off pages are left out.
+// A person may move a page across sections, so the edited lists are not held to the section order the kit's own list is.
+const EDITED = new WeakMap();
+function edited(theme, r) {
+  let e = EDITED.get(theme);
+  if (e) return e;
+  const { order = [], off = [] } = theme.pageEdit;
+  const sort = (list) => {
+    const head = order.filter((x) => list.includes(x)), rest = list.filter((x) => !head.includes(x));
+    const all = [...head, ...rest].filter((x) => !off.includes(x) || x === 'cover');
+    return all.includes('cover') ? ['cover', ...all.filter((x) => x !== 'cover')] : all;
+  };
+  const pro = sort(r.PRO);
+  e = { ...r, PRO: pro, FREE: sort(r.FREE).filter((x) => pro.includes(x)) };
+  EDITED.set(theme, e);
+  return e;
+}
 export function pages(themeOrId) {
+  const r = basePages(themeOrId);
+  return themeOrId && typeof themeOrId === 'object' && themeOrId.pageEdit ? edited(themeOrId, r) : r;
+}
+function basePages(themeOrId) {
   if (themeOrId && typeof themeOrId === 'object') {
     const theme = themeOrId;
     if (!theme.pagelist) return DEFAULTS;
@@ -96,7 +117,7 @@ export function plan(edition, themeOrId) {
   const free = edition === 'free', list = free ? F : P, total = list.length;
   const pg = list.map((id, i) => {
     const sec = secOf(id, themeOrId), isOpen = id.startsWith('open-');
-    const inSec = sec ? sec.ids.filter((x) => list.includes(x) && !x.startsWith('open-')) : [];
+    const inSec = sec ? list.filter((x) => sec.ids.includes(x) && !x.startsWith('open-')) : [];
     const pageNo = sec && !isOpen ? inSec.indexOf(id) + 1 : 0;
     return {
       id, folio: i + 1, total, free, edition,

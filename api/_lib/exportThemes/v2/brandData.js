@@ -27,6 +27,18 @@ import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 const SITES = Object.freeze({ '45-uil4b': true, '38-foundry': true, '42-fieldwork': true, '43-daybook': true })
 export const hasKitSite = (id) => typeof id === 'string' && Object.hasOwn(SITES, id)
 
+// The book pages that stand behind a part of the site (a kit's map). The site draws its own sections from the brand's data, so a part
+// leaves it only where a page maps to it: every site hides its Voice section once its voice and words are empty, so turning off the
+// pages that hold them leaves the section out. Daybook's book has no such pages, so its site never changes.
+const SITE_PAGES = Object.freeze({
+  '38-foundry': { voice: 'voice', words: 'words' }, '42-fieldwork': { voice: 'voice', words: 'words' },
+  '45-uil4b': { voice: 'voice', words: 'words' }, '43-daybook': {},
+})
+export function siteHidden(themeId, theme) {
+  const off = theme?.pageEdit?.off || [], map = SITE_PAGES[themeId] || {}
+  return { voice: Boolean(map.voice) && off.includes(map.voice), words: Boolean(map.words) && off.includes(map.words) }
+}
+
 const FONT_ROOT = resolve(fileURLToPath(new URL('../fonts/', import.meta.url)))
 // the folders a site font may come from: the shared font folder and each kit's own fonts/ folder, nothing else
 const inFontFolder = (dir) => dir === FONT_ROOT || (dir.startsWith(join(FONT_ROOT, 'v2', '03_themes') + sep) && /^[\\/][0-9]{2}_[a-z0-9]+[\\/]fonts$/.test(dir.slice(join(FONT_ROOT, 'v2', '03_themes').length)))
@@ -176,7 +188,7 @@ const DEFAULT_COLOURS = [{ name: 'Ink', hex: '#16181D', job: 'Text and the mark.
  * into `bundle` ({ path: Buffer }) for the zip and the data holds the relative path as well as the bytes, so the page works when it is
  * opened from disk.
  */
-export function siteData(theme, brand, design, { embed = false, bundle = {}, free = false } = {}) {
+export function siteData(theme, brand, design, { embed = false, bundle = {}, free = false, hide = {} } = {}) {
   const b = theme.brand || {}
   const name = cleanText(b.name, 80) || 'Your name'
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
@@ -207,8 +219,8 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   const contact = {}
   for (const [k, v] of [['site', b.site], ['name', b.contactName], ['role', b.contactRole], ['email', b.email], ['phone', b.phone]]) { const s = card(v); if (s) contact[k] = s }
   const real = (v, n) => { const t = cleanText(v, n); return FILLER.test(t) ? '' : t }
-  const voice = (b.voice || []).slice(0, 4).map((v) => ({ title: real(v.t, 120), example: real(v.ex, 240) })).filter((v) => v.title || v.example)
-  const words = (b.words || []).slice(0, 5).map((w) => ({ write: real(w.write, 160), not: real(w.not, 160) })).filter((w) => w.write && w.not)
+  const voice = hide.voice ? [] : (b.voice || []).slice(0, 4).map((v) => ({ title: real(v.t, 120), example: real(v.ex, 240) })).filter((v) => v.title || v.example)
+  const words = hide.words ? [] : (b.words || []).slice(0, 5).map((w) => ({ write: real(w.write, 160), not: real(w.not, 160) })).filter((w) => w.write && w.not)
   return {
     name, file: slugOf(name),
     line: splitLine(!cleanText(b.line, 120) || NO_LINE.test(cleanText(b.line, 120)) ? name : b.line),
@@ -384,7 +396,7 @@ export function listCovers(list, path) {
 export function buildKitSite({ themeId, theme, brand, design, free = false, extra = {} }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   const bundle = {}
-  const data = siteData(theme, brand, design, { embed: false, bundle, free })
+  const data = siteData(theme, brand, design, { embed: false, bundle, free, hide: siteHidden(themeId, theme) })
   const dk = desktopFonts(theme)
   const notes = (theme.faceInfo || []).map((r) => cleanText(r?.note, 160)).filter(Boolean)
   const paths = Object.keys(extra)
@@ -397,5 +409,5 @@ export function buildKitSite({ themeId, theme, brand, design, free = false, extr
 /** The same page as one self-contained HTML string (fonts inside it), for the menu's Web view. */
 export function buildKitSitePreview({ themeId, theme, brand, design, free = false }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
-  return { html: assemble(templateOf(themeId), siteData(theme, brand, design, { embed: true, free })) }
+  return { html: assemble(templateOf(themeId), siteData(theme, brand, design, { embed: true, free, hide: siteHidden(themeId, theme) })) }
 }
