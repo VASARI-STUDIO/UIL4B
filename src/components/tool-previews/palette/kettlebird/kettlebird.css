@@ -1,0 +1,115 @@
+/* The Kettlebird site scene (KettlebirdSite.jsx), ported from the approved round 3 mockup. A picture:
+ * nothing here is focusable. Reads --pv-* only, set on the root by sceneVars(). Sizes are site px at
+ * 1280 wide; the stage scales the whole scene. The phone layout is the .kb--phone modifier (the scene
+ * is 390 wide there), never a media query, because the scene's width is not the window's. */
+.pps.kb{--g:64px;position:relative;isolation:isolate;overflow:hidden;background:var(--pv-ground);color:var(--pv-ink);font:400 16px/1.5 var(--pv-body);-webkit-font-smoothing:antialiased}
+.kb *,.kb *::before,.kb *::after{box-sizing:border-box}
+.kb :where(p,h1,h2,h3,h4,ul,li,figure,address,div,span,b,em){margin:0;padding:0}
+.kb :where(ul){list-style:none}
+.kb .kb-h{font-family:var(--pv-head);font-weight:700;text-transform:uppercase;letter-spacing:-.005em}
+.kb-bar{height:36px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--pv-deep);color:var(--pv-on-deep);font-size:14px}
+.kb-bar u{text-underline-offset:3px}
+.kb-nav{height:72px;padding:0 var(--g);display:flex;align-items:center;gap:56px;border-bottom:1px solid var(--pv-line)}
+.kb-logo{display:flex;align-items:center;gap:10px;font:700 30px/1 var(--pv-head);letter-spacing:.01em}
+.kb-logo svg{width:28px;height:15px;flex:none}
+.kb-links{display:flex;gap:32px;font-size:16px}
+.kb-links .is-on{box-shadow:inset 0 -2px 0 var(--pv-ink);padding-bottom:6px}
+.kb-right{margin-left:auto;display:flex;gap:28px;align-items:center;font-size:16px}
+.kb-cart{height:44px;padding:0 16px;border:1.5px solid var(--pv-ink);border-radius:4px;display:inline-flex;align-items:center;gap:10px;font-weight:500}
+.pps .kb-cart b{width:24px;height:24px;border-radius:12px;background:var(--pv-ink);color:var(--pv-ground);font-size:14px;font-weight:500;display:grid;place-items:center}
+.kb-burger{display:none}
+.kb-hero{display:grid;grid-template-columns:1fr 704px;gap:48px;padding:64px var(--g) 40px;align-items:start}
+.kb-hero h1{font-size:96px;line-height:.92;height:177px;overflow:hidden}
+.kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
+.kb-ctas{margin-top:32px;display:flex;align-items:center;gap:28px}
+.kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.kb-tl{font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.kb-facts{margin-top:40px;padding-top:16px;border-top:1px solid var(--pv-line);display:flex;gap:40px}
+.pps .kb-facts b{display:block;font:600 34px/1 var(--pv-head);font-variant-numeric:tabular-nums}
+.kb-facts span{font-size:14px;color:var(--pv-muted)}
+/* The stand-in plate, drawn until the can 09 image set exists (CanPlate takes over when it does). */
+.kb-plate{width:704px;height:396px;max-width:100%;background:var(--pv-surface);position:relative;isolation:isolate;overflow:hidden}
+.kb-cans{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;padding-bottom:40px}
+.kb-can{width:118px;height:250px;border-radius:14px 14px 10px 10px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-shadow:0 18px 22px -16px color-mix(in oklab,var(--pv-deep) 55%,transparent)}
+.kb-can::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:color-mix(in oklab,currentColor 18%,transparent)}
+.kb-can span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 44px/1 var(--pv-head);letter-spacing:.01em}
+.kb-can.c1{z-index:2;width:132px;height:280px;background:var(--pv-can-1);color:var(--pv-can-1-ink)}
+.kb-can.c1 span{font-size:50px}
+.kb-can.c2{background:var(--pv-can-2);color:var(--pv-can-2-ink);margin-right:-10px}
+.kb-can.c3{background:var(--pv-can-3);color:var(--pv-can-3-ink);margin-left:-10px}
+.kb-picks{display:flex;justify-content:center;gap:48px;margin-top:16px}
+.kb-picks div{font-size:14px;color:var(--pv-muted)}
+.pps .kb-picks b{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--pv-head);text-transform:uppercase;color:var(--pv-ink)}
+.kb-picks i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--pv-ink) 18%,transparent)}
+.kb-ticker{height:56px;background:var(--pv-deep);color:var(--pv-on-deep);display:flex;align-items:center;gap:28px;padding-left:var(--g);white-space:nowrap;overflow:hidden;font:700 23px/1 var(--pv-head);letter-spacing:.04em;text-transform:uppercase}
+.kb-ticker s{text-decoration:none;color:var(--pv-field-on-deep);font-size:16px}
+.kb-lead{display:flex;justify-content:space-between;align-items:flex-end;padding:112px var(--g) 40px}
+.kb-lead h2{font-size:120px;line-height:.86}
+.kb-lead p{max-width:400px;font-size:18px;line-height:1.6;color:var(--pv-muted)}
+.kb-tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr;border-top:1px solid var(--pv-line);border-bottom:1px solid var(--pv-line)}
+.kb-tile{min-height:520px;padding:40px;display:flex;flex-direction:column}
+.kb-tile+.kb-tile{border-left:1px solid var(--pv-line)}
+.kb-t1{background:var(--pv-can-1);color:var(--pv-can-1-ink)}
+.kb-t2{background:var(--pv-can-2);color:var(--pv-can-2-ink)}
+.kb-t3{background:var(--pv-can-3);color:var(--pv-can-3-ink)}
+.kb-no{font:600 18px/1 var(--pv-head);letter-spacing:.06em}
+.kb-tile h3{font-size:88px;line-height:.88;margin-top:auto}
+.kb-t1 h3{font-size:112px}
+.kb-tile p{margin-top:16px;font-size:17px;line-height:1.5;max-width:320px}
+.kb-buy{margin-top:28px;padding-top:16px;border-top:1px solid currentColor;display:flex;justify-content:space-between;align-items:center}
+.pps .kb-buy b{font:600 28px/1 var(--pv-head)}
+.kb-buy span{height:44px;padding:0 18px;border:1.5px solid currentColor;border-radius:4px;display:inline-flex;align-items:center;font-weight:500}
+.kb-why{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:112px var(--g)}
+.kb-big{font:700 220px/.8 var(--pv-head);color:var(--pv-primary-text)}
+.kb-big small{font-size:56px;margin-left:8px}
+.kb-big em{display:block;margin-top:24px;font:400 16px/1.5 var(--pv-body);font-style:normal;color:var(--pv-muted);max-width:280px}
+.kb-why h2{font-size:56px;line-height:.95}
+.kb-why p{margin-top:20px;font-size:18px;line-height:1.6;max-width:480px;color:var(--pv-muted)}
+.kb-why ul{margin-top:32px;border-top:1px solid var(--pv-line);max-width:480px}
+.kb-why li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--pv-line);font-size:16px;font-variant-numeric:tabular-nums}
+.kb-sub{margin:0 var(--g);padding:56px;background:var(--pv-field-tint);display:flex;justify-content:space-between;align-items:center;gap:40px}
+.kb-sub h2{font-size:64px;line-height:.92}
+.kb-sub p{margin-top:12px;font-size:18px;max-width:460px}
+.kb-foot{margin-top:112px;background:var(--pv-deep);color:var(--pv-on-deep);padding:64px var(--g) 32px}
+.kb-fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
+.kb-fgrid h4{font:500 14px/1 var(--pv-body);margin-bottom:16px;opacity:.72}
+.kb-fgrid li{font-size:16px;line-height:2}
+.kb-fgrid .kb-logo{font-size:40px}
+.kb-fgrid address{font-style:normal;margin-top:20px;font-size:16px;line-height:1.6}
+.kb-legal{margin-top:56px;padding-top:20px;border-top:1px solid color-mix(in oklab,var(--pv-on-deep) 22%,transparent);display:flex;justify-content:space-between;gap:24px;font-size:14px;opacity:.8}
+
+/* Phone: the scene is 390 wide. Small text stays at 14 px so a 320 px screen (scale .82) still reads at 12. */
+.pps.kb--phone{--g:20px}
+.kb--phone .kb-bar{font-size:14px;padding:0 16px;text-align:center}
+.kb--phone .kb-x{display:none}
+.kb--phone .kb-nav{height:60px;gap:0}
+.kb--phone .kb-links,.kb--phone .kb-right>span:not(.kb-cart):not(.kb-burger){display:none}
+.kb--phone .kb-cart{border:0;padding:0 8px}
+.kb--phone .kb-burger{display:grid;place-items:center;width:44px;height:44px}
+.kb--phone .kb-logo{font-size:26px}
+.kb--phone .kb-hero{display:flex;flex-direction:column-reverse;padding:0 0 32px;gap:0}
+.kb--phone .kb-plate{width:390px;height:334px}
+.kb--phone .kb-cans{padding-bottom:28px}
+.kb--phone .kb-can{width:92px;height:200px}.kb--phone .kb-can.c1{width:104px;height:226px}
+.kb--phone .kb-can span{font-size:34px}.kb--phone .kb-can.c1 span{font-size:40px}
+.kb--phone .kb-picks{gap:20px;margin:12px 0 0}.kb--phone .kb-picks div{display:none}
+.kb--phone .kb-copy{padding:24px var(--g) 0}
+.kb--phone .kb-hero h1{font-size:52px;line-height:.92;height:96px}
+.kb--phone .kb-lede{font-size:15px;line-height:22px;margin-top:12px}
+.kb--phone .kb-ctas{flex-direction:column;align-items:stretch;gap:16px;margin-top:20px}
+.kb--phone .kb-btn{height:52px}
+.kb--phone .kb-tl{text-align:center;padding:12px 0}
+.kb--phone .kb-facts{gap:20px;justify-content:space-between}.pps.kb--phone .kb-facts b{font-size:26px}
+.kb--phone .kb-ticker{font-size:18px;height:48px}
+.kb--phone .kb-lead{flex-direction:column;align-items:flex-start;gap:16px;padding:64px var(--g) 24px}
+.kb--phone .kb-lead h2{font-size:64px}.kb--phone .kb-lead p{font-size:16px}
+.kb--phone .kb-tiles{grid-template-columns:1fr}
+.kb--phone .kb-tile+.kb-tile{border-left:0;border-top:1px solid var(--pv-line)}
+.kb--phone .kb-tile{min-height:300px;padding:24px}
+.kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:64px}
+.kb--phone .kb-why{grid-template-columns:1fr;padding:64px var(--g);gap:16px}
+.kb--phone .kb-big{font-size:140px}.kb--phone .kb-why h2{font-size:40px}
+.kb--phone .kb-sub{margin:0;flex-direction:column;align-items:stretch;padding:32px var(--g)}.kb--phone .kb-sub h2{font-size:44px}
+.kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
+.kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}
+.kb--phone .kb-legal{flex-direction:column;gap:8px}
