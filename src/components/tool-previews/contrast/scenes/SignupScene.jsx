@@ -40,10 +40,10 @@ export default function SignupScene({ fg, bg, ratio, theme, check, narrow, chrom
               </div>
               <div className="su-f is-wide">
                 <span className="su-lab" {...p('label')}>Email</span>
-                <div className="su-in is-err" {...p('ui-border')}><span {...p('body')}>mia.okafor.example.com.au</span></div>
+                <div className="su-in is-err" {...p('ui-border')}><span {...p('body')}>mia.okafor.example.com</span></div>
                 <p className="su-msg" {...p('error')}>
                   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" {...p('alert-icon')}><path d="M8 1.5 15 14H1L8 1.5Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M8 6v3.5M8 11.4v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-                  Add an @ to this email, for example mia@example.com.au
+                  Add an @ to this email, for example mia@example.com
                 </p>
               </div>
               <div className="su-f">

@@ -13,7 +13,7 @@
 .ctd .ps-stagewrap,.ctd .tp-stage{overscroll-behavior:contain}
 /* Legend: ratio and verdict in words, no colour dot. */
 .ctd .ps-lg s{display:none}
-.ctd .ctd-lg-v{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.ctd .ctd-lg-v{font-weight:500;font-variant-numeric:tabular-nums}
 .ctd .ctd-lg-f{font-weight:700}
 
 /* "More below" gets its own band at the foot of the stage, so it never sits on scene text. */
