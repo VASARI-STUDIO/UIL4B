@@ -763,6 +763,14 @@ test.describe('R1 the toolbar row, worst case from the palette', () => {
       const box = await back.boundingBox()
       expect(box.width, 'Back is wide enough to touch').toBeGreaterThanOrEqual(44)
       expect(box.height, 'Back is tall enough to touch').toBeGreaterThanOrEqual(44)
+      // The word "Palette" is for 430 and up; below it Back is the arrow alone, which is what leaves the title its room.
+      const labelW = await back.evaluate((a) => { const l = a.querySelector('.tl-btn-label'); return l ? Math.round(l.getBoundingClientRect().width) : 0 })
+      if (width < 430) {
+        expect(labelW, 'no word beside the arrow below 430').toBe(0)
+        expect(Math.round(box.width), 'Back is the 44px arrow').toBe(44)
+      } else {
+        expect(labelW, 'the word Palette is beside the arrow at 430').toBeGreaterThan(0)
+      }
       await ctx.close()
     })
   }
