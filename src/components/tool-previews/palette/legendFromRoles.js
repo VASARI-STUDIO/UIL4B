@@ -16,6 +16,7 @@ const TEXT_NEEDS = 4.5
 
 /** The pair the scene sets for a brand colour: its kind ('text' | 'fill'), the colour the scene paints (the lifted text colour, or a can's swapped fill) and the true ratio of that pair. */
 function pairFor(roles, key, extras, painted = {}) {
+  if (key === 'primary' && painted.primary) return { kind: 'fill', colour: painted.primary, ratio: contrastRatio(roles.onPrimary, painted.primary) }
   if (key === 'primary') { const t = brandAsText(roles.primary, [sceneGround(roles)]); return { kind: 'text', colour: t.hex, ratio: t.ratio } }
   const can = canRoles(roles, extras).cans.find((c) => c.role === key)
   if (painted[key]) { const ink = inkOnField(painted[key], { text: roles.text, canvas: roles.canvas }).hex; return { kind: 'fill', colour: painted[key], ratio: contrastRatio(ink, painted[key]) } }
@@ -61,9 +62,10 @@ export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extr
  * "Primary is lifted to #1f6f8b for text; as picked it's 2.9:1 on white". The ratio is the Primary as
  * picked on the ground the text sits on (floored to one decimal, like the chips); the ground is named
  * "white" when it is white, else by its hex. The status flag reads the painted pairs, so it still passes.
- * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene]
+ * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene] @param {Record<string, string>} [painted]
  */
-export function liftNote(roles, scene = {}) {
+export function liftNote(roles, scene = {}, painted = {}) {
+  if (painted.primary) return null // the scene paints Primary as a fill, never as lifted text
   if (!(scene.textRoles || ['primary']).includes('primary')) return null
   const ground = sceneGround(roles)
   const t = brandAsText(roles.primary, [ground])

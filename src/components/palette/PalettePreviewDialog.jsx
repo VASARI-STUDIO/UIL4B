@@ -20,7 +20,7 @@ import '../../styles/pages/palette-preview-dialog.css'
 
 const DEVICES = [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }]
 const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
-const NOTE_BRAND = 'Kettlebird is a made-up brand. Every ratio is worked out from your colours.'
+const NOTE_BRAND = ' Every ratio is worked out from your colours.'
 
 /**
  * @param {object} props
@@ -77,9 +77,9 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // When the scene lifts Primary to read as text, the flag (what is painted) still passes. The footer gets a
   // short marker; the full line, with the as-picked ratio, sits with the chips (the rail, the phone Colours
   // sheet) so the one-row footer and the 44px phone info row never grow.
-  const lift = roles ? liftNote(roles, scene) : null
+  const lift = roles ? liftNote(roles, scene, painted) : null
   const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: lift ? 'Primary lifted for text' : 'Brand colours pass as text' }
-  const note = fromRoles ? <>{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
+  const note = fromRoles ? <>{scene.note || 'Kettlebird is a made-up brand.'}{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630

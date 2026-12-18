@@ -27,3 +27,8 @@ export function tidemarkVars(roles, extras = []) {
     '--pv-go-ink': inkOnField(go.back, { text: roles.text, canvas: roles.canvas }).hex,
   }
 }
+
+/** What the scene paints for Primary: the raw colour as the booking bar fill (it sets no Primary text), so the legend chip and the lift note read the bar. */
+export function paintedFills(roles) {
+  return { primary: roles.primary }
+}
