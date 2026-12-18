@@ -1,0 +1,192 @@
+// /create/contrast, the Preview dialog: the button opens it, the five scenes switch, "Show parts" marks the
+// parts a pair fails, the legend names the pair, pinning draws rings, Escape gives focus back, and the
+// dialog never scrolls as a whole (only the stage may) at five viewports in both themes.
+//
+//   P1  the Preview button opens the dialog at 390 and 1440
+//   P2  the five scenes are tabs and the arrow keys move between them
+//   P3  Show parts is off at rest; a failing pair marks parts, a passing pair leaves the body text alone
+//   P4  the legend's first chip names the pair's ratio
+//   P5  pinning a chip draws rings and shows no tag
+//   P6  Escape and Close shut it and focus goes back to the Preview button
+//   P7  the dialog body never scrolls, and neither does the page behind it
+//
+// MUTATIONS, each to be watched going red:
+//   P3  stop writing `data-fail` in scenes/DialogScenes.jsx (or ignore `check`)
+//   P4  start the legend rows with a job instead of the pair in dialogChecks.js
+//   P5  render `.ps-rtag` for pinned chips in PreviewStage
+//   P7  give `.ctd-card` `overflow:auto` with a taller child
+import { test, expect } from './base.js'
+import { go } from './helpers.js'
+
+const FAIL = '?fg=777777&bg=FFFFFF' // 4.48:1, fails 4.5:1 body text
+const PASS = '?fg=111111&bg=FFFFFF'
+const SCENES = ['Sign-up form', 'Pricing table', 'Alert and toast', 'Text', 'Form']
+
+async function open(browser, { width, height, query = FAIL, theme = 'light' }) {
+  const ctx = await browser.newContext({ viewport: { width, height } })
+  await ctx.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, theme)
+  const page = await ctx.newPage()
+  await go(page, `/create/contrast${query}`)
+  await expect(page.locator('.cs').first()).toBeVisible()
+  return { ctx, page }
+}
+const dialog = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
+async function openDialog(page) {
+  await page.locator('.cc-preview-btn:visible').first().click()
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
+}
+const showParts = (page) => dialog(page).getByRole('button', { name: 'Show parts' })
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`P1 the Preview button opens the dialog at ${width}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
+    const btn = page.locator('.cc-preview-btn:visible')
+    await expect(btn).toHaveCount(1)
+    await expect(btn).toHaveAccessibleName(/Preview/)
+    await expect(btn).toHaveAttribute('aria-expanded', 'false')
+    await openDialog(page)
+    await expect(btn).toHaveAttribute('aria-expanded', 'true')
+    await ctx.close()
+  })
+}
+
+test('P2 the five scenes are tabs and the arrow keys move between them', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900 })
+  await openDialog(page)
+  const tabs = dialog(page).getByRole('tab')
+  await expect(tabs).toHaveCount(5)
+  for (let i = 0; i < 5; i++) await expect(tabs.nth(i)).toContainText(SCENES[i])
+  await expect(tabs.nth(0), 'the Sign-up form is the scene at rest').toHaveAttribute('aria-selected', 'true')
+  await tabs.nth(0).focus()
+  for (let i = 1; i < 5; i++) {
+    await page.keyboard.press('ArrowDown')
+    await expect(tabs.nth(i), `ArrowDown reaches ${SCENES[i]}`).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true')
+    await expect(dialog(page).getByRole('tabpanel', { name: SCENES[i] })).toBeVisible()
+  }
+  for (let i = 0; i < 5; i++) {
+    await tabs.nth(i).click()
+    await expect(dialog(page).getByRole('tabpanel', { name: SCENES[i] })).toBeVisible()
+  }
+  await ctx.close()
+})
+
+test('P2 on a phone a scene is picked from the Previews sheet', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 390, height: 844 })
+  await openDialog(page)
+  await dialog(page).locator('.ps-pick').click()
+  const sheet = page.getByRole('dialog', { name: 'Previews' })
+  await expect(sheet.getByRole('tab')).toHaveCount(5)
+  await sheet.getByRole('tab', { name: /^Pricing table/ }).click()
+  await expect(dialog(page).getByRole('tabpanel', { name: 'Pricing table' })).toBeVisible()
+  await ctx.close()
+})
+
+test('P3 Show parts is off at rest, and a failing pair is marked only when it is on', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
+  await openDialog(page)
+  await expect(showParts(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  await showParts(page).click()
+  await expect(showParts(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog(page).locator('[data-fail="on"]').first()).toBeVisible()
+  await expect(dialog(page).locator('[data-fail="on"][data-role~="body"]').first(), 'body text is what #777 on white fails').toBeVisible()
+  await showParts(page).click()
+  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  await ctx.close()
+})
+
+test('P3 a passing pair leaves the body text unmarked with Show parts on', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
+  await openDialog(page)
+  await showParts(page).click()
+  await expect(showParts(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog(page).locator('[data-role~="body"]').first(), 'the scene has body text to be marked').toBeVisible()
+  await expect(dialog(page).locator('[data-fail="on"][data-role~="body"]')).toHaveCount(0)
+  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  await ctx.close()
+})
+
+test('P4 the legend starts with the pair ratio, then a verdict per job', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
+  await openDialog(page)
+  const chips = dialog(page).locator('.ps-lg')
+  await expect(chips.first()).toHaveText(/^\s*Pair\s+4\.4:1/)
+  await expect(chips.filter({ hasText: /Body text.*4\.5:1.*Fails/ })).toHaveCount(1)
+  await ctx.close()
+  const b = await open(browser, { width: 1440, height: 900, query: PASS })
+  await openDialog(b.page)
+  await expect(b.page.locator('.ps-lg').filter({ hasText: /Body text.*Passes/ })).toHaveCount(1)
+  await b.ctx.close()
+})
+
+test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
+  await openDialog(page)
+  await expect(dialog(page).locator('.ps-ring')).toHaveCount(0)
+  await dialog(page).locator('.ps-lg').filter({ hasText: /Body text/ }).click()
+  await expect(dialog(page).locator('.ps-ring').first()).toBeVisible()
+  await expect(dialog(page).locator('.ps-rtag:visible')).toHaveCount(0)
+  await ctx.close()
+})
+
+for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape']]) {
+  test(`P6 ${how} shuts the dialog at ${width} and focus returns to Preview`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
+    await openDialog(page)
+    if (how === 'Escape') await page.keyboard.press('Escape')
+    else await dialog(page).getByRole('button', { name: 'Close' }).first().click()
+    await expect(dialog(page)).toBeHidden()
+    await expect(page.locator('.cc-preview-btn:visible')).toBeFocused()
+    await ctx.close()
+  })
+}
+
+const SIZES = [[390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 900]]
+for (const theme of ['light', 'dark']) {
+  for (const [width, height] of SIZES) {
+    test(`P7 ${width}x${height} ${theme}: only the stage scrolls, never the dialog or the page`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, { width, height, theme })
+      const pageScrolls = () => page.evaluate(() => {
+        const d = document.documentElement
+        return { doc: d.scrollHeight - innerHeight, body: document.body.scrollHeight - innerHeight, x: d.scrollWidth - innerWidth }
+      })
+      const before = await pageScrolls()
+      expect(before.doc, 'the page scrolls with the dialog shut').toBeLessThanOrEqual(1)
+      expect(before.x).toBeLessThanOrEqual(1)
+      await openDialog(page)
+      for (const scene of SCENES) {
+        if (width < 768) {
+          await dialog(page).locator('.ps-pick').click()
+          await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+          await expect(page.getByRole('dialog', { name: 'Previews' })).toBeHidden()
+        } else {
+          await dialog(page).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+        }
+        await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+        const bad = await page.evaluate(() => {
+          const root = document.querySelector('.ctd')
+          const out = []
+          for (const el of [root, ...root.querySelectorAll('*')]) {
+            if (el.closest('.tp-stage')) continue
+            const cs = getComputedStyle(el)
+            if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) out.push(`${el.className} y ${el.scrollHeight}>${el.clientHeight}`)
+            if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) out.push(`${el.className} x ${el.scrollWidth}>${el.clientWidth}`)
+          }
+          const r = root.getBoundingClientRect()
+          if (r.width > innerWidth + 1 || r.height > innerHeight + 1) out.push('dialog larger than the viewport')
+          return out
+        })
+        expect(bad, `${scene}: parts of the dialog outside the stage scroll`).toEqual([])
+      }
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toBeHidden()
+      const after = await pageScrolls()
+      expect(after.doc, 'the page scrolls once the dialog is shut').toBeLessThanOrEqual(1)
+      expect(after.x).toBeLessThanOrEqual(1)
+      await ctx.close()
+    })
+  }
+}
