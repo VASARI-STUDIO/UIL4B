@@ -56,7 +56,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
         </div>
       </header>
 
-      <section className="kb-hero">
+      <section className="kb-hero" data-role="subtle">
         <div className="kb-copy">
           <h1 className="kb-h">Own the<br />second half.</h1>
           <p className="kb-lede">160 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and nothing waiting for you at 4 pm.</p>

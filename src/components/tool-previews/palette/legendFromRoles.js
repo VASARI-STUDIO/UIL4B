@@ -3,6 +3,7 @@
 // Ratios are each colour as text on the page colour. The dialog folds what does not fit into "+N more".
 import { floorRatio } from '../contrast.js'
 import { contrastRatio } from '../../../utils/colors.js'
+import { sceneGround } from './sceneVars.js'
 
 const NAMES = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', subtle: 'Subtle', deep: 'Deep' }
 const TEXT_NEEDS = 4.5
@@ -14,7 +15,7 @@ export function legendFromRoles(roles, where = {}) {
     const asText = key === 'primary' || key === 'secondary' || key === 'accent'
     return {
       key, name: NAMES[key], colour, hex: colour,
-      ratio: asText ? `${floorRatio(contrastRatio(colour, roles.canvas))}:1` : null,
+      ratio: asText ? `${floorRatio(contrastRatio(colour, sceneGround(roles)))}:1` : null,
       where: where[key],
     }
   })
@@ -27,9 +28,9 @@ export function legendFromRoles(roles, where = {}) {
 }
 
 /** The brand colour that reads worst as text on the page colour, among the three that carry it. */
-export function worstText(roles) {
-  const [key, ratio] = ['primary', 'secondary', 'accent']
-    .map((k) => [k, contrastRatio(roles[k], roles.canvas)])
+export function worstText(roles, keys = ['primary', 'secondary', 'accent']) {
+  const [key, ratio] = keys
+    .map((k) => [k, contrastRatio(roles[k], sceneGround(roles))])
     .sort((a, b) => a[1] - b[1])[0]
   return { key, name: NAMES[key], ratio, text: `${floorRatio(ratio)}:1`, fails: ratio < TEXT_NEEDS }
 }

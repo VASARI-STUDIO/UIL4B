@@ -245,7 +245,8 @@ export const PALETTE_SCENES = [
     id: 'kettlebird-site', name: 'Website', hint: 'Kettlebird', width: 1280, height: 756, fill: true, Scene: KettlebirdSite, usesRoles: true,
     frame: { kind: 'browser', address: 'kettlebird.com.au' },
     group: 'Web', line2: 'Kettlebird, 1280 px', subtitle: 'Kettlebird, drinks website',
-    where: { primary: 'Red Shift, button, 160 mg', secondary: 'Gold Hour tile, subscribe band', accent: 'Second Wind tile', subtle: NOT_USED, deep: 'ticker, footer', status: NOT_USED },
+    where: { primary: 'Red Shift, button', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
+    textRoles: ['primary'],
   },
   {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,

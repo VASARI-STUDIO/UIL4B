@@ -72,7 +72,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
   }, [t, roles, phone, scene])
-  const worst = roles ? worstText(roles) : worstColour(t)
+  const worst = roles ? worstText(roles, scene.textRoles) : worstColour(t)
   const flag = worst.fails ? `${worst.name} ${worst.text} as text` : { tone: 'ok', text: 'Brand colours pass as text' }
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'

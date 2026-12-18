@@ -5,6 +5,13 @@
 import { contrastRatio, hexToOklch, mixHex } from '../../../utils/colors.js'
 import { brandAsText, canRoles, fieldTint, oklchToHex, pvVars } from '../../../utils/palettePreviewRoles.js'
 
+/** The page colour: in the light set a four-slot palette's Subtle, washed toward white, so the page is the
+ *  user's own pale rather than a tint of the Primary; otherwise the derived canvas. */
+export function sceneGround(roles) {
+  const set = roles.mode !== 'dark' && !roles.unset?.includes('subtle') && roles.subtle !== roles.primary
+  return set ? mixHex(roles.subtle, '#FFFFFF', 0.6) : roles.canvas
+}
+
 /** The deep band: the user's Deep when they gave one, else the Primary pulled toward black. In the dark
  *  set it is the page colour taken a step darker, so the ticker and footer still separate from the page. */
 export function deepBand(roles) {
@@ -22,18 +29,20 @@ export function deepBand(roles) {
  */
 export function sceneVars(roles, extras = []) {
   const deep = deepBand(roles)
+  const ground = sceneGround(roles)
   const dark = roles.mode === 'dark'
-  const onDeep = dark ? roles.text : (contrastRatio(roles.canvas, deep) >= 4.5 ? roles.canvas : roles.onDeep)
+  const onDeep = dark ? roles.text : (contrastRatio(ground, deep) >= 4.5 ? ground : roles.onDeep)
   const { cans } = canRoles(roles, extras)
   const vars = {
     ...pvVars(roles),
-    '--pv-ground': roles.canvas,
+    '--pv-ground': ground,
+    '--pv-surface': ground === roles.canvas ? roles.surface : roles.subtle,
     '--pv-field': roles.secondary,
     '--pv-line': roles.border,
     '--pv-ink': roles.text,
     '--pv-deep': deep,
     '--pv-on-deep': onDeep,
-    '--pv-primary-text': brandAsText(roles.primary, [roles.canvas]).hex,
+    '--pv-primary-text': brandAsText(roles.primary, [ground]).hex,
     '--pv-field-tint': fieldTint(roles, roles.mode),
     // Secondary as a mark on the deep band (ticker stars) when it holds 3:1 there, else the band's own ink.
     '--pv-field-on-deep': contrastRatio(roles.secondary, dark ? roles.surface : deep) >= 3 ? roles.secondary : onDeep,
