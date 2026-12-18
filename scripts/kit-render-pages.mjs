@@ -15,18 +15,20 @@ const FOLDER = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43
 
 const SECTION = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[\s\S]*?(?=<section\b[^>]*\bclass="(?:[^"]*\s)?pg|<script>|<\/body>)/g
 
-async function themeFor(kit, shape) {
+async function themeFor(kit, shape, own = {}) {
   if (shape === 'project') {
     const E = await loadEngine()
-    const brand = siteBrand(E.projectToBrand({ design: DESIGN, projectName: 'Plain Co' }))
-    return v2Theme(kit, brand, DESIGN)
+    const design = own.line ? { ...DESIGN, identity: { line: own.line, description: own.line } } : DESIGN
+    const brand = siteBrand(E.projectToBrand({ design, projectName: own.name || 'Plain Co' }))
+    return v2Theme(kit, brand, design)
   }
   return (await import(`../api/_lib/exportThemes/fonts/v2/03_themes/${FOLDER[kit]}/index.js`)).default
 }
 
-/** [{ id, html }] for every page of the kit, in book order, for one shape ('sample' | 'project') and size ('wide' | 'a4'). */
-export async function renderKitPages(kit, shape, size) {
-  const theme = await themeFor(kit, shape)
+/** [{ id, html }] for every page of the kit, in book order, for one shape ('sample' | 'project') and size ('wide' | 'a4').
+ *  `own` ({ name, line }) sets a project's own words for the 'project' shape. */
+export async function renderKitPages(kit, shape, size, own) {
+  const theme = await themeFor(kit, shape, own)
   const doc = buildDoc(theme, { size, edition: 'pro' })
   const ids = pageList(theme).PRO
   const sections = doc.html.match(SECTION) || []
