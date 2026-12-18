@@ -24,12 +24,17 @@ import '../styles/pages/contrast.css'
 
 const FRAME_GAP = 40
 const FRAME_MIN = 360
-const FRAME_MIN_PHONE = 320
+// Phone: the frame takes the room above the dock, never less than a peek of the sample over the
+// preview's own dock (GRD-17's rule: 96px, 72px at 340 wide and under).
+const PEEK_PHONE = 96
+const PEEK_NARROW = 72
+const DOCK_FALLBACK = 61
+const FRAME_BORDER = 2
 
 // Sizes the preview frame to the room under its top, so the first screen does not scroll from
-// 768px: the viewport's bottom, less the body's own bottom padding. On a phone the stage needs
-// more than the room left under the fields, so it takes a floor and the page scrolls (the colour
-// strip and the result card follow it there anyway).
+// 768px: the viewport's bottom, less the body's own bottom padding. On a phone the frame takes the
+// same room but keeps a peek of the sample above its own dock; a short phone tightens the page's
+// gaps and ratio card (contrast.css) so that peek fits without scrolling.
 function useFitFrame(ref, phone) {
   useLayoutEffect(() => {
     const el = ref.current
@@ -38,7 +43,9 @@ function useFitFrame(ref, phone) {
       const body = el.closest('.tl-body')
       const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? FRAME_MIN_PHONE : FRAME_MIN, room)}px`)
+      const dock = el.querySelector('.ps-dock')?.offsetHeight || DOCK_FALLBACK
+      const peek = window.innerWidth <= 340 ? PEEK_NARROW : PEEK_PHONE
+      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? peek + dock + FRAME_BORDER : FRAME_MIN, room)}px`)
     }
     run()
     window.addEventListener('resize', run)

@@ -572,3 +572,16 @@
   .cc .ps--phone .ps-dock .cc-around .cc-around-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cc .ps--phone .ps-dock .cc-around .cc-around-icon { display: block; }
 }
+
+/* Short phone (700px tall and under): the frame takes what the page leaves, so the page spends less
+   around it. Tighter gaps and body padding, a one-line ratio card (the note is the AA/AAA line the
+   Details explainer already carries) and a closer pair bar. Fields, ratio, verdict and the dock all
+   stay, at 44px targets. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .cc .tl-body { padding-top: var(--s-2); }
+  .cc .tl-grid, .cc .tl-main { gap: var(--s-2); }
+  .cc.tl--docked .tl-body, .cc .tl.tl--docked .tl-body { padding-bottom: calc(var(--s-2) + var(--tl-dock-h) + var(--tool-dock-bottom)); }
+  .cc .cc-pairbar { gap: var(--s-1); }
+  .cc .cc-ratio--strip { height: 64px; column-gap: var(--s-3); }
+  .cc .cc-ratio--strip .cc-ratio-note { display: none; }
+}
