@@ -81,4 +81,27 @@ test.describe('Escape in the Gradient Controls sheet at 390px', () => {
     await expect(sheet(page)).toHaveCount(0)
     await expect(pill(page), 'focus goes to the pill').toBeFocused()
   })
+
+  // A Menu open inside the sheet answers the first Escape on its own: it closes and focus returns to its
+  // trigger, and the sheet stays open. Only the second Escape closes the sheet.
+  // BREAK: in src/components/menu/Menu.jsx drop the `useEscapeLayer(open, closeToTrigger)` call and restore the
+  // old Escape keydown branch (the state of f4cced4ad~1); the first Escape then closes the sheet as well.
+  test('a Tints menu in the sheet: the first Escape closes only the menu and returns focus to its button; the second closes the sheet', async ({ page }) => {
+    watch(page, 'a designer pressing Escape twice with the Tints menu open in the phone controls sheet')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    const trigger = sheet(page).getByRole('button', { name: /^Tints of stop 1\b/ })
+    await trigger.click()
+    const menu = page.getByRole('menu', { name: /^Tints of stop 1/ })
+    await expect(menu, 'the Tints menu opens').toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(menu, 'the first Escape closes the menu').toHaveCount(0)
+    await expect(sheet(page), 'the sheet stays open after the first Escape').toBeVisible()
+    await expect(trigger, 'focus returns to the Tints button').toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(sheet(page), 'the second Escape closes the sheet').toHaveCount(0)
+    await expect(pill(page), 'focus goes to the pill').toBeFocused()
+  })
 })
