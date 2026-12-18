@@ -340,7 +340,7 @@ PAGES.device = page((P, g, ctx, th) => {
   });
   // 1. the mark in the field colour with its 3 x 3 thirds and nine anchors, the one in use ringed
   const p1 = parts[0], mw = Math.min(p1.aw, ((p1.ah - 32) * b.w) / b.h), mh = (mw * b.h) / b.w, mx = p1.ax + (p1.aw - mw) / 2, my = p1.ay, gl = mix(C.bone, C.ink, 0.3);
-  let art = rect(P, { id: 'mh', x: mx, y: my, w: mw, h: mh, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, mh, cl.field, 'dvm')}</div>` });
+  let art = rect(P, { id: 'mark', x: mx, y: my, w: mw, h: mh, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, mh, cl.field, 'dvm')}</div>` });
   art += rect(P, { x: mx, y: my, w: mw, h: mh, bd: gl, bw: 1, st: 'box-sizing:border-box;' });
   for (let q = 1; q < 3; q++) art += hair(P, mx + (mw * q) / 3, my, 1, mh, gl) + hair(P, mx, my + (mh * q) / 3, mw, 1, gl);
   ORDER.forEach(([c, r], i) => {
@@ -365,7 +365,7 @@ PAGES.device = page((P, g, ctx, th) => {
   const pref = [(anc.au - b.x) / b.w, (anc.av - b.y) / b.h];
   body += nc(cells.map((cell, n) => {
     const at = cellPlace(th, M, SH[n], cell, pref, `${k}${n}${aname}`);
-    return rect(P, { id: 'cell', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: cl.field, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${at.left}px;top:${at.top}px;line-height:0">${cropMark(th, M, SH[n], cl.mark, `dvs${n}`)}</div>` });
+    return rect(P, { id: 'mark-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: cl.field, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${at.left}px;top:${at.top}px;line-height:0">${cropMark(th, M, SH[n], cl.mark, `dvs${n}`)}</div>` });
   }).join(''));
   cells.forEach((cell, n) => {
     body += rect(P, { x: cell.x, y: cell.y, w: cell.w, h: cell.h, bd: mix(C.bone, C.ink, 0.3), bw: 1, st: 'box-sizing:border-box;' });

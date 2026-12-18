@@ -115,7 +115,7 @@
    "size": 20,
    "lines": 2,
    "width": 560,
-   "limit": 95,
+   "limit": 94,
    "pages": [
     "about"
    ],
@@ -139,11 +139,11 @@
   },
   "about.name": {
    "type": "text",
-   "default": "UI L4BStart",
-   "size": 12,
+   "default": "Logo",
+   "size": 36,
    "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "width": 476,
+   "limit": 22,
    "pages": [
     "about"
    ],
@@ -193,20 +193,6 @@
     "sample"
    ]
   },
-  "about.name5": {
-   "type": "text",
-   "default": "UI L4BStart",
-   "size": 12,
-   "lines": 1,
-   "width": 675,
-   "limit": 69,
-   "pages": [
-    "about"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "about.parts-and-where": {
    "type": "text",
    "default": "Parts and where they start",
@@ -249,13 +235,148 @@
     "sample"
    ]
   },
-  "co-brand.name": {
+  "all.name": {
    "type": "text",
-   "default": "UI L4BIn use",
-   "size": 12,
+   "default": "UI L4B",
+   "size": 15,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 24,
+   "pages": [
+    "cover",
+    "about",
+    "open-mark",
+    "mark",
+    "construction",
+    "mark-grounds",
+    "misuse",
+    "open-colour",
+    "palette",
+    "colour-roles",
+    "type",
+    "open-expression",
+    "device",
+    "voice",
+    "words",
+    "open-in-use",
+    "social",
+    "email",
+    "slides",
+    "co-brand",
+    "files",
+    "contact"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-colour-and-type": {
+   "type": "text",
+   "default": "Colour and type",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-colour",
+    "palette",
+    "colour-roles",
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-expression": {
+   "type": "text",
+   "default": "Expression",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-expression",
+    "device",
+    "voice",
+    "words"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-files": {
+   "type": "text",
+   "default": "Files",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-in-use": {
+   "type": "text",
+   "default": "In use",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-in-use",
+    "social",
+    "email",
+    "slides",
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-logo": {
+   "type": "text",
+   "default": "Logo",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-mark",
+    "mark",
+    "construction",
+    "mark-grounds",
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-start": {
+   "type": "text",
+   "default": "Start",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 31,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "co-brand.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "co-brand"
    ],
@@ -270,7 +391,7 @@
    "size": 16,
    "lines": 1,
    "width": 355,
-   "limit": 36,
+   "limit": 30,
    "pages": [
     "co-brand"
    ],
@@ -294,13 +415,13 @@
     "project"
    ]
   },
-  "co-brand.text-b": {
+  "co-brand.text2": {
    "type": "text",
    "default": "Equal height: both marks at h.",
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 30,
    "pages": [
     "co-brand"
    ],
@@ -309,13 +430,13 @@
     "project"
    ]
   },
-  "co-brand.text-b2": {
+  "co-brand.text3": {
    "type": "text",
    "default": "Space between: 4x, x is h / 8.",
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 30,
    "pages": [
     "co-brand"
    ],
@@ -324,13 +445,13 @@
     "project"
    ]
   },
-  "co-brand.text-b3": {
+  "co-brand.text4": {
    "type": "text",
    "default": "Separator: a hairline, h tall.",
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 30,
    "pages": [
     "co-brand"
    ],
@@ -373,7 +494,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -388,7 +509,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -403,7 +524,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -418,7 +539,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -433,7 +554,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 52,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -448,7 +569,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 52,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -463,7 +584,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 52,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -478,7 +599,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 52,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -515,13 +636,9 @@
     "sample"
    ]
   },
-  "colour-roles.lk": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 250,
-   "limit": 26,
+  "colour-roles.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "colour-roles"
    ],
@@ -530,28 +647,9 @@
     "project"
    ]
   },
-  "colour-roles.lk2": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 250,
-   "limit": 26,
-   "pages": [
-    "colour-roles"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "colour-roles.name": {
-   "type": "text",
-   "default": "UI L4BColour and type",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "colour-roles.mark2": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "colour-roles"
    ],
@@ -594,7 +692,7 @@
    "size": 44,
    "lines": 1,
    "width": 480,
-   "limit": 18,
+   "limit": 16,
    "pages": [
     "colour-roles"
    ],
@@ -729,7 +827,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -744,7 +842,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -759,7 +857,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "colour-roles"
    ],
@@ -774,7 +872,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -789,7 +887,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -804,7 +902,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 67,
    "pages": [
     "colour-roles"
    ],
@@ -813,13 +911,9 @@
     "project"
    ]
   },
-  "construction.name": {
-   "type": "text",
-   "default": "UI L4BLogo",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "construction.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "construction"
    ],
@@ -834,7 +928,7 @@
    "size": 12,
    "lines": 1,
    "width": 1114,
-   "limit": 116,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -849,7 +943,7 @@
    "size": 12,
    "lines": 1,
    "width": 548,
-   "limit": 54,
+   "limit": 53,
    "pages": [
     "construction"
    ],
@@ -863,7 +957,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 115,
+   "limit": 29,
    "pages": [
     "construction"
    ],
@@ -877,7 +971,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -891,7 +985,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 115,
+   "limit": 29,
    "pages": [
     "construction"
    ],
@@ -905,7 +999,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -919,7 +1013,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -933,7 +1027,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -947,7 +1041,7 @@
    "size": 12,
    "lines": 1,
    "width": 548,
-   "limit": 54,
+   "limit": 53,
    "pages": [
     "construction"
    ],
@@ -961,7 +1055,7 @@
    "size": 44,
    "lines": 1,
    "width": 1152,
-   "limit": 38,
+   "limit": 27,
    "pages": [
     "construction"
    ],
@@ -975,7 +1069,7 @@
    "size": 44,
    "lines": 1,
    "width": 1152,
-   "limit": 44,
+   "limit": 27,
    "pages": [
     "construction"
    ],
@@ -990,7 +1084,7 @@
    "size": 44,
    "lines": 1,
    "width": 1152,
-   "limit": 44,
+   "limit": 32,
    "pages": [
     "construction"
    ],
@@ -1020,7 +1114,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 30,
    "pages": [
     "construction"
    ],
@@ -1028,13 +1122,9 @@
     "sample"
    ]
   },
-  "contact.name": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 15,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "contact.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "contact"
    ],
@@ -1042,7 +1132,27 @@
     "sample"
    ]
   },
-  "contact.name-b": {
+  "contact.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.name": {
    "type": "text",
    "default": "UI L4B",
    "size": 12,
@@ -1099,13 +1209,9 @@
     "project"
    ]
   },
-  "cover.name": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 15,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "cover.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "cover"
    ],
@@ -1114,13 +1220,45 @@
     "project"
    ]
   },
-  "cover.name-b": {
+  "cover.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "cover.name": {
    "type": "text",
    "default": "UI L4BVersion 1.0, December 2026",
    "size": 12,
    "lines": 1,
    "width": 675,
-   "limit": 69,
+   "limit": 67,
    "pages": [
     "cover"
    ],
@@ -1180,7 +1318,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "device"
    ],
@@ -1195,7 +1333,7 @@
    "size": 12,
    "lines": 1,
    "width": 892,
-   "limit": 91,
+   "limit": 67,
    "pages": [
     "device"
    ],
@@ -1210,7 +1348,7 @@
    "size": 12,
    "lines": 1,
    "width": 612,
-   "limit": 62,
+   "limit": 61,
    "pages": [
     "device"
    ],
@@ -1225,7 +1363,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "device"
    ],
@@ -1240,7 +1378,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "device"
    ],
@@ -1249,13 +1387,53 @@
     "project"
    ]
   },
-  "device.name": {
-   "type": "text",
-   "default": "UI L4BExpression",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "device.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b4": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "device"
    ],
@@ -1270,7 +1448,7 @@
    "size": 12,
    "lines": 1,
    "width": 612,
-   "limit": 62,
+   "limit": 61,
    "pages": [
     "device"
    ],
@@ -1285,7 +1463,7 @@
    "size": 12,
    "lines": 1,
    "width": 467,
-   "limit": 47,
+   "limit": 46,
    "pages": [
     "device"
    ],
@@ -1300,7 +1478,7 @@
    "size": 12,
    "lines": 1,
    "width": 321,
-   "limit": 33,
+   "limit": 32,
    "pages": [
     "device"
    ],
@@ -1315,7 +1493,7 @@
    "size": 12,
    "lines": 1,
    "width": 176,
-   "limit": 18,
+   "limit": 17,
    "pages": [
     "device"
    ],
@@ -1330,7 +1508,7 @@
    "size": 44,
    "lines": 1,
    "width": 1120,
-   "limit": 43,
+   "limit": 25,
    "pages": [
     "device"
    ],
@@ -1345,7 +1523,7 @@
    "size": 12,
    "lines": 1,
    "width": 1056,
-   "limit": 143,
+   "limit": 78,
    "pages": [
     "device"
    ],
@@ -1360,7 +1538,7 @@
    "size": 12,
    "lines": 1,
    "width": 400,
-   "limit": 41,
+   "limit": 40,
    "pages": [
     "email"
    ],
@@ -1375,22 +1553,7 @@
    "size": 16,
    "lines": 2,
    "width": 520,
-   "limit": 108,
-   "pages": [
-    "email"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "email.name": {
-   "type": "text",
-   "default": "UI L4BIn use",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "email"
    ],
@@ -1405,7 +1568,7 @@
    "size": 16,
    "lines": 2,
    "width": 400,
-   "limit": 83,
+   "limit": 68,
    "pages": [
     "email"
    ],
@@ -1435,7 +1598,7 @@
    "size": 15,
    "lines": 1,
    "width": 800,
-   "limit": 108,
+   "limit": 86,
    "pages": [
     "files"
    ],
@@ -1450,7 +1613,7 @@
    "size": 15,
    "lines": 1,
    "width": 800,
-   "limit": 108,
+   "limit": 86,
    "pages": [
     "files"
    ],
@@ -1465,7 +1628,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1480,7 +1643,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1495,7 +1658,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1510,7 +1673,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1525,7 +1688,7 @@
    "size": 15,
    "lines": 1,
    "width": 800,
-   "limit": 108,
+   "limit": 86,
    "pages": [
     "files"
    ],
@@ -1540,7 +1703,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1555,7 +1718,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1570,7 +1733,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1585,7 +1748,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1600,7 +1763,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1615,7 +1778,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1630,7 +1793,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1645,7 +1808,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1659,7 +1822,7 @@
    "size": 15,
    "lines": 1,
    "width": 800,
-   "limit": 108,
+   "limit": 86,
    "pages": [
     "files"
    ],
@@ -1674,7 +1837,7 @@
    "size": 15,
    "lines": 1,
    "width": 800,
-   "limit": 108,
+   "limit": 86,
    "pages": [
     "files"
    ],
@@ -1689,7 +1852,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1704,7 +1867,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1719,7 +1882,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1734,7 +1897,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1749,7 +1912,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1764,22 +1927,7 @@
    "size": 15,
    "lines": 1,
    "width": 380,
-   "limit": 51,
-   "pages": [
-    "files"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "files.name": {
-   "type": "text",
-   "default": "UI L4BFiles",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "limit": 41,
    "pages": [
     "files"
    ],
@@ -1794,7 +1942,7 @@
    "size": 12,
    "lines": 1,
    "width": 738,
-   "limit": 77,
+   "limit": 58,
    "pages": [
     "files"
    ],
@@ -1809,7 +1957,7 @@
    "size": 12,
    "lines": 1,
    "width": 800,
-   "limit": 83,
+   "limit": 63,
    "pages": [
     "files"
    ],
@@ -1909,7 +2057,7 @@
    "size": 12,
    "lines": 1,
    "width": 318,
-   "limit": 33,
+   "limit": 30,
    "pages": [
     "files"
    ],
@@ -1924,7 +2072,7 @@
    "size": 12,
    "lines": 1,
    "width": 318,
-   "limit": 33,
+   "limit": 25,
    "pages": [
     "files"
    ],
@@ -1939,7 +2087,7 @@
    "size": 12,
    "lines": 1,
    "width": 327,
-   "limit": 34,
+   "limit": 25,
    "pages": [
     "files"
    ],
@@ -1954,7 +2102,7 @@
    "size": 44,
    "lines": 1,
    "width": 800,
-   "limit": 31,
+   "limit": 25,
    "pages": [
     "files"
    ],
@@ -1963,13 +2111,9 @@
     "project"
    ]
   },
-  "mark-grounds.name": {
-   "type": "text",
-   "default": "UI L4BLogo",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "mark-grounds.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "mark-grounds"
    ],
@@ -1978,13 +2122,56 @@
     "project"
    ]
   },
+  "mark-grounds.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark5": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
   "mark-grounds.text": {
    "type": "text",
    "default": "The mark on each colour",
    "size": 44,
    "lines": 1,
    "width": 1152,
-   "limit": 44,
+   "limit": 27,
    "pages": [
     "mark-grounds"
    ],
@@ -1995,11 +2182,11 @@
   },
   "mark-grounds.text10": {
    "type": "text",
-   "default": "White",
+   "default": "5.33 to 1",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 91,
    "pages": [
     "mark-grounds"
    ],
@@ -2008,13 +2195,13 @@
     "project"
    ]
   },
-  "mark-grounds.text12": {
+  "mark-grounds.text11": {
    "type": "text",
-   "default": "5.33 to 1",
+   "default": "Accent",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 67,
    "pages": [
     "mark-grounds"
    ],
@@ -2025,11 +2212,11 @@
   },
   "mark-grounds.text13": {
    "type": "text",
-   "default": "UI L4B",
-   "size": 16,
+   "default": "4.88 to 1",
+   "size": 12,
    "lines": 1,
-   "width": 219,
-   "limit": 22,
+   "width": 1152,
+   "limit": 91,
    "pages": [
     "mark-grounds"
    ],
@@ -2040,56 +2227,25 @@
   },
   "mark-grounds.text14": {
    "type": "text",
-   "default": "Accent",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "mark-grounds"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark-grounds.text16": {
-   "type": "text",
-   "default": "4.88 to 1",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 156,
-   "pages": [
-    "mark-grounds"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark-grounds.text17": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 219,
-   "limit": 22,
-   "pages": [
-    "mark-grounds"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark-grounds.text18": {
-   "type": "text",
    "default": "Night",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 69,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "mark-grounds.text16": {
+   "type": "text",
+   "default": "17.3 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
    "pages": [
     "mark-grounds"
    ],
@@ -2103,7 +2259,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "mark-grounds"
    ],
@@ -2112,41 +2268,13 @@
     "project"
    ]
   },
-  "mark-grounds.text20": {
-   "type": "text",
-   "default": "17.3 to 1",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 156,
-   "pages": [
-    "mark-grounds"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "mark-grounds.text21": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 219,
-   "limit": 22,
-   "pages": [
-    "mark-grounds"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "mark-grounds.text4": {
    "type": "text",
    "default": "4.88 to 1",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 91,
    "pages": [
     "mark-grounds"
    ],
@@ -2157,11 +2285,11 @@
   },
   "mark-grounds.text5": {
    "type": "text",
-   "default": "UI L4B",
-   "size": 16,
+   "default": "Ink",
+   "size": 12,
    "lines": 1,
-   "width": 219,
-   "limit": 22,
+   "width": 1152,
+   "limit": 67,
    "pages": [
     "mark-grounds"
    ],
@@ -2170,13 +2298,13 @@
     "project"
    ]
   },
-  "mark-grounds.text6": {
+  "mark-grounds.text7": {
    "type": "text",
-   "default": "Ink",
+   "default": "16.9 to 1",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 91,
    "pages": [
     "mark-grounds"
    ],
@@ -2187,11 +2315,11 @@
   },
   "mark-grounds.text8": {
    "type": "text",
-   "default": "16.9 to 1",
+   "default": "White",
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 67,
    "pages": [
     "mark-grounds"
    ],
@@ -2200,28 +2328,20 @@
     "project"
    ]
   },
-  "mark-grounds.text9": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 219,
-   "limit": 22,
+  "mark.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
-    "mark-grounds"
+    "mark"
    ],
    "shapes": [
     "sample",
     "project"
    ]
   },
-  "mark.name": {
-   "type": "text",
-   "default": "UI L4BLogo",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "mark.mark2": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "mark"
    ],
@@ -2236,7 +2356,7 @@
    "size": 44,
    "lines": 1,
    "width": 512,
-   "limit": 19,
+   "limit": 17,
    "pages": [
     "mark"
    ],
@@ -2251,7 +2371,7 @@
    "size": 44,
    "lines": 1,
    "width": 512,
-   "limit": 19,
+   "limit": 17,
    "pages": [
     "mark"
    ],
@@ -2266,7 +2386,7 @@
    "size": 15,
    "lines": 2,
    "width": 440,
-   "limit": 91,
+   "limit": 81,
    "pages": [
     "mark"
    ],
@@ -2280,8 +2400,8 @@
    "default": "Symbol",
    "size": 12,
    "lines": 1,
-   "width": 655,
-   "limit": 67,
+   "width": 572,
+   "limit": 33,
    "pages": [
     "mark"
    ],
@@ -2291,36 +2411,6 @@
    ]
   },
   "mark.text6": {
-   "type": "text",
-   "default": "Symbol",
-   "size": 12,
-   "lines": 1,
-   "width": 572,
-   "limit": 58,
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark.text7": {
-   "type": "text",
-   "default": "UI L4B",
-   "size": 16,
-   "lines": 1,
-   "width": 239,
-   "limit": 24,
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark.text8": {
    "type": "text",
    "default": "Lockup",
    "size": 12,
@@ -2341,7 +2431,7 @@
    "size": 15,
    "lines": 1,
    "width": 480,
-   "limit": 49,
+   "limit": 48,
    "pages": [
     "misuse"
    ],
@@ -2371,7 +2461,7 @@
    "size": 12,
    "lines": 1,
    "width": 296,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "misuse"
    ],
@@ -2401,7 +2491,7 @@
    "size": 12,
    "lines": 1,
    "width": 296,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "misuse"
    ],
@@ -2431,7 +2521,7 @@
    "size": 15,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 48,
    "pages": [
     "misuse"
    ],
@@ -2515,28 +2605,13 @@
     "project"
    ]
   },
-  "misuse.name": {
-   "type": "text",
-   "default": "UI L4BLogo",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "misuse"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
   "misuse.text": {
    "type": "text",
    "default": "What not to do",
    "size": 44,
    "lines": 1,
    "width": 512,
-   "limit": 19,
+   "limit": 17,
    "pages": [
     "misuse"
    ],
@@ -2560,28 +2635,13 @@
     "project"
    ]
   },
-  "open-colour.name": {
-   "type": "text",
-   "default": "UI L4BColour and type",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "open-colour"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
   "open-colour.text2": {
    "type": "text",
    "default": "Colour",
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 19,
+   "limit": 11,
    "pages": [
     "open-colour"
    ],
@@ -2596,7 +2656,7 @@
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 19,
+   "limit": 11,
    "pages": [
     "open-colour"
    ],
@@ -2611,7 +2671,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-colour"
    ],
@@ -2626,7 +2686,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-colour"
    ],
@@ -2641,24 +2701,9 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-colour"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-expression.name": {
-   "type": "text",
-   "default": "UI L4BExpression",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "open-expression"
    ],
    "shapes": [
     "sample",
@@ -2671,7 +2716,7 @@
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 19,
+   "limit": 11,
    "pages": [
     "open-expression"
    ],
@@ -2686,7 +2731,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-expression"
    ],
@@ -2701,7 +2746,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 66,
    "pages": [
     "open-expression"
    ],
@@ -2715,27 +2760,12 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 66,
    "pages": [
     "open-expression"
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "open-in-use.name": {
-   "type": "text",
-   "default": "UI L4BIn use",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "open-in-use"
-   ],
-   "shapes": [
-    "sample",
-    "project"
    ]
   },
   "open-in-use.text2": {
@@ -2744,7 +2774,7 @@
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 19,
+   "limit": 11,
    "pages": [
     "open-in-use"
    ],
@@ -2759,7 +2789,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-in-use"
    ],
@@ -2774,7 +2804,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-in-use"
    ],
@@ -2789,7 +2819,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-in-use"
    ],
@@ -2804,24 +2834,9 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-in-use"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-mark.name": {
-   "type": "text",
-   "default": "UI L4BLogo",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "open-mark"
    ],
    "shapes": [
     "sample",
@@ -2834,7 +2849,7 @@
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 19,
+   "limit": 11,
    "pages": [
     "open-mark"
    ],
@@ -2849,7 +2864,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-mark"
    ],
@@ -2864,7 +2879,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-mark"
    ],
@@ -2879,7 +2894,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-mark"
    ],
@@ -2894,7 +2909,7 @@
    "size": 15,
    "lines": 1,
    "width": 1104,
-   "limit": 115,
+   "limit": 64,
    "pages": [
     "open-mark"
    ],
@@ -2909,7 +2924,7 @@
    "size": 12,
    "lines": 1,
    "width": 560,
-   "limit": 58,
+   "limit": 39,
    "pages": [
     "palette"
    ],
@@ -2924,7 +2939,7 @@
    "size": 12,
    "lines": 1,
    "width": 160,
-   "limit": 16,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -2939,7 +2954,7 @@
    "size": 12,
    "lines": 1,
    "width": 80,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -2954,7 +2969,7 @@
    "size": 12,
    "lines": 2,
    "width": 80,
-   "limit": 16,
+   "limit": 13,
    "pages": [
     "palette"
    ],
@@ -3012,7 +3027,7 @@
    "size": 12,
    "lines": 1,
    "width": 560,
-   "limit": 57,
+   "limit": 39,
    "pages": [
     "palette"
    ],
@@ -3027,7 +3042,7 @@
    "size": 12,
    "lines": 1,
    "width": 160,
-   "limit": 16,
+   "limit": 15,
    "pages": [
     "palette"
    ],
@@ -3042,7 +3057,7 @@
    "size": 12,
    "lines": 1,
    "width": 80,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -3057,7 +3072,7 @@
    "size": 12,
    "lines": 1,
    "width": 80,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -3072,7 +3087,7 @@
    "size": 12,
    "lines": 1,
    "width": 80,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -3109,13 +3124,53 @@
     "sample"
    ]
   },
-  "palette.name": {
-   "type": "text",
-   "default": "UI L4BColour and type",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+  "palette.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark5": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "palette"
    ],
@@ -3130,7 +3185,7 @@
    "size": 15,
    "lines": 1,
    "width": 560,
-   "limit": 55,
+   "limit": 38,
    "pages": [
     "palette"
    ],
@@ -3145,7 +3200,7 @@
    "size": 15,
    "lines": 1,
    "width": 160,
-   "limit": 15,
+   "limit": 7,
    "pages": [
     "palette"
    ],
@@ -3233,7 +3288,7 @@
    "size": 44,
    "lines": 1,
    "width": 1120,
-   "limit": 43,
+   "limit": 38,
    "pages": [
     "palette"
    ],
@@ -3248,7 +3303,7 @@
    "size": 12,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 63,
    "pages": [
     "slides"
    ],
@@ -3293,7 +3348,7 @@
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 20,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3334,11 +3389,11 @@
   },
   "slides.name": {
    "type": "text",
-   "default": "UI L4BIn use",
+   "default": "Title",
    "size": 12,
    "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "width": 640,
+   "limit": 63,
    "pages": [
     "slides"
    ],
@@ -3349,11 +3404,11 @@
   },
   "slides.name2": {
    "type": "text",
-   "default": "Title",
+   "default": "Opener",
    "size": 12,
    "lines": 1,
-   "width": 640,
-   "limit": 65,
+   "width": 197,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3364,11 +3419,11 @@
   },
   "slides.name3": {
    "type": "text",
-   "default": "Opener",
+   "default": "Content",
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 20,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3379,26 +3434,11 @@
   },
   "slides.name4": {
    "type": "text",
-   "default": "Content",
-   "size": 12,
-   "lines": 1,
-   "width": 197,
-   "limit": 20,
-   "pages": [
-    "slides"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "slides.name5": {
-   "type": "text",
    "default": "Close",
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 20,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3413,7 +3453,7 @@
    "size": 44,
    "lines": 1,
    "width": 200,
-   "limit": 7,
+   "limit": 6,
    "pages": [
     "slides"
    ],
@@ -3428,7 +3468,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 63,
    "pages": [
     "slides"
    ],
@@ -3458,7 +3498,7 @@
    "size": 16,
    "lines": 2,
    "width": 197,
-   "limit": 41,
+   "limit": 30,
    "pages": [
     "slides"
    ],
@@ -3473,7 +3513,7 @@
    "size": 16,
    "lines": 2,
    "width": 197,
-   "limit": 41,
+   "limit": 32,
    "pages": [
     "slides"
    ],
@@ -3488,7 +3528,7 @@
    "size": 15,
    "lines": 1,
    "width": 1120,
-   "limit": 116,
+   "limit": 112,
    "pages": [
     "social"
    ],
@@ -3503,7 +3543,7 @@
    "size": 13,
    "lines": 1,
    "width": 635,
-   "limit": 66,
+   "limit": 63,
    "pages": [
     "social"
    ],
@@ -3514,11 +3554,11 @@
   },
   "social.name": {
    "type": "text",
-   "default": "UI L4BIn use",
+   "default": "Link preview",
    "size": 12,
    "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "width": 430,
+   "limit": 43,
    "pages": [
     "social"
    ],
@@ -3529,11 +3569,11 @@
   },
   "social.name2": {
    "type": "text",
-   "default": "Link preview",
+   "default": "Square post",
    "size": 12,
    "lines": 1,
-   "width": 430,
-   "limit": 44,
+   "width": 387,
+   "limit": 38,
    "pages": [
     "social"
    ],
@@ -3543,21 +3583,6 @@
    ]
   },
   "social.name3": {
-   "type": "text",
-   "default": "Square post",
-   "size": 12,
-   "lines": 1,
-   "width": 387,
-   "limit": 39,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "social.name4": {
    "type": "text",
    "default": "Profile image",
    "size": 12,
@@ -3578,7 +3603,7 @@
    "size": 44,
    "lines": 1,
    "width": 1120,
-   "limit": 43,
+   "limit": 40,
    "pages": [
     "social"
    ],
@@ -3593,7 +3618,7 @@
    "size": 16,
    "lines": 1,
    "width": 430,
-   "limit": 44,
+   "limit": 43,
    "pages": [
     "social"
    ],
@@ -3623,7 +3648,7 @@
    "size": 104,
    "lines": 1,
    "width": 1152,
-   "limit": 18,
+   "limit": 11,
    "pages": [
     "type"
    ],
@@ -3638,7 +3663,7 @@
    "size": 44,
    "lines": 1,
    "width": 912,
-   "limit": 35,
+   "limit": 20,
    "pages": [
     "type"
    ],
@@ -3653,7 +3678,7 @@
    "size": 20,
    "lines": 1,
    "width": 752,
-   "limit": 62,
+   "limit": 37,
    "pages": [
     "type"
    ],
@@ -3668,7 +3693,7 @@
    "size": 15,
    "lines": 1,
    "width": 592,
-   "limit": 61,
+   "limit": 35,
    "pages": [
     "type"
    ],
@@ -3683,7 +3708,7 @@
    "size": 12,
    "lines": 1,
    "width": 432,
-   "limit": 44,
+   "limit": 27,
    "pages": [
     "type"
    ],
@@ -3713,7 +3738,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 29,
+   "limit": 19,
    "pages": [
     "type"
    ],
@@ -3728,7 +3753,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 29,
+   "limit": 20,
    "pages": [
     "type"
    ],
@@ -3743,7 +3768,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 29,
+   "limit": 19,
    "pages": [
     "type"
    ],
@@ -3758,7 +3783,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 29,
+   "limit": 20,
    "pages": [
     "type"
    ],
@@ -3787,7 +3812,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "type"
    ],
@@ -3802,7 +3827,7 @@
    "size": 12,
    "lines": 1,
    "width": 872,
-   "limit": 89,
+   "limit": 34,
    "pages": [
     "type"
    ],
@@ -3817,7 +3842,7 @@
    "size": 12,
    "lines": 1,
    "width": 592,
-   "limit": 60,
+   "limit": 59,
    "pages": [
     "type"
    ],
@@ -3832,22 +3857,7 @@
    "size": 12,
    "lines": 1,
    "width": 312,
-   "limit": 32,
-   "pages": [
-    "type"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "type.name": {
-   "type": "text",
-   "default": "UI L4BColour and type",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
+   "limit": 31,
    "pages": [
     "type"
    ],
@@ -3862,7 +3872,7 @@
    "size": 44,
    "lines": 1,
    "width": 1120,
-   "limit": 43,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -3907,7 +3917,7 @@
    "size": 15,
    "lines": 1,
    "width": 256,
-   "limit": 26,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -3922,7 +3932,7 @@
    "size": 12,
    "lines": 1,
    "width": 152,
-   "limit": 15,
+   "limit": 7,
    "pages": [
     "type"
    ],
@@ -3937,7 +3947,7 @@
    "size": 12,
    "lines": 1,
    "width": 152,
-   "limit": 15,
+   "limit": 8,
    "pages": [
     "type"
    ],
@@ -3952,7 +3962,7 @@
    "size": 12,
    "lines": 1,
    "width": 152,
-   "limit": 15,
+   "limit": 8,
    "pages": [
     "type"
    ],
@@ -3981,7 +3991,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 28,
+   "limit": 19,
    "pages": [
     "type"
    ],
@@ -3996,7 +4006,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 28,
+   "limit": 20,
    "pages": [
     "type"
    ],
@@ -4011,7 +4021,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 28,
+   "limit": 19,
    "pages": [
     "type"
    ],
@@ -4026,7 +4036,7 @@
    "size": 12,
    "lines": 1,
    "width": 280,
-   "limit": 28,
+   "limit": 20,
    "pages": [
     "type"
    ],
@@ -4041,7 +4051,7 @@
    "size": 12,
    "lines": 1,
    "width": 232,
-   "limit": 23,
+   "limit": 15,
    "pages": [
     "type"
    ],
@@ -4056,7 +4066,7 @@
    "size": 12,
    "lines": 1,
    "width": 152,
-   "limit": 15,
+   "limit": 8,
    "pages": [
     "type"
    ],
@@ -4071,7 +4081,7 @@
    "size": 12,
    "lines": 1,
    "width": 152,
-   "limit": 15,
+   "limit": 7,
    "pages": [
     "type"
    ],
@@ -4122,20 +4132,6 @@
     "sample"
    ]
   },
-  "voice.name": {
-   "type": "text",
-   "default": "UI L4BExpression",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "voice"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "voice.primary": {
    "type": "text",
    "default": "Your UI and brand kit, from one app.",
@@ -4156,7 +4152,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "voice"
    ],
@@ -4170,7 +4166,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "voice"
    ],
@@ -4296,7 +4292,7 @@
    "size": 44,
    "lines": 2,
    "width": 520,
-   "limit": 40,
+   "limit": 39,
    "pages": [
     "words"
    ],
@@ -4318,27 +4314,13 @@
     "sample"
    ]
   },
-  "words.name": {
-   "type": "text",
-   "default": "UI L4BExpression",
-   "size": 12,
-   "lines": 1,
-   "width": 1152,
-   "limit": 118,
-   "pages": [
-    "words"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "words.not": {
    "type": "text",
    "default": "Not",
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 52,
+   "limit": 28,
    "pages": [
     "words"
    ],
@@ -4352,7 +4334,7 @@
    "size": 44,
    "lines": 1,
    "width": 480,
-   "limit": 18,
+   "limit": 11,
    "pages": [
     "words"
    ],
@@ -4366,7 +4348,7 @@
    "size": 44,
    "lines": 1,
    "width": 480,
-   "limit": 18,
+   "limit": 11,
    "pages": [
     "words"
    ],
@@ -4380,7 +4362,7 @@
    "size": 44,
    "lines": 1,
    "width": 480,
-   "limit": 18,
+   "limit": 13,
    "pages": [
     "words"
    ],
@@ -4394,7 +4376,7 @@
    "size": 44,
    "lines": 1,
    "width": 1120,
-   "limit": 43,
+   "limit": 32,
    "pages": [
     "words"
    ],
@@ -4408,7 +4390,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "words"
    ],

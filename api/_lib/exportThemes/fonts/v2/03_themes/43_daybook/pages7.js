@@ -177,7 +177,7 @@ export const newsletter = page((P, g, ctx, th) => {
   const bodyH = a4 ? 842 - y0 : 84 + 48 + 16 + 38 + 5 * rh + 20 + 48 + 24;
   s += rect(P, { x: x0, y: y0, w: W, h: bodyH, bg: C.chalk, st: `border:1px solid ${C.iron};box-sizing:border-box;` });
   // the client's header
-  s += t(P, { id: 'name', x: ix, y: y + 12, size: 13, line: 17, wt: 600, c: C.iron6, h: th.brand.name });
+  s += t(P, { id: 'all.name', x: ix, y: y + 12, size: 13, line: 17, wt: 600, c: C.iron6, h: th.brand.name });
   s += t(P, { id: 'subject', x: ix, y: y + 30, w: iw, size: 16, line: 24, wt: 600, c: C.iron, h: subject });
   if (br) s += rect(P, { x: ix, y: y + 59, w: iw * 0.7, h: 7, bg: C.fog4 });
   else s += t(P, { id: 'br-esc-pre', x: ix, y: y + 54, w: iw, size: 13, line: 17, c: C.iron6, html: br ? esc(pre) : `Open from ${nm(P, '09:00')}, closed ${nm(P, '17:00')}. Last week’s times are inside.` });
@@ -186,7 +186,7 @@ export const newsletter = page((P, g, ctx, th) => {
   s += rect(P, { x: x0, y, w: W, h: 48, bg: C.iron }) + placeMark(P, th, x0 + pad + markW(th, 20) / 2, y + 14, 20, C.chalk, 'nl', false);
   s += t(P, { id: 'br-the-email', x: x0 + W - pad - 160, y: y + 15, w: 160, ta: 'right', size: 13, line: 17, wt: 600, c: C.chalk, h: br ? 'The email' : 'Friday studio note' });
   y += 48 + (a4 ? 24 : 16);
-  s += t(P, { id: 'name-b', x: ix, y, w: iw, size: 24, line: 32, wt: 600, c: C.iron, h: br ? th.brand.name : 'Done by 17:00' });
+  s += t(P, { id: 'name', x: ix, y, w: iw, size: 24, line: 32, wt: 600, c: C.iron, h: br ? th.brand.name : 'Done by 17:00' });
   const headY = y;
   y += 32 + (a4 ? 12 : 6);
   const itemsY = y;
@@ -195,7 +195,7 @@ export const newsletter = page((P, g, ctx, th) => {
     s += rule(P, ix, y, iw, C.fog4);
     const ty = a4 ? 6 : 4;
     if (br) { s += rect(P, { x: ix, y: y + ty + 8, w: iw * (0.5 - (i % 3) * 0.08), h: 8, bg: C.iron }) + rect(P, { x: ix, y: y + (a4 ? 34 : 27) + 5, w: iw * (0.8 - (i % 2) * 0.12), h: 7, bg: C.fog4 }); y += rh; return; }
-    s += t(P, { id: 'name-c', x: ix, y: y + ty, w: iw - 90, size: 16, line: 24, wt: 600, c: C.iron, h: name });
+    s += t(P, { id: 'name-b', x: ix, y: y + ty, w: iw - 90, size: 16, line: 24, wt: 600, c: C.iron, h: name });
     s += t(P, { id: 'price', x: ix + iw - 80, y: y + ty, w: 80, ta: 'right', size: 16, line: 24, wt: 600, c: C.iron, st: 'font-variant-numeric:tabular-nums;', h: price });
     s += t(P, { id: 'br-esc-at', x: ix, y: y + (a4 ? 34 : 27), size: 13, line: 17, c: C.iron6, html: br ? esc(at) : `Done ${nm(P, at)} last Friday` });
     y += rh;

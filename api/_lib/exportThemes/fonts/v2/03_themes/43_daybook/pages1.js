@@ -84,7 +84,7 @@ export const cover = page((P, g, ctx, th) => {
   const lines = fit ? fit.lines.length : wrap(name, faceFor(th, 'display'), size, g.inner, th.type.track(size)).length;
   // a customer's book opens on its own mark (the logo hook: the brand's symbol, or the monogram); Marlow Studio's mark is the tag object itself
   const mk = a4 ? 64 : 72, my = 56, ny = br ? my + mk + 24 : 56, vy = ny + lines * line + 16;
-  let s = br ? rect(P, { id: 'mk', x: m, y: my, w: mk, h: mk, html: `<div data-nocheck>${th.hooks.mark(mk, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` }) : '';
+  let s = br ? rect(P, { id: 'mark', x: m, y: my, w: mk, h: mk, html: `<div data-nocheck>${th.hooks.mark(mk, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` }) : '';
   s += t(P, { id: 'name', f: 'd', x: m, y: ny, w: g.inner, size, line, c: C.iron, h: name });
   s += t(P, { id: 'th-brand-version', x: m, y: vy, w: g.inner, size: 24, line: 32, c: C.iron6, h: th.brand.version ? `Visual guidelines, ${th.brand.version}` : 'Visual guidelines' });
   // the day, in six parts: the contents of the book is the working day. Times are the only mono.

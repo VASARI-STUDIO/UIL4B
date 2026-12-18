@@ -243,13 +243,13 @@ export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
   const post = a4 ? 660 : 536, py = 96, bh = a4 ? 240 : 300, bx = a4 ? m : m + post + 32, bw = a4 ? W : g.right - bx, by = a4 ? py + post + 32 : py + Math.round((post - bh) / 2);
   const line = (w, sizes, ml) => fitLines(theme, theme.brand.line, w, sizes, ml);
   let s = rect(P, { x: m, y: py, w: post, h: post, bg: first, r: FR });
-  s += rect(P, { id: 'text', x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
+  s += rect(P, { id: 'mark', x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
   const pl = line(post - 80, [64, 56, 48, 44, 40], 4), pn = Math.round(pl.size * 1.05);
   s += t(P, { id: 'lines-pl-lines', f: 'd', x: m + 40, y: py + post - 40 - pl.lines.length * pn, w: post - 80, size: pl.size, line: pn, c: TF.ink, html: lines_(pl.lines) });
   s += t(P, { id: 'post-square', f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, square' });
   s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: K.ink, r: FR });
   const ms = a4 ? 120 : 140;
-  s += rect(P, { id: 'ms', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
+  s += rect(P, { id: 'mark-b', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
   const bl = line(bw - ms - 120, [48, 44, 40, 36, 32], 3), bn = Math.round(bl.size * 1.1);
   s += t(P, { id: 'lines-bl-lines', f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
   s += t(P, { id: 'banner-wide', f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: 'Banner, wide' });
@@ -262,7 +262,7 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
   const A = a4 ? { x: x0, y: top, w: W, h: Math.floor((bot - top - gap) / 2) } : { x: x0, y: top, w: Math.floor((W - gap) / 2), h: bot - top };
   const B = a4 ? { x: x0, y: A.y + A.h + gap, w: W, h: bot - A.y - A.h - gap } : { x: A.x + A.w + gap, y: top, w: W - A.w - gap, h: bot - top };
   const S = a4 ? 1500 : 1000, cx = g.w / 2, cy = a4 ? A.y + A.h + gap / 2 + 120 : (top + bot) / 2 + 40;
-  const mk = (box, bg, fg, id) => rect(P, { id: 'box', x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
+  const mk = (box, bg, fg, id) => rect(P, { id: 'mark', x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
   return mk(A, first, TF.ink, 'bi1') + mk(B, K.ink, TI.ink, 'bi2');
 });
 

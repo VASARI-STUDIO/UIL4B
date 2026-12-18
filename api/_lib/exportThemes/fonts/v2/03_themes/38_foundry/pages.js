@@ -103,7 +103,7 @@ function head(P, ctx) {
 function chrome(P, ctx, o, theme) {
   const g = P.g, a4 = g.a4;
   let s = head(P, ctx);
-  s += t(P, { id: 'name', x: g.margin, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
+  s += t(P, { id: 'all.footer', x: g.margin, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
   s += pill(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });
   s += credit(P, ctx);
   return s;
@@ -220,7 +220,7 @@ const lines = page((P, B, a4, ctx, theme) => {
     // each supporting line in its real setting: the website hero strip, then the app store listing
     const c1 = B.y + cardH + 24, hy = c1 + 24, hh = 232, c2 = hy + hh + 24, ay = c2 + 24, ah = 136;
     s += t(P, { id: 'bd-supports-use', x: B.x, y: c1, size: 12, c: 'quiet', h: bd.supports[0].use }) + pnl(P, B.x, hy, B.w, hh, { r: 12 });
-    s += rect(P, { id: 'hh', x: B.x + B.w - 181, y: hy + 1, w: 180, h: hh - 2, r: 11, st: 'overflow:hidden;border-top-left-radius:0;border-bottom-left-radius:0', html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(hh - 2, K.ink, K.ink, 'hs')}</div>` });
+    s += rect(P, { id: 'mark', x: B.x + B.w - 181, y: hy + 1, w: 180, h: hh - 2, r: 11, st: 'overflow:hidden;border-top-left-radius:0;border-bottom-left-radius:0', html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(hh - 2, K.ink, K.ink, 'hs')}</div>` });
     s += logo(P, 'lockup', { x: B.x + 24, y: hy + 20, h: 26, fg: K.ink });
     s += t(P, { id: 'line', f: 'd', x: B.x + 24, y: hy + 80, size: 24, line: 32, h: bd.line }) + t(P, { id: 'bd-supports', x: B.x + 24, y: hy + 120, size: 16, c: 'quiet', h: bd.supports[0].t });
     s += button(P, { id: 'hero', x: B.x + 24, y: hy + 168, label: S.hero, kind: 'primary', w: 128 });
@@ -1084,7 +1084,7 @@ const wordmarkTile = (P, theme, mk, fg) => (theme.source && theme.logo && theme.
 const contentsNew = page((P, B, a4, ctx, theme) => {
   const g = P.g, K = tk(theme), mh = a4 ? 440 : 520, mx = a4 ? B.x + Math.round((B.w - mh) / 2) : B.x, my = a4 ? 200 : 104, q = Math.round(mh / 5); let s = '';
   const quarters = ctx.sections.filter((x) => x.n <= 4);
-  s += rect(P, { id: 'mh', x: mx, y: my, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.ink, K.marker, 'ix', [0])}</div>` });
+  s += rect(P, { id: 'mark', x: mx, y: my, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.ink, K.marker, 'ix', [0])}</div>` });
   const cx = mx + mh / 2, cy = my + mh / 2, spots = [[cx + q - 50, cy - q - 24], [cx + q - 50, cy + q - 24], [cx - q - 50, cy + q - 24], [cx - q - 50, cy - q - 24]];
   // the four labels sit on the four quarters of Quarterday's own mark. A customer's mark (a monogram or a supplied symbol) has no quarters, so a label would land on its glyph; the six rows beside it already name every section
   if (!theme.source) quarters.forEach((x) => {
@@ -1120,7 +1120,7 @@ const dividerNew = page((P, B, a4, ctx, theme) => {
   });
   // the four openers are the four quarters of the mark: the book fills it as you read, so section n shows n quarters filled (the first quarter is the sorted one); named as the one exception on p08, p10 and p30
   const filled = Array.from({ length: sec.n }, (_, i) => i);
-  s += rect(P, { id: 'mh', x: g.right - mh, y: a4 ? 280 : 104, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, P.T.dark ? K.paper : P.T.ink, ensureContrast(K.marker, theme.darkGround || K.dsurface, 3), 'dv', filled)}</div>` });
+  s += rect(P, { id: 'mark', x: g.right - mh, y: a4 ? 280 : 104, w: mh, h: mh, html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, P.T.dark ? K.paper : P.T.ink, ensureContrast(K.marker, theme.darkGround || K.dsurface, 3), 'dv', filled)}</div>` });
   const nm = two ? sec.name.replace(' ', '<br>') : esc(sec.name);
   s += t(P, a4 ? { id: 'section', f: 'd', x: 40, y: 96, size: ts, line: ts + 8, lines: two ? 2 : 1, wt: 600, w: 714, html: nm } : { id: 'section', f: 'd', x: 48, base: 600, size: ts, line: ts + 8, lines: two ? 2 : 1, wt: 600, w: 740, html: nm });
   return s;
@@ -1314,7 +1314,7 @@ const contactNew = page((P, B, a4, ctx, theme) => {
   });
   s += hr(P, B.x, y0 + 3 * 64, W, LINE(P));
   // A4 closes on the cover's quarter mark, cropped by the right edge, so the page ends as it began
-  if (a4) { const mh = 360, vis = Math.round(mh * 0.8); s += rect(P, { id: 'mh', x: P.g.w - vis, y: 1040 - mh, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.ink, K.ink, 'ct')}</div>` }); }
+  if (a4) { const mh = 360, vis = Math.round(mh * 0.8); s += rect(P, { id: 'mark', x: P.g.w - vis, y: 1040 - mh, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(mh, K.ink, K.ink, 'ct')}</div>` }); }
   return s + t(P, { id: 'version', f: 'm', right: P.g.right - 68 - 16, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: bd.version });
 }, { rail: 'none', panel: false });
 // Lockups: four full-width colour bands, each carrying the lockup, the wordmark and the symbol on one palette colour,

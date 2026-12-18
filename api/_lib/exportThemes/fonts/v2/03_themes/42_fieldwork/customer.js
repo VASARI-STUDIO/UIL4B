@@ -48,7 +48,7 @@ function cover(theme, size, ctx) {
 function who(theme, size, ctx) {
   const field = secondColour(theme), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink;
   const r = fit(theme, theme.brand.description, g.inner, a4 ? 56 : 64, 32, 7), lh = Math.round(r.size * 1.1);
-  let s = t(P, { id: 'name', f: 'm', x: g.col(0), y: g.liveTop + 8, size: 12, c: tt, h: theme.brand.name });
+  let s = t(P, { id: 'all.name', f: 'm', x: g.col(0), y: g.liveTop + 8, size: 12, c: tt, h: theme.brand.name });
   s += t(P, { id: 'lines', f: 'd', x: g.col(0), y: g.liveBottom - 24 - r.rows.length * lh, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
   return fwFrame(P, s, { mk: tt });
 }

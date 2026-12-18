@@ -35,6 +35,170 @@
   "contact"
  ],
  "slots": {
+  "all.client-one": {
+   "type": "text",
+   "default": "Harlow Joinery",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 27,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "money",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.client-three": {
+   "type": "text",
+   "default": "Okoro Print",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 27,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.client-two": {
+   "type": "text",
+   "default": "Mende Studio",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 27,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.date-one": {
+   "type": "text",
+   "default": "12 Sep",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 35,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "money",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.date-three": {
+   "type": "text",
+   "default": "26 Aug",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 35,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.date-two": {
+   "type": "text",
+   "default": "03 Sep",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 35,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.footer": {
+   "type": "text",
+   "default": "Quarterday Visual guidelines",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "contents",
+    "who",
+    "open-logo",
+    "mark",
+    "versions",
+    "space",
+    "misuse",
+    "open-tokens",
+    "palette",
+    "system",
+    "pairs",
+    "tints",
+    "faces",
+    "scale",
+    "weights",
+    "grid",
+    "open-parts",
+    "device",
+    "type-use",
+    "states",
+    "money",
+    "voice",
+    "words",
+    "open-use",
+    "digital",
+    "print",
+    "social",
+    "imagery",
+    "assets",
+    "summary",
+    "contact"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "all.logo": {
    "type": "logo",
    "default": "",
@@ -79,11 +243,11 @@
   },
   "assets.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
+   "default": "alt=\"Quarterday mark. A circle cut into four quarters, one filled.\"",
    "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "lines": 2,
+   "width": 348,
+   "limit": 67,
    "pages": [
     "assets"
    ],
@@ -98,7 +262,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 120,
+   "limit": 69,
    "pages": [
     "assets"
    ],
@@ -113,7 +277,7 @@
    "size": 12,
    "lines": 1,
    "width": 668,
-   "limit": 68,
+   "limit": 33,
    "pages": [
     "assets"
    ],
@@ -128,7 +292,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 120,
+   "limit": 33,
    "pages": [
     "assets"
    ],
@@ -143,7 +307,7 @@
    "size": 12,
    "lines": 1,
    "width": 868,
-   "limit": 89,
+   "limit": 69,
    "pages": [
     "assets"
    ],
@@ -158,7 +322,7 @@
    "size": 12,
    "lines": 1,
    "width": 368,
-   "limit": 37,
+   "limit": 33,
    "pages": [
     "assets"
    ],
@@ -173,22 +337,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 120,
-   "pages": [
-    "assets"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "assets.name2": {
-   "type": "text",
-   "default": "alt=\"Quarterday mark. A circle cut into four quarters, one filled.\"",
-   "size": 12,
-   "lines": 2,
-   "width": 348,
-   "limit": 94,
+   "limit": 69,
    "pages": [
     "assets"
    ],
@@ -218,7 +367,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 120,
+   "limit": 33,
    "pages": [
     "assets"
    ],
@@ -233,7 +382,7 @@
    "size": 12,
    "lines": 1,
    "width": 1084,
-   "limit": 111,
+   "limit": 22,
    "pages": [
     "assets"
    ],
@@ -248,7 +397,7 @@
    "size": 12,
    "lines": 1,
    "width": 1000,
-   "limit": 102,
+   "limit": 12,
    "pages": [
     "assets"
    ],
@@ -263,7 +412,7 @@
    "size": 12,
    "lines": 1,
    "width": 698,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "assets"
    ],
@@ -278,7 +427,7 @@
    "size": 12,
    "lines": 1,
    "width": 480,
-   "limit": 49,
+   "limit": 48,
    "pages": [
     "assets"
    ],
@@ -338,7 +487,7 @@
    "size": 12,
    "lines": 1,
    "width": 221,
-   "limit": 23,
+   "limit": 22,
    "pages": [
     "assets"
    ],
@@ -383,7 +532,7 @@
    "size": 12,
    "lines": 1,
    "width": 221,
-   "limit": 23,
+   "limit": 22,
    "pages": [
     "assets"
    ],
@@ -428,7 +577,7 @@
    "size": 12,
    "lines": 1,
    "width": 221,
-   "limit": 23,
+   "limit": 22,
    "pages": [
     "assets"
    ],
@@ -473,7 +622,7 @@
    "size": 12,
    "lines": 2,
    "width": 252,
-   "limit": 52,
+   "limit": 51,
    "pages": [
     "assets"
    ],
@@ -488,7 +637,7 @@
    "size": 12,
    "lines": 1,
    "width": 452,
-   "limit": 47,
+   "limit": 38,
    "pages": [
     "assets"
    ],
@@ -518,7 +667,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 68,
    "pages": [
     "assets"
    ],
@@ -533,7 +682,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "assets"
    ],
@@ -593,7 +742,7 @@
    "size": 12,
    "lines": 1,
    "width": 373,
-   "limit": 38,
+   "limit": 37,
    "pages": [
     "assets"
    ],
@@ -608,7 +757,7 @@
    "size": 12,
    "lines": 1,
    "width": 373,
-   "limit": 38,
+   "limit": 37,
    "pages": [
     "assets"
    ],
@@ -623,7 +772,7 @@
    "size": 12,
    "lines": 1,
    "width": 373,
-   "limit": 38,
+   "limit": 37,
    "pages": [
     "assets"
    ],
@@ -632,23 +781,9 @@
     "project"
    ]
   },
-  "contact.mh": {
+  "contact.mark": {
    "type": "logo",
    "default": "",
-   "pages": [
-    "contact"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "contact.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "contact"
    ],
@@ -662,7 +797,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 74,
    "pages": [
     "contact"
    ],
@@ -676,7 +811,7 @@
    "size": 16,
    "lines": 1,
    "width": 944,
-   "limit": 98,
+   "limit": 57,
    "pages": [
     "contact"
    ],
@@ -690,7 +825,7 @@
    "size": 16,
    "lines": 1,
    "width": 944,
-   "limit": 98,
+   "limit": 57,
    "pages": [
     "contact"
    ],
@@ -704,7 +839,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 74,
    "pages": [
     "contact"
    ],
@@ -718,7 +853,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 74,
    "pages": [
     "contact"
    ],
@@ -732,7 +867,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "contact"
    ],
@@ -746,7 +881,7 @@
    "size": 12,
    "lines": 1,
    "width": 1100,
-   "limit": 149,
+   "limit": 85,
    "pages": [
     "contact"
    ],
@@ -769,7 +904,7 @@
     "project"
    ]
   },
-  "contents.mh": {
+  "contents.mark": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -781,21 +916,6 @@
    ]
   },
   "contents.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "contents"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "contents.name2": {
    "type": "text",
    "default": "Mark",
    "size": 16,
@@ -809,7 +929,7 @@
     "sample"
    ]
   },
-  "contents.name3": {
+  "contents.name2": {
    "type": "text",
    "default": "Tokens",
    "size": 16,
@@ -823,7 +943,7 @@
     "sample"
    ]
   },
-  "contents.name4": {
+  "contents.name3": {
    "type": "text",
    "default": "Components and words",
    "size": 16,
@@ -837,7 +957,7 @@
     "sample"
    ]
   },
-  "contents.name5": {
+  "contents.name4": {
    "type": "text",
    "default": "Surfaces",
    "size": 16,
@@ -857,7 +977,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -872,7 +992,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -887,7 +1007,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -902,7 +1022,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -917,7 +1037,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -932,7 +1052,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "contents"
    ],
@@ -961,7 +1081,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -976,7 +1096,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -991,7 +1111,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -1006,7 +1126,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -1021,7 +1141,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -1036,7 +1156,7 @@
    "size": 16,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "contents"
    ],
@@ -1051,7 +1171,7 @@
    "size": 16,
    "lines": 1,
    "width": 884,
-   "limit": 90,
+   "limit": 55,
    "pages": [
     "contents"
    ],
@@ -1060,7 +1180,7 @@
     "project"
    ]
   },
-  "cover.mh": {
+  "cover.mark": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -1077,7 +1197,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "cover"
    ],
@@ -1092,7 +1212,7 @@
    "size": 96,
    "lines": 2,
    "width": 1184,
-   "limit": 41,
+   "limit": 36,
    "pages": [
     "cover"
    ],
@@ -1107,7 +1227,7 @@
    "size": 16,
    "lines": 1,
    "width": 396,
-   "limit": 39,
+   "limit": 35,
    "pages": [
     "device"
    ],
@@ -1163,7 +1283,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "device"
    ],
@@ -1191,7 +1311,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "device"
    ],
@@ -1247,7 +1367,7 @@
    "size": 28,
    "lines": 1,
    "width": 1104,
-   "limit": 63,
+   "limit": 15,
    "pages": [
     "device"
    ],
@@ -1261,7 +1381,7 @@
    "size": 28,
    "lines": 1,
    "width": 646,
-   "limit": 37,
+   "limit": 32,
    "pages": [
     "device"
    ],
@@ -1275,7 +1395,7 @@
    "size": 28,
    "lines": 1,
    "width": 646,
-   "limit": 37,
+   "limit": 32,
    "pages": [
     "device"
    ],
@@ -1289,7 +1409,7 @@
    "size": 28,
    "lines": 1,
    "width": 1104,
-   "limit": 63,
+   "limit": 15,
    "pages": [
     "device"
    ],
@@ -1303,27 +1423,12 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "device"
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "device.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample",
-    "project"
    ]
   },
   "device.pills": {
@@ -1332,7 +1437,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "device"
    ],
@@ -1346,7 +1451,7 @@
    "size": 28,
    "lines": 1,
    "width": 324,
-   "limit": 16,
+   "limit": 14,
    "pages": [
     "device"
    ],
@@ -1360,7 +1465,7 @@
    "size": 16,
    "lines": 1,
    "width": 1128,
-   "limit": 111,
+   "limit": 65,
    "pages": [
     "device"
    ],
@@ -1369,135 +1474,6 @@
    ]
   },
   "device.text": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 1152,
-   "limit": 120,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "device.text-b": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 969,
-   "limit": 131,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text-b2": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 969,
-   "limit": 131,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text-b3": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 969,
-   "limit": 131,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text-b4": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 499,
-   "limit": 67,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text-b5": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 499,
-   "limit": 67,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text-b6": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 499,
-   "limit": 67,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "device.text2": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 1152,
-   "limit": 120,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "device.text3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 1152,
-   "limit": 120,
-   "pages": [
-    "device"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "device.text4": {
    "type": "text",
    "default": "Pills for actions, hairlines for lists.",
    "size": 16,
@@ -1512,13 +1488,55 @@
     "project"
    ]
   },
-  "device.text5": {
+  "device.text-b": {
+   "type": "text",
+   "default": "Pills for actions, hairlines for lists.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.text-b2": {
+   "type": "text",
+   "default": "At most one highlight per page.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.text-b3": {
+   "type": "text",
+   "default": "Make the result the biggest colour.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.text2": {
    "type": "text",
    "default": "At most one highlight per page.",
    "size": 16,
    "lines": 1,
    "width": 484,
-   "limit": 50,
+   "limit": 48,
    "pages": [
     "device"
    ],
@@ -1527,7 +1545,7 @@
     "project"
    ]
   },
-  "device.text6": {
+  "device.text3": {
    "type": "text",
    "default": "Make the result the biggest colour.",
    "size": 16,
@@ -1542,13 +1560,55 @@
     "project"
    ]
   },
+  "device.text4": {
+   "type": "text",
+   "default": "Tick box",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 48,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.text5": {
+   "type": "text",
+   "default": "Switch",
+   "size": 12,
+   "lines": 1,
+   "width": 790,
+   "limit": 97,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.text6": {
+   "type": "text",
+   "default": "Message",
+   "size": 12,
+   "lines": 1,
+   "width": 396,
+   "limit": 48,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "device.title": {
    "type": "text",
    "default": "Components at 1:1",
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "device"
    ],
@@ -1563,7 +1623,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "device"
    ],
@@ -1577,7 +1637,7 @@
    "size": 12,
    "lines": 1,
    "width": 776,
-   "limit": 105,
+   "limit": 41,
    "pages": [
     "device"
    ],
@@ -1591,7 +1651,7 @@
    "size": 12,
    "lines": 1,
    "width": 776,
-   "limit": 105,
+   "limit": 41,
    "pages": [
     "device"
    ],
@@ -1605,7 +1665,7 @@
    "size": 12,
    "lines": 1,
    "width": 776,
-   "limit": 105,
+   "limit": 41,
    "pages": [
     "device"
    ],
@@ -1619,7 +1679,7 @@
    "size": 12,
    "lines": 1,
    "width": 776,
-   "limit": 105,
+   "limit": 41,
    "pages": [
     "device"
    ],
@@ -1754,21 +1814,6 @@
     "project"
    ]
   },
-  "digital.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "digital"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
   "digital.text": {
    "type": "logo",
    "default": "",
@@ -1786,7 +1831,7 @@
    "size": 24,
    "lines": 2,
    "width": 340,
-   "limit": 47,
+   "limit": 42,
    "pages": [
     "digital"
    ],
@@ -1801,7 +1846,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "digital"
    ],
@@ -1816,7 +1861,7 @@
    "size": 160,
    "lines": 1,
    "width": 1189,
-   "limit": 12,
+   "limit": 10,
    "pages": [
     "faces"
    ],
@@ -1831,7 +1876,7 @@
    "size": 160,
    "lines": 1,
    "width": 1189,
-   "limit": 16,
+   "limit": 12,
    "pages": [
     "faces"
    ],
@@ -1846,26 +1891,11 @@
    "size": 121,
    "lines": 1,
    "width": 1188,
-   "limit": 22,
+   "limit": 18,
    "pages": [
     "faces"
    ],
    "shapes": [
-    "project"
-   ]
-  },
-  "faces.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "faces"
-   ],
-   "shapes": [
-    "sample",
     "project"
    ]
   },
@@ -1875,7 +1905,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "faces"
    ],
@@ -1890,7 +1920,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 71,
    "pages": [
     "faces"
    ],
@@ -1905,7 +1935,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 71,
    "pages": [
     "faces"
    ],
@@ -1920,7 +1950,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "faces"
    ],
@@ -1934,7 +1964,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 119,
    "pages": [
     "grid"
    ],
@@ -2008,7 +2038,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 115,
+   "limit": 68,
    "pages": [
     "grid"
    ],
@@ -2065,7 +2095,7 @@
    "size": 48,
    "lines": 2,
    "width": 584,
-   "limit": 41,
+   "limit": 30,
    "pages": [
     "grid"
    ],
@@ -2080,22 +2110,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "grid.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 119,
    "pages": [
     "grid"
    ],
@@ -2110,7 +2125,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 35,
    "pages": [
     "grid"
    ],
@@ -2140,7 +2155,7 @@
    "size": 12,
    "lines": 2,
    "width": 357,
-   "limit": 74,
+   "limit": 63,
    "pages": [
     "grid"
    ],
@@ -2205,7 +2220,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "grid"
    ],
@@ -2220,7 +2235,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "grid"
    ],
@@ -2235,7 +2250,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "grid"
    ],
@@ -2250,7 +2265,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "grid"
    ],
@@ -2265,7 +2280,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
+   "limit": 51,
    "pages": [
     "grid"
    ],
@@ -2280,7 +2295,7 @@
    "size": 24,
    "lines": 2,
    "width": 584,
-   "limit": 81,
+   "limit": 65,
    "pages": [
     "grid"
    ],
@@ -2422,97 +2437,13 @@
     "project"
    ]
   },
-  "grid.text-c": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 690,
-   "limit": 71,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "grid.text-c2": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 690,
-   "limit": 71,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "grid.text-c3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 690,
-   "limit": 71,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "grid.text-d": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 357,
-   "limit": 48,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "grid.text-d2": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 357,
-   "limit": 48,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "grid.text-d3": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 357,
-   "limit": 48,
-   "pages": [
-    "grid"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "grid.text2": {
    "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
+   "default": "Invoiced",
+   "size": 12,
    "lines": 1,
-   "width": 576,
-   "limit": 60,
+   "width": 714,
+   "limit": 47,
    "pages": [
     "grid"
    ],
@@ -2523,11 +2454,11 @@
   },
   "grid.text3": {
    "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
+   "default": "Set aside",
+   "size": 12,
    "lines": 1,
-   "width": 576,
-   "limit": 60,
+   "width": 470,
+   "limit": 22,
    "pages": [
     "grid"
    ],
@@ -2538,11 +2469,11 @@
   },
   "grid.text4": {
    "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
+   "default": "Next BAS",
+   "size": 12,
    "lines": 1,
-   "width": 576,
-   "limit": 60,
+   "width": 226,
+   "limit": 23,
    "pages": [
     "grid"
    ],
@@ -2556,32 +2487,12 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "grid"
    ],
    "shapes": [
     "sample",
-    "project"
-   ]
-  },
-  "imagery.box": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "imagery.box2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
     "project"
    ]
   },
@@ -2591,7 +2502,7 @@
    "size": 12,
    "lines": 2,
    "width": 284,
-   "limit": 59,
+   "limit": 54,
    "pages": [
     "imagery"
    ],
@@ -2605,7 +2516,7 @@
    "size": 12,
    "lines": 2,
    "width": 284,
-   "limit": 59,
+   "limit": 57,
    "pages": [
     "imagery"
    ],
@@ -2613,18 +2524,23 @@
     "sample"
    ]
   },
-  "imagery.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+  "imagery.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "imagery"
    ],
    "shapes": [
-    "sample",
+    "project"
+   ]
+  },
+  "imagery.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -2642,97 +2558,13 @@
     "sample"
    ]
   },
-  "imagery.text-c": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 260,
-   "limit": 27,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "imagery.text-c2": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 260,
-   "limit": 27,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "imagery.text-c3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 260,
-   "limit": 27,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "imagery.text-d": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 260,
-   "limit": 35,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "imagery.text-d2": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 260,
-   "limit": 35,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "imagery.text-d3": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 260,
-   "limit": 35,
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "imagery.title": {
    "type": "text",
    "default": "Pictures: figures, fields, screens",
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "imagery"
    ],
@@ -2747,7 +2579,7 @@
    "size": 12,
    "lines": 1,
    "width": 884,
-   "limit": 92,
+   "limit": 74,
    "pages": [
     "imagery"
    ],
@@ -2770,28 +2602,13 @@
     "project"
    ]
   },
-  "mark.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
   "mark.px-mm": {
    "type": "text",
    "default": "16 px, 5 mm",
    "size": 24,
    "lines": 1,
    "width": 1184,
-   "limit": 82,
+   "limit": 47,
    "pages": [
     "mark"
    ],
@@ -2806,7 +2623,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "mark"
    ],
@@ -2832,7 +2649,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "mark"
    ],
@@ -2847,22 +2664,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
-   "pages": [
-    "misuse"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "misuse.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 96,
    "pages": [
     "misuse"
    ],
@@ -2952,7 +2754,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 35,
    "pages": [
     "misuse"
    ],
@@ -2962,12 +2764,8 @@
    ]
   },
   "misuse.th": {
-   "type": "text",
-   "default": "Quarterday",
-   "size": 16,
-   "lines": 1,
-   "width": 384,
-   "limit": 40,
+   "type": "logo",
+   "default": "",
    "pages": [
     "misuse"
    ],
@@ -2977,12 +2775,8 @@
    ]
   },
   "misuse.th2": {
-   "type": "text",
-   "default": "Quarterday",
-   "size": 16,
-   "lines": 1,
-   "width": 384,
-   "limit": 40,
+   "type": "logo",
+   "default": "",
    "pages": [
     "misuse"
    ],
@@ -2992,12 +2786,8 @@
    ]
   },
   "misuse.th3": {
-   "type": "text",
-   "default": "Quarterday",
-   "size": 16,
-   "lines": 1,
-   "width": 384,
-   "limit": 40,
+   "type": "logo",
+   "default": "",
    "pages": [
     "misuse"
    ],
@@ -3012,7 +2802,7 @@
    "size": 16,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 35,
    "pages": [
     "misuse"
    ],
@@ -3027,7 +2817,7 @@
    "size": 16,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 35,
    "pages": [
     "misuse"
    ],
@@ -3037,12 +2827,8 @@
    ]
   },
   "misuse.th6": {
-   "type": "text",
-   "default": "Quarterday",
-   "size": 16,
-   "lines": 1,
-   "width": 384,
-   "limit": 40,
+   "type": "logo",
+   "default": "",
    "pages": [
     "misuse"
    ],
@@ -3057,7 +2843,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "misuse"
    ],
@@ -3072,7 +2858,7 @@
    "size": 12,
    "lines": 1,
    "width": 640,
-   "limit": 87,
+   "limit": 73,
    "pages": [
     "money"
    ],
@@ -3086,7 +2872,7 @@
    "size": 12,
    "lines": 1,
    "width": 640,
-   "limit": 87,
+   "limit": 73,
    "pages": [
     "money"
    ],
@@ -3100,7 +2886,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 74,
    "pages": [
     "money"
    ],
@@ -3114,7 +2900,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 41,
+   "limit": 25,
    "pages": [
     "money"
    ],
@@ -3128,7 +2914,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 74,
    "pages": [
     "money"
    ],
@@ -3142,7 +2928,7 @@
    "size": 12,
    "lines": 1,
    "width": 1044,
-   "limit": 108,
+   "limit": 61,
    "pages": [
     "money"
    ],
@@ -3156,7 +2942,7 @@
    "size": 12,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 56,
    "pages": [
     "money"
    ],
@@ -3170,21 +2956,7 @@
    "size": 12,
    "lines": 1,
    "width": 512,
-   "limit": 53,
-   "pages": [
-    "money"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "money.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 15,
    "pages": [
     "money"
    ],
@@ -3198,7 +2970,7 @@
    "size": 16,
    "lines": 1,
    "width": 212,
-   "limit": 22,
+   "limit": 15,
    "pages": [
     "money"
    ],
@@ -3212,7 +2984,7 @@
    "size": 16,
    "lines": 1,
    "width": 212,
-   "limit": 22,
+   "limit": 15,
    "pages": [
     "money"
    ],
@@ -3226,7 +2998,7 @@
    "size": 16,
    "lines": 1,
    "width": 212,
-   "limit": 22,
+   "limit": 15,
    "pages": [
     "money"
    ],
@@ -3240,7 +3012,7 @@
    "size": 16,
    "lines": 1,
    "width": 212,
-   "limit": 22,
+   "limit": 15,
    "pages": [
     "money"
    ],
@@ -3254,7 +3026,7 @@
    "size": 16,
    "lines": 1,
    "width": 332,
-   "limit": 34,
+   "limit": 25,
    "pages": [
     "money"
    ],
@@ -3268,7 +3040,7 @@
    "size": 12,
    "lines": 1,
    "width": 688,
-   "limit": 93,
+   "limit": 29,
    "pages": [
     "money"
    ],
@@ -3282,7 +3054,7 @@
    "size": 12,
    "lines": 1,
    "width": 688,
-   "limit": 93,
+   "limit": 29,
    "pages": [
     "money"
    ],
@@ -3296,7 +3068,7 @@
    "size": 16,
    "lines": 1,
    "width": 332,
-   "limit": 34,
+   "limit": 25,
    "pages": [
     "money"
    ],
@@ -3310,7 +3082,7 @@
    "size": 16,
    "lines": 1,
    "width": 332,
-   "limit": 34,
+   "limit": 25,
    "pages": [
     "money"
    ],
@@ -3338,7 +3110,7 @@
    "size": 16,
    "lines": 1,
    "width": 332,
-   "limit": 34,
+   "limit": 25,
    "pages": [
     "money"
    ],
@@ -3352,7 +3124,7 @@
    "size": 16,
    "lines": 1,
    "width": 332,
-   "limit": 34,
+   "limit": 27,
    "pages": [
     "money"
    ],
@@ -3388,41 +3160,13 @@
     "sample"
    ]
   },
-  "money.text": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "money"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "money.text-b": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 964,
-   "limit": 131,
-   "pages": [
-    "money"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "money.title": {
    "type": "text",
    "default": "Money, dates and quarters",
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "money"
    ],
@@ -3436,7 +3180,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 11,
    "pages": [
     "money"
    ],
@@ -3450,7 +3194,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 11,
    "pages": [
     "money"
    ],
@@ -3464,7 +3208,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 11,
    "pages": [
     "money"
    ],
@@ -3478,7 +3222,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 11,
    "pages": [
     "money"
    ],
@@ -3492,7 +3236,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 11,
    "pages": [
     "money"
    ],
@@ -3506,7 +3250,7 @@
    "size": 16,
    "lines": 1,
    "width": 132,
-   "limit": 13,
+   "limit": 12,
    "pages": [
     "money"
    ],
@@ -3514,24 +3258,9 @@
     "sample"
    ]
   },
-  "open-logo.mh": {
+  "open-logo.mark": {
    "type": "logo",
    "default": "",
-   "pages": [
-    "open-logo"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-logo.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "open-logo"
    ],
@@ -3546,7 +3275,7 @@
    "size": 144,
    "lines": 1,
    "width": 740,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "open-logo"
    ],
@@ -3561,7 +3290,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "open-logo"
    ],
@@ -3576,7 +3305,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-logo"
    ],
@@ -3591,7 +3320,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-logo"
    ],
@@ -3606,7 +3335,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-logo"
    ],
@@ -3621,7 +3350,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-logo"
    ],
@@ -3630,24 +3359,9 @@
     "project"
    ]
   },
-  "open-parts.mh": {
+  "open-parts.mark": {
    "type": "logo",
    "default": "",
-   "pages": [
-    "open-parts"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-parts.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "open-parts"
    ],
@@ -3662,7 +3376,7 @@
    "size": 72,
    "lines": 2,
    "width": 740,
-   "limit": 33,
+   "limit": 20,
    "pages": [
     "open-parts"
    ],
@@ -3677,7 +3391,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "open-parts"
    ],
@@ -3692,7 +3406,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-parts"
    ],
@@ -3707,7 +3421,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-parts"
    ],
@@ -3721,7 +3435,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-parts"
    ],
@@ -3735,7 +3449,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-parts"
    ],
@@ -3749,7 +3463,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-parts"
    ],
@@ -3763,7 +3477,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-parts"
    ],
@@ -3771,24 +3485,9 @@
     "sample"
    ]
   },
-  "open-tokens.mh": {
+  "open-tokens.mark": {
    "type": "logo",
    "default": "",
-   "pages": [
-    "open-tokens"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-tokens.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "open-tokens"
    ],
@@ -3803,7 +3502,7 @@
    "size": 144,
    "lines": 1,
    "width": 740,
-   "limit": 8,
+   "limit": 7,
    "pages": [
     "open-tokens"
    ],
@@ -3818,7 +3517,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "open-tokens"
    ],
@@ -3833,7 +3532,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3848,7 +3547,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3863,7 +3562,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3878,7 +3577,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3893,7 +3592,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3908,7 +3607,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3923,7 +3622,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3938,7 +3637,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-tokens"
    ],
@@ -3947,24 +3646,9 @@
     "project"
    ]
   },
-  "open-use.mh": {
+  "open-use.mark": {
    "type": "logo",
    "default": "",
-   "pages": [
-    "open-use"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "open-use.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "open-use"
    ],
@@ -3994,7 +3678,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "open-use"
    ],
@@ -4009,7 +3693,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-use"
    ],
@@ -4024,7 +3708,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-use"
    ],
@@ -4039,7 +3723,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-use"
    ],
@@ -4054,7 +3738,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 67,
    "pages": [
     "open-use"
    ],
@@ -4069,7 +3753,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 118,
+   "limit": 69,
    "pages": [
     "open-use"
    ],
@@ -4083,7 +3767,7 @@
    "size": 28,
    "lines": 2,
    "width": 480,
-   "limit": 57,
+   "limit": 49,
    "pages": [
     "pairs"
    ],
@@ -4093,16 +3777,15 @@
   },
   "pairs.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
+   "default": "Success",
+   "size": 72,
    "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "width": 1080,
+   "limit": 16,
    "pages": [
     "pairs"
    ],
    "shapes": [
-    "sample",
     "project"
    ]
   },
@@ -4112,7 +3795,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4126,7 +3809,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4140,7 +3823,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4154,7 +3837,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4168,7 +3851,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4182,7 +3865,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4196,7 +3879,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4210,7 +3893,7 @@
    "size": 16,
    "lines": 1,
    "width": 304,
-   "limit": 30,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -4420,7 +4103,7 @@
    "size": 72,
    "lines": 1,
    "width": 1080,
-   "limit": 22,
+   "limit": 16,
    "pages": [
     "pairs"
    ],
@@ -4434,7 +4117,7 @@
    "size": 72,
    "lines": 1,
    "width": 1080,
-   "limit": 22,
+   "limit": 16,
    "pages": [
     "pairs"
    ],
@@ -4448,21 +4131,7 @@
    "size": 72,
    "lines": 1,
    "width": 1080,
-   "limit": 22,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "pairs.name5": {
-   "type": "text",
-   "default": "Plain Co Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 119,
+   "limit": 16,
    "pages": [
     "pairs"
    ],
@@ -4476,7 +4145,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 119,
+   "limit": 70,
    "pages": [
     "pairs"
    ],
@@ -4490,7 +4159,7 @@
    "size": 12,
    "lines": 1,
    "width": 824,
-   "limit": 84,
+   "limit": 50,
    "pages": [
     "pairs"
    ],
@@ -4504,7 +4173,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 120,
+   "limit": 72,
    "pages": [
     "pairs"
    ],
@@ -4518,7 +4187,7 @@
    "size": 12,
    "lines": 1,
    "width": 1028,
-   "limit": 105,
+   "limit": 61,
    "pages": [
     "pairs"
    ],
@@ -4532,7 +4201,7 @@
    "size": 12,
    "lines": 1,
    "width": 688,
-   "limit": 70,
+   "limit": 43,
    "pages": [
     "pairs"
    ],
@@ -4546,7 +4215,7 @@
    "size": 12,
    "lines": 1,
    "width": 328,
-   "limit": 33,
+   "limit": 20,
    "pages": [
     "pairs"
    ],
@@ -4560,7 +4229,7 @@
    "size": 16,
    "lines": 1,
    "width": 1028,
-   "limit": 107,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4570,11 +4239,11 @@
   },
   "pairs.text-g2": {
    "type": "text",
-   "default": "Okoro Print",
+   "default": "Pell and Dunn",
    "size": 16,
    "lines": 1,
    "width": 1028,
-   "limit": 107,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4584,11 +4253,11 @@
   },
   "pairs.text-g3": {
    "type": "text",
-   "default": "Mende Studio",
+   "default": "Wicks Bakery",
    "size": 16,
    "lines": 1,
    "width": 1028,
-   "limit": 107,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4598,11 +4267,11 @@
   },
   "pairs.text-g4": {
    "type": "text",
-   "default": "Harlow Joinery",
+   "default": "Ashby Cycles",
    "size": 16,
    "lines": 1,
    "width": 1028,
-   "limit": 107,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4612,53 +4281,11 @@
   },
   "pairs.text-g5": {
    "type": "text",
-   "default": "Pell and Dunn",
-   "size": 16,
-   "lines": 1,
-   "width": 1028,
-   "limit": 107,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-g6": {
-   "type": "text",
-   "default": "Wicks Bakery",
-   "size": 16,
-   "lines": 1,
-   "width": 1028,
-   "limit": 107,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-g7": {
-   "type": "text",
-   "default": "Ashby Cycles",
-   "size": 16,
-   "lines": 1,
-   "width": 1028,
-   "limit": 107,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-g8": {
-   "type": "text",
    "default": "Okafor Stone",
    "size": 16,
    "lines": 1,
    "width": 1028,
-   "limit": 107,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4672,7 +4299,7 @@
    "size": 16,
    "lines": 1,
    "width": 688,
-   "limit": 71,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -4682,11 +4309,11 @@
   },
   "pairs.text-h2": {
    "type": "text",
-   "default": "26 Aug",
+   "default": "19 Sep",
    "size": 16,
    "lines": 1,
    "width": 688,
-   "limit": 71,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -4696,11 +4323,11 @@
   },
   "pairs.text-h3": {
    "type": "text",
-   "default": "03 Sep",
+   "default": "29 Jul",
    "size": 16,
    "lines": 1,
    "width": 688,
-   "limit": 71,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -4710,11 +4337,11 @@
   },
   "pairs.text-h4": {
    "type": "text",
-   "default": "12 Sep",
+   "default": "17 Jul",
    "size": 16,
    "lines": 1,
    "width": 688,
-   "limit": 71,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -4724,53 +4351,11 @@
   },
   "pairs.text-h5": {
    "type": "text",
-   "default": "19 Sep",
-   "size": 16,
-   "lines": 1,
-   "width": 688,
-   "limit": 71,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-h6": {
-   "type": "text",
-   "default": "29 Jul",
-   "size": 16,
-   "lines": 1,
-   "width": 688,
-   "limit": 71,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-h7": {
-   "type": "text",
-   "default": "17 Jul",
-   "size": 16,
-   "lines": 1,
-   "width": 688,
-   "limit": 71,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.text-h8": {
-   "type": "text",
    "default": "02 Jul",
    "size": 16,
    "lines": 1,
    "width": 688,
-   "limit": 71,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -4826,7 +4411,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "pairs"
    ],
@@ -4841,7 +4426,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 108,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4855,7 +4440,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 108,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4869,7 +4454,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 108,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -4883,7 +4468,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 108,
+   "limit": 62,
    "pages": [
     "pairs"
    ],
@@ -5093,7 +4678,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 64,
    "pages": [
     "palette"
    ],
@@ -5108,7 +4693,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 40,
    "pages": [
     "palette"
    ],
@@ -5123,7 +4708,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 40,
    "pages": [
     "palette"
    ],
@@ -5138,7 +4723,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 40,
    "pages": [
     "palette"
    ],
@@ -5153,7 +4738,7 @@
    "size": 16,
    "lines": 1,
    "width": 640,
-   "limit": 66,
+   "limit": 40,
    "pages": [
     "palette"
    ],
@@ -5182,7 +4767,7 @@
    "size": 72,
    "lines": 1,
    "width": 1184,
-   "limit": 27,
+   "limit": 18,
    "pages": [
     "palette"
    ],
@@ -5197,7 +4782,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 20,
+   "limit": 15,
    "pages": [
     "palette"
    ],
@@ -5212,7 +4797,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 20,
+   "limit": 15,
    "pages": [
     "palette"
    ],
@@ -5227,7 +4812,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 20,
+   "limit": 15,
    "pages": [
     "palette"
    ],
@@ -5242,7 +4827,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 20,
+   "limit": 15,
    "pages": [
     "palette"
    ],
@@ -5257,22 +4842,7 @@
    "size": 40,
    "lines": 1,
    "width": 1184,
-   "limit": 49,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.name3": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 29,
    "pages": [
     "palette"
    ],
@@ -5286,7 +4856,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "palette"
    ],
@@ -5301,7 +4871,7 @@
    "size": 12,
    "lines": 1,
    "width": 605,
-   "limit": 82,
+   "limit": 7,
    "pages": [
     "print"
    ],
@@ -5316,20 +4886,6 @@
    "lines": 1,
    "width": 559,
    "limit": 76,
-   "pages": [
-    "print"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "print.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
    "pages": [
     "print"
    ],
@@ -5371,7 +4927,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 63,
    "pages": [
     "print"
    ],
@@ -5385,7 +4941,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 63,
    "pages": [
     "print"
    ],
@@ -5707,7 +5263,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 63,
    "pages": [
     "print"
    ],
@@ -5721,7 +5277,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 63,
    "pages": [
     "print"
    ],
@@ -5735,7 +5291,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 63,
    "pages": [
     "print"
    ],
@@ -5819,27 +5375,12 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "print"
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "scale.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "scale"
-   ],
-   "shapes": [
-    "sample",
-    "project"
    ]
   },
   "scale.sample": {
@@ -5848,7 +5389,7 @@
    "size": 48,
    "lines": 1,
    "width": 1152,
-   "limit": 40,
+   "limit": 22,
    "pages": [
     "scale"
    ],
@@ -5863,7 +5404,7 @@
    "size": 28,
    "lines": 1,
    "width": 1152,
-   "limit": 69,
+   "limit": 35,
    "pages": [
     "scale"
    ],
@@ -5878,7 +5419,7 @@
    "size": 24,
    "lines": 1,
    "width": 1152,
-   "limit": 80,
+   "limit": 45,
    "pages": [
     "scale"
    ],
@@ -5893,7 +5434,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 68,
    "pages": [
     "scale"
    ],
@@ -5908,7 +5449,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 114,
+   "limit": 66,
    "pages": [
     "scale"
    ],
@@ -5923,7 +5464,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 118,
+   "limit": 68,
    "pages": [
     "scale"
    ],
@@ -5938,7 +5479,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 92,
    "pages": [
     "scale"
    ],
@@ -6058,7 +5599,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "scale"
    ],
@@ -6087,7 +5628,7 @@
    "size": 12,
    "lines": 1,
    "width": 536,
-   "limit": 55,
+   "limit": 34,
    "pages": [
     "social"
    ],
@@ -6165,181 +5706,13 @@
     "sample"
    ]
   },
-  "social.inv": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b2": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b3": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b4": {
-   "type": "text",
-   "default": "12 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b5": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv-b6": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 1216,
-   "limit": 165,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv2": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv4": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv5": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "social.inv6": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 1216,
-   "limit": 126,
-   "pages": [
-    "social"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "social.invoices": {
    "type": "text",
    "default": "Invoices",
    "size": 28,
    "lines": 1,
    "width": 1216,
-   "limit": 72,
+   "limit": 44,
    "pages": [
     "social"
    ],
@@ -6353,7 +5726,7 @@
    "size": 16,
    "lines": 1,
    "width": 1216,
-   "limit": 125,
+   "limit": 75,
    "pages": [
     "social"
    ],
@@ -6451,7 +5824,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 36,
    "pages": [
     "social"
    ],
@@ -6501,18 +5874,23 @@
     "sample"
    ]
   },
-  "social.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+  "social.mark": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "social"
    ],
    "shapes": [
-    "sample",
+    "project"
+   ]
+  },
+  "social.mark-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -6522,7 +5900,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 111,
+   "limit": 62,
    "pages": [
     "social"
    ],
@@ -6564,7 +5942,7 @@
    "size": 16,
    "lines": 1,
    "width": 1192,
-   "limit": 122,
+   "limit": 73,
    "pages": [
     "social"
    ],
@@ -6626,7 +6004,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 52,
+   "limit": 47,
    "pages": [
     "social"
    ],
@@ -6810,7 +6188,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "social"
    ],
@@ -6840,22 +6218,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
-   "pages": [
-    "space"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "space.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -6870,7 +6233,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -6885,7 +6248,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -6900,7 +6263,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -6915,7 +6278,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -6930,7 +6293,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 92,
    "pages": [
     "space"
    ],
@@ -6945,7 +6308,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 92,
    "pages": [
     "space"
    ],
@@ -6960,7 +6323,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 156,
+   "limit": 92,
    "pages": [
     "space"
    ],
@@ -7005,7 +6368,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "space"
    ],
@@ -7020,7 +6383,7 @@
    "size": 12,
    "lines": 1,
    "width": 292,
-   "limit": 30,
+   "limit": 29,
    "pages": [
     "space"
    ],
@@ -7077,21 +6440,7 @@
    "size": 16,
    "lines": 2,
    "width": 184,
-   "limit": 38,
-   "pages": [
-    "states"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "states.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 37,
    "pages": [
     "states"
    ],
@@ -7105,7 +6454,7 @@
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 158,
+   "limit": 94,
    "pages": [
     "states"
    ],
@@ -7119,7 +6468,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 41,
+   "limit": 25,
    "pages": [
     "states"
    ],
@@ -7161,7 +6510,7 @@
    "size": 16,
    "lines": 1,
    "width": 184,
-   "limit": 19,
+   "limit": 18,
    "pages": [
     "states"
    ],
@@ -7175,7 +6524,7 @@
    "size": 12,
    "lines": 1,
    "width": 1168,
-   "limit": 159,
+   "limit": 95,
    "pages": [
     "states"
    ],
@@ -7189,7 +6538,7 @@
    "size": 12,
    "lines": 1,
    "width": 928,
-   "limit": 126,
+   "limit": 61,
    "pages": [
     "states"
    ],
@@ -7203,7 +6552,7 @@
    "size": 12,
    "lines": 1,
    "width": 688,
-   "limit": 93,
+   "limit": 28,
    "pages": [
     "states"
    ],
@@ -7245,7 +6594,7 @@
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 121,
+   "limit": 72,
    "pages": [
     "states"
    ],
@@ -7259,7 +6608,7 @@
    "size": 12,
    "lines": 1,
    "width": 924,
-   "limit": 96,
+   "limit": 46,
    "pages": [
     "states"
    ],
@@ -7273,7 +6622,7 @@
    "size": 12,
    "lines": 1,
    "width": 684,
-   "limit": 71,
+   "limit": 21,
    "pages": [
     "states"
    ],
@@ -7315,7 +6664,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "states"
    ],
@@ -7343,7 +6692,7 @@
    "size": 12,
    "lines": 2,
    "width": 224,
-   "limit": 61,
+   "limit": 60,
    "pages": [
     "states"
    ],
@@ -7547,7 +6896,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 41,
+   "limit": 23,
    "pages": [
     "summary"
    ],
@@ -7588,11 +6937,11 @@
   },
   "summary.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
+   "default": "Display",
+   "size": 16,
    "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "width": 784,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7603,11 +6952,11 @@
   },
   "summary.name2": {
    "type": "text",
-   "default": "Display",
+   "default": "Title",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7618,11 +6967,11 @@
   },
   "summary.name3": {
    "type": "text",
-   "default": "Title",
+   "default": "Lead",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7633,11 +6982,11 @@
   },
   "summary.name4": {
    "type": "text",
-   "default": "Lead",
+   "default": "Body",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7648,11 +6997,11 @@
   },
   "summary.name5": {
    "type": "text",
-   "default": "Body",
+   "default": "Strong",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7663,11 +7012,11 @@
   },
   "summary.name6": {
    "type": "text",
-   "default": "Strong",
+   "default": "Label",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7678,26 +7027,11 @@
   },
   "summary.name7": {
    "type": "text",
-   "default": "Label",
-   "size": 16,
-   "lines": 1,
-   "width": 784,
-   "limit": 80,
-   "pages": [
-    "summary"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "summary.name8": {
-   "type": "text",
    "default": "Mono",
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7742,7 +7076,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -7757,7 +7091,7 @@
    "size": 12,
    "lines": 1,
    "width": 784,
-   "limit": 81,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7772,7 +7106,7 @@
    "size": 12,
    "lines": 1,
    "width": 784,
-   "limit": 81,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -7801,7 +7135,7 @@
    "size": 12,
    "lines": 1,
    "width": 474,
-   "limit": 49,
+   "limit": 47,
    "pages": [
     "summary"
    ],
@@ -7816,7 +7150,7 @@
    "size": 12,
    "lines": 1,
    "width": 474,
-   "limit": 49,
+   "limit": 47,
    "pages": [
     "summary"
    ],
@@ -7831,7 +7165,7 @@
    "size": 12,
    "lines": 1,
    "width": 474,
-   "limit": 49,
+   "limit": 47,
    "pages": [
     "summary"
    ],
@@ -7846,7 +7180,7 @@
    "size": 12,
    "lines": 1,
    "width": 474,
-   "limit": 49,
+   "limit": 47,
    "pages": [
     "summary"
    ],
@@ -7861,7 +7195,7 @@
    "size": 12,
    "lines": 1,
    "width": 474,
-   "limit": 49,
+   "limit": 47,
    "pages": [
     "summary"
    ],
@@ -7920,7 +7254,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -7935,7 +7269,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -7950,7 +7284,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -7965,7 +7299,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -7994,7 +7328,7 @@
    "size": 12,
    "lines": 2,
    "width": 384,
-   "limit": 80,
+   "limit": 77,
    "pages": [
     "summary"
    ],
@@ -8054,7 +7388,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8069,7 +7403,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -8084,7 +7418,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -8099,7 +7433,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -8114,7 +7448,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -8129,7 +7463,7 @@
    "size": 16,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 115,
    "pages": [
     "summary"
    ],
@@ -8158,7 +7492,7 @@
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 80,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -8173,7 +7507,7 @@
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 106,
+   "limit": 78,
    "pages": [
     "summary"
    ],
@@ -8202,7 +7536,7 @@
    "size": 16,
    "lines": 1,
    "width": 678,
-   "limit": 70,
+   "limit": 68,
    "pages": [
     "summary"
    ],
@@ -8217,7 +7551,7 @@
    "size": 16,
    "lines": 1,
    "width": 678,
-   "limit": 70,
+   "limit": 68,
    "pages": [
     "summary"
    ],
@@ -8232,7 +7566,7 @@
    "size": 16,
    "lines": 1,
    "width": 678,
-   "limit": 70,
+   "limit": 68,
    "pages": [
     "summary"
    ],
@@ -8247,7 +7581,7 @@
    "size": 16,
    "lines": 1,
    "width": 678,
-   "limit": 70,
+   "limit": 68,
    "pages": [
     "summary"
    ],
@@ -8262,7 +7596,7 @@
    "size": 16,
    "lines": 1,
    "width": 678,
-   "limit": 70,
+   "limit": 68,
    "pages": [
     "summary"
    ],
@@ -8291,7 +7625,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8320,7 +7654,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8335,7 +7669,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8350,7 +7684,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8365,7 +7699,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8380,7 +7714,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8395,7 +7729,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8410,7 +7744,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 73,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8425,7 +7759,7 @@
    "size": 16,
    "lines": 1,
    "width": 714,
-   "limit": 97,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8440,7 +7774,7 @@
    "size": 12,
    "lines": 1,
    "width": 784,
-   "limit": 81,
+   "limit": 71,
    "pages": [
     "summary"
    ],
@@ -8455,7 +7789,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8470,7 +7804,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 23,
    "pages": [
     "summary"
    ],
@@ -8485,7 +7819,7 @@
    "size": 12,
    "lines": 1,
    "width": 784,
-   "limit": 81,
+   "limit": 23,
    "pages": [
     "summary"
    ],
@@ -8500,7 +7834,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8515,7 +7849,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "summary"
    ],
@@ -8530,7 +7864,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8559,7 +7893,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8574,7 +7908,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8589,7 +7923,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8604,7 +7938,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8619,7 +7953,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8634,7 +7968,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8649,7 +7983,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8664,7 +7998,7 @@
    "size": 12,
    "lines": 1,
    "width": 440,
-   "limit": 45,
+   "limit": 44,
    "pages": [
     "summary"
    ],
@@ -8679,7 +8013,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8694,7 +8028,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8709,7 +8043,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8724,7 +8058,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8739,7 +8073,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8754,7 +8088,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8769,7 +8103,7 @@
    "size": 12,
    "lines": 1,
    "width": 384,
-   "limit": 40,
+   "limit": 38,
    "pages": [
     "summary"
    ],
@@ -8784,7 +8118,7 @@
    "size": 12,
    "lines": 1,
    "width": 496,
-   "limit": 51,
+   "limit": 49,
    "pages": [
     "system"
    ],
@@ -8799,7 +8133,7 @@
    "size": 12,
    "lines": 1,
    "width": 1072,
-   "limit": 111,
+   "limit": 61,
    "pages": [
     "system"
    ],
@@ -8814,7 +8148,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 98,
+   "limit": 41,
    "pages": [
     "system"
    ],
@@ -8829,7 +8163,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -8844,7 +8178,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -8859,7 +8193,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -8874,7 +8208,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -8889,7 +8223,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -8994,7 +8328,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9114,7 +8448,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9129,7 +8463,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9144,7 +8478,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9159,7 +8493,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9174,7 +8508,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9189,7 +8523,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9204,7 +8538,7 @@
    "size": 12,
    "lines": 1,
    "width": 948,
-   "limit": 129,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -9219,7 +8553,7 @@
    "size": 12,
    "lines": 1,
    "width": 324,
-   "limit": 33,
+   "limit": 32,
    "pages": [
     "system"
    ],
@@ -9234,7 +8568,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9249,7 +8583,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9264,7 +8598,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9279,7 +8613,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9294,7 +8628,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9309,7 +8643,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9324,7 +8658,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9339,7 +8673,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9354,7 +8688,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9369,7 +8703,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9384,7 +8718,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9399,7 +8733,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9414,7 +8748,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9429,7 +8763,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9444,7 +8778,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9459,7 +8793,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9474,7 +8808,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9489,7 +8823,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9504,7 +8838,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9519,7 +8853,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 53,
    "pages": [
     "system"
    ],
@@ -9534,7 +8868,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9549,7 +8883,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9564,7 +8898,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9579,7 +8913,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9594,7 +8928,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9609,7 +8943,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9624,7 +8958,7 @@
    "size": 12,
    "lines": 1,
    "width": 1156,
-   "limit": 120,
+   "limit": 116,
    "pages": [
     "system"
    ],
@@ -9639,7 +8973,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9654,7 +8988,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9669,7 +9003,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9684,7 +9018,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9699,7 +9033,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9714,7 +9048,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9729,7 +9063,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9744,7 +9078,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9759,7 +9093,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9774,7 +9108,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9789,7 +9123,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9804,7 +9138,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9819,7 +9153,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9834,7 +9168,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9849,7 +9183,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9864,7 +9198,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9879,7 +9213,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9894,7 +9228,7 @@
    "size": 12,
    "lines": 1,
    "width": 662,
-   "limit": 69,
+   "limit": 66,
    "pages": [
     "system"
    ],
@@ -9909,7 +9243,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9924,7 +9258,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9939,7 +9273,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9954,7 +9288,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9969,7 +9303,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9984,7 +9318,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -9999,22 +9333,7 @@
    "size": 12,
    "lines": 1,
    "width": 686,
-   "limit": 71,
-   "pages": [
-    "system"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "system.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -10029,7 +9348,7 @@
    "size": 12,
    "lines": 1,
    "width": 1184,
-   "limit": 123,
+   "limit": 71,
    "pages": [
     "system"
    ],
@@ -10044,7 +9363,7 @@
    "size": 12,
    "lines": 1,
    "width": 560,
-   "limit": 58,
+   "limit": 56,
    "pages": [
     "system"
    ],
@@ -10059,7 +9378,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "system"
    ],
@@ -10074,7 +9393,7 @@
    "size": 12,
    "lines": 1,
    "width": 584,
-   "limit": 60,
+   "limit": 58,
    "pages": [
     "system"
    ],
@@ -10089,7 +9408,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
+   "limit": 69,
    "pages": [
     "system"
    ],
@@ -10114,11 +9433,11 @@
   },
   "tints.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
+   "default": "Ledger",
    "size": 12,
    "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "width": 1164,
+   "limit": 69,
    "pages": [
     "tints"
    ],
@@ -10129,11 +9448,11 @@
   },
   "tints.name2": {
    "type": "text",
-   "default": "Ledger",
+   "default": "Paper",
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "tints"
    ],
@@ -10144,11 +9463,11 @@
   },
   "tints.name3": {
    "type": "text",
-   "default": "Paper",
+   "default": "Marigold",
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "tints"
    ],
@@ -10159,11 +9478,11 @@
   },
   "tints.name4": {
    "type": "text",
-   "default": "Marigold",
+   "default": "Fern",
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "tints"
    ],
@@ -10174,11 +9493,11 @@
   },
   "tints.name5": {
    "type": "text",
-   "default": "Fern",
+   "default": "Clay",
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "tints"
    ],
@@ -10189,26 +9508,11 @@
   },
   "tints.name6": {
    "type": "text",
-   "default": "Clay",
-   "size": 12,
-   "lines": 1,
-   "width": 1164,
-   "limit": 119,
-   "pages": [
-    "tints"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "tints.name7": {
-   "type": "text",
    "default": "Lime",
    "size": 12,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 70,
    "pages": [
     "tints"
    ],
@@ -10222,7 +9526,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "tints"
    ],
@@ -10639,7 +9943,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 41,
+   "limit": 25,
    "pages": [
     "type-use"
    ],
@@ -10653,7 +9957,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 119,
+   "limit": 70,
    "pages": [
     "type-use"
    ],
@@ -10667,7 +9971,7 @@
    "size": 28,
    "lines": 1,
    "width": 1160,
-   "limit": 69,
+   "limit": 40,
    "pages": [
     "type-use"
    ],
@@ -10677,11 +9981,11 @@
   },
   "type-use.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
+   "default": "Label 12 / 16 / 500",
    "size": 12,
    "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "width": 242,
+   "limit": 32,
    "pages": [
     "type-use"
    ],
@@ -10775,7 +10079,7 @@
   },
   "type-use.name2": {
    "type": "text",
-   "default": "Label 12 / 16 / 500",
+   "default": "Title 28 / 32 / 500",
    "size": 12,
    "lines": 1,
    "width": 242,
@@ -10789,7 +10093,7 @@
   },
   "type-use.name3": {
    "type": "text",
-   "default": "Title 28 / 32 / 500",
+   "default": "Display 48 / 48 / 500",
    "size": 12,
    "lines": 1,
    "width": 242,
@@ -10803,7 +10107,7 @@
   },
   "type-use.name4": {
    "type": "text",
-   "default": "Display 48 / 48 / 500",
+   "default": "Body 16 / 24 / 400",
    "size": 12,
    "lines": 1,
    "width": 242,
@@ -10817,20 +10121,6 @@
   },
   "type-use.name5": {
    "type": "text",
-   "default": "Body 16 / 24 / 400",
-   "size": 12,
-   "lines": 1,
-   "width": 242,
-   "limit": 32,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.name6": {
-   "type": "text",
    "default": "Mono 12 / 16 / 400",
    "size": 12,
    "lines": 1,
@@ -10843,7 +10133,7 @@
     "sample"
    ]
   },
-  "type-use.name7": {
+  "type-use.name6": {
    "type": "text",
    "default": "Body 16 / 24 / 400",
    "size": 12,
@@ -10891,7 +10181,7 @@
    "size": 16,
    "lines": 1,
    "width": 976,
-   "limit": 101,
+   "limit": 51,
    "pages": [
     "type-use"
    ],
@@ -10901,11 +10191,11 @@
   },
   "type-use.text": {
    "type": "text",
-   "default": "Harlow Joinery",
+   "default": "Lindqvist Studio",
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
+   "limit": 71,
    "pages": [
     "type-use"
    ],
@@ -10915,11 +10205,11 @@
   },
   "type-use.text-b": {
    "type": "text",
-   "default": "12 Sep",
+   "default": "19 Aug",
    "size": 12,
    "lines": 1,
    "width": 944,
-   "limit": 128,
+   "limit": 67,
    "pages": [
     "type-use"
    ],
@@ -10928,48 +10218,6 @@
    ]
   },
   "type-use.text-b2": {
-   "type": "text",
-   "default": "03 Sep",
-   "size": 12,
-   "lines": 1,
-   "width": 944,
-   "limit": 128,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text-b3": {
-   "type": "text",
-   "default": "26 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 944,
-   "limit": 128,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text-b4": {
-   "type": "text",
-   "default": "19 Aug",
-   "size": 12,
-   "lines": 1,
-   "width": 944,
-   "limit": 128,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text-b5": {
    "type": "text",
    "default": "14 Aug",
    "size": 12,
@@ -10983,7 +10231,7 @@
     "sample"
    ]
   },
-  "type-use.text-b6": {
+  "type-use.text-b3": {
    "type": "text",
    "default": "08 Aug",
    "size": 12,
@@ -10997,7 +10245,7 @@
     "sample"
    ]
   },
-  "type-use.text-b7": {
+  "type-use.text-b4": {
    "type": "text",
    "default": "29 Jul",
    "size": 12,
@@ -11011,7 +10259,7 @@
     "sample"
    ]
   },
-  "type-use.text-b8": {
+  "type-use.text-b5": {
    "type": "text",
    "default": "17 Jul",
    "size": 12,
@@ -11025,7 +10273,7 @@
     "sample"
    ]
   },
-  "type-use.text-b9": {
+  "type-use.text-b6": {
    "type": "text",
    "default": "02 Jul",
    "size": 12,
@@ -11041,48 +10289,6 @@
   },
   "type-use.text2": {
    "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 1160,
-   "limit": 121,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 1160,
-   "limit": 121,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text4": {
-   "type": "text",
-   "default": "Lindqvist Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 1160,
-   "limit": 121,
-   "pages": [
-    "type-use"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "type-use.text5": {
-   "type": "text",
    "default": "Tran Ceramics",
    "size": 16,
    "lines": 1,
@@ -11095,7 +10301,7 @@
     "sample"
    ]
   },
-  "type-use.text6": {
+  "type-use.text3": {
    "type": "text",
    "default": "Pell and Dunn",
    "size": 16,
@@ -11109,7 +10315,7 @@
     "sample"
    ]
   },
-  "type-use.text7": {
+  "type-use.text4": {
    "type": "text",
    "default": "Wicks Bakery",
    "size": 16,
@@ -11123,7 +10329,7 @@
     "sample"
    ]
   },
-  "type-use.text8": {
+  "type-use.text5": {
    "type": "text",
    "default": "Ashby Cycles",
    "size": 16,
@@ -11137,7 +10343,7 @@
     "sample"
    ]
   },
-  "type-use.text9": {
+  "type-use.text6": {
    "type": "text",
    "default": "Okafor Stone",
    "size": 16,
@@ -11157,7 +10363,7 @@
    "size": 12,
    "lines": 1,
    "width": 664,
-   "limit": 69,
+   "limit": 56,
    "pages": [
     "type-use"
    ],
@@ -11171,7 +10377,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 119,
+   "limit": 70,
    "pages": [
     "type-use"
    ],
@@ -11185,7 +10391,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "type-use"
    ],
@@ -11363,11 +10569,11 @@
   },
   "versions.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
+   "default": "Paper",
+   "size": 16,
    "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "width": 1164,
+   "limit": 69,
    "pages": [
     "versions"
    ],
@@ -11378,11 +10584,11 @@
   },
   "versions.name2": {
    "type": "text",
-   "default": "Paper",
+   "default": "Ledger",
    "size": 16,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "versions"
    ],
@@ -11393,11 +10599,11 @@
   },
   "versions.name3": {
    "type": "text",
-   "default": "Ledger",
+   "default": "Marigold",
    "size": 16,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 69,
    "pages": [
     "versions"
    ],
@@ -11408,26 +10614,11 @@
   },
   "versions.name4": {
    "type": "text",
-   "default": "Marigold",
-   "size": 16,
-   "lines": 1,
-   "width": 1164,
-   "limit": 119,
-   "pages": [
-    "versions"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "versions.name5": {
-   "type": "text",
    "default": "Fern",
    "size": 16,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "versions"
    ],
@@ -11435,13 +10626,13 @@
     "sample"
    ]
   },
-  "versions.name6": {
+  "versions.name5": {
    "type": "text",
    "default": "Clay",
    "size": 16,
    "lines": 1,
    "width": 1164,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "versions"
    ],
@@ -11455,7 +10646,7 @@
    "size": 12,
    "lines": 1,
    "width": 984,
-   "limit": 102,
+   "limit": 51,
    "pages": [
     "versions"
    ],
@@ -11470,7 +10661,7 @@
    "size": 12,
    "lines": 1,
    "width": 492,
-   "limit": 51,
+   "limit": 10,
    "pages": [
     "versions"
    ],
@@ -11485,7 +10676,7 @@
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 20,
+   "limit": 10,
    "pages": [
     "versions"
    ],
@@ -11499,7 +10690,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "versions"
    ],
@@ -11514,7 +10705,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 116,
+   "limit": 68,
    "pages": [
     "voice"
    ],
@@ -11528,7 +10719,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 116,
+   "limit": 68,
    "pages": [
     "voice"
    ],
@@ -11542,7 +10733,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 116,
+   "limit": 68,
    "pages": [
     "voice"
    ],
@@ -11556,21 +10747,7 @@
    "size": 16,
    "lines": 1,
    "width": 1136,
-   "limit": 116,
-   "pages": [
-    "voice"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "voice.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
+   "limit": 68,
    "pages": [
     "voice"
    ],
@@ -11920,49 +11097,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
-   "pages": [
-    "voice"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "voice.text-b": {
-   "type": "text",
-   "default": "Harlow Joinery",
-   "size": 16,
-   "lines": 1,
-   "width": 560,
-   "limit": 58,
-   "pages": [
-    "voice"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "voice.text-b2": {
-   "type": "text",
-   "default": "Mende Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 560,
-   "limit": 58,
-   "pages": [
-    "voice"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "voice.text-b3": {
-   "type": "text",
-   "default": "Okoro Print",
-   "size": 16,
-   "lines": 1,
-   "width": 560,
-   "limit": 58,
+   "limit": 71,
    "pages": [
     "voice"
    ],
@@ -11976,7 +11111,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
+   "limit": 71,
    "pages": [
     "voice"
    ],
@@ -11990,7 +11125,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
+   "limit": 71,
    "pages": [
     "voice"
    ],
@@ -12004,7 +11139,7 @@
    "size": 12,
    "lines": 1,
    "width": 1160,
-   "limit": 121,
+   "limit": 71,
    "pages": [
     "voice"
    ],
@@ -12074,27 +11209,12 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "voice"
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "weights.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "weights"
-   ],
-   "shapes": [
-    "sample",
-    "project"
    ]
   },
   "weights.title": {
@@ -12103,7 +11223,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 51,
    "pages": [
     "weights"
    ],
@@ -12142,25 +11262,11 @@
   },
   "who.name": {
    "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "who"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "who.name2": {
-   "type": "text",
    "default": "Quarterday",
    "size": 64,
    "lines": 1,
    "width": 1104,
-   "limit": 29,
+   "limit": 19,
    "pages": [
     "who"
    ],
@@ -12398,7 +11504,7 @@
    "size": 16,
    "lines": 1,
    "width": 884,
-   "limit": 90,
+   "limit": 56,
    "pages": [
     "who"
    ],
@@ -12462,20 +11568,6 @@
     "sample"
    ]
   },
-  "words.name": {
-   "type": "text",
-   "default": "Quarterday Visual guidelines",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 123,
-   "pages": [
-    "words"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "words.not-this": {
    "type": "text",
    "default": "Not this",
@@ -12496,7 +11588,7 @@
    "size": 12,
    "lines": 1,
    "width": 1152,
-   "limit": 120,
+   "limit": 71,
    "pages": [
     "words"
    ],
@@ -12510,7 +11602,7 @@
    "size": 12,
    "lines": 1,
    "width": 792,
-   "limit": 82,
+   "limit": 47,
    "pages": [
     "words"
    ],
@@ -12524,7 +11616,7 @@
    "size": 12,
    "lines": 1,
    "width": 532,
-   "limit": 55,
+   "limit": 24,
    "pages": [
     "words"
    ],
@@ -12552,7 +11644,7 @@
    "size": 16,
    "lines": 1,
    "width": 848,
-   "limit": 87,
+   "limit": 53,
    "pages": [
     "words"
    ],
@@ -12566,7 +11658,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12580,7 +11672,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12594,7 +11686,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12608,7 +11700,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 27,
    "pages": [
     "words"
    ],
@@ -12636,7 +11728,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12650,7 +11742,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 41,
    "pages": [
     "words"
    ],
@@ -12664,7 +11756,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12678,7 +11770,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12692,7 +11784,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 41,
    "pages": [
     "words"
    ],
@@ -12720,7 +11812,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12734,7 +11826,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12748,7 +11840,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 44,
    "pages": [
     "words"
    ],
@@ -12776,7 +11868,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12790,7 +11882,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 23,
    "pages": [
     "words"
    ],
@@ -12804,7 +11896,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 49,
    "pages": [
     "words"
    ],
@@ -12818,7 +11910,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12832,7 +11924,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 20,
    "pages": [
     "words"
    ],
@@ -12846,7 +11938,7 @@
    "size": 16,
    "lines": 1,
    "width": 480,
-   "limit": 50,
+   "limit": 41,
    "pages": [
     "words"
    ],

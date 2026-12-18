@@ -159,7 +159,7 @@ export const converterPage = page((P, g, ctx, th) => {
   const tX = a4 ? X0 + 20 : X0 + 20 + ts + 16, tYs = a4 ? tY + ts + 16 : tY + ts / 2 - (customer ? 18 : 27), tStep = a4 ? 20 : 18;   // A4: the name sits under the picture; 16:9: beside it
   html += rect(P, { x: X0, y: iy, w: iw, h: IH, bg: R.raised, bd: R.border, r: 10, st: 'border-style:dashed;' })
     + t(P, { id: 'dropped-file', x: X0 + 20, y: iy + 16, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Dropped file' })
-    + nc(rect(P, { id: 'ts', x: X0 + 20, y: tY, w: ts, h: ts, bg: R.surface, bd: R.border, r: 8, html: `<div class="a lg" style="left:0;top:0;width:${ts}px;height:${ts}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(ts * 0.34), R.text, R.text, 'cv-in')}</div>` }))
+    + nc(rect(P, { id: 'mark', x: X0 + 20, y: tY, w: ts, h: ts, bg: R.surface, bd: R.border, r: 8, html: `<div class="a lg" style="left:0;top:0;width:${ts}px;height:${ts}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(ts * 0.34), R.text, R.text, 'cv-in')}</div>` }))
     + t(P, { id: 'png', f: 'm', x: tX, y: tYs, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.png` })
     + t(P, { id: 'png-b', f: 'm', x: tX, y: tYs + tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: 'PNG' })
     + (customer ? '' : t(P, { id: 'px', f: 'm', x: tX, y: tYs + 2 * tStep, size: val.size, line: 18, wt: 400, c: R.textSoft, h: px }));
@@ -192,7 +192,7 @@ export const converterPage = page((P, g, ctx, th) => {
   rows.forEach(([name, ext], i) => {
     const cy = ry + 48 + i * rw, ty = cy + (rw - th2) / 2, tx0 = rx + 20;
     html += (i ? rect(P, { x: rx + 20, y: cy, w: rwid - 40, h: 1, bg: R.border, cls: 'hl' }) : '')
-      + nc(rect(P, { id: 'th', x: tx0, y: ty, w: th2, h: th2, bg: R.surface, bd: R.border, r: 6, html: `<div class="a lg" style="left:0;top:0;width:${th2}px;height:${th2}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(th2 * 0.36), R.text, R.text, 'cv-' + i)}</div>` }));
+      + nc(rect(P, { id: 'mark-b', x: tx0, y: ty, w: th2, h: th2, bg: R.surface, bd: R.border, r: 6, html: `<div class="a lg" style="left:0;top:0;width:${th2}px;height:${th2}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(Math.round(th2 * 0.36), R.text, R.text, 'cv-' + i)}</div>` }));
     if (a4) {
       html += t(P, { fixed: true, f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 - 19, size: val.size, line: 18, wt: 400, c: R.text, h: `${file}.${ext}` })
         + t(P, { id: 'customer-name', f: 'm', x: tx0 + th2 + 16, y: cy + rw / 2 + 1, size: val.size, line: 18, wt: 400, c: R.textSoft, h: customer ? name : `${name}, ${px}` })

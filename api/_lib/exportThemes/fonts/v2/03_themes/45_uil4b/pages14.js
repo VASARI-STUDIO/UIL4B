@@ -18,9 +18,10 @@ const pad2 = (n, total) => String(n).padStart(String(total).length, '0');
 const hair = (P, x, y, w, h, c) => rect(P, { x, y, w, h, bg: c || C.hair, cls: 'hl' });
 
 // ---- chrome, copied from pages12.js (running head top-left, folio bottom-right, the Free credit)
+import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 function runHead(P, th, G, o) {
   const row = G.m / 2;
-  return T(P, { id: 'name', x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, html: `<span>${esc(th.brand.name)}</span>${o.part ? `<span style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+  return T(P, { x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
 }
 const folio = (P, ctx, G, colour, inset = G.m) => t(P, { fixed: true, f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
 const credit = (P, ctx, x, y, colour) => (ctx.free ? T(P, { fixed: true, x, y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
@@ -34,8 +35,8 @@ function markHtml(th, M, h, fg, id) {
 // a whole mark of height h with its top-left at (x, y); `box` is the square (side) it is centred in when given
 const markAt = (P, th, M, x, y, h, fg, id, box) => {
   const w = (h * M.bbox.w) / M.bbox.h;
-  return box ? rect(P, { id: 'box', x, y, w: box, h: box, html: `<div style="position:absolute;left:${(box - w) / 2}px;top:${(box - h) / 2}px;line-height:0">${markHtml(th, M, h, fg, id)}</div>` })
-    : rect(P, { id: 'text', x, y, w, h, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, h, fg, id)}</div>` });
+  return box ? rect(P, { id: 'mark', x, y, w: box, h: box, html: `<div style="position:absolute;left:${(box - w) / 2}px;top:${(box - h) / 2}px;line-height:0">${markHtml(th, M, h, fg, id)}</div>` })
+    : rect(P, { id: 'mark-b', x, y, w, h, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, h, fg, id)}</div>` });
 };
 // the ink for a colour: the book's ink or bone when either holds 4.5:1, else the best of a few
 const inkOn = (hex) => {
@@ -189,7 +190,7 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
     let y = a4 ? (si === 0 ? title.h + 1.35 * G.m + G.m : 7 * G.m + G.m) : 192;   // a module under the title (light) or under the split (dark)
     // the lockup as p04 draws it (layout 'lockup': the mark, then the name at 0.62 of its height), the whole lockup scaled down to the half's width, never re-broken
     const LK = lockupFit(P, th, markH, R.text, `r${si}`, w);
-    body += nc(rect(P, { id: 'lk', x: x0, y, w: LK.w, h: LK.h, st: 'display:flex;align-items:center;line-height:0;', html: LK.html }));
+    body += nc(rect(P, { id: 'mark', x: x0, y, w: LK.w, h: LK.h, st: 'display:flex;align-items:center;line-height:0;', html: LK.html }));
     y += LK.h + (a4 ? 20 : 24);
     if (B.line) { const n = Math.min(2, nLines(th, B.line, lead, w)); body += T(P, { id: 'line', x: x0, y, w, size: lead, line: leadL, wt: 400, c: R.text, h: B.line }); y += n * leadL + (a4 ? 14 : 16); }
     const para = clipLines(th, sentence(B.description), Ty.body, a4 ? 560 : 440, a4 ? 2 : 3);

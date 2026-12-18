@@ -209,7 +209,7 @@ export const boxes = page((P, g, ctx, th) => {
     const nmFace = faceFor(th, 'body', 600), nm16 = wrap(th.brand.name, nmFace, 16, lw - 2 * pad);
     const nmFit = nm16.length <= 2 ? { size: 16, lines: nm16 } : fitName(th.brand.name, nmFace, lw - 2 * pad, [13], { maxLines: 3 }), nmLine = nmFit.size === 16 ? 24 : 17;
     const nmY = ly + pad + mh + 16;
-    s += t(P, { id: 'name', x: lx + pad, y: nmY, w: lw - 2 * pad, size: nmFit.size, line: nmLine, wt: 600, c: C.iron, h: th.brand.name });
+    s += t(P, { id: 'all.name', x: lx + pad, y: nmY, w: lw - 2 * pad, size: nmFit.size, line: nmLine, wt: 600, c: C.iron, h: th.brand.name });
     s += t(P, { id: 'line', x: lx + pad, y: nmY + nmFit.lines.length * nmLine + 4, w: lw - 2 * pad, size: 13, line: 17, c: C.iron, h: th.brand.line || '' });
   } else {
     const cy = ly + lh - 2 * (a4 ? 56 : 62) - pad, ch = a4 ? 56 : 62, cw2 = (lw - 2 * pad) / 2;

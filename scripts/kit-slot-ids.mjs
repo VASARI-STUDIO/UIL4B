@@ -109,8 +109,14 @@ export function nameOf(call) {
   // the running head and foot every page draws: the footer words are shared by all pages, the section and the folio are worked out
   if (/\bfootBase\b|\bfootY\b/.test(call.text)) return /brand\.name/.test(e) || /^['"`]Made with/.test(e) ? 'all.footer' : '!'
   if (/\bheadBase\b/.test(call.text)) return /ctx\.title/.test(e) ? 'runhead' : '!'
+  // a box that holds the brand's mark: named mark, and drawn as a logo slot (see rect() in blocks.js)
+  if (call.fn === 'rect' && /html:\s*(?:[^,]*(?:\bmarkOf\(|\bmarkHtml\(|\bcropMark\(|hooks\.mark\()|(?:m|LK|lk)\.html\b)/.test(call.text)) return 'mark'
+  // the foot line a kit draws outside a footBase helper (the brand name and "Visual guidelines") is the same shared footer
+  if (/^`\$\{\w+\.brand\.name\} Visual guidelines`$/.test(e)) return 'all.footer'
   if (FIXED.test(e)) return '!'
   if (/\bctx\.title\b/.test(e)) return 'title'
+  // the brand's name on its own is one shared slot; the name inside a longer line stays the page's own
+  if (/^(?:esc\()?(?:\w+\.)*brand\.name\)?$/.test(e)) return 'all.name'
   if (/\bbrand\.name\b/.test(e)) return 'name'
   if (/\bbrand\.(line|tagline)\b/.test(e)) return 'line'
   if (/^(['"`])/.test(e)) { const w = words(e); return w.length ? slug(w) : '!' }
@@ -131,7 +137,7 @@ export function planFile(src) {
     if (name === '!') return '!'
     const key = `${stmtOf(c.index)}|${name}`, n = seen.get(key) || 0
     seen.set(key, n + 1)
-    return n ? `${name}-${letters[n - 1] || 'z'}` : name
+    return n && !name.startsWith('all.') ? `${name}-${letters[n - 1] || 'z'}` : name
   })
 }
 

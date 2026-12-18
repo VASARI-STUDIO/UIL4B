@@ -23,7 +23,7 @@ const mk = (P, th, h, fg, id) => {
   return layout(P, th.logo && th.logo.type === 'lockup' ? 'lockup' : 'symbol', { h, fg, ac: fg, id });
 };
 // the mark placed with its top left at (x, y)
-const markAt = (P, th, x, y, h, fg, id) => { const m = mk(P, th, h, fg, id); return { m, html: nc(rect(P, { id: 'text', x, y, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html })) }; };
+const markAt = (P, th, x, y, h, fg, id) => { const m = mk(P, th, h, fg, id); return { m, html: nc(rect(P, { id: 'mark', x, y, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html })) }; };
 // the colour the mark is normally drawn in on a ground: the brand's accent when it holds 3 to 1, else the better of the ink and the ground
 const markOn = (bg) => (contrast(C.accent, bg) >= 3 ? C.accent : ink2(bg).hex);
 // a customer with no symbol of their own gets the monogram, and the page says so
@@ -105,7 +105,7 @@ PAGES['mark-grounds'] = page((P, g, ctx, th) => {
     const m = mk(P, th, mh, o.mark, `mg${Math.round(x)}${Math.round(y)}`);
     const tc = ink2(o.hex).hex;
     const mx = big ? x + Math.round((w - m.w) / 2) : x + pd, my = big ? y + Math.round((h - txtH - pd - mh) / 2) : y + Math.round((h - mh) / 2);
-    s += nc(rect(P, { id: 'text', x: mx, y: my, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
+    s += nc(rect(P, { id: 'mark', x: mx, y: my, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
     const tx0 = big ? x + pd : x + pd + Math.min(m.w, 130) + 24, ty = big ? y + h - pd - txtH : y + Math.round((h - txtH) / 2), rw = x + w - pd;
     s += t(P, { id: 'name', x: tx0, y: ty, w: Math.max(80, (rw - tx0) * 0.6), size: body.size, line: body.line, wt: 600, c: tc, h: o.name })
       + t(P, { fixed: true, x: tx0, y: ty + body.line, w: Math.max(80, (rw - tx0) * 0.6), size: lab.size, line: lab.line, wt: 400, c: tc, h: `${o.fgName} ${isMono(th) ? 'monogram' : 'mark'}` })
@@ -194,10 +194,10 @@ PAGES.icons = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g), own = !!th.source, lab = sc(g, 'label'), body = sc(g, 'body'), val = sc(g, 'value'), H = yEnd - y0, B = th.brand;
   const framed = own && /<rect[^>]*\srx="/.test(th.hooks.mark(48, '#000000', '#000000', 'probe')), mono = isMono(th);
   const tile = (x, y, sz, id) => {
-    if (framed) return nc(rect(P, { id: 'sz', x, y, w: sz, h: sz, html: `<div class="a lg" style="left:0;top:0;width:${sz}px;height:${sz}px">${th.hooks.mark(sz, C.accent, C.accent, id)}</div>` }));
+    if (framed) return nc(rect(P, { id: 'mark', x, y, w: sz, h: sz, html: `<div class="a lg" style="left:0;top:0;width:${sz}px;height:${sz}px">${th.hooks.mark(sz, C.accent, C.accent, id)}</div>` }));
     const mh = Math.max(6, Math.round(sz * 0.36));
     return rect(P, { x, y, w: sz, h: sz, bg: C.accent, r: Math.round(sz * 0.2237) })
-      + nc(rect(P, { id: 'sz-b', x, y, w: sz, h: sz, html: `<div class="a lg" style="left:0;top:0;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
+      + nc(rect(P, { id: 'mark-b', x, y, w: sz, h: sz, html: `<div class="a lg" style="left:0;top:0;width:${sz}px;height:${sz}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
   };
   const labelAt = (x, y, w, px, note) => t(P, { id: 'px', f: 'm', x, y, w, size: val.size, line: lab.line, wt: 400, c: C.ink, h: px }) + (note ? t(P, { id: 'note', x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: note }) : '');
   const LBL = 14, labH = lab.line * 2 + LBL;

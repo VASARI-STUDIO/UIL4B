@@ -300,7 +300,7 @@ const isMonogram = (th) => !!th.source && !(th.logo && (th.logo.type === 'symbol
 function lockup(P, th, lab, x, y, h, id, boxH = h) {
   const own = !!th.source, m = markOf(P, th, h, grounds(th).light.mk, id), xg = Math.round(h * (own ? 0.25 : NOTCH / 200)), bw = Math.max(Math.round(h * 1.7), 96);
   const rowH = Math.max(h, boxH), cy = y + rowH / 2, rx = x + m.w + xg, bx = rx + 2 + xg;
-  const html = nc(rect(P, { id: 'text', x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
+  const html = nc(rect(P, { id: 'mark', x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
     + rect(P, { x: rx, y: cy - h / 2, w: 2, h, bg: C.edge })
     + rect(P, { x: bx, y: cy - boxH / 2, w: bw, h: boxH, r: 6, st: `border:1.5px dashed ${C.edge};box-sizing:border-box;` })
     + t(P, { id: 'partner-mark', x: bx, y: cy - lab.line / 2, w: bw, size: lab.size, line: lab.line, wt: 500, c: C.t1, ta: 'center', h: 'Partner mark' });

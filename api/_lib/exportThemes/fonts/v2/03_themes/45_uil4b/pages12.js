@@ -437,9 +437,10 @@ const dispLs = (th, s) => (th.source ? th.type.track(s) : -0.045);
 const pad2 = (n, total) => String(n).padStart(String(total).length, '0');
 
 // ---- the new chrome: running head (name and part, top-left), folio (mono, bottom-right), Free credit. A page passes the colours of the ground each sits on.
+import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 function runHead(P, th, G, o) {   // o: x, part, c (name), c2 (part), size
   const row = G.m / 2, size = o.size || 12;
-  return T(P, { id: 'name', x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, html: `<span>${esc(th.brand.name)}</span>${o.part ? `<span style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+  return T(P, { x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
 }
 // the running head's box on a page (page coordinates), measured: the name, a 16 px gap and the part, at 12 px, with 16 px of margin each side
 function headBox(th, G, part) {
@@ -502,7 +503,7 @@ function strip(P, th, o) {   // o: cells, heights, ai (anchor index), fg, bg, id
       return rect(P, { id: 'cell-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${markHtml(th, M, h, fg, `${o.id}s${n}`)}</div>` });
     }
     const [c, r] = ORDER[cell.whole ? 0 : o.ai], s = o.heights[n] / b.h, pt = o.pick && o.pick[n], ax = pt ? (pt.au - b.x) * s : ((b.w * (2 * c + 1)) / 6) * s, ay = pt ? (pt.av - b.y) * s : ((b.h * (2 * r + 1)) / 6) * s;
-    return rect(P, { id: 'cell-c', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${cell.w / 2 - ax}px;top:${cell.h / 2 - ay}px;line-height:0">${cropMark(th, M, o.heights[n], o.fg, `${o.id}s${n}`)}</div>` });
+    return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${cell.w / 2 - ax}px;top:${cell.h / 2 - ay}px;line-height:0">${cropMark(th, M, o.heights[n], o.fg, `${o.id}s${n}`)}</div>` });
   }).join(''));
 }
 // the Strip's anchor: the first candidate (in the Field's order) whose two crop cells, the 1,080 and 2,160 px ones, both ink 35 to 65% of their window; else the nearest
@@ -562,7 +563,7 @@ function coverOrBack(P, g, ctx, th, back) {
     const xs = back ? 640 : 0, xb = back ? 0 : 640, hl = (x, y, w, h) => rect(P, { x, y, w, h, bg: cl.mark, cls: 'hl' });
     body += hl(0, 80, 1280, 1) + hl(xs, 399, 640, 1) + hl(xb, 639, 640, 1) + hl(xs + 319.5, 80, 1, 320) + hl(xb + 319.5, 80, 1, 560) + hl(639.5, 80, 1, 560);
     labels.forEach((n, i) => { body += stripLabel(P, n, i * 320 + 20, cells[i].whole ? 80 + 320 - 20 - 16 : 672, cl.text); });
-    body += T(P, { id: 'name', x: G.m, y: 40 - 10, size: Ty.body, line: 20, wt: 500, c: cl.text, h: th.brand.name });
+    body += T(P, { id: 'all.name', x: G.m, y: 40 - 10, size: Ty.body, line: 20, wt: 500, c: cl.text, h: th.brand.name });
     if (back) body += credit(P, ctx, 0, 32, cl.text, G.w - G.m);
     else body += t(P, { fixed: true, right: G.w - G.m, y: 32, size: 12, line: 16, wt: 400, c: cl.text, html: `${ctx.free ? `<span>${esc(CREDIT)}</span>` : ''}<span>${esc(th.brand.version)}</span>`, st: 'display:flex;gap:24px;white-space:nowrap;' });
   } else {       // 4 rows of 10 modules wide in the top 10 rows (16 px 2, 180 px 3, the two crops 2.5 modules tall); the first 2 modules of each row carry its label
@@ -573,7 +574,7 @@ function coverOrBack(P, g, ctx, th, back) {
     body += hl(2 * G.m, 0, 1, 794) + cells.slice(1).map((c) => hl(2 * G.m, c.top, G.w - 2 * G.m, 1)).join('') + hl(2 * G.m, 793, G.w - 2 * G.m, 1);
     labels.forEach((n, i) => { body += stripLabel(P, n, 20, cells[i].top + cells[i].rh - 36, cl.text); });
     const fy = 1123 - 90.8 / 2 - 8;   // row 13 holds the name and the version (row 0 is the Strip's)
-    body += T(P, { id: 'name-b', x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: `<span>${esc(th.brand.name)}</span>${back ? '' : `<span style="font-weight:400">${esc(th.brand.version)}</span>`}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+    body += T(P, { id: 'name', x: G.m, y: fy, size: 12, line: 16, wt: 500, c: cl.text, html: `<span>${esc(th.brand.name)}</span>${back ? '' : `<span style="font-weight:400">${esc(th.brand.version)}</span>`}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
     body += credit(P, ctx, 0, fy, cl.text, G.w - G.m);
   }
   if (!back) {   // the title: two lines of display, left at the margin, on clear field under the small cells (80 px clear of the crops); the last baseline is y 616 at 16:9

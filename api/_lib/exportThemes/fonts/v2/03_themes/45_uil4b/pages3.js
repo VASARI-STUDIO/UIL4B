@@ -196,10 +196,10 @@ export const iconsPage = page((P, g, ctx, th) => {
   const mono13 = (x, y, w, s, c = C.ink, ta) => t(P, { id: 'text', f: 'm', x, y, w, ta, size: val.size, line: 18, wt: 400, c, h: s });
   // an app icon tile at `s` px: the brand fill, the mark in its label colour (the one shape at every size)
   const tile = (x, y, s, id) => {
-    if (framed) return nc(rect(P, { id: 'text-b', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px">${th.hooks.mark(s, C.accent, C.accent, id)}</div>` }));
+    if (framed) return nc(rect(P, { id: 'mark', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px">${th.hooks.mark(s, C.accent, C.accent, id)}</div>` }));
     const mh = Math.max(6, Math.round(s * 0.36));
     return rect(P, { x, y, w: s, h: s, bg: C.accent, r: Math.round(s * 0.2237) })
-      + nc(rect(P, { id: 'text-c', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
+      + nc(rect(P, { id: 'mark-b', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
   };
   if (own) {
     // A customer supplies no icon set, so the window shows their mark as it is used: one tile at the sizes a favicon and an app icon are cut to.
@@ -248,7 +248,7 @@ export const iconsPage = page((P, g, ctx, th) => {
   const ox = a4 ? px + prevW + 24 : px, ow = a4 ? E.inner.w - prevW - 24 : E.inner.w, oy = a4 ? py : py + prevH + 14, R = ox + ow;
   const opts = own ? ['Format', 'Size', 'Colour', 'File'] : ['Format', 'Size', 'Stroke width', 'Colour', 'File'];
   const by = E.y + eh - 16 - 40, pitch = Math.max(44, Math.min(a4 ? (own ? 110 : 72) : 54, Math.floor((by - 10 - oy) / opts.length)));   // the rows share the room above the buttons
-  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { id: 'text-d', f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
+  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { id: 'text-b', f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
   opts.forEach((name, i) => {
     const ry = oy + i * pitch + Math.round((pitch - 44) / 2);   // a roomy row keeps its content centred between its rules
     html += t(P, { id: 'name', x: ox, y: ry, size: lab.size, line: 18, wt: 500, c: C.ink, h: name, st: 'height:32px;line-height:32px;' });

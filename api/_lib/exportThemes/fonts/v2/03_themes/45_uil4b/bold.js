@@ -53,13 +53,13 @@ PAGES['co-brand'] = page((P, g, ctx, th) => {
   const x = Math.round(jx - m.w - gap), cy = a4 ? 480 : 360, ty = Math.round(cy - h / 2);
   let s = rect(P, { x: 0, y: 0, w: jx, h: g.h, bg: left }) + rect(P, { x: jx, y: 0, w: g.w - jx, h: g.h, bg: ink });
   s += runHead(P, th, G, { part: partName(ctx), c: lt, c2: lt }) + titleBlock(P, th, ctx.title, a4, G, a4 ? 1.35 * G.m : 97, jx - 2 * G.m, lt).html;
-  s += nc(rect(P, { id: 'text', x, y: ty, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
+  s += nc(rect(P, { id: 'mark', x, y: ty, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
   s += rect(P, { x: jx - 1, y: ty, w: 2, h, bg: bone, cls: 'hl' });
   const bx = jx + Math.round(gap);
   s += rect(P, { x: bx, y: ty, w: bw, h, st: `border:2px dashed ${bone};box-sizing:border-box;` });
   s += t(P, { id: 'partner-mark', x: bx, y: Math.round(cy - 12), w: bw, size: 16, line: 24, wt: 500, c: bone, ta: 'center', h: 'Partner mark' });
   const rules = ['Equal height: both marks at h.', 'Space between: 4x, x is h / 8.', 'Separator: a hairline, h tall.'], ry = (a4 ? g.h - G.m * 2.2 : g.h - 168);
-  rules.forEach((r, i) => { s += t(P, { id: 'text-b', x: G.m, y: ry + i * 28, w: jx - 2 * G.m, size: 16, line: 24, c: lt, h: r }); });
+  rules.forEach((r, i) => { s += t(P, { id: 'text', x: G.m, y: ry + i * 28, w: jx - 2 * G.m, size: 16, line: 24, c: lt, h: r }); });
   s += credit(P, ctx, G.m, footY(a4), lt) + folio(P, ctx, G, bone);
   return section(P, ctx, g, left, lt, s);
 }, 'bone');

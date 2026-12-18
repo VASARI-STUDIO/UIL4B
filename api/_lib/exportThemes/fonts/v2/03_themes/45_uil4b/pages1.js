@@ -54,7 +54,7 @@ export const cover = page((P, g, ctx, th) => {
   let top_ = '', mark = '';
   if (own) {
     // their mark, whole, top left; the neutral title sits opposite, top right. data-nocheck: a monogram's letter is drawn art (SVG font-size 38), not a type size of the page.
-    mark = rect(P, { id: 'own_mark', x: M, y: top, w: OWN_MARK, h: OWN_MARK, html: `<div class="a lg" data-nocheck style="left:0;top:0">${th.hooks.mark(OWN_MARK, ink, ink, 'cv')}</div>` });
+    mark = rect(P, { id: 'mark', x: M, y: top, w: OWN_MARK, h: OWN_MARK, html: `<div class="a lg" data-nocheck style="left:0;top:0">${th.hooks.mark(OWN_MARK, ink, ink, 'cv')}</div>` });
     top_ = t(P, { id: 'title', f: 'b', right: g.right, y: top, size: 20, line: 24, wt: 500, c: ink, h: ctx.title });
     // the customer's own palette as a full-bleed band of plain swatches (no labels) between the mark and the name, so the cover is not a flat field. The ground colour is left out (it is the page).
     const sws = [...new Set(th.colours.map((c) => String(c.hex).toUpperCase()))].filter((h) => h !== String(C.accent).toUpperCase());
@@ -63,7 +63,7 @@ export const cover = page((P, g, ctx, th) => {
       sws.forEach((hex, i) => { const x0 = Math.round((i * PW) / sws.length), x1 = Math.round(((i + 1) * PW) / sws.length); mark += rect(P, { x: x0, y: by, w: x1 - x0, h: bh, bg: hex }); });
     }
   } else {
-    top_ = t(P, { id: 'name', f: 'd', x: M, y: top, size: 20, line: 24, wt: 600, ls: -0.02, c: ink, h: th.brand.name });
+    top_ = t(P, { id: 'all.name', f: 'd', x: M, y: top, size: 20, line: 24, wt: 600, ls: -0.02, c: ink, h: th.brand.name });
     // the mark, whole and unclipped: 400 tall at the right on 16:9, the full inner width on A4. Its bottom sits MARK.gap above the headline, so it also clears the lead, version, strip and foot.
     const m = MARK[a4 ? 'a4' : 'wide'], mh = a4 ? Math.round((g.inner * 200) / 324) : m.h, mw = Math.round((mh * 324) / 200), my = headY - m.gap - mh;
     mark = rect(P, { id: 'mh', x: a4 ? M : g.right - mw, y: my, w: mw, h: mh, html: `<div class="a lg" style="left:0;top:0">${markSvg(mh, ink, 'data-role="mark"')}</div>` });

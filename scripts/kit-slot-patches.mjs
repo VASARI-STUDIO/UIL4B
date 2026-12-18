@@ -50,3 +50,15 @@ SLOT_PATCHES.push(
   P('03_themes/42_fieldwork/pages2.js', `const lg = (P, kind, o) => logo(P, kind, o).replace('class="a lg"', 'class="a lg" data-nocheck');`, `import { logoSlot } from '../../08_v2_book/lib/blocks.js';\nconst lg = (P, kind, o) => logo(P, kind, o).replace('class="a lg"', 'class="a lg" data-nocheck');`),
   P('03_themes/42_fieldwork/pages2.js', `s += §<div class="a" data-nocheck style="left:¤{fx + 32}px;`, `s += §<div class="a" data-nocheck¤{logoSlot(P)} style="left:¤{fx + 32}px;`),
 )
+
+// Toolbook's running head draws the brand name and the section in one box: the name is the shared slot, the section is the page's own.
+// The box itself is not a slot (the two spans inside it are), so the call is marked fixed with no id.
+const RUN = ['03_themes/45_uil4b/pages12.js', '03_themes/45_uil4b/pages14.js']
+const SPANS = [
+  `§<span>¤{esc(th.brand.name)}</span>¤{o.part ? §<span style="color:¤{o.c2 || o.c};font-weight:400">¤{esc(o.part)}</span>§ : ''}§`,
+  `§<span¤{slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>¤{esc(th.brand.name)}</span>¤{o.part ? §<span¤{slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:¤{o.c2 || o.c};font-weight:400">¤{esc(o.part)}</span>§ : ''}§`,
+]
+for (const f of RUN) SLOT_PATCHES.push(
+  P(f, `function runHead(P, th, G, o) {`, `import { slotAttr } from '../../08_v2_book/lib/blocks.js';\nfunction runHead(P, th, G, o) {`),
+  P(f, `html: ${SPANS[0]}`, `fixed: true, id: null, html: ${SPANS[1]}`),
+)

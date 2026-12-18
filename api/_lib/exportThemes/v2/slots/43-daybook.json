@@ -40,7 +40,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "cover",
     "contents",
@@ -79,18 +79,70 @@
     "project"
    ]
   },
+  "all.name": {
+   "type": "text",
+   "default": "Marlow Studio",
+   "size": 16,
+   "lines": 1,
+   "width": 254,
+   "limit": 16,
+   "pages": [
+    "receipt",
+    "window",
+    "newsletter",
+    "boxes"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.open": {
+   "type": "text",
+   "default": "Open",
+   "size": 24,
+   "lines": 1,
+   "width": 181,
+   "limit": 9,
+   "pages": [
+    "cover",
+    "who",
+    "pairs",
+    "status",
+    "boxes",
+    "price-board",
+    "booking",
+    "stamp",
+    "signs"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "bags.line": {
    "type": "text",
    "default": "Made in North Hobart, printed in one ink.",
    "size": 24,
    "lines": 2,
    "width": 376,
-   "limit": 48,
+   "limit": 41,
    "pages": [
     "bags"
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "bags.mh": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "bags"
+   ],
+   "shapes": [
+    "sample",
+    "project"
    ]
   },
   "bags.text-b": {
@@ -99,7 +151,7 @@
    "size": 16,
    "lines": 1,
    "width": 320,
-   "limit": 32,
+   "limit": 30,
    "pages": [
     "bags"
    ],
@@ -114,7 +166,7 @@
    "size": 16,
    "lines": 1,
    "width": 320,
-   "limit": 32,
+   "limit": 30,
    "pages": [
     "bags"
    ],
@@ -129,7 +181,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "bags"
    ],
@@ -144,7 +196,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "bags"
    ],
@@ -174,7 +226,7 @@
    "size": 16,
    "lines": 2,
    "width": 456,
-   "limit": 91,
+   "limit": 82,
    "pages": [
     "booking"
    ],
@@ -189,7 +241,7 @@
    "size": 16,
    "lines": 2,
    "width": 456,
-   "limit": 91,
+   "limit": 88,
    "pages": [
     "booking"
    ],
@@ -204,7 +256,7 @@
    "size": 16,
    "lines": 2,
    "width": 456,
-   "limit": 91,
+   "limit": 79,
    "pages": [
     "booking"
    ],
@@ -219,7 +271,7 @@
    "size": 16,
    "lines": 1,
    "width": 778,
-   "limit": 75,
+   "limit": 27,
    "pages": [
     "booking"
    ],
@@ -234,7 +286,7 @@
    "size": 16,
    "lines": 1,
    "width": 778,
-   "limit": 75,
+   "limit": 27,
    "pages": [
     "booking"
    ],
@@ -249,7 +301,7 @@
    "size": 16,
    "lines": 1,
    "width": 778,
-   "limit": 75,
+   "limit": 27,
    "pages": [
     "booking"
    ],
@@ -264,7 +316,7 @@
    "size": 16,
    "lines": 1,
    "width": 778,
-   "limit": 75,
+   "limit": 27,
    "pages": [
     "booking"
    ],
@@ -382,7 +434,7 @@
    "size": 16,
    "lines": 1,
    "width": 456,
-   "limit": 44,
+   "limit": 21,
    "pages": [
     "booking"
    ],
@@ -393,11 +445,11 @@
   },
   "booking.kind": {
    "type": "text",
-   "default": "Open",
+   "default": "Busy",
    "size": 13,
    "lines": 1,
    "width": 1142,
-   "limit": 111,
+   "limit": 65,
    "pages": [
     "booking"
    ],
@@ -408,11 +460,11 @@
   },
   "booking.kind2": {
    "type": "text",
-   "default": "Busy",
+   "default": "Closed",
    "size": 13,
    "lines": 1,
    "width": 1142,
-   "limit": 111,
+   "limit": 65,
    "pages": [
     "booking"
    ],
@@ -422,51 +474,6 @@
    ]
   },
   "booking.kind3": {
-   "type": "text",
-   "default": "Open",
-   "size": 13,
-   "lines": 1,
-   "width": 1142,
-   "limit": 111,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "booking.kind4": {
-   "type": "text",
-   "default": "Closed",
-   "size": 13,
-   "lines": 1,
-   "width": 1142,
-   "limit": 111,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "booking.kind5": {
-   "type": "text",
-   "default": "Open",
-   "size": 13,
-   "lines": 1,
-   "width": 178,
-   "limit": 17,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "booking.kind6": {
    "type": "text",
    "default": "Busy",
    "size": 13,
@@ -481,7 +488,7 @@
     "project"
    ]
   },
-  "booking.kind7": {
+  "booking.kind4": {
    "type": "text",
    "default": "Closed",
    "size": 13,
@@ -687,6 +694,17 @@
     "project"
    ]
   },
+  "booking.text": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "booking"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "booking.text-c": {
    "type": "text",
    "default": "Busy",
@@ -714,6 +732,17 @@
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "booking.text6": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "booking"
+   ],
+   "shapes": [
+    "sample",
+    "project"
    ]
   },
   "booking.text7": {
@@ -767,7 +796,7 @@
    "size": 13,
    "lines": 1,
    "width": 1162,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "booking"
    ],
@@ -782,7 +811,7 @@
    "size": 13,
    "lines": 1,
    "width": 810,
-   "limit": 81,
+   "limit": 31,
    "pages": [
     "booking"
    ],
@@ -797,7 +826,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "booking"
    ],
@@ -827,7 +856,7 @@
    "size": 13,
    "lines": 1,
    "width": 273,
-   "limit": 26,
+   "limit": 23,
    "pages": [
     "boxes"
    ],
@@ -842,7 +871,18 @@
    "size": 13,
    "lines": 2,
    "width": 73,
-   "limit": 14,
+   "limit": 13,
+   "pages": [
+    "boxes"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "boxes.emh": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "boxes"
    ],
@@ -872,7 +912,7 @@
    "size": 13,
    "lines": 1,
    "width": 273,
-   "limit": 26,
+   "limit": 23,
    "pages": [
     "boxes"
    ],
@@ -887,7 +927,7 @@
    "size": 13,
    "lines": 1,
    "width": 109,
-   "limit": 10,
+   "limit": 9,
    "pages": [
     "boxes"
    ],
@@ -957,11 +997,11 @@
   },
   "boxes.key2": {
    "type": "text",
-   "default": "Open",
+   "default": "Close",
    "size": 13,
    "lines": 1,
    "width": 109,
-   "limit": 10,
+   "limit": 9,
    "pages": [
     "boxes"
    ],
@@ -971,25 +1011,11 @@
   },
   "boxes.key3": {
    "type": "text",
-   "default": "Close",
-   "size": 13,
-   "lines": 1,
-   "width": 109,
-   "limit": 10,
-   "pages": [
-    "boxes"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "boxes.key4": {
-   "type": "text",
    "default": "Place",
    "size": 13,
    "lines": 1,
    "width": 109,
-   "limit": 10,
+   "limit": 9,
    "pages": [
     "boxes"
    ],
@@ -1027,17 +1053,14 @@
     "project"
    ]
   },
-  "boxes.name": {
-   "type": "text",
-   "default": "Plain Co",
-   "size": 16,
-   "lines": 1,
-   "width": 241,
-   "limit": 23,
+  "boxes.mh": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "boxes"
    ],
    "shapes": [
+    "sample",
     "project"
    ]
   },
@@ -1122,7 +1145,7 @@
    "size": 13,
    "lines": 1,
    "width": 78,
-   "limit": 7,
+   "limit": 6,
    "pages": [
     "boxes"
    ],
@@ -1137,7 +1160,7 @@
    "size": 13,
    "lines": 1,
    "width": 78,
-   "limit": 7,
+   "limit": 6,
    "pages": [
     "boxes"
    ],
@@ -1167,7 +1190,7 @@
    "size": 16,
    "lines": 1,
    "width": 109,
-   "limit": 10,
+   "limit": 9,
    "pages": [
     "boxes"
    ],
@@ -1347,6 +1370,16 @@
     "sample"
    ]
   },
+  "contact.lh": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
   "contact.name": {
    "type": "text",
    "default": "Marlow Studio",
@@ -1367,7 +1400,7 @@
    "size": 48,
    "lines": 2,
    "width": 760,
-   "limit": 30,
+   "limit": 28,
    "pages": [
     "contact"
    ],
@@ -1621,7 +1654,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1636,7 +1669,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1651,7 +1684,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1666,7 +1699,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1681,7 +1714,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1696,7 +1729,7 @@
    "size": 13,
    "lines": 1,
    "width": 698,
-   "limit": 70,
+   "limit": 69,
    "pages": [
     "contents"
    ],
@@ -1725,7 +1758,7 @@
    "size": 48,
    "lines": 4,
    "width": 400,
-   "limit": 31,
+   "limit": 27,
    "pages": [
     "contents"
    ],
@@ -1764,7 +1797,7 @@
   },
   "cover.br-neutral-parts": {
    "type": "text",
-   "default": "Open",
+   "default": "Set up",
    "size": 24,
    "lines": 1,
    "width": 181,
@@ -1779,7 +1812,7 @@
   },
   "cover.br-neutral-parts-b": {
    "type": "text",
-   "default": "Open",
+   "default": "Set up",
    "size": 24,
    "lines": 1,
    "width": 586,
@@ -1794,7 +1827,7 @@
   },
   "cover.br-neutral-parts-b2": {
    "type": "text",
-   "default": "Set up",
+   "default": "Make",
    "size": 24,
    "lines": 1,
    "width": 586,
@@ -1809,7 +1842,7 @@
   },
   "cover.br-neutral-parts-b3": {
    "type": "text",
-   "default": "Make",
+   "default": "Hand over",
    "size": 24,
    "lines": 1,
    "width": 586,
@@ -1824,21 +1857,6 @@
   },
   "cover.br-neutral-parts-b4": {
    "type": "text",
-   "default": "Hand over",
-   "size": 24,
-   "lines": 1,
-   "width": 586,
-   "limit": 37,
-   "pages": [
-    "cover"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "cover.br-neutral-parts-b5": {
-   "type": "text",
    "default": "Tell",
    "size": 24,
    "lines": 1,
@@ -1852,7 +1870,7 @@
     "project"
    ]
   },
-  "cover.br-neutral-parts-b6": {
+  "cover.br-neutral-parts-b5": {
    "type": "text",
    "default": "Close",
    "size": 24,
@@ -1869,7 +1887,7 @@
   },
   "cover.br-neutral-parts2": {
    "type": "text",
-   "default": "Set up",
+   "default": "Make",
    "size": 24,
    "lines": 1,
    "width": 181,
@@ -1884,7 +1902,7 @@
   },
   "cover.br-neutral-parts3": {
    "type": "text",
-   "default": "Make",
+   "default": "Hand over",
    "size": 24,
    "lines": 1,
    "width": 181,
@@ -1899,7 +1917,7 @@
   },
   "cover.br-neutral-parts4": {
    "type": "text",
-   "default": "Hand over",
+   "default": "Tell",
    "size": 24,
    "lines": 1,
    "width": 181,
@@ -1914,21 +1932,6 @@
   },
   "cover.br-neutral-parts5": {
    "type": "text",
-   "default": "Tell",
-   "size": 24,
-   "lines": 1,
-   "width": 181,
-   "limit": 11,
-   "pages": [
-    "cover"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "cover.br-neutral-parts6": {
-   "type": "text",
    "default": "Close",
    "size": 24,
    "lines": 1,
@@ -1942,13 +1945,23 @@
     "project"
    ]
   },
+  "cover.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "cover.name": {
    "type": "text",
    "default": "Marlow Studio",
    "size": 96,
    "lines": 2,
    "width": 1184,
-   "limit": 23,
+   "limit": 17,
    "pages": [
     "cover"
    ],
@@ -2131,7 +2144,7 @@
    "size": 16,
    "lines": 1,
    "width": 1080,
-   "limit": 108,
+   "limit": 70,
    "pages": [
     "cover"
    ],
@@ -2146,7 +2159,7 @@
    "size": 24,
    "lines": 1,
    "width": 1184,
-   "limit": 79,
+   "limit": 47,
    "pages": [
     "cover"
    ],
@@ -2161,7 +2174,7 @@
    "size": 13,
    "lines": 1,
    "width": 328,
-   "limit": 31,
+   "limit": 10,
    "pages": [
     "event"
    ],
@@ -2206,7 +2219,7 @@
    "size": 16,
    "lines": 2,
    "width": 340,
-   "limit": 68,
+   "limit": 60,
    "pages": [
     "event"
    ],
@@ -2236,7 +2249,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 33,
+   "limit": 29,
    "pages": [
     "event"
    ],
@@ -2260,13 +2273,35 @@
     "project"
    ]
   },
+  "event.text": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "event"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "event.text2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "event"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "event.th-source-neutral": {
    "type": "text",
    "default": "A stand at the market",
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "event"
    ],
@@ -2281,7 +2316,7 @@
    "size": 24,
    "lines": 1,
    "width": 368,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "files"
    ],
@@ -2296,7 +2331,7 @@
    "size": 24,
    "lines": 1,
    "width": 368,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "files"
    ],
@@ -2311,7 +2346,7 @@
    "size": 24,
    "lines": 1,
    "width": 368,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "files"
    ],
@@ -2326,7 +2361,7 @@
    "size": 48,
    "lines": 2,
    "width": 714,
-   "limit": 28,
+   "limit": 21,
    "pages": [
     "files"
    ],
@@ -3111,7 +3146,7 @@
    "size": 16,
    "lines": 1,
    "width": 368,
-   "limit": 35,
+   "limit": 32,
    "pages": [
     "files"
    ],
@@ -3126,7 +3161,7 @@
    "size": 16,
    "lines": 1,
    "width": 368,
-   "limit": 35,
+   "limit": 32,
    "pages": [
     "files"
    ],
@@ -3141,7 +3176,7 @@
    "size": 16,
    "lines": 1,
    "width": 368,
-   "limit": 35,
+   "limit": 32,
    "pages": [
     "files"
    ],
@@ -3604,7 +3639,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "files"
    ],
@@ -3753,7 +3788,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "files"
    ],
@@ -4028,7 +4063,7 @@
    "size": 13,
    "lines": 1,
    "width": 908,
-   "limit": 91,
+   "limit": 44,
    "pages": [
     "job-sheet"
    ],
@@ -4042,7 +4077,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4057,7 +4092,7 @@
    "size": 16,
    "lines": 1,
    "width": 720,
-   "limit": 72,
+   "limit": 53,
    "pages": [
     "job-sheet"
    ],
@@ -4072,7 +4107,7 @@
    "size": 24,
    "lines": 2,
    "width": 152,
-   "limit": 20,
+   "limit": 19,
    "pages": [
     "job-sheet"
    ],
@@ -4086,7 +4121,7 @@
    "size": 16,
    "lines": 1,
    "width": 152,
-   "limit": 14,
+   "limit": 13,
    "pages": [
     "job-sheet"
    ],
@@ -4100,7 +4135,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4115,7 +4150,7 @@
    "size": 13,
    "lines": 1,
    "width": 540,
-   "limit": 52,
+   "limit": 25,
    "pages": [
     "job-sheet"
    ],
@@ -4130,7 +4165,7 @@
    "size": 13,
    "lines": 1,
    "width": 624,
-   "limit": 60,
+   "limit": 32,
    "pages": [
     "job-sheet"
    ],
@@ -4145,7 +4180,7 @@
    "size": 16,
    "lines": 1,
    "width": 444,
-   "limit": 44,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4159,7 +4194,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4174,7 +4209,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4188,7 +4223,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4202,7 +4237,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4216,7 +4251,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4230,7 +4265,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4244,7 +4279,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4258,7 +4293,7 @@
    "size": 13,
    "lines": 1,
    "width": 444,
-   "limit": 43,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4272,7 +4307,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4286,7 +4321,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4300,7 +4335,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4314,7 +4349,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4328,7 +4363,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4342,7 +4377,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "job-sheet"
    ],
@@ -4356,7 +4391,7 @@
    "size": 13,
    "lines": 1,
    "width": 960,
-   "limit": 93,
+   "limit": 47,
    "pages": [
     "job-sheet"
    ],
@@ -4385,7 +4420,7 @@
    "size": 16,
    "lines": 2,
    "width": 236,
-   "limit": 47,
+   "limit": 46,
    "pages": [
     "job-sheet"
    ],
@@ -4415,7 +4450,7 @@
    "size": 16,
    "lines": 3,
    "width": 196,
-   "limit": 59,
+   "limit": 58,
    "pages": [
     "job-sheet"
    ],
@@ -4430,7 +4465,7 @@
    "size": 16,
    "lines": 2,
    "width": 196,
-   "limit": 39,
+   "limit": 36,
    "pages": [
     "job-sheet"
    ],
@@ -4460,7 +4495,7 @@
    "size": 13,
    "lines": 1,
    "width": 714,
-   "limit": 69,
+   "limit": 39,
    "pages": [
     "job-sheet"
    ],
@@ -4475,7 +4510,7 @@
    "size": 16,
    "lines": 1,
    "width": 444,
-   "limit": 44,
+   "limit": 15,
    "pages": [
     "job-sheet"
    ],
@@ -4489,7 +4524,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "job-sheet"
    ],
@@ -4504,7 +4539,7 @@
    "size": 13,
    "lines": 1,
    "width": 1168,
-   "limit": 113,
+   "limit": 67,
    "pages": [
     "labels"
    ],
@@ -4594,7 +4629,7 @@
    "size": 16,
    "lines": 2,
    "width": 440,
-   "limit": 88,
+   "limit": 72,
    "pages": [
     "labels"
    ],
@@ -4609,7 +4644,7 @@
    "size": 16,
    "lines": 1,
    "width": 360,
-   "limit": 34,
+   "limit": 31,
    "pages": [
     "labels"
    ],
@@ -4639,7 +4674,7 @@
    "size": 16,
    "lines": 1,
    "width": 440,
-   "limit": 42,
+   "limit": 23,
    "pages": [
     "labels"
    ],
@@ -4693,6 +4728,17 @@
     "project"
    ]
   },
+  "labels.text": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "labels"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "labels.text-b": {
    "type": "text",
    "default": "Alex Chen",
@@ -4733,6 +4779,28 @@
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "labels.text2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "labels"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "labels.text3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "labels"
+   ],
+   "shapes": [
+    "sample",
+    "project"
    ]
   },
   "labels.text4": {
@@ -4783,7 +4851,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "labels"
    ],
@@ -4807,6 +4875,17 @@
     "project"
    ]
   },
+  "mark.lh": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "mark.lockup-on": {
    "type": "text",
    "default": "Lockup on Chalk",
@@ -4822,13 +4901,24 @@
     "project"
    ]
   },
+  "mark.mh": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "mark.name": {
    "type": "text",
    "default": "Marlow Studio",
    "size": 24,
    "lines": 1,
    "width": 376,
-   "limit": 14,
+   "limit": 13,
    "pages": [
     "mark"
    ],
@@ -4843,7 +4933,7 @@
    "size": 13,
    "lines": 1,
    "width": 1172,
-   "limit": 113,
+   "limit": 68,
    "pages": [
     "mark"
    ],
@@ -4888,7 +4978,7 @@
    "size": 16,
    "lines": 2,
    "width": 480,
-   "limit": 96,
+   "limit": 80,
    "pages": [
     "mark"
    ],
@@ -4903,7 +4993,7 @@
    "size": 16,
    "lines": 2,
    "width": 480,
-   "limit": 96,
+   "limit": 73,
    "pages": [
     "mark"
    ],
@@ -4918,7 +5008,7 @@
    "size": 48,
    "lines": 2,
    "width": 560,
-   "limit": 22,
+   "limit": 19,
    "pages": [
     "mark"
    ],
@@ -4961,7 +5051,7 @@
    "size": 24,
    "lines": 1,
    "width": 176,
-   "limit": 11,
+   "limit": 10,
    "pages": [
     "merch"
    ],
@@ -5017,7 +5107,7 @@
    "size": 16,
    "lines": 2,
    "width": 340,
-   "limit": 68,
+   "limit": 60,
    "pages": [
     "merch"
    ],
@@ -5031,7 +5121,7 @@
    "size": 16,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 30,
    "pages": [
     "merch"
    ],
@@ -5045,7 +5135,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "merch"
    ],
@@ -5059,7 +5149,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "merch"
    ],
@@ -5073,7 +5163,7 @@
    "size": 16,
    "lines": 1,
    "width": 376,
-   "limit": 37,
+   "limit": 35,
    "pages": [
     "misuse"
    ],
@@ -5087,7 +5177,7 @@
    "size": 16,
    "lines": 1,
    "width": 376,
-   "limit": 37,
+   "limit": 35,
    "pages": [
     "misuse"
    ],
@@ -5115,7 +5205,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "misuse"
    ],
@@ -5129,7 +5219,7 @@
    "size": 16,
    "lines": 1,
    "width": 1150,
-   "limit": 111,
+   "limit": 66,
    "pages": [
     "misuse"
    ],
@@ -5144,7 +5234,7 @@
    "size": 16,
    "lines": 1,
    "width": 847,
-   "limit": 82,
+   "limit": 30,
    "pages": [
     "misuse"
    ],
@@ -5159,7 +5249,7 @@
    "size": 16,
    "lines": 1,
    "width": 544,
-   "limit": 52,
+   "limit": 33,
    "pages": [
     "misuse"
    ],
@@ -5189,7 +5279,7 @@
    "size": 16,
    "lines": 1,
    "width": 1150,
-   "limit": 111,
+   "limit": 66,
    "pages": [
     "misuse"
    ],
@@ -5204,7 +5294,7 @@
    "size": 16,
    "lines": 1,
    "width": 544,
-   "limit": 52,
+   "limit": 30,
    "pages": [
     "misuse"
    ],
@@ -5219,7 +5309,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "misuse"
    ],
@@ -5278,7 +5368,7 @@
    "size": 16,
    "lines": 2,
    "width": 275,
-   "limit": 55,
+   "limit": 49,
    "pages": [
     "misuse"
    ],
@@ -5293,7 +5383,7 @@
    "size": 16,
    "lines": 1,
    "width": 578,
-   "limit": 58,
+   "limit": 41,
    "pages": [
     "misuse"
    ],
@@ -5323,7 +5413,7 @@
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 27,
    "pages": [
     "misuse"
    ],
@@ -5352,7 +5442,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "newsletter"
    ],
@@ -5366,7 +5456,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "newsletter"
    ],
@@ -5380,7 +5470,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "newsletter"
    ],
@@ -5394,7 +5484,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "newsletter"
    ],
@@ -5408,7 +5498,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "newsletter"
    ],
@@ -5466,7 +5556,7 @@
    "size": 16,
    "lines": 2,
    "width": 472,
-   "limit": 94,
+   "limit": 72,
    "pages": [
     "newsletter"
    ],
@@ -5481,7 +5571,7 @@
    "size": 16,
    "lines": 2,
    "width": 472,
-   "limit": 94,
+   "limit": 76,
    "pages": [
     "newsletter"
    ],
@@ -5556,7 +5646,7 @@
    "size": 16,
    "lines": 1,
    "width": 472,
-   "limit": 45,
+   "limit": 21,
    "pages": [
     "newsletter"
    ],
@@ -5582,21 +5672,6 @@
   },
   "newsletter.name": {
    "type": "text",
-   "default": "Marlow Studio",
-   "size": 13,
-   "lines": 1,
-   "width": 1160,
-   "limit": 112,
-   "pages": [
-    "newsletter"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "newsletter.name-b": {
-   "type": "text",
    "default": "Done by 17:00",
    "size": 24,
    "lines": 1,
@@ -5610,7 +5685,7 @@
     "project"
    ]
   },
-  "newsletter.name-c": {
+  "newsletter.name-b": {
    "type": "text",
    "default": "Business cards",
    "size": 16,
@@ -5624,7 +5699,7 @@
     "sample"
    ]
   },
-  "newsletter.name-c2": {
+  "newsletter.name-b2": {
    "type": "text",
    "default": "Letterhead",
    "size": 16,
@@ -5638,7 +5713,7 @@
     "sample"
    ]
   },
-  "newsletter.name-c3": {
+  "newsletter.name-b3": {
    "type": "text",
    "default": "Swing tags",
    "size": 16,
@@ -5652,7 +5727,7 @@
     "sample"
    ]
   },
-  "newsletter.name-c4": {
+  "newsletter.name-b4": {
    "type": "text",
    "default": "Tote bag",
    "size": 16,
@@ -5666,7 +5741,7 @@
     "sample"
    ]
   },
-  "newsletter.name-c5": {
+  "newsletter.name-b5": {
    "type": "text",
    "default": "Poster, A2",
    "size": 16,
@@ -5701,7 +5776,7 @@
    "size": 13,
    "lines": 1,
    "width": 570,
-   "limit": 55,
+   "limit": 9,
    "pages": [
     "newsletter"
    ],
@@ -5716,7 +5791,7 @@
    "size": 13,
    "lines": 1,
    "width": 570,
-   "limit": 55,
+   "limit": 9,
    "pages": [
     "newsletter"
    ],
@@ -5731,7 +5806,7 @@
    "size": 13,
    "lines": 1,
    "width": 570,
-   "limit": 55,
+   "limit": 9,
    "pages": [
     "newsletter"
    ],
@@ -5746,7 +5821,7 @@
    "size": 13,
    "lines": 1,
    "width": 570,
-   "limit": 55,
+   "limit": 9,
    "pages": [
     "newsletter"
    ],
@@ -5761,7 +5836,7 @@
    "size": 13,
    "lines": 1,
    "width": 570,
-   "limit": 55,
+   "limit": 9,
    "pages": [
     "newsletter"
    ],
@@ -5791,7 +5866,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 22,
    "pages": [
     "newsletter"
    ],
@@ -5835,7 +5910,7 @@
    "size": 16,
    "lines": 1,
    "width": 1132,
-   "limit": 110,
+   "limit": 64,
    "pages": [
     "pairs"
    ],
@@ -5849,7 +5924,7 @@
    "size": 16,
    "lines": 1,
    "width": 904,
-   "limit": 87,
+   "limit": 44,
    "pages": [
     "pairs"
    ],
@@ -5863,7 +5938,7 @@
    "size": 16,
    "lines": 1,
    "width": 664,
-   "limit": 64,
+   "limit": 22,
    "pages": [
     "pairs"
    ],
@@ -5905,7 +5980,7 @@
    "size": 16,
    "lines": 2,
    "width": 440,
-   "limit": 88,
+   "limit": 76,
    "pages": [
     "pairs"
    ],
@@ -5919,7 +5994,7 @@
    "size": 32,
    "lines": 2,
    "width": 230,
-   "limit": 20,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -5933,7 +6008,7 @@
    "size": 32,
    "lines": 2,
    "width": 230,
-   "limit": 20,
+   "limit": 12,
    "pages": [
     "pairs"
    ],
@@ -5947,7 +6022,7 @@
    "size": 32,
    "lines": 2,
    "width": 230,
-   "limit": 20,
+   "limit": 13,
    "pages": [
     "pairs"
    ],
@@ -5961,7 +6036,7 @@
    "size": 32,
    "lines": 2,
    "width": 230,
-   "limit": 20,
+   "limit": 17,
    "pages": [
     "pairs"
    ],
@@ -6297,7 +6372,7 @@
    "size": 13,
    "lines": 1,
    "width": 1132,
-   "limit": 154,
+   "limit": 90,
    "pages": [
     "pairs"
    ],
@@ -6311,7 +6386,7 @@
    "size": 13,
    "lines": 1,
    "width": 904,
-   "limit": 123,
+   "limit": 61,
    "pages": [
     "pairs"
    ],
@@ -6325,7 +6400,7 @@
    "size": 48,
    "lines": 3,
    "width": 600,
-   "limit": 35,
+   "limit": 29,
    "pages": [
     "pairs"
    ],
@@ -6350,11 +6425,11 @@
   },
   "pairs.word": {
    "type": "text",
-   "default": "Open",
+   "default": "Busy",
    "size": 48,
    "lines": 1,
-   "width": 1132,
-   "limit": 36,
+   "width": 904,
+   "limit": 14,
    "pages": [
     "pairs"
    ],
@@ -6364,25 +6439,11 @@
   },
   "pairs.word2": {
    "type": "text",
-   "default": "Busy",
-   "size": 48,
-   "lines": 1,
-   "width": 904,
-   "limit": 29,
-   "pages": [
-    "pairs"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "pairs.word3": {
-   "type": "text",
    "default": "Closed",
    "size": 48,
    "lines": 1,
    "width": 664,
-   "limit": 21,
+   "limit": 7,
    "pages": [
     "pairs"
    ],
@@ -6396,7 +6457,7 @@
    "size": 13,
    "lines": 1,
    "width": 960,
-   "limit": 93,
+   "limit": 87,
    "pages": [
     "palette"
    ],
@@ -6441,7 +6502,7 @@
    "size": 16,
    "lines": 1,
    "width": 169,
-   "limit": 16,
+   "limit": 12,
    "pages": [
     "palette"
    ],
@@ -6456,7 +6517,7 @@
    "size": 16,
    "lines": 1,
    "width": 145,
-   "limit": 14,
+   "limit": 13,
    "pages": [
     "palette"
    ],
@@ -6619,7 +6680,7 @@
    "size": 13,
    "lines": 2,
    "width": 169,
-   "limit": 32,
+   "limit": 28,
    "pages": [
     "palette"
    ],
@@ -6795,7 +6856,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6810,7 +6871,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 34,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6839,7 +6900,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 20,
+   "limit": 9,
    "pages": [
     "palette"
    ],
@@ -6854,7 +6915,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 20,
+   "limit": 10,
    "pages": [
     "palette"
    ],
@@ -6911,7 +6972,7 @@
    "size": 13,
    "lines": 1,
    "width": 1168,
-   "limit": 117,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6926,7 +6987,7 @@
    "size": 13,
    "lines": 1,
    "width": 1168,
-   "limit": 117,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6955,7 +7016,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 72,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6970,7 +7031,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 72,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6999,7 +7060,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 51,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -7014,7 +7075,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 51,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -7029,7 +7090,7 @@
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 31,
    "pages": [
     "palette"
    ],
@@ -7143,7 +7204,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 19,
+   "limit": 8,
    "pages": [
     "palette"
    ],
@@ -7243,7 +7304,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 50,
+   "limit": 31,
    "pages": [
     "palette"
    ],
@@ -7258,7 +7319,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 33,
+   "limit": 19,
    "pages": [
     "palette"
    ],
@@ -7273,7 +7334,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 33,
+   "limit": 19,
    "pages": [
     "palette"
    ],
@@ -7288,7 +7349,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 19,
+   "limit": 8,
    "pages": [
     "palette"
    ],
@@ -7303,7 +7364,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "price-board"
    ],
@@ -7318,7 +7379,7 @@
    "size": 16,
    "lines": 1,
    "width": 784,
-   "limit": 106,
+   "limit": 64,
    "pages": [
     "price-board"
    ],
@@ -7333,7 +7394,7 @@
    "size": 16,
    "lines": 1,
    "width": 384,
-   "limit": 52,
+   "limit": 32,
    "pages": [
     "price-board"
    ],
@@ -7344,16 +7405,15 @@
   },
   "price-board.head": {
    "type": "text",
-   "default": "Open",
+   "default": "Prices",
    "size": 48,
    "lines": 1,
    "width": 1160,
-   "limit": 22,
+   "limit": 20,
    "pages": [
     "price-board"
    ],
    "shapes": [
-    "sample",
     "project"
    ]
   },
@@ -7363,7 +7423,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "price-board"
    ],
@@ -7378,7 +7438,7 @@
    "size": 13,
    "lines": 1,
    "width": 748,
-   "limit": 72,
+   "limit": 33,
    "pages": [
     "price-board"
    ],
@@ -7408,7 +7468,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7423,7 +7483,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7438,7 +7498,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7453,7 +7513,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7468,7 +7528,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7483,7 +7543,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7498,7 +7558,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7513,7 +7573,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7528,7 +7588,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7543,7 +7603,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 28,
+   "limit": 22,
    "pages": [
     "price-board"
    ],
@@ -7558,7 +7618,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 14,
    "pages": [
     "price-board"
    ],
@@ -7573,7 +7633,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "price-board"
    ],
@@ -7588,7 +7648,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "price-board"
    ],
@@ -7603,7 +7663,7 @@
    "size": 13,
    "lines": 1,
    "width": 784,
-   "limit": 78,
+   "limit": 47,
    "pages": [
     "price-board"
    ],
@@ -7618,7 +7678,7 @@
    "size": 13,
    "lines": 1,
    "width": 384,
-   "limit": 38,
+   "limit": 23,
    "pages": [
     "price-board"
    ],
@@ -7648,7 +7708,7 @@
    "size": 13,
    "lines": 1,
    "width": 1160,
-   "limit": 116,
+   "limit": 69,
    "pages": [
     "receipt"
    ],
@@ -7678,7 +7738,7 @@
    "size": 16,
    "lines": 2,
    "width": 312,
-   "limit": 62,
+   "limit": 45,
    "pages": [
     "receipt"
    ],
@@ -7693,7 +7753,7 @@
    "size": 16,
    "lines": 2,
    "width": 312,
-   "limit": 62,
+   "limit": 44,
    "pages": [
     "receipt"
    ],
@@ -7708,7 +7768,7 @@
    "size": 16,
    "lines": 1,
    "width": 752,
-   "limit": 73,
+   "limit": 31,
    "pages": [
     "receipt"
    ],
@@ -7723,7 +7783,7 @@
    "size": 16,
    "lines": 1,
    "width": 752,
-   "limit": 73,
+   "limit": 31,
    "pages": [
     "receipt"
    ],
@@ -7738,7 +7798,7 @@
    "size": 16,
    "lines": 1,
    "width": 752,
-   "limit": 73,
+   "limit": 31,
    "pages": [
     "receipt"
    ],
@@ -7783,7 +7843,18 @@
    "size": 16,
    "lines": 1,
    "width": 312,
-   "limit": 30,
+   "limit": 21,
+   "pages": [
+    "receipt"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "receipt.mh": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "receipt"
    ],
@@ -7793,21 +7864,6 @@
    ]
   },
   "receipt.name": {
-   "type": "text",
-   "default": "Marlow Studio",
-   "size": 16,
-   "lines": 1,
-   "width": 254,
-   "limit": 24,
-   "pages": [
-    "receipt"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "receipt.name-b": {
    "type": "text",
    "default": "North Hobart",
    "size": 13,
@@ -7916,7 +7972,7 @@
    "size": 16,
    "lines": 1,
    "width": 1160,
-   "limit": 112,
+   "limit": 67,
    "pages": [
     "receipt"
    ],
@@ -7931,7 +7987,7 @@
    "size": 16,
    "lines": 2,
    "width": 400,
-   "limit": 80,
+   "limit": 75,
    "pages": [
     "receipt"
    ],
@@ -7946,7 +8002,7 @@
    "size": 16,
    "lines": 2,
    "width": 400,
-   "limit": 80,
+   "limit": 68,
    "pages": [
     "receipt"
    ],
@@ -7991,7 +8047,7 @@
    "size": 13,
    "lines": 1,
    "width": 271,
-   "limit": 26,
+   "limit": 24,
    "pages": [
     "rules"
    ],
@@ -8035,7 +8091,7 @@
    "size": 16,
    "lines": 2,
    "width": 490,
-   "limit": 98,
+   "limit": 86,
    "pages": [
     "rules"
    ],
@@ -8168,7 +8224,7 @@
    "size": 16,
    "lines": 2,
    "width": 490,
-   "limit": 98,
+   "limit": 92,
    "pages": [
     "rules"
    ],
@@ -8198,7 +8254,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 48,
+   "limit": 45,
    "pages": [
     "rules"
    ],
@@ -8213,7 +8269,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 48,
+   "limit": 47,
    "pages": [
     "rules"
    ],
@@ -8228,7 +8284,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 48,
+   "limit": 45,
    "pages": [
     "rules"
    ],
@@ -8243,7 +8299,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 48,
+   "limit": 45,
    "pages": [
     "rules"
    ],
@@ -8258,7 +8314,7 @@
    "size": 13,
    "lines": 1,
    "width": 486,
-   "limit": 48,
+   "limit": 47,
    "pages": [
     "rules"
    ],
@@ -8491,7 +8547,7 @@
    "size": 13,
    "lines": 1,
    "width": 742,
-   "limit": 74,
+   "limit": 23,
    "pages": [
     "rules"
    ],
@@ -8626,7 +8682,7 @@
    "size": 13,
    "lines": 1,
    "width": 742,
-   "limit": 74,
+   "limit": 23,
    "pages": [
     "rules"
    ],
@@ -8641,7 +8697,7 @@
    "size": 13,
    "lines": 1,
    "width": 742,
-   "limit": 74,
+   "limit": 23,
    "pages": [
     "rules"
    ],
@@ -8833,7 +8889,7 @@
    "size": 13,
    "lines": 1,
    "width": 493,
-   "limit": 49,
+   "limit": 25,
    "pages": [
     "rules"
    ],
@@ -8890,7 +8946,7 @@
    "size": 13,
    "lines": 1,
    "width": 1183,
-   "limit": 118,
+   "limit": 71,
    "pages": [
     "rules"
    ],
@@ -8904,7 +8960,7 @@
    "size": 13,
    "lines": 1,
    "width": 1183,
-   "limit": 118,
+   "limit": 71,
    "pages": [
     "rules"
    ],
@@ -8918,7 +8974,7 @@
    "size": 13,
    "lines": 1,
    "width": 904,
-   "limit": 90,
+   "limit": 41,
    "pages": [
     "rules"
    ],
@@ -8932,7 +8988,7 @@
    "size": 13,
    "lines": 1,
    "width": 962,
-   "limit": 96,
+   "limit": 41,
    "pages": [
     "rules"
    ],
@@ -8947,7 +9003,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "rules"
    ],
@@ -8961,7 +9017,7 @@
    "size": 13,
    "lines": 1,
    "width": 962,
-   "limit": 96,
+   "limit": 47,
    "pages": [
     "rules"
    ],
@@ -8975,7 +9031,7 @@
    "size": 13,
    "lines": 1,
    "width": 962,
-   "limit": 96,
+   "limit": 47,
    "pages": [
     "rules"
    ],
@@ -8989,7 +9045,7 @@
    "size": 13,
    "lines": 1,
    "width": 1183,
-   "limit": 118,
+   "limit": 71,
    "pages": [
     "rules"
    ],
@@ -9033,7 +9089,7 @@
    "size": 48,
    "lines": 2,
    "width": 700,
-   "limit": 27,
+   "limit": 20,
    "pages": [
     "rules"
    ],
@@ -9048,7 +9104,7 @@
    "size": 16,
    "lines": 2,
    "width": 209,
-   "limit": 42,
+   "limit": 36,
    "pages": [
     "signs"
    ],
@@ -9078,7 +9134,7 @@
    "size": 16,
    "lines": 2,
    "width": 138,
-   "limit": 27,
+   "limit": 23,
    "pages": [
     "signs"
    ],
@@ -9093,7 +9149,7 @@
    "size": 16,
    "lines": 1,
    "width": 146,
-   "limit": 14,
+   "limit": 13,
    "pages": [
     "signs"
    ],
@@ -9218,8 +9274,7 @@
     "signs"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "signs.name2": {
@@ -9228,7 +9283,7 @@
    "size": 24,
    "lines": 2,
    "width": 209,
-   "limit": 16,
+   "limit": 12,
    "pages": [
     "signs"
    ],
@@ -9243,7 +9298,7 @@
    "size": 24,
    "lines": 2,
    "width": 138,
-   "limit": 10,
+   "limit": 6,
    "pages": [
     "signs"
    ],
@@ -9258,13 +9313,12 @@
    "size": 16,
    "lines": 2,
    "width": 146,
-   "limit": 17,
+   "limit": 14,
    "pages": [
     "signs"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "signs.nm-mm": {
@@ -9273,7 +9327,7 @@
    "size": 13,
    "lines": 1,
    "width": 1096,
-   "limit": 110,
+   "limit": 61,
    "pages": [
     "signs"
    ],
@@ -9288,7 +9342,7 @@
    "size": 13,
    "lines": 1,
    "width": 775,
-   "limit": 77,
+   "limit": 25,
    "pages": [
     "signs"
    ],
@@ -9333,7 +9387,7 @@
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 26,
    "pages": [
     "signs"
    ],
@@ -9348,7 +9402,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "socials"
    ],
@@ -9363,7 +9417,7 @@
    "size": 13,
    "lines": 1,
    "width": 923,
-   "limit": 89,
+   "limit": 45,
    "pages": [
     "socials"
    ],
@@ -9378,7 +9432,7 @@
    "size": 13,
    "lines": 1,
    "width": 662,
-   "limit": 64,
+   "limit": 21,
    "pages": [
     "socials"
    ],
@@ -9438,7 +9492,7 @@
    "size": 16,
    "lines": 1,
    "width": 273,
-   "limit": 26,
+   "limit": 21,
    "pages": [
     "socials"
    ],
@@ -9453,7 +9507,7 @@
    "size": 16,
    "lines": 1,
    "width": 273,
-   "limit": 26,
+   "limit": 21,
    "pages": [
     "socials"
    ],
@@ -9468,7 +9522,7 @@
    "size": 16,
    "lines": 1,
    "width": 273,
-   "limit": 26,
+   "limit": 21,
    "pages": [
     "socials"
    ],
@@ -9483,7 +9537,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 47,
    "pages": [
     "socials"
    ],
@@ -9498,7 +9552,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "socials"
    ],
@@ -9512,7 +9566,7 @@
    "size": 16,
    "lines": 2,
    "width": 229,
-   "limit": 46,
+   "limit": 45,
    "pages": [
     "socials"
    ],
@@ -9542,7 +9596,7 @@
    "size": 16,
    "lines": 2,
    "width": 229,
-   "limit": 46,
+   "limit": 45,
    "pages": [
     "socials"
    ],
@@ -9587,7 +9641,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "socials"
    ],
@@ -9617,7 +9671,7 @@
    "size": 16,
    "lines": 1,
    "width": 273,
-   "limit": 27,
+   "limit": 25,
    "pages": [
     "socials"
    ],
@@ -9632,7 +9686,7 @@
    "size": 16,
    "lines": 1,
    "width": 273,
-   "limit": 27,
+   "limit": 26,
    "pages": [
     "socials"
    ],
@@ -9648,6 +9702,17 @@
    "lines": 1,
    "width": 448,
    "limit": 43,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.big-h": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "space"
    ],
@@ -9678,6 +9743,17 @@
    "lines": 2,
    "width": 560,
    "limit": 131,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.mh": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "space"
    ],
@@ -9731,6 +9807,17 @@
     "project"
    ]
   },
+  "space.smh": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "space.the-stamp-has": {
    "type": "text",
    "default": "The stamp has its own space",
@@ -9767,7 +9854,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "space"
    ],
@@ -9842,7 +9929,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "stamp"
    ],
@@ -9991,7 +10078,7 @@
    "size": 16,
    "lines": 1,
    "width": 440,
-   "limit": 42,
+   "limit": 9,
    "pages": [
     "stamp"
    ],
@@ -10051,7 +10138,7 @@
    "size": 16,
    "lines": 1,
    "width": 440,
-   "limit": 42,
+   "limit": 9,
    "pages": [
     "stamp"
    ],
@@ -10066,7 +10153,7 @@
    "size": 16,
    "lines": 1,
    "width": 440,
-   "limit": 42,
+   "limit": 9,
    "pages": [
     "stamp"
    ],
@@ -10076,20 +10163,6 @@
    ]
   },
   "stamp.nm4": {
-   "type": "text",
-   "default": "Hand over",
-   "size": 13,
-   "lines": 1,
-   "width": 102,
-   "limit": 9,
-   "pages": [
-    "stamp"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "stamp.nm5": {
    "type": "text",
    "default": "Tell",
    "size": 13,
@@ -10103,7 +10176,7 @@
     "project"
    ]
   },
-  "stamp.nm6": {
+  "stamp.nm5": {
    "type": "text",
    "default": "Close",
    "size": 13,
@@ -10117,7 +10190,7 @@
     "project"
    ]
   },
-  "stamp.nm7": {
+  "stamp.nm6": {
    "type": "text",
    "default": "The slot",
    "size": 16,
@@ -10131,7 +10204,7 @@
     "project"
    ]
   },
-  "stamp.nm8": {
+  "stamp.nm7": {
    "type": "text",
    "default": "Line one",
    "size": 16,
@@ -10145,7 +10218,7 @@
     "project"
    ]
   },
-  "stamp.nm9": {
+  "stamp.nm8": {
    "type": "text",
    "default": "Line two",
    "size": 16,
@@ -10165,7 +10238,7 @@
    "size": 16,
    "lines": 1,
    "width": 1101,
-   "limit": 107,
+   "limit": 60,
    "pages": [
     "stamp"
    ],
@@ -10336,7 +10409,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "stamp"
    ],
@@ -10366,7 +10439,7 @@
    "size": 13,
    "lines": 1,
    "width": 1168,
-   "limit": 113,
+   "limit": 67,
    "pages": [
     "stationery"
    ],
@@ -10381,7 +10454,7 @@
    "size": 13,
    "lines": 1,
    "width": 208,
-   "limit": 20,
+   "limit": 17,
    "pages": [
     "stationery"
    ],
@@ -10411,7 +10484,7 @@
    "size": 16,
    "lines": 1,
    "width": 268,
-   "limit": 26,
+   "limit": 18,
    "pages": [
     "stationery"
    ],
@@ -10426,7 +10499,7 @@
    "size": 13,
    "lines": 1,
    "width": 268,
-   "limit": 26,
+   "limit": 19,
    "pages": [
     "stationery"
    ],
@@ -10471,7 +10544,7 @@
    "size": 16,
    "lines": 2,
    "width": 480,
-   "limit": 96,
+   "limit": 77,
    "pages": [
     "stationery"
    ],
@@ -10486,7 +10559,7 @@
    "size": 16,
    "lines": 1,
    "width": 248,
-   "limit": 24,
+   "limit": 20,
    "pages": [
     "stationery"
    ],
@@ -10501,7 +10574,7 @@
    "size": 16,
    "lines": 1,
    "width": 300,
-   "limit": 29,
+   "limit": 21,
    "pages": [
     "stationery"
    ],
@@ -10540,13 +10613,24 @@
     "project"
    ]
   },
+  "stationery.text": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "stationery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
   "stationery.text-b": {
    "type": "text",
    "default": "Alex Chen",
    "size": 16,
    "lines": 1,
    "width": 264,
-   "limit": 25,
+   "limit": 23,
    "pages": [
     "stationery"
    ],
@@ -10560,7 +10644,7 @@
    "size": 16,
    "lines": 1,
    "width": 264,
-   "limit": 26,
+   "limit": 24,
    "pages": [
     "stationery"
    ],
@@ -10574,12 +10658,45 @@
    "size": 16,
    "lines": 1,
    "width": 264,
-   "limit": 26,
+   "limit": 24,
    "pages": [
     "stationery"
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "stationery.text2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "stationery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "stationery.text3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "stationery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "stationery.text4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "stationery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
    ]
   },
   "stationery.text5": {
@@ -10630,7 +10747,7 @@
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 26,
    "pages": [
     "stationery"
    ],
@@ -10729,7 +10846,7 @@
    "size": 16,
    "lines": 2,
    "width": 420,
-   "limit": 84,
+   "limit": 78,
    "pages": [
     "status"
    ],
@@ -10743,7 +10860,7 @@
    "size": 16,
    "lines": 1,
    "width": 222,
-   "limit": 21,
+   "limit": 20,
    "pages": [
     "status"
    ],
@@ -10757,7 +10874,7 @@
    "size": 16,
    "lines": 1,
    "width": 222,
-   "limit": 21,
+   "limit": 20,
    "pages": [
     "status"
    ],
@@ -10771,7 +10888,7 @@
    "size": 16,
    "lines": 1,
    "width": 222,
-   "limit": 21,
+   "limit": 20,
    "pages": [
     "status"
    ],
@@ -10827,7 +10944,7 @@
    "size": 13,
    "lines": 1,
    "width": 240,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "status"
    ],
@@ -10841,7 +10958,7 @@
    "size": 13,
    "lines": 1,
    "width": 240,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "status"
    ],
@@ -10911,7 +11028,7 @@
    "size": 48,
    "lines": 1,
    "width": 1184,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "status"
    ],
@@ -10922,11 +11039,11 @@
   },
   "status.word": {
    "type": "text",
-   "default": "Open",
+   "default": "Busy",
    "size": 16,
    "lines": 1,
-   "width": 1132,
-   "limit": 110,
+   "width": 848,
+   "limit": 17,
    "pages": [
     "status"
    ],
@@ -10937,7 +11054,7 @@
   },
   "status.word-b": {
    "type": "text",
-   "default": "Open",
+   "default": "Busy",
    "size": 16,
    "lines": 1,
    "width": 240,
@@ -10951,25 +11068,11 @@
   },
   "status.word-b2": {
    "type": "text",
-   "default": "Busy",
-   "size": 16,
-   "lines": 1,
-   "width": 240,
-   "limit": 23,
-   "pages": [
-    "status"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "status.word-b3": {
-   "type": "text",
    "default": "Closed",
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 23,
+   "limit": 21,
    "pages": [
     "status"
    ],
@@ -10979,11 +11082,11 @@
   },
   "status.word2": {
    "type": "text",
-   "default": "Busy",
+   "default": "Closed",
    "size": 16,
    "lines": 1,
-   "width": 848,
-   "limit": 82,
+   "width": 564,
+   "limit": 17,
    "pages": [
     "status"
    ],
@@ -10994,16 +11097,15 @@
   },
   "status.word3": {
    "type": "text",
-   "default": "Closed",
-   "size": 16,
+   "default": "Error",
+   "size": 56,
    "lines": 1,
-   "width": 564,
-   "limit": 54,
+   "width": 1072,
+   "limit": 17,
    "pages": [
     "status"
    ],
    "shapes": [
-    "sample",
     "project"
    ]
   },
@@ -11013,7 +11115,7 @@
    "size": 56,
    "lines": 1,
    "width": 1072,
-   "limit": 26,
+   "limit": 17,
    "pages": [
     "status"
    ],
@@ -11057,7 +11159,7 @@
    "size": 16,
    "lines": 1,
    "width": 1172,
-   "limit": 113,
+   "limit": 68,
    "pages": [
     "tone-scale"
    ],
@@ -11072,7 +11174,7 @@
    "size": 16,
    "lines": 1,
    "width": 1032,
-   "limit": 100,
+   "limit": 54,
    "pages": [
     "tone-scale"
    ],
@@ -11087,7 +11189,7 @@
    "size": 16,
    "lines": 1,
    "width": 892,
-   "limit": 86,
+   "limit": 40,
    "pages": [
     "tone-scale"
    ],
@@ -11102,7 +11204,7 @@
    "size": 16,
    "lines": 1,
    "width": 752,
-   "limit": 73,
+   "limit": 26,
    "pages": [
     "tone-scale"
    ],
@@ -11117,7 +11219,7 @@
    "size": 16,
    "lines": 1,
    "width": 612,
-   "limit": 59,
+   "limit": 12,
    "pages": [
     "tone-scale"
    ],
@@ -11162,7 +11264,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "tone-scale"
    ],
@@ -11177,7 +11279,7 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 119,
+   "limit": 71,
    "pages": [
     "tone-scale"
    ],
@@ -11332,7 +11434,7 @@
    "size": 13,
    "lines": 1,
    "width": 752,
-   "limit": 75,
+   "limit": 27,
    "pages": [
     "tone-scale"
    ],
@@ -11347,7 +11449,7 @@
    "size": 13,
    "lines": 1,
    "width": 752,
-   "limit": 73,
+   "limit": 26,
    "pages": [
     "tone-scale"
    ],
@@ -11362,7 +11464,7 @@
    "size": 13,
    "lines": 1,
    "width": 612,
-   "limit": 61,
+   "limit": 13,
    "pages": [
     "tone-scale"
    ],
@@ -11377,7 +11479,7 @@
    "size": 13,
    "lines": 1,
    "width": 612,
-   "limit": 59,
+   "limit": 12,
    "pages": [
     "tone-scale"
    ],
@@ -11422,7 +11524,7 @@
    "size": 13,
    "lines": 1,
    "width": 1172,
-   "limit": 117,
+   "limit": 70,
    "pages": [
     "tone-scale"
    ],
@@ -11512,7 +11614,7 @@
    "size": 13,
    "lines": 1,
    "width": 1172,
-   "limit": 113,
+   "limit": 68,
    "pages": [
     "tone-scale"
    ],
@@ -11572,7 +11674,7 @@
    "size": 13,
    "lines": 1,
    "width": 1032,
-   "limit": 103,
+   "limit": 56,
    "pages": [
     "tone-scale"
    ],
@@ -11587,7 +11689,7 @@
    "size": 13,
    "lines": 1,
    "width": 1032,
-   "limit": 100,
+   "limit": 54,
    "pages": [
     "tone-scale"
    ],
@@ -11602,7 +11704,7 @@
    "size": 13,
    "lines": 1,
    "width": 892,
-   "limit": 89,
+   "limit": 41,
    "pages": [
     "tone-scale"
    ],
@@ -11617,7 +11719,7 @@
    "size": 13,
    "lines": 1,
    "width": 892,
-   "limit": 86,
+   "limit": 40,
    "pages": [
     "tone-scale"
    ],
@@ -11947,7 +12049,7 @@
    "size": 24,
    "lines": 1,
    "width": 776,
-   "limit": 52,
+   "limit": 43,
    "pages": [
     "type-roles"
    ],
@@ -11977,7 +12079,7 @@
    "size": 13,
    "lines": 1,
    "width": 776,
-   "limit": 75,
+   "limit": 63,
    "pages": [
     "type-roles"
    ],
@@ -12022,7 +12124,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 70,
+   "limit": 42,
    "pages": [
     "type"
    ],
@@ -12037,7 +12139,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "type"
    ],
@@ -12052,7 +12154,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 161,
+   "limit": 97,
    "pages": [
     "type"
    ],
@@ -12112,7 +12214,7 @@
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -12133,6 +12235,17 @@
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "uniform.bm": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "uniform"
+   ],
+   "shapes": [
+    "sample",
+    "project"
    ]
   },
   "uniform.br-first-name": {
@@ -12230,7 +12343,7 @@
    "size": 16,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 28,
    "pages": [
     "uniform"
    ],
@@ -12245,7 +12358,7 @@
    "size": 16,
    "lines": 1,
    "width": 852,
-   "limit": 82,
+   "limit": 20,
    "pages": [
     "uniform"
    ],
@@ -12260,7 +12373,7 @@
    "size": 16,
    "lines": 1,
    "width": 459,
-   "limit": 44,
+   "limit": 24,
    "pages": [
     "uniform"
    ],
@@ -12274,7 +12387,7 @@
    "size": 13,
    "lines": 1,
    "width": 911,
-   "limit": 91,
+   "limit": 40,
    "pages": [
     "uniform"
    ],
@@ -12312,13 +12425,33 @@
     "project"
    ]
   },
+  "uniform.text2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "uniform"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "uniform.text4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "uniform"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
   "uniform.title-th-id": {
    "type": "text",
    "default": "Aprons, tees, name badges",
    "size": 48,
    "lines": 2,
    "width": 1184,
-   "limit": 46,
+   "limit": 25,
    "pages": [
     "uniform"
    ],
@@ -12333,7 +12466,7 @@
    "size": 16,
    "lines": 2,
    "width": 520,
-   "limit": 104,
+   "limit": 95,
    "pages": [
     "who"
    ],
@@ -12357,11 +12490,11 @@
   },
   "who.text": {
    "type": "text",
-   "default": "Open",
+   "default": "Close",
    "size": 13,
    "lines": 1,
-   "width": 1184,
-   "limit": 115,
+   "width": 997,
+   "limit": 69,
    "pages": [
     "who"
    ],
@@ -12399,11 +12532,11 @@
   },
   "who.text2": {
    "type": "text",
-   "default": "Close",
+   "default": "Proofs",
    "size": 13,
    "lines": 1,
-   "width": 997,
-   "limit": 96,
+   "width": 826,
+   "limit": 69,
    "pages": [
     "who"
    ],
@@ -12412,20 +12545,6 @@
    ]
   },
   "who.text3": {
-   "type": "text",
-   "default": "Proofs",
-   "size": 13,
-   "lines": 1,
-   "width": 826,
-   "limit": 80,
-   "pages": [
-    "who"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "who.text4": {
    "type": "text",
    "default": "Place",
    "size": 13,
@@ -12473,27 +12592,12 @@
    "size": 13,
    "lines": 1,
    "width": 1184,
-   "limit": 115,
+   "limit": 69,
    "pages": [
     "who"
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "window.name": {
-   "type": "text",
-   "default": "Marlow Studio",
-   "size": 40,
-   "lines": 1,
-   "width": 1184,
-   "limit": 28,
-   "pages": [
-    "window"
-   ],
-   "shapes": [
-    "sample",
-    "project"
    ]
   },
   "window.open-closed": {
@@ -12502,7 +12606,7 @@
    "size": 24,
    "lines": 1,
    "width": 772,
-   "limit": 50,
+   "limit": 26,
    "pages": [
     "window"
    ],

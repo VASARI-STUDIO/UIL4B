@@ -500,7 +500,7 @@ function coverPage(theme, size, ctx) {
   let s = logo(P, 'lockup', { x: g.col(0), y: 20, h: 32, fg: K.ink }); // centre y 36, where the running head holds it
   // the quarter mark, large and cropped by the right edge; the filled quarter stays in view
   const mh = g.a4 ? 400 : 440, vis = Math.round(mh * 0.8), my = g.a4 ? 152 : 144;
-  s += rect(P, { id: 'mh', x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
+  s += rect(P, { id: 'mark', x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
   s += t(P, { id: 'visual-guidelines', f: 'd', x: g.col(0), base: g.a4 ? 1000 : 600, size: g.display(96), line: g.display(96) + 8, lines: 2, w: g.inner, html: `Visual<br><span data-role="highlight" style="background:${K.marker};${theme.source ? `color:${K.markerInk};` : ''}padding:0 ${g.a4 ? 8 : 16}px">guidelines</span>` });
   s += t(P, { id: 'version', f: 'm', x: g.col(0), base: g.a4 ? 1100 : 700, size: 12, c: 'quiet', h: B.version });
   s += credit(P, ctx, g.right);

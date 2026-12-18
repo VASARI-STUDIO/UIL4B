@@ -36,7 +36,7 @@ function lockupFit(P, th, h, fg, id, maxW) {
   return { ...L, hh };
 }
 const seal = (html) => html.replace(/(<path\b[^>]*?)fill="(#[0-9A-Fa-f]{3,8}|currentColor)"/g, '$1fill="$2" stroke="$2" stroke-width="1" vector-effect="non-scaling-stroke"');   // a mark drawn as abutting paths (Kerbside's K) shows hairline seams where their antialiased edges meet: a 1 px stroke in each path's own colour closes them
-const place = (P, x, y, m) => nc(rect(P, { id: 'text', x, y, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
+const place = (P, x, y, m) => nc(rect(P, { id: 'mark', x, y, w: m.w, h: m.h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }));
 // the colour the mark is drawn in on a ground: the accent when it holds 4.5:1 (the Toolbook rule: Accent on Bone), else the ink or the ground, whichever reads better
 const markCol = (bg) => (same(bg, C.night) ? C.darkText : contrast(C.accent, bg) >= 4.5 ? C.accent : contrast(C.ink, bg) >= contrast(C.bone, bg) ? C.ink : C.bone);
 const textOn = (bg) => readableOn(bg, C.ink, C.bone);

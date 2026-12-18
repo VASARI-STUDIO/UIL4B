@@ -21,11 +21,15 @@ const FAM = (P, f) => (f === 'd' ? P.theme.fonts.display : f === 'm' ? P.theme.f
 // slotProbe.log, when set, is told about every slot as it is drawn, so the registry builder can measure it; the page HTML is the same either way.
 const USED = new WeakMap();
 export const slotProbe = { log: null };
+// Sample content that a kit draws on many pages (client names and dates in the invoice mock-ups, a status word, the sample tagline) is one shared slot,
+// named here by its text, so a person changes it once.
+const SHARED_TEXT = { 'Harlow Joinery': 'all.client-one', 'Mende Studio': 'all.client-two', 'Okoro Print': 'all.client-three', '12 Sep': 'all.date-one', '03 Sep': 'all.date-two', '26 Aug': 'all.date-three', 'Every event, delivered.': 'all.tagline', 'IR 0214': 'all.report-code', 'Open': 'all.open' };
 function slotOf(P, o) {
   if (o.id == null) return null;
   const key = P.ctx || P, seen = USED.get(key) || USED.set(key, new Map()).get(key);
-  const base = String(o.id).includes('.') ? String(o.id) : `${P.ctx?.id ?? ''}.${o.id}`;
-  if (o.shared) return base;
+  const own = (o.h != null || o.html != null) && SHARED_TEXT[String(o.html ?? o.h).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').trim()];
+  const base = own || (String(o.id).includes('.') ? String(o.id) : `${P.ctx?.id ?? ''}.${o.id}`);
+  if (o.shared || base.startsWith('all.')) return base;
   const k = (seen.get(base) || 0) + 1;
   seen.set(base, k);
   return k > 1 ? base + k : base;
@@ -55,7 +59,7 @@ export function t(P, o) {
 }
 export function rect(P, o) {
   const st = `left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;${o.bg ? `background:${col(P, o.bg)};` : ''}${o.bd ? `border:${o.bw || 1}px solid ${col(P, o.bd)};` : ''}${o.r ? `border-radius:${o.r}px;` : ''}${o.st || ''}`;
-  return `<div class="a${o.cls ? ' ' + o.cls : ''}"${slotAttr(P, o, o.kind || (/class="a lg"/.test(o.html || '') ? 'logo' : /<img\b/.test(o.html || '') ? 'image' : 'text'))} style="${st}">${o.html || ''}</div>`;
+  return `<div class="a${o.cls ? ' ' + o.cls : ''}"${slotAttr(P, o, o.kind || (/class="a lg"|data-role="mark"/.test(o.html || '') || /^mark/.test(o.id || '') ? 'logo' : /<img\b/.test(o.html || '') ? 'image' : 'text'))} style="${st}">${o.html || ''}</div>`;
 }
 export const hr = (P, x, y, w, c = 'hair', h = 1) => rect(P, { x, y, w, h, bg: c, cls: 'hl' });
 export const vr = (P, x, y, h, c = 'hair') => rect(P, { x, y, w: 1, h, bg: c, cls: 'hl' });

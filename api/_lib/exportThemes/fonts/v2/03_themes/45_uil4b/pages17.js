@@ -352,7 +352,7 @@ const markOf = (P, th, h, fg, id) => (!th.source ? { html: th.hooks.mark(h, fg, 
 const isMonogram = (th) => !!th.source && !(th.logo && (th.logo.type === 'symbol' || th.logo.type === 'lockup'));
 function lockup(P, th, x, y, h, id, boxH = h) {   // the lockup with its top left at (x, y): mark, 4x, hairline in the middle of the gap, 4x, partner box (centred vertically on the row)
   const m = markOf(P, th, h, C.ink, id), gap = h / 4, bw = Math.max(Math.round(h * 1.7), 96), rowH = Math.max(h, boxH), cy = y + rowH / 2, rx = x + m.w + gap, bx = rx + gap;
-  const html = nc(rect(P, { id: 'text', x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
+  const html = nc(rect(P, { id: 'mark', x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
     + rect(P, { x: Math.round(x + m.w + gap - 0.5), y: cy - h / 2, w: 1, h, bg: C.edge, cls: 'hl' })
     + rect(P, { x: bx, y: cy - boxH / 2, w: bw, h: boxH, st: `border:1.5px dashed ${C.edge};box-sizing:border-box;` })
     + t(P, { id: 'partner-mark', x: bx, y: cy - 8, w: bw, size: 12, line: 16, wt: 500, c: C.t1, ta: 'center', h: 'Partner mark' });

@@ -73,6 +73,8 @@ export async function buildRegistry(kit) {
       if (type === 'text' && !hasWords(e.text)) continue
       const page = e.id.startsWith(`${e.P.ctx.id}.`) ? e.P.ctx.id : null
       const cur = slots[e.id] || (slots[e.id] = { type, default: e.text, ...(type === 'text' ? capacity(e) : {}), pages: [], shapes: [] })
+      // a shared slot has to fit every page that draws it: it takes the tightest limit (never under its own default)
+      if (type === 'text' && cur.limit != null) { const cap = capacity(e); if (cap.limit < cur.limit) cur.limit = Math.max(cap.limit, [...cur.default].length) }
       if (page && !cur.pages.includes(page)) cur.pages.push(page)
       if (!page && !cur.pages.includes(e.P.ctx.id)) cur.pages.push(e.P.ctx.id)
       if (!cur.shapes.includes(shape)) cur.shapes.push(shape)
