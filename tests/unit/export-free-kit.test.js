@@ -106,7 +106,7 @@ test('Pro gets the free kit and its whole book without the credit', async () => 
   assert.equal(creditsIn(res.body.html), 0)
 })
 
-test('a locked kit previews its cover and palette for Free; any other Pro theme stays locked', async () => {
+test('no single kit page is served to anyone; a locked kit stays refused for Free', async () => {
   const preview = async (plan, theme, page) => {
     const res = fakeRes()
     await serveExportLivePreview({ headers: { authorization: 'Bearer t' }, body: { theme, page, brand: { name: 'Tide', design } } }, res, {
@@ -117,15 +117,12 @@ test('a locked kit previews its cover and palette for Free; any other Pro theme 
   }
   for (const id of KITS) {
     for (const page of ['guideCover', 'guidePalette']) {
-      const res = await preview(FREE, id, page)
-      assert.equal(res.code, 200, `${id} ${page}`)
-      assert.match(res.body.html, /data-uil4b-mark/, 'the Free mark is on the page')
+      for (const plan of [FREE, PRO]) assert.equal((await preview(plan, id, page)).code, 400, `${id} ${page}: not a served page`)
     }
     assert.equal((await preview(FREE, id, 'book')).code, 400, `${id}: a kit has no book row`)
+    assert.equal((await preview(FREE, id, 'guideBook')).code, id === FREE_KIT ? 200 : 403, `${id} whole book for Free`)
   }
-  assert.equal((await preview(FREE, '21-presentation', 'guideCover')).code, 400)
-  assert.equal((await preview(PRO, KIT, 'guideCover')).code, 200)
-  assert.deepEqual(assertThemeAccess(FREE, slides(KIT), { preview: true }), { ok: true })
+  assert.equal((await preview(PRO, KIT, 'guideBook')).code, 200)
 })
 
 test('Label and Swiss Field are hidden, and every format keeps an offered theme', () => {

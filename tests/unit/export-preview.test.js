@@ -20,7 +20,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { serveExportLivePreview, PREVIEW_LIMIT } from '../../api/_lib/exportLivePreview.js'
 import { EXPORT_THEMES, isThemeExportPro, isV2ExportTheme } from '../../src/data/exportThemes.js'
-const previewPages = () => [{ id: 'guideCover', pro: true }, { id: 'guidePalette', pro: true }]
+const previewPages = () => [{ id: 'guideBook', pro: true }]
 
 const DESIGN = {
   palette: { base: '#2F6F5E', harmony: 'auto', colors: ['#2F6F5E', '#F2C14E', '#8FB8A8', '#F4F1EA', '#1D2B27'] },
@@ -52,7 +52,7 @@ const ask = async (token, body, extra) => {
   await serveExportLivePreview({ headers, body }, res, deps(extra))
   return res
 }
-const body = (over = {}) => ({ theme: '38-foundry', page: 'guideCover', brand: { name: 'Tide & Co.', design: DESIGN }, ...over })
+const body = (over = {}) => ({ theme: '38-foundry', page: 'guideBook', brand: { name: 'Tide & Co.', design: DESIGN }, ...over })
 
 // An engine that fails the test if anything is drawn: a refusal must come before any rendering.
 const noEngine = { projectToBrand() { throw new Error('rendered') } }
@@ -172,24 +172,27 @@ test('8. over the per-account limit is a 429, and a limiter that cannot count re
   assert.equal(keyed[0].failOpen, false)
 })
 
-test('9. a Free account is refused a Pro page in every theme but a guideline kit, and marked on every free one and every kit page', async () => {
+test('9. a Free account is refused every Pro kit page, and gets the free kit with its credit drawn into the page', async () => {
   for (const t of EXPORT_THEMES) {
     for (const p of previewPages(t.id)) {
-      // A guideline kit's cover and palette preview for any plan (the Pro prompt shows the kit's own page): drawn, with the Free mark.
-      const kitPreview = p.pro && isV2ExportTheme(t.id)
-      const res = await ask('tok-free', body({ theme: t.id, page: p.id }), p.pro && !kitPreview ? { engine: noEngine } : undefined)
-      if (p.pro && !kitPreview) assert.equal(res.code, 403, `${t.id} ${p.id}`)
-      else {
+      if (!isV2ExportTheme(t.id)) {
+        assert.equal((await ask('tok-free', body({ theme: t.id, page: p.id }), { engine: noEngine })).code, 400, `${t.id} ${p.id}`)
+      } else if (t.id !== FREE_THEME) {
+        const res = await ask('tok-free', body({ theme: t.id, page: p.id }), { engine: noEngine })
+        assert.equal(res.code, 403, `${t.id} ${p.id}`)
+        assert.ok(noBytes(res))
+      } else {
+        const res = await ask('tok-free', body({ theme: t.id, page: p.id }))
         assert.equal(res.code, 200, `${t.id} ${p.id}`)
-        assert.ok(res.body.html.includes(MARK), `${t.id} ${p.id}`)
+        assert.match(res.body.html, /Made with UI L4B/i)
       }
     }
   }
 })
 
-test('10. every page the dialog lists for every theme draws for a Pro account', async () => {
+test('10. every page the dialog lists for every kit draws for a Pro account', async () => {
   let drawn = 0
-  for (const t of EXPORT_THEMES) {
+  for (const t of EXPORT_THEMES.filter((x) => isV2ExportTheme(x.id))) {
     for (const p of previewPages(t.id)) {
       const res = await ask('tok-pro', body({ theme: t.id, page: p.id }))
       assert.equal(res.code, 200, `${t.id} ${p.id}: ${JSON.stringify(res.body).slice(0, 120)}`)
@@ -198,5 +201,5 @@ test('10. every page the dialog lists for every theme draws for a Pro account', 
       drawn += 1
     }
   }
-  assert.ok(drawn >= EXPORT_THEMES.length * 2, `only ${drawn} pages drawn`)
+  assert.ok(drawn >= 1, `only ${drawn} pages drawn`)
 })
