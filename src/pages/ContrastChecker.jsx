@@ -316,7 +316,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   // At 320 the bar has no room for a second line of name beside the icon: Preview lives in More there.
   const toolbarTight = useMediaQuery('(max-width: 359px)')
   // On a phone the back button is the arrow alone (named "Back to palette" for assistive tech), so Preview keeps its place on the row.
-  const backNamed = useMediaQuery('(min-width: 400px)')
+  const backNamed = useMediaQuery('(min-width: 430px)')
   const [sceneId, setSceneId] = useState('text')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
