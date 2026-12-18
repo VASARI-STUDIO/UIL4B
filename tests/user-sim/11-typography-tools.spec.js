@@ -169,7 +169,7 @@ test.describe('Type Scale Generator', () => {
     await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(0)
     await expect(page.locator('#tsc-view-panel')).not.toHaveAttribute('role', 'tabpanel')
 
-    const preview = page.locator('.tsc-preview-btn')
+    const preview = page.locator('.tsc-preview-btn, .tsc-preview-tb')
     await expect(preview).toHaveAttribute('aria-haspopup', 'dialog')
     await preview.focus()
     await page.keyboard.press('Enter')
@@ -223,7 +223,7 @@ test.describe('Type Scale Generator', () => {
     await page.setViewportSize({ width: 320, height: 720 })
     await go(page, '/create/type-scale')
 
-    await expect(page.locator('.tsc-preview-btn')).toBeVisible()
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
     const overflowed = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     )

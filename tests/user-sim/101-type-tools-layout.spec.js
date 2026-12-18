@@ -41,7 +41,7 @@ const TOOLS = [
   {
     route: '/create/type-scale',
     title: 'Type Scale',
-    output: '.tsc-page .tsc-preview-btn',
+    output: '.tsc-page .tsc-preview-btn, .tsc-page .tsc-preview-tb',
     // The page preview is a dialog behind the Preview button. Below 1024 the scale lives in
     // the settings sheet, so the Preview button stands for the output there and the default
     // rule (the output starts on the first screen) holds at 768 too; from 1024 the ladder is the output.

@@ -368,7 +368,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
     const source = await page.evaluate(() => {
       const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
       const width = document.querySelector('.tsc-width-bar')
-      const screen = document.querySelector('.tsc-preview-btn')
+      const screen = document.querySelector('.tsc-preview-btn, .tsc-preview-tb')
       const dock = document.querySelector('[data-tl-dock]')
       return {
         screenThenWidth: follows(screen, width),
@@ -388,7 +388,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
 
     const tops = await page.evaluate(() => {
       const top = sel => document.querySelector(sel).getBoundingClientRect().top + window.scrollY
-      return { width: top('#tsc-width'), screen: top('.tsc-preview-btn') }
+      return { width: top('#tsc-width'), screen: top('.tsc-preview-btn, .tsc-preview-tb') }
     })
     expect(tops.screen, 'the Preview button is above Preview width').toBeLessThan(tops.width)
 
@@ -399,7 +399,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
       await page.keyboard.press('Tab')
       const stop = await page.evaluate(() => {
         const el = document.activeElement
-        const zone = el.closest('.tsc-row') ? 'row' : el.closest('.tsc-sheet') ? 'sheet' : el.closest('.tsc-width-bar') ? 'width' : el.closest('.tsc-preview-btn') ? 'preview' : 'other'
+        const zone = el.closest('.tsc-row') ? 'row' : el.closest('.tsc-sheet') ? 'sheet' : el.closest('.tsc-width-bar') ? 'width' : el.closest('.tsc-preview-btn, .tsc-preview-tb') ? 'preview' : 'other'
         return { zone, name: (el.getAttribute('aria-label') || el.textContent || el.id).trim().slice(0, 40) }
       })
       stops.push(stop)
@@ -451,7 +451,7 @@ test.describe('Type Scale · the ladder and its Preview button', () => {
     await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
     await expect(page.locator('.tpv-host')).toHaveCount(0)
     await expect(page.locator('.tsc-row')).toHaveCount(6)
-    await expect(page.locator('.tsc-preview-btn')).toBeVisible()
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
   })
 
   test('at 1440 the page opens on Desktop width', async ({ page }) => {
@@ -473,7 +473,7 @@ test.describe('Type Scale · the ladder and its Preview button', () => {
     expect(await settleTypeScaleView(page)).toBe('ladder')
 
     await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(0)
-    await expect(page.locator('.tsc-preview-btn')).toBeVisible()
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
     await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
     // Code is a drawer, closed until the dock's Code is pressed.
     await expect(page.locator('.tsc-dock .tsc-code-btn')).toHaveAttribute('aria-expanded', 'false')
