@@ -135,3 +135,104 @@ for (const t of TOOLS) {
     })
   })
 }
+
+// ---- Fix round 2 (PR 1359): the named trace, the size note, the 44 px dock and FontInUse ----
+// Seen to fail (make each break, watch the named check fail, restore):
+//   named trace  page.addStyleTag `.ps-tr-c { flex: none; max-width: 2rem; overflow: hidden }` ... or `.ps-trace { flex: 1 1 3.5rem }`: the count is clipped
+//   size note    page.addStyleTag `.ps-info [data-scale-label] { display: inline !important }`: the size note shows beside the trace
+//   44 px dock   page.addStyleTag `.ps-dock button { min-width: 30px !important; width: 30px }`: a dock button is under 44
+//   FontInUse    remove `.ps-tr-c{flex:none}` or set `.ps-trace{flex:1 1 3.5rem}` via addStyleTag: the FontInUse trace clips at 320 / 1024
+const FONT_CATALOGUE = { fonts: [{ family: 'Roboto', category: 'sans-serif', variants: [300, 400, 500, 700], subsets: ['latin'], popularity: 0 }] }
+
+// Opens the Font Gallery dossier's Examples tab (the FontInUse preview) at the viewport given.
+async function openFontInUse(page, width) {
+  await page.setViewportSize({ width, height: 900 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: FONT_CATALOGUE }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card').first()).toBeVisible()
+  await page.locator('.fg-card-open').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Roboto' })
+  await expect(dialog).toBeVisible()
+  if (width < 768) await dialog.getByRole('tab', { name: 'Examples', exact: true }).click()
+  await expect(dialog.locator('.ps').first()).toBeVisible()
+  return dialog
+}
+
+// Turns a trace on in a FontInUse frame through a legend chip, the way a user does (phone: the Colours-style sheet).
+async function fontInUseTraceOn(dialog, page, phone) {
+  if (phone) {
+    await dialog.locator('.ps-dock .ps-quiet').last().click()
+    await page.locator('.ps-sheet .ps-lg').first().click()
+  } else {
+    await dialog.locator('.ps-legend .ps-lg, .ps-lg').first().click()
+  }
+  await expect(dialog.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?|is not used/)
+}
+
+const clip = (page, scope) => page.evaluate((sel) => {
+  const root = document.querySelector(sel) || document
+  const tr = root.querySelector('.ps-trace')
+  const c = tr && tr.querySelector('.ps-tr-c')
+  const sizeNote = root.querySelector('[data-scale-label]')
+  return {
+    text: tr ? (tr.querySelector('.ps-tr-vis') || tr).textContent.replace(/\s+/g, ' ').trim() : null,
+    traceClipped: tr ? tr.scrollWidth - tr.clientWidth : null,
+    countClipped: c ? c.scrollWidth - c.clientWidth : null,
+    countVisible: c ? c.getBoundingClientRect().width > 0 : null,
+    sizeNoteShown: !!sizeNote && getComputedStyle(sizeNote).display !== 'none' && sizeNote.getBoundingClientRect().width > 0,
+  }
+}, scope)
+
+for (const t of TOOLS.filter((x) => x.route === 'font-pair' || x.route === 'palette')) {
+  test(`${t.route} at 390: the phone trace reads "<name> · N places", the count is not clipped, the size note is hidden`, async ({ page }) => {
+    await open(page, t.route)
+    await traceOn(page, t.route)
+    const m = await clip(page, '.ps--phone')
+    expect(m.text, 'visible trace text').toMatch(/^.+· \d+ places?$/)
+    expect(m.countClipped, '.ps-tr-c scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+    expect(m.traceClipped, '.ps-trace scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+    expect(m.sizeNoteShown, 'size note shown beside the trace').toBe(false)
+  })
+}
+
+test.describe('dock buttons at 320', () => {
+  test.use({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true })
+  for (const route of ['font-pair', 'type-scale']) {
+    test(`every ${route} dock button is at least 44 x 44`, async ({ page }) => {
+      await open(page, route)
+      const dock = await measure(page).then((m) => m.dock)
+      expect(dock.length, 'dock buttons found').toBeGreaterThan(0)
+      for (const b of dock) {
+        expect(b.width, `"${b.name}" width`).toBeGreaterThanOrEqual(44)
+        expect(b.height, `"${b.name}" height`).toBeGreaterThanOrEqual(44)
+      }
+    })
+  }
+  test('every FontInUse dock button is at least 44 x 44, and a named trace keeps its count', async ({ page }) => {
+    const dialog = await openFontInUse(page, 320)
+    await fontInUseTraceOn(dialog, page, true)
+    const dock = await page.evaluate(() => [...document.querySelectorAll('.ps--phone .ps-dock button')].map((b) => {
+      const r = b.getBoundingClientRect(); return { name: b.getAttribute('aria-label') || b.textContent.trim(), width: r.width, height: r.height }
+    }))
+    expect(dock.length, 'dock buttons found').toBeGreaterThan(0)
+    for (const b of dock) {
+      expect(b.width, `"${b.name}" width`).toBeGreaterThanOrEqual(44)
+      expect(b.height, `"${b.name}" height`).toBeGreaterThanOrEqual(44)
+    }
+    const m = await clip(page, '.ps--phone')
+    expect(m.countClipped, 'FontInUse .ps-tr-c clipped at 320').toBeLessThanOrEqual(0)
+    expect(m.sizeNoteShown, 'size note shown beside the trace').toBe(false)
+  })
+})
+
+test.describe('FontInUse footer at 1024', () => {
+  test.use({ viewport: { width: 1024, height: 800 } })
+  test('the footer trace is not clipped', async ({ page }) => {
+    const dialog = await openFontInUse(page, 1024)
+    await fontInUseTraceOn(dialog, page, false)
+    const m = await clip(page, '.ps:not(.ps--phone)')
+    expect(m.text, 'visible trace text').toMatch(/\d+ places?|Not used/)
+    expect(m.traceClipped, '.ps-trace scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+    expect(m.countClipped, '.ps-tr-c scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+  })
+})
