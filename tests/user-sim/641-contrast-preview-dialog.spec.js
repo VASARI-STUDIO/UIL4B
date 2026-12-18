@@ -2,16 +2,16 @@
 // parts a pair fails, the legend names the pair, pinning draws rings, Escape gives focus back, and the
 // dialog never scrolls as a whole (only the stage may) at five viewports in both themes.
 //
-//   P1  the Preview button opens the dialog at 390 and 1440
+//   P1  the Preview button opens the dialog at 1440, 390 and 320
 //   P2  the five scenes are tabs and the arrow keys move between them
-//   P3  Show parts is off at rest; a failing pair marks parts, a passing pair leaves the body text alone
+//   P3  Show parts is off at rest; a failing pair outlines one group per real scene, a passing pair none, and no label text appears
 //   P4  the legend's first chip names the pair's ratio
 //   P5  pinning a chip draws rings and shows no tag
 //   P6  Escape and Close shut it and focus goes back to the Preview button
 //   P7  the dialog body never scrolls, and neither does the page behind it
 //
 // MUTATIONS, each to be watched going red:
-//   P3  stop writing `data-fail` in scenes/DialogScenes.jsx (or ignore `check`)
+//   P3  make fails() in dialogChecks.js always return false (the group test goes red)
 //   P4  start the legend rows with a job instead of the pair in dialogChecks.js
 //   P5  render `.ps-rtag` for pinned chips in PreviewStage
 //   P7  give `.ctd-card` `overflow:auto` with a taller child
@@ -20,7 +20,8 @@ import { go } from './helpers.js'
 
 const FAIL = '?fg=777777&bg=FFFFFF' // 4.48:1, fails 4.5:1 body text
 const PASS = '?fg=111111&bg=FFFFFF'
-const SCENES = ['Sign-up form', 'Pricing table', 'Alert and toast', 'Text', 'Form']
+const SCENES = ['Sign-up', 'Pricing', 'Alert', 'Text', 'Form']
+const REAL_SCENES = SCENES.slice(0, 3)
 
 async function open(browser, { width, height, query = FAIL, theme = 'light' }) {
   const ctx = await browser.newContext({ viewport: { width, height } })
@@ -38,12 +39,14 @@ async function openDialog(page) {
 }
 const showParts = (page) => dialog(page).getByRole('button', { name: 'Show parts' })
 
-for (const [width, height] of [[390, 844], [1440, 900]]) {
+for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) {
   test(`P1 the Preview button opens the dialog at ${width}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     const btn = page.locator('.cc-preview-btn:visible')
     await expect(btn).toHaveCount(1)
-    await expect(btn).toHaveAccessibleName(/Preview/)
+    await expect(btn).toHaveAccessibleName('Preview on real screens')
+    const box = await btn.boundingBox()
+    expect(box.x >= 0 && box.x + box.width <= width && box.width >= 24 && box.height >= 24, `the button sits on screen at a tappable size at ${width}`).toBe(true)
     await expect(btn).toHaveAttribute('aria-expanded', 'false')
     await openDialog(page)
     await expect(btn).toHaveAttribute('aria-expanded', 'true')
@@ -79,33 +82,88 @@ test('P2 on a phone a scene is picked from the Previews sheet', async ({ browser
   await dialog(page).locator('.ps-pick').click()
   const sheet = page.getByRole('dialog', { name: 'Previews' })
   await expect(sheet.getByRole('tab')).toHaveCount(5)
-  await sheet.getByRole('tab', { name: /^Pricing table/ }).click()
-  await expect(dialog(page).getByRole('tabpanel', { name: 'Pricing table' })).toBeVisible()
+  await sheet.getByRole('tab', { name: /^Pricing/ }).click()
+  await expect(dialog(page).getByRole('tabpanel', { name: 'Pricing' })).toBeVisible()
   await ctx.close()
 })
 
-test('P3 Show parts is off at rest, and a failing pair is marked only when it is on', async ({ browser }) => {
+const pickScene = (page, scene) => dialog(page).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+const groups = (page) => dialog(page).locator('[data-gfail="on"]')
+// What a person can read on the stage: the scenes' text, whatever the toggle says.
+const stageText = (page) => dialog(page).locator('.tp-stage').first().innerText()
+
+test('P3 Show parts is off at rest and a failing pair outlines one group at a time in each real scene', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
   await openDialog(page)
   await expect(showParts(page)).toHaveAttribute('aria-pressed', 'false')
-  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  for (const scene of REAL_SCENES) {
+    await pickScene(page, scene)
+    await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(groups(page), `${scene}: nothing is outlined with Show parts off`).toHaveCount(0)
+  }
   await showParts(page).click()
   await expect(showParts(page)).toHaveAttribute('aria-pressed', 'true')
-  await expect(dialog(page).locator('[data-fail="on"]').first()).toBeVisible()
-  await expect(dialog(page).locator('[data-fail="on"][data-role~="body"]').first(), 'body text is what #777 on white fails').toBeVisible()
+  for (const scene of REAL_SCENES) {
+    await pickScene(page, scene)
+    await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(groups(page).first(), `${scene}: a failing group is outlined`).toBeAttached()
+    const n = await groups(page).count()
+    const nested = await dialog(page).locator('[data-gfail="on"] [data-gfail="on"]').count()
+    expect(n, `${scene}: ${n} groups outlined`).toBeGreaterThan(0)
+    expect(nested, `${scene}: groups never nest`).toBe(0)
+  }
   await showParts(page).click()
-  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  for (const scene of REAL_SCENES) {
+    await pickScene(page, scene)
+    await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(groups(page), `${scene}: switching Show parts off clears every outline`).toHaveCount(0)
+  }
   await ctx.close()
 })
 
-test('P3 a passing pair leaves the body text unmarked with Show parts on', async ({ browser }) => {
+test('P3 a passing pair outlines no group in any scene with Show parts on', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
   await openDialog(page)
   await showParts(page).click()
   await expect(showParts(page)).toHaveAttribute('aria-pressed', 'true')
-  await expect(dialog(page).locator('[data-role~="body"]').first(), 'the scene has body text to be marked').toBeVisible()
-  await expect(dialog(page).locator('[data-fail="on"][data-role~="body"]')).toHaveCount(0)
-  await expect(dialog(page).locator('[data-fail="on"]')).toHaveCount(0)
+  for (const scene of SCENES) {
+    await pickScene(page, scene)
+    await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    await expect(dialog(page).locator('[data-role]').first(), `${scene} has parts that could be marked`).toBeAttached()
+    await expect(groups(page), `${scene}: a passing pair is not outlined`).toHaveCount(0)
+    await expect(dialog(page).locator('[data-fail="on"]'), `${scene}: no part is marked`).toHaveCount(0)
+  }
+  await ctx.close()
+})
+
+test('P3 Show parts adds no text to the page', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
+  await openDialog(page)
+  for (const scene of REAL_SCENES) {
+    await pickScene(page, scene)
+    await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+    const off = await stageText(page)
+    await showParts(page).click()
+    await expect(groups(page).first()).toBeAttached()
+    expect(await stageText(page), `${scene}: the words on the page with Show parts on`).toBe(off)
+    await showParts(page).click()
+    await expect(groups(page)).toHaveCount(0)
+  }
+  await ctx.close()
+})
+
+test('P3 on a phone Show parts is in the dialog header More menu and outlines the failing groups', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 390, height: 844, query: FAIL })
+  await openDialog(page)
+  await expect(groups(page)).toHaveCount(0)
+  await dialog(page).getByRole('button', { name: 'More', exact: true }).click()
+  const more = page.getByRole('dialog', { name: 'More' })
+  const toggle = more.getByRole('button', { name: 'Show parts' })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await toggle.click()
+  await expect(more, 'turning Show parts on closes the sheet so the page is in view').toBeHidden()
+  await expect(dialog(page), 'the dialog stays open').toBeVisible()
+  await expect(groups(page).first()).toBeAttached()
   await ctx.close()
 })
 
@@ -132,7 +190,7 @@ test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {
   await ctx.close()
 })
 
-for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape']]) {
+for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape'], [320, 640, 'Escape']]) {
   test(`P6 ${how} shuts the dialog at ${width} and focus returns to Preview`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     await openDialog(page)

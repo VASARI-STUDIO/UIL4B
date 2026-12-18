@@ -56,9 +56,9 @@ const TOOLS = [
   // Back is an icon-only square on the row (named "Back to the previous gradient") and a
   // text row named "Back" in the overflow.
   { route: '/create/gradient', actions: ['Random', { row: 'Back to the previous gradient', menu: 'Back' }, { row: 'Redo', menu: 'Redo' }, 'Reset'], primary: /^Save or share/, title: 'Gradient', phoneDock: true },
-  // Under 768 the Preview button is a toolbar item (from 768 it sits in the stage footer). At 320 it
-  // does not fit beside Copy, so it folds into the overflow with Send feedback; from 360 it stays on the row.
-  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
+  // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
+  // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
+  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
   // Export (the primary) opens the shared dialog and Copy CSS is on the row where it fits, else in More.
