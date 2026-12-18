@@ -1240,10 +1240,13 @@ function ledger(page) {
     // Measured with the Controls sheet open (the panel and the stop window live in it on a phone), then left as found.
     async mark(step) {
       const wasOpen = (await page.locator('.grd-sheet').count()) > 0
+      // Opening the sheet collapses the Random tray on a phone, so put it back as it was after the reading.
+      const trayWas = await page.locator('.grd-tune-tray').isVisible()
       await openGradientControls(page)
       await settle(page)
       rows.push({ step, ...(await shapeOf(page)) })
       if (!wasOpen) await closeGradientControls(page)
+      if (!wasOpen && trayWas) await openRandomSettings(page)
     },
     get count() { return rows.length },
     drift() {
@@ -1319,8 +1322,14 @@ test.describe('the page does not move at 390px (touch)', () => {
     await chips(page).nth(1).tap(); await l.mark('bulk colour')
     await page.locator('.grd-sel-clear').tap(); await l.mark('Done')
     await closeGradientControls(page)
+    // Opening the sheet collapsed the Random tray (it stays collapsed on close); open it for the ticks.
+    await openRandomSettings(page)
+    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
+    await expect(checklist(page)).toBeVisible()
 
     await tick(page, 'Neutral 500').check(); await l.mark('one tick')
+    // The reading above opened the sheet, which collapsed the tray and its checklist; bring them back.
+    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
     await tick(page, 'Colour 8 500').check(); await l.mark('two ticks')
     expect(l.count).toBe(11)
     expect(l.drift(), l.drift().join('\n')).toEqual([])

@@ -411,7 +411,8 @@ async function cap(page, colors) {
     moreHref: (await more.count()) ? await more.first().getAttribute('href') : null,
     row: await page.evaluate(() => document.querySelector('.grd-paint').getBoundingClientRect().height),
     page: await page.evaluate(() => document.documentElement.scrollHeight),
-    paletteRadio: await page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true }).getAttribute('aria-disabled'),
+    // The Colours choices sit in the Random tray, which the open sheet collapses: open it (sheet closed) to read.
+    paletteRadio: await (async () => { await openRandomSettings(page); return page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true }).getAttribute('aria-disabled') })(),
   }
 }
 

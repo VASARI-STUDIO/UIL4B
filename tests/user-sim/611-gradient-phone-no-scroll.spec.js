@@ -11,6 +11,7 @@
 // -> both "sheet closed" tests and both "sheet open" tests go red on the page height.
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
+import { openRandomSettings } from './gradient-controls.js'
 
 const SCREENS = [[390, 844], [360, 740]]
 
@@ -123,5 +124,28 @@ test.describe('Gradient dock behind the open sheet', () => {
     await expect(dock).not.toHaveAttribute('aria-hidden', /.*/)
     await expect(page.locator('.grd-sheet-pill'), 'focus is on the pill').toBeFocused()
     await expect(dock.getByRole('button', { name: /^Copy/ }).first(), 'the dock is live again').toBeEnabled()
+  })
+})
+
+// TAPPING CONTROLS WITH THE RANDOM TRAY OPEN COLLAPSES THE TRAY AND KEEPS THE STAGE.
+//
+// BREAK: drop the tray collapse from the Controls tap in GradientGenerator.jsx; the tray count stays 1 and the
+// sheet fits the stage badly at this height, so both assertions go red.
+test.describe('Gradient Controls with the Random tray open at 390x560', () => {
+  test.use({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true })
+
+  test('tapping Controls collapses the tray and keeps at least 96px of stage above the sheet', async ({ page }) => {
+    watch(page, 'a designer with the Random tray open tapping Controls on a short phone')
+    await go(page, '/create/gradient')
+    await openRandomSettings(page)
+    await expect(page.locator('.grd-tune-tray'), 'the tray is open first').toBeVisible()
+    await openGradientControls(page)
+    await expect(page.locator('.grd-tune-tray'), 'the tray is collapsed').toHaveCount(0)
+    const visible = await page.evaluate(() => {
+      const st = document.querySelector('.grd-stage').getBoundingClientRect()
+      const sh = document.querySelector('.grd-sheet').getBoundingClientRect()
+      return Math.min(st.bottom, sh.top) - Math.max(st.top, 0)
+    })
+    expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(96)
   })
 })

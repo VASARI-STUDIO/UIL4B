@@ -359,18 +359,27 @@ for (const screen of SCREENS) {
       // the starter colours and the way to make a palette: a press has nothing to add.
       await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
       await l.mark('before the press')
-      expect((await l.first()).gen, 'the Random section is drawn').toBeGreaterThan(0)
+      // Tapping Controls on a phone collapses the Random tray (and it stays collapsed on close), so the
+      // Random section is not drawn behind the open sheet; from 768 there is no sheet and it is.
+      if (page.viewportSize().width < 768) expect((await l.first()).gen, 'the Random tray is collapsed behind the sheet').toBeNull()
+      else expect((await l.first()).gen, 'the Random section is drawn').toBeGreaterThan(0)
       expect((await l.first()).paint, 'the palette row is drawn').toBeGreaterThan(0)
       expect((await l.first()).role, 'the first stop row has a role label').toBeGreaterThan(0)
 
       const palette = coloursChoice(page, 'Palette')
-      // The Colours choices are in the Random tray, which the open sheet makes inert.
-      await outsideSheet(page, () => palette.click({ force: true }))
+      // The Colours choices are in the Random tray, which the open sheet collapses: open the tray with the
+      // sheet closed, press, and reopen the sheet (which collapses the tray again).
+      const press = async () => {
+        await openRandomSettings(page)
+        await palette.click({ force: true })
+        await expect(palette, 'a press on Palette with no palette does not select it').toHaveAttribute('aria-checked', 'false')
+        await openGradientControls(page)
+      }
+      await press()
       await expect(page.locator('.toast.show')).toContainText('Needs a palette with two or more colours')
-      await expect(palette, 'a press on an inert choice does not select it').toHaveAttribute('aria-checked', 'false')
       await l.mark('pressed')
 
-      await outsideSheet(page, () => palette.click({ force: true }))
+      await press()
       await l.mark('pressed again')
       // The canvas slot holds the canvas alone: the preview switch is gone, so nothing sits beside it.
       await expect(page.locator('.grd-stage > :not(.grd-canvas)')).toHaveCount(0)
