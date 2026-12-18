@@ -221,6 +221,9 @@ async function open(page, { geometry = true } = {}) {
   // Below 768 the panel sits in the Controls sheet, closed on arrival (a no-op from 768 up).
   await openRandomSettings(page)
   if (geometry) await openGeometry(page)
+  // Pressing "Random settings" scrolls the page; the sheet's scroll lock would hold that position,
+  // so start the sheet from the top, as a person's page would be on arrival.
+  await page.evaluate(() => window.scrollTo(0, 0))
   await openGradientControls(page)
   await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
