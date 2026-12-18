@@ -20,7 +20,7 @@ import assert from 'node:assert/strict'
 import { contrastRatio } from '../../src/utils/colors.js'
 import { brandAsText, canRoles, derivePaletteRoles } from '../../src/utils/palettePreviewRoles.js'
 import { sceneGround, sceneVars } from '../../src/components/tool-previews/palette/sceneVars.js'
-import { legendFromRoles, worstText } from '../../src/components/tool-previews/palette/legendFromRoles.js'
+import { legendFromRoles, worstText, liftNote } from '../../src/components/tool-previews/palette/legendFromRoles.js'
 
 const TEAL = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 const PALE = ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0']
@@ -144,4 +144,28 @@ test('worstText over one key reads only that key, and the Primary is measured as
   const rawPrimary = contrastRatio(pale.primary, sceneGround(pale))
   assert.ok(rawPrimary < 4.5, 'precondition: the raw pale Primary would fail as text')
   assert.ok(worstText(pale, ['primary']).ratio >= 4.5 - 1e-9, 'the lifted Primary is what the status reads')
+})
+
+// liftNote: the plain line for a Primary the scene lifted for text.
+// Seen to fail: in liftNote, drop the `!t.adjusted` guard and "a dark enough Primary gives no note" fails; print
+// `t.ratio` instead of the contrastRatio of `roles.primary` and "a pale Primary" fails on the ratio.
+test('a pale Primary gives the lift note with the real lifted hex, the as-picked ratio and the ground', () => {
+  for (const primary of ['#F2D16B', '#9FD8F0']) {
+    const roles = rolesFor([primary, '#C43D29', '#2A4D8F', '#1A2421', '#F4F6F5'], 'light')
+    const ground = sceneGround(roles)
+    const lifted = brandAsText(roles.primary, [ground])
+    assert.ok(lifted.adjusted, `${primary} is lifted`)
+    const raw = floor1(contrastRatio(roles.primary, ground))
+    const name = ground.toLowerCase() === '#ffffff' ? 'white' : ground.toLowerCase()
+    assert.equal(liftNote(roles, {}), `Primary is lifted to ${lifted.hex.toLowerCase()} for text; as picked it's ${raw.toFixed(1)}:1 on ${name}`)
+    assert.ok(raw < 4.5)
+  }
+})
+
+test('a dark enough Primary gives no lift and no note; a scene that does not set Primary as text gives none', () => {
+  const dark = rolesFor(['#0F3A4A', '#2994C7', '#5B89D7', '#8A9FEA', '#F4F6F5'], 'light')
+  assert.equal(brandAsText(dark.primary, [sceneGround(dark)]).adjusted, false)
+  assert.equal(liftNote(dark, {}), null)
+  const pale = rolesFor(['#F2D16B', '#C43D29', '#2A4D8F', '#1A2421', '#F4F6F5'], 'light')
+  assert.equal(liftNote(pale, { textRoles: ['secondary'] }), null)
 })

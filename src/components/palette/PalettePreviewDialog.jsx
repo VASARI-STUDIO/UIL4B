@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import SceneKey from '../tool-previews/palette/SceneKey.jsx'
-import { legendFromRoles, worstText } from '../tool-previews/palette/legendFromRoles.js'
+import { legendFromRoles, worstText, liftNote } from '../tool-previews/palette/legendFromRoles.js'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
@@ -73,7 +73,12 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
     return withWhere.sort((a, b) => used(a) - used(b))
   }, [t, roles, phone, scene, extras])
   const worst = roles ? worstText(roles, scene.textRoles, extras) : worstColour(t)
-  const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: 'Brand colours pass as text' }
+  // When the scene lifts Primary to read as text, the flag (what is painted) still passes. The footer gets a
+  // short marker; the full line, with the as-picked ratio, sits with the chips (the rail, the phone Colours
+  // sheet) so the one-row footer and the 44px phone info row never grow.
+  const lift = roles ? liftNote(roles, scene) : null
+  const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: lift ? 'Primary lifted for text' : 'Brand colours pass as text' }
+  const note = fromRoles ? <>{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630
@@ -144,7 +149,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={legend}
           legendKeepWhere={3}
           flag={flag}
-          note={fromRoles ? NOTE_BRAND : NOTE}
+          note={note}
           extra={compare && !phone && wide ? (
             <button type="button" className="ps-use" onClick={onUse}>Use {compare.label}</button>
           ) : null}

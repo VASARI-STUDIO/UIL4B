@@ -24,6 +24,7 @@
 
 /* Header: one row, never wraps. */
 .pvd-vision{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex:none;min-height:44px;padding:0 var(--s-4);font-size:13px;border-bottom:1px solid var(--v3-hair)}
+.pvd-lift{display:block;margin-top:var(--s-2)}.pvd-lift:empty{display:none}
 .pvd-link{min-height:44px;padding:0 var(--s-3);font-size:13px;font-weight:600;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--v3-ink)}
 .plb-modal--preview .plb-modal-card--preview{flex-direction:column}
 .plb-modal--preview[data-layout="strip"] .plb-modal-card--preview{position:relative}

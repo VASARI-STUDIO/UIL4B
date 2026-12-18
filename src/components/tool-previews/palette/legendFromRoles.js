@@ -54,3 +54,19 @@ export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extr
     sentence: pair.kind === 'text' ? `${NAMES[key]} ${text} as text` : `Text on ${NAMES[key]} ${text}`,
   }
 }
+
+/**
+ * The plain line for a Primary the scene had to lift to make it readable as text, else null:
+ * "Primary is lifted to #1f6f8b for text; as picked it's 2.9:1 on white". The ratio is the Primary as
+ * picked on the ground the text sits on (floored to one decimal, like the chips); the ground is named
+ * "white" when it is white, else by its hex. The status flag reads the painted pairs, so it still passes.
+ * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene]
+ */
+export function liftNote(roles, scene = {}) {
+  if (!(scene.textRoles || ['primary']).includes('primary')) return null
+  const ground = sceneGround(roles)
+  const t = brandAsText(roles.primary, [ground])
+  if (!t.adjusted) return null
+  const name = ground.toLowerCase() === '#ffffff' ? 'white' : ground.toLowerCase()
+  return `Primary is lifted to ${t.hex.toLowerCase()} for text; as picked it's ${floorRatio(contrastRatio(roles.primary, ground))}:1 on ${name}`
+}
