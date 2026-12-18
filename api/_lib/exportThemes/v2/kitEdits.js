@@ -128,11 +128,12 @@ export function normaliseEdits(kit, edits, plan, { images = [] } = {}) {
 
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const CREDIT = /Made with UI L4B/i
-const SLOT_OPEN = /<div\b[^>]*?\sdata-slot="([^"]*)"[^>]*>/g
+// A slot is a div (a block of text) or a span (a word inside a line, like the name in the running head).
+const SLOT_OPEN = /<(div|span)\b[^>]*?\sdata-slot="([^"]*)"[^>]*>/g
 
-// The index just past the </div> that closes the element whose opening tag ends at `from`, or -1.
-function closeOf(html, from) {
-  const tag = /<(\/?)div\b/g
+// The index just past the closing tag of `name` that matches the element whose opening tag ends at `from`, or -1.
+function closeOf(html, from, name) {
+  const tag = new RegExp(`<(/?)${name}\\b`, 'g')
   tag.lastIndex = from
   let depth = 1, m
   while ((m = tag.exec(html))) {
@@ -152,12 +153,12 @@ export function applyTextEdits(html, text, { free = false } = {}) {
   SLOT_OPEN.lastIndex = 0
   let m
   while ((m = SLOT_OPEN.exec(html))) {
-    if (m.index < at || !own(text, m[1]) || /\sdata-kind="(?:logo|image)"/.test(m[0])) continue
-    const bodyAt = m.index + m[0].length, end = closeOf(html, bodyAt)
+    if (m.index < at || !own(text, m[2]) || /\sdata-kind="(?:logo|image)"/.test(m[0])) continue
+    const bodyAt = m.index + m[0].length, end = closeOf(html, bodyAt, m[1])
     if (end < 0) continue
-    const inner = html.slice(bodyAt, end - '</div>'.length)
+    const inner = html.slice(bodyAt, end - `</${m[1]}>`.length)
     if (free && CREDIT.test(inner.replace(/<[^>]*>/g, ''))) continue
-    out += html.slice(at, bodyAt) + escHtml(text[m[1]]) + '</div>'
+    out += html.slice(at, bodyAt) + escHtml(text[m[2]]) + `</${m[1]}>`
     at = end
     SLOT_OPEN.lastIndex = end
   }

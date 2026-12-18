@@ -13,10 +13,12 @@
 //      off pages, the folios and the Contents page do not move.
 //   8. CREDIT. MUTATION: in applyTextEdits() drop the `free && CREDIT.test(...)` guard, or call applyTextEdits() before withCredit() in
 //      guardPages(); a Free book loses its credit when the credit's own slot is edited.
+//   6c. EVERY SLOT DRAWN: see the mutation above the test.
 //   9. NO EDITS. MUTATION: set theme.pageEdit in v2Theme() whenever `edits` is given; an empty edit changes the pages.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadEngine, renderKitWhole, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
+import { renderKitPages, SHAPES, SIZES } from '../../scripts/kit-render-pages.mjs'
 import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, editsTooLarge, hasEdits, normaliseEdits, registryOf } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 
 const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
@@ -92,8 +94,12 @@ test('5. size bounds', () => {
   assert.ok(editsTooLarge({ text: { [id]: 'x'.repeat(MAX_EDITS_CHARS) } }))
   assert.equal(editsTooLarge(undefined), false)
   assert.equal(hasEdits(normaliseEdits('45-uil4b', { text: { [id]: 'x'.repeat(MAX_EDITS_CHARS) } }, PRO)), false)
-  const many = Object.fromEntries(Object.keys(registryOf('45-uil4b').slots).slice(0, MAX_TEXT_SLOTS + 1).map((k) => [k, 'x']))
-  assert.equal(hasEdits(normaliseEdits('45-uil4b', { text: many }, PRO)), false, 'over the slot count')
+  // More than MAX_TEXT_SLOTS text keys: the whole set is refused (as the route's 413 refuses an oversize request), none is kept.
+  const ids = Object.entries(registryOf('38-foundry').slots).filter(([, x]) => x.type === 'text').map(([k]) => k)
+  assert.ok(ids.length > MAX_TEXT_SLOTS, 'Foundry holds more text slots than the bound')
+  const keys = (n) => Object.fromEntries(ids.slice(0, n).map((k) => [k, 'x']))
+  assert.equal(hasEdits(normaliseEdits('38-foundry', { text: keys(MAX_TEXT_SLOTS + 1) }, PRO)), false, 'over the slot count')
+  assert.equal(Object.keys(normaliseEdits('38-foundry', { text: keys(MAX_TEXT_SLOTS) }, PRO).text).length, MAX_TEXT_SLOTS, 'at the slot count')
   const circular = {}; circular.self = circular
   assert.equal(editsTooLarge(circular), true)
   // a slot is cut at 2,000 characters before its own limit, whatever the registry says
@@ -107,20 +113,51 @@ for (const kit of KITS) {
     const [id, slot] = roomySlot(kit)
     for (const s of ['<script>alert(1)</script>', '</style><b>x</b>', '"><svg onload=alert(1)>', 'javascript:alert(1)']) {
       assert.ok(slot.limit >= s.length, `${kit}: ${id} holds ${s}`)
-      const { html } = await book(kit, { text: { [id]: s } })
-      const at = html.indexOf(`data-slot="${id}"`)
-      assert.ok(at > 0, `${kit}: ${id} is drawn`)
-      const drawn = html.slice(html.indexOf('>', at) + 1, html.indexOf('</div>', at))
-      assert.equal(drawn, s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'))
-      assert.ok(!/<svg[^>]*onload|<script|href="javascript:|<b>x/i.test(html), `${kit}: ${s} is inert`)
+      // A slot may be drawn on one page size only (the wide cover and the A4 cover differ), so look at both
+      let seen = 0
+      for (const size of ['16x9', 'a4-portrait']) {
+        const { html } = await book(kit, { text: { [id]: s } }, PRO, { size })
+        assert.ok(!/<svg[^>]*onload|<script|href="javascript:|<b>x/i.test(html), `${kit}: ${s} is inert at ${size}`)
+        const at = html.indexOf(`data-slot="${id}"`)
+        if (at < 0) continue
+        seen++
+        const drawn = html.slice(html.indexOf('>', at) + 1, html.indexOf('</div>', at))
+        assert.equal(drawn, s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'))
+      }
+      assert.ok(seen > 0, `${kit}: ${id} is drawn at some page size`)
     }
   })
 }
 
-test('6b. the same words reach a download and every page that draws a shared slot', async () => {
-  const { html } = await renderThemeExport({ theme: '45-uil4b', row: 'slides', format: 'pdf', design, projectName: NAME, page: '16x9', freeEdition: true, kitEdits: { text: { 'all.name': 'Oar & Co' } }, plan: FREE }, E)
-  assert.ok((html.match(/data-slot="all\.name"[^>]*>Oar &amp; Co</g) || []).length > 5)
-})
+// The shared slot a kit draws most often in a download (the running head's name, for Toolbook)
+const sharedSlot = async (kit, plan) => {
+  const { html } = await renderThemeExport({ theme: kit, row: 'slides', format: 'pdf', design, projectName: NAME, page: '16x9', freeEdition: plan.id !== 'pro', plan }, E)
+  const n = {}
+  for (const m of html.matchAll(/data-slot="(all\.[^"]+)"(?![^>]*data-kind)/g)) if (registryOf(kit).slots[m[1]]?.type === 'text') n[m[1]] = (n[m[1]] || 0) + 1
+  return Object.entries(n).sort((x, y) => y[1] - x[1])[0]
+}
+for (const [kit, plan] of [['45-uil4b', FREE], ['45-uil4b', PRO], ['38-foundry', FREE], ['43-daybook', PRO]]) {
+  test(`6b. ${kit} on ${plan.id}: the same words reach a download on every page that draws a shared slot`, async () => {
+    const [id, count] = await sharedSlot(kit, plan)
+    assert.ok(count > 5, `${kit}: ${id} is drawn on several pages (${count})`)
+    const { html } = await renderThemeExport({ theme: kit, row: 'slides', format: 'pdf', design, projectName: NAME, page: '16x9', freeEdition: plan.id !== 'pro', kitEdits: { text: { [id]: 'Oar & Co' } }, plan }, E)
+    // MUTATION: make SLOT_OPEN in applyTextEdits() match div only; the running head's span keeps the old words and this fails.
+    const all = html.match(new RegExp(`data-slot="${id.replace('.', '\\.')}"[^>]*>[^<]*<`, 'g')) || []
+    assert.equal(all.length, count)
+    assert.ok(all.every((x) => x.endsWith('>Oar &amp; Co<')), `${kit}: every ${id} shows the edit`)
+  })
+}
+
+// Every slot the registry lists is drawn on some page, in some shape and size: the editor offers no slot a page does not draw.
+// MUTATION: add a slot to a kit's slots/<kit>.json that no page draws (or rename an id in a page's t() call without refreshing the registry).
+for (const kit of KITS) {
+  test(`6c. ${kit}: every registry slot is drawn`, async () => {
+    const drawn = new Set()
+    for (const shape of SHAPES) for (const size of SIZES) for (const p of await renderKitPages(kit, shape, size)) for (const m of p.html.matchAll(/data-slot="([^"]+)"/g)) drawn.add(m[1])
+    const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k))
+    assert.deepEqual(missing, [], `${kit}: listed but never drawn`)
+  })
+}
 
 test('7. pages: order, off, folios and Contents are recomputed; the cover stays first', async () => {
   const base = await book('38-foundry', undefined)
