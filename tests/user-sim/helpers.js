@@ -1633,3 +1633,14 @@ export async function closeGradientControls(page) {
   await page.locator('.grd-sheet-x').click()
   await sheet.waitFor({ state: 'detached' })
 }
+
+// Runs `fn` with the Gradient Controls sheet closed (the toolbar, the type and angle bar, the Random tray and the
+// preset menu are inert behind the open sheet), then reopens the sheet if it was open. Both halves are no-ops
+// where there is no sheet (768 and wider).
+export async function outsideGradientControls(page, fn) {
+  const wasOpen = (await page.locator('.grd-sheet').count()) > 0
+  await closeGradientControls(page)
+  const out = await fn()
+  if (wasOpen) await openGradientControls(page)
+  return out
+}
