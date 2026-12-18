@@ -429,7 +429,20 @@ export default function PreviewStage({
     if (!el || typeof ResizeObserver === 'undefined') return undefined
     const ro = new ResizeObserver(() => setTick((n) => n + 1))
     ro.observe(el)
-    return () => ro.disconnect()
+    // The stage scrolls inside the panes (by hand, or when a pin brings a low element into view):
+    // scroll does not bubble, so one capture listener sees whichever descendant scrolls. One frame
+    // at most is pending, so a smooth scroll leaves the ring on its element when it ends.
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = window.requestAnimationFrame(() => { raf = 0; setTick((n) => n + 1) })
+    }
+    el.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', onScroll, { capture: true })
+      if (raf) window.cancelAnimationFrame(raf)
+    }
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
