@@ -6,22 +6,28 @@
 //   OWNER.    MUTATION: change `allow read: if isOwner()` in the kitEdits match to `if request.auth != null`; a stranger reads.
 //   FIELDS.   MUTATION: drop `d.keys().hasOnly([...])`; the extra-field write succeeds.
 //   VERSION.  MUTATION: drop `d.v == 1` or `d.kit == kitId`.
+//   PATCH.    MUTATION: delete the kitEdits match block from docs/design/kit-edits-rules.patch (keep the hunk header's counts right); every test here fails.
 //   REV.      MUTATION: in `allow update` replace `resource.data.rev + 1` with `resource.data.rev + 5`; the stale and skipped writes pass.
 //   CLOCK.    MUTATION: drop `d.updatedAt == request.time`; a made-up time passes.
 //   SIZE.     MUTATION: drop the `size() <= 400` or `<= 200` bounds.
 //   KITS.     MUTATION: drop the `kitId in [...]` line from kitEditsShapeOk(); a record for an unknown kit id is written.
 import test, { after, before, beforeEach } from 'node:test'
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { fileTextThrough } from '../../scripts/gated-patches.mjs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 
-const RULES_PATH = fileURLToPath(new URL('../../firestore.rules', import.meta.url))
 const ALICE = 'alice-uid', BOB = 'bob-uid'
 let testEnv
 
+// The rules as `npm run apply:gated` will leave them: the kit-edits rule is a gated patch, not in firestore.rules until the owner applies it.
+async function patched() {
+  const rules = await fileTextThrough('kit-edits')
+  if (!/match \/projects\/\{projectId\}\/kitEdits\/\{kitId\}/.test(rules)) throw new Error('the rules under test are not the patched ones')
+  return rules
+}
+
 before(async () => {
-  testEnv = await initializeTestEnvironment({ projectId: 'demo-uil4b-kit-edits', firestore: { rules: await readFile(RULES_PATH, 'utf8') } })
+  testEnv = await initializeTestEnvironment({ projectId: 'demo-uil4b-kit-edits', firestore: { rules: await patched() } })
 })
 after(async () => { await testEnv?.cleanup() })
 beforeEach(async () => { await testEnv.clearFirestore() })

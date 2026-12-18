@@ -21,6 +21,7 @@ import assert from 'node:assert/strict'
 import { loadEngine, renderKitWhole, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
 import { renderKitPages, SHAPES, SIZES } from '../../scripts/kit-render-pages.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
+import { fileTextThrough } from '../../scripts/gated-patches.mjs'
 import { FIXTURE, pageHashes } from '../../scripts/kit-parity-hashes.mjs'
 import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, editsTooLarge, hasEdits, normaliseEdits, registryOf } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 
@@ -264,9 +265,9 @@ test('9b. every kit page matches the pre-slot baseline (attributes stripped)', a
 })
 
 // 10. The kit ids the Firestore rules accept are the kits the registry lists.
-//     MUTATION: add a kit id to (or drop one from) the `kitId in [...]` list in firestore.rules, or add a registry file under v2/slots.
-test('10. the rules\' kit id list equals the registry kits', () => {
-  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+//     MUTATION: add a kit id to (or drop one from) the `kitId in [...]` list in docs/design/kit-edits-rules.patch, or add a registry file under v2/slots.
+test('10. the rules\' kit id list equals the registry kits', async () => {
+  const rules = await fileTextThrough('kit-edits') // the rules as the owner's apply command leaves them
   const list = /function kitEditsShapeOk\(\)[\s\S]*?kitId in \[([^\]]*)\]/.exec(rules)
   assert.ok(list, 'the rules hold a kit id list')
   const ids = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
