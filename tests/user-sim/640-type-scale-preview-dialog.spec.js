@@ -1,5 +1,5 @@
 // The Type Scale preview dialog: the Preview button opens it, the scenes switch by tab and arrow,
-// Check sizes draws size marks, pinning a step outlines its lines, "Not used here" is plain text,
+// Check sizes draws size marks, pinning a step outlines its lines, "Not used here" is a plain footer line (in the Sizes sheet on a phone),
 // Escape gives focus back, and at every screen the dialog fits (only the stage may scroll) while
 // the page behind it does not scroll.
 //
@@ -8,6 +8,9 @@
 //   check sizes     draw `.tsd-mk` at rest, or at under 12 px on screen: the Check sizes tests fail
 //   pin             hide `.ps-ring`, or show `.ps-rtag`: the pin test fails
 //   not used here   render the line as a `.ps-lg` chip or make it focusable: the plain-line test fails
+//   footer note     let `.ps-fnote` wrap or show on a phone, or drop it from the Sizes sheet: the footer-note tests fail
+//   pin and check   let a pin turn the check on (pinSetsCheck back to true): the pin-with-check-off test fails
+//   More below      show the cue for under 24 px of hidden overflow: the Order tracking cue test fails
 //   fit             give `.tsd-card` a min-height taller than the screen, or let the page scroll again at 1366x768
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -123,6 +126,80 @@ test.describe('Type Scale preview dialog', () => {
     expect(seen, 'at least one scene leaves a step out').toBeGreaterThan(0)
   })
 
+  test('the footer note sits on one line after the trace at 1440, and the trace keeps its text width at 1024', async ({ page }) => {
+    watch(page, 'someone reading the footer of the Type Scale preview')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
+    // Find a scene that leaves a step out: the note is its footer line.
+    let found = false
+    for (let i = 0; i < SCENES.length && !found; i += 1) {
+      await tabs.nth(i).click()
+      await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true')
+      found = (await dialog.locator('.ps-fnote').count()) > 0
+    }
+    expect(found, 'some scene has a footer note').toBe(true)
+    const note = dialog.locator('.ps-fnote')
+    await expect(note).toBeVisible()
+    await expect(note).toContainText('Not used here:')
+    const lines = await note.evaluate((el) => {
+      const trace = el.closest('.ps-foot')?.querySelector('.ps-trace')
+      const cs = getComputedStyle(el)
+      return {
+        h: el.getBoundingClientRect().height,
+        lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5,
+        after: !!trace && !!(trace.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
+      }
+    })
+    expect(lines.h, 'the note is one line tall').toBeLessThan(lines.lh * 1.6)
+    expect(lines.after, 'the note comes after the trace').toBe(true)
+
+    // Trace a step at 1024: the note may be cut with an ellipsis, but the trace text must stay whole.
+    await page.setViewportSize({ width: 1024, height: 768 })
+    // At 1024 the legend row can fold every chip into its "+N more" button, so open that when no chip shows.
+    if (!(await dialog.locator('.ps-lg:visible').count())) await dialog.locator('button.ps-more').click()
+    await dialog.locator('.ps-lg:visible').first().click()
+    const trace = dialog.locator('.ps-foot .ps-trace')
+    await expect(trace).toContainText(/used in \d+ places?/)
+    const fit = await trace.evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth }))
+    expect(fit.client, `the trace (${fit.client}px) shows all its text (${fit.scroll}px)`).toBeGreaterThanOrEqual(fit.scroll)
+  })
+
+  test('pinning a step with Check sizes off leaves the check off, and the ring and the footer count show', async ({ page }) => {
+    watch(page, 'someone pinning a step without the check')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const toggle = dialog.getByRole('button', { name: 'Check sizes' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await dialog.locator('.ps-lg').first().click()
+    await expect(dialog.locator('.ps-ring').first(), 'the ring shows').toBeVisible()
+    await expect(dialog.locator('.ps-foot .ps-trace'), 'the footer count shows').toContainText(/used in \d+ places?/)
+    await expect(toggle, 'a pin does not turn the check on').toHaveAttribute('aria-pressed', 'false')
+    await expect(dialog.locator('.tsd-scene')).toHaveAttribute('data-marks', 'off')
+    await expect(dialog.locator('.tsd-mk:visible')).toHaveCount(0)
+  })
+
+  test('on Order tracking the "More below" cue stays away when the hidden overflow is under 24px', async ({ page }) => {
+    watch(page, 'someone opening the Order tracking scene')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const tab = dialog.getByRole('tab', { name: /Order tracking/ })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    const stage = dialog.locator('.tp-stage').first()
+    await expect(stage).toBeVisible()
+    const hidden = () => stage.evaluate((el) => Math.round((el.scrollHeight - el.clientHeight) * 100) / 100)
+    // Let the fit settle: the overflow reading has to hold still before it is judged.
+    await expect.poll(async () => { const a = await hidden(); await page.waitForTimeout(150); return a === await hidden() }).toBe(true)
+    const overflow = await hidden()
+    const cue = dialog.locator('.tp-more')
+    if (overflow < 24) {
+      await expect(cue, `${overflow}px of overflow is padding, not content`).toHaveCount(0)
+    } else {
+      await expect(cue, `${overflow}px of overflow is real content, so the cue shows`).toHaveCount(1)
+    }
+  })
+
   test('Escape closes the dialog and focus goes back to the Preview button', async ({ page }) => {
     watch(page, 'keyboard visitor leaving the preview')
     await go(page, ROUTE)
@@ -133,6 +210,62 @@ test.describe('Type Scale preview dialog', () => {
     await expect(page.getByRole('dialog', { name: 'Type scale preview' })).toBeVisible()
     await closeTypeScalePreview(page)
     await expect(button).toBeFocused()
+  })
+})
+
+test.describe('390 phone: the footer note, the check and the Sizes sheet', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('the footer note is hidden and "Not used here" is in the Sizes sheet', async ({ page }) => {
+    watch(page, 'phone visitor opening the Sizes sheet')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    // Walk the scenes through the picker until one leaves a step out: that scene's note is in the sheet, not the footer.
+    const pick = dialog.locator('.ps-dock .ps-pick')
+    const sheet = page.getByRole('dialog', { name: 'Steps in this scene' })
+    let found = false
+    for (let i = 0; i < SCENES.length && !found; i += 1) {
+      if (i > 0) {
+        await pick.click()
+        await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: SCENES[i] }).click()
+      }
+      for (const el of await dialog.locator('.ps-fnote').all()) await expect(el).toBeHidden()
+      await dialog.locator('.ps-dock .ps-quiet').last().click()
+      await expect(sheet).toBeVisible()
+      found = (await sheet.locator('.ps-note').filter({ hasText: 'Not used here:' }).count()) > 0
+      if (!found) await sheet.getByRole('button', { name: 'Close colours' }).click()
+    }
+    expect(found, 'a scene that leaves a step out shows it in the Sizes sheet').toBe(true)
+    await expect(sheet.locator('.ps-note').filter({ hasText: 'Not used here:' })).toBeVisible()
+  })
+
+  test('turning Check sizes off from More closes More', async ({ page }) => {
+    watch(page, 'phone visitor switching the check')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const scene = dialog.locator('.tsd-scene')
+    const more = page.getByRole('dialog', { name: 'More', exact: true })
+    for (const [i, want] of ['on', 'off'].entries()) {
+      await dialog.getByRole('button', { name: 'More', exact: true }).click()
+      await expect(more).toBeVisible()
+      await more.getByRole('button', { name: 'Check sizes' }).click()
+      await expect(scene, `check ${want} (round ${i + 1})`).toHaveAttribute('data-marks', want)
+      await expect(more, `More is shut after turning the check ${want}`).toHaveCount(0)
+    }
+  })
+
+  test('with the check off, picking a step closes the Sizes sheet and the ring shows', async ({ page }) => {
+    watch(page, 'phone visitor pinning a step')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.locator('.tsd-scene')).toHaveAttribute('data-marks', 'off')
+    await dialog.locator('.ps-dock .ps-quiet').last().click()
+    const sheet = page.getByRole('dialog', { name: 'Steps in this scene' })
+    await expect(sheet).toBeVisible()
+    await sheet.locator('.ps-lg').first().click()
+    await expect(sheet, 'the sheet closes on a pick').toHaveCount(0)
+    await expect(dialog.locator('.ps-ring').first()).toBeVisible()
+    await expect(dialog.locator('.tsd-scene'), 'the pick leaves the check off').toHaveAttribute('data-marks', 'off')
   })
 })
 
