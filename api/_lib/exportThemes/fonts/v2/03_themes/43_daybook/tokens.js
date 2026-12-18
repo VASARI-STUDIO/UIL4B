@@ -102,7 +102,8 @@ export function frame(P, body, o = {}) {
   const fi = o.strip ? C.iron6 : ink;
   s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
-  if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
+  if (ctx.single) { /* one page on its own has no folio */ }
+  else if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.iron}">${s}</section>`;
 }

@@ -49,7 +49,7 @@ export function foot(P, o = {}) {
   if (o.line !== false) s += hr(P, g.margin, g.footY, g.inner);
   s += t(P, { x: g.margin, base: g.footBase, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
   s += t(P, { x: g.footMidX, base: g.footBase, size: 12, c: 'quiet', h: mid });
-  s += t(P, { right: g.right, base: g.footBase, size: 12, c: 'quiet', h: `${ctx.folio} / ${ctx.total}`, cls: 'folio' });
+  s += t(P, { right: g.right, base: g.footBase, size: 12, c: 'quiet', h: ctx.single ? '' : `${ctx.folio} / ${ctx.total}`, cls: 'folio' });
   if (theme.hooks?.footDevice) s += theme.hooks.footDevice(P) || '';
   return s;
 }

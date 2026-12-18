@@ -11,6 +11,19 @@ import { BrandInputError } from './engine/validate.js';
 import { TTF_FAMILIES, CATEGORIES, standInFor, isKnownFamily, catalogueEntry } from './fontCatalogue.js';
 
 const HEX = /^#[0-9A-F]{6}$/;
+
+// The share of the whole each colour holds on the palette pages, when the project gives none: the ground (the Subtle colour) holds 40%,
+// the primary holds twice what each of the others does, and the others split the rest equally. A label colour (text on the primary)
+// is not a surface and holds none. Three decimals, summing to 1.
+export function colourShares(roles) {
+  const weight = (r) => (r === 'ground' ? 0 : r === 'label' ? 0 : r === 'action' ? 2 : 1);
+  const units = roles.reduce((a, r) => a + weight(r), 0), hasGround = roles.includes('ground');
+  const rest = hasGround ? 0.6 : 1;
+  const out = roles.map((r) => (r === 'ground' ? 0.4 : units ? Math.round((weight(r) / units) * rest * 1000) / 1000 : 0));
+  const i = hasGround ? roles.indexOf('ground') : roles.findIndex((r) => weight(r) > 0);
+  if (i >= 0) out[i] = Math.round((out[i] + 1 - out.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+  return out;
+}
 const up = (h) => String(h).toUpperCase();
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -277,9 +290,7 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
   const extra = d.palette.slice(5).map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
-  const raw = [...kit.map(([, , , sh]) => sh), 0.03, ...extra.map(() => 0.1 / extra.length)], total = raw.reduce((a, b) => a + b, 0);
-  const shares = raw.map((v) => Math.round((v / total) * 1000) / 1000);
-  shares[3] = Math.round((shares[3] + 1 - shares.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+  const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),
     { id: 'label', name: 'Label', hex: actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']).actionLabel, role: 'label', lands: 'Text on the primary colour.', share: shares[5] },

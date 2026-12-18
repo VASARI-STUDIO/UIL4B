@@ -103,7 +103,7 @@ function chrome(P, ctx, o, theme) {
   const g = P.g, a4 = g.a4;
   let s = head(P, ctx);
   s += t(P, { x: g.margin, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
-  s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });
+  if (!ctx.single) s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });
   s += credit(P, ctx);
   return s;
 }

@@ -132,7 +132,7 @@ export const cover = page((P, g, ctx, th) => {
   // 16:9: the folio shares the "Made with" baseline; A4: the tag bleed starts at x 218, so the folio stays top right
   // (the Pro foot line is long, so the Pro cover keeps it top right too)
   const inFoot = !a4 && ctx.free;
-  if (!inFoot) s += lab(P, { f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
+  if (!inFoot && !ctx.single) s += lab(P, { f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
   // A4 cover: the 3D tag starts at x 218, so the Pro foot is the name alone (the full line ended 6 px short of the bevel)
   // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and drops to the first words of the name if it would not fit
   const room = ox - d - 32 - m, fits = (str) => str.length * 6.8 <= room;
