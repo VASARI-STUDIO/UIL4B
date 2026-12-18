@@ -148,7 +148,11 @@ for (const width of [390, 1440]) {
     test('a refused download says what to change', async ({ page }) => {
       const sheet = await openRefused(page)
       await sheet.getByRole('button', { name: 'Download PNG', exact: true }).click()
-      await expect(sheet.getByRole('alert')).toHaveText(CONTRAST_LINE, { timeout: 15000 })
+      // The preview panel already shows the line, so the sheet does not repeat it in an alert: it shows exactly once.
+      await expect(sheet.getByText(CONTRAST_LINE)).toHaveCount(1, { timeout: 15000 })
+      await expect(sheet.getByText(CONTRAST_LINE)).toBeVisible()
+      await expect(sheet.getByRole('alert'), 'the alert would repeat the line').toHaveCount(0)
+      await expect(sheet.getByRole('button', { name: 'Try again' }), 'the same answer would come back').toHaveCount(0)
       await expect(sheet, 'a refusal keeps the sheet open').toBeVisible()
       if (CAPTURE_DIR) await page.screenshot({ path: `${CAPTURE_DIR}/contrast-${width}.png` })
     })
