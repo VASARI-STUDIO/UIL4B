@@ -56,7 +56,7 @@
 //   gradient.css `.grd .grd-copy-size { visibility: hidden }` -> `display: none`
 //       -> "the Copy button keeps one width ..." and the height test
 import { test, expect } from './base.js'
-import { go, signIn, watch, continueWithEmail, openGradientControls } from './helpers.js'
+import { go, signIn, watch, continueWithEmail, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 // Two stops, linear, 135deg: the hand-off the tool decodes into its starting gradient.
@@ -914,28 +914,40 @@ for (const screen of SCREENS) {
       await expect(page.locator('.grd-copy')).toHaveAccessibleName('Copy CSS')
       await mark('Copied gone')
 
+      // The Save button is in the toolbar, which the open Controls sheet makes inert: close the sheet for the menu steps
+      // (phones). The panel and code well are then not in the page, so those steps are held to the closed-sheet
+      // heights read here, and the steps above to the open-sheet ones.
+      await closeGradientControls(page)
+      const closedFirst = await shapeOf(page)
+      const closedRows = []
+      const markClosed = async (step) => closedRows.push({ step, ...(await shapeOf(page)) })
+
       await saveButton(page).click()
       await expect(menuOf(page)).toBeVisible()
-      await mark('menu open')
+      await markClosed('menu open')
       await menuOf(page).getByLabel('Project name').fill('')
       await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
       await expect(menuOf(page).getByRole('alert')).toBeVisible()
-      await mark('name refused')
+      await markClosed('name refused')
       await menuOf(page).getByLabel('Project name').fill('Height check')
       await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
       await expect(menuOf(page)).toHaveCount(0)
-      await mark('saved and closed')
+      await markClosed('saved and closed')
 
       // A viewport screenshot only: a fullPage capture switches pointer:coarse
       // off for the touch pass and would measure a different page.
       await testInfo.attach(`viewport-${screen.w}`, { body: await page.screenshot(), contentType: 'image/png' })
 
       const drift = []
-      for (const r of rows) {
-        for (const k of ['page', 'panel', 'main', 'code']) {
-          if (r[k] !== first[k]) drift.push(`${r.step}: ${k} is ${r[k]}px, was ${first[k]}px`)
+      for (const [list, base] of [[rows, first], [closedRows, closedFirst]]) {
+        for (const r of list) {
+          for (const k of ['page', 'panel', 'main', 'code']) {
+            if (r[k] !== base[k]) drift.push(`${r.step}: ${k} is ${r[k]}px, was ${base[k]}px`)
+          }
         }
       }
+      // POSITIVE CONTROL: every step was measured.
+      expect(rows.length + closedRows.length).toBe(8)
       expect(drift, drift.join('\n')).toEqual([])
     })
 
@@ -1106,9 +1118,13 @@ test.describe('the legacy-gradients prompt does not move the editor', () => {
       expect(after, 'something above the prompt moved when it mounted').toEqual(before)
 
       // It sits after the editor as its own strip; the presets are in their dialog, not under it.
-      const keep = await page.locator('.grd-keep').boundingBox()
-      const code = await page.locator('.grd-code').boundingBox()
-      expect(keep.y, 'below the code well').toBeGreaterThan(code.y + code.height - 1)
+      // On a phone the code well is in the Controls sheet, over the page, so "below the code well" only means something
+      // at 768 and wider; the canvas, code and stage positions above are held at every width.
+      if (screen.w >= 768) {
+        const keep = await page.locator('.grd-keep').boundingBox()
+        const code = await page.locator('.grd-code').boundingBox()
+        expect(keep.y, 'below the code well').toBeGreaterThan(code.y + code.height - 1)
+      }
       await expect(page.locator('.grd-presets'), 'the presets are not on the page until opened').toHaveCount(0)
       await expect(page.locator('.grd-keep').getByRole('group', { name: 'Gradients from this browser' })).toBeVisible()
     })
