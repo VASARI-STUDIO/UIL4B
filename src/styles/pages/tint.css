@@ -561,9 +561,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 .tt .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
 .tt .ps--phone .ps-panes .tp-fitted { margin-inline: auto; }
 
-/* Phone info row: the scale label and the flag each hold one line, the flag wrapping under the label, not a 4-line squeeze. */
-.tt .ps--phone .ps-info { flex-wrap: wrap; row-gap: 2px; }
-.tt .ps--phone .ps-info [data-scale-label] { white-space: nowrap; }
+/* Phone info row: one line; the label, trace and flag sizing is in stage.css. */
 .tt .ps--phone .ps-info .ps-sp { display: none; }
 .tt .ps--phone .ps-info .ps-flag { margin-inline-start: auto; }
 

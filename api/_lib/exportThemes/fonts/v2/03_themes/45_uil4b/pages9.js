@@ -10,9 +10,9 @@ import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 export const PAGES = {};
 const geo = (g) => { const k = g.a4 ? 'a4' : 'wide'; return { a4: g.a4, M: g.margin, top: DEVICE.top[k], y0: CONTENT_TOP(g), yEnd: DEVICE.liveBottom[k] }; };
 
-// ---- the manifest: the folders the kit's zip opens to. The zip name and the file names carry the brand's slug. Both editions hold the same files; the book's PDF is listed only when th.bookPdf is set, which the export does when it prints that PDF into the zip.
+// ---- the manifest: the folders the kit's zip opens to. The zip name and the file names carry the brand's slug. Pro holds every file below; the Free edition leaves out figma/ and adobe/ (app-ready files, Pro only, see the edition gate in v2/brandData.js). The book's PDF is listed only when th.bookPdf is set, which the export does when it prints that PDF into the zip.
 const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export function exportManifest(th) {
+export function exportManifest(th, free = false) {
   const s = slugOf(th.brand.name), groups = [];
   groups.push({ dir: 'logos', note: 'Outlined, so they open without the font installed', files: [
     { name: `svg/${s}-{symbol,wordmark,lockup}-{light,dark,brand}.svg`, use: 'Vector logos for each ground' },
@@ -27,11 +27,11 @@ export function exportManifest(th) {
   } catch { /* no licence file beside the fonts */ }
   if (ofl) fonts.push({ name: 'OFL.txt', use: 'The open font licence for these files' });
   groups.push({ dir: 'fonts', note: 'Web fonts, desktop fonts and their licences', files: fonts });
-  groups.push({ dir: 'figma', note: 'Variables and tokens for Figma', files: [
+  if (!free) groups.push({ dir: 'figma', note: 'Variables and tokens for Figma', files: [
     { name: '{primitives,light,dark}.tokens.json', use: 'Variables for Figma\'s own import' },
     { name: 'tokens-studio.json', use: 'The same for the Tokens Studio plugin' },
     { name: 'HOW-TO-figma.txt', use: 'How to bring them in' }] });
-  groups.push({ dir: 'adobe', note: 'Swatches for Adobe apps', files: [
+  if (!free) groups.push({ dir: 'adobe', note: 'Swatches for Adobe apps', files: [
     { name: `${s}-palette.ase`, use: 'Swatches in groups, for Adobe apps and Affinity' },
     { name: `${s}-palette.aco`, use: 'Swatches for Photoshop, with names' }] });
   groups.push({ dir: 'code', note: 'For the build', files: [{ name: 'tokens.json', use: 'Every colour role, light and dark, as data' }] });

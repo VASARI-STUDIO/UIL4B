@@ -622,8 +622,9 @@ export default function ContrastChecker({ onCopy, toast }) {
         </button>
       )}
       {hasPalette && (
-        <button type="button" className="ps-quiet" aria-pressed={aroundOn} onClick={() => setAroundOn(!aroundOn)}>
-          {aroundOn ? 'On your palette' : 'On UI L4B'}
+        <button type="button" className="ps-quiet cc-around" aria-pressed={aroundOn} aria-label={aroundOn ? 'On your palette' : 'On UI L4B'} onClick={() => setAroundOn(!aroundOn)}>
+          <ToolIcon name="swatches" size={20} className="cc-around-icon" />
+          <span className="cc-around-label">{aroundOn ? 'On your palette' : 'On UI L4B'}</span>
         </button>
       )}
     </>
