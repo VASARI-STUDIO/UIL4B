@@ -36,7 +36,7 @@ for (const [size, ids, sub] of [
   ['a4-portrait', arg('--portrait', 'mark,type,colour-roles,files').split(','), 'p'],
   [undefined, arg('--landscape', 'colour-roles,type,palette').split(','), 'l'],
 ]) {
-  const book = await renderKitWhole({ theme: arg('--theme', '45-uil4b'), what: 'book', design, projectName: BRAND, size }, engine)
+  const book = await renderKitWhole({ theme: arg('--theme', '45-uil4b'), what: 'book', design, projectName: BRAND, size, free: false }, engine)
   const page = await browser.newPage({ viewport: { width: book.size.w, height: book.size.h }, deviceScaleFactor: 2 })
   await page.setContent(named(book.html), { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)

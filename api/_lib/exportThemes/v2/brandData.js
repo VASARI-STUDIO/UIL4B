@@ -180,7 +180,7 @@ const DEFAULT_COLOURS = [{ name: 'Ink', hex: '#16181D', job: 'Text and the mark.
  * into `bundle` ({ path: Buffer }) for the zip and the data holds the relative path as well as the bytes, so the page works when it is
  * opened from disk.
  */
-export function siteData(theme, brand, design, { embed = false, bundle = {}, free = false } = {}) {
+export function siteData(theme, brand, design, { embed = false, bundle = {}, free = true } = {}) {
   const b = theme.brand || {}
   const name = cleanText(b.name, 80) || 'Your name'
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
@@ -385,7 +385,7 @@ export function listCovers(list, path) {
  * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is
  * more files for the zip (the logo pack, the book PDF), made by the caller; the page lists them.
  */
-export function buildKitSite({ themeId, theme, brand, design, free = false, extra = {} }) {
+export function buildKitSite({ themeId, theme, brand, design, free = true, extra = {} }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   const bundle = {}
   const data = siteData(theme, brand, design, { embed: false, bundle, free })
@@ -403,7 +403,7 @@ export function buildKitSite({ themeId, theme, brand, design, free = false, extr
 }
 
 /** The same page as one self-contained HTML string (fonts inside it), for the menu's Web view. */
-export function buildKitSitePreview({ themeId, theme, brand, design, free = false }) {
+export function buildKitSitePreview({ themeId, theme, brand, design, free = true }) {
   if (!hasKitSite(themeId)) throw new Error(`no website for ${themeId}`)
   return { html: assemble(templateOf(themeId), siteData(theme, brand, design, { embed: true, free })) }
 }
