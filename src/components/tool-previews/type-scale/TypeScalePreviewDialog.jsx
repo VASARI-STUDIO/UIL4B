@@ -144,7 +144,7 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
   const sceneList = DIALOG_SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="tsd" data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
+    <div className="tsd" style={{ '--tsd-ground': roles.canvas }} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="tsd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
