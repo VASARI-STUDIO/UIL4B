@@ -93,9 +93,13 @@
 }
 .kps-btn:disabled { opacity: .56; cursor: not-allowed; }
 
+html[data-reduced-motion="true"] .kps-drawing { animation: none; }
+html[data-reduced-motion="true"] .kps-close, html[data-reduced-motion="true"] .kps-btn, html[data-reduced-motion="true"] .kps-thumb { transition: none; }
+html[data-reduced-motion="true"] .kps-btn:active:not(:disabled), html[data-reduced-motion="true"] .kps-close:active { transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .kps-drawing { animation: none; }
-  .kps-close, .kps-btn, .kps-thumb { transition: none; }
-  .kps-btn:active:not(:disabled), .kps-close:active { transform: none; }
+  html:not([data-reduced-motion="false"]) .kps-drawing { animation: none; }
+  html:not([data-reduced-motion="false"]) .kps-close, html:not([data-reduced-motion="false"]) .kps-btn, html:not([data-reduced-motion="false"]) .kps-thumb { transition: none; }
+  html:not([data-reduced-motion="false"]) .kps-btn:active:not(:disabled), html:not([data-reduced-motion="false"]) .kps-close:active { transform: none; }
 }
 .kps-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
