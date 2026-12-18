@@ -943,7 +943,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight
       const avail = Math.round(dockTop - rect.top)
       const sheetMax = Math.max(200, Math.min(Math.round(window.innerHeight * 0.55), avail - 150))
-      root.style.setProperty('--grd-sheet-max', `${Math.min(sheetMax, avail - stageMin)}px`)
+      // Never below a usable height (a negative room would drop the cap and let the sheet grow past the screen),
+      // and never so tall that its top rises above the site header.
+      const headTop = 64
+      const cap = Math.max(160, Math.round(dockTop - headTop))
+      root.style.setProperty('--grd-sheet-max', `${Math.min(cap, Math.max(160, Math.min(sheetMax, avail - stageMin)))}px`)
     }
     runRef.current = run
     run()
