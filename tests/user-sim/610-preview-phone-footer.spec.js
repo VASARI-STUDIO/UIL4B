@@ -237,6 +237,49 @@ test.describe('FontInUse footer at 1024', () => {
   })
 })
 
+// ---- FGL-03: the FontInUse dock is compact on every phone width below 430 ----
+// BREAK: restore `@media (max-width:359.98px)` in font-in-use.css and `TINY_QUERY = '(max-width: 359.98px)'` in FontInUsePreview.jsx (the origin/main versions): at 320 the scene button shows "A…", at 360 and 390 it clips.
+for (const width of [320, 360, 390, 430]) {
+  test.describe(`FontInUse dock at ${width}`, () => {
+    test.use({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true })
+    test('the scene button shows a whole word, every target is 44 x 44 and the dock does not overflow', async ({ page }) => {
+      const dialog = await openFontInUse(page, width)
+      await expect(dialog.locator('.ps--phone .ps-dock').first()).toBeVisible()
+      const m = await page.evaluate(() => {
+        const dock = document.querySelector('.ps--phone .ps-dock')
+        const pick = dock.querySelector('.ps-pick')
+        const name = pick.querySelector('.ps-pick-n')
+        const faces = dock.querySelector('.ps-quiet')
+        const size = (b) => { const r = b.getBoundingClientRect(); return { name: b.getAttribute('aria-label') || b.textContent.trim(), width: r.width, height: r.height, right: r.right } }
+        return {
+          sceneText: name.textContent.trim(),
+          sceneClipped: name.scrollWidth - name.clientWidth,
+          pickClipped: pick.scrollWidth - pick.clientWidth,
+          pickRight: pick.getBoundingClientRect().right,
+          dockClipped: dock.scrollWidth - dock.clientWidth,
+          pageClipped: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          facesName: faces ? (faces.getAttribute('aria-label') || faces.textContent.trim()) : '',
+          targets: [...dock.querySelectorAll('button')].map(size),
+          viewport: window.innerWidth,
+        }
+      })
+      expect(m.sceneText, 'scene button text is one whole word').toMatch(/^[A-Za-z]+$/)
+      expect(['Article', 'App', 'Code'], `"${m.sceneText}" is a whole scene name`).toContain(m.sceneText)
+      expect(m.sceneClipped, 'scene name scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+      expect(m.pickClipped, 'scene button scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+      expect(m.facesName.length, 'Faces button has an accessible name').toBeGreaterThan(0)
+      expect(m.targets.length, 'dock buttons found').toBeGreaterThan(1)
+      for (const b of m.targets) {
+        expect(b.width, `"${b.name}" width`).toBeGreaterThanOrEqual(44)
+        expect(b.height, `"${b.name}" height`).toBeGreaterThanOrEqual(44)
+        expect(b.right, `"${b.name}" right edge inside the viewport`).toBeLessThanOrEqual(m.viewport + 0.5)
+      }
+      expect(m.dockClipped, 'dock scrollWidth - clientWidth').toBeLessThanOrEqual(0)
+      expect(m.pageClipped, 'page sideways scroll').toBeLessThanOrEqual(0)
+    })
+  })
+}
+
 // ---- Palette at 320: the Kettlebird scene's smallest text, and the phone size note ----
 // The stage scales the 390 px scene to 320 / 390 = 0.82, so a 14 px label would read 11.5 px. A 320-only rule lifts scene
 // text to about 15.4 px (12.6 px on screen). 12 px has to hold by BOTH methods, which do not share an input:
