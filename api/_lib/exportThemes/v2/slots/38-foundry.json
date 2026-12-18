@@ -278,8 +278,10 @@
     "social"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "name"
   },
   "all.see-invoices": {
    "type": "text",
@@ -1823,7 +1825,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "digital.text-b": {
    "type": "text",
@@ -2269,8 +2272,10 @@
     "grid"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "grid.text-b": {
    "type": "text",
@@ -2476,7 +2481,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "imagery.box-b": {
    "type": "text",
@@ -4682,7 +4688,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b": {
    "type": "text",
@@ -4697,7 +4704,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b2": {
    "type": "text",
@@ -4712,7 +4720,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b3": {
    "type": "text",
@@ -4727,7 +4736,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b4": {
    "type": "text",
@@ -4740,8 +4750,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-c": {
    "type": "text",
@@ -4771,7 +4783,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "print.fold": {
    "type": "text",
@@ -5822,7 +5835,8 @@
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "social.text-b": {
    "type": "text",
@@ -5837,7 +5851,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "social.text-c": {
    "type": "text",
@@ -11235,8 +11250,10 @@
     "who"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "who.supporting-line": {
    "type": "text",
@@ -11375,8 +11392,10 @@
     "who"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "line"
   },
   "who.text-e5": {
    "type": "text",

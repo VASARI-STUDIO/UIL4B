@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { slotProbe } from '../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/blocks.js'
 import { faceFor, measure } from '../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/fit.js'
 import { KITS, SIZES, SHAPES, renderKitPages } from './kit-render-pages.mjs'
+import { DESIGN } from './kit-zip-trees.mjs'
 
 const { parseFragment } = createRequire(import.meta.url)('parse5')
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -58,6 +59,42 @@ function capacity(e) {
   return { size, lines, width: Math.round(width), limit: Math.max(1, [...text].length, Math.floor((width * lines) / per)) }
 }
 
+// A slot the server turns into brand data (so one edit reaches the book, the title, the website and the page PNG):
+//   brand: 'name'      the brand name, set on the brand before the kit reads it (every output)
+//   brand: 'colour'    a palette-page colour name: the server reads which colour the page draws there for this project, then renames it on the website
+//   brand: 'line' | 'about'  the website's line and about text
+// The name is fixed here; the others are found by drawing a project whose colours, line and about carry marker words and keeping the
+// palette (or any) slot whose words are exactly that marker, so only a one-to-one slot is ever linked. Two probes (3 and 5 colours)
+// must both draw the slot as a colour name.
+const BRAND_NAME_SLOT = 'all.name'
+const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry's cover)
+const KIT_DIRS = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
+const FIVE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: DESIGN.fonts }
+async function brandSlots(kit) {
+  const found = [] // one map per probe: slot id -> brand field
+  for (const design of [DESIGN, FIVE]) {
+    const events = [], map = {}
+    slotProbe.log = (e) => events.push(e)
+    let drawn
+    try { drawn = await renderKitPages(kit, 'project', 'wide', { design, line: 'Zqline', about: 'Zqabout', colourNames: (k) => `Zq${k}` }) } finally { slotProbe.log = null }
+    const names = drawn.theme.colours.map((c) => c.name)
+    for (const e of events) {
+      if (e.type !== 'text') continue
+      const text = plain(e.o.html ?? e.o.h ?? e.o.label ?? '')
+      const page = e.P.ctx.id
+      const m = /^Zq(\d+)$/.exec(text)
+      if (m && page === 'palette' && e.id.startsWith('palette.')) { if (names.includes(text)) map[e.id] = 'colour' }
+      else if (text === 'Zqline') map[e.id] = 'line'
+      else if (text === 'Zqabout') map[e.id] = 'about'
+    }
+    found.push(map)
+  }
+  const out = {}
+  for (const id of Object.keys(found[0])) if (found[1][id] === undefined || found[1][id] === found[0][id]) out[id] = found[0][id]
+  for (const id of Object.keys(found[1])) if (found[0][id] === undefined) out[id] = found[1][id]
+  return out
+}
+
 /** The registry of one kit: { kit, pages, slots }. */
 export async function buildRegistry(kit) {
   const slots = {}, pages = [], seenText = {}
@@ -86,6 +123,14 @@ export async function buildRegistry(kit) {
     const best = [...c].reduce((a, b) => (b[1] > a[1] ? b : a))[0], cur = slots[id]
     if (best !== cur.default) { cur.default = best; cur.limit = Math.max(cur.limit, [...best].length) }
   }
+  const linked = await brandSlots(kit)
+  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  // a kit that never draws the bare name as words (Fieldwork) still has the name slot: the editor lists it, the server sets it on the brand
+  if (!slots[BRAND_NAME_SLOT]) {
+    const sample = (await import(`../api/_lib/exportThemes/fonts/v2/03_themes/${KIT_DIRS[kit]}/index.js`)).default
+    slots[BRAND_NAME_SLOT] = { type: 'text', default: sample.brand.name, size: 16, lines: 1, width: 0, limit: Math.max(NAME_LIMIT, [...sample.brand.name].length), pages: ['cover'], shapes: ['project'] }
+  }
+  if (slots[BRAND_NAME_SLOT]) { slots[BRAND_NAME_SLOT].brand = 'name'; if (!slots[BRAND_NAME_SLOT].shapes.includes('project')) slots[BRAND_NAME_SLOT].shapes.push('project') }
   return { kit, pages, slots: Object.fromEntries(Object.entries(slots).sort(([a], [b]) => a.localeCompare(b))) }
 }
 export const registryText = (r) => JSON.stringify(r, null, 1) + '\n'

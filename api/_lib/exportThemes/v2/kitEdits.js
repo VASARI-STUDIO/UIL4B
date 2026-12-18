@@ -167,3 +167,34 @@ export function applyTextEdits(html, text, { free = false } = {}) {
   }
   return out + html.slice(at)
 }
+
+// ---- edits that are brand data ------------------------------------------------------------------------------------------------
+// A slot the registry marks `brand` is not only drawn where the page has it: the server sets it on the brand the kit reads, so the one
+// value reaches every output (the book's every page, the <title>, the website, the page picture and the live preview).
+//   name    the brand name (set before the kit reads the brand)
+//   line    the website's line, about: the website's about text
+//   colour  the name of a colour on the palette page; the website renames the same colour
+/** { name, line, about, colours: [[slotId, words]] } for the edits' brand slots; every field absent when not edited. */
+export function brandEdits(kit, edits) {
+  const reg = registryOf(kit), out = { colours: [] }
+  if (!reg || !edits?.text) return out
+  for (const id of Object.keys(edits.text).sort()) {
+    const field = reg.slots[id]?.brand
+    if (field === 'name' || field === 'line' || field === 'about') out[field] = edits.text[id]
+    else if (field === 'colour') out.colours.push([id, edits.text[id]])
+  }
+  return out
+}
+
+const decodeText = (s) => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+/** The words a page draws in each of these slots: { slotId: words }. */
+export function slotWords(html, ids) {
+  const out = {}
+  for (const id of ids) {
+    const m = new RegExp(`<(div|span)\\b[^>]*?\\sdata-slot="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`).exec(html)
+    if (!m) continue
+    const at = m.index + m[0].length, end = closeOf(html, at, m[1])
+    if (end > 0) out[id] = decodeText(html.slice(at, end - `</${m[1]}>`.length))
+  }
+  return out
+}

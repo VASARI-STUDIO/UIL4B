@@ -173,7 +173,8 @@ for (const kit of KITS) {
   test(`6c. ${kit}: every registry slot is drawn, and every drawn slot is in the registry`, async () => {
     const drawn = new Set()
     for (const shape of SHAPES) for (const size of SIZES) for (const p of await renderKitPages(kit, shape, size)) for (const m of p.html.matchAll(/data-slot="([^"]+)"/g)) drawn.add(m[1])
-    const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k))
+    // the brand name slot is set on the brand by the server, so a kit that never draws the bare name as words (Fieldwork) still lists it
+    const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k) && registryOf(kit).slots[k].brand !== 'name')
     assert.deepEqual(missing, [], `${kit}: listed but never drawn`)
     const unlisted = [...drawn].filter((k) => !registryOf(kit).slots[k])
     assert.deepEqual(unlisted, [], `${kit}: drawn but not in the registry`)
@@ -273,4 +274,76 @@ test('10. the rules\' kit id list equals the registry kits', async () => {
   const ids = [...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
   assert.deepEqual(ids, [...KITS].sort())
   assert.deepEqual(readdirSync(new URL('../../api/_lib/exportThemes/v2/slots/', import.meta.url)).map((f) => f.replace(/\.json$/, '')).sort(), ids)
+})
+
+// 11. The brand name and the palette colour names reach every output of a real project (not the sample): the book's cover and foot, the <title>,
+//     the website in the zip and the live website preview. The name is set on the brand the kit reads (v2Theme); a colour name is renamed on the
+//     website from the colour the palette page draws in that slot.
+//     (a) MUTATION: in v2Theme() (v2/index.js) drop `if (be?.name) b.name = be.name`; the cover and foot keep the project's name.
+//     (b) MUTATION: in v2Theme() drop `theme.siteEdit = siteEdit`, or in siteData() (v2/brandData.js) read `c.name` without `se.colours`; the
+//         website keeps the old colour name. MUTATION: drop `b.name = be.name`; the website keeps the project's name.
+//     (c) the same two mutations; the Free Toolbook edition.
+//     ESCAPING: MUTATION: in applyTextEdits() or the kit's esc() write the name unescaped; the markup test sees a raw <b>.
+const NAME_EDIT = 'Harbour & Pine'
+const siteData = (html) => JSON.parse(/<script type="application\/json" id="brand">([\s\S]*?)<\/script>/.exec(html)[1])
+const zipSite = async (kit, kitEdits, free) => {
+  const { renderV2Export } = await import('../../api/_lib/exportThemes/v2/index.js')
+  const { siteBrand } = await import('../../api/_lib/exportThemeRoute.js')
+  return (await renderV2Export({ theme: kit, format: 'html', brand: siteBrand(E.projectToBrand({ design, projectName: NAME })), design, free, kitEdits, plan: free ? FREE : PRO })).files['index.html']
+}
+const colourSlot = (kit) => Object.entries(registryOf(kit).slots).find(([, s]) => s.brand === 'colour')?.[0]
+const sections = (html) => html.split(/(?=<section\b)/).filter((s) => /class="pg/.test(s))
+
+test('11a. a project-shape Foundry book draws the edited brand name on the cover and the foot, and the project name nowhere', async () => {
+  const edits = { v: 1, kit: '38-foundry', text: { 'all.name': NAME_EDIT } }
+  const { html } = await book('38-foundry', edits)
+  const pages = sections(html)
+  assert.match(pages[0], /Harbour &amp; Pine/, 'the cover')
+  assert.ok(pages.slice(1).some((p) => /Harbour &amp; Pine Visual guidelines/.test(p)), 'the foot')
+  assert.ok(html.includes('<title>Harbour &amp; Pine Visual guidelines</title>'), 'the title')
+  assert.equal(textOf(html).includes(NAME), false, 'the project name is gone from the book')
+  assert.equal(registryOf('38-foundry').slots['all.name'].shapes.includes('project'), true)
+  // inert: a name holding markup stays text
+  const evil = (await book('38-foundry', { v: 1, kit: '38-foundry', text: { 'all.name': 'A<b>x</b>&"' } })).html
+  assert.equal(/<b>x/.test(evil), false)
+  assert.match(evil, /A&lt;b&gt;x&lt;\/b&gt;&amp;/)
+})
+
+for (const [kit, free] of [['38-foundry', false], ['45-uil4b', true]]) {
+  test(`11${kit === '38-foundry' ? 'b' : 'c'}. ${kit}: the website holds the edited name and the edited colour name (${free ? 'Free' : 'Pro'})`, async () => {
+    const slot = colourSlot(kit)
+    assert.ok(slot, `${kit} has a colour-name slot`)
+    const plain = siteData(await zipSite(kit, undefined, free))
+    const edits = { v: 1, kit, text: { 'all.name': NAME_EDIT, [slot]: 'Kelp Green' } }
+    const html = await zipSite(kit, edits, free)
+    const data = siteData(html)
+    assert.equal(data.name, NAME_EDIT)
+    assert.equal(data.colours.filter((c) => c.name === 'Kelp Green').length, 1)
+    assert.equal(data.colours.length, plain.colours.length)
+    assert.equal(data.colours.filter((c, i) => c.name !== plain.colours[i].name).length, 1, 'only one colour is renamed')
+    assert.equal(html.includes(NAME), false, 'the project name is gone from the website')
+    // the same words in the live website preview
+    const live = siteData((await renderKitWhole({ theme: kit, what: 'site', design, projectName: NAME, free, kitEdits: edits, plan: free ? FREE : PRO }, E)).html)
+    assert.equal(live.name, NAME_EDIT)
+    assert.ok(live.colours.some((c) => c.name === 'Kelp Green'))
+    // escaped, never markup: in the page's JSON block and nowhere raw
+    const evil = await zipSite(kit, { v: 1, kit, text: { 'all.name': 'A<b>x</b>&' } }, free)
+    assert.equal(evil.includes('A<b>x</b>'), false)
+    assert.equal(siteData(evil).name, 'A<b>x</b>&')
+  })
+}
+
+test('11d. edited words never reach tokens or figma files unescaped: the name is JSON-encoded there', async () => {
+  const { renderV2Export } = await import('../../api/_lib/exportThemes/v2/index.js')
+  const { siteBrand } = await import('../../api/_lib/exportThemeRoute.js')
+  const nm = 'Q"uo\\te <b>'
+  const files = (await renderV2Export({ theme: '38-foundry', format: 'html', brand: siteBrand(E.projectToBrand({ design, projectName: NAME })), design, free: false, kitEdits: { v: 1, kit: '38-foundry', text: { 'all.name': nm } }, plan: PRO })).files
+  for (const [f, c] of Object.entries(files)) if (/\.json$/.test(f)) JSON.parse(Buffer.from(c).toString('utf8')) // every json file still parses
+  for (const [f, c] of Object.entries(files)) if (/\.css$/.test(f)) assert.equal(Buffer.from(c).toString('utf8').includes('Q"uo'), false)
+})
+
+test('11e. no edits: a Pro website and book are what they were (an empty edit changes nothing)', async () => {
+  for (const kit of KITS) {
+    assert.equal(await zipSite(kit, undefined, false), await zipSite(kit, { v: 1, kit, text: {} }, false), kit)
+  }
 })

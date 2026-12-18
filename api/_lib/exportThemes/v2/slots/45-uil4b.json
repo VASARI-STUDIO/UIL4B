@@ -162,8 +162,10 @@
     "about"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "about.text-d2": {
    "type": "text",
@@ -269,7 +271,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "name"
   },
   "all.section-colour-and-type": {
    "type": "text",
@@ -628,8 +631,10 @@
     "colour-roles"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "colour-roles.text-b2": {
    "type": "text",
@@ -642,8 +647,10 @@
     "colour-roles"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "colour-roles.text-c": {
    "type": "text",
@@ -804,7 +811,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "colour-roles.text3": {
    "type": "text",
@@ -879,7 +887,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "colour-roles.text8": {
    "type": "text",
@@ -2987,7 +2996,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b2": {
    "type": "text",
@@ -3002,7 +3012,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b3": {
    "type": "text",
@@ -3017,7 +3028,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b4": {
    "type": "text",
@@ -3032,7 +3044,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b5": {
    "type": "text",
@@ -3047,7 +3060,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-b6": {
    "type": "text",
@@ -3060,8 +3074,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-b7": {
    "type": "text",

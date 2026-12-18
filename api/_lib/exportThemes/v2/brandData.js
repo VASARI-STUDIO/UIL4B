@@ -194,11 +194,13 @@ const DEFAULT_COLOURS = [{ name: 'Ink', hex: '#16181D', job: 'Text and the mark.
  */
 export function siteData(theme, brand, design, { embed = false, bundle = {}, free = true, hide = {} } = {}) {
   const b = theme.brand || {}
+  // the person's edits to the words the site draws from brand data (see brandEdits in kitEdits.js)
+  const se = theme.siteEdit || {}
   const name = cleanText(b.name, 80) || 'Your name'
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
   const seen = new Set()
   const colours = (raw.length ? raw : DEFAULT_COLOURS).slice(0, 9).map((c) => {
-    let n = cleanText(c.name, 60) || 'Colour', k = n.toLowerCase(), i = 1
+    let n = cleanText(se.colours && Object.hasOwn(se.colours, c.name) ? se.colours[c.name] : c.name, 60) || 'Colour', k = n.toLowerCase(), i = 1
     while (seen.has(k)) { i += 1; k = `${n.toLowerCase()} ${i}` }
     if (i > 1) n = `${n} ${i}`
     seen.add(k)
@@ -227,8 +229,8 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   const words = hide.words ? [] : (b.words || []).slice(0, 5).map((w) => ({ write: real(w.write, 160), not: real(w.not, 160) })).filter((w) => w.write && w.not)
   return {
     name, file: slugOf(name),
-    line: splitLine(!cleanText(b.line, 120) || NO_LINE.test(cleanText(b.line, 120)) ? name : b.line),
-    about: prose(b.description, 400), support: prose(b.supports?.[0]?.t, 200) || prose(b.audience, 200),
+    line: splitLine(!cleanText(se.line ?? b.line, 120) || NO_LINE.test(cleanText(se.line ?? b.line, 120)) ? name : (se.line ?? b.line)),
+    about: prose(se.about ?? b.description, 400), support: prose(b.supports?.[0]?.t, 200) || prose(b.audience, 200),
     version: cleanText(b.version, 80),
     contact, free: free === true, ...(free === true ? { proFiles: PRO_FILES_NOTE } : {}),
     paper: byHex(pal.ground) || colours[0].name, ink: byHex(pal.ink) || colours[0].name, accent: byHex(pal.accent) || colours[Math.min(1, colours.length - 1)].name,

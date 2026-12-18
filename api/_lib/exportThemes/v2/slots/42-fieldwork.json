@@ -110,6 +110,21 @@
     "project"
    ]
   },
+  "all.name": {
+   "type": "text",
+   "default": "Fernhook",
+   "size": 16,
+   "lines": 1,
+   "width": 0,
+   "limit": 19,
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "name"
+  },
   "all.report-code": {
    "type": "text",
    "default": "IR 0214",
@@ -148,7 +163,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "assets.box4": {
    "type": "logo",
@@ -5500,7 +5516,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-i2": {
    "type": "text",
@@ -5515,7 +5532,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-i3": {
    "type": "text",
@@ -5530,7 +5548,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-i4": {
    "type": "text",
@@ -5545,7 +5564,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-i5": {
    "type": "text",
@@ -5560,7 +5580,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-i6": {
    "type": "text",
@@ -5573,8 +5594,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-i7": {
    "type": "text",
@@ -8077,7 +8100,8 @@
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "social.text-b": {
    "type": "text",
@@ -8092,7 +8116,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "social.text-b2": {
    "type": "text",
@@ -11827,8 +11852,10 @@
     "who"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "who.text-b": {
    "type": "text",

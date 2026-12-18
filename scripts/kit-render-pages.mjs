@@ -18,8 +18,11 @@ const SECTION = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[\s\S]*?(?=<
 async function themeFor(kit, shape, own = {}) {
   if (shape === 'project') {
     const E = await loadEngine()
-    const design = own.line ? { ...DESIGN, identity: { line: own.line, description: own.line } } : DESIGN
+    const base = own.design || DESIGN
+    const design = own.line ? { ...base, identity: { line: own.line, description: own.about ?? own.line } } : base
     const brand = siteBrand(E.projectToBrand({ design, projectName: own.name || 'Plain Co' }))
+    // `colourNames`: each colour (labels left out, as the kit's brand does) gets the name it returns, so a probe can see where a name is drawn
+    if (own.colourNames) { let k = 0; for (const c of brand.colours) if (c.role !== 'label') c.name = own.colourNames(k++) }
     return v2Theme(kit, brand, design)
   }
   return (await import(`../api/_lib/exportThemes/fonts/v2/03_themes/${FOLDER[kit]}/index.js`)).default
@@ -33,5 +36,7 @@ export async function renderKitPages(kit, shape, size, own) {
   const ids = pageList(theme).PRO
   const sections = doc.html.match(SECTION) || []
   if (sections.length !== ids.length) throw new Error(`${kit}/${shape}/${size}: ${sections.length} sections for ${ids.length} pages`)
-  return sections.map((html, i) => ({ id: ids[i], html }))
+  const out = sections.map((html, i) => ({ id: ids[i], html }))
+  out.theme = theme
+  return out
 }

@@ -25,7 +25,7 @@ import { statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
-import { applyTextEdits, hasEdits, normaliseEdits } from './kitEdits.js'
+import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -245,6 +245,9 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
   const base = (await THEMES[themeId]()).default
   const b = v2BrandFrom(brand, design)
+  // the brand name the person edited is set on the brand the kit reads, so it is the name everywhere the kit draws it
+  const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
+  if (be?.name) b.name = be.name
   const t = applyBrand(base, b)
   const theme = {
     ...t,
@@ -272,6 +275,21 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   }
   // the pages the person turned off or moved (read by the book library's pages(); a book with no page edits is drawn as the kit has it)
   if (edits && (edits.pages.off.length || edits.pages.order.length)) theme.pageEdit = { order: edits.pages.order, off: edits.pages.off }
+  // the website's own copy of the edits that are brand data (its line, its about text, its colour names)
+  if (be && (be.line || be.about || be.colours.length)) {
+    const siteEdit = {}
+    if (be.line) siteEdit.line = be.line
+    if (be.about) siteEdit.about = be.about
+    if (be.colours.length && !single) {
+      // which colour each palette name slot draws for this project: read from the palette page as drawn without the edits
+      const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
+      const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
+      const names = {}
+      for (const [id, words] of be.colours) if (drawn[id]) names[drawn[id]] = words
+      if (Object.keys(names).length) siteEdit.colours = names
+    }
+    theme.siteEdit = siteEdit
+  }
   return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
 }
 

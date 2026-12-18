@@ -99,7 +99,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "name"
   },
   "all.open": {
    "type": "text",
@@ -159,8 +160,10 @@
     "bags"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "line"
   },
   "bags.text-c": {
    "type": "text",
@@ -5041,8 +5044,10 @@
     "merch"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "line"
   },
   "merch.text-b": {
    "type": "text",
@@ -6857,7 +6862,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-d2": {
    "type": "text",
@@ -6872,7 +6878,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-d3": {
    "type": "text",
@@ -6887,7 +6894,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-d4": {
    "type": "text",
@@ -6902,7 +6910,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-d5": {
    "type": "text",
@@ -6917,7 +6926,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
   "palette.text-d6": {
    "type": "text",
@@ -6930,8 +6940,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text10": {
    "type": "text",
@@ -11996,7 +12008,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "type-roles.text4": {
    "type": "text",
@@ -12011,7 +12024,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "type-roles.text5": {
    "type": "text",
@@ -12447,8 +12461,10 @@
     "who"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "about"
   },
   "who.text": {
    "type": "text",
