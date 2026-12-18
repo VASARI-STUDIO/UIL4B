@@ -255,6 +255,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetTab, setSheetTab] = useState('settings')
   const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
+  useFitPanel('.tsc-page .tsc-view')
   const ladderRef = useRef(null)
   const dockRatioRef = useRef(null)
   // Whichever control opened the sheet, so closing it gives focus back there.
@@ -1097,7 +1098,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   fine-tuning group are still there when Settings comes back. */}
               <div className="tsc-sheet-set" hidden={codeTab}>
               {phone && scaleSection}
-              {stackedView && ladderView}
               <ToolSection className="tsc-fonts">
                 <FontCatalogNotice
                   online={online}
