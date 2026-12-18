@@ -48,7 +48,7 @@ export default function Editorial({ steps, vars, theme, marks, layout }) {
         <div className="tsd-wrap">
           <div className="tsd-e-head tsd-g">
             <T s={j.small} mark="l" className="tsd-e-kicker">Field notes · Water</T>
-            <T s={j.headline} as="h1" mark="l" className="tsd-e-hl" data-headline="">The orchard that kept its own weather</T>
+            <T s={j.headline} as="h1" mark="l" className="tsd-e-hl">The orchard that kept its own weather</T>
             <T s={j.standfirst} mark="l" className="tsd-e-stand">For forty-one years the Mendes family wrote down the rain at Pickering Creek by hand. Their exercise books now tell the valley’s water story more truly than the gauge the district is run on.</T>
             <T s={j.small} className="tsd-muted tsd-e-by">
               <span>By <b>Ruth Okonkwo</b></span><span>Photographs by Tomás Reyes</span><span className="tsd-num">9 December 2026</span><span className="tsd-num">11 min read</span>
