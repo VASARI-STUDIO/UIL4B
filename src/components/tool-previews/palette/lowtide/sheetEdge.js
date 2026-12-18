@@ -1,7 +1,11 @@
-// The sheet's 1 px edge, kept 1 px on screen. The stage scales a scene with a transform (31% for the
-// A2 poster in a 1440 dialog), so a logical 1 px line would draw at a third of a pixel and vanish. The stage
-// writes the scale it used on the viewport as `data-fit-scale`; this sets `--hair` on the sheet to 1 / scale.
+// The sheet's frame on the stage: a 1 px edge kept 1 px on screen, and a 16 px gutter all round. The stage scales a
+// scene with a transform (31% for the A2 poster in a 1440 dialog) and fits it flush to the stage's tight side, so a
+// logical 1 px line would draw at a third of a pixel and the soft shadow would be clipped. The stage writes the scale it
+// used on the viewport as `data-fit-scale`; this works out how much further the sheet must shrink to leave the
+// gutter (`--sheet-k`, 1 when the stage already has room) and sets `--hair` to 1 / (both scales) on the sheet.
 import { useLayoutEffect } from 'react'
+
+export const GUTTER = 16
 
 /** The logical width of a line that draws 1 px wide at `scale`. 1 when the scale is unknown or not below 1. */
 export function hairline(scale) {
@@ -9,17 +13,32 @@ export function hairline(scale) {
   return `${Number.isFinite(s) && s > 0 && s < 1 ? +(1 / s).toFixed(3) : 1}px`
 }
 
+/** How far a sheet drawn `w` by `h` screen px must shrink to sit `gutter` px inside a `stageW` by `stageH` stage; 1 when it already does. */
+export function gutterShrink(w, h, stageW, stageH, gutter = GUTTER) {
+  if (!(w > 0) || !(h > 0) || !(stageW > 0) || !(stageH > 0)) return 1
+  const k = Math.min(1, (stageW - 2 * gutter) / w, (stageH - 2 * gutter) / h)
+  return k > 0 ? +k.toFixed(4) : 1
+}
+
 /** @param {{current: HTMLElement|null}} ref the sheet's root element */
 export function useSheetEdge(ref) {
   useLayoutEffect(() => {
     const el = ref.current
     const host = el?.closest('.tp-viewport')
-    if (!el || !host) return undefined
-    const sync = () => el.style.setProperty('--hair', hairline(host.dataset.fitScale))
+    const stage = host?.closest('.tp-stage')
+    if (!el || !host || !stage) return undefined
+    const sync = () => {
+      const s = Number(host.dataset.fitScale) || 1
+      const k = gutterShrink(host.offsetWidth * s, host.offsetHeight * s, stage.clientWidth, stage.clientHeight)
+      el.style.setProperty('--sheet-k', k)
+      el.style.setProperty('--hair', hairline(s * k))
+    }
     sync()
     const watch = new MutationObserver(sync)
     watch.observe(host, { attributes: true, attributeFilter: ['data-fit-scale'] })
-    return () => watch.disconnect()
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync)
+    size?.observe(stage)
+    return () => { watch.disconnect(); size?.disconnect() }
   }, [ref])
 }
 
