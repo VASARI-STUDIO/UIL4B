@@ -377,3 +377,45 @@ test.describe('the legend matches the painted pairs', () => {
     expect((await legendProblems(dialog)).join(' ')).toMatch(/paints no ghost element/)
   })
 })
+
+// ---- Trade: the Secondary chip shows the Gold Hour fill the scene paints, light and dark ----
+
+/** The Secondary chip's swatch is the same colour as the painted Gold Hour segment and its key dot. */
+const goldHourProblems = (dialog) => dialog.evaluate((root) => {
+  const out = []
+  const chip = [...root.querySelectorAll('.ps-chips .ps-lg, .ps-pop .ps-lg')].find((c) => /^secondary/i.test(c.querySelector('span')?.textContent.trim() || ''))
+  const seg = root.querySelector('.pps.tr .tr-s2')
+  const dot = [...root.querySelectorAll('.pps.tr .tr-mix div')].find((d) => /^Gold Hour/.test(d.textContent.trim()) && d.querySelector(':scope > i'))?.querySelector(':scope > i')
+  if (!chip || !seg) return ['the Secondary chip or the Gold Hour segment is missing']
+  const swatch = getComputedStyle(chip.querySelector('s')).backgroundColor
+  const painted = getComputedStyle(seg).backgroundColor
+  if (swatch !== painted) out.push(`Secondary chip is ${swatch}, the Gold Hour segment is painted ${painted}`)
+  if (!dot) out.push('the Gold Hour key dot is missing')
+  else { const d = getComputedStyle(dot).backgroundColor; if (d !== painted) out.push(`the key dot is ${d}, not ${painted}`) }
+  return out
+})
+
+test.describe('the Trade legend shows the painted Gold Hour', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  for (const [label, colours] of [['teal', TEAL], ['warm', WARM]]) {
+    for (const mode of ['light', 'dark']) {
+      test(`${label}, ${mode}: the Secondary chip is the colour of the Gold Hour segment`, async ({ page }) => {
+        const dialog = await open(page, { scene: TRADE, colours })
+        if (mode === 'dark') {
+          const dark = dialog.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: /dark/i })
+          await dark.click()
+          await expect(dark).toHaveAttribute('aria-pressed', 'true')
+        }
+        expect(await goldHourProblems(dialog)).toEqual([])
+      })
+    }
+  }
+
+  test('the Gold Hour check can fail: a segment painted another colour is reported', async ({ page }) => {
+    const dialog = await open(page, { scene: TRADE })
+    expect(await goldHourProblems(dialog)).toEqual([])
+    const bad = await page.addStyleTag({ content: '.pps.tr .tr-s2 { background: rgb(1, 2, 3) !important; }' })
+    expect((await goldHourProblems(dialog)).join(' ')).toMatch(/Gold Hour segment is painted rgb\(1, 2, 3\)/)
+    await bad.evaluate((el) => el.remove())
+  })
+})
