@@ -5,11 +5,11 @@
 import { contrastRatio, hexToOklch, mixHex } from '../../../utils/colors.js'
 import { brandAsText, canRoles, fieldTint, oklchToHex, pvVars } from '../../../utils/palettePreviewRoles.js'
 
-/** The page colour: in the light set a four-slot palette's Subtle, washed toward white, so the page is the
+/** The page colour: in the light set a four-slot palette's Subtle, washed most of the way to white (a hint of the palette, near-white like the mocks), so the page is the
  *  user's own pale rather than a tint of the Primary; otherwise the derived canvas. */
 export function sceneGround(roles) {
   const set = roles.mode !== 'dark' && !roles.unset?.includes('subtle') && roles.subtle !== roles.primary
-  return set ? mixHex(roles.subtle, '#FFFFFF', 0.6) : roles.canvas
+  return set ? mixHex(roles.subtle, '#FFFFFF', 0.88) : roles.canvas
 }
 
 /** The deep band: the user's Deep when they gave one, else the Primary pulled toward black. In the dark

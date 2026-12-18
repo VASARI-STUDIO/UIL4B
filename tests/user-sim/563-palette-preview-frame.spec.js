@@ -88,7 +88,7 @@ test.describe('desktop', () => {
 
   test('switching scenes swaps the scene and keeps the theme', async ({ page }) => {
     const dialog = await open(page)
-    for (const [name, cls] of [['Website', '.kb'], ['Web page', '.pp-web'], ['Social card', '.pp-soc'], ['App screen', '.pp-app']]) {
+    for (const [name, cls] of [['Website', '.kb'], ['Hotel site', '.tm'], ['Orders dashboard', '.tr'], ['Web page', '.pp-web'], ['Social card', '.pp-soc'], ['App screen', '.pp-app']]) {
       await dialog.getByRole('tab', { name: new RegExp(name) }).click()
       await expect(dialog.locator(`.pps${cls}`)).toBeVisible()
     }

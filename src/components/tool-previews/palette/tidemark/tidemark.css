@@ -1,0 +1,99 @@
+/* The Tidemark House scene (TidemarkHotel.jsx), ported from the approved round 3 mockup. A picture: nothing
+ * here is focusable. Reads --pv-* only, set on the root by tidemarkVars(). Sizes are site px at 1280 wide;
+ * the stage scales the whole scene. The phone layout is the .tm--phone modifier (the scene is 390 wide
+ * there), never a media query, because the scene's width is not the window's. */
+.pps.tm{--g:64px;--sec:120px;position:relative;isolation:isolate;overflow:hidden;background:var(--pv-ground);color:var(--pv-ink);font:400 17px/1.6 var(--pv-sans);-webkit-font-smoothing:antialiased}
+.tm *,.tm *::before,.tm *::after{box-sizing:border-box}
+.tm :where(p,h1,h2,h3,h4,ul,ol,li,figure,address,div,span,b,em,strong,time){margin:0;padding:0}
+.tm :where(ul,ol){list-style:none}
+.tm .tm-serif{font-family:var(--pv-serif);font-weight:400;letter-spacing:-.015em}
+.tm img{display:block;width:100%;height:100%;object-fit:cover;outline:1px solid oklch(0 0 0 / .1);outline-offset:-1px}
+.tm-nav{height:80px;padding:0 var(--g);display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.tm-links{display:flex;gap:32px;font-size:15px}
+.tm-word{font:500 26px/1 var(--pv-serif);letter-spacing:.02em;text-align:center}
+.tm-word i{font-style:italic;font-weight:400}
+.tm-right{justify-self:end;display:flex;gap:32px;align-items:center;font-size:15px}
+.tm-book{font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
+.tm-burger{display:none}
+.tm-hero{display:grid;grid-template-columns:1fr 640px;gap:64px;padding:24px var(--g) 0;align-items:end}
+.tm-where{font-size:15px;color:var(--pv-muted);display:flex;gap:12px;align-items:center}
+.tm-where::before{content:"";width:32px;height:1px;background:currentColor}
+.tm-hero h1{margin-top:28px;font-size:104px;line-height:1;letter-spacing:-.03em}
+.tm-hero h1 em{font-style:italic}
+.tm .tm-lede{margin-top:28px;font-size:19px;line-height:1.6;max-width:430px}
+.tm .tm-meta{margin-top:48px;padding:20px 0 72px;border-top:1px solid var(--pv-line);display:flex;gap:40px;font-size:15px;color:var(--pv-muted)}
+.tm .tm-meta b{display:block;color:var(--pv-ink);font:400 28px/1.1 var(--pv-serif);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.tm .tm-meta--in{display:none}
+.tm .tm-meta--under{margin:40px var(--g) 0;padding:20px 0 0;width:808px}
+.tm-copy{padding-bottom:64px}
+.tm-photo{height:500px;position:relative}
+.tm-photo figcaption{position:absolute;right:0;bottom:-30px;font-size:14px;color:var(--pv-muted)}
+/* The booking bar is the page's only Primary fill; its button is the page colour, moved to a neutral when that reads as the bar. */
+.tm-booking{margin:-48px var(--g) 0;position:relative;z-index:1;background:var(--pv-primary);color:var(--pv-on-primary);display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:stretch;width:808px}
+.tm-field{padding:20px 28px;border-right:1px solid color-mix(in oklab,var(--pv-on-primary) 28%,transparent)}
+.tm-field span{display:block;font-size:14px;font-weight:500}
+.tm .tm-field b{display:block;margin-top:4px;font:400 24px/1.2 var(--pv-serif);white-space:nowrap}
+.tm-go{margin:16px;padding:0 28px;border-radius:2px;background:var(--pv-go);color:var(--pv-go-ink);font:600 16px/1 var(--pv-sans);display:inline-flex;align-items:center;white-space:nowrap}
+.tm-rooms{padding:var(--sec) var(--g) 0}
+.tm-rhead{display:grid;grid-template-columns:7fr 5fr;gap:64px;align-items:end;margin-bottom:56px}
+.tm-rhead h2{font-size:72px;line-height:1.02}
+.tm-rhead p{font-size:17px;color:var(--pv-muted);max-width:420px}
+.tm-rgrid{display:grid;grid-template-columns:7fr 5fr;gap:64px;align-items:start}
+.tm-ph{overflow:hidden;aspect-ratio:4/3}
+.tm-r2{margin-top:120px}
+.tm-r2 .tm-ph{aspect-ratio:1/1}
+.tm-r2 .tm-ph img{transform:scale(1.8);transform-origin:90% 35%}
+.tm .tm-row{display:flex;justify-content:space-between;align-items:baseline;gap:24px;margin-top:24px;padding-bottom:16px;border-bottom:1px solid var(--pv-line)}
+.tm-room h3{font-size:40px;line-height:1.1}
+.tm-price{font-size:16px;font-weight:600;color:var(--pv-accent-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm .tm-room p{margin-top:16px;font-size:16px;color:var(--pv-muted);max-width:460px}
+.tm .tm-room ul{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 24px;font-size:15px}
+.tm .tm-note{margin-top:32px;font-size:15px;color:var(--pv-muted)}
+.tm-note u{color:var(--pv-ink);text-underline-offset:4px}
+.tm-slow{margin-top:var(--sec);background:var(--pv-field-tint);color:var(--pv-deep-ink);padding:96px var(--g);display:grid;grid-template-columns:5fr 7fr;gap:64px}
+.tm-slow h2{font-size:92px;line-height:.95;font-style:italic;letter-spacing:-.03em}
+.tm .tm-offer{margin-top:28px;font-size:19px;max-width:380px}
+.tm-offer b{font-weight:600}
+.tm-day{border-top:1px solid color-mix(in oklab,currentColor 24%,transparent)}
+.tm-day li{display:grid;grid-template-columns:140px 1fr;gap:24px;padding:22px 0;border-bottom:1px solid color-mix(in oklab,currentColor 24%,transparent);font-size:17px}
+.tm-day time{font:400 26px/1.1 var(--pv-serif);font-variant-numeric:tabular-nums}
+.tm-day strong{display:block;font-weight:600}
+.tm-close{background:var(--pv-deep);color:var(--pv-on-deep);padding:112px var(--g) 32px}
+.tm-big{display:flex;justify-content:space-between;align-items:end;gap:48px;padding-bottom:72px;border-bottom:1px solid color-mix(in oklab,var(--pv-on-deep) 22%,transparent)}
+.tm-close h2{font-size:88px;line-height:1;letter-spacing:-.03em;max-width:780px}
+.tm-close h2 em{font-style:italic}
+.tm-ghost{height:52px;padding:0 28px;display:inline-flex;align-items:center;border:1.5px solid currentColor;border-radius:2px;font-weight:600;white-space:nowrap}
+.tm-fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px;padding-top:48px}
+.tm-fgrid h4{font-size:14px;font-weight:600;opacity:.74;margin-bottom:12px}
+.tm-fgrid li{font-size:16px;line-height:2}
+.tm-fgrid address{font-style:normal;font-size:16px;line-height:1.7}
+.tm-legal{margin-top:56px;display:flex;justify-content:space-between;gap:24px;font-size:14px;opacity:.8}
+
+/* Phone: the scene is 390 wide. Every text size stays 14 px or more. */
+.pps.tm--phone{--g:20px;--sec:72px;font-size:16px}
+.tm--phone .tm-nav{height:64px;grid-template-columns:auto 1fr}
+.tm--phone .tm-links,.tm--phone .tm-tel,.tm--phone .tm-book{display:none}
+.tm--phone .tm-word{text-align:left;font-size:22px}
+.tm--phone .tm-burger{display:grid;place-items:center;width:44px;height:44px}
+.tm--phone .tm-hero{display:flex;flex-direction:column-reverse;padding:0;gap:0}
+.tm--phone .tm-photo{height:300px}.tm--phone .tm-photo figcaption{display:none}
+.tm--phone .tm-copy{padding:28px var(--g) 0}
+.tm--phone .tm-hero h1{font-size:48px;margin-top:16px}
+.tm--phone .tm-lede{font-size:16px;margin-top:16px}
+.tm--phone .tm-meta--under{display:none}
+.tm--phone .tm-meta--in{display:flex}
+.tm--phone .tm-meta{margin-top:28px;padding:16px 0 0;gap:24px;flex-wrap:wrap}.tm--phone .tm-meta b{font-size:22px}
+.tm--phone .tm-booking{margin:28px var(--g) 0;width:auto;grid-template-columns:1fr 1fr}
+.tm--phone .tm-field{padding:14px 16px;border-bottom:1px solid color-mix(in oklab,var(--pv-on-primary) 28%,transparent)}
+.tm--phone .tm-field:nth-child(2){border-right:0}.tm--phone .tm-field:nth-child(3){grid-column:1/-1;border-right:0}
+.tm--phone .tm-field b{font-size:20px}
+.tm--phone .tm-go{grid-column:1/-1;height:52px;margin:16px;justify-content:center}
+.tm--phone .tm-rhead{grid-template-columns:1fr;gap:16px;margin-bottom:32px}.tm--phone .tm-rhead h2{font-size:44px}
+.tm--phone .tm-rgrid{grid-template-columns:1fr;gap:56px}.tm--phone .tm-r2{margin-top:0}.tm--phone .tm-r2 .tm-ph{aspect-ratio:4/3}
+.tm--phone .tm-room h3{font-size:30px}.tm--phone .tm-row{flex-direction:column;gap:4px}
+.tm--phone .tm-slow{grid-template-columns:1fr;gap:32px;padding:64px var(--g)}.tm--phone .tm-slow h2{font-size:72px}.tm--phone .tm-offer{font-size:17px}
+.tm--phone .tm-day li{grid-template-columns:96px 1fr;gap:16px;font-size:16px}.tm--phone .tm-day time{font-size:21px}
+.tm--phone .tm-close{padding:72px var(--g) 24px}.tm--phone .tm-big{flex-direction:column;align-items:stretch;padding-bottom:48px}
+.tm--phone .tm-close h2{font-size:48px}.tm--phone .tm-ghost{justify-content:center}
+.tm--phone .tm-fgrid{grid-template-columns:1fr 1fr;gap:32px}.tm--phone .tm-fgrid>div:first-child{grid-column:1/-1}
+.tm--phone .tm-legal{flex-direction:column;gap:8px}

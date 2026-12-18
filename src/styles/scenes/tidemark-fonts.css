@@ -1,0 +1,16 @@
+/* Faces for the Tidemark House scene. Import this from the scene chunk only, never from the app shell.
+ * Newsreader (roman and italic, Latin subset, variable 200-800) and Instrument Sans (Latin, variable 400-700);
+ * both SIL OFL 1.1, licences beside the files. The fallback is Georgia for the serif, the system face for the rest. */
+@font-face{font-family:"Newsreader";font-weight:200 800;font-style:normal;font-display:swap;
+  src:url("/fonts/newsreader/Newsreader-var.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+@font-face{font-family:"Newsreader";font-weight:200 800;font-style:italic;font-display:swap;
+  src:url("/fonts/newsreader/Newsreader-Italic-var.latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-style:normal;font-display:swap;
+  src:url("/fonts/instrument-sans-latin.woff2") format("woff2");
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20AC,U+2212}
+:root{
+  --pv-serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --pv-sans:"Instrument Sans",system-ui,sans-serif;
+}

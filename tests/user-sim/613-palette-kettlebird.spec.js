@@ -122,9 +122,9 @@ test.describe('Kettlebird is the default scene', () => {
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
     await expect(dialog.locator('.pps.kb')).toHaveCount(1)
     await expect(dialog.getByRole('tab', { name: /^App screen/ })).toHaveAttribute('aria-selected', 'false')
-    // The page is the palette's derived Subtle (about #8a9fea) washed 60% toward white: c x 0.4 + 153 = 208, 217, 247 (#d0d9f7).
+    // The page is the palette's derived Subtle (about #8a9fea) washed 88% toward white: c x 0.12 + 224.4 = 241, 243, 252 (#f1f3fc).
     const ground = await dialog.locator('.pps.kb').evaluate((el) => getComputedStyle(el).getPropertyValue('--pv-ground').trim().toLowerCase())
-    expect(ground).toBe('#d0d9f7')
+    expect(ground).toBe('#f1f3fc')
   })
 })
 

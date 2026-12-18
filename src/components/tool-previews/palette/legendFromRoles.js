@@ -8,23 +8,25 @@
 // so a chip and the status can never disagree. The dialog folds what does not fit into "+N more".
 import { floorRatio } from '../contrast.js'
 import { contrastRatio } from '../../../utils/colors.js'
-import { brandAsText, canRoles } from '../../../utils/palettePreviewRoles.js'
+import { brandAsText, canRoles, inkOnField } from '../../../utils/palettePreviewRoles.js'
 import { sceneGround } from './sceneVars.js'
 
 const NAMES = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', subtle: 'Subtle', deep: 'Deep' }
 const TEXT_NEEDS = 4.5
 
 /** The pair the scene sets for a brand colour: its kind ('text' | 'fill'), the colour the scene paints (the lifted text colour, or a can's swapped fill) and the true ratio of that pair. */
-function pairFor(roles, key, extras) {
+function pairFor(roles, key, extras, painted = {}) {
+  if (key === 'primary' && painted.primary) return { kind: 'fill', colour: painted.primary, ratio: contrastRatio(roles.onPrimary, painted.primary) }
   if (key === 'primary') { const t = brandAsText(roles.primary, [sceneGround(roles)]); return { kind: 'text', colour: t.hex, ratio: t.ratio } }
   const can = canRoles(roles, extras).cans.find((c) => c.role === key)
+  if (painted[key]) { const ink = inkOnField(painted[key], { text: roles.text, canvas: roles.canvas }).hex; return { kind: 'fill', colour: painted[key], ratio: contrastRatio(ink, painted[key]) } }
   return { kind: 'fill', colour: can.fill, ratio: contrastRatio(can.ink, can.fill) }
 }
 
-/** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] @param {string[]} [extras] */
-export function legendFromRoles(roles, where = {}, extras = []) {
+/** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] @param {string[]} [extras] @param {Record<string, string>} [painted] fills a scene paints in place of a role's colour (the chip shows these) */
+export function legendFromRoles(roles, where = {}, extras = [], painted = {}) {
   const entries = ['primary', 'secondary', 'accent', 'deep', 'subtle'].map((key) => {
-    const pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras) : null
+    const pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras, painted) : null
     const colour = pair ? pair.colour : roles[key]
     return {
       key, name: NAMES[key], colour, hex: colour,
@@ -44,9 +46,9 @@ export function legendFromRoles(roles, where = {}, extras = []) {
  * The weakest of the pairs the scene sets among the brand colours.
  * `sentence` is the status line when it fails ("Primary text 3.9:1", "Text on Secondary 3.1:1").
  */
-export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extras = []) {
+export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extras = [], painted = {}) {
   const [key, pair] = keys
-    .map((k) => [k, pairFor(roles, k, extras)])
+    .map((k) => [k, pairFor(roles, k, extras, painted)])
     .sort((a, b) => a[1].ratio - b[1].ratio)[0]
   const text = `${floorRatio(pair.ratio)}:1`
   return {
@@ -60,9 +62,10 @@ export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extr
  * "Primary is lifted to #1f6f8b for text; as picked it's 2.9:1 on white". The ratio is the Primary as
  * picked on the ground the text sits on (floored to one decimal, like the chips); the ground is named
  * "white" when it is white, else by its hex. The status flag reads the painted pairs, so it still passes.
- * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene]
+ * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene] @param {Record<string, string>} [painted]
  */
-export function liftNote(roles, scene = {}) {
+export function liftNote(roles, scene = {}, painted = {}) {
+  if (painted.primary) return null // the scene paints Primary as a fill, never as lifted text
   if (!(scene.textRoles || ['primary']).includes('primary')) return null
   const ground = sceneGround(roles)
   const t = brandAsText(roles.primary, [ground])

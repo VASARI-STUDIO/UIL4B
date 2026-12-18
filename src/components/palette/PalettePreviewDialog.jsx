@@ -20,7 +20,7 @@ import '../../styles/pages/palette-preview-dialog.css'
 
 const DEVICES = [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }]
 const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
-const NOTE_BRAND = 'Kettlebird is a made-up brand. Every ratio is worked out from your colours.'
+const NOTE_BRAND = ' Every ratio is worked out from your colours.'
 
 /**
  * @param {object} props
@@ -60,10 +60,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const extras = useMemo(() => seen(colors).slice(5), [colors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
   const extras2 = useMemo(() => (compareColors ? seen(compareColors).slice(5) : []), [compareColors, vision]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const painted = useMemo(() => (roles && scene.painted ? scene.painted(roles, extras) : {}), [roles, scene, extras])
   // From 768px each chip says what it paints in the open scene, and the roles the scene does not use
   // come last, so the one-row legend folds those into "+N more" first.
   const legend = useMemo(() => {
-    const all = roles ? legendFromRoles(roles, {}, extras) : [
+    const all = roles ? legendFromRoles(roles, {}, extras, painted) : [
       ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
       { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
     ]
@@ -71,23 +72,26 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
     if (phone) return withWhere // the Colours sheet lists every role, in order, with its where-text
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
-  }, [t, roles, phone, scene, extras])
-  const worst = roles ? worstText(roles, scene.textRoles, extras) : worstColour(t)
+  }, [t, roles, phone, scene, extras, painted])
+  const worst = roles ? worstText(roles, scene.textRoles, extras, painted) : worstColour(t)
   // When the scene lifts Primary to read as text, the flag (what is painted) still passes. The footer gets a
   // short marker; the full line, with the as-picked ratio, sits with the chips (the rail, the phone Colours
   // sheet) so the one-row footer and the 44px phone info row never grow.
-  const lift = roles ? liftNote(roles, scene) : null
+  const lift = roles ? liftNote(roles, scene, painted) : null
   const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: lift ? 'Primary lifted for text' : 'Brand colours pass as text' }
-  const note = fromRoles ? <>{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
+  const note = fromRoles ? <>{scene.note || 'Kettlebird is a made-up brand.'}{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630
   // image, and a 4:5 image (CARD_PHONE) wherever the web scenes would show Phone, so the frame keeps
   // its width on a scene switch.
-  const hasDevices = scene.id !== 'card' && !compare
+  // A `desktopOnly` scene (the orders dashboard) has no Device switch either: it shows its width as text and
+  // follows the card's rule, its 390 layout wherever the web scenes would show Phone.
+  const noSwitch = scene.id === 'card' || Boolean(scene.desktopOnly)
+  const hasDevices = !noSwitch && !compare
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
-  const devicePhone = hasDevices ? webPhone : (scene.id === 'card' && !compare ? (webPhone || phone) : phone)
+  const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
   const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
@@ -128,10 +132,10 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           layout={layout}
           scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
-          phoneFrame={scene.id === 'card' && !compare}
+          phoneFrame={noSwitch && !compare}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
-          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : undefined}
+          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
           renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
