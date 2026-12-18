@@ -200,6 +200,32 @@ test.describe('Type Scale preview dialog', () => {
     }
   })
 
+  test('on Order tracking at 1440 the "More below" cue shows only when text really sits below the stage', async ({ page }) => {
+    watch(page, 'someone opening the Order tracking scene on a wide screen')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    const tab = dialog.getByRole('tab', { name: /Order tracking/ })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    const stage = dialog.locator('.tp-stage').first()
+    await expect(stage).toBeVisible()
+    // The gap between the stage's bottom edge and the lowest drawn text; positive means text is cut off below.
+    const below = () => stage.evaluate((el) => {
+      const edge = el.getBoundingClientRect().bottom
+      const low = Math.max(...[...el.querySelectorAll('.tsd-t')].filter((t) => t.getClientRects().length).map((t) => t.getBoundingClientRect().bottom))
+      return Math.round((low - edge) * 100) / 100
+    })
+    await expect.poll(async () => { const a = await below(); await page.waitForTimeout(150); return a === await below() }).toBe(true)
+    const gap = await below()
+    const cue = dialog.locator('.tp-more')
+    await expect(cue, `lowest text is ${gap}px past the stage bottom, so the cue is ${gap > 0 ? 'wanted' : 'not wanted'}`).toHaveCount(gap > 0 ? 1 : 0)
+    // The cue band floats over the stage: it must not lengthen the scroll. Hidden overflow is the text below plus
+    // the scene's own bottom padding, never a further band's height (56px) of blank space.
+    const hidden = await stage.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight))
+    expect(hidden - Math.max(gap, 0), 'the hidden overflow past the lowest text is padding, not the cue band').toBeLessThan(24)
+  })
+
   test('Escape closes the dialog and focus goes back to the Preview button', async ({ page }) => {
     watch(page, 'keyboard visitor leaving the preview')
     await go(page, ROUTE)

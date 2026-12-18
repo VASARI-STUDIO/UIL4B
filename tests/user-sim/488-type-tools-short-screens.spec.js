@@ -61,11 +61,12 @@ test.describe('Type Scale on a short screen', () => {
       await page.setViewportSize({ width, height })
       await go(page, '/create/type-scale')
       await openTypeScalePreview(page)
-      await expect(page.locator('.tsd .tsd-t').first()).toBeVisible()
+      // A scene may fold a label away at this width (display:none), so the first text is the first one drawn.
+      await expect(page.locator('.tsd .tsd-t:visible').first()).toBeVisible()
       const m = await page.evaluate(() => {
         const card = document.querySelector('.tsd-card').getBoundingClientRect()
         const stage = document.querySelector('.tsd .ps-panes').getBoundingClientRect()
-        const first = document.querySelector('.tsd .tsd-t').getBoundingClientRect()
+        const first = [...document.querySelectorAll('.tsd .tsd-t')].find((e) => e.getClientRects().length).getBoundingClientRect()
         return { cardBottom: card.bottom, stageBottom: stage.bottom, stageTop: stage.top, firstTop: first.top, vh: innerHeight }
       })
       expect(m.cardBottom, 'the dialog ends inside the screen').toBeLessThanOrEqual(m.vh + 1)
