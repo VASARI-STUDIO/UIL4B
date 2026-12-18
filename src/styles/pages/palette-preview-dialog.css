@@ -64,6 +64,12 @@
 @media (min-width:1280px){
   .plb-modal--preview .ps--index .ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
+/* Below 1280 the row is too narrow for names: swatch chips, as on the phone. The name and ratio stay in the
+   accessibility tree (clipped, not removed). */
+@media (max-width:1279.98px){
+  .plb-modal--preview .ps--index .ps-chips .ps-lg{padding:0 var(--s-3)}
+  .plb-modal--preview .ps--index .ps-chips .ps-lg :is(span,em){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
 /* The passing flag takes its short form at every width (the full sentence stays in the accessible name). */
 .plb-modal--preview .ps--index .ps-flag.is-ok .ps-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .plb-modal--preview .ps--index .ps-flag.is-ok .ps-flag-short{display:inline}
