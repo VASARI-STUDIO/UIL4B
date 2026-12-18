@@ -1,7 +1,7 @@
 // The Kettlebird Trade paint: sceneVars() plus what an orders screen adds. Pure, so the touches test can run it.
 //   The three bar segments are Red Shift (Primary), Gold Hour (Secondary) and Second Wind (Accent), side by
 //   side. separateFills moves a segment to a neutral when it reads as the one next to it; the front never moves.
-//   --pv-field is the painted Gold Hour; --pv-field-sep is the edge that carries its 3:1 boundary against the page.
+//   --pv-field is the painted Gold Hour: the Secondary, walked toward ink to 3:1 on the page when it is under (dark); --pv-field-sep is its edge on the bar segment.
 //   --pv-ok-ink .. --pv-info-ink are the status words, read on the page (not on the canvas the roles were made on).
 import { contrastRatio, mixHex } from '../../../../utils/colors.js'
 import { brandAsText, canRoles, separateFills } from '../../../../utils/palettePreviewRoles.js'
@@ -31,12 +31,11 @@ export function tradeVars(roles, extras = []) {
   const ground = sceneGround(roles)
   const [gold, wind] = tradeTouches(roles, extras)
   const word = (c) => brandAsText(c, [ground]).hex
+  const fill = edgeFor(gold.back, ground, roles.text) // gold.back itself when it already holds 3:1
   return {
     ...sceneVars(roles, extras),
-    '--pv-field': gold.back,
-    '--pv-field-sep': edgeFor(gold.back, ground, roles.text),
-    // Dots and the key are solid fills; a 1px outer ring (the fill walked toward ink to 3:1) shows only when the fill is under 3:1 on the page.
-    '--pv-field-ring': contrastRatio(gold.back, ground) >= 3 ? 'transparent' : edgeFor(gold.back, ground, roles.text),
+    '--pv-field': fill,
+    '--pv-field-sep': edgeFor(fill, ground, roles.text),
     '--pv-accent': wind.back,
     '--pv-raised': roles.raised,
     // The sidebar sits on the page-surface step; Subtle is kept for the active row only.
