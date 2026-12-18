@@ -906,6 +906,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }
   const openPreview = () => setPreview({ mode: siteTheme, scene: lastScene })
   const stageRef = useRef(null)
+  const runRef = useRef(null)
+  const sheetOpenRef = useRef(false)
   // On a phone the stage fills the room between its top and the dock (less what sits under it), so the page never scrolls.
   useLayoutEffect(() => {
     const el = stageRef.current
@@ -915,6 +917,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const root = document.documentElement
     const run = () => {
       const dock = document.querySelector('.tl-dock')
+      const stageMin = window.innerWidth <= 340 ? 72 : 96
+      // On a short phone the open sheet cannot leave the stage room under the type and preview bars, so
+      // while the sheet is open those two bars step aside (the sheet has every other control) and the
+      // stage moves up. The page behind a modal sheet is not interactive anyway; they return on close.
+      let tight = root.classList.contains('grd-sheet-tight')
+      if (tight && !sheetOpenRef.current) { root.classList.remove('grd-sheet-tight'); tight = false }
+      if (!tight) {
+        const dockT = dock ? dock.getBoundingClientRect().top : window.innerHeight
+        const need = sheetOpenRef.current && dockT - el.getBoundingClientRect().top - stageMin < 200
+        if (need) { root.classList.add('grd-sheet-tight'); tight = true }
+      }
       const rect = el.getBoundingClientRect()
       let below = 0
       for (let n = el.nextElementSibling, last = rect.bottom; n; n = n.nextElementSibling) {
@@ -922,11 +935,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         if (r.height) { below += r.bottom - last; last = r.bottom }
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
-      root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
-      // The open sheet leaves about 150px of the live stage showing above it.
+      // While the bars are away the stage keeps the height it had, so closing the sheet does not resize it.
+      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The open sheet leaves about 150px of the live stage showing above it. On short phones it shrinks
+      // (its body scrolls) so at least stageMin px of stage stay visible, and it keeps a 200px floor where
+      // that still fits.
       const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight
-      root.style.setProperty('--grd-sheet-max', `${Math.max(340, Math.min(Math.round(window.innerHeight * 0.55), Math.round(dockTop - rect.top - 150)))}px`)
+      const avail = Math.round(dockTop - rect.top)
+      const sheetMax = Math.max(200, Math.min(Math.round(window.innerHeight * 0.55), avail - 150))
+      root.style.setProperty('--grd-sheet-max', `${Math.min(sheetMax, avail - stageMin)}px`)
     }
+    runRef.current = run
     run()
     window.addEventListener('resize', run)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
@@ -934,6 +953,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     return () => {
       window.removeEventListener('resize', run); ro?.disconnect()
       root.style.removeProperty('--grd-phone-stage'); root.style.removeProperty('--grd-sheet-max')
+      root.classList.remove('grd-sheet-tight'); runRef.current = null
     }
   }, [phoneBar])
   const sheetBtn = useRef(null)
@@ -950,6 +970,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), closeSheet)
   useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
   useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false })
+  // The sheet is modal, so the dock behind it is inert: dimmed, out of reach of taps and assistive tech,
+  // and given back on close (before the effect below returns focus to the Controls pill).
+  useLayoutEffect(() => {
+    if (!(sheetOpen && phoneBar)) return undefined
+    const dock = document.querySelector('.tl-dock')
+    // Open: the sheet's height is re-fitted to the room before it first paints.
+    sheetOpenRef.current = true; runRef.current?.()
+    if (!dock) return () => { sheetOpenRef.current = false; runRef.current?.() }
+    dock.setAttribute('inert', ''); dock.setAttribute('aria-hidden', 'true')
+    return () => { sheetOpenRef.current = false; dock.removeAttribute('inert'); dock.removeAttribute('aria-hidden'); runRef.current?.() }
+  }, [sheetOpen, phoneBar])
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
     else if (sheetWas.current) sheetBtn.current?.focus()

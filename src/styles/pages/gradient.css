@@ -1716,6 +1716,10 @@
   cursor: pointer;
 }
 .grd .grd-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
+/* Behind the open sheet the dock is inert, so it reads as inactive. */
+.grd .tl-dock[inert] { opacity: .4; }
+/* On a short phone the open sheet needs the room the type and preview bars take (set from the page). */
+html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-preview-bar { display: none; }
 .grd .grd-sheet {
   position: fixed;
   inset-inline: 0;
