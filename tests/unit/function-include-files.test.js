@@ -264,6 +264,7 @@ test('the api functions import exactly the two internal boards and the Pro expor
     'config/exportFormats.js',
     'config/exportPreviews.js',
     'config/exportTemplates.js',
+    'config/kitToolPages.js',
     'data/exportThemes.js',
     'data/fallbackFonts.js',
     'data/fontLicences.json',

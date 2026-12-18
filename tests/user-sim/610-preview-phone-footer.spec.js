@@ -238,3 +238,77 @@ test.describe('FontInUse footer at 1024', () => {
     expect(m.countClipped, '.ps-tr-c scrollWidth - clientWidth').toBeLessThanOrEqual(0)
   })
 })
+
+// ---- Palette at 320: the Kettlebird scene's smallest text, and the phone size note ----
+// The stage scales the 390 px scene to 320 / 390 = 0.82, so a 14 px label would read 11.5 px. A 320-only rule lifts scene
+// text to about 15.4 px (12.6 px on screen). 12 px has to hold by BOTH methods, which do not share an input:
+//   computed  getComputedStyle font-size x the stage's fit scale (data-fit-scale)
+//   rendered  the height of the text's own glyph rect on screen, over the height a 1 px font of the same face has (a probe)
+// Only text a person can see is counted (a rect of at least 3 x 3 px, visible, not clipped to nothing).
+//
+// Seen to fail: the "can fail" test below injects `.kb * { font-size: 12px !important }` (both methods drop to about 9.8)
+// and `.ps-info [data-scale-label] { display: inline !important }` (the size note shows).
+const sceneText = (page) => page.evaluate(() => {
+  const root = document.querySelector('.ps--phone .pps') || document.querySelector('.pps')
+  const scale = Number(root.closest('.tp-viewport').dataset.fitScale)
+  const probe = document.createElement('span')
+  document.body.appendChild(probe)
+  const unit = (cs) => {
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-family:${cs.fontFamily};font-weight:${cs.fontWeight};font-style:${cs.fontStyle};font-size:100px;line-height:normal`
+    probe.textContent = 'Hxg'
+    return probe.getBoundingClientRect().height / 100
+  }
+  const out = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue
+    const el = n.parentElement
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    const rects = [...range.getClientRects()].filter((r) => r.width >= 3 && r.height >= 3)
+    if (!rects.length) continue
+    const fs = parseFloat(cs.fontSize)
+    out.push({
+      text: n.textContent.trim().slice(0, 24),
+      computed: fs * scale,
+      rendered: Math.min(...rects.map((r) => r.height)) / unit(cs),
+    })
+  }
+  probe.remove()
+  return { scale, out }
+})
+const smallest = (m, key) => m.out.reduce((a, b) => (b[key] < a[key] ? b : a))
+
+const noteShown = (page) => page.evaluate(() => [...document.querySelectorAll('.ps--phone [data-scale-label]')]
+  .filter((e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0).length)
+
+test.describe('Palette scene at 320', () => {
+  test.use({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true })
+
+  test('the smallest scene text is 12 px or more by the computed size and by the rendered glyph rect, and the size note is hidden', async ({ page }) => {
+    watch(page, 'a 320 px phone user reading the Kettlebird preview')
+    await open(page, 'palette')
+    const m = await sceneText(page)
+    expect(m.scale, 'the stage scales the 390 px scene to 320').toBeCloseTo(320 / 390, 2)
+    expect(m.out.length, 'visible text nodes measured').toBeGreaterThan(30)
+    const c = smallest(m, 'computed')
+    const r = smallest(m, 'rendered')
+    expect(c.computed, `computed: "${c.text}"`).toBeGreaterThanOrEqual(12)
+    expect(r.rendered, `rendered glyph rect: "${r.text}"`).toBeGreaterThanOrEqual(12)
+    expect(await noteShown(page), 'the size note beside the trace').toBe(0)
+  })
+
+  test('the 320 text check can fail: 12 px scene text and a shown size note are both reported', async ({ page }) => {
+    await open(page, 'palette')
+    const before = await sceneText(page)
+    expect(smallest(before, 'computed').computed).toBeGreaterThanOrEqual(12)
+    const tag = await page.addStyleTag({ content: '.kb * { font-size: 12px !important; } .ps--phone .ps-info [data-scale-label] { display: inline !important; }' })
+    const after = await sceneText(page)
+    expect(smallest(after, 'computed').computed, 'computed method sees 12 px x 0.82').toBeLessThan(11)
+    expect(smallest(after, 'rendered').rendered, 'rendered method sees it too').toBeLessThan(11)
+    expect(await noteShown(page), 'the note check sees the note').toBeGreaterThan(0)
+    await tag.evaluate((el) => el.remove())
+  })
+})

@@ -21,7 +21,7 @@ const brand = uil4bBrand()
 
 for (const kit of KIT_MENU) {
   if (onlyKit && kit.slug !== onlyKit) continue
-  const { html: page } = await renderV2SitePreview({ theme: kit.id, brand, design: UIL4B_DESIGN })
+  const { html: page } = await renderV2SitePreview({ theme: kit.id, brand, design: UIL4B_DESIGN, free: false })
   // A sample, not a page to find: /previews/ stays framable on the live site, and search engines stay out.
   const html = page.replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"')
   mkdirSync(join(root, 'public/previews/kits'), { recursive: true })

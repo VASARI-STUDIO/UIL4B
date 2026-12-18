@@ -93,14 +93,14 @@ async function v2Export(E, { theme, format, design, page, brand, free, dir }) {
 }
 
 /** Builds one export. Returns { zip: Buffer, name } or { html } (a print document, with its CSP meta). */
-export async function renderThemeExport({ theme, row, format, design, projectName, page, freeEdition = false }, engine) {
+export async function renderThemeExport({ theme, row, format, design, projectName, page, freeEdition = true }, engine) {
   const problem = themeRequestProblem({ theme, row, format, page })
   if (problem) throw new Error(problem.code)
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: true })
   const slug = brand.slug.replace(/^p-/, '') || 'brand'
   const tag = page === undefined ? '' : `-${page}`
-  return v2Export(E, { theme, format, design, page, brand, free: freeEdition === true, dir: `${slug}-brand-guidelines-${theme}${tag}` })
+  return v2Export(E, { theme, format, design, page, brand, free: freeEdition !== false, dir: `${slug}-brand-guidelines-${theme}${tag}` })
 }
 
 /**
@@ -118,10 +118,22 @@ export async function renderThemePage({ theme, page, size, design, projectName }
 }
 
 /**
+ * One page of a guideline kit on its own (a tool's PNG), as a print document: stand-alone, fonts embedded, CSP meta first, no folio.
+ * `free` puts the credit plate on it. The caller (api/_lib/exportKitPage.js) has checked the page id and the plan.
+ */
+export async function renderThemeKitPage({ theme, pageId, design, projectName, free = false }, engine) {
+  if (!isV2ExportTheme(theme)) throw new Error('unknown_theme')
+  const E = engine || await loadEngine()
+  const brand = E.projectToBrand({ design, projectName, fit: true })
+  const { renderV2KitPage } = await v2Kits()
+  return { html: withCsp((await renderV2KitPage({ theme, brand, design, pageId, free })).html) }
+}
+
+/**
  * A guideline kit drawn whole for the menu's own frames: 'book' is every page as one script-free document with its page count, ids and
  * size; 'site' is the kit's website as one self-contained page (it has its own script and CSP). The caller has already checked the plan.
  */
-export async function renderKitWhole({ theme, what, design, projectName, size, free = false }, engine) {
+export async function renderKitWhole({ theme, what, design, projectName, size, free = true }, engine) {
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   const { renderV2Book, renderV2SitePreview } = await v2Kits()
@@ -217,7 +229,7 @@ export async function serveThemeExport(req, res, { body, decoded, plan, consume,
     E = engine || await loadEngine()
     // Free (any plan but Pro) gets a theme's skeleton edition. It is decided here from the plan the caller read from the account, never from the request.
     // The free edition (a Pro theme's guidelines or style guide for a plan that is not Pro) comes from the access verdict, never the request.
-    const out = await renderThemeExport({ theme, row, format, design: body.design, projectName: body.projectName, page: body.page, skeleton: plan?.id !== 'pro', freeEdition: access.edition === 'free' }, E)
+    const out = await renderThemeExport({ theme, row, format, design: body.design, projectName: body.projectName, page: body.page, skeleton: plan?.id !== 'pro', freeEdition: plan?.id !== 'pro' }, E)
     if (out.zip) {
       res.setHeader('Content-Type', 'application/zip')
       res.setHeader('Content-Disposition', `attachment; filename="${out.name}"`)

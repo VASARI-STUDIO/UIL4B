@@ -112,7 +112,7 @@ export function rule(theme, key, fallback = '') {
       // a project's brand is applied: its colours are its own (even one that shares a sheet colour's name), so the job is the
       // role the brand gives it ("Actions and links"), else the role lib/brand/palette.js assigned, else a plain line
       const bc = (theme.colours || []).find((x) => x.name.toLowerCase() === key.slice(4).toLowerCase());
-      const own = bc && bc.role && !BRAND_JOB[bc.role] ? String(bc.role).trim() : '';
+      const own = bc && bc.role && !BRAND_JOB[bc.role] && /\s/.test(String(bc.role).trim()) ? String(bc.role).trim() : '';
       text = own ? own.replace(/\.?$/, '.') : fallback || BRAND_JOB[bc && bc.role] || BRAND_JOB.other;
       return `<span data-rule="${esc(key)}">${esc(text)}</span>`;
     }

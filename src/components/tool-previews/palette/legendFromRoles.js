@@ -1,0 +1,72 @@
+// The legend under the stage for a scene painted from roles (not the older `t` tokens): the five
+// brand slots, then status, in the shape `legendEntries` gives, with the scene's `where` copy.
+// Each chip shows the pair the scene actually sets, not a colour on the page it never sits on:
+//   Primary   text: the brand-as-text colour on the page (the lifted one when Primary alone is too pale or dark)
+//   Secondary fill: the ink on the tile it fills (Gold Hour)
+//   Accent    fill: the ink on the tile it fills (Second Wind)
+// Deep and Subtle are surfaces and carry no ratio. The status line reads the same pairs (worstText),
+// so a chip and the status can never disagree. The dialog folds what does not fit into "+N more".
+import { floorRatio } from '../contrast.js'
+import { contrastRatio } from '../../../utils/colors.js'
+import { brandAsText, canRoles } from '../../../utils/palettePreviewRoles.js'
+import { sceneGround } from './sceneVars.js'
+
+const NAMES = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', subtle: 'Subtle', deep: 'Deep' }
+const TEXT_NEEDS = 4.5
+
+/** The pair the scene sets for a brand colour: its kind ('text' | 'fill'), the colour the scene paints (the lifted text colour, or a can's swapped fill) and the true ratio of that pair. */
+function pairFor(roles, key, extras) {
+  if (key === 'primary') { const t = brandAsText(roles.primary, [sceneGround(roles)]); return { kind: 'text', colour: t.hex, ratio: t.ratio } }
+  const can = canRoles(roles, extras).cans.find((c) => c.role === key)
+  return { kind: 'fill', colour: can.fill, ratio: contrastRatio(can.ink, can.fill) }
+}
+
+/** @param {object} roles from derivePaletteRoles @param {Record<string, string>} [where] @param {string[]} [extras] */
+export function legendFromRoles(roles, where = {}, extras = []) {
+  const entries = ['primary', 'secondary', 'accent', 'deep', 'subtle'].map((key) => {
+    const pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras) : null
+    const colour = pair ? pair.colour : roles[key]
+    return {
+      key, name: NAMES[key], colour, hex: colour,
+      ratio: pair ? `${pair.kind} ${floorRatio(pair.ratio)}:1` : null,
+      where: where[key],
+    }
+  })
+  entries.push({
+    key: 'status', name: 'Status, 3', tagName: 'Status',
+    swatch: `conic-gradient(${roles.success.fill} 0 33%, ${roles.warning.fill} 0 66%, ${roles.error.fill} 0)`,
+    where: where.status,
+  })
+  return entries
+}
+
+/**
+ * The weakest of the pairs the scene sets among the brand colours.
+ * `sentence` is the status line when it fails ("Primary text 3.9:1", "Text on Secondary 3.1:1").
+ */
+export function worstText(roles, keys = ['primary', 'secondary', 'accent'], extras = []) {
+  const [key, pair] = keys
+    .map((k) => [k, pairFor(roles, k, extras)])
+    .sort((a, b) => a[1].ratio - b[1].ratio)[0]
+  const text = `${floorRatio(pair.ratio)}:1`
+  return {
+    key, name: NAMES[key], ratio: pair.ratio, text, fails: pair.ratio < TEXT_NEEDS,
+    sentence: pair.kind === 'text' ? `${NAMES[key]} ${text} as text` : `Text on ${NAMES[key]} ${text}`,
+  }
+}
+
+/**
+ * The plain line for a Primary the scene had to lift to make it readable as text, else null:
+ * "Primary is lifted to #1f6f8b for text; as picked it's 2.9:1 on white". The ratio is the Primary as
+ * picked on the ground the text sits on (floored to one decimal, like the chips); the ground is named
+ * "white" when it is white, else by its hex. The status flag reads the painted pairs, so it still passes.
+ * @param {object} roles from derivePaletteRoles @param {{textRoles?: string[]}} [scene]
+ */
+export function liftNote(roles, scene = {}) {
+  if (!(scene.textRoles || ['primary']).includes('primary')) return null
+  const ground = sceneGround(roles)
+  const t = brandAsText(roles.primary, [ground])
+  if (!t.adjusted) return null
+  const name = ground.toLowerCase() === '#ffffff' ? 'white' : ground.toLowerCase()
+  return `Primary is lifted to ${t.hex.toLowerCase()} for text; as picked it's ${floorRatio(contrastRatio(roles.primary, ground))}:1 on ${name}`
+}

@@ -1,5 +1,5 @@
 // Name fitting, measured from the font file with opentype.js (UIL4B/node_modules). Pages call fitName() before they draw a name, so a
-// long brand name is shrunk through the type steps, then wrapped on spaces, and a page knows when it still does not fit.
+// long brand name is shrunk through the type steps, then wrapped on spaces (never inside a word), and a page knows when it still does not fit.
 // opentype.js reads TTF, OTF and WOFF. For a WOFF2 file it looks for a sibling TTF, OTF or WOFF of the same name; with none it falls back
 // to an average advance (0.56 em) and says so (`approx: true`). Kerning and ligatures are ignored; a 2% margin covers them.
 import { createRequire } from 'node:module';
@@ -49,22 +49,33 @@ export function measure(text, font, size, track = 0) {
   return em * size + [...text].length * track * size;
 }
 
-// Break text into lines no wider than maxWidth. Breaks on spaces; a single word wider than the line is split by character.
+// Break text into lines no wider than maxWidth. Breaks on spaces only: a word is never split. A single word wider than the line sits
+// alone on its own line and runs past maxWidth (the caller's box clips it); callers that can pick a size use fitWord or fitName first.
 export function wrap(text, font, size, maxWidth, track = 0) {
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
   let cur = '';
-  const push = () => { if (cur) lines.push(cur); cur = ''; };
   for (const w of words) {
     const next = cur ? cur + ' ' + w : w;
     if (measure(next, font, size, track) <= maxWidth) { cur = next; continue; }
-    push();
-    if (measure(w, font, size, track) <= maxWidth) { cur = w; continue; }
-    let piece = '';                                    // a word wider than the box: split it
-    for (const ch of w) { if (measure(piece + ch, font, size, track) > maxWidth && piece) { lines.push(piece); piece = ''; } piece += ch; }
-    cur = piece;
+    if (cur) lines.push(cur);
+    cur = w;
   }
-  push();
+  if (cur) lines.push(cur);
   return lines.length ? lines : [''];
+}
+
+// Width of the widest word of a text at a size.
+export function widestWord(text, font, size, track = 0) {
+  return Math.max(0, ...String(text).split(/\s+/).filter(Boolean).map((w) => measure(w, font, size, track)));
+}
+
+// The largest size, from `size` down to `floor` in steps of `step`, at which the widest word fits `maxWidth` whole. At the floor the
+// answer is the floor even if a word is still too wide (it then overflows on its own line; it is never broken).
+export function fitWord(text, font, maxWidth, size, { floor = 12, step = 1, track = 0 } = {}) {
+  const tr = (s) => (typeof track === 'function' ? track(s) : track);
+  let s = size;
+  while (s > floor && widestWord(text, font, s, tr(s)) > maxWidth) s -= step;
+  return s;
 }
 
 // fitName(text, font, maxWidth, sizes, { track, maxLines }) -> { size, lines, width, fits, wrapped, approx }
@@ -75,9 +86,9 @@ export function fitName(text, font, maxWidth, sizes, { track = 0, maxLines = 2 }
   const approx = !(font && (font.font !== undefined ? font.font : font));
   const one = (size, lines) => ({ size, lines, width: Math.max(...lines.map((l) => measure(l, font, size, tr(size)))), fits: true, wrapped: lines.length > 1, approx });
   for (const s of ss) if (measure(text, font, s, tr(s)) <= maxWidth) return one(s, [text]);
-  for (const s of ss) { const ls = wrap(text, font, s, maxWidth, tr(s)); if (ls.length <= maxLines) return one(s, ls); }
+  for (const s of ss) { if (widestWord(text, font, s, tr(s)) > maxWidth) continue; const ls = wrap(text, font, s, maxWidth, tr(s)); if (ls.length <= maxLines) return one(s, ls); }
   const s = ss[ss.length - 1], ls = wrap(text, font, s, maxWidth, tr(s));
-  return { ...one(s, ls), fits: ls.length <= maxLines };
+  return { ...one(s, ls), fits: ls.length <= maxLines && widestWord(text, font, s, tr(s)) <= maxWidth };
 }
 
 // Convenience for a theme's own display face: fit a name in its display type.

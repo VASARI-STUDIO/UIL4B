@@ -148,7 +148,8 @@ function ramps(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), cs = own(theme).slice(0, 8), rh = Math.floor(h / cs.length), cw = g.w / 10;
   let s = '';
   cs.forEach((c, r) => {
-    ramp(c.hex).steps.forEach((st, i) => {
+    // the first colour is the one the Tints tool scales: its row is the person's own ten steps
+    ramp(c.hex).steps.map((st, i) => (r === 0 && theme.source?.tintScale ? { ...st, hex: theme.source.tintScale.ten[i] } : st)).forEach((st, i) => {
       const tt = T(st.hex).ink, y = y0 + r * rh;
       s += rect(P, { x: i * cw, y, w: Math.ceil(cw), h: rh, bg: st.hex });
       s += t(P, { f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });

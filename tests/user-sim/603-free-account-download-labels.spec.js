@@ -25,7 +25,7 @@ async function openAt(page, width) {
 async function paletteDownloadRow(page) {
   await page.getByRole('button', { name: 'Save or share' }).click()
   const menu = page.getByRole('dialog', { name: 'Save, share and export this palette' })
-  return menu.getByRole('button', { name: /Download PNG card/ })
+  return menu.getByRole('button', { name: /Download colour page/ })
 }
 
 async function pngBuffer(page) {
@@ -49,12 +49,17 @@ async function serveIconSample(page) {
 
 for (const width of WIDTHS) {
   test.describe(`signed out at ${width}px`, () => {
-    test('the palette PNG card row says Free account and is named as needing one', async ({ page }) => {
+    // The colour page is the Toolbook PNG and needs no account, so the row carries no hint and opens the sheet, not sign-in.
+    test('the palette colour page row asks for no account and opens the sheet', async ({ page }) => {
       await openAt(page, width)
       await go(page, '/create/palette')
       const row = await paletteDownloadRow(page)
-      await expect(row).toContainText(HINT)
-      await expect(row).toHaveAccessibleName(SR_PHRASE)
+      await expect(row).toBeVisible()
+      await expect(row).not.toContainText(HINT)
+      await expect(row).not.toHaveAccessibleName(SR_PHRASE)
+      await row.click()
+      await expect(page.getByRole('dialog', { name: 'Download colour page' })).toBeVisible()
+      await expect(page.locator('#ui-login-title')).toHaveCount(0)
     })
 
     test('the gradient SVG row says Free account', async ({ page }) => {

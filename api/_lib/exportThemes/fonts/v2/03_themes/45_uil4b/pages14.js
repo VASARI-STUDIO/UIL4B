@@ -22,7 +22,7 @@ function runHead(P, th, G, o) {
   const row = G.m / 2;
   return T(P, { x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, html: `<span>${esc(th.brand.name)}</span>${o.part ? `<span style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
 }
-const folio = (P, ctx, G, colour, inset = G.m) => t(P, { f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
+const folio = (P, ctx, G, colour, inset = G.m) => ctx.single ? '' : t(P, { f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
 const credit = (P, ctx, x, y, colour) => (ctx.free ? T(P, { x, y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
 const section = (g, ctx, bg, ink, body) => `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${bg};color:${ink}">${body}</section>`;
 const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.secN)?.name || '';

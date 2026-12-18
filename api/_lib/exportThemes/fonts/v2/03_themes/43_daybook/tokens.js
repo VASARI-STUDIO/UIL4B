@@ -68,14 +68,16 @@ export const TAG_OPEN = '09:00', TAG_CLOSE = '17:00';
 export const PARTS = [['Open', '09:00', '10:00'], ['Set up', '10:00', '11:00'], ['Make', '11:00', '14:00'], ['Hand over', '14:00', '16:00'], ['Tell', '16:00', '17:00'], ['Close', '17:00', '18:00']];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const stampOf = (theme, secN) => {
-  if (theme.source) { const d = new Date(); return [`ISSUED ${MON[d.getMonth()]} ${d.getFullYear()}`, 'VALID TO']; }   // a project holds no valid-to date, so that line stays a blank to fill in
+  if (theme.source) { const d = new Date(); return [`ISSUED ${MON[d.getMonth()]} ${d.getFullYear()}`]; }   // a project holds no valid-to date, so its stamp is the one line
   return [`OPEN ${TAG_OPEN}`, `CLOSE ${TAG_CLOSE}`];
 };
 
 // The stamp: a square-cornered rectangle 10:3 with a slot near the left end and a two-line mono stamp. s scales it (1 = TAG_W x 48).
 // Fill is Flare; if that falls under 3:1 on the ground, the tag takes the ink colour with ground-coloured text.
+// A stamp is as tall as its lines: 48 for two, 32 for one (the slot stays centred, 16 tall).
+export const tagH = (lines) => (lines.length > 1 ? 48 : 32);
 export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
-  const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), w = TAG_W * s, h = 48 * s;
+  const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), H = tagH(l2 ? [l1, l2] : [l1]), w = TAG_W * s, h = H * s;
   const on = contrast(C.flare, P.ground) >= 3, fill = on ? C.flare : C.iron; let ink = on ? C.chalk : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.chalk, fill) >= contrast(C.iron, fill) ? C.chalk : C.iron;   // the stamp always reads (4.5:1) on its fill
   // The stamp is drawn in the tag's own svg (the tag is an object, scaled with s). Words in Instrument Sans 600 caps; only the time is mono (mono is for literal values).
   const split = (l) => { const m = l.match(/^(.*?)\s*(\d{2}:\d{2})$/); return m ? [m[1], m[2]] : [l, '']; };
@@ -85,7 +87,7 @@ export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
     const [wd, tm] = split(l);
     return `<text transform="translate(30 ${cy + 4.4})" fill="${ink}" style="${sans}">${esc(wd)}</text>` + (tm ? `<text transform="translate(${TAG_W - 12} ${cy + 4.4})" text-anchor="end" fill="${ink}" style="${mono}">${esc(tm)}</text>` : '');
   };
-  const body = `<svg width="${w}" height="${h}" viewBox="0 0 ${TAG_W} 48"><path fill-rule="evenodd" fill="${fill}" d="M0 0H${TAG_W}V48H0Z M10 16H18V32H10Z"/>${txt(l1, 16)}${txt(l2, 32)}</svg>`;
+  const body = `<svg width="${w}" height="${h}" viewBox="0 0 ${TAG_W} ${H}"><path fill-rule="evenodd" fill="${fill}" d="M0 0H${TAG_W}V${H}H0Z M10 ${H / 2 - 8}H18V${H / 2 + 8}H10Z"/>${txt(l1, 16)}${l2 ? txt(l2, 32) : ''}</svg>`;
   return `<div class="a${cls ? ' ' + cls : ''}"${role ? ' data-role="highlight"' : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${body}</div>`;
 }
 
@@ -98,11 +100,12 @@ export function frame(P, body, o = {}) {
   s += body;
   const tp = tagPos(g);
   if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.chalk }); tp.y = g.footBase - 48; }
-  if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.chalk } : P, { x: tp.x, y: tp.y });
+  if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.chalk } : P, { x: tp.x, y: tp.y + 48 - tagH(stampOf(P.theme, P.ctx.secN)) });   // bottom on the foot line, whatever the height
   const fi = o.strip ? C.iron6 : ink;
   s += t(P, { x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
-  if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
+  if (ctx.single) { /* one page on its own has no folio */ }
+  else if (o.folio === 'left') s += t(P, { f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   else if (o.folio !== false) s += t(P, { f: 'm', right: o.tag !== false ? tp.folioRight : g.right, base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
   return `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${P.ground};color:${C.iron}">${s}</section>`;
 }

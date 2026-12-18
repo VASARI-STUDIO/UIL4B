@@ -524,7 +524,7 @@ test.describe('Semantic Colour fix round 1', () => {
       // The dock's own buttons, found by the names a person sees, and measured as laid out.
       const dock = page.locator('.stc-dock')
       const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
-      const [exportW, exportH] = await box(dock.getByRole('button', { name: 'Export', exact: true }))
+      const [exportW, exportH] = await box(dock.getByRole('button', { name: 'Download page, colour roles', exact: true }))
       expect(exportH, `dock Export is ${exportW} by ${exportH}`).toBe(52)
       expect(exportW, 'dock Export spans the rest of the row').toBeGreaterThan(52)
       expect(await box(dock.getByRole('button', { name: 'Copy CSS', exact: true })), 'dock Copy CSS').toEqual([52, 52])

@@ -6,7 +6,7 @@ import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { contrast, mix, ratioText, oklchText, ramp, verdict, oklch } from '../../08_v2_book/lib/tones.js';
 import { C as C0, tk, sharePct, onFill, faceNames } from './tokens.js';
 import { col as sheet, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
-import { fitDisplay, fitName, faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
+import { fitDisplay, fitName, fitWord, faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { lineParts } from '../../08_v2_book/lib/brand/adapter.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { layout as brandLayout } from '../../08_v2_book/lib/brand/logo.js';
@@ -103,7 +103,7 @@ function chrome(P, ctx, o, theme) {
   const g = P.g, a4 = g.a4;
   let s = head(P, ctx);
   s += t(P, { x: g.margin, base: a4 ? 1100 : 700, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
-  s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });
+  if (!ctx.single) s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });
   s += credit(P, ctx);
   return s;
 }
@@ -1107,7 +1107,8 @@ const contentsNew = page((P, B, a4, ctx, theme) => {
 const dividerNew = page((P, B, a4, ctx, theme) => {
   const QUIET = P.T.dark ? sheet(theme, 'Paper 500') : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
   const g = P.g, K = tk(theme), sec = ctx.sections.find((x) => x.n === ctx.secN), rows = sec.ids.filter((x) => !x.startsWith('open-')), sz = g.display(144), two = sec.name.includes(' ') && sec.name.length > 8, long = sec.name.length > 12; let s = '';
-  const mh = a4 ? 440 : 400, ts = long ? g.display(72) : sz;
+  // the section's name at the largest size at which its widest word sits whole in the box (a word is never cut)
+  const mh = a4 ? 440 : 400, ts = fitWord(sec.name, faceFor(theme, 'display', 600), a4 ? 714 : 740, long ? g.display(72) : sz, { floor: 40, track: (z) => (theme.type?.track ? theme.type.track(z) : 0) });
   // the section's pages, as the old sidebar listed them: rows of 40, a hairline between, number, title, page
   const lw = a4 ? 714 : 384, lx = a4 ? 40 : 48, ly = a4 ? 1051 - rows.length * 40 : 104;
   rows.forEach((id, i) => {

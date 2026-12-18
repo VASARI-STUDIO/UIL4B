@@ -236,6 +236,14 @@ const NOT_A_PLAN_PRICE = [
     why: 'Not money at all: normalizeCustomBase substitutes with the backreference '
       + '"$1" when rewriting an SVG stroke and fill.',
   },
+  // The Palette preview's Kettlebird site. One exact file, and only the two amounts drawn on the sample
+  // product (the hero button and the buy row), so a price written anywhere else is still checked.
+  {
+    file: 'src/components/tool-previews/palette/kettlebird/KettlebirdSite.jsx',
+    context: /Shop the 12-pack|kb-buy/,
+    why: 'Kettlebird is a made-up drinks brand: the 12-pack price is sample copy so a palette can be tried '
+      + 'on a real shop page, not a tier of UIL4B.',
+  },
   // FOUR MORE ENTRIES CAME OFF for the same reason:
   // src/pages/DocsDesign.jsx, DocsMarketing.jsx, DocsSocial.jsx and
   // DocsThemes.jsx. They were unrouted, unimported draft Learn pages — absent

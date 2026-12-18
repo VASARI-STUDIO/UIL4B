@@ -26,7 +26,7 @@ try {
       let doc
       if (kit.slug === 'toolbook') doc = buildDoc(theme, { size: shape === 'a4-portrait' ? 'a4' : 'wide', edition: 'pro' })
       else {
-        doc = await renderV2Book({ theme: kit.id, brand, design: UIL4B_DESIGN, page: shape })
+        doc = await renderV2Book({ theme: kit.id, brand, design: UIL4B_DESIGN, page: shape, free: false })
         // The menu's names, lead and picks must describe the pages drawn here, in order.
         if (JSON.stringify(bookFor(kit, doc.ids).names) !== JSON.stringify(kit.sample.names)) throw new Error(`${kit.name}: sample names no longer match the book (${doc.ids.join(',')})`)
       }

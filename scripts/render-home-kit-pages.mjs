@@ -43,7 +43,7 @@ const browser = await chromium.launch()
 const listed = {}
 
 async function shootBook(theme, size, dir, scale, pick) {
-  const book = await renderKitWhole({ theme, what: 'book', design, projectName: BRAND, size }, engine)
+  const book = await renderKitWhole({ theme, what: 'book', design, projectName: BRAND, size, free: false }, engine)
   const page = await browser.newPage({ viewport: { width: book.size.w, height: book.size.h }, deviceScaleFactor: scale })
   await page.setContent(named(book.html), { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
@@ -65,7 +65,7 @@ for (const [theme, folder] of KITS) listed[folder] = await shootBook(theme, unde
 const guide = (arg('--guide-pages') || 'cover,colour-roles,type').split(',')
 listed.guide = await shootBook('45-uil4b', 'a4-portrait', join(out, 'guide'), 2, guide)
 
-const site = await renderKitWhole({ theme: '45-uil4b', what: 'site', design, projectName: BRAND }, engine)
+const site = await renderKitWhole({ theme: '45-uil4b', what: 'site', design, projectName: BRAND, free: false }, engine)
 const sp = await browser.newPage({ viewport: { width: 870, height: 402 }, deviceScaleFactor: 2 })
 await sp.setContent(named(site.html), { waitUntil: 'load' })
 await sp.evaluate(() => document.fonts.ready)
