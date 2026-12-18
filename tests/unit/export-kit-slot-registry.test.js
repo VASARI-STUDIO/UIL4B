@@ -15,6 +15,9 @@ import { readFileSync } from 'node:fs'
 import { KITS } from '../../scripts/kit-render-pages.mjs'
 import { buildRegistry, registryText, registryFile } from '../../scripts/kit-slot-registry.mjs'
 
+const FOLDER = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
+//  6. BRAND NAME: MUTATION: give a bare-name t() call a page-local id in a kit page (e.g. Daybook's cover) and the name check names it.
+//  7. ID STEMS: MUTATION: name a slot from a code expression (rename an id to 'text-map-esc') and the id-stem check names it.
 for (const kit of KITS) {
   test(`${kit}: the committed registry is current`, async () => {
     const r = await buildRegistry(kit)
@@ -30,6 +33,19 @@ for (const kit of KITS) {
     const running = kit === '45-uil4b' ? 'all.name' : 'all.footer'
     assert.ok(r.slots[running] && r.slots[running].pages.length > 5, `${kit}: ${running} is one slot on many pages`)
     assert.ok(slots.some(([, s]) => s.type === 'logo'), `${kit}: has a logo slot`)
+    // The bare brand name is one slot, all.name, wherever a kit draws it. Foundry and Fieldwork draw the name inside their logo and longer lines only,
+    // so their minimums are low (Fieldwork has none); Daybook and Toolbook draw it as words on many pages.
+    const MIN_NAME = { '38-foundry': 2, '42-fieldwork': 0, '43-daybook': 8, '45-uil4b': 22 }[kit]
+    assert.ok((r.slots['all.name']?.pages.length || 0) >= MIN_NAME, `${kit}: all.name on at least ${MIN_NAME} pages`)
+    const brand = (await import(`../../api/_lib/exportThemes/fonts/v2/03_themes/${FOLDER[kit]}/index.js`)).default.brand.name
+    const bare = slots.filter(([id, s]) => s.type === 'text' && s.default.trim() === brand && id !== 'all.name').map(([id]) => id)
+    assert.deepEqual(bare, [], `${kit}: the bare brand name "${brand}" is the one slot all.name, not these`)
+    // Readable ids: "<page>.<stem>" with a stem of lower-case words and numbers; no fragment of the code that drew it
+    const JUNK = /(^|-)(esc|map|ln|br|join|html|ctx|th|fn|arr|idx|str|tx|props|obj)(-|\d*$)|^(sl|d)\d+/
+    for (const [id] of slots) {
+      assert.match(id, /^[a-z0-9-]+\.[a-z0-9]+(-[a-z0-9]+)*$/, `${id}: id shape`)
+      assert.ok(!JUNK.test(id.split('.')[1]), `${id}: stem reads as code`)
+    }
     // the same default text drawn on many pages through per-page slots is one thing a person would have to edit again and again
     const pagesOf = new Map()
     for (const [id, s] of slots) {
