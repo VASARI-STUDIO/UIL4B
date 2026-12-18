@@ -139,7 +139,7 @@ const bandProblems = (dialog) => dialog.evaluate((root) => {
  * Legend vs painted pairs. Every legend chip that shows a ratio names a role; the scene must paint that role
  * (a [data-role] element), and a "text" ratio must be one the painted element has (its text colour on the fill behind it).
  */
-const legendProblems = (dialog) => dialog.evaluate((root) => {
+const legendProblems = (dialog, fills = []) => dialog.evaluate((root, asFill) => {
   const out = []
   const lum = (rgb) => {
     const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
@@ -166,6 +166,13 @@ const legendProblems = (dialog) => dialog.evaluate((root) => {
     const els = [...scene.querySelectorAll(`[data-role="${name}"]`)]
     if (!els.length) { out.push(`chip "${name}" shows ${shown[1]}:1 but the scene paints no ${name} element`); continue }
     // A "fill" chip is the ink on that colour as a can fill, which a scene need not paint as one pair; only the role is checked.
+    if (asFill.includes(name)) {
+      // The scene paints this role's own colour as a fill and the chip shows that colour: the swatch is a painted background.
+      const swatch = getComputedStyle(chip.querySelector('s')).backgroundColor
+      checked++
+      if (!els.some((el) => getComputedStyle(el).backgroundColor === swatch)) out.push(`chip "${name}" swatch ${swatch} is not any painted ${name} background (painted pairs are ${els.map((el) => getComputedStyle(el).backgroundColor).join(', ')})`)
+      continue
+    }
     if (!/^text/.test(em)) { checked++; continue }
     const painted = els.map((el) => ratio(getComputedStyle(el).color, backOf(el)))
     const fills = els.map((el) => ratio(getComputedStyle(el).backgroundColor, backOf(el.parentElement)))
@@ -176,7 +183,7 @@ const legendProblems = (dialog) => dialog.evaluate((root) => {
   }
   if (!checked) out.push('no chip with a ratio was checked')
   return out
-})
+}, fills)
 
 // ---- both scenes open by name ----
 
@@ -355,7 +362,7 @@ test.describe('the legend matches the painted pairs', () => {
       test(`${scene}, ${label}: each chip ratio is one the painted element has, and the flag agrees`, async ({ page }) => {
         const dialog = await open(page, { scene, colours })
         // The footer hides ratios and the popover holds them, so read both lists, shown or not.
-        expect(await legendProblems(dialog)).toEqual([])
+        expect(await legendProblems(dialog, scene === HOTEL ? ['primary'] : ['secondary'])).toEqual([])
         const ratios = await dialog.evaluate((root) => [...root.querySelectorAll('.ps-chips .ps-lg em, .ps-pop .ps-lg em')].map((e) => parseFloat(e.textContent.replace(/^\w+\s/, ''))))
         const ok = await dialog.locator('.ps-flag.is-ok').count()
         const low = ratios.filter((r) => r < 4.5)
@@ -368,13 +375,13 @@ test.describe('the legend matches the painted pairs', () => {
 
   test('the legend check can fail: a recoloured Primary element and a renamed chip are reported', async ({ page }) => {
     const dialog = await open(page, { scene: HOTEL })
-    expect(await legendProblems(dialog)).toEqual([])
+    expect(await legendProblems(dialog, ['primary'])).toEqual([])
     const bad = await page.addStyleTag({ content: '.pps [data-role="primary"] { color: #777 !important; background: #888 !important; }' })
-    expect((await legendProblems(dialog)).join(' ')).toMatch(/painted pairs are/)
+    expect((await legendProblems(dialog, ['primary'])).join(' ')).toMatch(/is not any painted primary background/)
     await bad.evaluate((el) => el.remove())
-    expect(await legendProblems(dialog)).toEqual([])
+    expect(await legendProblems(dialog, ['primary'])).toEqual([])
     await dialog.locator('.ps-chips .ps-lg span').first().evaluate((el) => { el.textContent = 'Ghost' })
-    expect((await legendProblems(dialog)).join(' ')).toMatch(/paints no ghost element/)
+    expect((await legendProblems(dialog, ['primary'])).join(' ')).toMatch(/paints no ghost element/)
   })
 })
 
@@ -417,5 +424,18 @@ test.describe('the Trade legend shows the painted Gold Hour', () => {
     const bad = await page.addStyleTag({ content: '.pps.tr .tr-s2 { background: rgb(1, 2, 3) !important; }' })
     expect((await goldHourProblems(dialog)).join(' ')).toMatch(/Gold Hour segment is painted rgb\(1, 2, 3\)/)
     await bad.evaluate((el) => el.remove())
+  })
+})
+
+test.describe('Tidemark with a pale Primary', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test('shows the raw Primary as the chip colour and no lift note, because the scene sets no Primary text', async ({ page }) => {
+    const pale = ['#F2D16B', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
+    const dialog = await open(page, { scene: HOTEL, colours: pale })
+    await expect(dialog.locator('.ps-note')).not.toContainText(/lifted|as picked/)
+    await expect(dialog.getByText(/is lifted to/)).toHaveCount(0)
+    expect(await legendProblems(dialog, ['primary'])).toEqual([])
+    const swatch = await dialog.locator('.ps-chips .ps-lg', { hasText: /^Primary/ }).locator('s').evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(swatch, 'the chip is the raw Primary, #F2D16B').toBe('rgb(242, 209, 107)')
   })
 })
