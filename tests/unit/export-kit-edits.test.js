@@ -303,10 +303,10 @@ test('11a. a project-shape Foundry book draws the edited brand name on the cover
   assert.ok(html.includes('<title>Harbour &amp; Pine Visual guidelines</title>'), 'the title')
   assert.equal(textOf(html).includes(NAME), false, 'the project name is gone from the book')
   assert.equal(registryOf('38-foundry').slots['all.name'].shapes.includes('project'), true)
-  // inert: a name holding markup stays text
+  // inert: an edited name goes through the project name's allowlist, so markup is dropped, never drawn
   const evil = (await book('38-foundry', { v: 1, kit: '38-foundry', text: { 'all.name': 'A<b>x</b>&"' } })).html
   assert.equal(/<b>x/.test(evil), false)
-  assert.match(evil, /A&lt;b&gt;x&lt;\/b&gt;&amp;/)
+  assert.ok(evil.includes('<title>Abxb&amp; Visual guidelines</title>'))
 })
 
 for (const [kit, free] of [['38-foundry', false], ['45-uil4b', true]]) {
@@ -329,7 +329,7 @@ for (const [kit, free] of [['38-foundry', false], ['45-uil4b', true]]) {
     // escaped, never markup: in the page's JSON block and nowhere raw
     const evil = await zipSite(kit, { v: 1, kit, text: { 'all.name': 'A<b>x</b>&' } }, free)
     assert.equal(evil.includes('A<b>x</b>'), false)
-    assert.equal(siteData(evil).name, 'A<b>x</b>&')
+    assert.equal(siteData(evil).name, 'Abxb&')
   })
 }
 
@@ -340,6 +340,12 @@ test('11d. edited words never reach tokens or figma files unescaped: the name is
   const files = (await renderV2Export({ theme: '38-foundry', format: 'html', brand: siteBrand(E.projectToBrand({ design, projectName: NAME })), design, free: false, kitEdits: { v: 1, kit: '38-foundry', text: { 'all.name': nm } }, plan: PRO })).files
   for (const [f, c] of Object.entries(files)) if (/\.json$/.test(f)) JSON.parse(Buffer.from(c).toString('utf8')) // every json file still parses
   for (const [f, c] of Object.entries(files)) if (/\.css$/.test(f)) assert.equal(Buffer.from(c).toString('utf8').includes('Q"uo'), false)
+  // a name cannot close a CSS comment in the handed-over style files and add rules of its own
+  const css = (await renderV2Export({ theme: '38-foundry', format: 'html', brand: siteBrand(E.projectToBrand({ design, projectName: NAME })), design, free: false, kitEdits: { v: 1, kit: '38-foundry', text: { 'all.name': 'Acme*/b{x:y}/*' } }, plan: PRO })).files
+  // the style files a person downloads are built inside the website, so every file is read
+  const all = Object.values(css).map((c) => Buffer.from(c).toString('utf8')).join('\n')
+  assert.ok(all.includes('Acme'), 'the edited name is in the export')
+  assert.equal(all.includes('*/b{x:y}'), false)
 })
 
 test('11e. no edits: a Pro website and book are what they were (an empty edit changes nothing)', async () => {

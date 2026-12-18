@@ -132,7 +132,7 @@ function fontFace(role, family, wantWeight, category) {
 }
 
 // ---- text ----
-const wordmarkOf = (name) => {
+export const wordmarkOf = (name) => {
   let out = '';
   for (const ch of String(name ?? '').normalize('NFD')) {
     const c = ch.codePointAt(0);

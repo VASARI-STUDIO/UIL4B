@@ -22,7 +22,7 @@ import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
-import { cleanPageStates } from '../brandFromProject.js'
+import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
 import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
@@ -247,7 +247,8 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   const b = v2BrandFrom(brand, design)
   // the brand name the person edited is set on the brand the kit reads, so it is the name everywhere the kit draws it
   const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
-  if (be?.name) b.name = be.name
+  // through the same allowlist as a project name, so the name is safe in every file it lands in (CSS comments, JSON, file text)
+  if (be?.name) { const w = wordmarkOf(be.name); if (w !== 'Your brand') b.name = w }
   const t = applyBrand(base, b)
   const theme = {
     ...t,
