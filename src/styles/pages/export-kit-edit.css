@@ -156,3 +156,11 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk[data-kit-editing] .xk-tabs button{height:44px}
   .xk-ib:disabled{opacity:.3}
 }
+
+/* the sticky tabs hide what scrolls under them: the wash sits on a pseudo layer above an opaque one */
+.xk-tabs{background:none;isolation:isolate}
+.xk-tabs::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--v3-wash)}
+.xk-tabs::after{content:"";position:absolute;inset:-8px 0 -4px;z-index:-2;background:var(--v3-raised)}
+@media (max-width:767px){
+  .xk[data-kit-editing] .xk-b{gap:0;row-gap:0}
+}

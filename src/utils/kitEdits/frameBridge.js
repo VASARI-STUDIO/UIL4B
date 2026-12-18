@@ -44,8 +44,14 @@ export const BRIDGE_SOURCE = `(function () {
     } catch (err) { /* keep the box */ }
     return { x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height };
   }
+  // The colour painted behind the words: the top-most filled box under the slot's centre that is not the slot itself (a swatch is
+  // often a sibling drawn behind its text, so walking up the parents would find only the page).
   function hex(el) {
-    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+    var r = rectOf(el), o = document.body.getBoundingClientRect();
+    var stack = document.elementsFromPoint(r.x + o.left + r.w / 2, r.y + o.top + r.h / 2);
+    for (var k = 0; k < stack.length; k++) {
+      var n = stack[k];
+      if (n === el || el.contains(n)) continue;
       var m = /rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?/.exec(getComputedStyle(n).backgroundColor || '');
       if (m && (m[4] === undefined || Number(m[4]) > 0.5)) {
         var h = '#';
