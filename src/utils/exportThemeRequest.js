@@ -108,7 +108,7 @@ export async function requestThemeExport({ theme, row, format, design, projectNa
  * `preview: true` is the sheet's thumbnails and big preview (a watermarked page unless Pro); the file request never sends it.
  * Never throws. Resolves { status: 'ok', html, credit } or { status: 'error', code, line, retryAfter? } like requestThemeExport.
  */
-export async function requestKitPage({ theme, pageId, design, projectName, preview = false }, { loadAuth, fetchImpl } = {}) {
+export async function requestKitPage({ theme, pageId, design, projectName, preview = false }, { loadAuth, fetchImpl, signal } = {}) {
   try {
     let user = null
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
@@ -116,7 +116,7 @@ export async function requestKitPage({ theme, pageId, design, projectName, previ
     const doFetch = fetchImpl || globalThis.fetch
     const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload,
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, ...(signal ? { signal } : {}),
     })
     let res = await ask(token)
     if (res.status === 401 && user) {

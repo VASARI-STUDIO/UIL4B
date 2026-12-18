@@ -13,11 +13,18 @@ export const KIT_TOOL_PAGES = Object.freeze({
   'font-pair': Object.freeze({ '45-uil4b': 'type', '38-foundry': 'faces', '42-fieldwork': 'faces', '43-daybook': 'type' }),
 })
 
+// A tool whose kit has no page of its own for it, so the PNG is another page of that kit (Toolbook has no tints page and gives its colour
+// roles page). The sheet names the page that will be downloaded instead of the tool's own.
+const STAND_IN = Object.freeze({ tints: Object.freeze(['45-uil4b']) })
+
 /** The tool a PNG can be asked for, as the sheet names it. */
 export const KIT_PAGE_TOOLS = Object.freeze(Object.keys(KIT_TOOL_PAGES))
 
 /** The page of `theme` that `tool`'s PNG is, or undefined. */
 export const kitPageFor = (tool, theme) => (Object.hasOwn(KIT_TOOL_PAGES, tool) ? KIT_TOOL_PAGES[tool][theme] : undefined)
+
+/** True when the kit has no page for `tool` and `kitPageFor` gives another page of it. */
+export const kitPageIsStandIn = (tool, theme) => Object.hasOwn(STAND_IN, tool) && STAND_IN[tool].includes(theme)
 
 /** True when `pageId` is a page some tool's PNG is for this kit (the server's allow-list). */
 export const isKitToolPage = (theme, pageId) => typeof pageId === 'string'

@@ -12,14 +12,16 @@ import { TTF_FAMILIES, CATEGORIES, standInFor, isKnownFamily, catalogueEntry } f
 
 const HEX = /^#[0-9A-F]{6}$/;
 
-// The share of the whole each colour holds on the palette pages, when the project gives none: the ground (the Subtle colour) holds 40%,
-// the primary holds twice what each of the others does, and the others split the rest equally. A label colour (text on the primary)
-// is not a surface and holds none. Three decimals, summing to 1.
+// The share of the whole each colour holds on the palette pages (a project has no share field, so this always applies): the ground (the
+// Subtle colour) holds 40%, a label colour (text on the primary, not a surface) holds a small floor of 3%, the primary holds twice what each
+// of the others does, and the others split the rest. No colour holds 0: a kit that treats 0 as "unset" would draw that colour as the
+// largest band. Three decimals, summing to 1.
+const LABEL_SHARE = 0.03;
 export function colourShares(roles) {
-  const weight = (r) => (r === 'ground' ? 0 : r === 'label' ? 0 : r === 'action' ? 2 : 1);
+  const weight = (r) => (r === 'ground' || r === 'label' ? 0 : r === 'action' ? 2 : 1);
   const units = roles.reduce((a, r) => a + weight(r), 0), hasGround = roles.includes('ground');
-  const rest = hasGround ? 0.6 : 1;
-  const out = roles.map((r) => (r === 'ground' ? 0.4 : units ? Math.round((weight(r) / units) * rest * 1000) / 1000 : 0));
+  const rest = (hasGround ? 0.6 : 1) - roles.filter((r) => r === 'label').length * LABEL_SHARE;
+  const out = roles.map((r) => (r === 'ground' ? 0.4 : r === 'label' ? LABEL_SHARE : units ? Math.round((weight(r) / units) * rest * 1000) / 1000 : 0));
   const i = hasGround ? roles.indexOf('ground') : roles.findIndex((r) => weight(r) > 0);
   if (i >= 0) out[i] = Math.round((out[i] + 1 - out.reduce((a, b) => a + b, 0)) * 1000) / 1000;
   return out;
@@ -267,7 +269,30 @@ function onColourways(cw, onGround, label, primary, accent, support) {
 // ---- the brand ----
 const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 // readDesign and the kit helpers expect objects and an array of colours; any other shape in the request counts as absent.
-const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts) }; };
+// The Semantic Colour tool's choices (design.states), reduced to what the shade lookup reads: a preset index 0 to 9 or { custom: hue } per role, and
+// the Information hue family. Anything else is dropped, so a role the project did not choose keeps its default.
+const STATE_ROLES = ['success', 'warning', 'error', 'info'];
+const cleanStates = (v) => {
+  const s = plain(v), out = {};
+  for (const r of STATE_ROLES) {
+    const x = s[r];
+    if (Number.isInteger(x) && x >= 0 && x <= 9) out[r] = x;
+    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: clamp(x.custom, 0, 360) };
+  }
+  if (s.infoHue === 'purple' || s.infoHue === 'blue') out.infoHue = s.infoHue;
+  return out;
+};
+// The Tints tool's scale (design.tints.scale): 5 to 13 hex colours, light to dark, or null. Resampled to the lengths the kit pages draw.
+const TINT_MIN = 5, TINT_MAX = 13;
+const cleanTintScale = (tints) => {
+  const sc = plain(tints).scale;
+  if (!Array.isArray(sc) || sc.length < TINT_MIN || sc.length > TINT_MAX) return null;
+  const hexes = sc.map((h) => (typeof h === 'string' ? up(h.trim()) : ''));
+  return hexes.every((h) => HEX.test(h)) ? hexes : null;
+};
+const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
+const tintScaleBlock = (scale) => (scale ? { five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) } : null);
+const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts), states: d.states === undefined ? undefined : cleanStates(d.states) }; };
 
 // What the project has said about itself (design.identity, the name and description the UI kit is personalised with), trimmed. Anything it
 // has not said stays the skeleton's example copy.
@@ -303,7 +328,7 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs,
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tintScaleBlock(cleanTintScale(design.tints)) ? { tintScale: tintScaleBlock(cleanTintScale(design.tints)) } : null),
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',

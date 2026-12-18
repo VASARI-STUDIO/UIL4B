@@ -8,12 +8,14 @@ import { refusalOf, FAILED_LINE } from '../utils/exportRefusal'
 //
 //   const { run, busy, error, done, retryIn, reset } = useKitPageExport()
 //   const out = await run({ theme, pageId, design, projectName, label, kitName })
-//     out: { status: 'done', file } | { status: 'pro-required' } | { status: 'signed-out' } | { status: 'failed' } | { status: 'busy' }
+//     out: { status: 'done', file } | { status: 'pro-required' } | { status: 'signed-out' } | { status: 'failed' } | { status: 'busy' } | { status: 'aborted' }
 //
 // busy       a PNG is being made
 // error      the failure line, fixed copy (exportThemeRequest.js ERROR_LINES), never the server's words
 // done       null, or { file } after a download
 // retryIn    whole seconds left of a 429's Retry-After, 0 when there is no wait
+// reset()    aborts a request in flight and clears busy, error, done and retryIn (the sheet calls it when the look changes); closing the sheet aborts too.
+//            An aborted request still counts against the server's limiter: the server counts a request when it arrives, before it draws.
 // A 403 (a Pro look on a plan without Pro) is returned as 'pro-required' for the sheet to answer; it is never a quiet fallback to another kit.
 
 export const KIT_PAGE_PNG = Object.freeze({ width: 2560, height: 1440 })
@@ -47,7 +49,8 @@ export default function useKitPageExport() {
   const [retryIn, setRetryIn] = useState(0)
   const mounted = useRef(true)
   const running = useRef(false)
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  const control = useRef(null)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; control.current?.abort() } }, [])
 
   // The wait a 429 asked for, counted down once a second.
   useEffect(() => {
@@ -56,16 +59,24 @@ export default function useKitPageExport() {
     return () => clearTimeout(id)
   }, [retryIn])
 
-  const reset = useCallback(() => { setError(''); setDone(null); setRetryIn(0) }, [])
+  const reset = useCallback(() => {
+    control.current?.abort()
+    control.current = null
+    running.current = false
+    setBusy(false); setError(''); setDone(null); setRetryIn(0)
+  }, [])
 
   const run = useCallback(async ({ theme, pageId, design, projectName, label }) => {
     if (running.current) return { status: 'busy' }
     running.current = true
+    const ctl = new AbortController()
+    control.current = ctl
+    const gone = () => !mounted.current || ctl.signal.aborted
     setBusy(true); setError(''); setDone(null); setRetryIn(0)
     const stop = (line) => { if (mounted.current) setError(line) }
     try {
-      const answer = await requestKitPage({ theme, pageId, design, projectName }, { loadAuth: loadAuthSdk })
-      if (!mounted.current) return { status: 'unmounted' }
+      const answer = await requestKitPage({ theme, pageId, design, projectName }, { loadAuth: loadAuthSdk, signal: ctl.signal })
+      if (gone()) return { status: 'aborted' }
       if (answer.status !== 'ok') {
         const refusal = refusalOf(answer, theme)
         if (answer.retryAfter) setRetryIn(answer.retryAfter)
@@ -78,17 +89,22 @@ export default function useKitPageExport() {
         const pngs = await renderPagePngs(answer.html, { scale: 2 })
         png = pngs[0]?.blob
       } catch (e) {
+        if (gone()) return { status: 'aborted' }
         stop(e?.name === 'PagesRasterError' ? NOT_DRAWN : FAILED_LINE)
         return { status: 'failed' }
       }
       if (!png) { stop(FAILED_LINE); return { status: 'failed' } }
-      if (!mounted.current) return { status: 'unmounted' }
+      if (gone()) return { status: 'aborted' }
       const file = save(png, kitPageFileName({ projectName, label, pageId, theme }))
       setDone({ file })
       return { status: 'done', file }
     } finally {
-      running.current = false
-      if (mounted.current) setBusy(false)
+      // A reset (or a newer run) has already taken over: only the run that is still current clears the flags.
+      if (control.current === ctl) {
+        control.current = null
+        running.current = false
+        if (mounted.current) setBusy(false)
+      }
     }
   }, [])
 

@@ -190,7 +190,7 @@ export const palette = page((P, g, ctx, th) => {
 // One object: the tone chart. Five columns step up in weight, each in the colour of its step. Right (or below): the Gradient ramp and the Tint and shade rows.
 export const toneScale = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin;
-  const steps = [['Lightest', C.straw100, 30], ['Light', C.straw200, 35], ['Mid', C.straw, 40], ['Deep', C.rust400, 45], ['Darkest', C.rust, 50]];
+  const steps = [['Lightest', C.straw100, 30], ['Light', C.straw200, 35], ['Mid', C.straw, 40], ['Deep', C.rust400, 45], ['Darkest', C.rust, 50]].map(([nm, hex, mins], i) => [nm, th.source?.tintScale?.five[i] || hex, mins]);
   const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk';
   let s = head(P, th, 'tone-scale', a4);
   const sw = a4 ? g.inner / 5 : 140, sb = a4 ? 480 : 584, k = a4 ? 5 : 8, ny = a4 ? 176 : 144;
@@ -207,7 +207,7 @@ export const toneScale = page((P, g, ctx, th) => {
   // the Gradient tool: Pale to Dark in nine joined steps
   const rx = a4 ? m : 800, rw = a4 ? g.inner : 432, gy = a4 ? 524 : 144, barH = a4 ? 56 : 72;
   s += t(P, { x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
-  const ramp = Array.from({ length: 9 }, (_, i) => mix(C.straw100, C.rust, i / 8));
+  const ramp = Array.from({ length: 9 }, (_, i) => th.source?.tintScale?.nine[i] || mix(C.straw100, C.rust, i / 8));
   let rb = '';
   ramp.forEach((hex, i) => { const a = Math.round((rw * i) / 9), b = Math.round((rw * (i + 1)) / 9); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
   s += demo('swatch', rb);

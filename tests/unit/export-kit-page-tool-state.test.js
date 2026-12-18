@@ -1,0 +1,74 @@
+// A tool's PNG draws the tool's own state: the Semantic Colour roles (design.states) and the Tints scale (design.tints.scale) reach the
+// page the server draws, and what the server reads of them is bounded.
+//
+// MUTATIONS (each turns the tests named red):
+//   1. exportDocument.js documentDesign drops `states`                       -> "documentDesign carries the roles and the tint scale"
+//   2. exportDocument.js documentDesign drops `tints`                        -> the same test
+//   3. brandFromProject.js cleanDesign stops passing `states` through         -> "edited roles change the colour roles and status pages"
+//   4. a kit's tints page stops reading theme.source.tintScale (any of the
+//      three edits listed in scripts/sync-v2-kits.mjs PATCHES)               -> "a custom tint scale reaches the tints page of each kit"
+//   5. brandFromProject.js cleanTintScale accepts a non-hex entry            -> "a bad tint scale or role choice is dropped, not drawn"
+import test, { mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { documentDesign } from '../../src/utils/exportDocument.js'
+import { kitPageFor, kitPageIsStandIn } from '../../src/config/kitToolPages.js'
+import { KIT_MENU } from '../../src/config/exportKitMenu.js'
+import { semanticShades } from '../../src/data/semanticPresets.js'
+
+mock.method(console, 'warn', () => {})
+mock.method(console, 'error', () => {})
+const E = await loadEngine()
+
+const base = { palette: { base: '#2E7BB8', harmony: 'auto', colors: ['#2E7BB8', '#06070A', '#F2B544', '#EEF3F8'] }, fonts: { heading: { family: 'Barlow Condensed', weight: 700, category: 'sans-serif' }, body: { family: 'Roboto', weight: 400, category: 'sans-serif' } } }
+// Eleven steps no colour system would draw by itself, so a hit in the page can only have come from the request.
+const SCALE = ['#FAF0FF', '#EBD2FB', '#DCB4F6', '#CD96F1', '#BE78EC', '#AF5AE7', '#9A47CF', '#8534B7', '#70219F', '#5B0E87', '#46006F']
+const pageOf = async (theme, tool, design) => (await renderThemeKitPage({ theme, pageId: kitPageFor(tool, theme), design, projectName: 'Probe', free: false }, E)).html
+const has = (html, hex) => html.toUpperCase().includes(hex.toUpperCase())
+
+test('documentDesign carries the roles and the tint scale', () => {
+  const out = documentDesign({ ...base, states: { success: 2, info: { custom: 120 } }, tints: { scale: SCALE, lumBias: 1 } })
+  assert.deepEqual(out.states, { success: 2, info: { custom: 120 } })
+  assert.deepEqual(out.tints, { scale: SCALE })
+  assert.equal(documentDesign(base).tints, undefined)
+})
+
+test('edited roles change the colour roles and status pages', async () => {
+  const custom = { success: 3, warning: 4, error: 2, info: { custom: 280 } }
+  const shades = semanticShades(custom)
+  for (const kit of KIT_MENU) {
+    const plain = await pageOf(kit.id, 'semantic', base)
+    const edited = await pageOf(kit.id, 'semantic', { ...base, states: custom })
+    assert.notEqual(edited, plain, `${kit.id}: the page is the same with edited roles`)
+    assert.ok(Object.values(shades).some((row) => row.some((hex) => has(edited, hex))), `${kit.id}: none of the edited role colours is on the page`)
+  }
+})
+
+test('a custom tint scale reaches the tints page of each kit', async () => {
+  for (const kit of KIT_MENU) {
+    if (kitPageIsStandIn('tints', kit.id)) continue // Toolbook has no tints page; its colour roles page is not drawn from the scale
+    const html = await pageOf(kit.id, 'tints', { ...base, tints: { scale: SCALE } })
+    assert.ok(SCALE.some((hex) => has(html, hex)), `${kit.id}: no step of the custom scale is on the tints page`)
+    const without = await pageOf(kit.id, 'tints', base)
+    assert.ok(!SCALE.some((hex) => has(without, hex)), `${kit.id}: the probe scale appears without being asked for`)
+  }
+})
+
+test('a bad tint scale or role choice is dropped, not drawn', async () => {
+  const bad = { ...base, tints: { scale: ['#FAF0FF', 'red', '<script>', '#EBD2FB', '#DCB4F6'] }, states: { success: 99, warning: -1, error: 'x', info: { custom: 'a' }, infoHue: 'green', extra: 1 } }
+  for (const kit of KIT_MENU) {
+    const html = await pageOf(kit.id, 'tints', bad)
+    assert.equal(html, await pageOf(kit.id, 'tints', base), `${kit.id}: a bad scale changed the page`)
+    assert.ok(!/<script/i.test(html.replace(/<meta[^>]*Content-Security-Policy[^>]*>/i, '')), `${kit.id}: markup from the scale reached the page`)
+  }
+  const tooLong = { ...base, tints: { scale: Array.from({ length: 40 }, () => '#123456') } }
+  assert.equal(await pageOf('38-foundry', 'tints', tooLong), await pageOf('38-foundry', 'tints', base))
+})
+
+test('Toolbook has no tints page, and says which page its Tints download is', () => {
+  assert.equal(kitPageIsStandIn('tints', '45-uil4b'), true)
+  assert.equal(kitPageFor('tints', '45-uil4b'), 'colour-roles')
+  assert.equal(kitPageIsStandIn('tints', '38-foundry'), false)
+  assert.equal(kitPageIsStandIn('palette', '45-uil4b'), false)
+  assert.equal(kitPageIsStandIn('__proto__', '45-uil4b'), false)
+})

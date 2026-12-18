@@ -12,7 +12,7 @@ import { documentDesign } from '../../utils/exportDocument'
 import { detectCurrency } from '../../utils/currency'
 import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadder'
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
-import { kitPageFor } from '../../config/kitToolPages'
+import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
 import '../../styles/pages/kit-page-sheet.css'
 
@@ -67,7 +67,7 @@ function ScaledPage({ html, sample, title }) {
   )
 }
 
-/** One draw of every look's page, drawn once per design. The old page stays until its replacement arrives. */
+/** One draw of every look's page, drawn once per design. A look keeps its own previous page until its replacement arrives; no look ever shows another's. */
 function useLookPages({ tool, design, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
@@ -75,17 +75,18 @@ function useLookPages({ tool, design, isPro }) {
   const key = useMemo(() => JSON.stringify(documentDesign(design)), [design])
   useEffect(() => {
     let live = true
+    const ctl = new AbortController()
     LOOKS.forEach(({ id }) => {
       // A Pro look without Pro is never asked for: the server refuses it, and the sheet shows the premade sample page.
       if (id !== FREE_KIT && !isPro) return
       const pageId = kitPageFor(tool, id)
-      requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk }).then((answer) => {
+      requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
         if (!live) return
         if (answer.status === 'ok') { setPages((p) => ({ ...p, [id]: answer.html })); setFailed((f) => ({ ...f, [id]: false })) }
         else setFailed((f) => ({ ...f, [id]: true }))
       })
     })
-    return () => { live = false }
+    return () => { live = false; ctl.abort() }
   }, [tool, key, attempt, isPro])
   return { pages, failed, retry: () => setAttempt((n) => n + 1) }
 }
@@ -100,15 +101,20 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const exporter = useKitPageExport()
   const [look, setLook] = useState(FREE_KIT)
   const { pages, failed, retry } = useLookPages({ tool, design, isPro })
-  // The last page that arrived stays on screen while the picked look is still being drawn.
-  const [lastShown, setLastShown] = useState('')
-  if (pages[look] && pages[look] !== lastShown) setLastShown(pages[look])
+  const shown = pages[look] || ''
 
   useToolSheet(true, onClose, { ref: sheetRef })
 
   const kit = LOOKS.find((k) => k.id === look)
   const pageId = kitPageFor(tool, look)
   const allowed = look === FREE_KIT || !!isPro
+  const standIn = kitPageIsStandIn(tool, look)
+  const pageName = kit.kit.own.names[pageId] || ''
+  const sample = allowed ? null : samplePageOf(kit.kit, tool)
+
+  // A different look is a different request: a download or its refusal for the previous look no longer applies.
+  const { reset } = exporter
+  const pick = (id) => { if (id !== look) { reset(); setLook(id) } }
   const credit = !isPro
 
   const trial = useMemo(() => {
@@ -150,15 +156,15 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
       <div className="kps-scrim tl-sheet-scrim" aria-hidden="true" />
       <div ref={sheetRef} className="kps-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header className="kps-head">
-          <h2 id={titleId} className="kps-title">Download {TOOL_TITLE[tool] || 'page'}</h2>
+          <h2 id={titleId} className="kps-title">{standIn && pageName ? <>Download “{pageName}” page</> : <>Download {TOOL_TITLE[tool] || 'page'}</>}</h2>
           <button type="button" className="kps-close" aria-label="Close" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </header>
 
         <div className="kps-body">
-          <figure className="kps-preview" aria-busy={allowed && !pages[look] && !shownFailed ? 'true' : undefined}>
-            <ScaledPage html={allowed ? lastShown : ''} sample={allowed ? '' : samplePageOf(kit.kit, tool)} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
+          <figure className="kps-preview" aria-busy={allowed && !shown && !shownFailed ? 'true' : undefined}>
+            <ScaledPage html={allowed ? shown : ''} sample={sample ? sample.url : ''} title={`${kit.name} page${allowed ? ", your brand" : ", sample"}`} />
             {shownFailed && (
               <div className="kps-fail" role="status">
                 <p>The preview didn’t load.</p>
@@ -166,7 +172,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
               </div>
             )}
             <figcaption className="kps-cap">
-              {allowed ? <>{kit.name} · PNG · {KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}{credit ? ' · With the UI L4B mark' : ''}</> : <>{kit.name} · Sample: UI L4B</>}
+              {allowed ? <>{kit.name} · PNG · {KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}{credit ? ' · With the UI L4B mark' : ''}</> : sample.exact ? <>{kit.name} · Sample: UI L4B</> : <>Sample page from {kit.name}</>}
             </figcaption>
           </figure>
 
@@ -175,14 +181,16 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
             <div className="kps-grid">
               {LOOKS.map(({ id, name, kit: kit0 }) => (
                 <label key={id} className="kps-look">
-                  <input type="radio" name={`${titleId}-look`} value={id} checked={look === id} onChange={() => setLook(id)} />
-                  <span className="kps-thumb"><ScaledPage html={id === FREE_KIT || isPro ? pages[id] || '' : ''} sample={id === FREE_KIT || isPro ? '' : samplePageOf(kit0, tool)} title={`${name} thumbnail`} /></span>
+                  <input type="radio" name={`${titleId}-look`} value={id} checked={look === id} onChange={() => pick(id)} />
+                  <span className="kps-thumb"><ScaledPage html={id === FREE_KIT || isPro ? pages[id] || '' : ''} sample={id === FREE_KIT || isPro ? '' : samplePageOf(kit0, tool).url} title={`${name} thumbnail`} /></span>
                   <span className="kps-look-name">{name}</span>
                   {!isPro && <span className={`kps-tag ${id === FREE_KIT ? 'is-free' : 'is-pro'}`}>{id === FREE_KIT ? 'Free' : 'Pro'}</span>}
                 </label>
               ))}
             </div>
           </fieldset>
+
+          {standIn && <p className="kps-note">{kit.name} has no {TOOL_TITLE[tool]?.replace(/ page$/, '')} page, so this is its “{pageName}” page.</p>}
 
           <p className="kps-label kps-file">File <span className="kps-file-val">PNG</span></p>
 
@@ -197,7 +205,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
         <footer className="kps-bar">
           {primary}
-          {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => setLook(FREE_KIT)}>Use Toolbook PNG</button>}
+          {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook PNG</button>}
         </footer>
       </div>
     </div>,
@@ -208,6 +216,6 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 /** The kit's premade page for this tool's section (a sample brand), matched by the page's name in the kit's own sample book. */
 function samplePageOf(kit, tool) {
   const n = kit.sample.names.indexOf(kit.own.names[kitPageFor(tool, kit.id)]) + 1
-  // No page of that name in the sample book: show the book's first page rather than an empty box.
-  return samplePageUrl(kit, '16x9', n > 0 ? n : 1)
+  // No page of that name in the sample book: the book's first page stands in, and `exact` is false so the caption says so.
+  return { url: samplePageUrl(kit, '16x9', n > 0 ? n : 1), exact: n > 0 }
 }
