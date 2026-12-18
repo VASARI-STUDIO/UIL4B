@@ -107,7 +107,7 @@ test('the applier reaches every file the changes are meant to change', () => {
   assert.ok(TARGET_FILES.includes('storage.rules'))
   assert.ok(TARGET_FILES.includes('src/utils/communityLimits.js'))
   assert.ok(TARGET_FILES.includes('src/data/toolVotes.js'))
-  assert.ok(TARGET_FILES.includes('src/data/kitEdits.js'))
+  assert.ok(TARGET_FILES.includes('src/data/kitEditSync.js'))
   assert.equal(TARGET_FILES.length, 6,'the applier has grown a target nobody reviewed')
 })
 
@@ -335,7 +335,7 @@ test('the kit edits rule lands in firestore.rules before the tool votes and flip
   const flat = rules.replace(/\s+/g, ' ')
   assert.ok(flat.includes('allow read: if isOwner();') && flat.includes('request.resource.data.rev == 1') && flat.includes('request.resource.data.rev == resource.data.rev + 1'))
   assert.ok(flat.includes("kitId in ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']"))
-  assert.ok(lf(plan.after.get('src/data/kitEdits.js')).includes('export const KIT_EDITS_SYNC_ENABLED = true'))
+  assert.ok(lf(plan.after.get('src/data/kitEditSync.js')).includes('export const KIT_EDITS_SYNC_ENABLED = true'))
   // takes nothing away: every line of the file without it is still there, in order, and it grants nothing outside its own block
   const without = lf((await planGatedPatches({ upTo: GATED_PATCHES.findIndex((p) => p.id === 'kit-edits') })).after.get('firestore.rules')).split('\n')
   const at = rules.split('\n')

@@ -138,7 +138,7 @@ const LIMITS_FILE = 'src/utils/communityLimits.js'
 const LIMITS_OFF = 'export const COMMUNITY_LIMITS_ENABLED = false'
 const LIMITS_ON = 'export const COMMUNITY_LIMITS_ENABLED = true'
 const KIT_EDITS_PATCH = 'docs/design/kit-edits-rules.patch'
-const KIT_EDITS_FILE = 'src/data/kitEdits.js'
+const KIT_EDITS_FILE = 'src/data/kitEditSync.js'
 const KIT_EDITS_OFF = 'export const KIT_EDITS_SYNC_ENABLED = false'
 const KIT_EDITS_ON = 'export const KIT_EDITS_SYNC_ENABLED = true'
 const VOTES_PATCH = 'docs/design/tool-votes-rules.patch'
@@ -446,7 +446,7 @@ export const GATED_PATCHES = [
     // depend on the others' context; it sits before the tool votes, which must stay last.
     id: 'kit-edits',
     title: 'Saved kit edits',
-    source: 'docs/design/kit-edits-rules.patch + src/data/kitEdits.js',
+    source: 'docs/design/kit-edits-rules.patch + src/data/kitEditSync.js',
     grants:
       'the account that owns a project can save, read and delete that project\'s edits to a '
       + 'guideline kit (one record per kit: the words, page order and pages switched off, and '
