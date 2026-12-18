@@ -58,7 +58,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 // StopTintMenu stop Escape at the document's capture phase, so the panel never sees it. The tests hold the
 // behaviour (picker first, then the selection), not that guard.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 
@@ -92,8 +92,9 @@ const randomBtn = (page) => page.locator('[data-tool-toolbar]').getByRole('butto
 async function open(page) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(panelOf(page)).toBeVisible()
   await openRandomSettings(page)
+  await openGradientControls(page)
+  await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }

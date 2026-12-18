@@ -21,7 +21,7 @@
 //   .grd-rail, .grd-handle or .grd-wheel lose touch-action -> "the rail, the handles and the wheel ..."
 //   a coarse control drops under 44px                      -> "every control is at least 44px ..."
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const CITRUS = {
@@ -38,6 +38,7 @@ const seed = (page, gradient) => page.addInitScript((g) => {
 async function open(page) {
   await seed(page, CITRUS)
   await go(page, ROUTE)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)

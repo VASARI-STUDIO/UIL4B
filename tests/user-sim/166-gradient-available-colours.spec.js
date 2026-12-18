@@ -31,7 +31,7 @@ import { openRandomSettings } from './gradient-controls.js'
 //   starterRow keeps the starter with the palette's hex -> "a starter with the palette colour's hex is dropped"
 //   a project's colours not offered in the Colour source menu -> "From a project"
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 
@@ -86,6 +86,7 @@ const sourceMenu = (page) => page.getByRole('button', { name: 'Colour source' })
 async function open(page) {
   await go(page, ROUTE)
   await openRandomSettings(page)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
 }

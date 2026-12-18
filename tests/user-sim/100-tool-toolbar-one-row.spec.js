@@ -14,7 +14,7 @@
 // rows. Or delete the overflow button — the narrow widths report actions that
 // cannot be reached.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 // An action's accessible name starts with its label; a disabled one may add a
 // reason after it.
@@ -360,6 +360,7 @@ test('/create/gradient · an action run from the phone overflow still does its j
   // something to undo.
   await page.setViewportSize({ width: 360, height: 844 })
   await go(page, '/create/gradient')
+  await openGradientControls(page)
   const code = page.locator('.grd-code-text code')
   const initial = await code.textContent()
   await page.getByRole('button', { name: 'Random', exact: true }).click()

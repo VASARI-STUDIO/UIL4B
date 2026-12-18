@@ -16,7 +16,7 @@ import { openRandomSettings } from './gradient-controls.js'
 //   the Use or Base lock button not calling onPro                 -> "a free account ... Use", "... Base colour"
 //   .grd-random.is-narrowed or .grd-back wider than the row       -> "the toolbar is one row ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
@@ -27,6 +27,7 @@ const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimation
 
 async function open(page) {
   await go(page, ROUTE)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(panelOf(page)).toBeVisible()
   await openRandomSettings(page)

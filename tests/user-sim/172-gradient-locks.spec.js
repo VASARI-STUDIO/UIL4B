@@ -27,7 +27,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   .grd .grd-iconbtn { width: 44px } removed from coarse     -> "the lock buttons are 44px on a finger"
 //   a lock row given its own height (a new row)               -> "toggling every lock does not change the page height"  (also the 768 case)
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const PALETTE = ['#2F6BFF', '#E0784E', '#3FAFA0', '#0B0C0E', '#F7F7F4']
@@ -48,9 +48,10 @@ const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimation
 async function open(page) {
   await seed(page)
   await go(page, ROUTE)
-  await expect(panelOf(page)).toBeVisible()
   await openRandomSettings(page)
   await openGeometry(page)
+  await openGradientControls(page)
+  await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -295,6 +296,7 @@ test.describe('the locks at 1440', () => {
       }))
     }, { palette: PALETTE, gradient: SEED })
     await go(page, ROUTE)
+    await openGradientControls(page)
     await expect(panelOf(page)).toBeVisible()
     await expect(lockIn(stopList(page), "stop 1's colour")).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.grd-handle .grd-lockmark-lock')).toHaveCount(1)

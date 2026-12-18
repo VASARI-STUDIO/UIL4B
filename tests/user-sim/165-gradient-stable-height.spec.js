@@ -32,7 +32,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   the palette row's +N link dropped or uncapped   -> "the palette row holds eight colours ..."
 //   the "N of 12" count dropped                   -> "the Stops header counts the visible rows ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const MAX_STOPS = 12
@@ -96,7 +96,7 @@ const windowSettled = (page) => page.locator('.grd-stops').evaluate((el) => new 
 }))
 
 /** The sizes that must not move, in CSS pixels. */
-const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'window', 'code', 'gen', 'paint', 'role']
+const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'sheet', 'window', 'code', 'gen', 'paint', 'role']
 async function shapeOf(page) {
   return page.evaluate(() => {
     const h = (sel) => {
@@ -108,6 +108,8 @@ async function shapeOf(page) {
       panel: h('.tl-panel'),
       main: h('.tl-main'),
       stage: h('.grd-stage'),
+      // The phone's Controls sheet (null from 768 up, where there is none). The page holds still on a phone, so the sheet is what must keep its height.
+      sheet: h('.grd-sheet'),
       window: h('.grd-stops'),
       code: h('.grd-code'),
       // The Random section and the palette row inside Stops, and the first stop
@@ -195,9 +197,11 @@ const roleOf = (page, n) => stopRows(page).nth(n - 1).locator('.grd-stop-role')
 async function open(page) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(panelOf(page)).toBeVisible()
+  // Below 768 the panel sits in the Controls sheet, closed on arrival (a no-op from 768 up).
   await openRandomSettings(page)
   await openGeometry(page)
+  await openGradientControls(page)
+  await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -212,7 +216,7 @@ async function reduceTo(page, n) {
 }
 
 for (const screen of SCREENS) {
-  test.describe(`the page keeps its height at ${screen.w}px${screen.touch ? ' (touch)' : ''}`, () => {
+  test.describe(`the page keeps its height at ${screen.w}px${screen.touch ? ' (touch)' : ''}${screen.w < 768 ? ', and so does the Controls sheet' : ''}`, () => {
     test.use({
       viewport: { width: screen.w, height: screen.h },
       hasTouch: screen.touch,

@@ -1623,3 +1623,13 @@ export async function openGradientControls(page) {
   if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
   await page.locator('.grd-sheet').waitFor()
 }
+
+// The counterpart: the sheet is a modal that makes the toolbar, the angle and interpolation bar and the
+// Random settings tray inert, so a test that presses one of those closes the sheet first. A no-op when
+// there is no sheet (768 and wider, or already closed).
+export async function closeGradientControls(page) {
+  const sheet = page.locator('.grd-sheet')
+  if (!(await sheet.count())) return
+  await page.locator('.grd-sheet-x').click()
+  await sheet.waitFor({ state: 'detached' })
+}

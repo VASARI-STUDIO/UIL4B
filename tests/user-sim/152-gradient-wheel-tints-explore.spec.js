@@ -13,7 +13,7 @@ import { openGeometry } from './gradient-controls.js'
 // keyboard test goes red. MUTATION (tints): in StopTintMenu.jsx apply the tint
 // for a free account too; "a free account sees the ramp" goes red.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
@@ -43,6 +43,7 @@ async function cssAngle(page) {
 
 async function open(page) {
   await go(page, ROUTE)
+  await openGradientControls(page)
   await openGeometry(page)
   await expect(wheelOf(page)).toBeVisible()
   // A first visit opens on the first preset, angle included (Indigo Night, 160deg).
@@ -143,6 +144,7 @@ test.describe('the angle wheel', () => {
     watch(page, 'a free user trying to edit a gallery gradient')
     await signIn(page, { plan: 'free' })
     await go(page, `${ROUTE}?gs=FF0000-0_0000FF-100&gt=linear&ga=90&gn=Test`)
+    await openGradientControls(page)
     const wheel = wheelOf(page)
     await expect(wheel).toHaveAttribute('aria-valuenow', '90')
     // POSITIVE CONTROL: this really is the locked state, else "unchanged" proves nothing.
@@ -160,6 +162,7 @@ test.describe('the angle wheel', () => {
     watch(page, 'a Pro user editing a gallery gradient')
     await signIn(page, { plan: 'pro' })
     await go(page, `${ROUTE}?gs=FF0000-0_0000FF-100&gt=linear&ga=90&gn=Test`)
+    await openGradientControls(page)
     const wheel = wheelOf(page)
     await expect(wheel).toHaveAttribute('aria-valuenow', '90')
     await expect(wheel).not.toHaveAttribute('aria-disabled', 'true')
@@ -364,6 +367,7 @@ test.describe('the Explore the library panel', () => {
   test('it is a named region under the presets, its button opens the library and a signed-out visitor sees a chip for each mood they can open', async ({ page }) => {
     watch(page, 'a designer looking for more gradients')
     await go(page, ROUTE)
+    await openGradientControls(page)
     await openPresets(page)
     const presets = page.getByRole('region', { name: 'Start from a preset' })
     const explore = page.getByRole('region', { name: 'Explore the library' })
@@ -411,6 +415,7 @@ test.describe('the Explore the library panel', () => {
   test('a mood chip lands on the library already filtered to that mood', async ({ page }) => {
     watch(page, 'a designer following a mood chip')
     await go(page, ROUTE)
+    await openGradientControls(page)
     // Light, because a signed-out visitor is shown only the first rows of the
     // library (GALLERY_TIER_LIMITS.anonymous of them) and only some of those are
     // tagged light. The expected tiles are read off that data, not typed.
@@ -435,6 +440,7 @@ test.describe('the Explore the library panel', () => {
     watch(page, 'a signed-out designer trying every mood chip')
     const chipsOf = (p) => p.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
     await go(page, ROUTE)
+    await openGradientControls(page)
     await openPresets(page)
     const names = await chipsOf(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
     // POSITIVE CONTROL: one chip per mood the open rows carry, so the loop below is not vacuous.
@@ -443,6 +449,7 @@ test.describe('the Explore the library panel', () => {
     for (const label of names) {
       const mood = label.split(' ')[0]
       await go(page, ROUTE)
+      await openGradientControls(page)
       await openPresets(page)
       await page.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(new RegExp(`/discover/gradients\\?mood=${mood.toLowerCase()}$`))
@@ -456,6 +463,7 @@ test.describe('the Explore the library panel', () => {
     for (const plan of ['pro', 'free']) {
       await signIn(page, { plan })
       await go(page, ROUTE)
+      await openGradientControls(page)
       await openPresets(page)
       const chips = page.getByRole('region', { name: 'Explore the library' }).getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
       // Auth and the plan resolve after the page paints, so the count settles.
@@ -469,6 +477,7 @@ test.describe('the Explore the library panel', () => {
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
+      await openGradientControls(page)
       await openPresets(page)
       const cta = page.getByRole('link', { name: 'Browse all gradients' })
       await expect(cta).toBeVisible()
@@ -510,6 +519,7 @@ test.describe('the generator layout', () => {
       }, [THIRTEEN, RAMP])
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
+      await openGradientControls(page)
       const paint = page.locator('.grd-paint')
       await expect(paint.locator('.grd-chips:not(.grd-chips--shades) .grd-chip'), 'nine slots: eight palette chips and the +N link').toHaveCount(8)
       await expect(paint.locator('.grd-chips--shades .grd-chip'), 'eleven shades').toHaveCount(11)
@@ -557,6 +567,7 @@ test.describe('the generator layout', () => {
     watch(page, 'a designer looking below the code')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
+    await openGradientControls(page)
     await expect(page.locator('.grd-code')).toBeVisible()
     await expect(page.locator('.grd-presets'), 'closed, the presets are not in the page').toHaveCount(0)
     const below = await page.evaluate(() => document.documentElement.scrollHeight - document.querySelector('.grd-code').getBoundingClientRect().bottom - scrollY)
@@ -571,6 +582,7 @@ test.describe('the live position over a dragged stop', () => {
     watch(page, 'a designer dragging a stop')
     await page.setViewportSize({ width, height: 900 })
     await go(page, ROUTE)
+    await openGradientControls(page)
     for (const [n, toPct] of [[2, 40], [1, 0], [3, 100]]) {
       const handle = page.getByRole('button', { name: new RegExp(`^Gradient stop ${n} at`) })
       const rail = page.locator('.grd-rail')
@@ -762,6 +774,7 @@ test.describe('the presets', () => {
   test('there are exactly 12, and a preset switches the interpolation to OKLCH even after sRGB was chosen', async ({ page }) => {
     watch(page, 'a designer picking a preset')
     await go(page, ROUTE)
+    await openGradientControls(page)
     await openPresets(page)
     const tiles = page.locator('.grd-preset')
     const count = await tiles.count()
@@ -804,6 +817,7 @@ test.describe('the presets', () => {
     for (const [width, cols, rows] of [[390, 2, 6], [768, 4, 3], [1200, 6, 2], [1280, 6, 2], [1440, 6, 2]]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
+      await openGradientControls(page)
       await openPresets(page)
       const s = await shape()
       expect(s, `${width}px`).toMatchObject({ count: 12, cols, rows, cut: [] })
@@ -814,6 +828,7 @@ test.describe('the presets', () => {
     watch(page, 'a designer reading the small print')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
+    await openGradientControls(page)
     await openPresets(page)
     const small = await page.locator('.grd-preset, .grd-explore').evaluateAll((roots) => {
       const out = []
@@ -832,6 +847,7 @@ test.describe('the presets', () => {
   test('a radial preset applies as Radial and hides the angle wheel', async ({ page }) => {
     watch(page, 'a designer picking a spotlight preset')
     await go(page, ROUTE)
+    await openGradientControls(page)
     await openPresets(page)
     await page.getByRole('button', { name: /^Lilac Halo/ }).click()
     await expect(codeOf(page)).toContainText('radial-gradient(in oklch')
@@ -904,6 +920,7 @@ test.describe('one starting gradient, one focus ring', () => {
   test('a first visit and Reset draw the same gradient: 160deg and identical CSS', async ({ page }) => {
     watch(page, 'a designer resetting the gradient')
     await go(page, ROUTE)
+    await openGradientControls(page)
     await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
     const first = await codeOf(page).innerText()
     expect(first).toContain(`linear-gradient(${FIRST_ANGLE}deg in oklch`)
@@ -919,6 +936,7 @@ test.describe('one starting gradient, one focus ring', () => {
   test('the angle field shows exactly one focus ring: an outline, no halo, no border change', async ({ page }) => {
     watch(page, 'a keyboard user in the angle field')
     await go(page, ROUTE)
+    await openGradientControls(page)
     const field = fieldOf(page)
     await expect(field).toBeVisible()
     const look = () => field.evaluate((el) => {
@@ -982,6 +1000,7 @@ test.describe('a saved gradient keeps its angle', () => {
       stops: [{ color: null, position: 0 }, { color: null, position: 100 }],
     })
     await go(page, ROUTE)
+    await openGradientControls(page)
     await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
     await expect.poll(() => cssAngle(page)).toBe(FIRST_ANGLE)
   })
@@ -993,6 +1012,7 @@ test.describe('a saved gradient keeps its angle', () => {
       stops: [{ color: '#112233', position: 0 }, { color: '#AABBCC', position: 100 }],
     })
     await go(page, ROUTE)
+    await openGradientControls(page)
     await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', '0')
     await expect.poll(() => cssAngle(page)).toBe(0)
   })
@@ -1010,6 +1030,7 @@ for (const [width, touch] of [[360, true], [320, true], [360, false], [320, fals
       watch(page, `a free designer at ${width}px`)
       await signIn(page, { plan: 'free' })
       await go(page, ROUTE)
+      await openGradientControls(page)
       const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
       await expect(button).toBeVisible()
       // innerText leaves out what is display:none, so this is the text a person can read.
@@ -1030,6 +1051,7 @@ for (const [width, touch] of [[360, true], [320, true], [360, false], [320, fals
       watch(page, `a Pro designer at ${width}px`)
       await signIn(page, { plan: 'pro' })
       await go(page, ROUTE)
+      await openGradientControls(page)
       const button = page.getByRole('button', { name: 'Tints of stop 1', exact: true })
       await expect(button).toBeVisible()
       await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('')

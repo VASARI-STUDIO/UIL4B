@@ -56,7 +56,7 @@
 //   gradient.css `.grd .grd-copy-size { visibility: hidden }` -> `display: none`
 //       -> "the Copy button keeps one width ..." and the height test
 import { test, expect } from './base.js'
-import { go, signIn, watch, continueWithEmail } from './helpers.js'
+import { go, signIn, watch, continueWithEmail, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 // Two stops, linear, 135deg: the hand-off the tool decodes into its starting gradient.
@@ -895,6 +895,7 @@ for (const screen of SCREENS) {
       await grantClipboard(page)
       await signIn(page, { plan: 'free' })
       await go(page, HANDOFF)
+      await openGradientControls(page)
       // The touch pass is only meaningful if the page really is coarse.
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(screen.touch)
 
@@ -1090,6 +1091,7 @@ test.describe('the legacy-gradients prompt does not move the editor', () => {
       await seedLegacy(page)
       await signIn(page, { plan: 'free', authDelay: 2500 })
       await go(page, HANDOFF)
+      await openGradientControls(page)
 
       const top = (sel) => page.locator(sel).first().evaluate((el) => Math.round((el.getBoundingClientRect().top + scrollY) * 10) / 10)
       const SPOTS = ['.grd-canvas', '.grd-code', '.grd-stage']

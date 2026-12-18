@@ -22,7 +22,7 @@ import { openRandomSettings } from './gradient-controls.js'
 //
 // Every expected string and colour is written out by hand.
 import { test, expect } from './base.js'
-import { go, signIn, watch, overlaysSettled } from './helpers.js'
+import { go, signIn, watch, overlaysSettled, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const HANDOFF = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb`
@@ -57,6 +57,7 @@ function trouble(page) {
 
 async function open(page, url = HANDOFF) {
   await go(page, url)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(panelOf(page)).toBeVisible()
   await openRandomSettings(page)

@@ -25,7 +25,7 @@ import { openGeometry } from './gradient-controls.js'
 //   presetOn ignores the interpolation space            -> "the preset tile drops ..."
 //   presetOn ignores the type                           -> "the preset tile drops ..."
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 
 const ROUTE = '/create/gradient'
@@ -41,6 +41,7 @@ const seed = (page, gradient) => page.addInitScript((g) => {
 async function open(page) {
   await go(page, ROUTE)
   await openGeometry(page)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)

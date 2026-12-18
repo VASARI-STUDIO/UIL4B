@@ -7,7 +7,7 @@
 // control must obey. This walks the routes that carry fields and reads the
 // computed size of every one that renders, on a touch viewport, at 390 and 820.
 import { test, expect } from './base.js'
-import { go, signIn, openTintControls } from './helpers.js'
+import { go, signIn, openTintControls, openGradientControls } from './helpers.js'
 
 // [route, text-like controls that route shows on a touch screen once it has settled].
 // The counts are hand-checked (390 and 820 agree) and are what the walk WAITS for
@@ -40,6 +40,8 @@ for (const width of [390, 820]) {
         }
         // Tint's base colour field lives in the Controls sheet on a phone, which is closed on arrival.
         if (route === '/create/tint') await openTintControls(page)
+        // Gradient's controls (the stop hex and the angle field) sit in the Controls sheet on a phone, closed on arrival.
+        if (route === '/create/gradient') await openGradientControls(page)
         // Gradient keeps the angle wheel's number field behind "Angle and
         // interpolation" on a phone, so open it before counting what a person can reach.
         if (route === '/create/gradient') {
