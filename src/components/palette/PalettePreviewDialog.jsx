@@ -89,7 +89,9 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const noSwitch = scene.id === 'card' || Boolean(scene.desktopOnly)
   const hasDevices = !noSwitch && !compare
   const pref = preview.device || 'auto'
-  const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
+  // `desktopFrom`: a scene whose 1280 layout would print text under 12 px below this width opens on its 390 layout there.
+  const sceneWide = useMediaQuery(`(min-width: ${scene.desktopFrom || 1024}px)`)
+  const webPhone = pref === 'phone' || (pref === 'auto' && !(scene.desktopFrom ? sceneWide : wide))
   const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
   const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`

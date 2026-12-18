@@ -6,7 +6,21 @@ import { tidemarkVars } from './tidemarkVars.js'
 import '../../../../styles/scenes/tidemark-fonts.css'
 import './tidemark.css'
 
-const COAST = '/samples/from-image/coast.webp'
+// The two serif faces are fetched when the dialog chunk loads, so picking this scene paints Newsreader, not Georgia.
+if (typeof document !== 'undefined') {
+  for (const href of ['/fonts/newsreader/Newsreader-var.latin.woff2', '/fonts/newsreader/Newsreader-Italic-var.latin.woff2']) {
+    if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) continue
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'font'
+    link.type = 'font/woff2'
+    link.crossOrigin = 'anonymous'
+    link.href = href
+    document.head.appendChild(link)
+  }
+}
+
+const COAST ='/samples/from-image/coast.webp'
 const INTERIOR = '/samples/from-image/interior.webp'
 
 /**

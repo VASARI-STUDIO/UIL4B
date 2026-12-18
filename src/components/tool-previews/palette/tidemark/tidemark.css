@@ -48,7 +48,7 @@
 .tm .tm-note{margin-top:32px;font-size:15px;color:var(--pv-muted)}
 .tm-note u{color:var(--pv-ink);text-underline-offset:4px}
 .tm-slow{margin-top:var(--sec);background:var(--pv-field-tint);color:var(--pv-deep-ink);padding:96px var(--g);display:grid;grid-template-columns:5fr 7fr;gap:64px}
-.tm-slow h2{font-size:112px;line-height:.95;font-style:italic;letter-spacing:-.03em}
+.tm-slow h2{font-size:92px;line-height:.95;font-style:italic;letter-spacing:-.03em}
 .tm .tm-offer{margin-top:28px;font-size:19px;max-width:380px}
 .tm-offer b{font-weight:600}
 .tm-day{border-top:1px solid color-mix(in oklab,currentColor 24%,transparent)}
