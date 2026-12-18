@@ -315,6 +315,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   const stageTabs = useMediaQuery('(min-width: 768px)')
   // At 320 the bar has no room for a second line of name beside the icon: Preview lives in More there.
   const toolbarTight = useMediaQuery('(max-width: 359px)')
+  // On a phone the back button is the arrow alone (named "Back to palette" for assistive tech), so Preview keeps its place on the row.
+  const backNamed = useMediaQuery('(min-width: 400px)')
   const [sceneId, setSceneId] = useState('text')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
@@ -529,7 +531,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     ? {
         to: '/create/palette',
         label: 'Back to palette',
-        text: 'Palette',
+        text: backNamed ? 'Palette' : undefined,
         hint: applied
           ? `Back to your palette. ${applied} ${applied === 1 ? 'change' : 'changes'} applied.`
           : 'Back to your palette. Fixes stay here until you apply them.',
