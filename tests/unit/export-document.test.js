@@ -16,13 +16,17 @@ const sent = { format: 'guidelines', design: DESIGN, projectName: 'Harbour' }
 test('the client sends only the design fields the documents read, with the account token', async () => {
   const seen = []
   const fetchImpl = async (url, init) => { seen.push({ url, init }); return reply(200, { ok: true, format: 'guidelines', html: '<html></html>' }) }
-  const out = await requestExportDocument({ ...sent, design: { ...DESIGN, name: 'x', states: { a: 1 } } }, { loadAuth: sdkFor(async () => 'tok'), fetchImpl })
+  const out = await requestExportDocument({ ...sent, design: { ...DESIGN, name: 'x', states: { success: 2 }, tints: { scale: ['#FAF0FF'], lumBias: 1 } } }, { loadAuth: sdkFor(async () => 'tok'), fetchImpl })
   assert.deepEqual(out, { status: 'ok', html: '<html></html>' })
   assert.equal(seen[0].url, '/api/ai?export=document')
   assert.equal(seen[0].init.headers.Authorization, 'Bearer tok')
   const body = JSON.parse(seen[0].init.body)
   assert.equal(body.format, 'guidelines')
-  assert.equal(body.design.states, undefined)
+  assert.equal(body.design.states, undefined, 'the whole-kit request carries no status roles')
+  assert.equal(body.design.tints, undefined, 'the whole-kit request carries no tints')
+  const withTool = documentDesign({ ...DESIGN, states: { success: 2 }, tints: { scale: ['#FAF0FF'], lumBias: 1 } }, { withTool: true })
+  assert.deepEqual(withTool.states, { success: 2 }, 'the kit-page request sends the chosen status roles')
+  assert.deepEqual(withTool.tints, { scale: ['#FAF0FF'] }, 'and only the scale of the tints')
   assert.equal(body.design.name, undefined)
   assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'typeScale'])
 })

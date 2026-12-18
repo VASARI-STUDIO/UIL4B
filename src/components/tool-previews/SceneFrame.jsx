@@ -36,11 +36,12 @@ export function sceneScale(fit, viewport, available, fill = false) {
  * Optional props for a host that supplies its own chrome (PreviewStage):
  * `fit="width"` and `fill` (the scene's logical height grows to fill the stage), `bare` (no
  * toolbar or caption: the host prints the scale), and `scroll` (the scene keeps its own height, and the stage scrolls when it is taller), and
+ * `moreBand` (the "More below" cue always gets its own band under the stage, as on a phone, never over the scene), and
  * `onScale(scale, size)`.
  */
 export default function SceneFrame({
   viewport, children, label = 'Scene preview', caption, loading, error, attribution, overlay,
-  fit = 'contain', fill = false, bare = false, scroll: scrollProp = false, onScale,
+  fit = 'contain', fill = false, bare = false, scroll: scrollProp = false, moreBand = false, onScale,
 }) {
   const { width, height } = validateViewport(viewport)
   // A host-chrome stage fitted to width always scrolls rather than cutting a tall scene off.
@@ -96,7 +97,7 @@ export default function SceneFrame({
     query.addEventListener('change', sync)
     return () => query.removeEventListener('change', sync)
   }, [])
-  const band = phone && scroll && scrolls
+  const band = (phone || moreBand) && scroll && scrolls
   const scrollDown = () => {
     const element = stage.current
     if (!element) return

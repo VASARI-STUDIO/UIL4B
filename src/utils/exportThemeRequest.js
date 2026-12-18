@@ -102,6 +102,47 @@ export async function requestThemeExport({ theme, row, format, design, projectNa
   }
 }
 
+/**
+ * One page of a guideline kit (a tool's PNG): the same route with a `pageId`, so the server draws just that page, with no folio. Signed out
+ * is allowed (no Authorization header): the server answers the free kit with its credit, or a preview of any kit, and a 401 for the rest.
+ * `preview: true` is the sheet's thumbnails and big preview (a watermarked page unless Pro); the file request never sends it.
+ * Never throws. Resolves { status: 'ok', html, credit } or { status: 'error', code, line, retryAfter? } like requestThemeExport.
+ */
+export async function requestKitPage({ theme, pageId, design, projectName, preview = false }, { loadAuth, fetchImpl, signal } = {}) {
+  try {
+    let user = null
+    try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
+    const token = user ? await user.getIdToken() : null
+    const doFetch = fetchImpl || globalThis.fetch
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design, { withTool: true }) })
+    const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, ...(signal ? { signal } : {}),
+    })
+    let res = await ask(token)
+    if (res.status === 401 && user) {
+      const fresh = await user.getIdToken(true)
+      if (!fresh) return fail('signed-out')
+      res = await ask(fresh)
+    }
+    if (res.status === 401) return fail('signed-out')
+    if (res.status === 413) return fail('too-large')
+    if (res.status === 429) return fail('rate-limited', retryAfterSeconds(res.headers?.get?.('Retry-After')))
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      const code = CODE_STATUS[body?.code]
+      if (code) return fail(code)
+      return fail(res.status === 403 ? 'pro-required' : res.status === 400 ? 'unknown' : 'build-failed')
+    }
+    const body = await res.json().catch(() => null)
+    if (body?.ok === true && body.theme === theme && body.pageId === pageId && isPrintSafe(body.html)) {
+      return { status: 'ok', html: body.html, credit: body.credit === true }
+    }
+    return fail('build-failed')
+  } catch {
+    return fail('network')
+  }
+}
+
 // What a print document must look like before it is written into a window: the CSP meta first in the head, no script element, no
 // form element, no inline handler. The server guarantees this; the check keeps a stray or tampered 200 from ever reaching a window.
 export function isPrintSafe(html) {

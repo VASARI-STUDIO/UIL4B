@@ -31,6 +31,7 @@ const LEAF = {
   slug: (v) => SLUG.test(v), edition: oneOf('slot', 'showcase'), theme: (v) => /^[0-9]{2}-[a-z]{3,20}$/.test(v),
   'version.number': (v) => /^[0-9]{1,3}([.][0-9]{1,3}){0,2}$/.test(v), 'version.date': date,
   'colours[].id': id, 'tones[].id': id, 'colours[].hex': hex, 'tones[].hex': hex, 'colours[].role': (v) => /^[a-z][a-z -]{0,31}$/.test(v), 'tones[].role': (v) => /^[a-z][a-z -]{0,31}$/.test(v),
+  'tintScale.five[]': hex, 'tintScale.nine[]': hex, 'tintScale.ten[]': hex,
   'colours[].share': num(0, 1), 'tones[].share': num(0, 1), 'pairs[].fg': id, 'pairs[].bg': id, 'pairs[].minSize': num(6, 200),
   'fonts.display.family': isKnownFamily, 'fonts.body.family': isKnownFamily, 'fonts.mono.family': isKnownFamily,
   'fonts.display.file': (v) => FILE.test(v), 'fonts.body.file': (v) => FILE.test(v), 'fonts.mono.file': (v) => FILE.test(v),
@@ -52,12 +53,12 @@ const LEAF = {
 const LINE_PATHS = new Set(['name', 'city', 'logo.showcase.wordmark', 'contact.email', 'applications.site.url', 'applications.card.contact', 'ui.screen.content.example.links[][]']);
 const WEIGHT_PATH = /^(fonts[.](display|body|mono)[.](weights|italics)\[\]|fonts[.](display|body)[.](labelWeight|strongWeight|logoWeight|headingWeight)|type[.]scale\[\][.]weight|ui[.]type\[\][.]weight)$/;
 const COLOUR_PATH = /^(ui[.](light|dark)[.][A-Za-z]+([.](fg|bg))?|logo[.]colourways[.][a-z0-9-]{1,32}[.][A-Za-z]{1,16})$/;
-const TOP = new Set(['name', 'slug', 'theme', 'edition', 'version', 'description', 'product', 'audience', 'city', 'lines', 'personality', 'voice', 'colours', 'tones', 'pairs', 'fonts', 'type', 'logo', 'imagery', 'layout', 'ui', 'applications', 'guideB', 'contact']);
+const TOP = new Set(['name', 'slug', 'theme', 'edition', 'version', 'description', 'product', 'audience', 'city', 'lines', 'personality', 'voice', 'colours', 'tones', 'pairs', 'fonts', 'type', 'logo', 'imagery', 'layout', 'tintScale', 'ui', 'applications', 'guideB', 'contact']);
 const CLOSED = {
   '': TOP, version: ['number', 'date'], fonts: ['display', 'body', 'mono'], layout: ['page', 'margin', 'columns', 'gutter', 'base'], 'layout.page': ['w', 'h'],
   'colours[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'tones[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'pairs[]': ['fg', 'bg', 'use', 'minSize'],
   'fonts.display': ['family', 'weights', 'file', 'css', 'axes', 'stretch', 'italics', 'italicCss', 'labelWeight', 'strongWeight', 'logoWeight', 'headingWeight', 'standIn'],
-  'ui.radius': ['control', 'card', 'button', 'input', 'chip'],
+  'ui.radius': ['control', 'card', 'button', 'input', 'chip'], tintScale: ['five', 'nine', 'ten'],
 };
 CLOSED['fonts.body'] = CLOSED['fonts.display']; CLOSED['fonts.mono'] = CLOSED['fonts.display'];
 const BOOL = new Set(['fonts.display.standIn', 'fonts.body.standIn', 'fonts.mono.standIn', 'ui.infoOwn']);
