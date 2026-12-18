@@ -15,7 +15,7 @@ export const SHARED_FILE = join(dirname(fileURLToPath(import.meta.url)), 'kit-sl
 export const SAMPLE_WORDS = {
   'Harlow Joinery': 'all.client-one', 'Mende Studio': 'all.client-two', 'Okoro Print': 'all.client-three',
   '12 Sep': 'all.date-one', '03 Sep': 'all.date-two', '26 Aug': 'all.date-three',
-  'Every event, delivered.': 'all.tagline', 'IR 0214': 'all.report-code', 'Open': 'all.open',
+  'Every event, delivered.': 'all.tagline', 'IR 0214': 'all.report-code', 'Open': 'all.open', 'Lodge BAS': 'all.lodge-bas', 'See invoices': 'all.see-invoices',
 }
 const plain = (html) => String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 
@@ -29,7 +29,7 @@ export async function sharedIds() {
       try { await renderKitPages(kit, 'sample', size) } finally { slotProbe.log = null }
       for (const e of events) {
         if (e.type !== 'text' || e.id.startsWith('all.')) continue
-        const name = SAMPLE_WORDS[plain(e.o.html ?? e.o.h ?? '')]
+        const name = SAMPLE_WORDS[plain(e.o.html ?? e.o.h ?? e.o.label ?? '')]
         if (name) out[`${e.P.theme.id}|${e.id}`] = name
       }
     }

@@ -108,7 +108,7 @@ const slotText = (txt, quiet) => {
   return o.replace(/\u0001/g, `<span style="opacity:.55">`).replace(/\u0002/g, '</span>');
 };
 // a text line that is only a date, a period, a count of days, a number or the big figure is dropped from a customer's book (with the figure's own caption)
-const DROP = /<div (?:data-role="money" )?class="t[^"]*"(?: data-slot="[^"]*")? style="[^"]*">\s*(?:<span style="opacity:\.55">(?:00 Mon|Start to end|Q0 FY00|0 days|0000|0,000)<\/span>|(?:saved so far|saved))\s*<\/div>/g;
+const DROP = /<div (?:data-role="money" )?class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\s*(?:<span style="opacity:\.55">(?:00 Mon|Start to end|Q0 FY00|0 days|0000|0,000)<\/span>|(?:saved so far|saved))\s*<\/div>/g;
 const COLOUR_WORDS = [['Ledger', 'Ink'], ['Paper', 'Ground'], ['Marigold', 'Warning'], ['Fern', 'Positive'], ['Clay', 'Danger'], ['Lime', 'Highlight']];
 export function swapSample(html, theme) {
   if (!theme || !theme.source) return html;

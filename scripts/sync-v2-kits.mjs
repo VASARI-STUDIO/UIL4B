@@ -315,9 +315,12 @@ export const LAYER_PATCHES = [
     '  const id = k > 1 ? base + k : base;',
     '  return (!slotProbe.raw && SHARED_IDS[`${P.theme.id}|${id}`]) || id;',
     '}',
+    '// Text with no words in it (a folio, a figure, a colour code, an empty box) is the book\'s own working: nothing a person would edit.',
+    'const hasWords = (x) => /\\p{L}{2,}/u.test(String(x).replace(/<[^>]*>/g, \' \').replace(/&[a-z#0-9]+;/gi, \' \').replace(/#[0-9a-f]{3,8}\\b/gi, \' \').replace(/\\d+(?:\\.\\d+)?\\s*(?:px|pt|em|rem|ms|x|%|ch)\\b/gi, \' \'));',
     'export const slotAttr = (P, o, type) => {',
     '  const id = slotOf(P, o);',
     '  if (id == null) return o.fixed ? \' data-fixed\' : \'\';',
+    '  if (type === \'text\' && !hasWords(o.html ?? o.h ?? o.label ?? \'\')) return \' data-fixed\';',
     '  if (slotProbe.log) slotProbe.log({ P, o, id, type });',
     '  return ` data-slot="${esc(id)}"${o.kind || type !== \'text\' ? ` data-kind="${o.kind || type}"` : \'\'}`;',
     '};',
@@ -333,7 +336,7 @@ export const LAYER_PATCHES = [
   ['08_v2_book/lib/brand/logo.js', 'export const logo = (P, kind, o) => `<div class="a lg" style="', 'export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, \'logo\')} style="'],
   ['08_v2_book/lib/brand/logo.js', 'return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;', 'return `<div class="a"${slotAttr(P, LOGO_SLOT, \'logo\')} style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;'],
   // Foundry drops a customer's sample-only lines by matching the markup t() writes; the slot attribute may sit before style
-  ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*")? style="[^"]*">\\s*(?:<span style="opacity:'],
+  ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\\s*(?:<span style="opacity:'],
 ]
 LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES)
 export const PATCHES = [...BASE_PATCHES, ...LAYER_PATCHES]

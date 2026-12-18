@@ -69,7 +69,7 @@ export async function buildRegistry(kit) {
     if (shape === 'sample' && size === 'wide') pages.push(...drawn.map((p) => p.id))
     for (const e of events) {
       const type = e.type
-      e.text = type === 'text' ? plain(e.o.html ?? e.o.h ?? '') : ''
+      e.text = type === 'text' ? plain(e.o.html ?? e.o.h ?? e.o.label ?? '') : ''
       if (type === 'text' && !hasWords(e.text)) continue
       const page = e.id.startsWith(`${e.P.ctx.id}.`) ? e.P.ctx.id : null
       const cur = slots[e.id] || (slots[e.id] = { type, default: e.text, ...(type === 'text' ? capacity(e) : {}), pages: [], shapes: [] })

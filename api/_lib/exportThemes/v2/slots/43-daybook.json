@@ -5100,20 +5100,6 @@
     "project"
    ]
   },
-  "misuse.box-b6": {
-   "type": "text",
-   "default": "PP",
-   "size": 16,
-   "lines": 1,
-   "width": 376,
-   "limit": 35,
-   "pages": [
-    "misuse"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "misuse.flare-iron": {
    "type": "text",
    "default": "Flare on Iron 2.80",

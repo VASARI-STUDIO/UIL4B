@@ -205,6 +205,25 @@
     "project"
    ]
   },
+  "all.lodge-bas": {
+   "type": "text",
+   "default": "Lodge BAS",
+   "size": 16,
+   "lines": 1,
+   "width": 128,
+   "limit": 11,
+   "pages": [
+    "grid",
+    "device",
+    "type-use",
+    "states",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
   "all.logo": {
    "type": "logo",
    "default": "",
@@ -256,6 +275,23 @@
    "limit": 19,
    "pages": [
     "who",
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.see-invoices": {
+   "type": "text",
+   "default": "See invoices",
+   "size": 16,
+   "lines": 1,
+   "width": 144,
+   "limit": 13,
+   "pages": [
+    "grid",
+    "device",
+    "states",
     "social"
    ],
    "shapes": [
@@ -2015,6 +2051,20 @@
    ],
    "shapes": [
     "sample",
+    "project"
+   ]
+  },
+  "grid.continue": {
+   "type": "text",
+   "default": "Continue",
+   "size": 16,
+   "lines": 1,
+   "width": 160,
+   "limit": 16,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -6272,6 +6322,20 @@
    "lines": 1,
    "width": 184,
    "limit": 13,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.label4": {
+   "type": "text",
+   "default": "Try again",
+   "size": 16,
+   "lines": 1,
+   "width": 148,
+   "limit": 15,
    "pages": [
     "states"
    ],
