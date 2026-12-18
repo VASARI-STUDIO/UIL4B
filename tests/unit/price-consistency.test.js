@@ -212,6 +212,13 @@ const NOT_A_PLAN_PRICE = [
       + 'greengrocer\'s delivery list with its own prices, not tiers of UIL4B.',
   },
   {
+    file: 'src/components/tool-previews/type-scale/scenes/Order.jsx',
+    context: /Sourdough loaf|Free-range eggs|is-total/,
+    why: 'The Order tracking scene of the Type Scale preview is a made-up grocery '
+      + 'delivery: its item prices and order total are set dressing for a sample '
+      + 'screen, not tiers of UIL4B.',
+  },
+  {
     file: 'src/pages/PaletteBuilder.jsx',
     context: /\.replace\(/,
     why: 'Not money at all: normaliseForFilter uses the character class /[$5]/ and '

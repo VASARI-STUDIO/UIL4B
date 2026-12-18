@@ -6,7 +6,7 @@
 // styles and geometry in a real browser.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder, showTypeScalePage } from './type-scale-view.js'
+import { closeTypeScalePreview, openTypeScalePreview, settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder } from './type-scale-view.js'
 
 const SIZES = [[1440, 900], [1024, 800], [768, 1024], [390, 844]]
 
@@ -25,11 +25,14 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
       watch(page, 'designer reading the ladder')
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
-      // The screen opens on Page; the ladder is the Scale view (desktop) or the settings sheet (phone).
+      // The ladder is the page itself (desktop) or the settings sheet (phone).
       await showTypeScaleLadder(page)
       // The heading rows read "Loading <family>" at 15px until the face is in.
       await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
-      const rows = await page.locator('.tsc-row').evaluateAll(els => els.map(el => {
+      // One ladder, on the page, at every width: a phone's sheet no longer holds a second copy.
+      const ladderHost = page.locator('.tsc-output')
+      await expect(page.locator('#tsc-sheet .tsc-row'), 'the sheet has no copy of the ladder').toHaveCount(0)
+      const rows = await ladderHost.locator('.tsc-row').evaluateAll(els => els.map(el => {
         const text = el.querySelector('.tsc-row-text')
         const transforms = []
         // From the sample itself up: a scale on the sample is the one that matters.
@@ -54,9 +57,8 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
         expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the width the window opens on`).toBe(Math.round(LARGEST[w < 768 ? 390 : 768] * 10) / 10)
         await expect(page.locator('.tsc-fit-note')).toHaveCount(0)
         // Desktop width puts the 102.8 step past the cap: drawn at 96, still printed 102.8px.
-        // The width pills above the settings sheet stay live: one tap switches width with the sheet open.
+        // The width pills are on the page: one tap switches the previewed width.
         await page.locator('#tsc-width').getByRole('button', { name: /Desktop/ }).click()
-        await expect(page.locator('#tsc-sheet')).toBeVisible()
         await expect(page.locator('.tsc-fit-note')).toHaveText('Preview sizes are fitted between 8px and 96px to keep the preview readable. The code keeps the true values.')
         const top = page.locator('.tsc-row').first()
         await expect(top.locator('.tsc-row-num')).toHaveText('102.8px')
@@ -100,13 +102,20 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
 
   test('11. the preview opens on the visitor\'s own device size', async ({ page }) => {
     watch(page, 'visitor on a phone, a tablet and a desktop')
-    for (const [w, h, want, label] of [[390, 844, 'mobile', 'Mobile'], [768, 1024, 'tablet', 'Tablet'], [1440, 900, 'full', 'Desktop']]) {
+    // The dialog opens on Phone below 1024 (a tablet window is still a phone-width stage) and on Desktop from 1024.
+    for (const [w, h, want, label, device] of [[390, 844, 'mobile', 'Mobile', 'Phone'], [768, 1024, 'tablet', 'Tablet', 'Phone'], [1440, 900, 'full', 'Desktop', 'Desktop']]) {
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
       await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-width', want)
-      // Below the split Page is a tab; at 1440 it is already beside the ladder.
-      await showTypeScalePage(page)
       await expect(page.locator('#tsc-width button[aria-pressed="true"]')).toContainText(label)
+      // The page preview is the dialog now: it opens on the device that matches the window.
+      const dialog = await openTypeScalePreview(page)
+      if (w < 768) {
+        await expect(dialog, 'a phone gets the full-screen strip layout').toHaveAttribute('data-layout', 'strip')
+      } else {
+        await expect(dialog.getByRole('group', { name: 'Device' }).locator('button[aria-pressed="true"]'), `${w}px opens on ${device}`).toHaveText(device)
+      }
+      await closeTypeScalePreview(page)
     }
   })
 
@@ -257,7 +266,7 @@ test.describe('Type Scale · where Save to a project lives', () => {
       expect(Math.round(boxes.dock.bottom), `${w}px: the dock is the foot of the screen`).toBe(boxes.vh)
       expect(boxes.dock.height, `${w}px: the dock is 64px tall`).toBe(64)
 
-      expect(await settleTypeScaleView(page), `${w}px has the Scale / Page switch`).toBe('switch')
+      expect(await settleTypeScaleView(page), `${w}px shows the ladder`).toBe('ladder')
 
       // The dock is still in view after the page scrolls to the end (the page may not scroll at all).
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
@@ -303,17 +312,16 @@ test.describe('Type Scale · where Save to a project lives', () => {
 // `.tsc-config` / `.tsc-sec-scale` an `order`, and the source and Tab checks
 // go red at 768 and 1023 while the screen check stays green.
 test.describe('Type Scale · source order, Tab order and screen order agree below 1024', () => {
-  // 768 to 1023 is the phone pattern: the page is the stage alone, and the scale (Base, Ratio, families)
+  // 768 to 1023 is the phone pattern: the page is the width bar and the Preview button alone, and the scale (Base, Ratio, families)
   // is in the settings sheet the toolbar's ratio trigger opens. The panel is not on the page.
   for (const [w, h] of [[768, 1024], [1023, 800]]) {
-    test(`at ${w} the page is the stage, the scale is in the sheet from the toolbar's ratio trigger, and the closed sheet is out of reach`, async ({ page }) => {
+    test(`at ${w} the Preview button is on the page, the scale is in the sheet from the toolbar's ratio trigger, and the closed sheet is out of reach`, async ({ page }) => {
       watch(page, 'keyboard designer on a tablet')
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
-      await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
       expect(await settleTypeScaleView(page)).toBe('stack')
       await expect(page.locator('.tsc-config:visible'), 'the inline panel is not on a tablet page').toHaveCount(0)
-      await expect(page.locator('.tsc-view-switch')).toHaveCount(0)
+      await expect(page.locator('.tsc-view-switch'), 'no Scale / Page switch').toHaveCount(0)
       const trigger = page.locator('[data-tool-toolbar] .tsc-dock-ratio:visible').first()
       await expect(trigger, 'the ratio trigger is on the toolbar').toBeVisible()
       const sheet = page.locator('#tsc-sheet')
@@ -351,36 +359,38 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
   // A phone shows the width segment, then the page preview, then the dock. The ladder,
   // Base, Ratio and the families are in the settings sheet the dock opens, which stays
   // out of the way (and out of the Tab order) until it is opened.
-  test('at 390 the width, the page and the dock run in that order, the ladder is in the sheet, and the closed sheet is out of reach', async ({ page }) => {
+  test('at 390 the Preview button, the width and the dock run in that order, the ladder is on the page once, and the closed sheet is out of reach', async ({ page }) => {
     watch(page, 'keyboard designer on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/type-scale')
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+    await settleTypeScaleView(page)
 
     const source = await page.evaluate(() => {
       const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
       const width = document.querySelector('.tsc-width-bar')
-      const screen = document.querySelector('.tpv-host')
+      const screen = document.querySelector('.tsc-preview-btn, .tsc-preview-tb')
       const dock = document.querySelector('[data-tl-dock]')
       return {
-        widthThenScreen: follows(width, screen),
-        screenThenDock: !!dock && follows(screen, dock),
+        screenThenWidth: follows(screen, width),
+        widthThenDock: !!dock && follows(width, dock),
         ladderInSheet: !!document.querySelector('#tsc-sheet .tsc-ladder'),
-        tabs: document.querySelectorAll('.tsc-view-switch').length,
+        ladders: document.querySelectorAll('.tsc-ladder').length,
+        tabs: document.querySelectorAll('.tsc-view-switch, [role="tablist"][aria-label="Output view"]').length,
         orders: [...document.querySelectorAll('.tsc-config, .tsc-config *, .tsc-output, .tsc-output *')].filter(el => getComputedStyle(el).order !== '0').map(el => el.className),
       }
     })
-    expect(source.widthThenScreen, 'Preview width is above the page').toBe(true)
-    expect(source.screenThenDock, 'the dock is last, as it is on screen').toBe(true)
-    expect(source.ladderInSheet, 'the ladder is in the settings sheet').toBe(true)
+    expect(source.screenThenWidth, 'the Preview button comes before Preview width').toBe(true)
+    expect(source.widthThenDock, 'the dock is last, as it is on screen').toBe(true)
+    expect(source.ladderInSheet, 'the sheet holds no second ladder').toBe(false)
+    expect(source.ladders, 'the ladder renders once').toBe(1)
     expect(source.tabs, 'a phone has no Scale / Page switch').toBe(0)
     expect(source.orders.filter(c => !/snapv-value/.test(c)), 'nothing is reordered with CSS').toEqual([])
 
     const tops = await page.evaluate(() => {
       const top = sel => document.querySelector(sel).getBoundingClientRect().top + window.scrollY
-      return { width: top('#tsc-width'), screen: top('.tpv-host') }
+      return { width: top('#tsc-width'), screen: top('.tsc-preview-btn, .tsc-preview-tb') }
     })
-    expect(tops.width, 'Preview width is above the page').toBeLessThan(tops.screen)
+    expect(tops.screen, 'the Preview button is above Preview width').toBeLessThan(tops.width)
 
     await expect(page.locator('#tsc-sheet')).toBeHidden()
     await page.locator('[data-tool-toolbar] button:visible').last().focus()
@@ -389,7 +399,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
       await page.keyboard.press('Tab')
       const stop = await page.evaluate(() => {
         const el = document.activeElement
-        const zone = el.closest('.tsc-row') ? 'row' : el.closest('.tsc-sheet') ? 'sheet' : el.closest('.tsc-width-bar') ? 'width' : el.closest('.tpv-host') ? 'preview' : 'other'
+        const zone = el.closest('.tsc-row') ? 'row' : el.closest('.tsc-sheet') ? 'sheet' : el.closest('.tsc-width-bar') ? 'width' : el.closest('.tsc-preview-btn, .tsc-preview-tb') ? 'preview' : 'other'
         return { zone, name: (el.getAttribute('aria-label') || el.textContent || el.id).trim().slice(0, 40) }
       })
       stops.push(stop)
@@ -397,8 +407,11 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
     const zones = stops.map(s => s.zone).filter(z => z !== 'other').filter((z, i, all) => z !== all[i - 1])
     const walked = `Tab walked ${stops.map(s => `${s.zone}:${s.name}`).join(' > ')}`
     expect(zones, walked).not.toContain('sheet')
-    expect(zones, walked).not.toContain('row')
-    expect(zones.slice(0, 2), walked).toEqual(['width', 'preview'])
+    // The ladder is on the page now, so its rows' Copy buttons are tab stops, after the width and before the dock.
+    // The Preview item is a toolbar item on a phone, so the walk (which starts from the toolbar's last button) meets the width, then the rows.
+    await expect(page.locator('[data-tool-toolbar] .tsc-preview-tb')).toHaveCount(1)
+    expect(zones.slice(0, 2), walked).toEqual(['width', 'row'])
+    expect(stops.filter(s => s.zone === 'row'), walked).toHaveLength(6)
   })
 
   for (const [w, h] of [[1024, 800], [1200, 900], [1440, 900]]) {
@@ -420,41 +433,34 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
   }
 })
 
-// ── The split and its Scale | Page switch ────────────────────────────────────────
-// The work column is measured, not the viewport. From 1024px of column (a 1440
-// window) the ladder and the page sit side by side with no Scale / Page switch.
-// Code is a drawer opened from the docked bar at every width from 768. Below the
-// split the switch stays. The 1024 test is the other half of every claim here: it
-// is what makes "no switch at 1440" a statement about the width and not about the page.
+// ── The ladder and its Preview button ───────────────────────────────────────────
+// The Scale ladder is the only main view from 1024: there is no Scale / Page switch and no inline
+// page. The Preview button opens the dialog (spec 6xx covers the dialog itself). Code is a drawer
+// opened from the docked bar at every width from 768.
 //
-// MUTATION: raise SPLIT_MIN in TypeScale.jsx past any column and the 1440 tests
-// go red while the 1024 one stays green; spec 306 pins the Code drawer at 1440.
+// MUTATION: put the Scale / Page switch (or the inline frame) back on the page and the "no switch"
+// checks go red at 1440 and 1024 alike.
 //
-test.describe('Type Scale · the split and its Scale | Page switch', () => {
-  test('at 1440 the Scale / Page switch shows one view at a time and opens on Page', async ({ page }) => {
+test.describe('Type Scale · the ladder and its Preview button', () => {
+  test('at 1440 the ladder is the one view, with a Preview button and no Scale / Page switch', async ({ page }) => {
     watch(page, 'designer on a wide screen')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/type-scale')
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
-    // The split is retired: one view at a time behind a Scale / Page switch, opening on Page.
-    await expect(page.getByRole('tablist', { name: 'Output view' })).toBeVisible()
-    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('role', 'tabpanel')
-    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'page')
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
-    await expect(page.locator('.tsc-row')).toHaveCount(0)
-
-    await showTypeScaleLadder(page)
+    await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(0)
+    await expect(page.locator('#tsc-view-panel')).not.toHaveAttribute('role', 'tabpanel')
     await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
     await expect(page.locator('.tpv-host')).toHaveCount(0)
+    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
   })
 
   test('at 1440 the page opens on Desktop width', async ({ page }) => {
     watch(page, 'designer judging a desktop page')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/type-scale')
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
     // Visible with no tab to press, and already on the visitor's own size.
     await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-width', 'full')
@@ -462,23 +468,22 @@ test.describe('Type Scale · the split and its Scale | Page switch', () => {
     await expect(page.locator('#tsc-width button[aria-pressed="true"]')).toContainText('Desktop')
   })
 
-  test('at 1024 the Scale / Page switch is still there and Code is a drawer from the docked bar', async ({ page }) => {
+  test('at 1024 the Preview button is there and Code is a drawer from the docked bar', async ({ page }) => {
     watch(page, 'designer on a laptop')
     await page.setViewportSize({ width: 1024, height: 800 })
     await go(page, '/create/type-scale')
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
-    await expect(page.getByRole('tablist', { name: 'Output view' })).toBeVisible()
-    await expect(page.getByRole('tablist', { name: 'Output view' }).getByRole('tab')).toHaveText(['Scale', 'Page'])
-    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'page')
-    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('role', 'tabpanel')
-    // Code is not a view of the switch: it is a drawer, closed until the dock's Code is pressed.
+    await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(0)
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
+    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
+    // Code is a drawer, closed until the dock's Code is pressed.
     await expect(page.locator('.tsc-dock .tsc-code-btn')).toHaveAttribute('aria-expanded', 'false')
     await expect(page.locator('#tsc-code-drawer')).toBeHidden()
     await expect(page.locator('.tsc-dock').getByRole('button', { name: 'Save to a project' })).toBeVisible()
 
     await showTypeScaleCode(page)
-    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'page')
+    await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
     await expect(page.locator('#tsc-export')).toContainText('--text-base')
   })
 })

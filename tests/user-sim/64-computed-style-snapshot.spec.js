@@ -241,12 +241,11 @@ const ADDED_SELECTORS = {
     '.rail-shell', '.rail-content', '.rail-content--live', '.fpr-fam-head', '.fpr-fam-foot', '.fpr-shuffle', '.fpr-wmenu',
     '.fpr-lock', '.fpr-text', '.fpr-card-text', '.fpr-copy-primary--disc', '.fpr-copy-disc', '.btn', '.btn-s', '.btn-accent',
     '.pnav', '.pnav-inner', '.pnav-actions', '.pnav-find', '.pnav-act', '.pnav-export'],
-  // Type Scale. The phone carries the docked ratio chip, the sheet trigger and the Kerbside
-  // screen (`.tsk*`); the desktop carries the ladder, the Kerbside page and the half switch.
-  // The inline preview stage (frame, scene tabs, panes, flag, dock) replaced the Kerbside screen / presets; the Scale / Page switch and width bar frame it.
-  '/create/type-scale': ['.tpv-host', '.ps', '.ps--inline', '.ps-panes', '.ps-pane-stage', '.ps-flag', '.ps-dock', '.ps-rtag', '.tsc-view-bar', '.tsc-view-switch', '.tsc-width-bar', '.tsc-width-seg', '.tsc-page-view', '.tsc-page-col', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
-    '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-kerb', '.tsk-hdr', '.tsk-ln', '.tsk-pt', '.tsk-tag', '.tsk-track',
-    '.tsk-route', '.tsk-rider', '.tsk-foot'],
+  // Type Scale. The phone carries the docked ratio chip and the sheet trigger.
+  // The page is the ladder, its width bar and the dock; the Preview button opens a dialog, which is
+  // not mounted at rest, so none of the dialog's own classes (`.tsd*`, `.ps*`) are frozen here.
+  '/create/type-scale': ['.tsc-view-bar', '.tsc-preview-btn', '.tsc-width-bar', '.tsc-width-seg', '.tl-dock', '.tsc-dock-ratio', '.tsc-dock-ratio-v', '.tsc-dock-save', '.svt-wrap', '.svt-trigger',
+    '.tsc-copy-primary', '.tsc-width-btn', '.tsc-view', '.tsc-ladder', '.tsc-row', '.tsc-row-num', '.tsc-row-text'],
   // /sitemap now wears the /tools shell and none of its old class names exist, so the
   // frozen list would keep only the few shell classes. These are the page's own hooks.
   '/sitemap': ['.mk-intro', '.mk-intro-copy', '.mk-h1', '.mk-lead', '.mk-sec', '.mk-h2', '.mk-sub', '.mk-group', '.mk-rail',

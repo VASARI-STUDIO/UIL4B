@@ -11,7 +11,7 @@
 // are the states most likely to rot, and they are the ones under test.
 import { test, expect } from './base.js'
 import { chooseMenuOption, fillGalleryPreviewText, go, watch } from './helpers.js'
-import { hideTypeScaleCode, settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder, showTypeScalePage } from './type-scale-view.js'
+import { hideTypeScaleCode, settleTypeScaleView, showTypeScaleCode, showTypeScaleLadder, openTypeScalePreview, closeTypeScalePreview } from './type-scale-view.js'
 
 // The Font Gallery pop-up is one scroll of sections under h3 headings, not a set
 // of tabs. This scrolls to a section and checks it landed inside the scroll
@@ -65,7 +65,6 @@ test.describe('Type Scale Generator', () => {
     await go(page, '/create/type-scale')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Type Scale', exact: true })).toBeAttached()
-    // The screen opens on the Page view; the ladder is the Scale view.
     await showTypeScaleLadder(page)
     // Default scale: 4 steps up + base + 1 down.
     await expect(page.locator('.tsc-row')).toHaveCount(6)
@@ -106,11 +105,11 @@ test.describe('Type Scale Generator', () => {
     await expect(largest).toHaveText(/^102\.8 \//)
     await expect(second).toHaveText(/^63\.54 \//)
 
-    // The split is retired: at 1440 too, Scale and Page are two views behind one switch.
-    // The page preview is the other view, and the steps the controls above just moved are
-    // still in the ladder when it comes back.
-    await showTypeScalePage(page)
-    await expect(page.getByRole('tablist', { name: 'Output view' }).getByRole('tab')).toHaveText(['Scale', 'Page'])
+    // The page preview is a dialog now: Preview opens it, closing it leaves the ladder as it was, and the
+    // steps the controls above just moved are still there.
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')).toHaveText([/Editorial article/, /Docs page/, /Order tracking/, /Landing hero/])
+    await closeTypeScalePreview(page)
     await showTypeScaleLadder(page)
     await expect(largest).toHaveText(/^102\.8 \//)
   })
@@ -120,7 +119,7 @@ test.describe('Type Scale Generator', () => {
     await go(page, '/create/type-scale')
 
     // From 768 the code is the drawer the docked Code button opens.
-    expect(await showTypeScaleCode(page)).toBe('switch')
+    expect(await showTypeScaleCode(page)).toBe('ladder')
 
     // The scale is now FLUID by default: two ladders (mobile and desktop)
     // joined by clamp(), so a step exports as an interpolation rather than a
@@ -160,69 +159,63 @@ test.describe('Type Scale Generator', () => {
     await expect(code).toContainText(`@media (min-width: 1440px)`)
   })
 
-  test('the audience tabs are a real tablist for the keyboard', async ({ page }) => {
+  test('the Preview button opens a modal dialog the keyboard can drive, and the Scale / Page tablist is gone', async ({ page }) => {
     watch(page, 'keyboard-only visitor')
-    // 1024 is below the split, where the switch is the only way to Page and Code.
     await page.setViewportSize({ width: 1024, height: 800 })
     await go(page, '/create/type-scale')
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
-    // ONE tablist, and it is the one beside its own panel. `audience` used to
-    // have two controls: hero cards under role="tablist" whose aria-controls
-    // named a panel 1,593px below them, and a separate aria-pressed switch
-    // sitting next to that panel. The hero pair is gone and the switch carries
-    // the tablist contract, so the arrow keys now move focus and selection
-    // within sight of what they change.
-    await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(1)
+    // There is no page-level tablist any more: the ladder is the only main view.
+    await expect(page.getByRole('tablist', { name: 'Output view' })).toHaveCount(0)
+    await expect(page.locator('#tsc-view-panel')).not.toHaveAttribute('role', 'tabpanel')
 
-    const views = page.getByRole('tablist', { name: 'Output view' })
-    // The screen opens on Page, the one tab in the Tab order (the others are tabIndex -1), so a
-    // keyboard visitor lands there. Two tabs: Scale and Page (Code is a drawer from the docked
-    // bar). The arrows wrap: one step right from Page is Scale, and one more is back on Page.
-    const page_ = views.getByRole('tab', { name: 'Page' })
-    const scale = views.getByRole('tab', { name: 'Scale' })
-    await expect(views.getByRole('tab')).toHaveCount(2)
-    await expect(page_).toHaveAttribute('aria-selected', 'true')
-    await page_.focus()
-    await page.keyboard.press('ArrowRight')
-    await expect(scale).toBeFocused()
-    await expect(scale).toHaveAttribute('aria-selected', 'true')
-    await page.keyboard.press('ArrowRight')
-    await expect(page_).toBeFocused()
-    await page.keyboard.press('ArrowLeft')
-    await expect(scale).toBeFocused()
-    await page.keyboard.press('Home')
-    await expect(scale).toBeFocused()
-    await page.keyboard.press('End')
-    await expect(page_).toBeFocused()
-    await expect(page_).toHaveAttribute('aria-selected', 'true')
+    const preview = page.locator('.tsc-preview-btn, .tsc-preview-tb')
+    await expect(preview).toHaveAttribute('aria-haspopup', 'dialog')
+    await preview.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Type scale preview' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+
+    // The scenes are ONE tablist inside the dialog; the arrows move focus and selection together.
+    const scenes = dialog.getByRole('tablist', { name: 'Previews' })
+    const article = scenes.getByRole('tab', { name: /Editorial article/ })
+    const docs = scenes.getByRole('tab', { name: /Docs page/ })
+    const order = scenes.getByRole('tab', { name: /Order tracking/ })
+    await expect(article).toHaveAttribute('aria-selected', 'true')
+    await article.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(docs).toBeFocused()
+    await expect(docs).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowDown')
+    await expect(order).toBeFocused()
+    await expect(order).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowUp')
+    await expect(article).toBeFocused()
+    await expect(article).toHaveAttribute('aria-selected', 'true')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(preview, 'focus goes back to the Preview button').toBeFocused()
   })
 
-  test('the switch shows one view at a time, opens on Page, and is still there at 1440', async ({ page }) => {
+  test('the ladder is the only main view: it stays at 1024 and 1440 and the Preview button is on the page bar', async ({ page }) => {
     watch(page, 'visitor on a laptop and on a wide screen')
     await page.setViewportSize({ width: 1024, height: 800 })
     await go(page, '/create/type-scale')
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
     const panel = page.locator('#tsc-view-panel')
-    const views = page.getByRole('tablist', { name: 'Output view' })
-    await expect(panel).toHaveAttribute('data-view', 'page')
-    await expect(views.getByRole('tab', { name: 'Page' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
-    await expect(page.locator('.tsc-row')).toHaveCount(0)
-
-    await views.getByRole('tab', { name: 'Scale' }).click()
     await expect(panel).toHaveAttribute('data-view', 'scale')
     await expect(page.locator('.tsc-row').first()).toBeVisible()
-    await expect(page.locator('.tpv-host')).toHaveCount(0)
+    await expect(page.locator('.tpv-host'), 'no inline page frame any more').toHaveCount(0)
+    await expect(page.locator('.tsc-view-bar .tsc-preview-btn')).toBeVisible()
 
-    // The same page widened to 1440 keeps the switch and the view it was on: the split is retired.
     await page.setViewportSize({ width: 1440, height: 900 })
     await expect(panel).toHaveAttribute('data-view', 'scale')
-    await expect(page.locator('.tsc-view-switch')).toBeVisible()
     await expect(page.locator('.tsc-row').first()).toBeVisible()
-    await views.getByRole('tab', { name: 'Page' }).click()
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+    await expect(page.locator('.tsc-view-switch, .tsc-page-view, .tsc-kerb')).toHaveCount(0)
   })
 
   test('the scale stays contained on a small phone', async ({ page }) => {
@@ -230,7 +223,7 @@ test.describe('Type Scale Generator', () => {
     await page.setViewportSize({ width: 320, height: 720 })
     await go(page, '/create/type-scale')
 
-    await expect(page.locator('.tpv-host[data-tool="type-scale"]')).toBeVisible()
+    await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
     const overflowed = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     )

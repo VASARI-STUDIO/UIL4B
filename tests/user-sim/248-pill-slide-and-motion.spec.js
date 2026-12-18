@@ -157,10 +157,6 @@ const CASES = [
     open: async (page) => { await go(page, '/create/type-scale'); return page.locator('#tsc-width') },
   },
   {
-    id: 'type-scale-view', name: 'Type Scale: Scale and Page switch', widths: [1024],
-    open: async (page) => { await go(page, '/create/type-scale'); return page.locator('.tsc-view-switch') },
-  },
-  {
     id: 'type-scale-format', name: 'Type Scale: export format in the Code drawer', widths: [1440],
     open: async (page) => {
       // With the full catalogue served (no bundled-list notice) the drawer is clear of the docked bar.
