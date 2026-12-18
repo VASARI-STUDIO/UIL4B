@@ -8,6 +8,7 @@
 //   free plan, a Pro kit                                       403 { code: 'pro_required', theme }
 //   over the limit (per account, or per address signed out)    429 { code: 'rate_limited' } + Retry-After
 //   body over MAX_THEME_BODY_CHARS                             413 { code: 'design_too_large' }
+//   body.kitEdits over the bounds (kitEdits.js)                413 { code: 'edits_too_large' }
 //   anything else that throws                                  500 { code: 'build_failed' }, logged by error name only
 //   ok                                                         200 { ok: true, theme, pageId, credit, html }
 //
@@ -22,6 +23,7 @@ import { isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { isKitToolPage } from '../../src/config/kitToolPages.js'
 import { MAX_THEME_BODY_CHARS, renderThemeKitPage } from './exportThemeRoute.js'
 import { clientIp } from './rateLimit.js'
+import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 
 // A file, and the sheet's previews, each counted apart. The key is the account, or the address when signed out.
 export const KIT_PAGE_LIMIT = Object.freeze({ bucket: 'export-kit-page', limit: 30, windowMs: 10 * 60 * 1000 })
@@ -74,8 +76,11 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
   try { size = JSON.stringify(body).length } catch { size = Infinity }
   if (size > MAX_THEME_BODY_CHARS) return res.status(413).json({ error: 'That design is too large to export', code: 'design_too_large' })
 
+  if (editsTooLarge(body.kitEdits)) return res.status(413).json({ error: 'Those edits are too large to export', code: 'edits_too_large' })
+
   try {
-    const out = await renderThemeKitPage({ theme, pageId, design: body.design, projectName: body.projectName, free: access.credit }, engine)
+    // The person's edits ride along; the plan is the one the caller read from the account, never the request's. Edits for another kit are ignored.
+    const out = await renderThemeKitPage({ theme, pageId, design: body.design, projectName: body.projectName, free: access.credit, kitEdits: body.kitEdits, plan }, engine)
     if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
     return res.status(200).json({ ok: true, theme, pageId, credit: access.credit, html: out.html })
   } catch (e) {

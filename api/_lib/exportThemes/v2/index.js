@@ -22,9 +22,10 @@ import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
-import { cleanPageStates } from '../brandFromProject.js'
+import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
+import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -209,7 +210,7 @@ function withHeadingSpacing(html, family, em) {
 }
 
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
-function guardPages(theme, free, single) {
+function guardPages(theme, free, edits, single) {
   const pages = {}
   for (const id of pageList(theme).PRO) {
     const own = pageFn(theme, id)
@@ -231,17 +232,23 @@ function guardPages(theme, free, single) {
         }
       }
       html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
-      return free ? withCredit(html, th.brand?.name) : html
+      if (free) html = withCredit(html, th.brand?.name)
+      // the person's words go in after the credit is drawn, so no edit can take it out
+      return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
     }
   }
   return { ...theme, hooks: { ...theme.hooks, pages } }
 }
 
 /** The theme with this project's brand laid over it, ready for the library's builders. */
-export async function v2Theme(themeId, brand, design, { free = false, single } = {}) {
+export async function v2Theme(themeId, brand, design, { free = false, edits = null, single } = {}) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
   const base = (await THEMES[themeId]()).default
   const b = v2BrandFrom(brand, design)
+  // the brand name the person edited is set on the brand the kit reads, so it is the name everywhere the kit draws it
+  const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
+  // through the same allowlist as a project name, so the name is safe in every file it lands in (CSS comments, JSON, file text)
+  if (be?.name) { const w = wordmarkOf(be.name); if (w !== 'Your brand') b.name = w }
   const t = applyBrand(base, b)
   const theme = {
     ...t,
@@ -267,7 +274,24 @@ export async function v2Theme(themeId, brand, design, { free = false, single } =
     theme.headingSpacing = Math.round(Math.max(-0.1, Math.min(0.3, Number(hs))) * 1000) / 1000
     theme.headingSpacingFamily = theme.fonts?.display
   }
-  return guardPages(theme, free, single)
+  // the pages the person turned off or moved (read by the book library's pages(); a book with no page edits is drawn as the kit has it)
+  if (edits && (edits.pages.off.length || edits.pages.order.length)) theme.pageEdit = { order: edits.pages.order, off: edits.pages.off }
+  // the website's own copy of the edits that are brand data (its line, its about text, its colour names)
+  if (be && (be.line || be.about || be.colours.length)) {
+    const siteEdit = {}
+    if (be.line) siteEdit.line = be.line
+    if (be.about) siteEdit.about = be.about
+    if (be.colours.length && !single) {
+      // which colour each palette name slot draws for this project: read from the palette page as drawn without the edits
+      const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
+      const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
+      const names = {}
+      for (const [id, words] of be.colours) if (drawn[id]) names[drawn[id]] = words
+      if (Object.keys(names).length) siteEdit.colours = names
+    }
+    theme.siteEdit = siteEdit
+  }
+  return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
 }
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
@@ -280,8 +304,8 @@ const addCreditCss = (html) => html.replace('</style>', `${CREDIT_CSS}</style>`)
  * format 'pdf': { html } the whole book as one print document. format 'html': { files } the website (index.html and assets/), which
  * the route zips. Both draw every page of the kit's PRO list; `free` adds the credit to each (the free kit for a plan that is not Pro).
  */
-export async function renderV2Export({ theme: themeId, format, brand, design, page, free = true }) {
-  const theme = await v2Theme(themeId, brand, design, { free })
+export async function renderV2Export({ theme: themeId, format, brand, design, page, free = true, kitEdits, plan }) {
+  const theme = await v2Theme(themeId, brand, design, { free, edits: normaliseEdits(themeId, kitEdits, plan) })
   const edition = 'pro'
   if (format === 'html') {
     // the four offered kits have their own one-page website; the others keep the library's site shell
@@ -306,8 +330,8 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
 const PREVIEW_IDS = { guideCover: 'cover', guidePalette: 'palette' }
 
 /** One page for the live preview: the page id when the book has it, else the cover. */
-export async function renderV2Page({ theme: themeId, brand, design, page, size }) {
-  const theme = await v2Theme(themeId, brand, design)
+export async function renderV2Page({ theme: themeId, brand, design, page, size, kitEdits, plan }) {
+  const theme = await v2Theme(themeId, brand, design, { edits: normaliseEdits(themeId, kitEdits, plan) })
   const doc = buildDoc(theme, { size: sizeOf(size), edition: 'pro' })
   const { PRO } = pageList(theme)
   const want = PREVIEW_IDS[page] || page
@@ -323,8 +347,8 @@ export async function renderV2Page({ theme: themeId, brand, design, page, size }
  * section.pg and no folio. `free` puts the credit plate on it (V2_FREE_CREDIT, as every Free page carries it). The caller has
  * already checked that `pageId` is one the kit lists and that the plan may have the kit.
  */
-export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false }) {
-  const theme = await v2Theme(themeId, brand, design, { free, single: pageId })
+export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false, kitEdits, plan }) {
+  const theme = await v2Theme(themeId, brand, design, { free, single: pageId, edits: normaliseEdits(themeId, kitEdits, plan) })
   if (!pageList(theme).PRO.includes(pageId)) throw new Error('unknown_page')
   const doc = buildDoc(theme, { size: 'wide', edition: 'pro' })
   if ((doc.html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"/g) || []).length !== 1) throw new Error('kit page did not draw one page')
@@ -332,9 +356,9 @@ export async function renderV2KitPage({ theme: themeId, brand, design, pageId, f
 }
 
 /** The kit's website as one self-contained page (fonts inside it) for the dialog's Web view, or null for a kit with no such page. */
-export async function renderV2SitePreview({ theme: themeId, brand, design, free = true }) {
+export async function renderV2SitePreview({ theme: themeId, brand, design, free = true, kitEdits, plan }) {
   if (!hasKitSite(themeId)) return null
-  const theme = await v2Theme(themeId, brand, design, { free })
+  const theme = await v2Theme(themeId, brand, design, { free, edits: normaliseEdits(themeId, kitEdits, plan) })
   return buildKitSitePreview({ themeId, theme, brand, design, free })
 }
 
@@ -342,8 +366,8 @@ export async function renderV2SitePreview({ theme: themeId, brand, design, free 
  * The whole book as one script-free document for the menu's wall: every page's section carries data-n (1, 2, ...) so the menu's layout
  * CSS can place it. { html, count, ids, size: { w, h } }. `free` adds the credit to each page, as the download does.
  */
-export async function renderV2Book({ theme: themeId, brand, design, page, free = true }) {
-  const theme = await v2Theme(themeId, brand, design, { free })
+export async function renderV2Book({ theme: themeId, brand, design, page, free = true, kitEdits, plan }) {
+  const theme = await v2Theme(themeId, brand, design, { free, edits: normaliseEdits(themeId, kitEdits, plan) })
   const doc = buildDoc(theme, { size: sizeOf(page), edition: 'pro' })
   const ids = pageList(theme).PRO
   let n = 0
