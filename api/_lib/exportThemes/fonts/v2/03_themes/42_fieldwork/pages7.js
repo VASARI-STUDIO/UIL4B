@@ -37,8 +37,8 @@ export function assets(theme, size, ctx) {
       let x = z.x; const base = z.y + Math.round((z.h + 96) / 2) - 12;
       [96, 48, 24].forEach((h) => {
         const m = Math.round(h * 0.6), mk = markFor(theme, m, bg, 'ic' + h), o = Math.round((h - wOf(mk, m)) / 2);
-        s += rect(P, { x, y: base - h, w: h, h, bg: T.ink, html: `<div class="a" data-nocheck style="left:${o}px;top:${Math.round((h - m) / 2)}px">${mk}</div>` });
-        s += t(P, { f: 'm', x, y: base + 8, size: 12, c: T.ink, h: String(h) });
+        s += rect(P, { id: 'text', x, y: base - h, w: h, h, bg: T.ink, html: `<div class="a" data-nocheck style="left:${o}px;top:${Math.round((h - m) / 2)}px">${mk}</div>` });
+        s += t(P, { id: 'string', f: 'm', x, y: base + 8, size: 12, c: T.ink, h: String(h) });
         x += h + 24;
       });
     },
@@ -48,10 +48,10 @@ export function assets(theme, size, ctx) {
         const gl = tn(bg).ink, tile = `<svg width="48" height="48" viewBox="0 0 48 48">${glyph(k, gl)}</svg>`;
         if (a4) {
           const cw = Math.floor(z.w / 3), x = z.x + i * cw, y = z.y + Math.round((z.h - 100) / 2);
-          s += rect(P, { x, y, w: 48, h: 48, bg, html: tile }) + t(P, { x, y: y + 56, size: 16, line: 24, wt: 500, h: words[i] }) + t(P, { f: 'm', x, y: y + 80, size: 12, c: T.quiet, h: role });
+          s += rect(P, { id: 'text-b', x, y, w: 48, h: 48, bg, html: tile }) + t(P, { id: 'words', x, y: y + 56, size: 16, line: 24, wt: 500, h: words[i] }) + t(P, { id: 'role', f: 'm', x, y: y + 80, size: 12, c: T.quiet, h: role });
         } else {
           const y = z.y + Math.round((z.h - 192) / 2) + i * 72;
-          s += rect(P, { x: z.x, y, w: 48, h: 48, bg, html: tile }) + t(P, { x: z.x + 72, y: y + 2, size: 16, line: 24, wt: 500, h: words[i] }) + t(P, { f: 'm', x: z.x + 72, y: y + 28, size: 12, c: T.quiet, h: role });
+          s += rect(P, { id: 'text-c', x: z.x, y, w: 48, h: 48, bg, html: tile }) + t(P, { id: 'words-b', x: z.x + 72, y: y + 2, size: 16, line: 24, wt: 500, h: words[i] }) + t(P, { id: 'role-b', f: 'm', x: z.x + 72, y: y + 28, size: 12, c: T.quiet, h: role });
         }
       });
     },
@@ -70,35 +70,35 @@ export function assets(theme, size, ctx) {
       const seq = Array.from({ length: 7 }, (_, i) => all[Math.round((i * (all.length - 1)) / 6)]), bh = Math.min(a4 ? 88 : 120, z.h - 32), bw = Math.floor(z.w / 7);
       seq.forEach((hex, i) => { s += rect(P, { x: z.x + i * bw, y: z.y, w: i === 6 ? z.w - 6 * bw : bw, h: bh, bg: hex }); });
       const bi = Math.max(0, seq.indexOf(fieldOne.toUpperCase())), bx = z.x + bi * bw;
-      s += t(P, { f: 'm', x: bx, y: z.y + bh + 8, size: 12, c: T.quiet, h: `${fieldName(theme, 0)} ${fieldOne.toUpperCase()}` }) + t(P, { f: 'm', right: z.x + z.w, y: z.y + bh + 8, size: 12, c: T.quiet, h: `Ink ${C.ink.toUpperCase()}` });
+      s += t(P, { fixed: true, f: 'm', x: bx, y: z.y + bh + 8, size: 12, c: T.quiet, h: `${fieldName(theme, 0)} ${fieldOne.toUpperCase()}` }) + t(P, { id: 'ink', f: 'm', right: z.x + z.w, y: z.y + bh + 8, size: 12, c: T.quiet, h: `Ink ${C.ink.toUpperCase()}` });
     },
     alt: (z, T) => {
       const th = Math.min(96, z.h), tw = src ? th : Math.round(th * 1.25), y = z.y + Math.round((z.h - th) / 2);
       if (src) {
         const m = Math.round(th * 0.5), mk = markFor(theme, m, P.ground, 'alt');
-        s += rect(P, { x: z.x, y, w: th, h: th, bg: C.ink, html: `<div class="a" data-nocheck style="left:${Math.round((th - wOf(mk, m)) / 2)}px;top:${Math.round((th - m) / 2)}px">${mk}</div>` });
+        s += rect(P, { id: 'th', x: z.x, y, w: th, h: th, bg: C.ink, html: `<div class="a" data-nocheck style="left:${Math.round((th - wOf(mk, m)) / 2)}px;top:${Math.round((th - m) / 2)}px">${mk}</div>` });
       } else {
-        s += rect(P, { x: z.x, y, w: tw, h: th, st: 'overflow:hidden', bd: 'ink', html: deskSvg(tw, th, theme.brand.artefact.heat.after, { cx: 400, cy: 200, vw: 520 }) });
+        s += rect(P, { id: 'th-b', x: z.x, y, w: tw, h: th, st: 'overflow:hidden', bd: 'ink', html: deskSvg(tw, th, theme.brand.artefact.heat.after, { cx: 400, cy: 200, vw: 520 }) });
       }
-      s += t(P, { f: 'm', x: z.x + tw + 16, y, w: z.w - tw - 16, size: 12, line: 16, h: src ? `alt="${name} mark."` : 'alt="The on-call desk in Collingwood: a window, a monitor showing the delivery heatmap, a mug."' });
+      s += t(P, { id: 'src-alt-mark', f: 'm', x: z.x + tw + 16, y, w: z.w - tw - 16, size: 12, line: 16, h: src ? `alt="${name} mark."` : 'alt="The on-call desk in Collingwood: a window, a monitor showing the delivery heatmap, a mug."' });
     },
     aspect: (z, T) => {
       // one height, three widths: 1:1, 4:5 and 16:9 to scale, each named inside and sized under
       const h = Math.min(a4 ? 72 : 64, z.h - 28); let x = z.x;
       [['1:1', 1, '1080 x 1080'], ['4:5', 0.8, '1080 x 1350'], ['16:9', 16 / 9, '1920 x 1080']].forEach(([n, r, px]) => {
         const w = Math.round(h * r);
-        s += rect(P, { x, y: z.y, w, h, bg: C.sage, bd: 'ink', html: `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font:12px ${mono};color:${tn(C.sage).ink}">${n}</div>` });
-        s += t(P, { f: 'm', x, y: z.y + h + 8, size: 12, c: T.quiet, h: a4 && w < 90 ? px.split(' ')[0] : px });
+        s += rect(P, { id: 'text-d', x, y: z.y, w, h, bg: C.sage, bd: 'ink', html: `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font:12px ${mono};color:${tn(C.sage).ink}">${n}</div>` });
+        s += t(P, { id: 'px-split-px', f: 'm', x, y: z.y + h + 8, size: 12, c: T.quiet, h: a4 && w < 90 ? px.split(' ')[0] : px });
         x += (a4 ? w : Math.max(w, 100)) + 16;
       });
     },
     convert: (z, T) => {
       const c = [0, Math.round(z.w * (a4 ? 0.3 : 0.28)), Math.round(z.w * (a4 ? 0.62 : 0.6))];
-      ['From', 'To', 'Used for'].forEach((h, i) => { s += t(P, { f: 'm', x: z.x + c[i], y: z.y, size: 12, c: T.quiet, h }); });
+      ['From', 'To', 'Used for'].forEach((h, i) => { s += t(P, { id: 'text-e', f: 'm', x: z.x + c[i], y: z.y, size: 12, c: T.quiet, h }); });
       [['mark.svg', 'PNG, 1024 px', 'App icon'], ['post.png', 'WebP', 'Web and feed'], ['font.woff', 'TTF', 'Desktop documents']].forEach((r, i) => {
         const ry = z.y + 20 + i * (a4 ? 28 : 26);
         s += hr(P, z.x, ry, z.w, T.hair);
-        r.forEach((v, j) => { s += t(P, { f: j < 2 ? 'm' : 'b', x: z.x + c[j], y: ry + 8, w: z.w - c[j], size: 12, h: v }); });
+        r.forEach((v, j) => { s += t(P, { id: 'text-f', f: j < 2 ? 'm' : 'b', x: z.x + c[j], y: ry + 8, w: z.w - c[j], size: 12, h: v }); });
       });
     },
   };
@@ -110,7 +110,7 @@ export function assets(theme, size, ctx) {
     const lines = Math.ceil((caption.length * 6.4) / (w - 2 * pi)), cy = my + mh - pi - 16 * lines;
     s += clause(P, { x: mx + pi, y: my + pi, w: w - 2 * pi, no: `${ctx.secNo}.${n}`, title, T, rc: T.ink });
     demos[key]({ x: mx + pi, y: my + pi + 56, w: w - 2 * pi, h: cy - 8 - (my + pi + 56) }, T, bg);
-    s += t(P, { x: mx + pi, y: cy, w: w - 2 * pi, size: 12, line: 16, c: T.quiet, h: caption });
+    s += t(P, { id: 'caption', x: mx + pi, y: cy, w: w - 2 * pi, size: 12, line: 16, c: T.quiet, h: caption });
   });
   return fwFrame(P, s);
 }

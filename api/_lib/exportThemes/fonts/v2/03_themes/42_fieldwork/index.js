@@ -45,7 +45,7 @@ function meter(P, { x, bottom, h0, width, fill, stop = false, floor = 8, w = 8, 
     bars += `<rect x="${px}" y="${h0 - h}" width="${w}" height="${h}" fill="${fill}"/>`;
     px += w + gap; i++; drawn = px - gap;
   }
-  return rect(P, { x, y: bottom - h0, w: drawn, h: h0, html: `<svg width="${drawn}" height="${h0}" viewBox="0 0 ${drawn} ${h0}">${bars}</svg>` });
+  return rect(P, { id: 'text', x, y: bottom - h0, w: drawn, h: h0, html: `<svg width="${drawn}" height="${h0}" viewBox="0 0 ${drawn} ${h0}">${bars}</svg>` });
 }
 const heightAt = (h0, i) => Math.round(h0 * Math.pow(0.8, i));
 
@@ -53,12 +53,12 @@ const heightAt = (h0, i) => Math.round(h0 * Math.pow(0.8, i));
 function meterPanel(P, R, field, o) {
   const T = tones(field, C.ink, C.paper), pad = 32, bottom = R.y + R.h - pad, h0 = o.h0;
   let s = rect(P, { x: R.x, y: R.y, w: R.w, h: R.h, bg: field });
-  s += t(P, { f: 'm', x: R.x + pad, y: R.y + 24, size: 12, c: T.ink, h: o.label });
+  s += t(P, { id: 'label', f: 'm', x: R.x + pad, y: R.y + 24, size: 12, c: T.ink, h: o.label });
   s += meter(P, { x: R.x + pad, bottom, h0, width: R.w - 2 * pad, fill: C.ink });
   (o.callouts || 0) && [0, 1, 2, 3, 4, 5].forEach((i) => {
-    s += t(P, { f: 'm', x: R.x + pad + i * 16 - 2, base: bottom - heightAt(h0, i) - 8, size: 12, c: T.ink, h: String(heightAt(h0, i)) });
+    s += t(P, { id: 'string-heightat', f: 'm', x: R.x + pad + i * 16 - 2, base: bottom - heightAt(h0, i) - 8, size: 12, c: T.ink, h: String(heightAt(h0, i)) });
   });
-  if (o.floorLabel) s += t(P, { f: 'm', right: R.x + R.w - pad, base: bottom - 24, size: 12, c: T.ink, h: o.floorLabel });
+  if (o.floorLabel) s += t(P, { id: 'floor-label', f: 'm', right: R.x + R.w - pad, base: bottom - 24, size: 12, c: T.ink, h: o.floorLabel });
   return s;
 }
 
@@ -70,7 +70,7 @@ function device(P, R, kind) {
     let s = meterPanel(P, R, C.stone, { h0, label: 'The meter. Heights in px.', callouts: 1, floorLabel: 'Floor: an 8 px square' });
     const T = tones(C.stone, C.ink, C.paper), x = R.x + R.w - 32;
     [['Bar', '8 px wide'], ['Gap', '8 px'], ['Each bar', 'x 0.8 of the last']].forEach(([k, v], i) => {
-      s += t(P, { f: 'm', right: x, base: R.y + 36 + i * 16, size: 12, c: i ? T.quiet : T.ink, h: `${k}  ${v}` });
+      s += t(P, { fixed: true, f: 'm', right: x, base: R.y + 36 + i * 16, size: 12, c: i ? T.quiet : T.ink, h: `${k}  ${v}` });
     });
     return s;
   }
@@ -92,17 +92,17 @@ function wheel(P, R, cs) {
     svg += `<path d="M${r + 4} ${r + 4} L${x1} ${y1} A${rad} ${rad} 0 0 1 ${x2} ${y2} Z" fill="${c.hex}" stroke="${P.ground}" stroke-width="1.5"/>`;
   });
   svg += `<circle cx="${r + 4}" cy="${r + 4}" r="13" fill="${C.paper}" stroke="${P.T.ink}" stroke-width="1"/><circle cx="${r + 4}" cy="${r + 4}" r="6" fill="${C.ink}"/></svg>`;
-  let s = rect(P, { x: cx - r - 4, y: cy - r - 4, w: S, h: S, html: svg });
+  let s = rect(P, { id: 'text', x: cx - r - 4, y: cy - r - 4, w: S, h: S, html: svg });
   // Ring labels sit on the horizontal axis to the left (hue 270, where no colour reaches), just inside each ring, on a wash backing that masks the spoke.
   (g.a4 ? [4, 8] : [4, 7]).forEach((k) => {
     s += rect(P, { x: cx - k * 24 + 4, y: cy - 8, w: 58, h: 16, bg: P.T.wash });
-    s += t(P, { f: 'm', x: cx - k * 24 + 8, base: cy + 4, size: 12, c: 'ink', h: `C ${(k * 0.015).toFixed(3)}` });
+    s += t(P, { fixed: true, f: 'm', x: cx - k * 24 + 8, base: cy + 4, size: 12, c: 'ink', h: `C ${(k * 0.015).toFixed(3)}` });
   });
   chroma.forEach((c) => {
     const a = ((c.o.h - 90) * Math.PI) / 180, ex = cx + Math.cos(a) * (r + 12), ey = cy + Math.sin(a) * (r + 12), right = Math.cos(a) >= -0.05;
     s += hr(P, right ? ex - 12 : ex, ey, 12, P.T.ink);
-    s += t(P, { f: 'm', ...(right ? { x: ex + 4 } : { right: ex - 4 }), base: ey + 4, size: 12, c: 'ink', h: c.name });
-    s += t(P, { f: 'm', ...(right ? { x: ex + 4 } : { right: ex - 4 }), base: ey + 20, size: 12, c: 'quiet', h: `${Math.round(c.o.h)} deg` });
+    s += t(P, { id: 'name', f: 'm', ...(right ? { x: ex + 4 } : { right: ex - 4 }), base: ey + 4, size: 12, c: 'ink', h: c.name });
+    s += t(P, { id: 'deg', f: 'm', ...(right ? { x: ex + 4 } : { right: ex - 4 }), base: ey + 20, size: 12, c: 'quiet', h: `${Math.round(c.o.h)} deg` });
   });
   return s;
 }
@@ -111,15 +111,15 @@ function wheel(P, R, cs) {
 function wheelPage(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4;
   const cs = theme.colours.map((c) => ({ ...c, o: oklch(c.hex) }));
-  let s = t(P, { x: g.col(0), y: g.liveTop, w: a4 ? g.span(5) : g.span(4), size: g.lead.size, line: g.lead.line, h: theme.brand.harmony });
+  let s = t(P, { id: 'harmony', x: g.col(0), y: g.liveTop, w: a4 ? g.span(5) : g.span(4), size: g.lead.size, line: g.lead.line, h: theme.brand.harmony });
   const rowsKv = cs.map((c) => [c.name, `${Math.round(c.o.h)} deg, C ${c.o.c.toFixed(3)}`]);
   if (!a4) {
-    s += kv(P, { x: g.col(0), y: g.liveBottom - 32 * cs.length - 32, w: g.span(4), rows: rowsKv });
-    s += t(P, { x: g.col(0), y: g.liveBottom - 16, size: 12, c: 'quiet', h: 'Hue runs clockwise from the top. Rings every 0.015 chroma.' });
+    s += kv(P, { id: 'rows-kv', x: g.col(0), y: g.liveBottom - 32 * cs.length - 32, w: g.span(4), rows: rowsKv });
+    s += t(P, { id: 'hue-runs-clockwise', x: g.col(0), y: g.liveBottom - 16, size: 12, c: 'quiet', h: 'Hue runs clockwise from the top. Rings every 0.015 chroma.' });
     s += wheel(P, { x: g.col(4), y: g.liveTop, w: g.span(8), h: g.liveBottom - g.liveTop }, cs);
   } else {
     s += wheel(P, { x: g.col(0), y: 232, w: g.inner, h: 560 }, cs);
-    s += kv(P, { x: g.col(0), y: 800, w: g.inner, rows: rowsKv.slice(0, 8), rh: 28 });
+    s += kv(P, { id: 'rowskv-slice', x: g.col(0), y: 800, w: g.inner, rows: rowsKv.slice(0, 8), rh: 28 });
   }
   return frame(P, s);
 }
@@ -129,14 +129,14 @@ function contact(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.butter), g = P.g, B = theme.brand, a4 = g.a4;
   const rd = theme.source ? P.T.ink : C.ink;   // a customer's bars and small logo take the colour that reads on the ground
   // R5i: the headline is the book's Reading step, 96 on both sizes (not 64, not scaled on A4); the lockup top right matches the cover.
-  let s = t(P, { f: 'd', x: g.col(0), y: 96, w: g.inner, size: 96, line: 104, html: B.copy.contactLead });
+  let s = t(P, { id: 'contact-lead', f: 'd', x: g.col(0), y: 96, w: g.inner, size: 96, line: 104, html: B.copy.contactLead });
   s += PG4.lg(P, 'lockup', { x: g.right - 320, y: a4 ? 40 : 48, w: 320, h: 24, fg: rd, id: 'ct' }).replace('style="', 'style="text-align:right;');
   // On call: the incident contacts first (the status page, the on-call line), then the people to ask. 48 px under the headline.
   const incidents = B.statusSite && B.oncallPhone ? [['Incidents', B.statusSite], ['On call', B.oncallPhone]] : [];
-  s += kv(P, { x: g.col(0), y: a4 ? 336 : 352, w: a4 ? g.inner : g.span(5), rows: [...incidents, ['Ask', `${B.contactName}, ${B.contactRole}`], ['Email', B.email], ['Phone', B.phone], ['Website', B.site]], rh: 40 });
+  s += kv(P, { id: 'incidents-ask-email', x: g.col(0), y: a4 ? 336 : 352, w: a4 ? g.inner : g.span(5), rows: [...incidents, ['Ask', `${B.contactName}, ${B.contactRole}`], ['Email', B.email], ['Phone', B.phone], ['Website', B.site]], rh: 40 });
   if (!a4) s += meter(P, { x: g.col(7), bottom: 648, h0: 360, width: g.span(5), fill: rd });
   else s += meter(P, { x: g.col(0), bottom: 1048, h0: 400, width: g.inner, fill: rd });
-  s += t(P, { f: 'm', x: g.col(0), base: a4 ? 1048 - 424 : 640, size: 12, c: 'ink', h: B.version });
+  s += t(P, { id: 'version', f: 'm', x: g.col(0), base: a4 ? 1048 - 424 : 640, size: 12, c: 'ink', h: B.version });
   return frame(P, s, { head: false, footLine: false });
 }
 

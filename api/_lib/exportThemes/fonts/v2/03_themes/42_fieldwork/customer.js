@@ -36,11 +36,11 @@ function cover(theme, size, ctx) {
   const avail = (a4 ? 1000 : 600) - 56 - (a4 ? 140 : 136) - 48, ml = a4 ? 4 : 3;
   let r = fit(theme, theme.brand.name, g.inner, a4 ? 120 : 150, 48, ml), lh = Math.round(r.size * 1.0);
   for (let mx = r.size; r.rows.length * lh > avail && mx > 48; mx -= 6) { r = fit(theme, theme.brand.name, g.inner, mx, 48, ml); lh = Math.round(r.size); }
-  let s = rect(P, { x: g.col(0), y: a4 ? 40 : 48, w: a4 ? 56 : 64, h: a4 ? 56 : 64, html: markFor(theme, a4 ? 56 : 64, tt, 'cv') });
+  let s = rect(P, { id: 'text', x: g.col(0), y: a4 ? 40 : 48, w: a4 ? 56 : 64, h: a4 ? 56 : 64, html: markFor(theme, a4 ? 56 : 64, tt, 'cv') });
   const top = (a4 ? 1000 : 600) - r.rows.length * lh - 56;
-  s += t(P, { f: 'd', x: g.col(0), y: top, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
-  s += t(P, { x: g.col(0), y: top + r.rows.length * lh + 16, size: 24, line: 32, c: tt, h: 'Visual guidelines' });
-  s += t(P, { f: 'm', right: g.right, y: top + r.rows.length * lh + 20, size: 12, c: tt, h: theme.brand.version || 'Version 1.0' });
+  s += t(P, { id: 'lines', f: 'd', x: g.col(0), y: top, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
+  s += t(P, { id: 'visual-guidelines', x: g.col(0), y: top + r.rows.length * lh + 16, size: 24, line: 32, c: tt, h: 'Visual guidelines' });
+  s += t(P, { id: 'theme-brand-version', f: 'm', right: g.right, y: top + r.rows.length * lh + 20, size: 12, c: tt, h: theme.brand.version || 'Version 1.0' });
   return fwFrame(P, s, { head: false, foot: false });
 }
 
@@ -48,8 +48,8 @@ function cover(theme, size, ctx) {
 function who(theme, size, ctx) {
   const field = secondColour(theme), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink;
   const r = fit(theme, theme.brand.description, g.inner, a4 ? 56 : 64, 32, 7), lh = Math.round(r.size * 1.1);
-  let s = t(P, { f: 'm', x: g.col(0), y: g.liveTop + 8, size: 12, c: tt, h: theme.brand.name });
-  s += t(P, { f: 'd', x: g.col(0), y: g.liveBottom - 24 - r.rows.length * lh, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
+  let s = t(P, { id: 'name', f: 'm', x: g.col(0), y: g.liveTop + 8, size: 12, c: tt, h: theme.brand.name });
+  s += t(P, { id: 'lines', f: 'd', x: g.col(0), y: g.liveBottom - 24 - r.rows.length * lh, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
   return fwFrame(P, s, { mk: tt });
 }
 
@@ -57,8 +57,8 @@ function who(theme, size, ctx) {
 export function customerDivider(theme, size, ctx) {
   const n = ctx.secN, field = secField(n), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink, sec = ctx.sections.find((x) => x.n === n), last = ctx.sections[ctx.sections.length - 1].n;
   const r = fit(theme, sec.name, g.inner, a4 ? 200 : 260, 96, 2), lh = Math.round(r.size * 0.96), base = (a4 ? 1000 : 616) - r.rows.length * lh;
-  let s = t(P, { f: 'm', x: g.col(0), y: 96, size: 12, c: tt, h: `Chapter ${n}.0 of ${last}.0` });
-  s += t(P, { f: 'd', x: g.col(0) - 4, y: base, w: g.inner + 8, size: r.size, line: lh, c: tt, html: lines(r) });
+  let s = t(P, { id: 'chapter-of', f: 'm', x: g.col(0), y: 96, size: 12, c: tt, h: `Chapter ${n}.0 of ${last}.0` });
+  s += t(P, { id: 'lines', f: 'd', x: g.col(0) - 4, y: base, w: g.inner + 8, size: r.size, line: lh, c: tt, html: lines(r) });
   return fwFrame(P, s, { head: false, footLine: false, mk: tt });
 }
 
@@ -70,9 +70,9 @@ function voice(theme, size, ctx) {
   vs.forEach((v, i) => {
     const bg = cols[i % cols.length], tt = T(bg).ink, y = y0 + i * bh, r = fit(theme, v.t, g.inner - (a4 ? 0 : 120), a4 ? 56 : 80, 32, 2), lh = Math.round(r.size * 1.05);
     s += rect(P, { x: 0, y, w: g.w, h: bh + (i < vs.length - 1 ? 0 : 0), bg });
-    s += t(P, { f: 'm', x: g.col(0), y: y + 16, size: 12, c: tt, h: `${ctx.secNo}.${i + 1}` });
-    s += t(P, { f: 'd', x: g.col(0), y: y + 40, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
-    if (v.ex) s += t(P, { x: g.col(0), y: y + 40 + r.rows.length * lh + 8, w: g.inner, size: 16, line: 24, c: tt, h: v.ex });
+    s += t(P, { fixed: true, f: 'm', x: g.col(0), y: y + 16, size: 12, c: tt, h: `${ctx.secNo}.${i + 1}` });
+    s += t(P, { id: 'lines', f: 'd', x: g.col(0), y: y + 40, w: g.inner, size: r.size, line: lh, c: tt, html: lines(r) });
+    if (v.ex) s += t(P, { id: 'ex', x: g.col(0), y: y + 40 + r.rows.length * lh + 8, w: g.inner, size: 16, line: 24, c: tt, h: v.ex });
   });
   return fwFrame(P, s);
 }
@@ -83,13 +83,13 @@ function construct(theme, size, ctx) {
   const H = a4 ? 560 : 504, u = H / 9, x0 = g.col(0), y0 = a4 ? 168 : 120;
   let s = '', grid = '';
   for (let i = 0; i <= 9; i++) grid += `<line x1="${i * u}" y1="0" x2="${i * u}" y2="${H}" stroke="${tt}" stroke-opacity=".28" stroke-width="1"/><line x1="0" y1="${i * u}" x2="${H}" y2="${i * u}" stroke="${tt}" stroke-opacity=".28" stroke-width="1"/>`;
-  s += rect(P, { x: x0, y: y0, w: H, h: H, html: `<svg width="${H}" height="${H}" viewBox="0 0 ${H} ${H}" fill="none">${grid}</svg>` });
-  s += rect(P, { x: x0, y: y0, w: H, h: H, html: markFor(theme, H, tt, 'cn') });
-  s += t(P, { f: 'm', x: x0, y: y0 - 24, size: 12, c: tt, h: '9 X' });
+  s += rect(P, { id: 'text', x: x0, y: y0, w: H, h: H, html: `<svg width="${H}" height="${H}" viewBox="0 0 ${H} ${H}" fill="none">${grid}</svg>` });
+  s += rect(P, { id: 'text-b', x: x0, y: y0, w: H, h: H, html: markFor(theme, H, tt, 'cn') });
+  s += t(P, { fixed: true, f: 'm', x: x0, y: y0 - 24, size: 12, c: tt, h: '9 X' });
   const tx = a4 ? x0 : g.col(7), ty = a4 ? y0 + H + 24 : y0;
   [['X', 'One ninth of the mark\'s height.'], ['Grid', 'Nine by nine X.'], ['Clear space', 'One X on every side.']].forEach(([k, v], i) => {
     const y = ty + i * (a4 ? 56 : 96);
-    s += t(P, { f: 'd', x: tx, y, size: a4 ? 24 : 40, line: a4 ? 32 : 48, c: tt, h: k }) + t(P, { x: tx, y: y + (a4 ? 28 : 48), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: v });
+    s += t(P, { id: 'text-c', f: 'd', x: tx, y, size: a4 ? 24 : 40, line: a4 ? 32 : 48, c: tt, h: k }) + t(P, { id: 'text-d', x: tx, y: y + (a4 ? 28 : 48), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: v });
   });
   return fwFrame(P, s, { mk: tt });
 }
@@ -98,10 +98,10 @@ function construct(theme, size, ctx) {
 function lockup(P, theme, x, y, w, fg, id, maxName = 56, maxH = Infinity) {
   // a wide logo already holds the name: it is drawn alone, as wide as the box allows, never with the typed name under it
   const whole = theme.source && theme.hooks.whole;
-  if (whole) { const h = Math.max(24, Math.min(Math.round(w / whole.aspect), 96, maxH)); return rect(P, { x, y, w: Math.round(h * whole.aspect), h, html: whole(h, fg, fg, id) }); }
+  if (whole) { const h = Math.max(24, Math.min(Math.round(w / whole.aspect), 96, maxH)); return rect(P, { id: 'text', x, y, w: Math.round(h * whole.aspect), h, html: whole(h, fg, fg, id) }); }
   const mh = Math.min(112, Math.round(w * 0.3)); let r = fit(theme, theme.brand.name, w, maxName, 20, 4), lh = Math.round(r.size * 1.08);
   for (let mx = maxName - 4; mh + 24 + r.rows.length * lh > maxH && mx >= 20; mx -= 4) { r = fit(theme, theme.brand.name, w, mx, 20, 4); lh = Math.round(r.size * 1.08); }   // the name never runs down into the label under it
-  return rect(P, { x, y, w: mh, h: mh, html: markFor(theme, mh, fg, id) }) + t(P, { f: 'd', x, y: y + mh + 24, w, size: r.size, line: lh, c: fg, html: lines(r) });
+  return rect(P, { id: 'mh', x, y, w: mh, h: mh, html: markFor(theme, mh, fg, id) }) + t(P, { id: 'lines', f: 'd', x, y: y + mh + 24, w, size: r.size, line: lh, c: fg, html: lines(r) });
 }
 // three full-height panels: paper, ink, the first colour
 function panels3(theme, size, ctx, draw) {
@@ -113,7 +113,7 @@ function panels3(theme, size, ctx, draw) {
     const x = a4 ? 0 : i * pw, y = a4 ? y0 + i * ph : y0, tt = T(bg).ink, w = (i === 2 && !a4 ? g.w - 2 * pw : pw);
     s += rect(P, { x, y, w, h: ph + 0, bg }) + (bg.toUpperCase() === C.paper.toUpperCase() ? rect(P, { x: x + w - 1, y, w: 1, h: ph, bg: C.ink }) : '');
     s += draw(P, { x, y, w, h: ph, tt, bg, i, pad: a4 ? 40 : 32, label });
-    s += t(P, { f: 'm', x: x + (a4 ? 40 : 32), y: y + ph - 32, size: 12, c: tt, h: label });
+    s += t(P, { id: 'label', f: 'm', x: x + (a4 ? 40 : 32), y: y + ph - 32, size: 12, c: tt, h: label });
   });
   return fwFrame(P, s);
 }
@@ -124,11 +124,11 @@ function space(theme, size, ctx) {
   const field = secField(2), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink, { y0, h } = band(g);
   const H = a4 ? 440 : 280, X = H / 9, boxW = H + 2 * X, cx = a4 ? g.col(0) : g.col(1), cy = y0 + Math.round((a4 ? 60 : (h - boxW) / 2));
   let s = rect(P, { x: cx, y: cy, w: boxW, h: boxW, bg: T(field).wash }) + rect(P, { x: cx, y: cy, w: boxW, h: boxW, st: `border:1px dashed ${tt};box-sizing:border-box;` });
-  s += rect(P, { x: cx + X, y: cy + X, w: H, h: H, html: markFor(theme, H, tt, 'sp') });
-  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: tt, h: 'X' });
+  s += rect(P, { id: 'text', x: cx + X, y: cy + X, w: H, h: H, html: markFor(theme, H, tt, 'sp') });
+  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: tt, h: 'X' });
   const mx = a4 ? g.col(0) : cx + boxW + 64, my = a4 ? cy + boxW + 48 : cy;
-  s += t(P, { f: 'd', x: mx, y: my, w: a4 ? g.inner : g.col(11) + g.span(1) - mx, size: a4 ? 40 : 64, line: a4 ? 48 : 72, c: tt, html: 'Leave one X<br>on every side.' });
-  s += t(P, { x: mx, y: my + (a4 ? 104 : 160), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: 'Never smaller than 18 px on screen or 5 mm in print. The name with it, never under 24 px or 8 mm tall.' });
+  s += t(P, { id: 'leave-one-on', f: 'd', x: mx, y: my, w: a4 ? g.inner : g.col(11) + g.span(1) - mx, size: a4 ? 40 : 64, line: a4 ? 48 : 72, c: tt, html: 'Leave one X<br>on every side.' });
+  s += t(P, { id: 'never-smaller-than', x: mx, y: my + (a4 ? 104 : 160), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: 'Never smaller than 18 px on screen or 5 mm in print. The name with it, never under 24 px or 8 mm tall.' });
   return fwFrame(P, s, { mk: tt });
 }
 // ---- pictures: the mark on ink, the mark on the first colour, two halves to the edges
@@ -138,8 +138,8 @@ function pictures(theme, size, ctx) {
   let s = '';
   [[C.ink, 'On ink'], [f, 'On ' + colourName(theme, f)]].forEach(([bg, label], i) => {
     const x = a4 ? 0 : i * hw, y = a4 ? y0 + i * hh : y0, tt = T(bg).ink;
-    s += rect(P, { x, y, w: hw, h: hh, bg }) + rect(P, { x: x + (hw - mh) / 2, y: y + (hh - mh) / 2, w: mh, h: mh, html: markFor(theme, mh, tt, 'pc' + i) });
-    s += t(P, { f: 'm', x: x + (a4 ? 40 : 48), y: y + hh - 32, size: 12, c: tt, h: label });
+    s += rect(P, { x, y, w: hw, h: hh, bg }) + rect(P, { id: 'mh', x: x + (hw - mh) / 2, y: y + (hh - mh) / 2, w: mh, h: mh, html: markFor(theme, mh, tt, 'pc' + i) });
+    s += t(P, { id: 'label', f: 'm', x: x + (a4 ? 40 : 48), y: y + hh - 32, size: 12, c: tt, h: label });
   });
   return fwFrame(P, s);
 }
@@ -151,8 +151,8 @@ function ramps(theme, size, ctx) {
     ramp(c.hex).steps.forEach((st, i) => {
       const tt = T(st.hex).ink, y = y0 + r * rh;
       s += rect(P, { x: i * cw, y, w: Math.ceil(cw), h: rh, bg: st.hex });
-      s += t(P, { f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });
-      if (st.base) s += t(P, { f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
+      s += t(P, { id: 'string-st-step', f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });
+      if (st.base) s += t(P, { fixed: true, f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
     });
   });
   return fwFrame(P, s);
@@ -171,9 +171,9 @@ function status(theme, size, ctx) {
     const x = a4 ? 0 : i * cw, y = a4 ? y0 + i * ch : y0, tt = T(bg).ink, pad = a4 ? 40 : 32, rr = contrast(tt, bg);
     s += rect(P, { x, y, w: Math.ceil(cw), h: Math.ceil(ch), bg });
     if (close && i) s += a4 ? rect(P, { x, y, w: g.w, h: 2, bg: C.ink }) : rect(P, { x, y, w: 2, h: Math.ceil(ch), bg: C.ink });
-    s += t(P, { f: 'd', x: x + pad, y: y + (a4 ? 40 : 40), size: a4 ? 48 : 56, line: a4 ? 56 : 64, c: tt, h: word });
-    s += t(P, { f: 'm', x: x + pad, y: y + ch - (a4 ? 72 : 64), size: 12, c: tt, h: bg.toUpperCase() });
-    s += t(P, { f: 'm', x: x + pad, y: y + ch - (a4 ? 48 : 40), size: 12, c: tt, h: `${rr.toFixed(1)}:1 for text` });
+    s += t(P, { id: 'word', f: 'd', x: x + pad, y: y + (a4 ? 40 : 40), size: a4 ? 48 : 56, line: a4 ? 56 : 64, c: tt, h: word });
+    s += t(P, { id: 'bg-touppercase', f: 'm', x: x + pad, y: y + ch - (a4 ? 72 : 64), size: 12, c: tt, h: bg.toUpperCase() });
+    s += t(P, { fixed: true, f: 'm', x: x + pad, y: y + ch - (a4 ? 48 : 40), size: 12, c: tt, h: `${rr.toFixed(1)}:1 for text` });
   });
   return fwFrame(P, s);
 }
@@ -185,7 +185,7 @@ function shares(theme, size, ctx) {
     const bh = i === arr.length - 1 ? y0 + h - y : Math.round((c.share / tot) * h), tt = T(c.hex).ink;
     s += rect(P, { x: 0, y, w: g.w, h: bh, bg: c.hex });
     const lab = `${c.name}   ${Math.round((c.share / tot) * 100)}%`, big = bh >= 120, mid = bh >= 48;
-    s += big ? t(P, { f: 'd', x: g.col(0), y: y + 16, size: a4 ? 48 : 64, line: a4 ? 56 : 72, c: tt, h: lab }) : mid ? t(P, { f: 'd', x: g.col(0), y: y + Math.round((bh - 40) / 2), size: 32, line: 40, c: tt, h: lab }) : t(P, { f: 'm', x: g.col(0), y: y + Math.max(0, (bh - 16) / 2), size: 12, c: tt, h: lab });
+    s += big ? t(P, { id: 'lab', f: 'd', x: g.col(0), y: y + 16, size: a4 ? 48 : 64, line: a4 ? 56 : 72, c: tt, h: lab }) : mid ? t(P, { id: 'lab-b', f: 'd', x: g.col(0), y: y + Math.round((bh - 40) / 2), size: 32, line: 40, c: tt, h: lab }) : t(P, { id: 'lab-c', f: 'm', x: g.col(0), y: y + Math.max(0, (bh - 16) / 2), size: 12, c: tt, h: lab });
     y += bh;
   });
   return fwFrame(P, s);
@@ -197,8 +197,8 @@ function scale(theme, size, ctx) {
   let y = g.liveTop - 8, s = '';
   sizes.forEach((sz) => {
     const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? first : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
-    s += t(P, { f: 'm', x: g.col(0), y: y + Math.round(line / 2) - 8, size: 12, c: tt, h: String(sz) });
-    s += t(P, { f: 'd', x: g.col(0) + 72, y, w: g.inner - 72, size: sz, line, c: tt, h: txt });
+    s += t(P, { id: 'string-sz', f: 'm', x: g.col(0), y: y + Math.round(line / 2) - 8, size: 12, c: tt, h: String(sz) });
+    s += t(P, { id: 'txt', f: 'd', x: g.col(0) + 72, y, w: g.inner - 72, size: sz, line, c: tt, h: txt });
     y += line + (a4 ? 88 : sz > 48 ? 8 : 12);
   });
   return fwFrame(P, s, { mk: tt });

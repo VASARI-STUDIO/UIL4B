@@ -145,7 +145,7 @@ export function meter(P, { x, bottom, h0, width, fill, stop = false, floor = 8, 
     px += w + gap; i++; drawn = px - gap;
   }
   if (flush) drawn = width;
-  return rect(P, { x, y: bottom - h0, w: drawn, h: h0, html: `<svg width="${drawn}" height="${h0}" viewBox="0 0 ${drawn} ${h0}">${bars}</svg>` });
+  return rect(P, { id: 'text', x, y: bottom - h0, w: drawn, h: h0, html: `<svg width="${drawn}" height="${h0}" viewBox="0 0 ${drawn} ${h0}">${bars}</svg>` });
 }
 export const heightAt = (h0, i) => Math.round(h0 * Math.pow(0.8, i));
 
@@ -157,14 +157,14 @@ export function plot(P, o) {
   for (let v = o.min; v <= o.max + 0.001; v += o.step) {
     const yy = y0 - (v - o.min) * k;
     if (o.grid !== false && v > o.min) s += hr(P, o.x - 8, yy, o.w + 8, T.hair);
-    s += t(P, { f: 'm', right: o.x - 16, base: yy + 4, size: 12, c: T.ink, h: v === o.max && o.ylab ? `${v} ${o.ylab}` : String(v) });
+    s += t(P, { id: 'max-ylab-string', f: 'm', right: o.x - 16, base: yy + 4, size: 12, c: T.ink, h: v === o.max && o.ylab ? `${v} ${o.ylab}` : String(v) });
   }
   if (o.vals) for (let i = 0; i < nb; i++) s += rect(P, { x: o.x + i * 16, y: y0 - Math.max(8, Math.round((o.vals(i) - o.min) * k)), w: 8, h: Math.max(8, Math.round((o.vals(i) - o.min) * k)), bg: o.fill || C.ink });
   s += hr(P, o.x - 8, y0, o.w + 8, T.ink);
   (o.xt || []).forEach(([i, lab]) => {
     const tx = o.x + i * 16;
     s += rect(P, { x: tx, y: y0, w: 1, h: 6, bg: T.ink });
-    s += t(P, { f: 'm', x: tx, y: y0 + 10, size: 12, c: T.ink, h: lab });
+    s += t(P, { id: 'lab', f: 'm', x: tx, y: y0 + 10, size: 12, c: T.ink, h: lab });
   });
   return s;
 }
@@ -177,7 +177,7 @@ export function scaleX(P, o) {
   for (let v = o.from; v <= o.to + 1e-9; v += step) {
     const tx = o.x + Math.round((v - o.from) * o.pitch), isMajor = v % major === 0, isMid = v % mid === 0;
     s += rect(P, { x: tx, y: o.y, w: 1, h: isMajor ? 16 : isMid ? 10 : 5, bg: isMajor ? T.ink : T.soft });
-    if (isMajor) s += t(P, { f: 'm', x: tx, y: o.y + 20, size: 12, c: T.ink, h: fmt(v) });
+    if (isMajor) s += t(P, { id: 'fmt', f: 'm', x: tx, y: o.y + 20, size: 12, c: T.ink, h: fmt(v) });
   }
   return s;
 }
@@ -185,7 +185,7 @@ export function scaleX(P, o) {
 // A clause: a 1 px rule, the number in mono and the title in 12 on one line. The body is placed by the caller at y + 40.
 export function clause(P, o) {
   const T = o.T || P.T;
-  return hr(P, o.x, o.y, o.w, o.rc || T.ink) + t(P, { f: 'm', x: o.x, y: o.y + 12, size: 12, c: T.quiet, h: o.no }) + t(P, { x: o.x + (o.nw ?? 56), y: o.y + 12, size: 12, wt: 500, c: T.ink, h: o.title });
+  return hr(P, o.x, o.y, o.w, o.rc || T.ink) + t(P, { id: 'no', f: 'm', x: o.x, y: o.y + 12, size: 12, c: T.quiet, h: o.no }) + t(P, { id: 'title', x: o.x + (o.nw ?? 56), y: o.y + 12, size: 12, wt: 500, c: T.ink, h: o.title });
 }
 // Ruled table rows with explicit tones (the page's own tones are wrong on a colour field). rows: [[label, value]]
 export function rows(P, o) {
@@ -193,8 +193,8 @@ export function rows(P, o) {
   o.rows.forEach(([k, v], i) => {
     const y = o.y + i * rh;
     s += hr(P, o.x, y + rh - 1, o.w, T.hair);
-    s += t(P, { x: o.x, base: y + rh - 10, size: 12, c: T.quiet, h: k });
-    s += t(P, { right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: T.ink, h: v });
+    s += t(P, { id: 'text', x: o.x, base: y + rh - 10, size: 12, c: T.quiet, h: k });
+    s += t(P, { id: 'text-b', right: o.x + o.w, base: y + rh - 10, size: 12, f: o.mono === false ? 'b' : 'm', c: T.ink, h: v });
   });
   return s;
 }
@@ -203,23 +203,23 @@ export function rows(P, o) {
 export function fwHead(P, sz = 24) {
   const { g, ctx } = P;
   return hr(P, g.margin, g.headY, g.inner, 'ink') +
-    t(P, { f: 'm', x: g.margin, base: g.headBase, size: sz, line: 32, c: 'ink', h: ctx.secNo, cls: 'head-no' }) +
-    t(P, { x: g.col(1), base: g.headBase, size: 12, c: 'ink', h: (!ctx.id.startsWith('open-') && P.theme.titles?.[ctx.id]) || ctx.title, cls: 'head-title' }) +
+    t(P, { fixed: true, f: 'm', x: g.margin, base: g.headBase, size: sz, line: 32, c: 'ink', h: ctx.secNo, cls: 'head-no' }) +
+    t(P, { id: 'runhead', x: g.col(1), base: g.headBase, size: 12, c: 'ink', h: (!ctx.id.startsWith('open-') && P.theme.titles?.[ctx.id]) || ctx.title, cls: 'head-title' }) +
     // FF1: a Free page keeps its Pro clause numbers (4.1, 5.2, 6.6 ...), so the head says which Pro page it is.
-    (ctx.free && P.theme.pagelist?.PRO?.includes(ctx.id) ? t(P, { f: 'm', right: g.right, base: g.headBase, size: 12, c: 'quiet', h: `Pro page ${P.theme.pagelist.PRO.indexOf(ctx.id) + 1}` }) : '');
+    (ctx.free && P.theme.pagelist?.PRO?.includes(ctx.id) ? t(P, { fixed: true, f: 'm', right: g.right, base: g.headBase, size: 12, c: 'quiet', h: `Pro page ${P.theme.pagelist.PRO.indexOf(ctx.id) + 1}` }) : '');
 }
 export function fwFoot(P, o = {}) {
   const { g, ctx, theme } = P, mid = ctx.free ? 'Made with UI L4B' : ctx.secName;
   let s = '';
   if (o.line !== false) s += hr(P, g.margin, g.footY, g.inner, 'ink');
-  s += t(P, { x: g.margin, base: g.footBase, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
-  s += t(P, { x: g.footMidX, base: g.footBase, size: 12, c: 'quiet', h: mid });
+  s += t(P, { id: 'all.footer', x: g.margin, base: g.footBase, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
+  s += t(P, { fixed: true, x: g.footMidX, base: g.footBase, size: 12, c: 'quiet', h: mid });
   // The foot carries the mark: 18 px, Ink, falling. The contact page draws its own meter and takes no foot mark (R5i).
   if (ctx.id !== 'contact') {
     const bx = g.a4 ? g.col(4) : g.col(9), top = g.footBase - 18;
-    s += rect(P, { x: bx, y: top, w: 18, h: 18, html: markFor(theme, 18, o.mk || C.ink, 'ft').replace('<svg ', '<svg data-role="mark" ') });
+    s += rect(P, { id: 'text', x: bx, y: top, w: 18, h: 18, html: markFor(theme, 18, o.mk || C.ink, 'ft').replace('<svg ', '<svg data-role="mark" ') });
   }
-  s += t(P, { f: 'm', right: g.right, base: g.footBase, size: 12, c: 'ink', h: String(ctx.folio), cls: 'folio' });
+  s += t(P, { fixed: true, f: 'm', right: g.right, base: g.footBase, size: 12, c: 'ink', h: String(ctx.folio), cls: 'folio' });
   return s;
 }
 export function fwFrame(P, body, o = {}) {
