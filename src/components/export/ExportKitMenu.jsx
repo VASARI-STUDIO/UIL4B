@@ -12,8 +12,13 @@ import useKitEdits, { preloadKitEdits } from '../../utils/kitEdits/useKitEdits'
 import { LIMIT_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
+import EditRail, { EditHeader } from './kitEditor/EditRail'
+import EditStage from './kitEditor/EditStage'
+import EditFoot from './kitEditor/EditFoot'
+import useEditor from './kitEditor/useEditor'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
+import '../../styles/pages/export-kit-edit.css'
 
 // The Export menu: the guidelines in the four kits. A rail of choices (kit, shape, file) and a dark stage that draws the pages. The
 // dialog (ExportDialog) owns the account, the runner and the way to the other files; this owns what is picked and what is drawn.
@@ -37,7 +42,7 @@ const useOnline = () => {
   return on
 }
 
-export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
+export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
@@ -55,7 +60,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [view, setView] = useState('')
   // Set by the rail's "Edit words and pages"; the editor that reads it comes next. Until then the entry opens the content view as before.
   const [kitEditing, setKitEditing] = useState(false)
-  const { kitEdits } = useKitEdits(project?.id == null ? null : String(project.id), kit.id, user?.uid)
+  const { store, version, kitEdits } = useKitEdits(project?.id == null ? null : String(project.id), kit.id, user?.uid)
+  const editorOn = kitEditing && view === 'edit'
   const web = shape === 'web'
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
   const fileId = web ? 'guidelines-html' : file === 'PNG' ? 'guidelines-png' : 'guidelines'
@@ -69,15 +75,24 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const brand = useSettled(typed)
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
-  const wantLive = own && canLive && Boolean(user) && online
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, kitEdits })
-  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits })
+  const wantLive = (own || editorOn) && canLive && Boolean(user) && online
+  // In Edit mode the page redraws once typing has paused; the words themselves show at once (the stage echoes them to the frame).
+  const settledEdits = useSettled(kitEdits, 400)
+  const sameKit = (a, b) => (a?.kit ?? kit.id) === (b?.kit ?? kit.id)
+  const liveEdits = editorOn && sameKit(settledEdits, kitEdits) ? settledEdits : kitEdits
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, kitEdits: liveEdits })
+  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits })
+  const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
+  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, kitEdits })
+  const editedKits = useMemo(
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => KIT_MENU.filter((k) => store.editsToSend(k.id)).map((k) => k.id), [store, version])
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
 
   // One page and Edit content take Escape first; the dialog asks `onStop` before it closes.
   useEffect(() => {
-    onStop(one || view ? () => { if (one) setOne(0); else setView('') } : null)
+    onStop(one || view ? () => { if (one) setOne(0); else { setView(''); setKitEditing(false) } } : null)
     return () => onStop(null)
   }, [one, view, onStop])
 
@@ -135,7 +150,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
   const isPdf = !web && file === 'PDF'
   const counted = !web && file === 'PNG'
-  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`
+  const shownPages = editorOn && ed.ready && liveOk ? ed.counts.total : pages
+  const changed = editorOn ? ` · ${ed.changedPages ? `${ed.changedPages} ${ed.changedPages === 1 ? 'page' : 'pages'} changed` : 'No changes yet'}` : ''
+  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${shownPages ? `, ${shownPages} ${shownPages === 1 ? 'page' : 'pages'}` : ''}${changed}`
   let label = web ? 'Export website' : `Export ${file}`
   let msg = ''
   let tone = ''
@@ -156,12 +173,13 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const showGate = blocked && !busy && !done
   const sub = phone && Boolean(view || one)
   const full = phone && Boolean(one || view === 'all')
-  const phoneEdit = phone && view === 'edit'
   const fullTitle = one || view === 'all' ? `${kit.name}${pages ? `, ${pages} pages` : ''}` : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last in the page for a keyboard (after the choices and the Export button) and first for a phone's eye.
-  const stageEl = phoneEdit ? null : (
+  const stageEl = editorOn ? (
+    <EditStage kit={kit} ed={ed} live={live} liveOk={liveOk} shape={bookShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} />
+  ) : (
       <KitStage
         kit={kit}
         own={own}
@@ -200,17 +218,19 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       data-kit-editing={kitEditing && editing ? '' : undefined}
     >
       <div className="xk-b">
+        {editorOn ? <EditHeader titleId={titleId} kitName={kit.name} ed={ed} onBack={() => { setKitEditing(false); setView('') }} /> : (
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
           {sub && (
             <button type="button" className="xk-ib" aria-label="Back" onClick={() => (one ? setOne(0) : setView(''))}><Icon d={ICON.l} /></button>
           )}
           <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
-          {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" aria-disabled={busy || undefined} onClick={onClose}><Icon d={ICON.x} /></button>}
-        </header>
+          {phone && !sub && <button type="button" className="xk-ib" aria-label="Close" aria-disabled={busy || undefined} onClick={onClose}><Icon d={ICON.x} /></button>}
+        </header>)}
         <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
           {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
+              {editorOn ? <EditRail kit={kit} ed={ed} /> : (
               <KitRail
                 kitId={kit.id}
                 onKit={pickKit}
@@ -224,13 +244,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 setFile={pickFile}
                 onEdit={() => { setKitEditing(true); openView('edit') }}
                 onEditIntent={() => preloadKitEdits(kit.id)}
-                phone={phone}
-                edit={editing}
-                onBack={() => { setKitEditing(false); setView('') }}
-                name={name}
-                project={project}
-                onRenameState={onRenameState}
-              />
+                edited={editedKits}
+              />)}
             </section>
           )}
         </div>
@@ -241,6 +256,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
               <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
             ) : (
               <>
+                {editorOn && <EditFoot kit={kit} store={store} online={online} projectName={project?.name} />}
                 {showGate ? (
                   <section className="xk-gate" aria-labelledby="xk-gate-h">
                     <div>
