@@ -107,7 +107,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
 
       <footer className="kb-foot" data-role="deep">
         <div className="kb-fgrid">
-          <div><span className="kb-logo"><Mark />KETTLEBIRD</span><address>Kettlebird Drinks Co.<br />14 Ballarat Lane, Brunswick VIC 3056<br />hello@kettlebird.com.au</address></div>
+          <div><span className="kb-logo"><Mark />KETTLEBIRD</span><address>Kettlebird Drinks Co.<br />14 Ballarat Lane, Brunswick VIC 3056<br />hello@kettlebird.example</address></div>
           <div><h4>Shop</h4><ul><li>All flavours</li><li>Mixed 12</li><li>Subscribe</li></ul></div>
           <div><h4>Find us</h4><ul><li>Stockists</li><li>Wholesale</li><li>Find a fridge</li></ul></div>
           <div><h4>Help</h4><ul><li>Caffeine, explained</li><li>Shipping</li><li>Contact</li></ul></div>
