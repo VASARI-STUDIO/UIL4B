@@ -12,6 +12,7 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { cleanPageStates } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { documentDesign } from '../../src/utils/exportDocument.js'
 import { kitPageFor, kitPageIsStandIn } from '../../src/config/kitToolPages.js'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
@@ -51,6 +52,12 @@ test('edited roles change the status page of the kits that draw state colours', 
 test('a role the dark ground cannot carry is refused with the message exportKitPage.js turns into a 422 contrast answer', async () => {
   // Warning preset 4 on the dark ground is 3.79:1 against the 4.5:1 the page needs.
   await assert.rejects(pageOf('38-foundry', 'semantic', { ...base, states: { warning: 4 } }), (e) => e.name === 'BrandInputError' && /\bContrast #[0-9A-F]{6} on #[0-9A-F]{6} is [\d.]+:1, needs/i.test(e.message))
+})
+
+test('the kit pages read the cleaned roles: an extra key on a custom role is not passed on', () => {
+  const out = cleanPageStates({ success: { custom: 120, extra: 'x' }, warning: 3, baseStep: '500', infoHue: 'purple', extra: 1, error: 99 })
+  assert.deepEqual(out, { success: { custom: 120 }, warning: 3, infoHue: 'purple', baseStep: '500' })
+  assert.deepEqual(cleanPageStates({ baseStep: '123' }), {})
 })
 
 test('a custom tint scale reaches the tints page of each kit', async () => {

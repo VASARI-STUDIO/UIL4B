@@ -3,7 +3,7 @@
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
-import { semanticShades } from '../../../src/data/semanticPresets.js';
+import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
 import { toOklch, fromOklch, ratio, luminance } from './engine/color.js';
 import { loadBrand } from './engine/brand.js';
@@ -292,6 +292,8 @@ const cleanTintScale = (tints) => {
 };
 const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
 const tintScaleBlock = (scale) => (scale ? { five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) } : null);
+// The same choices for the kit pages' status colours, which also read the shade step the roles sit on. Nothing else passes.
+export const cleanPageStates = (v) => { const out = cleanStates(v), b = plain(v).baseStep; return BASE_STEPS.includes(b) ? { ...out, baseStep: b } : out; };
 const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts), states: d.states === undefined ? undefined : cleanStates(d.states) }; };
 
 // What the project has said about itself (design.identity, the name and description the UI kit is personalised with), trimmed. Anything it

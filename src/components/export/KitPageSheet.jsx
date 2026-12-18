@@ -150,7 +150,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
         {busy ? 'Making the PNG…' : retryIn > 0 ? `Try again in ${retryIn}s` : 'Download PNG'}
       </button>
     )
-  const shownFailed = failed[look] && !pages[look]
+  const shownFailed = !pages[look] && failed[look]
 
   return createPortal(
     <div className="kps-layer">

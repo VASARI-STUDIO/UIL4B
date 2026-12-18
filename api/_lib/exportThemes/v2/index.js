@@ -22,6 +22,7 @@ import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
+import { cleanPageStates } from '../brandFromProject.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
@@ -252,7 +253,7 @@ export async function v2Theme(themeId, brand, design, { free = false, single } =
   }
   theme.colours = keyColours(theme)
   // the status colours the project set replace the kit's own on every page that draws them
-  const status = statusTones(design?.states, theme.roles)
+  const status = statusTones(cleanPageStates(design?.states), theme.roles)
   if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
   // the person's own type steps, on the pages that list the steps
   if (ownTypeScale(design?.typeScale) && Array.isArray(brand.ui?.type) && Array.isArray(theme.uiType)) theme.uiType = typeSteps(theme.uiType, brand.ui.type, themeId)

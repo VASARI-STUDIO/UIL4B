@@ -153,11 +153,8 @@ for (const width of [390, 1440]) {
       if (CAPTURE_DIR) await page.screenshot({ path: `${CAPTURE_DIR}/contrast-${width}.png` })
     })
 
-    // The preview panel should show the same line with no "Try again". It does not yet: `shownFailed` in KitPageSheet.jsx
-    // is `failed[look] && !pages[look]`, which is `true`, never the string 'contrast', so the generic line shows. test.fail
-    // keeps CI green and turns red the moment the panel is fixed, which is the cue to drop it.
+    // The preview panel shows the same line with no "Try again".
     test('the preview panel shows the contrast line and no Try again', async ({ page }) => {
-      test.fail(true, 'KitPageSheet.jsx shownFailed collapses the failure kind to a boolean')
       const sheet = await openRefused(page)
       await expect(sheet.getByText(CONTRAST_LINE)).toBeVisible({ timeout: 15000 })
       await expect(sheet.getByRole('button', { name: 'Try again' }), 'the same answer would come back').toHaveCount(0)
