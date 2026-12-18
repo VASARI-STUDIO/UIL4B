@@ -297,7 +297,7 @@ test('/checkout reads its amount and note from the ladder, with no per-cadence t
   const page = stripComments(read('src/pages/Checkout.jsx'))
   assert.doesNotMatch(page, /planKey === '(monthly|quarterly|yearly)'/, 'a per-cadence ternary is back')
   assert.doesNotMatch(page, /proPrice\.(yearlyTotal|monthly|yearlyPerMonth|savingsPct)\b/)
-  assert.match(page, /const amount = chosenOption\?\.available \? formatPrice\(chosenOption\.total, proPrice\.currency\) : null/)
+  assert.match(page, /const amount = chosenOption\?\.available \? formatCurrencyQualified\(chosenOption\.total, proPrice\.currency\) : null/)
   assert.match(page, /billModel\(/)
 })
 

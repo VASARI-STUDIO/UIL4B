@@ -30,7 +30,7 @@ import { test, expect } from './base.js'
 import { go, watch, expectRendered, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
-import { formatCurrency } from '../../src/utils/currency.js'
+import { formatCurrencyQualified } from '../../src/utils/currency.js'
 
 const LADDER = Object.fromEntries(PLAN_LADDER.map((p) => [p.id, p]))
 // /api/get-prices' shape, filled from the ladder's own amounts.
@@ -38,7 +38,7 @@ const PRICES = {
   source: Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, 'live'])),
   ...Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, { usd: p.approvedTotal }])),
 }
-const amountOf = (id) => formatCurrency(LADDER[id].approvedTotal, 'usd')
+const amountOf = (id) => formatCurrencyQualified(LADDER[id].approvedTotal, 'usd')
 
 const PERSONA = 'a free account changing billing period at checkout'
 

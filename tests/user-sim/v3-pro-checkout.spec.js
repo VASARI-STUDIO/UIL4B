@@ -21,14 +21,14 @@ import { go, watch, expectRendered, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
 import { PRO_POINTS } from '../../src/config/planFacts.js'
-import { formatCurrency } from '../../src/utils/currency.js'
+import { formatCurrencyQualified } from '../../src/utils/currency.js'
 
 const LADDER = Object.fromEntries(PLAN_LADDER.map((p) => [p.id, p]))
 const PRICES = {
   source: Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, 'live'])),
   ...Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, { usd: p.approvedTotal }])),
 }
-const money = (n) => formatCurrency(n, 'usd')
+const money = (n) => formatCurrencyQualified(n, 'usd')
 const YEARLY = money(LADDER.yearly.approvedTotal)
 const MONTHLY = money(LADDER.monthly.approvedTotal)
 const NOW = new Date(2026, 10, 10, 10, 0, 0)
