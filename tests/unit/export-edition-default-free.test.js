@@ -1,4 +1,4 @@
-// EXP-44 (round 2): a caller that does not say which edition it wants gets the Free kit. Pro files are never the fallback.
+// A caller that does not say which edition it wants gets the Free kit. Pro files are never the fallback.
 // Three entry points are called with no free/edition flag at all: renderThemeExport (the route's own function), renderV2Export and
 // buildKitSite. Each must give the Free site: no figma/ or adobe/ entry, no Tokens Studio, .ase or .aco. Saying Pro explicitly
 // (freeEdition: false / free: false) still gives every app-ready file.

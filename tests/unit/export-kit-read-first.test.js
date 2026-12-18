@@ -1,4 +1,4 @@
-// EXP-53: "Read first" is the first group in the Downloads of every exported kit website, Free and Pro, in the built page itself.
+// "Read first" is the first group in the Downloads of every exported kit website, Free and Pro, in the built page itself.
 //
 // MUTATION: in any api/_lib/exportThemes/fonts/v2/sites/*.html move `${readFirst()}` after the Logo group (or delete it)
 //   -> "the built page draws Read first before the template's own groups" goes red for that kit.

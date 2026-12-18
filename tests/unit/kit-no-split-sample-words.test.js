@@ -1,4 +1,4 @@
-// EXP-56 (round 2): the default sample brand (UI L4B: its name, tagline and lead) never shows a word of its own text in pieces and never
+// The default sample brand (UI L4B: its name, tagline and lead) never shows a word of its own text in pieces and never
 // draws it past its box or the page, on any page of any kit, wide or A4. Round 1 only walked long made-up names; Fieldwork's outdoors
 // poster still ran "everywhere." past the page's right margin in the shipped sample ("Build the kit once. Use it everywhere.").
 // The walkers live in scripts/kit-split-words.mjs (one implementation, also run by `node scripts/kit-split-words.mjs --sample`).

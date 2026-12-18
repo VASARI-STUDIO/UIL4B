@@ -1,4 +1,4 @@
-// EXP-52: Fieldwork's big line (billboard and poster headline) never splits a word across rows. When the widest word does not fit,
+// Fieldwork's big line (billboard and poster headline) never splits a word across rows. When the widest word does not fit,
 // the size steps down; at the floor the word overflows whole.
 //
 // MUTATION: in 42_fieldwork/pages.js bigLine, remove the `widest(text, sz) <= w` test -> the long-word tests go red (rows hold word pieces).

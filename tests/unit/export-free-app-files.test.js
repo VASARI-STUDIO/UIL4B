@@ -1,4 +1,4 @@
-// EXP-44: the Free Toolbook zip leaves out the app-ready files (Figma variables, Tokens Studio, Adobe .ase and .aco); Pro keeps them.
+// The Free Toolbook zip leaves out the app-ready files (Figma variables, Tokens Studio, Adobe .ase and .aco); Pro keeps them.
 // Built through the download's own path (renderThemeExport, freeEdition), then every zip entry and every link on the page is read back.
 //
 // MUTATION: in api/_lib/exportThemes/v2/brandData.js buildKitSite, drop the `if (free)` sweep (or make PRO_ONLY_PATH never match)

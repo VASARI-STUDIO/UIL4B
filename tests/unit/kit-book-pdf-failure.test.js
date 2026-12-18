@@ -1,4 +1,4 @@
-// EXP-01(a): when the book PDF is on (KIT_BOOK_PDF=1) and cannot be made, one warning says why, the zip ships without the PDF, and
+// When the book PDF is on (KIT_BOOK_PDF=1) and cannot be made, one warning says why, the zip ships without the PDF, and
 // neither the page's Downloads list nor the README names a PDF that is not in the zip.
 //
 // MUTATIONS: bookPdf.js `fail` returning null without console.warn -> the two warning tests go red.

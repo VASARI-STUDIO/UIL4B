@@ -1,4 +1,4 @@
-// EXP-56: no kit splits a word mid-way. Builds every page (wide and A4) of all four kits for brands whose names hold a very long word,
+// No kit splits a word mid-way. Builds every page (wide and A4) of all four kits for brands whose names hold a very long word,
 // walks each page's text, and fails where the word shows up only as pieces. Also pins the shared helpers in fit.js.
 //
 // MUTATION: in 08_v2_book/lib/brand/fit.js `wrap`, put back the per-character split of a word wider than the box (the old `for (const ch of w)`
