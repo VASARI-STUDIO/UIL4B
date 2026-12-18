@@ -41,7 +41,7 @@ test('the store index counts pages the rows do not list', () => {
   assert.deepEqual(needsWords(full, ['cover', 'about', 'palette']), ['voice'])
 })
 test('the strip centres the current page and never over-scrolls', () => {
-  assert.equal(centreLeft(500, 112, 600, 2000), 244)
+  assert.equal(centreLeft(500, 112, 600, 2000), 256)
   assert.equal(centreLeft(10, 112, 600, 2000), 0)
   assert.equal(centreLeft(1950, 112, 600, 2000), 1400)
 })
