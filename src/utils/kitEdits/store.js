@@ -72,7 +72,8 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
 
   // ---- one step of history ----------------------------------------------------------------------------------------------------
   // `next` is a Map kit -> new record. Nothing is recorded when nothing changed.
-  function commit(next) {
+  // `group`: a change with the same group as the last step joins it (typing in one field is one undo step, not one per key).
+  function commit(next, group) {
     const before = new Map(), after = new Map()
     for (const [kit, r] of next) {
       const was = rec(kit)
@@ -82,7 +83,15 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
     }
     if (!after.size) return false
     apply(after)
-    undoStack.push({ before, after })
+    const top = undoStack[undoStack.length - 1]
+    if (group && top && top.group === group) {
+      for (const [kit, r] of before) if (!top.before.has(kit)) top.before.set(kit, r)
+      for (const [kit, r] of after) top.after.set(kit, r)
+      redoStack = []
+      emit()
+      return true
+    }
+    undoStack.push({ before, after, group })
     if (undoStack.length > limit) undoStack.shift()
     redoStack = []
     emit()
@@ -106,7 +115,7 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
   const brandOf = (kit, id) => reg(kit)?.slots[id]?.brand
   const isShared = (field) => SHARED_FIELDS.includes(field)
 
-  function setText(kit, id, words) {
+  function setText(kit, id, words, group) {
     const r = reg(kit)
     if (!r || !records.has(kit) || !Object.hasOwn(r.slots, id)) return false
     const field = brandOf(kit, id)
@@ -128,9 +137,9 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
       if (s) copy.text[id] = s; else delete copy.text[id]
       next.set(kit, copy)
     }
-    return commit(next)
+    return commit(next, group)
   }
-  const resetText = (kit, id) => setText(kit, id, '')
+  const resetText = (kit, id, group) => setText(kit, id, '', group)
 
   // ---- pages ------------------------------------------------------------------------------------------------------------------
   // `order` holds the whole list of the kit's pages in the edited order, or nothing when it is the kit's own order.
