@@ -71,12 +71,12 @@ const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry
 // The longest colour name each palette swatch draws cleanly (two lines at most, no split word, clear of the words and swatches beside
 // it), measured in a browser on project palettes of three, five and nine colours, wide and A4, with the name set as an edit is. The
 // general capacity() sum is far too small here: a swatch wraps a name, and the server already draws project names this long.
-// A palette-page slot with no entry keeps the capacity() number.
+// Fieldwork's A4 names were tried up to 40 letters, the longest words tried. A palette-page slot with no entry keeps the capacity() number.
 export const COLOUR_NAME_LIMITS = {
   '38-foundry': { 'palette.text': 27, 'palette.text-b': 37, 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text2': 37 },
-  '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24 },
-  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20 },
-  '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20 },
+  '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24, 'palette.text-i7': 24, 'palette.text-i8': 24, 'palette.text-f': 40, 'palette.text-f2': 40, 'palette.text-f3': 40, 'palette.text-f4': 40, 'palette.text-f5': 40, 'palette.text-f6': 40, 'palette.text-f7': 40, 'palette.text-f8': 40 },
+  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-b': 27, 'palette.text-b2': 27, 'palette.text-b3': 27, 'palette.text-b4': 27, 'palette.text-b5': 27, 'palette.text-b6': 27 },
+  '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20, 'palette.text-b7': 23 },
 }
 const KIT_DIRS = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
 const FIVE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: DESIGN.fonts }
@@ -134,7 +134,9 @@ export async function buildRegistry(kit) {
     if (best !== cur.default) { cur.default = best; cur.limit = Math.max(cur.limit, [...best].length) }
   }
   const linked = await brandSlots(kit)
-  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (field === 'colour') slots[id].limit = COLOUR_NAME_LIMITS[kit][id] ?? slots[id].limit; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  // the palette's name slots hold what their swatch was measured to draw (the A4 page's names are slots of their own, not linked)
+  for (const [id, n] of Object.entries(COLOUR_NAME_LIMITS[kit])) if (slots[id]) slots[id].limit = Math.max(n, [...slots[id].default].length)
   // a kit that never draws the bare name as words (Fieldwork) still has the name slot: the editor lists it, the server sets it on the brand
   if (!slots[BRAND_NAME_SLOT]) {
     const sample = (await import(`../api/_lib/exportThemes/fonts/v2/03_themes/${KIT_DIRS[kit]}/index.js`)).default
