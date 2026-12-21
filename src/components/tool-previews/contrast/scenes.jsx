@@ -23,7 +23,8 @@ export function chromeFor(theme, roles) {
   return { bg: roles.bg, ink: roles.text, dim: roles.muted, line: roles.line, sel: roles.tint, ok: roles.ok, err: roles.err }
 }
 
-function Root({ name, fg, bg, chrome, phone, theme, className, children }) {
+// `brand` is optional: { name, crumb, side, current }. Left out, the scenes read as UI L4B, as the page shows them.
+function Root({ name, fg, bg, chrome, phone, theme, className, brand, children }) {
   const style = {
     '--cs-fg': fg, '--cs-bg': bg,
     '--cs-c-bg': chrome.bg, '--cs-c-ink': chrome.ink, '--cs-c-dim': chrome.dim,
@@ -37,8 +38,8 @@ function Root({ name, fg, bg, chrome, phone, theme, className, children }) {
       aria-label={`${name} preview in your colours, ${theme} theme`}
     >
       <header className="cs-top">
-        <b className="cs-wm">UI L4B</b>
-        <span className="cs-top-l">{className === 'cs-text' ? 'Learn' : 'Brand kits'}</span>
+        <b className="cs-wm">{brand?.name ?? 'UI L4B'}</b>
+        <span className="cs-top-l">{brand?.crumb ?? (className === 'cs-text' ? 'Learn' : 'Brand kits')}</span>
         {phone && (
           <svg className="cs-menu" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" focusable="false">
             <path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
@@ -104,7 +105,7 @@ const COPY = {
   rest: 'Everything else needs 4.5:1.',
 }
 
-export function TextScene({ fg, bg, ratio, theme, check, phone, chrome }) {
+export function TextScene({ fg, bg, ratio, theme, check, phone, chrome, brand }) {
   const blocks = [
     { row: TEXT_ROWS[0], el: 'div', copy: COPY.large },
     { row: TEXT_ROWS[1], el: 'p', copy: COPY.body },
@@ -112,9 +113,9 @@ export function TextScene({ fg, bg, ratio, theme, check, phone, chrome }) {
     { row: TEXT_ROWS[1], el: 'p', copy: COPY.rest, same: true },
   ]
   return (
-    <Root name="Text sizes" className="cs-text" {...{ fg, bg, chrome, phone, theme }}>
+    <Root name="Text sizes" className="cs-text" {...{ fg, bg, chrome, phone, theme, brand }}>
       <div className="cs-body">
-        {!phone && <Side items={SIDE_TEXT} current="Thresholds" />}
+        {!phone && <Side items={brand?.side ?? SIDE_TEXT} current={brand?.current ?? 'Thresholds'} />}
         <div className="cs-col">
           {blocks.map(({ row, el: El, copy, same }, i) => {
             const res = textResult(row, ratio)
@@ -135,7 +136,7 @@ export function TextScene({ fg, bg, ratio, theme, check, phone, chrome }) {
   )
 }
 
-export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
+export function FormScene({ fg, bg, ratio, theme, check, phone, chrome, brand }) {
   const heading = partResult('Heading', LARGE_NEEDS, ratio, false)
   const text = partResult('Text', TEXT_NEEDS, ratio)
   const edge = partResult('Edge and ring', LARGE_NEEDS, ratio)
@@ -160,9 +161,9 @@ export function FormScene({ fg, bg, ratio, theme, check, phone, chrome }) {
     </div>
   )
   return (
-    <Root name="Form" className="cs-form" {...{ fg, bg, chrome, phone, theme }}>
+    <Root name="Form" className="cs-form" {...{ fg, bg, chrome, phone, theme, brand }}>
       <div className="cs-body">
-        {!phone && <Side items={SIDE_FORM} current="Brand kits" />}
+        {!phone && <Side items={brand?.side ?? SIDE_FORM} current={brand?.current ?? 'Brand kits'} />}
         <div className="cs-col">
           {row('h', <div className="cs-h2 cs-h" data-role="text">New kit</div>)}
           {row('a', (

@@ -38,7 +38,7 @@
 .tv-art .tv-h2b{margin-top:30px}
 .tv-art .tv-b{font-size:18px;line-height:1.65;margin:0 0 18px}
 .tv-art blockquote{font-family:var(--sf);font-weight:var(--sfw);font-size:32px;line-height:1.15;letter-spacing:-.02em;padding:6px 0 6px 22px;border-left:4px solid var(--p-primary);margin:26px 0}
-.tv-art table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+.tv-art table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:lining-nums}
 .tv-art td,.tv-art th{padding:12px 0;border-bottom:1px solid var(--p-line);text-align:left}
 .tv-art th{font-size:14px;font-weight:var(--sbs);color:var(--p-muted)}
 .tv-art aside .tv-h3{font-size:16px;margin-bottom:12px}
@@ -70,7 +70,7 @@
 .tv-in{height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--p-line-strong);border-radius:10px;font-size:15px;margin-bottom:16px;background:var(--p-surface)}
 .tv-help{font-size:13px;color:var(--p-muted);margin:-8px 0 18px}
 .tv-btns{display:flex;gap:10px}
-.tv-ui table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.tv-ui table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:lining-nums}
 .tv-ui th{font-size:13px;font-weight:var(--sbs);color:var(--p-muted);text-align:left;padding:0 0 10px;border-bottom:1px solid var(--p-line)}
 .tv-ui td{padding:12px 0;border-bottom:1px solid var(--p-line)}
 .tv-bd{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:13px;font-weight:var(--sbs);background:var(--p-warn-bg);color:var(--p-warn)}
@@ -101,7 +101,7 @@
 .tv-ts .tv-t{display:block}
 .tv-ts .tv-rule{border-top:2px solid var(--p-text);padding-top:20px;margin-top:100px;align-self:start}
 .tv-ts.is-narrow .tv-rule,.tv-ts.is-mid .tv-rule{margin-top:28px}
-.tv-ts table{border-collapse:collapse;width:100%;font-size:inherit;font-variant-numeric:tabular-nums}
+.tv-ts table{border-collapse:collapse;width:100%;font-size:inherit;font-variant-numeric:lining-nums}
 .tv-ts td,.tv-ts th{padding:10px 12px 10px 0;border-bottom:1px solid var(--p-line);text-align:left;font-weight:var(--sbw)}
 .tv-ts th{color:var(--p-muted)}
 
@@ -119,7 +119,7 @@
 .tpv-host.tpv-host .tv-cover .tv-m{right:calc(100% + 76px);color:var(--p-muted)}
 
 .tv-stp{padding:40px 48px 48px;min-height:100%}
-.tv-stp table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.tv-stp table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:lining-nums}
 .tv-stp th{font-size:13px;font-weight:var(--sbs);color:var(--p-muted);text-align:left;padding:0 16px 12px 0;border-bottom:1px solid var(--p-line)}
 .tv-stp td{padding:14px 16px 14px 0;border-bottom:1px solid var(--p-line);vertical-align:baseline}
 .tv-stp td:last-child{width:100%;padding-right:0}

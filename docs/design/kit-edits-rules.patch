@@ -1,0 +1,40 @@
+diff --git a/firestore.rules b/firestore.rules
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -49,6 +49,36 @@ service cloud.firestore {
+         allow read, write: if isOwner();
+       }
+ 
++      // A project's edits to one guideline kit, one document per kit, under the
++      // project's own document (the document id is the kit id). Only the owner
++      // reads or writes it, only the fields below, and each write moves `rev`
++      // up by exactly one (1 on create). `updatedAt` is the server's clock. The
++      // server cleans the content again before anything is drawn, so these
++      // rules bound the shape and the size and nothing else.
++      match /projects/{projectId}/kitEdits/{kitId} {
++        function kitEditsShapeOk() {
++          let d = request.resource.data;
++          return d.keys().hasOnly(['v', 'kit', 'rev', 'updatedAt', 'text', 'pages', 'assets', 'layout'])
++            && d.keys().hasAll(['v', 'kit', 'rev', 'updatedAt', 'text', 'pages', 'assets'])
++            && d.v == 1
++            && kitId in ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
++            && d.kit == kitId
++            && d.rev is int
++            && d.updatedAt == request.time
++            && d.text is map && d.text.keys().size() <= 400
++            && d.pages is map && d.pages.keys().hasOnly(['order', 'off'])
++            && (!('order' in d.pages) || (d.pages.order is list && d.pages.order.size() <= 200))
++            && (!('off' in d.pages) || (d.pages.off is list && d.pages.off.size() <= 200))
++            && d.assets is map && d.assets.keys().hasOnly(['logo', 'images', 'roles'])
++            && (!('layout' in d) || (d.layout is map && d.layout.keys().size() <= 4));
++        }
++
++        allow read: if isOwner();
++        allow create: if isOwner() && kitEditsShapeOk() && request.resource.data.rev == 1;
++        allow update: if isOwner() && kitEditsShapeOk() && request.resource.data.rev == resource.data.rev + 1;
++        allow delete: if isOwner();
++      }
++
+       // Per-project sync: one document per saved project, owner-only like
+       // sync/{docId}. A document is { project, updatedAt, deletedAt,
+       // _updatedAt }; `deletedAt` marks a deletion so it propagates as one.

@@ -1,0 +1,4404 @@
+{
+ "kit": "45-uil4b",
+ "pages": [
+  "cover",
+  "about",
+  "open-mark",
+  "mark",
+  "construction",
+  "mark-grounds",
+  "misuse",
+  "open-colour",
+  "palette",
+  "colour-roles",
+  "type",
+  "open-expression",
+  "device",
+  "voice",
+  "words",
+  "open-in-use",
+  "social",
+  "email",
+  "slides",
+  "co-brand",
+  "files",
+  "contact"
+ ],
+ "slots": {
+  "about.label": {
+   "type": "text",
+   "default": "What we do",
+   "size": 12,
+   "lines": 1,
+   "width": 200,
+   "limit": 20,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.label2": {
+   "type": "text",
+   "default": "Who it is for",
+   "size": 12,
+   "lines": 1,
+   "width": 200,
+   "limit": 20,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.parts-where-they": {
+   "type": "text",
+   "default": "Parts and where they start",
+   "size": 12,
+   "lines": 1,
+   "width": 252,
+   "limit": 26,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.parts-where-they-b": {
+   "type": "text",
+   "default": "Parts and where they start",
+   "size": 12,
+   "lines": 1,
+   "width": 675,
+   "limit": 69,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text": {
+   "type": "text",
+   "default": "Logo",
+   "size": 36,
+   "lines": 1,
+   "width": 280,
+   "limit": 13,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text-b": {
+   "type": "text",
+   "default": "Logo",
+   "size": 36,
+   "lines": 1,
+   "width": 476,
+   "limit": 22,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text-b2": {
+   "type": "text",
+   "default": "Colour and type",
+   "size": 36,
+   "lines": 1,
+   "width": 476,
+   "limit": 22,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text-b3": {
+   "type": "text",
+   "default": "Expression",
+   "size": 36,
+   "lines": 1,
+   "width": 476,
+   "limit": 22,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text-b4": {
+   "type": "text",
+   "default": "In use",
+   "size": 36,
+   "lines": 1,
+   "width": 476,
+   "limit": 22,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text-d": {
+   "type": "text",
+   "default": "UI L4B is a web app for making UI and brand kits and exporting them as books, sheets and code.",
+   "size": 20,
+   "lines": 2,
+   "width": 560,
+   "limit": 94,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "about"
+  },
+  "about.text-d2": {
+   "type": "text",
+   "default": "People who design and build websites and apps.",
+   "size": 20,
+   "lines": 1,
+   "width": 560,
+   "limit": 46,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text2": {
+   "type": "text",
+   "default": "Colour and type",
+   "size": 36,
+   "lines": 1,
+   "width": 280,
+   "limit": 15,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text3": {
+   "type": "text",
+   "default": "Expression",
+   "size": 36,
+   "lines": 1,
+   "width": 280,
+   "limit": 13,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text4": {
+   "type": "text",
+   "default": "In use",
+   "size": 36,
+   "lines": 1,
+   "width": 280,
+   "limit": 13,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "about.text5": {
+   "type": "text",
+   "default": "What we make, and who it is for",
+   "size": 44,
+   "lines": 1,
+   "width": 800,
+   "limit": 31,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.name": {
+   "type": "text",
+   "default": "UI L4B",
+   "size": 15,
+   "lines": 1,
+   "width": 1152,
+   "limit": 24,
+   "pages": [
+    "cover",
+    "about",
+    "open-mark",
+    "mark",
+    "construction",
+    "mark-grounds",
+    "misuse",
+    "open-colour",
+    "palette",
+    "colour-roles",
+    "type",
+    "open-expression",
+    "device",
+    "voice",
+    "words",
+    "open-in-use",
+    "social",
+    "email",
+    "slides",
+    "co-brand",
+    "files",
+    "contact"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "name"
+  },
+  "all.section-colour-and-type": {
+   "type": "text",
+   "default": "Colour and type",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-colour",
+    "palette",
+    "colour-roles",
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-expression": {
+   "type": "text",
+   "default": "Expression",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-expression",
+    "device",
+    "voice",
+    "words"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-files": {
+   "type": "text",
+   "default": "Files",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-in-use": {
+   "type": "text",
+   "default": "In use",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-in-use",
+    "social",
+    "email",
+    "slides",
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-logo": {
+   "type": "text",
+   "default": "Logo",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 30,
+   "pages": [
+    "open-mark",
+    "mark",
+    "construction",
+    "mark-grounds",
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.section-start": {
+   "type": "text",
+   "default": "Start",
+   "size": 12,
+   "lines": 1,
+   "width": 300,
+   "limit": 31,
+   "pages": [
+    "about"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "co-brand.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "co-brand.partner-mark": {
+   "type": "text",
+   "default": "Partner mark",
+   "size": 16,
+   "lines": 1,
+   "width": 355,
+   "limit": 30,
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "co-brand.text": {
+   "type": "text",
+   "default": "Working with partners",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 21,
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "co-brand.text2": {
+   "type": "text",
+   "default": "Equal height: both marks at h.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 30,
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "co-brand.text3": {
+   "type": "text",
+   "default": "Space between: 4x, x is h / 8.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 30,
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "co-brand.text4": {
+   "type": "text",
+   "default": "Separator: a hairline, h tall.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 30,
+   "pages": [
+    "co-brand"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label": {
+   "type": "text",
+   "default": "Light surface",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label2": {
+   "type": "text",
+   "default": "Text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label3": {
+   "type": "text",
+   "default": "Soft text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label4": {
+   "type": "text",
+   "default": "Quiet text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label5": {
+   "type": "text",
+   "default": "Dark surface",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label6": {
+   "type": "text",
+   "default": "Text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label7": {
+   "type": "text",
+   "default": "Soft text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.label8": {
+   "type": "text",
+   "default": "Quiet text on surface",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text": {
+   "type": "text",
+   "default": "Light and dark",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 16,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-b": {
+   "type": "text",
+   "default": "UI L4B is a web app for making UI and brand kits and exporting them as books, sheets and code.",
+   "size": 15,
+   "lines": 2,
+   "width": 440,
+   "limit": 94,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "about"
+  },
+  "colour-roles.text-b2": {
+   "type": "text",
+   "default": "UI L4B is a web app for making UI and brand kits and exporting them as books, sheets and code.",
+   "size": 15,
+   "lines": 2,
+   "width": 440,
+   "limit": 94,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "about"
+  },
+  "colour-roles.text-c": {
+   "type": "text",
+   "default": "People who design and build websites and apps.",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 50,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "colour-roles.text-c2": {
+   "type": "text",
+   "default": "People who design and build websites and apps.",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 50,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "colour-roles.text-d2": {
+   "type": "text",
+   "default": "16.9 AAA",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-d3": {
+   "type": "text",
+   "default": "7.43 AAA",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-d4": {
+   "type": "text",
+   "default": "5.30 AA",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-d6": {
+   "type": "text",
+   "default": "17.3 AAA",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-d7": {
+   "type": "text",
+   "default": "10.5 AAA",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text-d8": {
+   "type": "text",
+   "default": "5.94 AA",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text10": {
+   "type": "text",
+   "default": "Dark secondary",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "colour-roles.text11": {
+   "type": "text",
+   "default": "Dark muted",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "colour-roles.text2": {
+   "type": "text",
+   "default": "Your UI and brand kit, from one app.",
+   "size": 20,
+   "lines": 1,
+   "width": 480,
+   "limit": 36,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "colour-roles.text3": {
+   "type": "text",
+   "default": "Bone",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text4": {
+   "type": "text",
+   "default": "Ink",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text5": {
+   "type": "text",
+   "default": "Text 1",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text6": {
+   "type": "text",
+   "default": "Text 3",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text7": {
+   "type": "text",
+   "default": "Your UI and brand kit, from one app.",
+   "size": 20,
+   "lines": 1,
+   "width": 480,
+   "limit": 36,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "colour-roles.text8": {
+   "type": "text",
+   "default": "Night",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "colour-roles.text9": {
+   "type": "text",
+   "default": "Dark text",
+   "size": 12,
+   "lines": 1,
+   "width": 210,
+   "limit": 21,
+   "pages": [
+    "colour-roles"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.never-smaller-than": {
+   "type": "text",
+   "default": "Never smaller than 16 px high.",
+   "size": 12,
+   "lines": 1,
+   "width": 1114,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.text": {
+   "type": "text",
+   "default": "Cap height",
+   "size": 12,
+   "lines": 1,
+   "width": 548,
+   "limit": 53,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "construction.text10": {
+   "type": "text",
+   "default": "Box",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 29,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "construction.text11": {
+   "type": "text",
+   "default": "Height",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "construction.text12": {
+   "type": "text",
+   "default": "Clear space",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 29,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "construction.text13": {
+   "type": "text",
+   "default": "Width",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "construction.text15": {
+   "type": "text",
+   "default": "Radii",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "construction.text17": {
+   "type": "text",
+   "default": "Clear space",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "construction.text2": {
+   "type": "text",
+   "default": "Baseline",
+   "size": 12,
+   "lines": 1,
+   "width": 548,
+   "limit": 53,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "construction.text5": {
+   "type": "text",
+   "default": "How the",
+   "size": 44,
+   "lines": 1,
+   "width": 1152,
+   "limit": 27,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "construction.text6": {
+   "type": "text",
+   "default": "How the",
+   "size": 44,
+   "lines": 1,
+   "width": 1152,
+   "limit": 27,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.text7": {
+   "type": "text",
+   "default": "mark is built",
+   "size": 44,
+   "lines": 1,
+   "width": 1152,
+   "limit": 32,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.text8": {
+   "type": "text",
+   "default": "Every length is a multiple of x, the gap between the two strokes.",
+   "size": 15,
+   "lines": 2,
+   "width": 300,
+   "limit": 65,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "construction.text9": {
+   "type": "text",
+   "default": "Stroke",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 30,
+   "pages": [
+    "construction"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text-b": {
+   "type": "text",
+   "default": "uil4b.com",
+   "size": 20,
+   "lines": 1,
+   "width": 572,
+   "limit": 47,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text-b2": {
+   "type": "text",
+   "default": "support@uil4b.com",
+   "size": 20,
+   "lines": 1,
+   "width": 572,
+   "limit": 47,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "cover.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "cover.text": {
+   "type": "text",
+   "default": "Brand guidelines",
+   "size": 104,
+   "lines": 2,
+   "width": 520,
+   "limit": 17,
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.version": {
+   "type": "text",
+   "default": "Version 1.0, December 2026",
+   "size": 12,
+   "lines": 2,
+   "width": 120,
+   "limit": 26,
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.label": {
+   "type": "text",
+   "default": "Anchor",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.label2": {
+   "type": "text",
+   "default": "Box",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.mark-b4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text": {
+   "type": "text",
+   "default": "The mark",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-b": {
+   "type": "text",
+   "default": "The mark’s box is split into a 3 by 3 grid. Each cell’s anchor is its centre or its gap. x is the box height divided by 8.",
+   "size": 15,
+   "lines": 4,
+   "width": 220,
+   "limit": 122,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-b2": {
+   "type": "text",
+   "default": "A block of whole modules in one colour, with the mark cut from it around one anchor. The locator frames the crop.",
+   "size": 15,
+   "lines": 4,
+   "width": 240,
+   "limit": 113,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-b3": {
+   "type": "text",
+   "default": "The same mark at four real heights, side by side, drawn here at 40%. The two small sizes show the whole mark, the two large ones a crop. Each label gives the real height and where the mark is used at it.",
+   "size": 15,
+   "lines": 3,
+   "width": 580,
+   "limit": 203,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-c": {
+   "type": "text",
+   "default": "gap bottom-middle",
+   "size": 12,
+   "lines": 1,
+   "width": 1056,
+   "limit": 78,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-e": {
+   "type": "text",
+   "default": "Browser tab",
+   "size": 12,
+   "lines": 1,
+   "width": 612,
+   "limit": 61,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-e2": {
+   "type": "text",
+   "default": "App icon",
+   "size": 12,
+   "lines": 1,
+   "width": 467,
+   "limit": 46,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-e3": {
+   "type": "text",
+   "default": "Square post",
+   "size": 12,
+   "lines": 1,
+   "width": 321,
+   "limit": 32,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-e4": {
+   "type": "text",
+   "default": "4K screen",
+   "size": 12,
+   "lines": 1,
+   "width": 176,
+   "limit": 17,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text2": {
+   "type": "text",
+   "default": "The Field",
+   "size": 12,
+   "lines": 1,
+   "width": 892,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text3": {
+   "type": "text",
+   "default": "The Strip",
+   "size": 12,
+   "lines": 1,
+   "width": 612,
+   "limit": 61,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text4": {
+   "type": "text",
+   "default": "The Field and the Strip",
+   "size": 44,
+   "lines": 1,
+   "width": 1120,
+   "limit": 25,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "email.box": {
+   "type": "text",
+   "default": "UI L4BYour UI and brand kit, from one app.uil4b.comsupport@uil4b.com",
+   "size": 16,
+   "lines": 2,
+   "width": 400,
+   "limit": 68,
+   "pages": [
+    "email"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "email.box-b": {
+   "type": "text",
+   "default": "UI L4Buil4b.comsupport@uil4b.comYour UI and brand kit,from one app.",
+   "size": 16,
+   "lines": 2,
+   "width": 520,
+   "limit": 67,
+   "pages": [
+    "email"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "email.email-signature-real": {
+   "type": "text",
+   "default": "Email signature, real size",
+   "size": 12,
+   "lines": 1,
+   "width": 400,
+   "limit": 40,
+   "pages": [
+    "email"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "email.text": {
+   "type": "text",
+   "default": "Email and documents",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 19,
+   "pages": [
+    "email"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note": {
+   "type": "text",
+   "default": "Outlined, so they open without the font installed",
+   "size": 12,
+   "lines": 1,
+   "width": 738,
+   "limit": 58,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note-b": {
+   "type": "text",
+   "default": "Every file below, in one download",
+   "size": 12,
+   "lines": 1,
+   "width": 800,
+   "limit": 63,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note-b2": {
+   "type": "text",
+   "default": "Outlined, so they open without the font installed",
+   "size": 12,
+   "lines": 1,
+   "width": 635,
+   "limit": 66,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "files.note-b3": {
+   "type": "text",
+   "default": "Web fonts, desktop fonts and their licences",
+   "size": 12,
+   "lines": 1,
+   "width": 302,
+   "limit": 43,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "files.note-b4": {
+   "type": "text",
+   "default": "Variables and tokens for Figma",
+   "size": 12,
+   "lines": 1,
+   "width": 302,
+   "limit": 31,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "files.note-b5": {
+   "type": "text",
+   "default": "Swatches for Adobe apps",
+   "size": 12,
+   "lines": 1,
+   "width": 302,
+   "limit": 31,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "files.note-b6": {
+   "type": "text",
+   "default": "For the build",
+   "size": 12,
+   "lines": 1,
+   "width": 302,
+   "limit": 31,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "files.note2": {
+   "type": "text",
+   "default": "Web fonts, desktop fonts and their licences",
+   "size": 12,
+   "lines": 1,
+   "width": 318,
+   "limit": 43,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note3": {
+   "type": "text",
+   "default": "Variables and tokens for Figma",
+   "size": 12,
+   "lines": 1,
+   "width": 318,
+   "limit": 30,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note4": {
+   "type": "text",
+   "default": "Swatches for Adobe apps",
+   "size": 12,
+   "lines": 1,
+   "width": 318,
+   "limit": 25,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.note5": {
+   "type": "text",
+   "default": "For the build",
+   "size": 12,
+   "lines": 1,
+   "width": 327,
+   "limit": 25,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text": {
+   "type": "text",
+   "default": "Files in this download",
+   "size": 44,
+   "lines": 1,
+   "width": 800,
+   "limit": 25,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b": {
+   "type": "text",
+   "default": "svg/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.svg",
+   "size": 15,
+   "lines": 1,
+   "width": 800,
+   "limit": 86,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b10": {
+   "type": "text",
+   "default": "OFL.txt",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b11": {
+   "type": "text",
+   "default": "{primitives,light,dark}.tokens.json",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b12": {
+   "type": "text",
+   "default": "tokens-studio.json",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b13": {
+   "type": "text",
+   "default": "HOW-TO-figma.txt",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b14": {
+   "type": "text",
+   "default": "ui-l4b-palette.ase",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b15": {
+   "type": "text",
+   "default": "ui-l4b-palette.aco",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b16": {
+   "type": "text",
+   "default": "tokens.json",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b17": {
+   "type": "text",
+   "default": "tokens.json",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "files.text-b2": {
+   "type": "text",
+   "default": "png/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png",
+   "size": 15,
+   "lines": 1,
+   "width": 800,
+   "limit": 86,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b3": {
+   "type": "text",
+   "default": "pdf/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.pdf",
+   "size": 15,
+   "lines": 1,
+   "width": 800,
+   "limit": 86,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b4": {
+   "type": "text",
+   "default": "Geist-400.woff2",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b5": {
+   "type": "text",
+   "default": "Geist-500.woff2",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b6": {
+   "type": "text",
+   "default": "Geist-600.woff2",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b7": {
+   "type": "text",
+   "default": "GeistMono-400.woff2",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b8": {
+   "type": "text",
+   "default": "desktop/*.ttf",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text-b9": {
+   "type": "text",
+   "default": "FONTS.txt",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text2": {
+   "type": "text",
+   "default": "ui-l4b-brand-guidelines-45-uil4b.zip",
+   "size": 15,
+   "lines": 1,
+   "width": 800,
+   "limit": 86,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text3": {
+   "type": "text",
+   "default": "logos",
+   "size": 15,
+   "lines": 1,
+   "width": 800,
+   "limit": 86,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text4": {
+   "type": "text",
+   "default": "fonts",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text5": {
+   "type": "text",
+   "default": "figma",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text6": {
+   "type": "text",
+   "default": "adobe",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "files.text7": {
+   "type": "text",
+   "default": "code",
+   "size": 15,
+   "lines": 1,
+   "width": 380,
+   "limit": 41,
+   "pages": [
+    "files"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.mark5": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "mark-grounds.text": {
+   "type": "text",
+   "default": "The mark on each colour",
+   "size": 44,
+   "lines": 1,
+   "width": 1152,
+   "limit": 27,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text10": {
+   "type": "text",
+   "default": "5.33 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text11": {
+   "type": "text",
+   "default": "Accent",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text13": {
+   "type": "text",
+   "default": "4.88 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text14": {
+   "type": "text",
+   "default": "Night",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 69,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "mark-grounds.text16": {
+   "type": "text",
+   "default": "17.3 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "mark-grounds.text2": {
+   "type": "text",
+   "default": "Bone",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text4": {
+   "type": "text",
+   "default": "4.88 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text5": {
+   "type": "text",
+   "default": "Ink",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text7": {
+   "type": "text",
+   "default": "16.9 to 1",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 91,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark-grounds.text8": {
+   "type": "text",
+   "default": "White",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "mark-grounds"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text": {
+   "type": "text",
+   "default": "The mark and",
+   "size": 44,
+   "lines": 1,
+   "width": 512,
+   "limit": 17,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text2": {
+   "type": "text",
+   "default": "the lockup",
+   "size": 44,
+   "lines": 1,
+   "width": 512,
+   "limit": 17,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text3": {
+   "type": "text",
+   "default": "The symbol stands alone where space is tight. The lockup adds the name beside it.",
+   "size": 15,
+   "lines": 2,
+   "width": 440,
+   "limit": 81,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text4": {
+   "type": "text",
+   "default": "Lockup",
+   "size": 12,
+   "lines": 1,
+   "width": 572,
+   "limit": 33,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text5": {
+   "type": "text",
+   "default": "Lockup",
+   "size": 12,
+   "lines": 1,
+   "width": 252,
+   "limit": 25,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not": {
+   "type": "text",
+   "default": "Do not stretch or squash the mark",
+   "size": 15,
+   "lines": 1,
+   "width": 480,
+   "limit": 48,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not-b": {
+   "type": "text",
+   "default": "Do not rotate or tilt the mark",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 30,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not-b2": {
+   "type": "text",
+   "default": "Do not recolour the mark",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 29,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not-b3": {
+   "type": "text",
+   "default": "Do not outline the mark",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 30,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not-b4": {
+   "type": "text",
+   "default": "Do not crowd the mark",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 29,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.do-not-b5": {
+   "type": "text",
+   "default": "Do not set the mark on low contrast",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 35,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text": {
+   "type": "text",
+   "default": "What not to do",
+   "size": 44,
+   "lines": 1,
+   "width": 512,
+   "limit": 17,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text2": {
+   "type": "text",
+   "default": "Six ways the mark goes wrong, drawn from the mark itself.",
+   "size": 15,
+   "lines": 1,
+   "width": 480,
+   "limit": 57,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why": {
+   "type": "text",
+   "default": "Scale it with its height and width together.",
+   "size": 15,
+   "lines": 1,
+   "width": 480,
+   "limit": 48,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why-b": {
+   "type": "text",
+   "default": "Keep it upright, level with the text.",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 37,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why-b2": {
+   "type": "text",
+   "default": "Here it is in Hi. On Ink it takes Bone.",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 39,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why-b3": {
+   "type": "text",
+   "default": "Draw it solid, in one colour.",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 30,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why-b4": {
+   "type": "text",
+   "default": "Keep its clear space free of text and edges.",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 44,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.why-b5": {
+   "type": "text",
+   "default": "Hold 3 to 1 or better against the ground.",
+   "size": 12,
+   "lines": 1,
+   "width": 296,
+   "limit": 41,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-colour.text": {
+   "type": "text",
+   "default": "Colour",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "open-colour"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-colour.text-b": {
+   "type": "text",
+   "default": "The colours, by how much they are used",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-colour"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-colour.text-b2": {
+   "type": "text",
+   "default": "Light and dark",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-colour"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-colour.text-b3": {
+   "type": "text",
+   "default": "Typefaces",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-colour"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-colour.text2": {
+   "type": "text",
+   "default": "and type",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "open-colour"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-expression.text": {
+   "type": "text",
+   "default": "Expression",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "open-expression"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-expression.text-b": {
+   "type": "text",
+   "default": "The Field and the Strip",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-expression"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-expression.text-b2": {
+   "type": "text",
+   "default": "How we sound",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 66,
+   "pages": [
+    "open-expression"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-expression.text-b3": {
+   "type": "text",
+   "default": "Words we use, and words we don’t",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 66,
+   "pages": [
+    "open-expression"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-in-use.text": {
+   "type": "text",
+   "default": "In use",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "open-in-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-in-use.text-b": {
+   "type": "text",
+   "default": "Shared images, in their real proportions",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-in-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-in-use.text-b2": {
+   "type": "text",
+   "default": "Email and documents",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-in-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-in-use.text-b3": {
+   "type": "text",
+   "default": "Slides",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-in-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-in-use.text-b4": {
+   "type": "text",
+   "default": "Working with partners",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-in-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-mark.text": {
+   "type": "text",
+   "default": "Logo",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "open-mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-mark.text-b": {
+   "type": "text",
+   "default": "The mark and the lockup",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-mark.text-b2": {
+   "type": "text",
+   "default": "How the mark is built",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-mark.text-b3": {
+   "type": "text",
+   "default": "The mark on each colour",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-mark.text-b4": {
+   "type": "text",
+   "default": "What not to do",
+   "size": 15,
+   "lines": 1,
+   "width": 1104,
+   "limit": 64,
+   "pages": [
+    "open-mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark5": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text": {
+   "type": "text",
+   "default": "Suggested share",
+   "size": 12,
+   "lines": 1,
+   "width": 560,
+   "limit": 27,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-b": {
+   "type": "text",
+   "default": "Bone",
+   "size": 15,
+   "lines": 1,
+   "width": 560,
+   "limit": 27,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b2": {
+   "type": "text",
+   "default": "White",
+   "size": 15,
+   "lines": 1,
+   "width": 160,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b3": {
+   "type": "text",
+   "default": "Ink",
+   "size": 15,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b4": {
+   "type": "text",
+   "default": "Night",
+   "size": 15,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b5": {
+   "type": "text",
+   "default": "Accent",
+   "size": 15,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b6": {
+   "type": "text",
+   "default": "Text 3",
+   "size": 15,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b7": {
+   "type": "text",
+   "default": "Hi",
+   "size": 15,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.text-c": {
+   "type": "text",
+   "default": "The page",
+   "size": 12,
+   "lines": 1,
+   "width": 560,
+   "limit": 29,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-c2": {
+   "type": "text",
+   "default": "Panels",
+   "size": 12,
+   "lines": 1,
+   "width": 160,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-c3": {
+   "type": "text",
+   "default": "Text",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-c4": {
+   "type": "text",
+   "default": "The dark page",
+   "size": 12,
+   "lines": 2,
+   "width": 80,
+   "limit": 16,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-c5": {
+   "type": "text",
+   "default": "The brand blue. Fills, the mark",
+   "size": 12,
+   "lines": 3,
+   "width": 80,
+   "limit": 31,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text-c6": {
+   "type": "text",
+   "default": "The quietest text",
+   "size": 12,
+   "lines": 2,
+   "width": 80,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.text-c7": {
+   "type": "text",
+   "default": "The highlight. Once a page, behind dark",
+   "size": 12,
+   "lines": 3,
+   "width": 80,
+   "limit": 39,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.text2": {
+   "type": "text",
+   "default": "Share",
+   "size": 12,
+   "lines": 1,
+   "width": 160,
+   "limit": 15,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text3": {
+   "type": "text",
+   "default": "Share",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 7,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text4": {
+   "type": "text",
+   "default": "Share",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text5": {
+   "type": "text",
+   "default": "Share",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text6": {
+   "type": "text",
+   "default": "The colours, by how much they are used",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 38,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text7": {
+   "type": "text",
+   "default": "Share",
+   "size": 12,
+   "lines": 1,
+   "width": 80,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.text8": {
+   "type": "text",
+   "default": "The colours, by how much they are used",
+   "size": 44,
+   "lines": 1,
+   "width": 1120,
+   "limit": 43,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "slides.box": {
+   "type": "text",
+   "default": "UI L4BYour UI andbrand kit, fromone app.",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 63,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.box2": {
+   "type": "text",
+   "default": "UI L4BFrom small jobs.",
+   "size": 16,
+   "lines": 1,
+   "width": 197,
+   "limit": 22,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.box3": {
+   "type": "text",
+   "default": "To whole design systems.UI L4B",
+   "size": 16,
+   "lines": 2,
+   "width": 197,
+   "limit": 30,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.box4": {
+   "type": "text",
+   "default": "uil4b.comsupport@uil4b.comUI L4B",
+   "size": 16,
+   "lines": 2,
+   "width": 197,
+   "limit": 32,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.lead": {
+   "type": "text",
+   "default": "Four slides at 16:9, built from the cover and part opener of this book.",
+   "size": 15,
+   "lines": 3,
+   "width": 200,
+   "limit": 71,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.lead-b": {
+   "type": "text",
+   "default": "Four slides at 16:9, built from the cover and part opener of this book.",
+   "size": 13,
+   "lines": 1,
+   "width": 520,
+   "limit": 71,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text": {
+   "type": "text",
+   "default": "Slides",
+   "size": 44,
+   "lines": 1,
+   "width": 200,
+   "limit": 6,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text-b": {
+   "type": "text",
+   "default": "The cover, in miniature",
+   "size": 12,
+   "lines": 1,
+   "width": 640,
+   "limit": 63,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text-b2": {
+   "type": "text",
+   "default": "A part opener, in miniature",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 27,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text-b3": {
+   "type": "text",
+   "default": "A heading and text lines",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 24,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text-b4": {
+   "type": "text",
+   "default": "The cover, reversed",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 19,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text2": {
+   "type": "text",
+   "default": "Title",
+   "size": 12,
+   "lines": 1,
+   "width": 640,
+   "limit": 63,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text3": {
+   "type": "text",
+   "default": "Opener",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 19,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text4": {
+   "type": "text",
+   "default": "Content",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 19,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "slides.text5": {
+   "type": "text",
+   "default": "Close",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 19,
+   "pages": [
+    "slides"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.box": {
+   "type": "text",
+   "default": "UI L4BYour UI and brandkit, from one app.",
+   "size": 16,
+   "lines": 1,
+   "width": 430,
+   "limit": 43,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.box2": {
+   "type": "text",
+   "default": "UI L4BYour UI and brand kit, from one app.",
+   "size": 16,
+   "lines": 1,
+   "width": 387,
+   "limit": 42,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.lead-b": {
+   "type": "text",
+   "default": "All three images are drawn at one scale.",
+   "size": 15,
+   "lines": 1,
+   "width": 1120,
+   "limit": 112,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.lead-c": {
+   "type": "text",
+   "default": "All three images are drawn at one scale.",
+   "size": 13,
+   "lines": 1,
+   "width": 635,
+   "limit": 63,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.text": {
+   "type": "text",
+   "default": "Shared images, in their real proportions",
+   "size": 44,
+   "lines": 1,
+   "width": 1120,
+   "limit": 40,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.text2": {
+   "type": "text",
+   "default": "Link preview",
+   "size": 12,
+   "lines": 1,
+   "width": 430,
+   "limit": 43,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.text3": {
+   "type": "text",
+   "default": "Square post",
+   "size": 12,
+   "lines": 1,
+   "width": 387,
+   "limit": 38,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.text4": {
+   "type": "text",
+   "default": "Profile image",
+   "size": 12,
+   "lines": 1,
+   "width": 143,
+   "limit": 14,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.aa-b": {
+   "type": "text",
+   "default": "Aa",
+   "size": 104,
+   "lines": 1,
+   "width": 1152,
+   "limit": 11,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.aa-b2": {
+   "type": "text",
+   "default": "Aa",
+   "size": 44,
+   "lines": 1,
+   "width": 912,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.aa-b3": {
+   "type": "text",
+   "default": "Aa",
+   "size": 20,
+   "lines": 1,
+   "width": 752,
+   "limit": 37,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.aa-b4": {
+   "type": "text",
+   "default": "Aa",
+   "size": 15,
+   "lines": 1,
+   "width": 592,
+   "limit": 35,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.aa-b5": {
+   "type": "text",
+   "default": "Aa",
+   "size": 12,
+   "lines": 1,
+   "width": 432,
+   "limit": 27,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.label": {
+   "type": "text",
+   "default": "Job",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 67,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.label2": {
+   "type": "text",
+   "default": "Source",
+   "size": 12,
+   "lines": 1,
+   "width": 872,
+   "limit": 34,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.label3": {
+   "type": "text",
+   "default": "Licence",
+   "size": 12,
+   "lines": 1,
+   "width": 592,
+   "limit": 59,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.label4": {
+   "type": "text",
+   "default": "Link",
+   "size": 12,
+   "lines": 1,
+   "width": 312,
+   "limit": 31,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text": {
+   "type": "text",
+   "default": "Geist",
+   "size": 44,
+   "lines": 1,
+   "width": 1120,
+   "limit": 25,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-b": {
+   "type": "text",
+   "default": "Headlines, words and every label",
+   "size": 15,
+   "lines": 1,
+   "width": 256,
+   "limit": 32,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-b2": {
+   "type": "text",
+   "default": "Vercel, the Geist Project Authors",
+   "size": 15,
+   "lines": 1,
+   "width": 256,
+   "limit": 33,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-b3": {
+   "type": "text",
+   "default": "SIL Open Font Licence 1.1",
+   "size": 15,
+   "lines": 1,
+   "width": 256,
+   "limit": 25,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-d": {
+   "type": "text",
+   "default": "Geist",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 19,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-d2": {
+   "type": "text",
+   "default": "Geist",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-d3": {
+   "type": "text",
+   "default": "Geist",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 19,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-d4": {
+   "type": "text",
+   "default": "Geist Mono",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text-d5": {
+   "type": "text",
+   "default": "IBM Plex Mono",
+   "size": 12,
+   "lines": 1,
+   "width": 200,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "type.text-e": {
+   "type": "text",
+   "default": "Values: colour codes, ratios, file names",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 40,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text10": {
+   "type": "text",
+   "default": "Body 15",
+   "size": 12,
+   "lines": 1,
+   "width": 152,
+   "limit": 7,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text11": {
+   "type": "text",
+   "default": "Label 12",
+   "size": 12,
+   "lines": 1,
+   "width": 152,
+   "limit": 8,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text12": {
+   "type": "text",
+   "default": "Label 12",
+   "size": 12,
+   "lines": 1,
+   "width": 152,
+   "limit": 8,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "type.text2": {
+   "type": "text",
+   "default": "github.com/vercel/geist-font",
+   "size": 12,
+   "lines": 1,
+   "width": 256,
+   "limit": 34,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text3": {
+   "type": "text",
+   "default": "Regular 400",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 19,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text4": {
+   "type": "text",
+   "default": "Medium 500",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text5": {
+   "type": "text",
+   "default": "Semibold 600",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 19,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text6": {
+   "type": "text",
+   "default": "Regular 400",
+   "size": 12,
+   "lines": 1,
+   "width": 280,
+   "limit": 20,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text7": {
+   "type": "text",
+   "default": "Regular 400",
+   "size": 12,
+   "lines": 1,
+   "width": 232,
+   "limit": 15,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text8": {
+   "type": "text",
+   "default": "Title 44",
+   "size": 12,
+   "lines": 1,
+   "width": 152,
+   "limit": 8,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type.text9": {
+   "type": "text",
+   "default": "Lead 20",
+   "size": 12,
+   "lines": 1,
+   "width": 152,
+   "limit": 7,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "voice.primary-line": {
+   "type": "text",
+   "default": "Primary line",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 69,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.support-lines-font": {
+   "type": "text",
+   "default": "Support linesHeadlines",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 69,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text": {
+   "type": "text",
+   "default": "How we sound",
+   "size": 44,
+   "lines": 1,
+   "width": 640,
+   "limit": 24,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c": {
+   "type": "text",
+   "default": "Your UI and brand kit, from one app.",
+   "size": 44,
+   "lines": 2,
+   "width": 360,
+   "limit": 36,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-d": {
+   "type": "text",
+   "default": "Say what happened.",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 50,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-d2": {
+   "type": "text",
+   "default": "Say what the number is.",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 50,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-d3": {
+   "type": "text",
+   "default": "Name the next step.",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 50,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text2": {
+   "type": "text",
+   "default": "From small jobs.",
+   "size": 20,
+   "lines": 1,
+   "width": 360,
+   "limit": 30,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text3": {
+   "type": "text",
+   "default": "To whole design systems.",
+   "size": 20,
+   "lines": 1,
+   "width": 360,
+   "limit": 30,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text4": {
+   "type": "text",
+   "default": "Still here when you return.",
+   "size": 20,
+   "lines": 1,
+   "width": 360,
+   "limit": 30,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text5": {
+   "type": "text",
+   "default": "“Your settings are saved.”",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 53,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text6": {
+   "type": "text",
+   "default": "“The invite went to 3 people.”",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 53,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text7": {
+   "type": "text",
+   "default": "“Fix the email address, then send the invite again.”",
+   "size": 20,
+   "lines": 1,
+   "width": 640,
+   "limit": 53,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.not": {
+   "type": "text",
+   "default": "Not",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 28,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text": {
+   "type": "text",
+   "default": "Words we use, and words we don’t",
+   "size": 44,
+   "lines": 1,
+   "width": 1120,
+   "limit": 32,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text2": {
+   "type": "text",
+   "default": "Success!",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 11,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text3": {
+   "type": "text",
+   "default": "Oops",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 11,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text4": {
+   "type": "text",
+   "default": "Stored safely",
+   "size": 44,
+   "lines": 1,
+   "width": 480,
+   "limit": 13,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.why": {
+   "type": "text",
+   "default": "Invite sentIt says what happened and to whom.",
+   "size": 44,
+   "lines": 2,
+   "width": 520,
+   "limit": 45,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.why2": {
+   "type": "text",
+   "default": "Needs attentionIt says what to look at.",
+   "size": 44,
+   "lines": 2,
+   "width": 520,
+   "limit": 39,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.why3": {
+   "type": "text",
+   "default": "SavedIt says what happened and nothing more.",
+   "size": 44,
+   "lines": 2,
+   "width": 520,
+   "limit": 44,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.write": {
+   "type": "text",
+   "default": "We write",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 69,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  }
+ }
+}

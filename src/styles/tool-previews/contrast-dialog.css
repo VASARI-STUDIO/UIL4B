@@ -1,0 +1,72 @@
+/* The Contrast preview dialog: the modal shell round PreviewStage, and the dialog scenes. Every rule
+   is scoped under .ctd, so no other PreviewStage surface changes. */
+.ctd{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim)}
+.ctd[data-layout="strip"]{padding:0}
+.ctd-card{position:relative;display:flex;flex-direction:column;width:100%;height:min(852px,calc(100dvh - 40px));overflow:hidden;isolation:isolate;
+  background:var(--v3-raised);color:var(--v3-ink);font-family:var(--font);border-radius:16px}
+.ctd[data-layout="strip"] .ctd-card{height:100dvh;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ctd-card>.ps{flex:1;min-height:0}
+@media (min-width:1024px){.ctd{padding:24px}.ctd-card{width:min(1392px,100%);height:min(852px,calc(100dvh - 48px));border-radius:24px}}
+.ctd :focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+/* No floating tag: the selection is an outline in place. */
+.ctd .ps-rtag,.ctd .ps-none{display:none}
+.ctd .ps-stagewrap,.ctd .tp-stage{overscroll-behavior:contain}
+/* Legend: ratio and verdict in words, no colour dot. */
+.ctd .ps-lg s{display:none}
+.ctd .ctd-lg-v{font-weight:500;font-variant-numeric:tabular-nums}
+.ctd .ctd-lg-f{font-weight:700}
+
+/* "More below" gets its own band at the foot of the stage, so it never sits on scene text. */
+.ctd .tp-more-anchor:not([aria-hidden]){height:56px;background:var(--ctd-ground,var(--v3-raised));box-shadow:0 -1px 0 var(--v3-hair)}
+.ctd .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:6px}
+/* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
+/* clip, not hidden: hidden would make the viewport the scroller, and the Alert toast could not stick to the stage. */
+.ctd .tp-viewport{display:flex;flex-direction:column;overflow:clip}
+.ctd .tp-viewport>.ctd-pg,.ctd .tp-viewport>.cs{flex:1 0 auto}
+
+/* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
+.ctd .ps-dock>.ps-tog{display:none}
+.ctd .ps-dock .ps-swatches{display:none}
+/* No scene keys: the rail and sheets are names only. */
+.ctd .ps-key{display:none}
+@media (min-width:1024px){
+  .ctd .ps--index .ps-list .ps-tab{grid-template-columns:minmax(0,1fr)}
+}
+/* 768 to 1023: a names-only rail, one row per scene. */
+@media (min-width:768px) and (max-width:1023.98px){
+  .ctd .ps--index{grid-template-columns:180px minmax(0,1fr)}
+  .ctd .ps--index .ps-list .ps-tab{height:48px;flex-direction:row;align-items:center;justify-content:flex-start;padding:0 var(--s-3);text-align:left}
+  .ctd .ps--index .ps-tab-t{flex:1}
+  .ctd .ps--index .ps-tab-n{display:block;font-size:14px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Tighter header pills keep Dark clear of Close. */
+  .ctd .ps--index .ps-head{gap:var(--s-1)}
+  .ctd .ps--index .ps-seg button{min-width:0;padding:0 10px}
+  .ctd .ps-chips .ctd-lg-j{display:none}
+  /* A compact legend: the footer flag stays on one line (short text on screen, the full sentence for
+     screen readers and the title), and the chips lose some padding, so "Pair 4.4:1" and a job chip sit
+     beside "+N more". */
+  .ctd .ps--index .ps-foot .ps-flag{display:block;flex:0 1 auto;max-width:150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px}
+  .ctd .ps--index .ps-foot .ps-flag>svg{display:inline-block;vertical-align:-3px;margin-right:6px}
+  .ctd .ps--index .ps-chips .ps-lg{gap:4px;padding:0 8px;font-size:12px}
+}
+/* 768 to 899: too narrow for the words, so the flag is its warning icon (the title and screen readers
+   carry the sentence), the footer gap tightens and a job chip still sits beside "+N more". */
+@media (min-width:768px) and (max-width:899.98px){
+  .ctd .ps--index .ps-foot{gap:var(--s-2)}
+  .ctd .ps--index .ps-foot .ps-flag{position:relative;flex:none;max-width:none}
+  .ctd .ps--index .ps-foot .ps-flag>svg{margin-right:0}
+  .ctd .ps--index .ps-foot .ps-flag>span{position:absolute;inset:0}
+  .ctd .ps--index .ps-foot .ps-flag .ctd-flag-short{display:none}
+}
+.ctd .ctd-flag-short{display:inline}
+.ctd .ctd-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Header: "Scene · Product"; the phone header shows the scene name alone. */
+.ctd .ps--index .ps-sub{margin-left:-4px}
+.ctd .ps--index .ps-sub::before{content:"\00b7\00a0"}
+.ctd .ps-title--keyed small{display:none}
+
+/* Dark: the stage well takes the scene's ground, so no pale strip shows round or under a dark page. */
+.ctd[data-theme="dark"] .tp-stage{background:var(--ctd-ground)}
+/* Dark: "More below" is a dark pill with light text and a visible edge. */
+.ctd[data-theme="dark"] .tp-frame .tp-more{background:color-mix(in oklab,var(--ctd-ground) 88%,var(--ctd-ink));color:var(--ctd-ink);border-color:color-mix(in oklab,var(--ctd-ground) 55%,var(--ctd-ink))}
+@media (hover:hover){.ctd[data-theme="dark"] .tp-frame .tp-more:hover{background:color-mix(in oklab,var(--ctd-ground) 78%,var(--ctd-ink))}}

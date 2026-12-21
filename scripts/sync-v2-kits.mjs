@@ -7,9 +7,12 @@
 // <kits folder> holds 08_v2_book/lib, 03_themes/<theme> and the kit images folder for each theme. Backups (*.pre-*), renders,
 // logs and shell scripts are not copied. The patches below make the copy run inside the app; each must match exactly once, so a
 // change to the source that moves one stops the sync rather than shipping an unpatched file.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { applySlotIds, TABLE_FILE } from './kit-slot-ids.mjs'
+import { SLOT_PATCHES } from './kit-slot-patches.mjs'
+import { EDIT_PATCHES } from './kit-edit-patches.mjs'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
@@ -21,7 +24,7 @@ const KEEP = /\.(m?js|woff2?|ttf|otf|txt|webp|png|jpe?g|svg)$/i
 const SKIP = /\.pre-|^_out$|^0\d_contact_sheet|\.(log|prompt\.txt|run\.out|shot\.txt)$|(^|[\\/])README/i
 
 // [file under the copy, what to find, what to put]
-const PATCHES = [
+export const BASE_PATCHES = [
   // One page of a kit on its own (ctx.single, a tool's PNG): no folio or page count. And the Tints tool's scale (brand.tintScale, read from
   // theme.source) replaces the scale the Foundry, Fieldwork and Daybook tints pages would compute.
   ["03_themes/38_foundry/pages.js", "s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });", "if (!ctx.single) s += pill(P, { x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, label: `${ctx.folio} / ${ctx.total}` });"],
@@ -315,7 +318,64 @@ new ResizeObserver(()=>{if(ov.open)ovScale()}).observe($('.pan',ov));`],
   // 3. Foundry's compact rail rows hold from 1024 up only; below it the phone rule's 44px rows apply.
   [SITE + 'systems/foundry.js', '.row{min-height:36px}', '@media (min-width:1024px){.row{min-height:36px}}'],
   [SITE + 'systems/foundry.js', '.pgs .row{padding-left:16px;border-bottom:0;min-height:32px}', '.pgs .row{padding-left:16px;border-bottom:0}\n@media (min-width:1024px){.pgs .row{min-height:32px}}'],
+
 ]
+// The layer added on the kit copy for the slot registry and the editor: it applies to the copy as it stood before, so a re-sync from the kit
+// source runs both lists and the round-trip check runs this one alone.
+export const LAYER_PATCHES = [
+  // ---- Slot ids (the editor's registry). t() and rect() take `id` and write it as data-slot; the page files get their ids from
+  // kit-slot-ids.json, applied after these patches (see applySlotIds). Only code that reads the markup t() writes is patched here.
+  ['08_v2_book/lib/blocks.js', '// Text. base = baseline y (else y = top of the line box). Without w the text does not wrap.\nexport function t(P, o) {', [
+    '// Slot ids. `id` on t() and rect() names a thing a person can change: \'title\' on the cover page is "cover.title" (data-slot). An id with a dot is',
+    '// shared and kept as written (\'all.footer\'). The same id drawn twice on one page is numbered after the first: title, title2, title3, in draw order.',
+    '// `fixed` marks text the book works out itself (a folio, a section number): nothing to edit. `kind` (\'logo\' | \'image\') says what a rect holds.',
+    '// slotProbe.log, when set, is told about every slot as it is drawn, so the registry builder can measure it; the page HTML is the same either way.',
+    'const USED = new WeakMap();',
+    'export const slotProbe = { log: null, raw: false, judge: null };',
+    '// A slot a kit draws on many pages (the sample invoice rows, a status word) is one shared slot. SHARED_IDS names it by the slot\'s own id (kit and numbered page id),',
+    '// never by the words drawn, so a person\'s text that happens to read like the sample never changes which slot an element is. slotProbe.raw turns the lookup off.',
+    'const SHARED_IDS = {};',
+    '// Text the book works out itself (a folio, a figure, a colour code) is fixed by its slot id, found once from the kit\'s sample render (kit-slot-fixed.mjs). What is drawn',
+    '// never decides it: a project named "3M" keeps its name slots. slotProbe.judge, when set, is told of each text slot drawn and whether it holds words, to build that table.',
+    'const FIXED_IDS = {};',
+    'function slotOf(P, o) {',
+    '  if (o.id == null) return null;',
+    '  const key = P.ctx || P, seen = USED.get(key) || USED.set(key, new Map()).get(key);',
+    '  const base = (String(o.id).includes(\'.\') ? String(o.id) : `${P.ctx?.id ?? \'\'}.${o.id}`);',
+    '  if (o.shared || base.startsWith(\'all.\')) return base;',
+    '  const k = (seen.get(base) || 0) + 1;',
+    '  seen.set(base, k);',
+    '  const id = k > 1 ? base + k : base;',
+    '  return (!slotProbe.raw && SHARED_IDS[`${P.theme.id}|${id}`]) || id;',
+    '}',
+    '// Text with no words in it (a folio, a figure, a colour code, an empty box) is the book\'s own working: nothing a person would edit. Used to build FIXED_IDS only.',
+    'const hasWords = (x) => /\\p{L}{2,}/u.test(String(x).replace(/<[^>]*>/g, \' \').replace(/&[a-z#0-9]+;/gi, \' \').replace(/#[0-9a-f]{3,8}\\b/gi, \' \').replace(/\\d+(?:\\.\\d+)?\\s*(?:px|pt|em|rem|ms|x|%|ch)\\b/gi, \' \'));',
+    'export const slotAttr = (P, o, type) => {',
+    '  const id = slotOf(P, o);',
+    '  if (id == null) return o.fixed ? \' data-fixed\' : \'\';',
+    '  if (type === \'text\') {',
+    '    if (slotProbe.judge) slotProbe.judge({ P, id, words: hasWords(o.html ?? o.h ?? o.label ?? \'\') });',
+    '    else if (FIXED_IDS[`${P.theme.id}|${id}`]) return \' data-fixed\';',
+    '  }',
+    '  if (slotProbe.log) slotProbe.log({ P, o, id, type });',
+    '  return ` data-slot="${esc(id)}"${o.kind || type !== \'text\' ? ` data-kind="${o.kind || type}"` : \'\'}`;',
+    '};',
+    '',
+    '// Text. base = baseline y (else y = top of the line box). Without w the text does not wrap.',
+    'export function t(P, o) {'].join('\n')],
+  ['08_v2_book/lib/blocks.js', 'return `<div class="t${o.cls ? \' \' + o.cls : \'\'}" style="${st}">', 'return `<div class="t${o.cls ? \' \' + o.cls : \'\'}"${slotAttr(P, o, \'text\')} style="${st}">'],
+  ['08_v2_book/lib/blocks.js', 'return `<div class="a${o.cls ? \' \' + o.cls : \'\'}" style="${st}">${o.html || \'\'}</div>`;', 'return `<div class="a${o.cls ? \' \' + o.cls : \'\'}"${slotAttr(P, o, o.kind || (/class="a lg"|data-role="mark"/.test(o.html || \'\') || /^mark/.test(o.id || \'\') ? \'logo\' : /<img\\b/.test(o.html || \'\') ? \'image\' : \'text\'))} style="${st}">${o.html || \'\'}</div>`;'],
+  ['08_v2_book/lib/blocks.js', 'export const logo = (P, kind, o) => `<div class="a lg" style="', 'export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, \'logo\')} style="'],
+  ['08_v2_book/lib/blocks.js', 'export const logoIn = (P, kind, o) => rect(P, { x: o.x,', 'export const logoIn = (P, kind, o) => rect(P, { ...LOGO_SLOT, x: o.x,'],
+  ['08_v2_book/lib/blocks.js', 'export const slotAttr = (P, o, type) => {', 'const LOGO_SLOT = { id: \'all.logo\', shared: true, kind: \'logo\' };\nexport const slotAttr = (P, o, type) => {'],
+  ['08_v2_book/lib/brand/logo.js', "import { esc, logoHtml as baseLogoHtml } from '../blocks.js';", "import { esc, logoHtml as baseLogoHtml, slotAttr } from '../blocks.js';\nconst LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };"],
+  ['08_v2_book/lib/brand/logo.js', 'export const logo = (P, kind, o) => `<div class="a lg" style="', 'export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, \'logo\')} style="'],
+  ['08_v2_book/lib/brand/logo.js', 'return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;', 'return `<div class="a"${slotAttr(P, LOGO_SLOT, \'logo\')} style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;'],
+  // Foundry drops a customer's sample-only lines by matching the markup t() writes; the slot attribute may sit before style
+  ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\\s*(?:<span style="opacity:'],
+]
+LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES)
+export const PATCHES = [...BASE_PATCHES, ...LAYER_PATCHES]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
 
@@ -334,12 +394,35 @@ function copyTree(from, to, ok = () => true) {
   return n
 }
 
-function patch(file, find, put) {
-  const p = join(OUT, file)
+function patchIn(root, file, find, put) {
+  const p = join(root, file)
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
   if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source: ${String(find).slice(0, 90)}`)
   writeFileSync(p, src.replace(find, typeof find === 'string' ? () => put : put))
+}
+/** Applies a patch list to a copy of the v2 folder at `root`. */
+export function applyPatches(root, patches) { for (const [file, find, put] of patches) patchIn(root, file, find, put) }
+/** Writes the slot ids from the table into the page files of the copy at `root`; a call that is not the one the table was planned for stops it. */
+export function applyIds(root) {
+  const table = JSON.parse(readFileSync(TABLE_FILE, 'utf8'))
+  for (const file of Object.keys(table)) writeFileSync(join(root, file), applySlotIds(file, readFileSync(join(root, file), 'utf8'), table))
+}
+
+// Moves the built folders over the real ones; if a move fails the ones already moved are put back.
+function swapIn(stage, out, subs) {
+  const old = join(stage, '.old'), done = []
+  mkdirSync(old, { recursive: true })
+  try {
+    for (const sub of subs) {
+      if (existsSync(join(out, sub))) renameSync(join(out, sub), join(old, sub))
+      done.push(sub)
+      if (existsSync(join(stage, sub))) renameSync(join(stage, sub), join(out, sub))
+    }
+  } catch (e) {
+    for (const sub of done) { rmSync(join(out, sub), { recursive: true, force: true }); if (existsSync(join(old, sub))) renameSync(join(old, sub), join(out, sub)) }
+    throw e
+  }
 }
 
 function walk(dir, out = []) {
@@ -358,24 +441,36 @@ function main() {
     console.error('usage: node scripts/sync-v2-kits.mjs --from <folder holding 08_v2_book, 03_themes and 05_board>')
     process.exit(1)
   }
-  for (const sub of ['08_v2_book', '03_themes', '05_board']) rmSync(join(OUT, sub), { recursive: true, force: true })
-  let n = copyTree(join(from, '08_v2_book', 'lib'), join(OUT, '08_v2_book', 'lib'))
-  for (const t of V2_THEME_FOLDERS) {
-    n += copyTree(join(from, '03_themes', t), join(OUT, '03_themes', t))
-    // the kit image folder, for a theme that reads it (masters are the sources of the webp files, not served)
-    if (walk(join(OUT, '03_themes', t)).some((p) => readFileSync(p, 'utf8').includes(IMAGES.split('/')[1]))) {
-      n += copyTree(join(from, IMAGES, t), join(OUT, IMAGES, t), (name) => !/\.png$/i.test(name))
+  // Everything is built in a folder beside the real one and swapped in only when every step has worked: a patch that no longer matches
+  // leaves the working copy as it was.
+  const SUBS = ['08_v2_book', '03_themes', '05_board']
+  const stage = join(dirname(OUT), `.v2-stage-${process.pid}`)
+  rmSync(stage, { recursive: true, force: true })
+  let n = 0
+  try {
+    n += copyTree(join(from, '08_v2_book', 'lib'), join(stage, '08_v2_book', 'lib'))
+    for (const t of V2_THEME_FOLDERS) {
+      n += copyTree(join(from, '03_themes', t), join(stage, '03_themes', t))
+      // the kit image folder, for a theme that reads it (masters are the sources of the webp files, not served)
+      if (walk(join(stage, '03_themes', t)).some((p) => readFileSync(p, 'utf8').includes(IMAGES.split('/')[1]))) {
+        n += copyTree(join(from, IMAGES, t), join(stage, IMAGES, t), (name) => !/\.png$/i.test(name))
+      }
     }
+    applyPatches(stage, PATCHES)
+    for (const p of walk(stage)) {
+      const src = readFileSync(p, 'utf8')
+      const next = CREDIT.reduce((s, [a, b]) => s.replace(a, b), src)
+      if (next !== src) writeFileSync(p, next)
+    }
+    // The slot ids go in last: the table counts the calls to draw in each page file as it stands once the patches above have run.
+    applyIds(stage)
+    // No path into a checkout may survive in the copy.
+    for (const p of walk(stage)) if (/['"`][A-Z]:[\\/]/.test(readFileSync(p, 'utf8'))) throw new Error(`absolute path left in ${relative(stage, p)}`)
+    swapIn(stage, OUT, SUBS)
+  } finally {
+    rmSync(stage, { recursive: true, force: true })
   }
-  for (const [file, find, put] of PATCHES) patch(file, find, put)
-  for (const p of walk(OUT)) {
-    const src = readFileSync(p, 'utf8')
-    const next = CREDIT.reduce((s, [a, b]) => s.replace(a, b), src)
-    if (next !== src) writeFileSync(p, next)
-  }
-  // No path into a checkout may survive in the copy.
-  for (const p of walk(OUT)) if (/['"`][A-Z]:[\\/]/.test(readFileSync(p, 'utf8'))) throw new Error(`absolute path left in ${relative(OUT, p)}`)
   console.log(`copied ${n} files into ${relative(process.cwd(), OUT)}`)
 }
 
-main()
+if (process.argv[1] && process.argv[1].endsWith('sync-v2-kits.mjs')) main()
