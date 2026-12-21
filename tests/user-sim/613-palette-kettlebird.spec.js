@@ -1,0 +1,294 @@
+// The Palette preview's first scene, Kettlebird (tab "Website"): it is the default, the footer is one 56 px row with named
+// chips and "+N more", "More below" sits in its own band, the footer and the status agree, and Semantic colour's phone
+// Colours sheet is not restyled by Palette's rules.
+//
+// Each measurement is a function that returns a list of problems, so the same function is run twice: on the real page it
+// must return [], and with a CSS fault injected (page.addStyleTag) it must return something. That second test is the
+// "seen to fail" proof, and it stays in the suite so a check that stops being able to fail turns red.
+//
+//   footer rows/chips    `.ps-foot { min-height: 90px }`, `.ps-chips { display: none }`
+//   More below           `.tp-more-band { transform: translateY(-120px) }`
+//   status vs chips      the chip's ratio text is edited so it says 3.1:1 while the flag says ok
+//   Semantic sheet       `.ps-sheet-chips .ps-lg em { margin-left: auto }`, `.ps-sheet-chips .ps-lg { width: 100% }` unscoped
+import { test, expect } from './base.js'
+import { go, signIn, watch } from './helpers.js'
+import { clickPaletteAction } from './palette-helpers.js'
+
+const TEAL = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
+const PALE = ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0']
+const GREY = ['#777777', '#808080', '#7a7a7a', '#888888', '#666666']
+
+// What the footer must hold at each width, for TEAL: at least `min` named chips, and `where` of them carrying their
+// where-text. Widths are not pinned to an exact count because chip text is set in 'Switzer' with 'Switzer Fallback'
+// behind it (local Arial or Liberation Sans, then system-ui): Switzer is licensed and gitignored, so a build without it
+// measures whatever face the machine has, and the chip that just fits on one machine is pushed into "+N more" on
+// another. Windows measured 768 3, 900 6, 1024 2, 1280 6, 1366 3, 1440 4; CI (Linux) measured 3 at 1440. The ruling is
+// kept instead: one 56 px row, every chip named, visible + "+N more" is all six roles, and a floor that stops the
+// legend collapsing. 1024 stays exact: its popover test needs Accent to be in "+N more".
+const ROLES = 6
+const CHIPS = {
+  768: { min: 2 }, 900: { min: 5 }, 1024: { min: 2, max: 2 }, 1280: { min: 5 }, 1366: { min: 2 }, 1440: { min: 3, where: 3 },
+}
+const describeWant = (w) => `at least ${w.min} named chips${w.where ? ' with where-text' : ''}${w.max === w.min ? ' (exactly)' : ''}, "+N more" for the rest`
+
+async function open(page, { width, height = 900, colours = TEAL, plan = 'pro' } = {}) {
+  if (width) await page.setViewportSize({ width, height })
+  await page.addInitScript((cols) => {
+    // Palette shows a random palette on load; the seed and the saved palette keep the run stable.
+    let s = 20261219
+    Math.random = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296 }
+    const raw = localStorage.getItem('vs-current-design')
+    const design = raw ? JSON.parse(raw) : {}
+    design.palette = {
+      ...(design.palette || {}),
+      base: cols[0], harmony: 'auto', extraColors: [], activeIdx: 0,
+      colors: cols, baseColors: cols,
+      globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [],
+    }
+    localStorage.setItem('vs-current-design', JSON.stringify(design))
+  }, colours)
+  await signIn(page, { plan })
+  await go(page, '/create/palette')
+  await clickPaletteAction(page, 'Preview')
+  const dialog = page.getByRole('dialog', { name: 'Palette preview' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.pps.kb')).toBeVisible()
+  return dialog
+}
+
+// ---- measurements: each returns a list of problems ----
+
+/** The footer is one 56 px row, every visible chip sits on that row, there are at least `want.min` of them, and visible + "+N more" is every role. */
+const footerProblems = (dialog, want) => dialog.evaluate((root, w) => {
+  const out = []
+  const foot = root.querySelector('.ps-foot')
+  const row = root.querySelector('.ps-lrow')
+  const fh = foot.getBoundingClientRect()
+  if (Math.abs(fh.height - 56) > 0.5) out.push(`footer is ${fh.height}px, not 56`)
+  const chips = [...root.querySelectorAll('.ps-chips .ps-lg')].filter((c) => c.getBoundingClientRect().height > 0)
+  if (chips.length < w.min) out.push(`${chips.length} visible chips, fewer than ${w.min}`)
+  if (w.max && chips.length > w.max) out.push(`${chips.length} visible chips, more than ${w.max}`)
+  if (w.where && chips.filter((c) => c.querySelector('i')?.textContent.trim()).length < w.where) out.push(`fewer than ${w.where} chips show their where-text`)
+  const tops = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top)))
+  if (tops.size > 1) out.push(`chips sit on ${tops.size} rows`)
+  for (const c of chips) {
+    const b = c.getBoundingClientRect()
+    if (b.top < fh.top - 0.5 || b.bottom > fh.bottom + 0.5) out.push(`chip "${c.textContent}" sticks out of the footer`)
+    if (!c.querySelector('span')?.textContent.trim()) out.push('a chip has no name')
+  }
+  const more = root.querySelector('button.ps-more')
+  const n = more ? Number(/\+(\d+) more/.exec(more.textContent)?.[1]) : 0
+  if (chips.length + n !== w.roles) out.push(`${chips.length} shown + ${n} more is not ${w.roles} roles`)
+  if (row.getBoundingClientRect().height > 56) out.push('the legend row is taller than the footer')
+  return out
+}, { ...want, roles: ROLES })
+
+/** "More below" is outside the scene's own box, so it never covers scene content. */
+const moreBelowProblems = (page) => page.evaluate(() => {
+  const out = []
+  const more = document.querySelector('.tp-frame .tp-more')
+  const stage = document.querySelector('.tp-frame .tp-stage')
+  if (!more) return ['no "More below" button']
+  if (!more.closest('.tp-more-band')) out.push('"More below" is not in its own band')
+  const a = more.getBoundingClientRect()
+  const b = stage.getBoundingClientRect()
+  if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push('"More below" overlaps the scene stage')
+  return out
+})
+
+/** The ratios the chips show (footer and "+N more" popover text, hidden or not). */
+const chipRatios = (dialog) => dialog.evaluate((root) => [...root.querySelectorAll('.ps-chips .ps-lg em, .ps-pop .ps-lg em')].map((e) => parseFloat(e.textContent.replace(/^\w+\s/, ''))))
+
+/** The status flag says ok exactly when every chip ratio is at least 4.5. */
+async function agreementProblems(dialog) {
+  const ratios = await chipRatios(dialog)
+  const ok = await dialog.locator('.ps-flag.is-ok').count()
+  const low = ratios.filter((r) => r < 4.5)
+  const out = []
+  if (!ratios.length) out.push('no chip shows a ratio')
+  if (low.length && ok) out.push(`flag says ok but chips show ${low.join(', ')}`)
+  if (!low.length && !ok) out.push('flag says a failure but every chip is 4.5 or more')
+  return out
+}
+
+test.describe('Kettlebird is the default scene', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('the preview opens on Website (Kettlebird), first in the list, painting the palette', async ({ page }) => {
+    watch(page, 'someone opening the palette preview')
+    const dialog = await open(page)
+    const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
+    await expect(tabs.first()).toHaveText(/^Website/)
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+    await expect(dialog.locator('.pps.kb')).toHaveCount(1)
+    await expect(dialog.getByRole('tab', { name: /^App screen/ })).toHaveAttribute('aria-selected', 'false')
+    // The page is the palette's derived Subtle (about #8a9fea) washed 88% toward white: c x 0.12 + 224.4 = 241, 243, 252 (#f1f3fc).
+    const ground = await dialog.locator('.pps.kb').evaluate((el) => getComputedStyle(el).getPropertyValue('--pv-ground').trim().toLowerCase())
+    expect(ground).toBe('#f1f3fc')
+  })
+})
+
+test.describe('the footer is one 56 px row at every width', () => {
+  for (const [w, want] of Object.entries(CHIPS)) {
+    test(`${w}: ${describeWant(want)}, one row, 56 px tall`, async ({ page }) => {
+      const dialog = await open(page, { width: Number(w) })
+      expect(await footerProblems(dialog, want)).toEqual([])
+    })
+  }
+
+  test('the footer check can fail: a taller footer, and a hidden legend, are both reported', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+    const tall = await page.addStyleTag({ content: '.ps-foot { min-height: 90px !important; }' })
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/footer is \d+(\.\d+)?px, not 56/)
+    await tall.evaluate((el) => el.remove())
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+    const hidden = await page.addStyleTag({ content: '.ps-chips .ps-lg { display: none !important; }' })
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/0 visible chips, fewer than 3/)
+    await hidden.evaluate((el) => el.remove())
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+    // Short of the floor: every chip after the second hidden.
+    const short = await page.addStyleTag({ content: '.ps-chips .ps-lg:nth-child(n+3) { display: none !important; }' })
+    expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/2 visible chips, fewer than 3/)
+    await short.evaluate((el) => el.remove())
+    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+  })
+
+  test('footer chips hide their ratios and the "+N more" popover shows them', async ({ page }) => {
+    const dialog = await open(page, { width: 1024 })
+    const shown = await dialog.evaluate((root) => [...root.querySelectorAll('.ps-chips .ps-lg em')].filter((e) => e.getBoundingClientRect().width > 0).length)
+    expect(shown, 'ratios visible on footer chips').toBe(0)
+    await dialog.locator('button.ps-more').click()
+    const pop = dialog.getByRole('dialog', { name: 'More colours' })
+    await expect(pop).toBeVisible()
+    // At 1024 the Accent chip is in the popover: its pair is "fill 5.6:1" (the ink on the can, 5.6 on this palette).
+    await expect(pop.getByRole('button', { name: /^Accent/ }).locator('em')).toBeVisible()
+    await expect(pop.getByRole('button', { name: /^Accent/ }).locator('em')).toHaveText(/^fill \d+\.\d:1$/)
+  })
+})
+
+test.describe('"More below" never intersects the scene', () => {
+  for (const [w, h] of [[1440, 900], [1024, 800], [768, 900]]) {
+    test(`${w} x ${h}: the cue is in its own band outside the stage`, async ({ page }) => {
+      const dialog = await open(page, { width: w, height: h })
+      await expect(dialog.locator('.tp-more-band .tp-more')).toBeVisible()
+      expect(await moreBelowProblems(page)).toEqual([])
+    })
+  }
+
+  test('the More below check can fail: moving the band onto the stage is reported', async ({ page }) => {
+    await open(page, { width: 1440 })
+    expect(await moreBelowProblems(page)).toEqual([])
+    const bad = await page.addStyleTag({ content: '.tp-more-band { transform: translateY(-120px) !important; }' })
+    expect((await moreBelowProblems(page)).join(' ')).toMatch(/overlaps the scene stage/)
+    await bad.evaluate((el) => el.remove())
+  })
+})
+
+test.describe('the status and the chips agree', () => {
+  test.use({ viewport: { width: 1024, height: 800 } })
+  for (const [name, colours] of [['teal', TEAL], ['pale', PALE], ['grey', GREY]]) {
+    test(`${name} palette: the flag is ok exactly when every chip ratio is at least 4.5`, async ({ page }) => {
+      const dialog = await open(page, { colours })
+      expect(await agreementProblems(dialog)).toEqual([])
+    })
+  }
+
+  test('the agreement check can fail: a chip edited down to 3.1:1 while the flag says ok is reported', async ({ page }) => {
+    const dialog = await open(page)
+    expect(await agreementProblems(dialog)).toEqual([])
+    await dialog.evaluate((root) => { root.querySelector('.ps-chips .ps-lg em').textContent = 'text 3.1:1' })
+    expect((await agreementProblems(dialog)).join(' ')).toMatch(/flag says ok but chips show 3\.1/)
+  })
+})
+
+test.describe('the phone Colours sheet lists all six roles with where-text', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  test('Primary, Secondary, Accent, Deep, Subtle and Status, each with its where-text', async ({ page }) => {
+    const dialog = await open(page)
+    await dialog.locator('.ps-dock .ps-quiet').last().click()
+    const chips = page.locator('.ps-sheet .ps-lg')
+    await expect(chips).toHaveCount(6)
+    await expect(chips.nth(0)).toContainText('Red Shift, button')
+    await expect(chips.nth(1)).toContainText('Gold Hour')
+    await expect(chips.nth(2)).toContainText('Second Wind')
+    await expect(chips.nth(3)).toContainText('text, ticker')
+    await expect(chips.nth(4)).toContainText('page, plate')
+    await expect(chips.nth(5)).toContainText('Status')
+    for (let i = 0; i < 6; i++) expect((await chips.nth(i).boundingBox()).height, `row ${i}`).toBeGreaterThanOrEqual(44)
+    // Palette's own sheet rules: full-width rows with the ratio pushed right.
+    const em = await chips.nth(0).locator('em').evaluate((e) => getComputedStyle(e).marginLeft)
+    expect(parseFloat(em), 'Palette pushes the ratio to the right').toBeGreaterThan(20)
+  })
+})
+
+// ---- Semantic colour's sheet is not restyled by Palette's rules (the rules are scoped to .plb-modal--preview) ----
+
+const semanticSheetProblems = (page) => page.evaluate(() => {
+  const out = []
+  const chips = [...document.querySelectorAll('.ps-sheet .ps-lg')]
+  if (!chips.length) return ['no chips in the sheet']
+  if (document.querySelector('.plb-modal--preview')) out.push('the Palette dialog is open, so this is not Semantic on its own')
+  for (const c of chips) {
+    const em = c.querySelector('em')
+    if (em && parseFloat(getComputedStyle(em).marginLeft) > 0) out.push(`"${c.textContent}" ratio has margin-left ${getComputedStyle(em).marginLeft}`)
+    if (c.querySelector('i')) out.push(`"${c.textContent}" has a where-text line`)
+  }
+  // Any loaded rule on the sheet's chips that sets width 100% or margin-left auto must be scoped to the Palette dialog.
+  for (const sheet of document.styleSheets) {
+    let rules
+    try { rules = sheet.cssRules } catch { continue }
+    const walk = (list) => {
+      for (const r of list) {
+        if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue }
+        const sel = r.selectorText || ''
+        if (!/ps-sheet-chips/.test(sel) || /plb-modal--preview/.test(sel)) continue
+        if (r.style.width === '100%' && /ps-lg(?!\w)/.test(sel) && !/ps-lg\s+\w/.test(sel)) {
+          out.push(`unscoped rule "${sel}" sets width: 100%`)
+        }
+        if (r.style.marginLeft === 'auto') out.push(`unscoped rule "${sel}" sets margin-left: auto`)
+      }
+    }
+    walk(rules)
+  }
+  return out
+})
+
+test.describe('Semantic colour\'s phone Colours sheet at 390', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  async function openSemanticSheet(page, afterPalette) {
+    await signIn(page, { plan: 'pro' })
+    if (afterPalette) {
+      // Load Palette's stylesheets first, then move to Semantic without a reload, so a leaking rule would be in the page.
+      await go(page, '/create/palette')
+      await clickPaletteAction(page, 'Preview')
+      await expect(page.getByRole('dialog', { name: 'Palette preview' })).toBeVisible()
+      await page.getByRole('button', { name: 'Close preview' }).click()
+      await page.evaluate(() => { window.history.pushState({}, '', '/create/semantic-color'); window.dispatchEvent(new PopStateEvent('popstate')) })
+    } else await go(page, '/create/semantic-color')
+    await expect(page.locator('.ps--phone').first()).toBeVisible()
+    await page.locator('.ps-dock .ps-quiet').last().click()
+    await expect(page.locator('.ps-sheet .ps-lg').first()).toBeVisible()
+  }
+
+  test('its chips are not pushed right and no unscoped Palette rule reaches them, even with Palette loaded first', async ({ page }) => {
+    watch(page, 'a designer moving from Palette to Semantic colour')
+    await openSemanticSheet(page, true)
+    const loaded = await page.evaluate(() => [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => /plb-modal--preview/.test(r.selectorText || '')) } catch { return false } }))
+    expect(loaded, 'Palette\'s preview stylesheet is in the page, so a leak would show').toBe(true)
+    expect(await semanticSheetProblems(page)).toEqual([])
+  })
+
+  test('the Semantic sheet check can fail: an unscoped margin-left: auto and width: 100% are reported', async ({ page }) => {
+    await openSemanticSheet(page, false)
+    expect(await semanticSheetProblems(page)).toEqual([])
+    const bad = await page.addStyleTag({ content: '.ps-sheet-chips .ps-lg { width: 100%; } .ps-sheet-chips .ps-lg em { margin-left: auto; }' })
+    const problems = (await semanticSheetProblems(page)).join(' ')
+    expect(problems).toMatch(/unscoped rule/)
+    await bad.evaluate((el) => el.remove())
+    const bad2 = await page.addStyleTag({ content: '.ps-sheet .ps-lg { display: flex; } .ps-sheet-chips .ps-lg em { margin-left: 30px; }' })
+    expect((await semanticSheetProblems(page)).join(' ')).toMatch(/ratio has margin-left 30px|unscoped/)
+    await bad2.evaluate((el) => el.remove())
+  })
+})

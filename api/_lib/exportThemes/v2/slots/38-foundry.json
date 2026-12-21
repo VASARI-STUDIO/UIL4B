@@ -1,0 +1,11877 @@
+{
+ "kit": "38-foundry",
+ "pages": [
+  "cover",
+  "contents",
+  "who",
+  "open-logo",
+  "mark",
+  "versions",
+  "space",
+  "misuse",
+  "open-tokens",
+  "palette",
+  "system",
+  "pairs",
+  "tints",
+  "faces",
+  "scale",
+  "weights",
+  "grid",
+  "open-parts",
+  "device",
+  "type-use",
+  "states",
+  "money",
+  "voice",
+  "words",
+  "open-use",
+  "digital",
+  "print",
+  "social",
+  "imagery",
+  "assets",
+  "summary",
+  "contact"
+ ],
+ "slots": {
+  "all.client-one": {
+   "type": "text",
+   "default": "Harlow Joinery",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 27,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "money",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.client-three": {
+   "type": "text",
+   "default": "Okoro Print",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 15,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.client-two": {
+   "type": "text",
+   "default": "Mende Studio",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 27,
+   "pages": [
+    "pairs",
+    "grid",
+    "device",
+    "type-use",
+    "voice",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.date-one": {
+   "type": "text",
+   "default": "12 Sep",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 14,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "money",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.date-three": {
+   "type": "text",
+   "default": "26 Aug",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 14,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.date-two": {
+   "type": "text",
+   "default": "03 Sep",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 14,
+   "pages": [
+    "pairs",
+    "device",
+    "type-use",
+    "social",
+    "imagery",
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.footer": {
+   "type": "text",
+   "default": "Quarterday Visual guidelines",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "contents",
+    "who",
+    "open-logo",
+    "mark",
+    "versions",
+    "space",
+    "misuse",
+    "open-tokens",
+    "palette",
+    "system",
+    "pairs",
+    "tints",
+    "faces",
+    "scale",
+    "weights",
+    "grid",
+    "open-parts",
+    "device",
+    "type-use",
+    "states",
+    "money",
+    "voice",
+    "words",
+    "open-use",
+    "digital",
+    "print",
+    "social",
+    "imagery",
+    "assets",
+    "summary",
+    "contact"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.lodge-bas": {
+   "type": "text",
+   "default": "Lodge BAS",
+   "size": 16,
+   "lines": 1,
+   "width": 128,
+   "limit": 11,
+   "pages": [
+    "grid",
+    "device",
+    "type-use",
+    "states",
+    "social",
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "all.logo": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover",
+    "contents",
+    "who",
+    "open-logo",
+    "mark",
+    "versions",
+    "space",
+    "misuse",
+    "open-tokens",
+    "palette",
+    "system",
+    "pairs",
+    "tints",
+    "faces",
+    "scale",
+    "weights",
+    "grid",
+    "open-parts",
+    "device",
+    "type-use",
+    "states",
+    "money",
+    "voice",
+    "words",
+    "open-use",
+    "digital",
+    "print",
+    "social",
+    "imagery",
+    "assets",
+    "summary",
+    "contact"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "all.name": {
+   "type": "text",
+   "default": "Quarterday",
+   "size": 64,
+   "lines": 1,
+   "width": 1104,
+   "limit": 19,
+   "pages": [
+    "who",
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "name"
+  },
+  "all.see-invoices": {
+   "type": "text",
+   "default": "See invoices",
+   "size": 16,
+   "lines": 1,
+   "width": 144,
+   "limit": 13,
+   "pages": [
+    "grid",
+    "device",
+    "states",
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "assets.name": {
+   "type": "text",
+   "default": "alt=\"Quarterday mark. A circle cut into four quarters, one filled.\"",
+   "size": 12,
+   "lines": 2,
+   "width": 348,
+   "limit": 67,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-b": {
+   "type": "text",
+   "default": "Lodged",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 33,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-b2": {
+   "type": "text",
+   "default": "Due 28 Oct",
+   "size": 12,
+   "lines": 1,
+   "width": 1084,
+   "limit": 22,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-b3": {
+   "type": "text",
+   "default": "Late",
+   "size": 12,
+   "lines": 1,
+   "width": 1000,
+   "limit": 12,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-c": {
+   "type": "text",
+   "default": "Assets and exports",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-c2": {
+   "type": "text",
+   "default": "From",
+   "size": 12,
+   "lines": 1,
+   "width": 698,
+   "limit": 69,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-c3": {
+   "type": "text",
+   "default": "To",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 48,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-c4": {
+   "type": "text",
+   "default": "Used for",
+   "size": 12,
+   "lines": 1,
+   "width": 221,
+   "limit": 22,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d": {
+   "type": "text",
+   "default": "mark.svg",
+   "size": 12,
+   "lines": 1,
+   "width": 698,
+   "limit": 95,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d2": {
+   "type": "text",
+   "default": "PNG, 1024 px",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 65,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d3": {
+   "type": "text",
+   "default": "App icon",
+   "size": 12,
+   "lines": 1,
+   "width": 221,
+   "limit": 22,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d4": {
+   "type": "text",
+   "default": "mark.svg",
+   "size": 12,
+   "lines": 1,
+   "width": 698,
+   "limit": 95,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d5": {
+   "type": "text",
+   "default": "PDF",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 65,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d6": {
+   "type": "text",
+   "default": "Print",
+   "size": 12,
+   "lines": 1,
+   "width": 221,
+   "limit": 22,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d7": {
+   "type": "text",
+   "default": "post.png",
+   "size": 12,
+   "lines": 1,
+   "width": 698,
+   "limit": 95,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d8": {
+   "type": "text",
+   "default": "JPG",
+   "size": 12,
+   "lines": 1,
+   "width": 480,
+   "limit": 65,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-d9": {
+   "type": "text",
+   "default": "Feed",
+   "size": 12,
+   "lines": 1,
+   "width": 221,
+   "limit": 22,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e10": {
+   "type": "text",
+   "default": "Aspect ratio",
+   "size": 12,
+   "lines": 1,
+   "width": 368,
+   "limit": 33,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e11": {
+   "type": "text",
+   "default": "File converter",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 69,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e5": {
+   "type": "text",
+   "default": "Icon",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 69,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e6": {
+   "type": "text",
+   "default": "Gradient",
+   "size": 12,
+   "lines": 1,
+   "width": 668,
+   "limit": 33,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e8": {
+   "type": "text",
+   "default": "Emoji",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 33,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text-e9": {
+   "type": "text",
+   "default": "Alt text",
+   "size": 12,
+   "lines": 1,
+   "width": 868,
+   "limit": 69,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text2": {
+   "type": "text",
+   "default": "App icon, 1024 x 1024 px, shown at 96, 48 and 24.",
+   "size": 12,
+   "lines": 1,
+   "width": 452,
+   "limit": 49,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text3": {
+   "type": "text",
+   "default": "Quarterday has no gradients. A blend is drawn as seven hard steps.",
+   "size": 12,
+   "lines": 2,
+   "width": 252,
+   "limit": 66,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text4": {
+   "type": "text",
+   "default": "The mark as a coin. Flat fills, no shading, no light source.",
+   "size": 12,
+   "lines": 1,
+   "width": 352,
+   "limit": 60,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text5": {
+   "type": "text",
+   "default": "One emoji for each status, always beside the words.",
+   "size": 12,
+   "lines": 2,
+   "width": 252,
+   "limit": 51,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text6": {
+   "type": "text",
+   "default": "Say what the picture shows, then stop.",
+   "size": 12,
+   "lines": 1,
+   "width": 452,
+   "limit": 38,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text7": {
+   "type": "text",
+   "default": "Three frames drawn to scale: post, story and slide.",
+   "size": 12,
+   "lines": 1,
+   "width": 352,
+   "limit": 51,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.text8": {
+   "type": "text",
+   "default": "Draw once, then convert for each place it goes.",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 68,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.to": {
+   "type": "text",
+   "default": "mark.svg to PNG, 1024 px",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 50,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.to2": {
+   "type": "text",
+   "default": "mark.svg to PDF",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 50,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.to3": {
+   "type": "text",
+   "default": "post.png to JPG",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 50,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.used": {
+   "type": "text",
+   "default": "Used for: App icon",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 37,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.used2": {
+   "type": "text",
+   "default": "Used for: Print",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 37,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "assets.used3": {
+   "type": "text",
+   "default": "Used for: Feed",
+   "size": 12,
+   "lines": 1,
+   "width": 373,
+   "limit": 37,
+   "pages": [
+    "assets"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contact.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text-b": {
+   "type": "text",
+   "default": "hello@quarterday.example",
+   "size": 16,
+   "lines": 1,
+   "width": 944,
+   "limit": 57,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text-b3": {
+   "type": "text",
+   "default": "quarterday.example",
+   "size": 16,
+   "lines": 1,
+   "width": 944,
+   "limit": 57,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text-c": {
+   "type": "text",
+   "default": "Ask before you ship",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text2": {
+   "type": "text",
+   "default": "Email",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 74,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text3": {
+   "type": "text",
+   "default": "Phone",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 74,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.text4": {
+   "type": "text",
+   "default": "Website",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 74,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contact.version": {
+   "type": "text",
+   "default": "Version 1.0, December 2026",
+   "size": 12,
+   "lines": 1,
+   "width": 1100,
+   "limit": 85,
+   "pages": [
+    "contact"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contents.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-b": {
+   "type": "text",
+   "default": "Mark",
+   "size": 16,
+   "lines": 1,
+   "width": 100,
+   "limit": 10,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contents.text-b2": {
+   "type": "text",
+   "default": "Tokens",
+   "size": 16,
+   "lines": 1,
+   "width": 100,
+   "limit": 10,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contents.text-b3": {
+   "type": "text",
+   "default": "Components and words",
+   "size": 16,
+   "lines": 2,
+   "width": 100,
+   "limit": 20,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contents.text-b4": {
+   "type": "text",
+   "default": "Surfaces",
+   "size": 16,
+   "lines": 1,
+   "width": 100,
+   "limit": 10,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "contents.text-c": {
+   "type": "text",
+   "default": "Index",
+   "size": 16,
+   "lines": 1,
+   "width": 884,
+   "limit": 55,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-c2": {
+   "type": "text",
+   "default": "How Quarterday looks: a quarter mark, six colours, Geist, and the app parts that hold them together.",
+   "size": 24,
+   "lines": 2,
+   "width": 592,
+   "limit": 100,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-d": {
+   "type": "text",
+   "default": "Front",
+   "size": 12,
+   "lines": 1,
+   "width": 592,
+   "limit": 80,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e10": {
+   "type": "text",
+   "default": "Reference",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e5": {
+   "type": "text",
+   "default": "Cover, Index, Read me first",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e6": {
+   "type": "text",
+   "default": "Mark",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e7": {
+   "type": "text",
+   "default": "Tokens",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e8": {
+   "type": "text",
+   "default": "Components and words",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-e9": {
+   "type": "text",
+   "default": "Surfaces",
+   "size": 16,
+   "lines": 1,
+   "width": 536,
+   "limit": 53,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f": {
+   "type": "text",
+   "default": "1 to 3",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f2": {
+   "type": "text",
+   "default": "4 to 8",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f3": {
+   "type": "text",
+   "default": "9 to 17",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f4": {
+   "type": "text",
+   "default": "18 to 24",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f5": {
+   "type": "text",
+   "default": "25 to 30",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "contents.text-f6": {
+   "type": "text",
+   "default": "31 to 32",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "contents"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "cover.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.version": {
+   "type": "text",
+   "default": "Version 1.0, December 2026",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "cover.visual-guidelines": {
+   "type": "text",
+   "default": "Visual guidelines",
+   "size": 96,
+   "lines": 2,
+   "width": 1184,
+   "limit": 36,
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.body": {
+   "type": "text",
+   "default": "The app's own parts: pill buttons, hairline rows, the toast and the highlight. Nothing else is drawn.",
+   "size": 16,
+   "lines": 2,
+   "width": 484,
+   "limit": 101,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-b": {
+   "type": "text",
+   "default": "On covers, in screens and on every page that needs an action or a list.",
+   "size": 16,
+   "lines": 2,
+   "width": 484,
+   "limit": 101,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-c": {
+   "type": "text",
+   "default": "Pills for actions, hairlines for lists.",
+   "size": 16,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-c2": {
+   "type": "text",
+   "default": "At most one highlight per page.",
+   "size": 16,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-c3": {
+   "type": "text",
+   "default": "Make the result the biggest colour.",
+   "size": 16,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-d": {
+   "type": "text",
+   "default": "The app's own parts: pill buttons, hairline rows, the toast and the highlight. Nothing else is drawn.",
+   "size": 16,
+   "lines": 2,
+   "width": 650,
+   "limit": 135,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-e": {
+   "type": "text",
+   "default": "On covers, in screens and on every page that needs an action or a list.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-f": {
+   "type": "text",
+   "default": "Pills for actions, hairlines for lists.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-f2": {
+   "type": "text",
+   "default": "At most one highlight per page.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.body-f3": {
+   "type": "text",
+   "default": "Make the result the biggest colour.",
+   "size": 16,
+   "lines": 1,
+   "width": 650,
+   "limit": 67,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.check-email-address": {
+   "type": "text",
+   "default": "Check the email address.",
+   "size": 16,
+   "lines": 1,
+   "width": 396,
+   "limit": 35,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.do": {
+   "type": "text",
+   "default": "Do",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.do-b": {
+   "type": "text",
+   "default": "Do",
+   "size": 12,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.email": {
+   "type": "text",
+   "default": "Email",
+   "size": 16,
+   "lines": 1,
+   "width": 396,
+   "limit": 39,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.hairline-rows": {
+   "type": "text",
+   "default": "Hairline rows",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.hello-yourbrand": {
+   "type": "text",
+   "default": "hello at yourbrand",
+   "size": 24,
+   "lines": 1,
+   "width": 368,
+   "limit": 24,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.highlight": {
+   "type": "text",
+   "default": "Highlight",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.hover": {
+   "type": "text",
+   "default": "Hover",
+   "size": 16,
+   "lines": 1,
+   "width": 80,
+   "limit": 8,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.label": {
+   "type": "text",
+   "default": "Continue",
+   "size": 28,
+   "lines": 1,
+   "width": 264,
+   "limit": 13,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.label2": {
+   "type": "text",
+   "default": "Cancel",
+   "size": 28,
+   "lines": 1,
+   "width": 264,
+   "limit": 13,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.lodge-october": {
+   "type": "text",
+   "default": "Lodge by 28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.pills": {
+   "type": "text",
+   "default": "Pills",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.saved": {
+   "type": "text",
+   "default": "Saved",
+   "size": 28,
+   "lines": 1,
+   "width": 324,
+   "limit": 14,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.set-aside-invoice": {
+   "type": "text",
+   "default": "Set aside $312 from invoice 0048",
+   "size": 16,
+   "lines": 1,
+   "width": 1128,
+   "limit": 65,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.text": {
+   "type": "text",
+   "default": "Primary button",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.text-c": {
+   "type": "text",
+   "default": "Components at 1:1",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 32,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text-c2": {
+   "type": "text",
+   "default": "Off",
+   "size": 28,
+   "lines": 1,
+   "width": 646,
+   "limit": 32,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.text-c3": {
+   "type": "text",
+   "default": "Components",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "device.text2": {
+   "type": "text",
+   "default": "pill 40, radius 999",
+   "size": 12,
+   "lines": 1,
+   "width": 776,
+   "limit": 41,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text6": {
+   "type": "text",
+   "default": "row 48, hairline 1",
+   "size": 12,
+   "lines": 1,
+   "width": 776,
+   "limit": 41,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "device.text7": {
+   "type": "text",
+   "default": "highlight, 4 px pad",
+   "size": 12,
+   "lines": 1,
+   "width": 776,
+   "limit": 41,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.text8": {
+   "type": "text",
+   "default": "radius 26",
+   "size": 12,
+   "lines": 1,
+   "width": 776,
+   "limit": 41,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.toast": {
+   "type": "text",
+   "default": "Toast",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.what": {
+   "type": "text",
+   "default": "What it is",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.what-b": {
+   "type": "text",
+   "default": "What it is",
+   "size": 12,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.where-goes": {
+   "type": "text",
+   "default": "Where it goes",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "device.where-goes-b": {
+   "type": "text",
+   "default": "Where it goes",
+   "size": 12,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "device"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "digital.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "digital"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "digital.text": {
+   "type": "text",
+   "default": "Every quarter, already sorted.",
+   "size": 36,
+   "lines": 2,
+   "width": 328,
+   "limit": 30,
+   "pages": [
+    "digital"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "digital.text-b": {
+   "type": "text",
+   "default": "The first screen: the mark, then the line.",
+   "size": 24,
+   "lines": 2,
+   "width": 340,
+   "limit": 42,
+   "pages": [
+    "digital"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "digital.text-c": {
+   "type": "text",
+   "default": "The app",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "digital"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.family": {
+   "type": "text",
+   "default": "Geist",
+   "size": 160,
+   "lines": 1,
+   "width": 1189,
+   "limit": 10,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.family2": {
+   "type": "text",
+   "default": "Geist Mono",
+   "size": 160,
+   "lines": 1,
+   "width": 1189,
+   "limit": 12,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.family3": {
+   "type": "text",
+   "default": "IBM Plex Mono",
+   "size": 121,
+   "lines": 1,
+   "width": 1188,
+   "limit": 18,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "faces.text-c": {
+   "type": "text",
+   "default": "Geist and Geist Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.weights": {
+   "type": "text",
+   "default": "Display and body. Weights 400, 500, 600.",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.weights2": {
+   "type": "text",
+   "default": "Values and specs. Weights 400.",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "faces.weights3": {
+   "type": "text",
+   "default": "Values. Weights 400.",
+   "size": 16,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "faces"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "grid.app-screen-column": {
+   "type": "text",
+   "default": "An app screen, 794 x 1123, on the 12-column grid, at 0.7:1. Shaded bands are the columns.",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 89,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.app-screen-same": {
+   "type": "text",
+   "default": "An app screen, 1280 x 720, on the same columns, at 0.5:1.",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 119,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.baseline": {
+   "type": "text",
+   "default": "Baseline",
+   "size": 12,
+   "lines": 1,
+   "width": 110,
+   "limit": 11,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.body": {
+   "type": "text",
+   "default": "Quarterday sets aside tax from every invoice you send. When the quarter closes, it tells you what to lodge and by when. Nothing is added that you did not earn.",
+   "size": 16,
+   "lines": 3,
+   "width": 470,
+   "limit": 159,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.box-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.column": {
+   "type": "text",
+   "default": "Column",
+   "size": 12,
+   "lines": 1,
+   "width": 110,
+   "limit": 11,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.continue": {
+   "type": "text",
+   "default": "Continue",
+   "size": 16,
+   "lines": 1,
+   "width": 160,
+   "limit": 16,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "grid.email": {
+   "type": "text",
+   "default": "Email",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 68,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "grid.head-foot": {
+   "type": "text",
+   "default": "Head, foot",
+   "size": 12,
+   "lines": 1,
+   "width": 110,
+   "limit": 11,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.july-september": {
+   "type": "text",
+   "default": "July to September",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 114,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.july-september-b": {
+   "type": "text",
+   "default": "July to September",
+   "size": 16,
+   "lines": 1,
+   "width": 690,
+   "limit": 68,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.margin-columns-gutter": {
+   "type": "text",
+   "default": "Margin 48, 12 columns of 84, gutter 16, margin 48. 12 x 84 + 11 x 16 = 1184, drawn at 1:1.",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 119,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.radius": {
+   "type": "text",
+   "default": "Radius",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 35,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.row-label1": {
+   "type": "text",
+   "default": "Size",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.row-label2": {
+   "type": "text",
+   "default": "Baseline",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.row-label3": {
+   "type": "text",
+   "default": "Head line",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.row-label4": {
+   "type": "text",
+   "default": "Foot line",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.search-invoices": {
+   "type": "text",
+   "default": "Search invoices",
+   "size": 16,
+   "lines": 1,
+   "width": 670,
+   "limit": 69,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.set-aside": {
+   "type": "text",
+   "default": "set aside",
+   "size": 16,
+   "lines": 1,
+   "width": 514,
+   "limit": 53,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.space-px-steps": {
+   "type": "text",
+   "default": "Space, 8 px steps",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.standfirst": {
+   "type": "text",
+   "default": "Your set-aside is ready, and your BAS is due on 28 October.",
+   "size": 24,
+   "lines": 2,
+   "width": 584,
+   "limit": 65,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "about"
+  },
+  "grid.text-b": {
+   "type": "text",
+   "default": "Invoiced",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-b2": {
+   "type": "text",
+   "default": "Set aside",
+   "size": 12,
+   "lines": 1,
+   "width": 470,
+   "limit": 47,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-b3": {
+   "type": "text",
+   "default": "Next BAS",
+   "size": 12,
+   "lines": 1,
+   "width": 226,
+   "limit": 22,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-c": {
+   "type": "text",
+   "default": "Space, radius and grid",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-c7": {
+   "type": "text",
+   "default": "28 Oct",
+   "size": 24,
+   "lines": 1,
+   "width": 226,
+   "limit": 15,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.text-d10": {
+   "type": "text",
+   "default": "Foot line",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.text-d4": {
+   "type": "text",
+   "default": "Size",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-d5": {
+   "type": "text",
+   "default": "Margin",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-d6": {
+   "type": "text",
+   "default": "Columns",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-d7": {
+   "type": "text",
+   "default": "Gutter",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text-d8": {
+   "type": "text",
+   "default": "Baseline",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.text-d9": {
+   "type": "text",
+   "default": "Head line",
+   "size": 12,
+   "lines": 1,
+   "width": 142,
+   "limit": 14,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "grid.text-f": {
+   "type": "text",
+   "default": "Cards that hold a screen are 26. Swatches and specimens are 12.",
+   "size": 12,
+   "lines": 2,
+   "width": 357,
+   "limit": 63,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "grid.text2": {
+   "type": "text",
+   "default": "Every quarter, already sorted.",
+   "size": 48,
+   "lines": 2,
+   "width": 584,
+   "limit": 30,
+   "pages": [
+    "grid"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "imagery.box-b": {
+   "type": "text",
+   "default": "55% Paper25% Ledger8% Marigold8% Fern4% Clay",
+   "size": 16,
+   "lines": 2,
+   "width": 284,
+   "limit": 59,
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "imagery.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.text-b": {
+   "type": "text",
+   "default": "The six fields at the share we use them. Mostly Paper.",
+   "size": 12,
+   "lines": 2,
+   "width": 284,
+   "limit": 54,
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "imagery.text-c": {
+   "type": "text",
+   "default": "Pictures: figures, fields, screens",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "imagery.text-f": {
+   "type": "text",
+   "default": "The screen, drawn in code. Never a stock photo of an app.",
+   "size": 12,
+   "lines": 2,
+   "width": 284,
+   "limit": 57,
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "imagery.text2": {
+   "type": "text",
+   "default": "One figure from the quarter, cropped by the frame.",
+   "size": 12,
+   "lines": 1,
+   "width": 884,
+   "limit": 74,
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "mark.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.px-mm": {
+   "type": "text",
+   "default": "16 px, 5 mm",
+   "size": 24,
+   "lines": 1,
+   "width": 1184,
+   "limit": 47,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.smallest-size": {
+   "type": "text",
+   "default": "Smallest size",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 97,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text": {
+   "type": "text",
+   "default": "A circle cut into four quarters, one filled. The filled quarter is the one already sorted.",
+   "size": 32,
+   "lines": 3,
+   "width": 520,
+   "limit": 90,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "mark.text-c": {
+   "type": "text",
+   "default": "The quarter mark",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text-b": {
+   "type": "text",
+   "default": "Section openers fill as many Lime quarters as the section number. Nothing else in the book does.",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 96,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text-c": {
+   "type": "text",
+   "default": "Six ways to break it",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text2": {
+   "type": "text",
+   "default": "Do not fill a second quarter. One is sorted, three are not.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 59,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text3": {
+   "type": "text",
+   "default": "Do not move the filled quarter. It sits top right.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 50,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text4": {
+   "type": "text",
+   "default": "Do not stretch it. The circle stays a circle.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 45,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text5": {
+   "type": "text",
+   "default": "Do not tint it with a colour outside the six.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 45,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text6": {
+   "type": "text",
+   "default": "Do not set it on a ground that swallows it.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 43,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "misuse.text7": {
+   "type": "text",
+   "default": "Do not set the name in a serif.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 35,
+   "pages": [
+    "misuse"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "money.column3": {
+   "type": "text",
+   "default": "28 Oct",
+   "size": 12,
+   "lines": 1,
+   "width": 640,
+   "limit": 73,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.column4": {
+   "type": "text",
+   "default": "Jul to Sep",
+   "size": 12,
+   "lines": 1,
+   "width": 640,
+   "limit": 73,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.every-figure-way": {
+   "type": "text",
+   "default": "Every figure, one way.",
+   "size": 48,
+   "lines": 1,
+   "width": 1184,
+   "limit": 25,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.head1": {
+   "type": "text",
+   "default": "What",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 74,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.head2": {
+   "type": "text",
+   "default": "In a sentence",
+   "size": 12,
+   "lines": 1,
+   "width": 1044,
+   "limit": 61,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.head3": {
+   "type": "text",
+   "default": "In a column",
+   "size": 12,
+   "lines": 1,
+   "width": 640,
+   "limit": 56,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.head4": {
+   "type": "text",
+   "default": "Not this",
+   "size": 12,
+   "lines": 1,
+   "width": 512,
+   "limit": 15,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.not2": {
+   "type": "text",
+   "default": "Allocated $312",
+   "size": 16,
+   "lines": 1,
+   "width": 212,
+   "limit": 15,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.not4": {
+   "type": "text",
+   "default": "Q1 FY27",
+   "size": 16,
+   "lines": 1,
+   "width": 212,
+   "limit": 15,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.not5": {
+   "type": "text",
+   "default": "Tax component",
+   "size": 16,
+   "lines": 1,
+   "width": 212,
+   "limit": 15,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.not6": {
+   "type": "text",
+   "default": "Zero balance",
+   "size": 16,
+   "lines": 1,
+   "width": 212,
+   "limit": 15,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.sentence": {
+   "type": "text",
+   "default": "A sole trader reads these numbers to pay tax. Write them the same way everywhere.",
+   "size": 16,
+   "lines": 2,
+   "width": 520,
+   "limit": 108,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.sentence-b": {
+   "type": "text",
+   "default": "A sole trader reads these numbers to pay tax. Write them the same way everywhere.",
+   "size": 16,
+   "lines": 2,
+   "width": 340,
+   "limit": 81,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b": {
+   "type": "text",
+   "default": "You owe $4,180",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 25,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b2": {
+   "type": "text",
+   "default": "We set aside $312",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 25,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b3": {
+   "type": "text",
+   "default": "Lodge by 28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 25,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b4": {
+   "type": "text",
+   "default": "The September quarter, July to September",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 40,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b5": {
+   "type": "text",
+   "default": "GST $380",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 25,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-b6": {
+   "type": "text",
+   "default": "Nothing to pay this quarter",
+   "size": 16,
+   "lines": 1,
+   "width": 332,
+   "limit": 27,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-c": {
+   "type": "text",
+   "default": "Money, dates and quarters",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-c2": {
+   "type": "text",
+   "default": "From the app, at 1:1",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 74,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-f": {
+   "type": "text",
+   "default": "Digits share one width",
+   "size": 12,
+   "lines": 1,
+   "width": 688,
+   "limit": 29,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text-f2": {
+   "type": "text",
+   "default": "Cents only in columns",
+   "size": 12,
+   "lines": 1,
+   "width": 688,
+   "limit": 29,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text2": {
+   "type": "text",
+   "default": "Amount",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 11,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text3": {
+   "type": "text",
+   "default": "Set aside",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 11,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text4": {
+   "type": "text",
+   "default": "Due date",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 11,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text5": {
+   "type": "text",
+   "default": "Quarter",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 11,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text6": {
+   "type": "text",
+   "default": "GST",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 11,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "money.text7": {
+   "type": "text",
+   "default": "Nothing owed",
+   "size": 16,
+   "lines": 1,
+   "width": 132,
+   "limit": 12,
+   "pages": [
+    "money"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-logo.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.section": {
+   "type": "text",
+   "default": "Mark",
+   "size": 144,
+   "lines": 1,
+   "width": 740,
+   "limit": 7,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.text-c": {
+   "type": "text",
+   "default": "Contents",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.text2": {
+   "type": "text",
+   "default": "The quarter mark",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.text3": {
+   "type": "text",
+   "default": "Lockups on each ground",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.text4": {
+   "type": "text",
+   "default": "Clear space and sizes",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-logo.text5": {
+   "type": "text",
+   "default": "Six ways to break it",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-logo"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-parts.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-parts.section": {
+   "type": "text",
+   "default": "Components and words",
+   "size": 72,
+   "lines": 2,
+   "width": 740,
+   "limit": 20,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-parts.text-c": {
+   "type": "text",
+   "default": "Contents",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-parts.text2": {
+   "type": "text",
+   "default": "Components at 1:1",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-parts.text3": {
+   "type": "text",
+   "default": "The invoice list, annotated",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-parts.text4": {
+   "type": "text",
+   "default": "The quarter in five states",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-parts.text5": {
+   "type": "text",
+   "default": "Money, dates and quarters",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-parts.text6": {
+   "type": "text",
+   "default": "How the app talks",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-parts.text7": {
+   "type": "text",
+   "default": "Word list",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-parts"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "open-tokens.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.section": {
+   "type": "text",
+   "default": "Tokens",
+   "size": 144,
+   "lines": 1,
+   "width": 740,
+   "limit": 7,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text-c": {
+   "type": "text",
+   "default": "Contents",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text2": {
+   "type": "text",
+   "default": "Six colours",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text3": {
+   "type": "text",
+   "default": "Colour tokens, light and dark",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text4": {
+   "type": "text",
+   "default": "Status colours",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text5": {
+   "type": "text",
+   "default": "Scales, 50 to 900",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text6": {
+   "type": "text",
+   "default": "Geist and Geist Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text7": {
+   "type": "text",
+   "default": "Type tokens",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text8": {
+   "type": "text",
+   "default": "Figures that line up",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-tokens.text9": {
+   "type": "text",
+   "default": "Space, radius and grid",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-tokens"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.section": {
+   "type": "text",
+   "default": "Surfaces",
+   "size": 144,
+   "lines": 1,
+   "width": 740,
+   "limit": 8,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text-c": {
+   "type": "text",
+   "default": "Contents",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text2": {
+   "type": "text",
+   "default": "The app",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text3": {
+   "type": "text",
+   "default": "The quarter statement",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text4": {
+   "type": "text",
+   "default": "Store listing and posts",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text5": {
+   "type": "text",
+   "default": "Pictures: figures, fields, screens",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 67,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "open-use.text6": {
+   "type": "text",
+   "default": "Assets and exports",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 69,
+   "pages": [
+    "open-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.overdue-b": {
+   "type": "text",
+   "default": "Overdue",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 70,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text": {
+   "type": "text",
+   "default": "Success",
+   "size": 72,
+   "lines": 1,
+   "width": 1080,
+   "limit": 16,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text-b": {
+   "type": "text",
+   "default": "Saved, done, correct",
+   "size": 16,
+   "lines": 1,
+   "width": 1080,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text-b2": {
+   "type": "text",
+   "default": "Look at this soon",
+   "size": 16,
+   "lines": 1,
+   "width": 1080,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text-b3": {
+   "type": "text",
+   "default": "Something went wrong",
+   "size": 16,
+   "lines": 1,
+   "width": 1080,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text-b4": {
+   "type": "text",
+   "default": "Good to know",
+   "size": 16,
+   "lines": 1,
+   "width": 1080,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text-c": {
+   "type": "text",
+   "default": "Status colours",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "pairs.text-n": {
+   "type": "text",
+   "default": "Four invoice states and the colour each one wears",
+   "size": 28,
+   "lines": 2,
+   "width": 480,
+   "limit": 49,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-p": {
+   "type": "text",
+   "default": "Amount",
+   "size": 12,
+   "lines": 1,
+   "width": 824,
+   "limit": 50,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-q": {
+   "type": "text",
+   "default": "Invoice",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 72,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-q2": {
+   "type": "text",
+   "default": "Client",
+   "size": 12,
+   "lines": 1,
+   "width": 1028,
+   "limit": 61,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-q3": {
+   "type": "text",
+   "default": "Due",
+   "size": 12,
+   "lines": 1,
+   "width": 688,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-q4": {
+   "type": "text",
+   "default": "Status",
+   "size": 12,
+   "lines": 1,
+   "width": 328,
+   "limit": 20,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-s": {
+   "type": "text",
+   "default": "Tran Ceramics",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-s5": {
+   "type": "text",
+   "default": "Pell and Dunn",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-s6": {
+   "type": "text",
+   "default": "Wicks Bakery",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-s7": {
+   "type": "text",
+   "default": "Ashby Cycles",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-s8": {
+   "type": "text",
+   "default": "Okafor Stone",
+   "size": 16,
+   "lines": 1,
+   "width": 1028,
+   "limit": 62,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-t": {
+   "type": "text",
+   "default": "14 Aug",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 44,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-t5": {
+   "type": "text",
+   "default": "19 Sep",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 44,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-t6": {
+   "type": "text",
+   "default": "29 Jul",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 44,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-t7": {
+   "type": "text",
+   "default": "17 Jul",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 44,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-t8": {
+   "type": "text",
+   "default": "02 Jul",
+   "size": 16,
+   "lines": 1,
+   "width": 688,
+   "limit": 44,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v": {
+   "type": "text",
+   "default": "Overdue",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v2": {
+   "type": "text",
+   "default": "Overdue",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v3": {
+   "type": "text",
+   "default": "Due soon",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v4": {
+   "type": "text",
+   "default": "Draft",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v5": {
+   "type": "text",
+   "default": "Draft",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v6": {
+   "type": "text",
+   "default": "Paid",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v7": {
+   "type": "text",
+   "default": "Paid",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-v8": {
+   "type": "text",
+   "default": "Paid",
+   "size": 16,
+   "lines": 1,
+   "width": 304,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w": {
+   "type": "text",
+   "default": "Paper 900 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 121,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w2": {
+   "type": "text",
+   "default": "Paper 700 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 1015,
+   "limit": 104,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w3": {
+   "type": "text",
+   "default": "Paper 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 846,
+   "limit": 87,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w4": {
+   "type": "text",
+   "default": "Fern 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 677,
+   "limit": 69,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w5": {
+   "type": "text",
+   "default": "Marigold 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 508,
+   "limit": 52,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w6": {
+   "type": "text",
+   "default": "Clay 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 339,
+   "limit": 34,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-w7": {
+   "type": "text",
+   "default": "Paper 100 on Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 170,
+   "limit": 23,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x": {
+   "type": "text",
+   "default": "Client, amount",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 123,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x2": {
+   "type": "text",
+   "default": "Due date",
+   "size": 12,
+   "lines": 1,
+   "width": 1015,
+   "limit": 105,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x3": {
+   "type": "text",
+   "default": "Draft status",
+   "size": 12,
+   "lines": 1,
+   "width": 846,
+   "limit": 88,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x4": {
+   "type": "text",
+   "default": "Paid",
+   "size": 12,
+   "lines": 1,
+   "width": 677,
+   "limit": 70,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x5": {
+   "type": "text",
+   "default": "Due soon",
+   "size": 12,
+   "lines": 1,
+   "width": 508,
+   "limit": 53,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x6": {
+   "type": "text",
+   "default": "Overdue",
+   "size": 12,
+   "lines": 1,
+   "width": 339,
+   "limit": 35,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-x7": {
+   "type": "text",
+   "default": "Button label",
+   "size": 12,
+   "lines": 1,
+   "width": 170,
+   "limit": 17,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z": {
+   "type": "text",
+   "default": "Pair",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z10": {
+   "type": "text",
+   "default": "Paper 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z11": {
+   "type": "text",
+   "default": "Draft status",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z13": {
+   "type": "text",
+   "default": "Fern 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z14": {
+   "type": "text",
+   "default": "Paid",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z16": {
+   "type": "text",
+   "default": "Marigold 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z17": {
+   "type": "text",
+   "default": "Due soon",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z19": {
+   "type": "text",
+   "default": "Clay 600 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z2": {
+   "type": "text",
+   "default": "Used on",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 42,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z20": {
+   "type": "text",
+   "default": "Overdue",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z22": {
+   "type": "text",
+   "default": "Paper 100 on Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z23": {
+   "type": "text",
+   "default": "Button label",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z3": {
+   "type": "text",
+   "default": "Ratio",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z4": {
+   "type": "text",
+   "default": "Paper 900 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z5": {
+   "type": "text",
+   "default": "Client, amount",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z7": {
+   "type": "text",
+   "default": "Paper 700 on Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 73,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text-z8": {
+   "type": "text",
+   "default": "Due date",
+   "size": 12,
+   "lines": 1,
+   "width": 414,
+   "limit": 43,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "pairs.text2": {
+   "type": "text",
+   "default": "Warning",
+   "size": 72,
+   "lines": 1,
+   "width": 1080,
+   "limit": 16,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text3": {
+   "type": "text",
+   "default": "Error",
+   "size": 72,
+   "lines": 1,
+   "width": 1080,
+   "limit": 16,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "pairs.text4": {
+   "type": "text",
+   "default": "Info",
+   "size": 72,
+   "lines": 1,
+   "width": 1080,
+   "limit": 16,
+   "pages": [
+    "pairs"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "palette.job": {
+   "type": "text",
+   "default": "The page ground, and text on Ledger",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 64,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.job-b": {
+   "type": "text",
+   "default": "Due dates and warnings",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 40,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.job-b2": {
+   "type": "text",
+   "default": "Money set aside and success",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 40,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.job-b3": {
+   "type": "text",
+   "default": "Danger and overdue",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 40,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.job-b4": {
+   "type": "text",
+   "default": "The highlight, behind words",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 41,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.job2": {
+   "type": "text",
+   "default": "Ink, the mark and every action",
+   "size": 16,
+   "lines": 1,
+   "width": 640,
+   "limit": 64,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text": {
+   "type": "text",
+   "default": "Paper",
+   "size": 72,
+   "lines": 1,
+   "width": 1184,
+   "limit": 18,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b": {
+   "type": "text",
+   "default": "Marigold",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 15,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b2": {
+   "type": "text",
+   "default": "Fern",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 15,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b3": {
+   "type": "text",
+   "default": "Clay",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 15,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b4": {
+   "type": "text",
+   "default": "Lime",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 15,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-c": {
+   "type": "text",
+   "default": "Six colours",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.text2": {
+   "type": "text",
+   "default": "Ledger",
+   "size": 40,
+   "lines": 1,
+   "width": 1184,
+   "limit": 26,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "print.fold": {
+   "type": "text",
+   "default": "Fold",
+   "size": 12,
+   "lines": 1,
+   "width": 605,
+   "limit": 7,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.mm-wide-mm": {
+   "type": "text",
+   "default": "148 mm wide, 105 mm high",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 76,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.print-spec": {
+   "type": "text",
+   "default": "Print spec",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.print-spec-b": {
+   "type": "text",
+   "default": "Print spec",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.questions": {
+   "type": "text",
+   "default": "Questions: hello@quarterday.example",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 63,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.set-aside-july": {
+   "type": "text",
+   "default": "Set aside, July to September",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 63,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.statement": {
+   "type": "text",
+   "default": "Statement 0003",
+   "size": 12,
+   "lines": 1,
+   "width": 527,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b3": {
+   "type": "text",
+   "default": "28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 527,
+   "limit": 54,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b4": {
+   "type": "text",
+   "default": "Size",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b5": {
+   "type": "text",
+   "default": "Stock",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b6": {
+   "type": "text",
+   "default": "Colour",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b7": {
+   "type": "text",
+   "default": "Bleed",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b8": {
+   "type": "text",
+   "default": "Margin",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-b9": {
+   "type": "text",
+   "default": "Finish",
+   "size": 12,
+   "lines": 1,
+   "width": 484,
+   "limit": 50,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c": {
+   "type": "text",
+   "default": "The quarter statement",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c2": {
+   "type": "text",
+   "default": "A6 landscape, 148 x 105 mm",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c3": {
+   "type": "text",
+   "default": "120 gsm uncoated",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c4": {
+   "type": "text",
+   "default": "Ledger on Paper, one colour",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c5": {
+   "type": "text",
+   "default": "None",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c6": {
+   "type": "text",
+   "default": "8 mm all round",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-c7": {
+   "type": "text",
+   "default": "Matt, no varnish",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d": {
+   "type": "text",
+   "default": "Size",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d2": {
+   "type": "text",
+   "default": "Stock",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d3": {
+   "type": "text",
+   "default": "Colour",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d4": {
+   "type": "text",
+   "default": "Bleed",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d5": {
+   "type": "text",
+   "default": "Margin",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-d6": {
+   "type": "text",
+   "default": "Finish",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e10": {
+   "type": "text",
+   "default": "Matt, no varnish",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e5": {
+   "type": "text",
+   "default": "A6 landscape, 148 x 105 mm",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e6": {
+   "type": "text",
+   "default": "120 gsm uncoated",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e7": {
+   "type": "text",
+   "default": "Ledger on Paper, one colour",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e8": {
+   "type": "text",
+   "default": "None",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text-e9": {
+   "type": "text",
+   "default": "8 mm all round",
+   "size": 12,
+   "lines": 1,
+   "width": 666,
+   "limit": 90,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text3": {
+   "type": "text",
+   "default": "Invoiced",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 63,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text4": {
+   "type": "text",
+   "default": "Tax set aside",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 63,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text5": {
+   "type": "text",
+   "default": "Next BAS due",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 63,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "print.text6": {
+   "type": "text",
+   "default": "The quarter statement, A6, to scale.",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 58,
+   "pages": [
+    "print"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "scale.sample": {
+   "type": "text",
+   "default": "Every quarter, sorted.",
+   "size": 48,
+   "lines": 1,
+   "width": 1152,
+   "limit": 22,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample2": {
+   "type": "text",
+   "default": "July to September",
+   "size": 28,
+   "lines": 1,
+   "width": 1152,
+   "limit": 35,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample3": {
+   "type": "text",
+   "default": "Your BAS is due on 28 October.",
+   "size": 24,
+   "lines": 1,
+   "width": 1152,
+   "limit": 45,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample4": {
+   "type": "text",
+   "default": "Quarterday sets aside tax from every invoice you send.",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 68,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample5": {
+   "type": "text",
+   "default": "Lodge by 28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 66,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample6": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 68,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.sample7": {
+   "type": "text",
+   "default": "#F5F5F2 --surface 28 Oct",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 92,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text-c": {
+   "type": "text",
+   "default": "Type tokens",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text2": {
+   "type": "text",
+   "default": "Page titles and the one big figure",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 34,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text3": {
+   "type": "text",
+   "default": "Screen and card headings",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 24,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text4": {
+   "type": "text",
+   "default": "Introductions, two lines at most",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 32,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text5": {
+   "type": "text",
+   "default": "Running text and controls",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 25,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text6": {
+   "type": "text",
+   "default": "Toast text and card state headlines",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 35,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text7": {
+   "type": "text",
+   "default": "Captions, heads and feet",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 24,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "scale.text8": {
+   "type": "text",
+   "default": "Values only: hex, size, token, time",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 35,
+   "pages": [
+    "scale"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.banner-wide": {
+   "type": "text",
+   "default": "Banner, wide",
+   "size": 12,
+   "lines": 1,
+   "width": 160,
+   "limit": 21,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "social.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-b": {
+   "type": "text",
+   "default": "July to September$4,180Harlow Joinery12 Sep$2,400.00Mende Studio03 Sep$860.00Okoro Print26 Aug$920.00Lodge BASSee invoices",
+   "size": 16,
+   "lines": 6,
+   "width": 181,
+   "limit": 122,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-b2": {
+   "type": "text",
+   "default": "InvoicesHarlow Joinery12 Sep$2,400.00Mende Studio03 Sep$860.00Okoro Print26 Aug$920.00Set aside $312",
+   "size": 16,
+   "lines": 5,
+   "width": 181,
+   "limit": 100,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-b3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-c": {
+   "type": "text",
+   "default": "July to September$4,180Harlow Joinery12 Sep$2,400.00Mende Studio03 Sep$860.00Okoro Print26 Aug$920.00Lodge BASSee invoices",
+   "size": 16,
+   "lines": 5,
+   "width": 260,
+   "limit": 135,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-c2": {
+   "type": "text",
+   "default": "InvoicesHarlow Joinery12 Sep$2,400.00Mende Studio03 Sep$860.00Okoro Print26 Aug$920.00Set aside $312",
+   "size": 16,
+   "lines": 4,
+   "width": 260,
+   "limit": 108,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-c3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-d": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.box-e": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.every-quarter-already": {
+   "type": "text",
+   "default": "Every quarter, already sorted.",
+   "size": 48,
+   "lines": 3,
+   "width": 336,
+   "limit": 35,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.icon-px-screenshots": {
+   "type": "text",
+   "default": "Icon 1024 x 1024 px, screenshots 1290 x 2796 px",
+   "size": 12,
+   "lines": 1,
+   "width": 698,
+   "limit": 95,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.icon-px-screenshots-b": {
+   "type": "text",
+   "default": "Icon 1024 x 1024 px. Screenshots 1290 x 2796 px.",
+   "size": 12,
+   "lines": 3,
+   "width": 121,
+   "limit": 49,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.invoices": {
+   "type": "text",
+   "default": "Invoices",
+   "size": 28,
+   "lines": 1,
+   "width": 1216,
+   "limit": 44,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.july-september": {
+   "type": "text",
+   "default": "July to September",
+   "size": 16,
+   "lines": 1,
+   "width": 1216,
+   "limit": 75,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.listing-post-spec": {
+   "type": "text",
+   "default": "Listing and post spec",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "social.mark-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "social.name": {
+   "type": "text",
+   "default": "quarterday",
+   "size": 12,
+   "lines": 1,
+   "width": 364,
+   "limit": 37,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.post-square": {
+   "type": "text",
+   "default": "Post, square",
+   "size": 12,
+   "lines": 1,
+   "width": 160,
+   "limit": 21,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "social.set-aside": {
+   "type": "text",
+   "default": "Set aside $312",
+   "size": 16,
+   "lines": 1,
+   "width": 1192,
+   "limit": 73,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.sponsored": {
+   "type": "text",
+   "default": "Sponsored",
+   "size": 12,
+   "lines": 1,
+   "width": 364,
+   "limit": 37,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.tax-set-aside": {
+   "type": "text",
+   "default": "Tax set aside from every invoice.",
+   "size": 28,
+   "lines": 2,
+   "width": 228,
+   "limit": 33,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text": {
+   "type": "text",
+   "default": "Plain Co",
+   "size": 64,
+   "lines": 1,
+   "width": 456,
+   "limit": 10,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "line"
+  },
+  "social.text-b": {
+   "type": "text",
+   "default": "Your BAS dates, in plain words.",
+   "size": 12,
+   "lines": 1,
+   "width": 536,
+   "limit": 31,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "social.text-c": {
+   "type": "text",
+   "default": "Store listing and posts",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "social.text-f": {
+   "type": "text",
+   "default": "App store listing",
+   "size": 12,
+   "lines": 1,
+   "width": 348,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-g": {
+   "type": "text",
+   "default": "App store listing",
+   "size": 12,
+   "lines": 1,
+   "width": 121,
+   "limit": 17,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-h": {
+   "type": "text",
+   "default": "Every quarter, already sorted.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-i": {
+   "type": "text",
+   "default": "1080 x 1080 px. At most one highlight per post.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 47,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j": {
+   "type": "text",
+   "default": "Listing",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j2": {
+   "type": "text",
+   "default": "Icon",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j3": {
+   "type": "text",
+   "default": "Post",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j4": {
+   "type": "text",
+   "default": "Highlight",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j5": {
+   "type": "text",
+   "default": "Headline",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-j6": {
+   "type": "text",
+   "default": "Ground",
+   "size": 12,
+   "lines": 1,
+   "width": 294,
+   "limit": 30,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k": {
+   "type": "text",
+   "default": "Icon, name, one line, one pill",
+   "size": 12,
+   "lines": 1,
+   "width": 270,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k2": {
+   "type": "text",
+   "default": "The symbol on Ledger",
+   "size": 12,
+   "lines": 1,
+   "width": 270,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k3": {
+   "type": "text",
+   "default": "Square, 1:1, 1080 x 1080 px",
+   "size": 12,
+   "lines": 1,
+   "width": 270,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k4": {
+   "type": "text",
+   "default": "One per post",
+   "size": 12,
+   "lines": 1,
+   "width": 270,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k5": {
+   "type": "text",
+   "default": "Display, 135 px on a 1080 px post, three lines at most",
+   "size": 12,
+   "lines": 2,
+   "width": 270,
+   "limit": 73,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "social.text-k6": {
+   "type": "text",
+   "default": "Ledger or white",
+   "size": 12,
+   "lines": 1,
+   "width": 270,
+   "limit": 36,
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "space.body": {
+   "type": "text",
+   "default": "Keep the gap marked x clear on every side. It is one quarter of the symbol's height, and nothing else sits inside it.",
+   "size": 16,
+   "lines": 2,
+   "width": 480,
+   "limit": 117,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.body-b": {
+   "type": "text",
+   "default": "On its own, the symbol needs the same gap, a quarter of its height, all the way round.",
+   "size": 16,
+   "lines": 2,
+   "width": 340,
+   "limit": 86,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.minimum-sizes-true": {
+   "type": "text",
+   "default": "Minimum sizes, true size",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-label1": {
+   "type": "text",
+   "default": "Symbol, screen",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-label2": {
+   "type": "text",
+   "default": "Symbol, print",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-label3": {
+   "type": "text",
+   "default": "Lockup, screen",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-label4": {
+   "type": "text",
+   "default": "Lockup, print",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-value2": {
+   "type": "text",
+   "default": "5 mm",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 92,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-value3": {
+   "type": "text",
+   "default": "24 px tall",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 92,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.row-value4": {
+   "type": "text",
+   "default": "8 mm tall",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 92,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.text-c": {
+   "type": "text",
+   "default": "Clear space and sizes",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.text4": {
+   "type": "text",
+   "default": "Lockup, 24 px tall",
+   "size": 12,
+   "lines": 1,
+   "width": 188,
+   "limit": 25,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "space.true-size": {
+   "type": "text",
+   "default": "True size",
+   "size": 12,
+   "lines": 1,
+   "width": 292,
+   "limit": 29,
+   "pages": [
+    "space"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "states.bas-ready": {
+   "type": "text",
+   "default": "Your BAS is ready.",
+   "size": 24,
+   "lines": 2,
+   "width": 184,
+   "limit": 24,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.card-five-steps": {
+   "type": "text",
+   "default": "One card, five steps.",
+   "size": 48,
+   "lines": 1,
+   "width": 1184,
+   "limit": 25,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.could-reach-bank": {
+   "type": "text",
+   "default": "We could not reach your bank. Try again.",
+   "size": 16,
+   "lines": 2,
+   "width": 168,
+   "limit": 40,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.due-days": {
+   "type": "text",
+   "default": "Due in 6 days",
+   "size": 24,
+   "lines": 1,
+   "width": 184,
+   "limit": 13,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.label4": {
+   "type": "text",
+   "default": "Try again",
+   "size": 16,
+   "lines": 1,
+   "width": 148,
+   "limit": 15,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.lodge-october": {
+   "type": "text",
+   "default": "Lodge by 28 October.",
+   "size": 16,
+   "lines": 1,
+   "width": 184,
+   "limit": 20,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.lodge-october-b": {
+   "type": "text",
+   "default": "Lodge by 28 October.",
+   "size": 16,
+   "lines": 1,
+   "width": 184,
+   "limit": 20,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.lodged-october-nothing": {
+   "type": "text",
+   "default": "Lodged 21 October. Nothing is late.",
+   "size": 16,
+   "lines": 2,
+   "width": 184,
+   "limit": 37,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.of": {
+   "type": "text",
+   "default": "30% of $4,180",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 94,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.quarter": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 72,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.quarter2": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 924,
+   "limit": 46,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.quarter3": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 684,
+   "limit": 21,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.quarter4": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 444,
+   "limit": 46,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.quarter5": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 204,
+   "limit": 21,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.sentence": {
+   "type": "text",
+   "default": "The same card at each step of a BAS quarter. Only the words, one colour and the pill change.",
+   "size": 16,
+   "lines": 3,
+   "width": 308,
+   "limit": 96,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.sentence-b": {
+   "type": "text",
+   "default": "The same card at each step of a BAS quarter. Only the words, one colour and the pill change.",
+   "size": 16,
+   "lines": 4,
+   "width": 222,
+   "limit": 92,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.set-aside-far": {
+   "type": "text",
+   "default": "set aside so far",
+   "size": 16,
+   "lines": 1,
+   "width": 184,
+   "limit": 18,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-b": {
+   "type": "text",
+   "default": "Setting aside",
+   "size": 12,
+   "lines": 1,
+   "width": 1168,
+   "limit": 95,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-b2": {
+   "type": "text",
+   "default": "Ready to lodge",
+   "size": 12,
+   "lines": 1,
+   "width": 928,
+   "limit": 61,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-b3": {
+   "type": "text",
+   "default": "Due in 6 days",
+   "size": 12,
+   "lines": 1,
+   "width": 688,
+   "limit": 28,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-b4": {
+   "type": "text",
+   "default": "Lodged",
+   "size": 12,
+   "lines": 1,
+   "width": 448,
+   "limit": 61,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-b5": {
+   "type": "text",
+   "default": "Bank not reached",
+   "size": 12,
+   "lines": 1,
+   "width": 208,
+   "limit": 28,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c": {
+   "type": "text",
+   "default": "The quarter in five states",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c2": {
+   "type": "text",
+   "default": "--success, hairline 1",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 30,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c3": {
+   "type": "text",
+   "default": "--action, --action-label, --focus",
+   "size": 12,
+   "lines": 2,
+   "width": 224,
+   "limit": 60,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c4": {
+   "type": "text",
+   "default": "--warning, --marker, --action",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 30,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c5": {
+   "type": "text",
+   "default": "--success, --surface",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 30,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "states.text-c6": {
+   "type": "text",
+   "default": "--danger, --action",
+   "size": 12,
+   "lines": 1,
+   "width": 224,
+   "limit": 30,
+   "pages": [
+    "states"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.every-token-sheet": {
+   "type": "text",
+   "default": "Every token, one sheet.",
+   "size": 48,
+   "lines": 1,
+   "width": 1184,
+   "limit": 23,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.sentence": {
+   "type": "text",
+   "default": "Colour, type, space and radius, named as the app names them. Copy from here.",
+   "size": 16,
+   "lines": 2,
+   "width": 340,
+   "limit": 76,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.sentence-b": {
+   "type": "text",
+   "default": "Colour, type, space and radius, named as the app names them. Copy from here.",
+   "size": 16,
+   "lines": 1,
+   "width": 680,
+   "limit": 76,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c": {
+   "type": "text",
+   "default": "Token sheet",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c2": {
+   "type": "text",
+   "default": "Ledger",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c3": {
+   "type": "text",
+   "default": "Paper",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c4": {
+   "type": "text",
+   "default": "Marigold",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c5": {
+   "type": "text",
+   "default": "Fern",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c6": {
+   "type": "text",
+   "default": "Clay",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-c7": {
+   "type": "text",
+   "default": "Lime",
+   "size": 16,
+   "lines": 1,
+   "width": 1152,
+   "limit": 120,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.text-d": {
+   "type": "text",
+   "default": "Ink, the mark and every action",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-d2": {
+   "type": "text",
+   "default": "The page ground, and text on Ledger",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-d3": {
+   "type": "text",
+   "default": "Due dates and warnings",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-d4": {
+   "type": "text",
+   "default": "Money set aside and success",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-d5": {
+   "type": "text",
+   "default": "Danger and overdue",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 115,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-d6": {
+   "type": "text",
+   "default": "The highlight, behind words",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 120,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.text-f": {
+   "type": "text",
+   "default": "--border #DAD8CF, rules and borders",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-g": {
+   "type": "text",
+   "default": "Section openers fill as many Lime quarters as the section number. Nothing else in the book does.",
+   "size": 12,
+   "lines": 2,
+   "width": 384,
+   "limit": 96,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h": {
+   "type": "text",
+   "default": "Display",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h2": {
+   "type": "text",
+   "default": "Title",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h3": {
+   "type": "text",
+   "default": "Lead",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h4": {
+   "type": "text",
+   "default": "Body",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h5": {
+   "type": "text",
+   "default": "Strong",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h6": {
+   "type": "text",
+   "default": "Label",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-h7": {
+   "type": "text",
+   "default": "Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i": {
+   "type": "text",
+   "default": "Page titles and the one big figure",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i2": {
+   "type": "text",
+   "default": "Screen and card headings",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i3": {
+   "type": "text",
+   "default": "Introductions, two lines at most",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i4": {
+   "type": "text",
+   "default": "Running text and controls",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i5": {
+   "type": "text",
+   "default": "Toast text and card state headlines",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i6": {
+   "type": "text",
+   "default": "Captions, heads and feet",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-i7": {
+   "type": "text",
+   "default": "Values only: hex, size, token, time",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-j": {
+   "type": "text",
+   "default": "Geist",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-j2": {
+   "type": "text",
+   "default": "Geist Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-j3": {
+   "type": "text",
+   "default": "IBM Plex Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 784,
+   "limit": 106,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "summary.text-l": {
+   "type": "text",
+   "default": "Display and body",
+   "size": 12,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-l2": {
+   "type": "text",
+   "default": "Values and specs",
+   "size": 12,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-l3": {
+   "type": "text",
+   "default": "Values",
+   "size": 12,
+   "lines": 1,
+   "width": 784,
+   "limit": 78,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "summary.text-m": {
+   "type": "text",
+   "default": "The one big figure is Display, 48 on 48, Medium 500, with tabular figures.",
+   "size": 12,
+   "lines": 2,
+   "width": 384,
+   "limit": 77,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-o": {
+   "type": "text",
+   "default": "chip 8",
+   "size": 12,
+   "lines": 1,
+   "width": 132,
+   "limit": 17,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-o2": {
+   "type": "text",
+   "default": "swatch 12",
+   "size": 12,
+   "lines": 1,
+   "width": 132,
+   "limit": 17,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-o3": {
+   "type": "text",
+   "default": "card 26 shown at 64",
+   "size": 12,
+   "lines": 2,
+   "width": 108,
+   "limit": 29,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-o4": {
+   "type": "text",
+   "default": "pill 999",
+   "size": 12,
+   "lines": 1,
+   "width": 132,
+   "limit": 17,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-p": {
+   "type": "text",
+   "default": "Cards that hold a screen are 26. Swatches and specimens are 12.",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 63,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-q": {
+   "type": "text",
+   "default": "The one big figure is Display, 48 on 48, Medium 500, with tabular figures.",
+   "size": 12,
+   "lines": 1,
+   "width": 680,
+   "limit": 74,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t": {
+   "type": "text",
+   "default": "Ledger",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 68,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t2": {
+   "type": "text",
+   "default": "Paper",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 68,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t3": {
+   "type": "text",
+   "default": "Marigold",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 68,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t4": {
+   "type": "text",
+   "default": "Fern",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 68,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t5": {
+   "type": "text",
+   "default": "Clay",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 68,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-t6": {
+   "type": "text",
+   "default": "Lime",
+   "size": 16,
+   "lines": 1,
+   "width": 678,
+   "limit": 70,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.text-u": {
+   "type": "text",
+   "default": "Ink, the mark and every action",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 47,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-u2": {
+   "type": "text",
+   "default": "The page ground, and text on Ledger",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 47,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-u3": {
+   "type": "text",
+   "default": "Due dates and warnings",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 47,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-u4": {
+   "type": "text",
+   "default": "Money set aside and success",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 47,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-u5": {
+   "type": "text",
+   "default": "Danger and overdue",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 47,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-u6": {
+   "type": "text",
+   "default": "The highlight, behind words",
+   "size": 12,
+   "lines": 1,
+   "width": 474,
+   "limit": 49,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.text-v": {
+   "type": "text",
+   "default": "--border #DAD8CF, rules and borders",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 97,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-w": {
+   "type": "text",
+   "default": "Section openers fill as many Lime quarters as the section number. Nothing else in the book does.",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 96,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x": {
+   "type": "text",
+   "default": "Display",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x10": {
+   "type": "text",
+   "default": "IBM Plex Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 97,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "summary.text-x2": {
+   "type": "text",
+   "default": "Title",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x3": {
+   "type": "text",
+   "default": "Lead",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x4": {
+   "type": "text",
+   "default": "Body",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x5": {
+   "type": "text",
+   "default": "Strong",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x6": {
+   "type": "text",
+   "default": "Label",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x7": {
+   "type": "text",
+   "default": "Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x8": {
+   "type": "text",
+   "default": "Geist",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-x9": {
+   "type": "text",
+   "default": "Geist Mono",
+   "size": 16,
+   "lines": 1,
+   "width": 714,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z": {
+   "type": "text",
+   "default": "Page titles and the one big figure",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z10": {
+   "type": "text",
+   "default": "Values",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "summary.text-z16": {
+   "type": "text",
+   "default": "chip 8",
+   "size": 12,
+   "lines": 1,
+   "width": 234,
+   "limit": 31,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "summary.text-z17": {
+   "type": "text",
+   "default": "swatch 12",
+   "size": 12,
+   "lines": 1,
+   "width": 182,
+   "limit": 24,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z18": {
+   "type": "text",
+   "default": "card 26 at 64",
+   "size": 12,
+   "lines": 1,
+   "width": 130,
+   "limit": 17,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z19": {
+   "type": "text",
+   "default": "pill 999",
+   "size": 12,
+   "lines": 1,
+   "width": 46,
+   "limit": 8,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z2": {
+   "type": "text",
+   "default": "Screen and card headings",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z20": {
+   "type": "text",
+   "default": "Cards that hold a screen are 26. Swatches and specimens are 12.",
+   "size": 12,
+   "lines": 2,
+   "width": 234,
+   "limit": 63,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z21": {
+   "type": "text",
+   "default": "Cards that hold a screen are 26. Swatches and specimens are 12.",
+   "size": 12,
+   "lines": 2,
+   "width": 234,
+   "limit": 63,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "summary.text-z3": {
+   "type": "text",
+   "default": "Introductions, two lines at most",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z4": {
+   "type": "text",
+   "default": "Running text and controls",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z5": {
+   "type": "text",
+   "default": "Toast text and card state headlines",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z6": {
+   "type": "text",
+   "default": "Captions, heads and feet",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z7": {
+   "type": "text",
+   "default": "Values only: hex, size, token, time",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z8": {
+   "type": "text",
+   "default": "Display and body",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text-z9": {
+   "type": "text",
+   "default": "Values and specs",
+   "size": 12,
+   "lines": 1,
+   "width": 440,
+   "limit": 44,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text2": {
+   "type": "text",
+   "default": "Colour",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text3": {
+   "type": "text",
+   "default": "Type",
+   "size": 12,
+   "lines": 1,
+   "width": 784,
+   "limit": 71,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text4": {
+   "type": "text",
+   "default": "Space, 8 px steps",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text5": {
+   "type": "text",
+   "default": "Share of use",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 23,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text6": {
+   "type": "text",
+   "default": "Faces",
+   "size": 12,
+   "lines": 1,
+   "width": 784,
+   "limit": 23,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "summary.text7": {
+   "type": "text",
+   "default": "Radius",
+   "size": 12,
+   "lines": 1,
+   "width": 384,
+   "limit": 38,
+   "pages": [
+    "summary"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.contrast": {
+   "type": "text",
+   "default": "Contrast",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 49,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.contrast2": {
+   "type": "text",
+   "default": "Contrast",
+   "size": 12,
+   "lines": 1,
+   "width": 1072,
+   "limit": 61,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.from": {
+   "type": "text",
+   "default": "From",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 41,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.from2": {
+   "type": "text",
+   "default": "From",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 32,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label": {
+   "type": "text",
+   "default": "Surface",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b": {
+   "type": "text",
+   "default": "Surface",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b10": {
+   "type": "text",
+   "default": "Action label",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b11": {
+   "type": "text",
+   "default": "Success",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b12": {
+   "type": "text",
+   "default": "Warning",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b13": {
+   "type": "text",
+   "default": "Danger",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b14": {
+   "type": "text",
+   "default": "Surface",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b15": {
+   "type": "text",
+   "default": "Raised",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b16": {
+   "type": "text",
+   "default": "Sunken",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b17": {
+   "type": "text",
+   "default": "Text",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b18": {
+   "type": "text",
+   "default": "Text soft",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b19": {
+   "type": "text",
+   "default": "Quiet",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b2": {
+   "type": "text",
+   "default": "Raised",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b20": {
+   "type": "text",
+   "default": "Border",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b21": {
+   "type": "text",
+   "default": "Focus",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b22": {
+   "type": "text",
+   "default": "Action",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b23": {
+   "type": "text",
+   "default": "Action label",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b24": {
+   "type": "text",
+   "default": "Success",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b25": {
+   "type": "text",
+   "default": "Warning",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b26": {
+   "type": "text",
+   "default": "Danger",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 53,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b3": {
+   "type": "text",
+   "default": "Sunken",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b4": {
+   "type": "text",
+   "default": "Text",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b5": {
+   "type": "text",
+   "default": "Text soft",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b6": {
+   "type": "text",
+   "default": "Quiet",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b7": {
+   "type": "text",
+   "default": "Border",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b8": {
+   "type": "text",
+   "default": "Focus",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label-b9": {
+   "type": "text",
+   "default": "Action",
+   "size": 12,
+   "lines": 1,
+   "width": 1156,
+   "limit": 116,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label10": {
+   "type": "text",
+   "default": "Action label",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label11": {
+   "type": "text",
+   "default": "Success",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label12": {
+   "type": "text",
+   "default": "Warning",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label13": {
+   "type": "text",
+   "default": "Danger",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label14": {
+   "type": "text",
+   "default": "Surface",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label15": {
+   "type": "text",
+   "default": "Raised",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label16": {
+   "type": "text",
+   "default": "Sunken",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label17": {
+   "type": "text",
+   "default": "Text",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label18": {
+   "type": "text",
+   "default": "Text soft",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label19": {
+   "type": "text",
+   "default": "Quiet",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label2": {
+   "type": "text",
+   "default": "Raised",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label20": {
+   "type": "text",
+   "default": "Border",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label21": {
+   "type": "text",
+   "default": "Focus",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label22": {
+   "type": "text",
+   "default": "Action",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label23": {
+   "type": "text",
+   "default": "Action label",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label24": {
+   "type": "text",
+   "default": "Success",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label25": {
+   "type": "text",
+   "default": "Warning",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label26": {
+   "type": "text",
+   "default": "Danger",
+   "size": 12,
+   "lines": 1,
+   "width": 662,
+   "limit": 66,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label3": {
+   "type": "text",
+   "default": "Sunken",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label4": {
+   "type": "text",
+   "default": "Text",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label5": {
+   "type": "text",
+   "default": "Text soft",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label6": {
+   "type": "text",
+   "default": "Quiet",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label7": {
+   "type": "text",
+   "default": "Border",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label8": {
+   "type": "text",
+   "default": "Focus",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.label9": {
+   "type": "text",
+   "default": "Action",
+   "size": 12,
+   "lines": 1,
+   "width": 686,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text-c": {
+   "type": "text",
+   "default": "Colour tokens, light and dark",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text10": {
+   "type": "text",
+   "default": "Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text11": {
+   "type": "text",
+   "default": "Paper 100",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text12": {
+   "type": "text",
+   "default": "Fern 600",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text13": {
+   "type": "text",
+   "default": "Marigold 600",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text14": {
+   "type": "text",
+   "default": "Clay 600",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text15": {
+   "type": "text",
+   "default": "Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text16": {
+   "type": "text",
+   "default": "Ledger 700",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text17": {
+   "type": "text",
+   "default": "Ledger 900",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text18": {
+   "type": "text",
+   "default": "Paper 100",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text19": {
+   "type": "text",
+   "default": "Paper 400",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text2": {
+   "type": "text",
+   "default": "Paper 100",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text20": {
+   "type": "text",
+   "default": "Paper 500",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text21": {
+   "type": "text",
+   "default": "Ledger 600",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text22": {
+   "type": "text",
+   "default": "Paper 100",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text23": {
+   "type": "text",
+   "default": "Paper 100",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text24": {
+   "type": "text",
+   "default": "Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text25": {
+   "type": "text",
+   "default": "Fern 400",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text26": {
+   "type": "text",
+   "default": "Marigold 300",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text27": {
+   "type": "text",
+   "default": "Clay 400",
+   "size": 12,
+   "lines": 1,
+   "width": 324,
+   "limit": 44,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text3": {
+   "type": "text",
+   "default": "Paper 50",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text4": {
+   "type": "text",
+   "default": "Paper 200",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text5": {
+   "type": "text",
+   "default": "Paper 900",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text6": {
+   "type": "text",
+   "default": "Paper 700",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text7": {
+   "type": "text",
+   "default": "Paper 600",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text8": {
+   "type": "text",
+   "default": "Paper 300",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.text9": {
+   "type": "text",
+   "default": "Ledger 800",
+   "size": 12,
+   "lines": 1,
+   "width": 948,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.theme": {
+   "type": "text",
+   "default": "Light theme",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 71,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.theme2": {
+   "type": "text",
+   "default": "Dark theme",
+   "size": 12,
+   "lines": 1,
+   "width": 560,
+   "limit": 56,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.value": {
+   "type": "text",
+   "default": "Value",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 58,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "system.value2": {
+   "type": "text",
+   "default": "Value",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 69,
+   "pages": [
+    "system"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.light-theme-dark": {
+   "type": "text",
+   "default": "A step with a token under it is the one the app uses. The other steps are for charts and hover states. L is the light theme, D the dark theme.",
+   "size": 12,
+   "lines": 1,
+   "width": 971,
+   "limit": 142,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "tints.text-c": {
+   "type": "text",
+   "default": "Scales, 50 to 900",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c2": {
+   "type": "text",
+   "default": "Ledger",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c3": {
+   "type": "text",
+   "default": "Paper",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c4": {
+   "type": "text",
+   "default": "Marigold",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c5": {
+   "type": "text",
+   "default": "Fern",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c6": {
+   "type": "text",
+   "default": "Clay",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.text-c7": {
+   "type": "text",
+   "default": "Lime",
+   "size": 12,
+   "lines": 1,
+   "width": 1164,
+   "limit": 70,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "tints.token": {
+   "type": "text",
+   "default": "--border D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token10": {
+   "type": "text",
+   "default": "--action-label L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token11": {
+   "type": "text",
+   "default": "--text D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token12": {
+   "type": "text",
+   "default": "--focus D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token13": {
+   "type": "text",
+   "default": "--action D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token14": {
+   "type": "text",
+   "default": "--sunken L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token15": {
+   "type": "text",
+   "default": "--border L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token16": {
+   "type": "text",
+   "default": "--text-soft D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token17": {
+   "type": "text",
+   "default": "--quiet D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token18": {
+   "type": "text",
+   "default": "--quiet L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token19": {
+   "type": "text",
+   "default": "--text-soft L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token2": {
+   "type": "text",
+   "default": "--raised D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token20": {
+   "type": "text",
+   "default": "--text L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token21": {
+   "type": "text",
+   "default": "--warning D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token22": {
+   "type": "text",
+   "default": "--warning L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token23": {
+   "type": "text",
+   "default": "--success D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token24": {
+   "type": "text",
+   "default": "--success L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token25": {
+   "type": "text",
+   "default": "--danger D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "tints.token26": {
+   "type": "text",
+   "default": "--danger L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "tints.token27": {
+   "type": "text",
+   "default": "--marker",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "tints.token3": {
+   "type": "text",
+   "default": "--focus L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token4": {
+   "type": "text",
+   "default": "--action L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token5": {
+   "type": "text",
+   "default": "--surface D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token6": {
+   "type": "text",
+   "default": "--action-label D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token7": {
+   "type": "text",
+   "default": "--sunken D",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token8": {
+   "type": "text",
+   "default": "--raised L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "tints.token9": {
+   "type": "text",
+   "default": "--surface L",
+   "size": 12,
+   "lines": 1,
+   "width": 120,
+   "limit": 16,
+   "pages": [
+    "tints"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "type-use.invoices": {
+   "type": "text",
+   "default": "Invoices",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 70,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.july-september": {
+   "type": "text",
+   "default": "July to September",
+   "size": 28,
+   "lines": 1,
+   "width": 1160,
+   "limit": 40,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.quarter": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 70,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.sentence": {
+   "type": "text",
+   "default": "The list as the app draws it. Every line of type names its token.",
+   "size": 16,
+   "lines": 1,
+   "width": 560,
+   "limit": 65,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.sentence-b": {
+   "type": "text",
+   "default": "The list as the app draws it. Every line of type names its token.",
+   "size": 16,
+   "lines": 2,
+   "width": 340,
+   "limit": 70,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.set-aside": {
+   "type": "text",
+   "default": "set aside",
+   "size": 16,
+   "lines": 1,
+   "width": 976,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b4": {
+   "type": "text",
+   "default": "Lindqvist Studio",
+   "size": 16,
+   "lines": 1,
+   "width": 1160,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b5": {
+   "type": "text",
+   "default": "Tran Ceramics",
+   "size": 16,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b6": {
+   "type": "text",
+   "default": "Pell and Dunn",
+   "size": 16,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b7": {
+   "type": "text",
+   "default": "Wicks Bakery",
+   "size": 16,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b8": {
+   "type": "text",
+   "default": "Ashby Cycles",
+   "size": 16,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-b9": {
+   "type": "text",
+   "default": "Okafor Stone",
+   "size": 16,
+   "lines": 1,
+   "width": 682,
+   "limit": 71,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c": {
+   "type": "text",
+   "default": "The invoice list, annotated",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c10": {
+   "type": "text",
+   "default": "02 Jul",
+   "size": 12,
+   "lines": 1,
+   "width": 494,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c5": {
+   "type": "text",
+   "default": "19 Aug",
+   "size": 12,
+   "lines": 1,
+   "width": 944,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c6": {
+   "type": "text",
+   "default": "14 Aug",
+   "size": 12,
+   "lines": 1,
+   "width": 494,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c7": {
+   "type": "text",
+   "default": "08 Aug",
+   "size": 12,
+   "lines": 1,
+   "width": 494,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c8": {
+   "type": "text",
+   "default": "29 Jul",
+   "size": 12,
+   "lines": 1,
+   "width": 494,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-c9": {
+   "type": "text",
+   "default": "17 Jul",
+   "size": 12,
+   "lines": 1,
+   "width": 494,
+   "limit": 67,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e10": {
+   "type": "text",
+   "default": "Body 16 / 24 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e5": {
+   "type": "text",
+   "default": "Label 12 / 16 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e6": {
+   "type": "text",
+   "default": "Title 28 / 32 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e7": {
+   "type": "text",
+   "default": "Display 48 / 48 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e8": {
+   "type": "text",
+   "default": "Body 16 / 24 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-e9": {
+   "type": "text",
+   "default": "Mono 12 / 16 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 32,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f": {
+   "type": "text",
+   "default": "Heads: This quarter, Invoices",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 29,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f2": {
+   "type": "text",
+   "default": "Card heading",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 25,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f3": {
+   "type": "text",
+   "default": "The one big figure, in Fern",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 27,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f4": {
+   "type": "text",
+   "default": "Client names",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 25,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f5": {
+   "type": "text",
+   "default": "Dates, a value",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 25,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-f6": {
+   "type": "text",
+   "default": "Amounts, digits one width",
+   "size": 12,
+   "lines": 1,
+   "width": 242,
+   "limit": 25,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g": {
+   "type": "text",
+   "default": "Label 12 / 16 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g2": {
+   "type": "text",
+   "default": "Title 28 / 32 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g3": {
+   "type": "text",
+   "default": "Display 48 / 48 / 500",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g4": {
+   "type": "text",
+   "default": "Body 16 / 24 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g5": {
+   "type": "text",
+   "default": "Mono 12 / 16 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-g6": {
+   "type": "text",
+   "default": "Body 16 / 24 / 400",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 90,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h": {
+   "type": "text",
+   "default": "Heads: This quarter, Invoices",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h2": {
+   "type": "text",
+   "default": "Card heading",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h3": {
+   "type": "text",
+   "default": "The one big figure, in Fern",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h4": {
+   "type": "text",
+   "default": "Client names",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h5": {
+   "type": "text",
+   "default": "Dates, a value",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-h6": {
+   "type": "text",
+   "default": "Amounts, digits one width",
+   "size": 12,
+   "lines": 1,
+   "width": 496,
+   "limit": 51,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text-i": {
+   "type": "text",
+   "default": "Geist 400, 500 and 600. Geist Mono 400, for values only.",
+   "size": 12,
+   "lines": 1,
+   "width": 664,
+   "limit": 56,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "type-use.text2": {
+   "type": "text",
+   "default": "One list, five tokens.",
+   "size": 48,
+   "lines": 1,
+   "width": 1184,
+   "limit": 25,
+   "pages": [
+    "type-use"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "versions.text-b": {
+   "type": "text",
+   "default": "Paper",
+   "size": 16,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text-b2": {
+   "type": "text",
+   "default": "Ledger",
+   "size": 16,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text-b3": {
+   "type": "text",
+   "default": "Marigold",
+   "size": 16,
+   "lines": 1,
+   "width": 1164,
+   "limit": 69,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text-b4": {
+   "type": "text",
+   "default": "Fern",
+   "size": 16,
+   "lines": 1,
+   "width": 1164,
+   "limit": 71,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "versions.text-b5": {
+   "type": "text",
+   "default": "Clay",
+   "size": 16,
+   "lines": 1,
+   "width": 1164,
+   "limit": 71,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "versions.text-c": {
+   "type": "text",
+   "default": "Lockups on each ground",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text2": {
+   "type": "text",
+   "default": "Lockup",
+   "size": 12,
+   "lines": 1,
+   "width": 984,
+   "limit": 51,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text3": {
+   "type": "text",
+   "default": "Wordmark",
+   "size": 12,
+   "lines": 1,
+   "width": 492,
+   "limit": 10,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "versions.text4": {
+   "type": "text",
+   "default": "Symbol",
+   "size": 12,
+   "lines": 1,
+   "width": 197,
+   "limit": 10,
+   "pages": [
+    "versions"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.quarter": {
+   "type": "text",
+   "default": "This quarter",
+   "size": 12,
+   "lines": 1,
+   "width": 560,
+   "limit": 58,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label1": {
+   "type": "text",
+   "default": "Placement",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label2": {
+   "type": "text",
+   "default": "Length",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label3": {
+   "type": "text",
+   "default": "Lasts",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label4": {
+   "type": "text",
+   "default": "Action or error",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label5": {
+   "type": "text",
+   "default": "Voice",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-label6": {
+   "type": "text",
+   "default": "Type",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value1": {
+   "type": "text",
+   "default": "Top right, 16 in",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value2": {
+   "type": "text",
+   "default": "One line",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value3": {
+   "type": "text",
+   "default": "4 seconds",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value4": {
+   "type": "text",
+   "default": "Stays until dismissed",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value5": {
+   "type": "text",
+   "default": "Say what we did",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-b-value6": {
+   "type": "text",
+   "default": "Strong 16 / 24 / 600",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 161,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label1": {
+   "type": "text",
+   "default": "Placement",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label2": {
+   "type": "text",
+   "default": "Length",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label3": {
+   "type": "text",
+   "default": "Lasts",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label4": {
+   "type": "text",
+   "default": "Action or error",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label5": {
+   "type": "text",
+   "default": "Voice",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-label6": {
+   "type": "text",
+   "default": "Type",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value1": {
+   "type": "text",
+   "default": "Top right, 16 in",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value2": {
+   "type": "text",
+   "default": "One line",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value3": {
+   "type": "text",
+   "default": "4 seconds",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value4": {
+   "type": "text",
+   "default": "Stays until dismissed",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value5": {
+   "type": "text",
+   "default": "Say what we did",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.row-value6": {
+   "type": "text",
+   "default": "Strong 16 / 24 / 600",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 93,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c": {
+   "type": "text",
+   "default": "How the app talks",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c2": {
+   "type": "text",
+   "default": "You owe $4,180 for the September quarter.",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 68,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c3": {
+   "type": "text",
+   "default": "Lodge by 28 October.",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 68,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c4": {
+   "type": "text",
+   "default": "Nothing is late. Here is what to do next.",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 68,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-c5": {
+   "type": "text",
+   "default": "We set aside $312 from invoice 0048.",
+   "size": 16,
+   "lines": 1,
+   "width": 1136,
+   "limit": 68,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text-f": {
+   "type": "text",
+   "default": "Lodge by 28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 194,
+   "limit": 19,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text2": {
+   "type": "text",
+   "default": "Plain, then precise.",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text3": {
+   "type": "text",
+   "default": "Dates before reasons.",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text4": {
+   "type": "text",
+   "default": "Calm about money.",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.text5": {
+   "type": "text",
+   "default": "Say what we did.",
+   "size": 12,
+   "lines": 1,
+   "width": 1160,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.toast": {
+   "type": "text",
+   "default": "The toast",
+   "size": 12,
+   "lines": 1,
+   "width": 690,
+   "limit": 71,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "voice.toast-b": {
+   "type": "text",
+   "default": "The toast",
+   "size": 12,
+   "lines": 1,
+   "width": 584,
+   "limit": 60,
+   "pages": [
+    "voice"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "weights.text-c": {
+   "type": "text",
+   "default": "Figures that line up",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 51,
+   "pages": [
+    "weights"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "who.body": {
+   "type": "text",
+   "default": "Sole traders in Australia who invoice for their work and lodge a BAS every quarter.",
+   "size": 16,
+   "lines": 2,
+   "width": 546,
+   "limit": 113,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.body-b": {
+   "type": "text",
+   "default": "Sole traders in Australia who invoice for their work and lodge a BAS every quarter.",
+   "size": 16,
+   "lines": 2,
+   "width": 601,
+   "limit": 125,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.body-b2": {
+   "type": "text",
+   "default": "The website, the app and the printed quarter statement.",
+   "size": 16,
+   "lines": 1,
+   "width": 601,
+   "limit": 62,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.body-b3": {
+   "type": "text",
+   "default": "The first quarter of 2024.",
+   "size": 16,
+   "lines": 1,
+   "width": 601,
+   "limit": 62,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.body2": {
+   "type": "text",
+   "default": "The website, the app and the printed quarter statement.",
+   "size": 16,
+   "lines": 1,
+   "width": 546,
+   "limit": 56,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.body3": {
+   "type": "text",
+   "default": "The first quarter of 2024.",
+   "size": 16,
+   "lines": 1,
+   "width": 546,
+   "limit": 56,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.description": {
+   "type": "text",
+   "default": "Quarterday sets aside tax from every invoice and tells you what to lodge each quarter.",
+   "size": 24,
+   "lines": 2,
+   "width": 601,
+   "limit": 86,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "about"
+  },
+  "who.supporting-line": {
+   "type": "text",
+   "default": "Supporting line 1",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 58,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.supporting-line2": {
+   "type": "text",
+   "default": "Supporting line 2",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 58,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-b": {
+   "type": "text",
+   "default": "Who it is for",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 74,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-b2": {
+   "type": "text",
+   "default": "Where it is used",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 74,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-b3": {
+   "type": "text",
+   "default": "Since",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 74,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-c": {
+   "type": "text",
+   "default": "Read me first",
+   "size": 16,
+   "lines": 1,
+   "width": 884,
+   "limit": 56,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-c2": {
+   "type": "text",
+   "default": "Who it is for",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 123,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-c3": {
+   "type": "text",
+   "default": "Where it is used",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 123,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-c4": {
+   "type": "text",
+   "default": "Since",
+   "size": 12,
+   "lines": 1,
+   "width": 1184,
+   "limit": 123,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-d": {
+   "type": "text",
+   "default": "Every quarter, already sorted.",
+   "size": 64,
+   "lines": 2,
+   "width": 559,
+   "limit": 30,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "line"
+  },
+  "who.text-e5": {
+   "type": "text",
+   "default": "Tax set aside from every invoice.",
+   "size": 24,
+   "lines": 1,
+   "width": 559,
+   "limit": 38,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-e6": {
+   "type": "text",
+   "default": "Your BAS dates, in plain words.",
+   "size": 24,
+   "lines": 1,
+   "width": 559,
+   "limit": 38,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-f": {
+   "type": "text",
+   "default": "Website hero, under the line",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 58,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "who.text-f2": {
+   "type": "text",
+   "default": "App store listing",
+   "size": 12,
+   "lines": 1,
+   "width": 559,
+   "limit": 58,
+   "pages": [
+    "who"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.app": {
+   "type": "text",
+   "default": "In the app",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 74,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body": {
+   "type": "text",
+   "default": "Set aside",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body10": {
+   "type": "text",
+   "default": "Your tax",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body11": {
+   "type": "text",
+   "default": "Your tax liability",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body12": {
+   "type": "text",
+   "default": "Shorter, and still correct.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 27,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body13": {
+   "type": "text",
+   "default": "We could not reach your bank. Try again.",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 40,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body14": {
+   "type": "text",
+   "default": "Error 503",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body15": {
+   "type": "text",
+   "default": "Say what happened and what to do next.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 41,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body16": {
+   "type": "text",
+   "default": "Nothing is late",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body17": {
+   "type": "text",
+   "default": "Zero overdue items",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body18": {
+   "type": "text",
+   "default": "Calm first, then the one thing to do.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 41,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body19": {
+   "type": "text",
+   "default": "The September quarter, July to September",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 40,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body2": {
+   "type": "text",
+   "default": "Allocate",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body20": {
+   "type": "text",
+   "default": "Q1 FY27",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body21": {
+   "type": "text",
+   "default": "The trader's calendar, not the tax office's.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 44,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body3": {
+   "type": "text",
+   "default": "It is what people say when they put money away for tax.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 55,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body4": {
+   "type": "text",
+   "default": "Lodge your BAS",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body5": {
+   "type": "text",
+   "default": "Initiate BAS submission",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 23,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body6": {
+   "type": "text",
+   "default": "Name the action with the verb a sole trader uses.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 49,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body7": {
+   "type": "text",
+   "default": "Due 28 October",
+   "size": 16,
+   "lines": 1,
+   "width": 340,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body8": {
+   "type": "text",
+   "default": "Due soon",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 20,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.body9": {
+   "type": "text",
+   "default": "A date can go in a calendar. Soon cannot.",
+   "size": 16,
+   "lines": 1,
+   "width": 480,
+   "limit": 41,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.not-this": {
+   "type": "text",
+   "default": "Not this",
+   "size": 12,
+   "lines": 1,
+   "width": 345,
+   "limit": 35,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text-b": {
+   "type": "text",
+   "default": "A transaction was processed",
+   "size": 16,
+   "lines": 1,
+   "width": 321,
+   "limit": 33,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text-c": {
+   "type": "text",
+   "default": "Word list",
+   "size": 16,
+   "lines": 1,
+   "width": 848,
+   "limit": 53,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text-c2": {
+   "type": "text",
+   "default": "Write",
+   "size": 12,
+   "lines": 1,
+   "width": 1152,
+   "limit": 71,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text-c3": {
+   "type": "text",
+   "default": "Not",
+   "size": 12,
+   "lines": 1,
+   "width": 792,
+   "limit": 47,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text-c4": {
+   "type": "text",
+   "default": "Because",
+   "size": 12,
+   "lines": 1,
+   "width": 532,
+   "limit": 24,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.text2": {
+   "type": "text",
+   "default": "Set aside $312 from invoice 0048",
+   "size": 16,
+   "lines": 1,
+   "width": 690,
+   "limit": 70,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "words.write": {
+   "type": "text",
+   "default": "Write this",
+   "size": 12,
+   "lines": 1,
+   "width": 714,
+   "limit": 74,
+   "pages": [
+    "words"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  }
+ }
+}

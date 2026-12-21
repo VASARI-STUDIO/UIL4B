@@ -473,6 +473,25 @@
 .cc .cc-pairs-view .cc-back { justify-self: start; height: 44px; }
 .cc .ps-acts .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }
 .cc .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
+/* "Preview on real screens": an outlined button with its own class (not a quiet ToolButton), no
+   louder than Copy. */
+.cc .cc-preview-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; height: 44px; padding: 0 var(--s-4); border: 1px solid var(--v3-ink); border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+@media (hover: hover) { .cc .cc-preview-btn:hover { background: var(--v3-l2); } }
+/* At 320 the toolbar row has no room for the word: the eye icon stays, named for screen readers. */
+@media (max-width: 359px) { .cc .cc-preview-btn { width: 44px; padding: 0; } .cc .cc-preview-btn .cc-preview-txt { display: none; } }
+/* 360 to 429 on the toolbar: the icon alone, so a long tool name keeps its two lines beside the arrow-only Back. */
+@media (max-width: 429px) { .cc .tl-toolbar .cc-preview-btn { width: 44px; padding: 0; } .cc .tl-toolbar .cc-preview-btn .cc-preview-txt { display: none; } }
+/* 430 to 479 on the toolbar, opened from the palette: the named Back, the name and "Preview" share one row. The
+   row is tightened (6px gaps, 8px edges, a 12px button inset) so that Preview stays inline even when the page
+   font fails to load and a wider fallback face sets the labels. Below 430 the icon-only rules above apply. */
+@media (min-width: 430px) and (max-width: 479px) {
+  .cc .tl-toolbar[data-tool-toolbar] { gap: 6px; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .cc .tl-toolbar .cc-preview-btn { padding-inline: var(--s-3); }
+}
+/* 768 to 1023 the footer shares its row with the legend chips and the flag: the label shortens to "Preview" (the button keeps its full accessible name). */
+@media (min-width: 768px) and (max-width: 1023.98px) { .cc .cc-preview-btn .cc-preview-more { display: none; } }
+.cc .cc-preview-btn:active { background: var(--v3-hl20); }
+.cc .cc-preview-btn:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 
 /* ── Phone: Details pill in the dock, and the bottom sheet it opens ─────── */
 /* The sheet holds the WCAG list, the nearest passing colours and the colour strip, so the page
@@ -542,4 +561,14 @@
 @media (min-width: 768px) and (max-width: 1023.98px) {
   .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
   .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
+}
+
+/* On a phone the dock holds up to three buttons in 270px at 320. "On your palette" becomes a 44px icon button (its
+   name stays on the button as an aria-label) so the scene button keeps a readable name and
+   "Check sizes" is not clipped. Tablet and desktop keep the words. */
+.cc .ps-quiet .cc-around-icon { display: none; }
+@media (max-width: 767.98px) {
+  .cc .ps--phone .ps-dock .cc-around { flex: none; width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; align-self: center; }
+  .cc .ps--phone .ps-dock .cc-around .cc-around-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cc .ps--phone .ps-dock .cc-around .cc-around-icon { display: block; }
 }

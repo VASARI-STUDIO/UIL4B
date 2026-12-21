@@ -38,7 +38,7 @@ export const typePage = page((P, g, ctx, th) => {
   const monoInfo = monoSeparate ? info.find((i, k) => rowFam(i, k) === monoFam) : null;
   const filesOf = (i) => { if (i.note) return []; const fam = rowFam(i, info.indexOf(i)); return [...new Set((th.fonts.files || []).filter((f) => f.family === fam).map((f) => base(f.file)))]; };
   const T = { fonts: own ? 'Typefaces' : toolLabel('fonts'), pairs: own ? 'Pairing' : toolLabel('pairs'), scale: own ? 'Type sizes' : toolLabel('scale') };
-  let body_ = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let body_ = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   let html = '';
 
   // ---------- geometry
@@ -75,15 +75,15 @@ export const typePage = page((P, g, ctx, th) => {
   // ---------- Font Gallery
   const A = panel(P, { x: M, y: y0, w: LW, h: hA, title: T.fonts, right: hero.role });
   const nameY = A.inner.y + 12;
-  html += A.html + nc(t(P, { f: 'd', x: A.inner.x, y: nameY, size: hs.size, line: hs.lh, wt: dwt, c: C.ink, html: hs.ls.map(esc).join('<br>') }));
+  html += A.html + nc(t(P, { id: 'text', f: 'd', x: A.inner.x, y: nameY, size: hs.size, line: hs.lh, wt: dwt, c: C.ink, html: hs.ls.map(esc).join('<br>') }));
   const wy = nameY + nameH - weights.length * 24;
   weights.forEach(([w, name], i) => {
-    html += t(P, { x: A.inner.x + innerW - colW, y: wy + i * 24, size: body.size, line: 24, wt: w, c: C.ink, html: `<span>${esc(name)}</span><span style="font-family:${th.fonts.mono};font-weight:400;font-size:${val.size}px;color:${C.t2};margin-left:8px">${w}</span>` });
+    html += t(P, { fixed: true, x: A.inner.x + innerW - colW, y: wy + i * 24, size: body.size, line: 24, wt: w, c: C.ink, html: `<span>${esc(name)}</span><span style="font-family:${th.fonts.mono};font-weight:400;font-size:${val.size}px;color:${C.t2};margin-left:8px">${w}</span>` });
   });
   let ly = A.y + hA - 16 - licH;
   licLines.forEach(({ i, files }) => {
-    html += t(P, { x: A.inner.x, y: ly, size: lab.size, line: 18, wt: 400, c: C.t1, html: `<b style="font-weight:600;color:${C.ink}">${esc(i.family)}</b>, ${esc(i.note || i.licence)}` });
-    if (files.length) html += t(P, { f: 'm', x: A.inner.x, y: ly + 18, size: val.size, line: 18, wt: 400, c: C.t1, html: files.map((f) => `<span style="margin-right:16px">${esc(f)}</span>`).join('') });
+    html += t(P, { fixed: true, x: A.inner.x, y: ly, size: lab.size, line: 18, wt: 400, c: C.t1, html: `<b style="font-weight:600;color:${C.ink}">${esc(i.family)}</b>, ${esc(i.note || i.licence)}` });
+    if (files.length) html += t(P, { id: 'text-b', f: 'm', x: A.inner.x, y: ly + 18, size: val.size, line: 18, wt: 400, c: C.t1, html: files.map((f) => `<span style="margin-right:16px">${esc(f)}</span>`).join('') });
     ly += 18 + (files.length ? 18 : 0) + 6;
   });
 
@@ -99,18 +99,18 @@ export const typePage = page((P, g, ctx, th) => {
   values.forEach(([label, v], i) => {
     const ry = B.inner.y + top0 + i * vp;
     if (a4) {
-      html += t(P, { x: B.inner.x, y: ry + 2, size: lab.size, line: 18, wt: 400, c: C.t2, h: label });
-      html += t(P, { f: 'm', x: B.inner.x, y: ry + 20, size: body.size, line: body.line, wt: 400, c: C.ink, h: v });
+      html += t(P, { id: 'label', x: B.inner.x, y: ry + 2, size: lab.size, line: 18, wt: 400, c: C.t2, h: label });
+      html += t(P, { id: 'text-c', f: 'm', x: B.inner.x, y: ry + 20, size: body.size, line: body.line, wt: 400, c: C.ink, h: v });
     } else {
-      html += t(P, { x: B.inner.x, y: ry, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: label, st: `height:${vp + 8}px;line-height:${vp + 8}px;` });
-      html += t(P, { f: 'm', x: B.inner.x + 170, y: ry, size: body.size, line: vp, wt: 400, c: C.ink, h: v, st: `height:${vp}px;line-height:${vp}px;` });
+      html += t(P, { id: 'label-b', x: B.inner.x, y: ry, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: label, st: `height:${vp + 8}px;line-height:${vp + 8}px;` });
+      html += t(P, { id: 'text-d', f: 'm', x: B.inner.x + 170, y: ry, size: body.size, line: vp, wt: 400, c: C.ink, h: v, st: `height:${vp}px;line-height:${vp}px;` });
     }
     if (i < values.length - 1) html += rect(P, { x: B.inner.x, y: ry + vp - 1, w: B.inner.w, h: 1, bg: C.hair, cls: 'hl' });
   });
   if (monoInfo) {
     const fy = B.y + bh - 16 - 18, files = filesOf(monoInfo);
     html += rect(P, { x: B.inner.x, y: fy - 6, w: B.inner.w, h: 1, bg: C.hair, cls: 'hl' });
-    html += t(P, { x: B.inner.x, y: fy, size: lab.size, line: 18, wt: 400, c: C.t1, html: `${esc(monoInfo.note || monoInfo.licence)}${files.length ? `<span style="margin-left:16px;font-family:${th.fonts.mono};font-size:${val.size}px">${files.map(esc).join('  ')}</span>` : ''}` });
+    html += t(P, { id: 'font-size-px', x: B.inner.x, y: fy, size: lab.size, line: 18, wt: 400, c: C.t1, html: `${esc(monoInfo.note || monoInfo.licence)}${files.length ? `<span style="margin-left:16px;font-family:${th.fonts.mono};font-size:${val.size}px">${files.map(esc).join('  ')}</span>` : ''}` });
   }
 
   // ---------- Font Pair: a headline over its lead
@@ -133,8 +133,8 @@ export const typePage = page((P, g, ctx, th) => {
   const ch = a4 ? bh : Math.max(pairNeed, 0), cy = a4 ? by : y0;
   const Cp = panel(P, { x: cx, y: cy, w: cw, h: ch, title: T.pairs, right: dispFam === bodyFam ? `${dispFam} ${dwt} over 400` : `${dispFam} over ${bodyFam}` });
   const off = a4 ? Math.max(12, Math.round((Cp.inner.h - (hp.ls.length * hp.lh + 10 + (leadSrc ? lead.n * body.line : 0))) / 2)) : 12;
-  html += Cp.html + t(P, { f: 'd', x: Cp.inner.x, y: Cp.inner.y + off, w: cInner, size: hp.size, line: hp.lh, wt: dwt, c: C.ink, html: hp.ls.map(esc).join('<br>') });
-  if (leadSrc) html += t(P, { x: Cp.inner.x, y: Cp.inner.y + off + hp.ls.length * hp.lh + 10, w: cInner, size: body.size, line: body.line, wt: 400, c: C.t1, h: lead.text });
+  html += Cp.html + t(P, { id: 'text-e', f: 'd', x: Cp.inner.x, y: Cp.inner.y + off, w: cInner, size: hp.size, line: hp.lh, wt: dwt, c: C.ink, html: hp.ls.map(esc).join('<br>') });
+  if (leadSrc) html += t(P, { id: 'text-f', x: Cp.inner.x, y: Cp.inner.y + off + hp.ls.length * hp.lh + 10, w: cInner, size: body.size, line: body.line, wt: 400, c: C.t1, h: lead.text });
 
   // ---------- Type Scale: five rows, the sample set at its size, the value on the right
   const dx = a4 ? M : RX, dw = a4 ? g.inner : RW, dy = a4 ? by + bh + GAP : cy + ch + GAP, dh = y0 + H - dy;
@@ -148,8 +148,8 @@ export const typePage = page((P, g, ctx, th) => {
   let ry = D.inner.y + 12;
   roles.forEach(([r, word, f], i) => {
     const u = ownStep[r], [size, line, wt] = u ? [u.draw, u.drawLine, u.weight] : S[r], w = f === 'd' ? dwt : wt;
-    const rowTxt = t(P, { f, x: D.inner.x, y: ry, size, line: rh[i], wt: w, c: C.ink, h: word });
-    html += nc(rowTxt) + t(P, { f: 'm', right: D.inner.x + D.inner.w, y: Math.round(ry + rh[i] / 2 + 0.35 * size - 13.5), size: val.size, line: 18, wt: 400, c: C.t1, h: `${u ? u.size : size}/${u ? u.line : line} ${w}` });
+    const rowTxt = t(P, { id: 'word', f, x: D.inner.x, y: ry, size, line: rh[i], wt: w, c: C.ink, h: word });
+    html += nc(rowTxt) + t(P, { fixed: true, f: 'm', right: D.inner.x + D.inner.w, y: Math.round(ry + rh[i] / 2 + 0.35 * size - 13.5), size: val.size, line: 18, wt: 400, c: C.t1, h: `${u ? u.size : size}/${u ? u.line : line} ${w}` });
     if (i < roles.length - 1) html += rect(P, { x: D.inner.x, y: ry + rh[i] + pitchGap / 2, w: D.inner.w, h: 1, bg: C.hair, cls: 'hl' });
     ry += rh[i] + pitchGap;
   });
@@ -173,13 +173,13 @@ const GLYPHS = [
 ];
 const SEL = 4;
 const MAGNIFIER = 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M21 21l-4.35-4.35';
-const glyph = (P, d, x, y, s, color, sw = 1.5) => rect(P, { x, y, w: s, h: s, html: `<svg style="position:absolute;left:0;top:0" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
+const glyph = (P, d, x, y, s, color, sw = 1.5) => rect(P, { id: 'box', x, y, w: s, h: s, html: `<svg style="position:absolute;left:0;top:0" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const iconsPage = page((P, g, ctx, th) => {
   const a4 = g.a4, own = !!th.source, M = g.margin, lab = sc(g, 'label'), body = sc(g, 'body'), val = sc(g, 'value');
   const top = DEVICE.top[a4 ? 'a4' : 'wide'], y0 = CONTENT_TOP(g), yEnd = DEVICE.liveBottom[a4 ? 'a4' : 'wide'], H = yEnd - y0, GAP = 16, mono = th.fonts.mono;
-  let html = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let html = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   const selName = own ? slug(String(th.brand.name).split(' ')[0]) + '-icon-512' : GLYPHS[SEL][0];
 
   // ---------- the library window
@@ -193,13 +193,13 @@ export const iconsPage = page((P, g, ctx, th) => {
   const expH = a4 ? (own ? H - GAP - (72 + s512w + 14 + 36 + 48) : 360) : 0, WW = a4 ? g.inner : 760, WH = a4 ? H - GAP - expH : H;
   const W = panel(P, { x: M, y: y0, w: WW, h: WH, title: own ? 'Icons' : toolLabel('icons'), right: own ? 'Favicon and app icon' : `Stroke width ${ICON.stroke}` });
   html += W.html;
-  const mono13 = (x, y, w, s, c = C.ink, ta) => t(P, { f: 'm', x, y, w, ta, size: val.size, line: 18, wt: 400, c, h: s });
+  const mono13 = (x, y, w, s, c = C.ink, ta) => t(P, { id: 'text', f: 'm', x, y, w, ta, size: val.size, line: 18, wt: 400, c, h: s });
   // an app icon tile at `s` px: the brand fill, the mark in its label colour (the one shape at every size)
   const tile = (x, y, s, id) => {
-    if (framed) return nc(rect(P, { x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px">${th.hooks.mark(s, C.accent, C.accent, id)}</div>` }));
+    if (framed) return nc(rect(P, { id: 'mark', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px">${th.hooks.mark(s, C.accent, C.accent, id)}</div>` }));
     const mh = Math.max(6, Math.round(s * 0.36));
     return rect(P, { x, y, w: s, h: s, bg: C.accent, r: Math.round(s * 0.2237) })
-      + nc(rect(P, { x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
+      + nc(rect(P, { id: 'mark-b', x, y, w: s, h: s, html: `<div class="a lg" style="left:0;top:0;width:${s}px;height:${s}px;display:flex;align-items:center;justify-content:center">${th.hooks.mark(mh, C.accentInk, C.accentInk, id)}</div>` }));
   };
   if (own) {
     // A customer supplies no icon set, so the window shows their mark as it is used: one tile at the sizes a favicon and an app icon are cut to.
@@ -211,7 +211,7 @@ export const iconsPage = page((P, g, ctx, th) => {
     const blockH = s512 + 14 + 18 + 18;
     const top0 = W.inner.y + Math.round((W.inner.h - blockH) / 2), base = top0 + s512;
     // under each tile its size in px, then one plain line of where that size is used (the two favicon sizes share the line: a browser tab uses 16 and 32)
-    const label = (x, w, px, note, nw = w) => mono13(x, base + 14, w, px, C.ink) + (note ? t(P, { x, y: base + 14 + 18, w: nw, size: lab.size, line: 18, wt: 400, c: C.t1, h: note }) : '');
+    const label = (x, w, px, note, nw = w) => mono13(x, base + 14, w, px, C.ink) + (note ? t(P, { id: 'note', x, y: base + 14 + 18, w: nw, size: lab.size, line: 18, wt: 400, c: C.t1, h: note }) : '');
     html += tile(left, top0, s512, 'ic-512') + label(left, s512, s512 < 512 ? `512 px, shown at ${Math.round(s512 / 512 * 100)}%` : '512 px', 'App store');
     const bx2 = left + s512 + GAPX;
     html += tile(bx2, base - big, big, 'ic-180') + label(bx2, big, '180 px', 'Home screen');
@@ -222,9 +222,9 @@ export const iconsPage = page((P, g, ctx, th) => {
   const fy = W.inner.y + 4, fh = 40;
   html += rect(P, { x: W.inner.x, y: fy, w: W.inner.w, h: fh, bg: C.bone, bd: C.accent, bw: 2, r: 8 });
   html += glyph(P, MAGNIFIER, W.inner.x + 12, fy + 8, ICON.size, C.t2);
-  html += t(P, { x: W.inner.x + 48, y: fy, size: body.size, line: body.line, wt: 400, c: C.ink, h: 'arrow', st: `height:${fh}px;line-height:${fh}px;` });
+  html += t(P, { id: 'arrow', x: W.inner.x + 48, y: fy, size: body.size, line: body.line, wt: 400, c: C.ink, h: 'arrow', st: `height:${fh}px;line-height:${fh}px;` });
   const cy = fy + fh + 12;
-  html += t(P, { x: W.inner.x, y: cy, size: lab.size, line: 18, wt: 400, c: C.t2, h: `${GLYPHS.length} icons for \u201Carrow\u201D` });
+  html += t(P, { id: 'icons-carrow', x: W.inner.x, y: cy, size: lab.size, line: 18, wt: 400, c: C.t2, h: `${GLYPHS.length} icons for \u201Carrow\u201D` });
   const gy = cy + 18 + 10, cols = 6, rows = Math.ceil(GLYPHS.length / cols), cw = W.inner.w / cols, rh = (W.inner.y + W.inner.h - gy) / rows;
   for (let i = 0; i < GLYPHS.length; i++) {
     const c = i % cols, r = Math.floor(i / cols), cx = W.inner.x + c * cw, cyy = gy + r * rh, sel = i === SEL;
@@ -232,7 +232,7 @@ export const iconsPage = page((P, g, ctx, th) => {
     if (sel) html += rect(P, { x: cx + 4, y: cyy + 4, w: cw - 8, h: rh - 8, bg: C.accent, r: 10 });
     const fg = sel ? C.accentInk : C.ink;
     html += glyph(P, GLYPHS[i][1], ix, iy, ICON.size, fg, ICON.stroke);
-    html += t(P, { x: cx, y: iy + 32, w: cw, ta: 'center', size: lab.size, line: 18, wt: 400, c: sel ? C.accentInk : C.t2, h: GLYPHS[i][0], st: 'white-space:nowrap;' });
+    html += t(P, { id: 'text-b', x: cx, y: iy + 32, w: cw, ta: 'center', size: lab.size, line: 18, wt: 400, c: sel ? C.accentInk : C.t2, h: GLYPHS[i][0], st: 'white-space:nowrap;' });
   }
   }
 
@@ -244,18 +244,18 @@ export const iconsPage = page((P, g, ctx, th) => {
   html += rect(P, { x: px, y: py, w: prevW, h: prevH, bg: C.bone, bd: C.hair, r: 8 });
   const PV = Math.min(own && a4 ? 152 : 96, prevH - 16, prevW - 24);   // the preview is drawn at 96 px: four times the 24 px grid, so its stroke is four times too, and the box says so
   if (own) html += tile(px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, 'ic-prev');
-  else html += glyph(P, GLYPHS[SEL][1], px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, C.ink, ICON.stroke) + t(P, { x: px + 10, y: py + prevH - 26, size: lab.size, line: 18, wt: 400, c: C.t2, h: `Shown at ${PV / ICON.size}x` });
+  else html += glyph(P, GLYPHS[SEL][1], px + prevW / 2 - PV / 2, py + prevH / 2 - PV / 2, PV, C.ink, ICON.stroke) + t(P, { id: 'shown', x: px + 10, y: py + prevH - 26, size: lab.size, line: 18, wt: 400, c: C.t2, h: `Shown at ${PV / ICON.size}x` });
   const ox = a4 ? px + prevW + 24 : px, ow = a4 ? E.inner.w - prevW - 24 : E.inner.w, oy = a4 ? py : py + prevH + 14, R = ox + ow;
   const opts = own ? ['Format', 'Size', 'Colour', 'File'] : ['Format', 'Size', 'Stroke width', 'Colour', 'File'];
   const by = E.y + eh - 16 - 40, pitch = Math.max(44, Math.min(a4 ? (own ? 110 : 72) : 54, Math.floor((by - 10 - oy) / opts.length)));   // the rows share the room above the buttons
-  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
+  const M13 = (x, y, w, h, s, c = C.ink, o = {}) => t(P, { id: 'text-c', f: 'm', x, y, w, ta: o.ta, size: val.size, line: 18, wt: 400, c, h: s, st: `height:${h}px;line-height:${h}px;` });
   opts.forEach((name, i) => {
     const ry = oy + i * pitch + Math.round((pitch - 44) / 2);   // a roomy row keeps its content centred between its rules
-    html += t(P, { x: ox, y: ry, size: lab.size, line: 18, wt: 500, c: C.ink, h: name, st: 'height:32px;line-height:32px;' });
+    html += t(P, { id: 'text-d', x: ox, y: ry, size: lab.size, line: 18, wt: 500, c: C.ink, h: name, st: 'height:32px;line-height:32px;' });
     if (name === 'Format') {
       const on = own ? 52 : 0;   // a customer's icon is a PNG: the right half is the one on
       html += rect(P, { x: R - 104, y: ry + 2, w: 104, h: 28, bd: C.hair, r: 8 }) + rect(P, { x: R - 104 + on, y: ry + 2, w: 52, h: 28, bg: C.ink, r: 8 });
-      html += t(P, { x: R - 104, y: ry + 2, w: 52, ta: 'center', size: lab.size, line: 28, wt: own ? 500 : 600, c: own ? C.t1 : C.white, h: 'SVG' }) + t(P, { x: R - 52, y: ry + 2, w: 52, ta: 'center', size: lab.size, line: 28, wt: own ? 600 : 500, c: own ? C.white : C.t1, h: 'PNG' });
+      html += t(P, { id: 'svg', x: R - 104, y: ry + 2, w: 52, ta: 'center', size: lab.size, line: 28, wt: own ? 500 : 600, c: own ? C.t1 : C.white, h: 'SVG' }) + t(P, { id: 'png', x: R - 52, y: ry + 2, w: 52, ta: 'center', size: lab.size, line: 28, wt: own ? 600 : 500, c: own ? C.white : C.t1, h: 'PNG' });
     } else if (name === 'Size') {
       html += rect(P, { x: R - 104, y: ry + 2, w: 104, h: 28, bg: C.white, bd: C.hair, r: 6 }) + M13(R - 104, ry + 2, 92, 28, own ? '512 px' : `${ICON.size} px`, C.ink, { ta: 'right' });
     } else if (name === 'Stroke width') {
@@ -270,8 +270,8 @@ export const iconsPage = page((P, g, ctx, th) => {
     html += rect(P, { x: ox, y: oy + (i + 1) * pitch - 6, w: ow, h: 1, bg: C.hair, cls: 'hl' });
   });
   const b1 = Math.round(ow * 0.6) - 6, b2 = ow - b1 - 12;
-  html += rect(P, { x: ox, y: by, w: b1, h: 40, bg: C.accent, r: 8 }) + t(P, { x: ox, y: by, w: b1, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.accentInk, h: own ? 'Download PNG' : 'Copy SVG' });
-  html += rect(P, { x: ox + b1 + 12, y: by, w: b2, h: 40, bg: C.white, bd: C.hair, r: 8 }) + t(P, { x: ox + b1 + 12, y: by, w: b2, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.ink, h: own ? 'Copy' : 'Download' });
+  html += rect(P, { x: ox, y: by, w: b1, h: 40, bg: C.accent, r: 8 }) + t(P, { id: 'text-e', x: ox, y: by, w: b1, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.accentInk, h: own ? 'Download PNG' : 'Copy SVG' });
+  html += rect(P, { x: ox + b1 + 12, y: by, w: b2, h: 40, bg: C.white, bd: C.hair, r: 8 }) + t(P, { id: 'text-f', x: ox + b1 + 12, y: by, w: b2, ta: 'center', size: lab.size, line: 40, wt: 600, c: C.ink, h: own ? 'Copy' : 'Download' });
 
   return frame(P, html, { ground: 'bone', lit: ['icons'] });
 }, 'bone');

@@ -6,6 +6,11 @@
 // marks what a legend colour paints; the roles layer in PreviewStage traces one at a time.
 import ToolIcon from '../../tool/ToolIcon'
 import { paintVars, chartRows, worstColour, CHART_MAX } from './tokens.js'
+import KettlebirdSite from './kettlebird/KettlebirdSite.jsx'
+import TidemarkHotel from './tidemark/TidemarkHotel.jsx'
+import TradeDashboard from './trade/TradeDashboard.jsx'
+import { paintedFills as tradePainted } from './trade/tradeVars.js'
+import { paintedFills as tidemarkPainted } from './tidemark/tidemarkVars.js'
 import '../../../styles/tool-previews/palette-scenes.css'
 
 // The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
@@ -239,6 +244,27 @@ const NOT_USED = 'not used here'
  * `where` says what each legend colour paints in the scene.
  */
 export const PALETTE_SCENES = [
+  {
+    // Painted from `roles` (derivePaletteRoles), not `t`; the stage draws a browser bar over it on desktop.
+    id: 'kettlebird-site', name: 'Website', hint: 'Kettlebird', width: 1280, height: 756, fill: true, Scene: KettlebirdSite, usesRoles: true,
+    frame: { kind: 'browser', address: 'kettlebird.com.au' },
+    group: 'Web', line2: 'Kettlebird, 1280 px', subtitle: 'Kettlebird, drinks website',
+    where: { primary: 'Red Shift, button', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
+  },
+  {
+    // Painted from `roles`; the stage draws a browser bar over it on desktop. Two photographs, UI L4B's own samples.
+    id: 'tidemark', name: 'Hotel site', hint: 'Tidemark', width: 1280, height: 900, fill: true, Scene: TidemarkHotel, usesRoles: true, painted: tidemarkPainted, note: 'Tidemark House is a made-up hotel.',
+    frame: { kind: 'browser', address: 'tidemark.example' },
+    group: 'Web', line2: 'Tidemark House, 1280 px', subtitle: 'Tidemark House, hotel website',
+    where: { primary: 'booking bar', secondary: 'tint behind Slow days', accent: 'room prices', subtle: 'page', deep: 'close band, footer', status: NOT_USED },
+  },
+  {
+    // Desktop only, like the card: no Device switch, and the stage shows its width as text. Below 1440 the
+    // 390 px layout (cards instead of a table) is drawn at actual size, so no text is scaled under 12 px.
+    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, painted: tradePainted, note: 'Kettlebird Trade is a made-up wholesale account.',
+    group: 'Web', line2: 'Kettlebird Trade, 1280 px', subtitle: 'Kettlebird Trade, orders dashboard',
+    where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
+  },
   {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,
     group: 'Web', line2: 'Learn article, 1280 px', subtitle: 'Learn article, web page',

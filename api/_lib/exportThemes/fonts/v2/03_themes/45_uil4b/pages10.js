@@ -12,7 +12,7 @@ const ratioTxt = (r) => (r >= 10 ? r.toFixed(1) : r.toFixed(2));
 const grade = (r) => { const w = verdictWord(r); return w === 'No' ? 'Fail' : w; };
 // Every colour drawn is a role colour: a hover or pressed tint is a layer of the text (or label) colour at low opacity over the fill, and a disabled control is its own colours at low opacity.
 const DIS = 0.45;
-const svgBox = (P, x, y, w, h, body, view, st = '') => rect(P, { x, y, w, h, st: 'line-height:0;' + st, html: `<svg style="display:block" width="${w}" height="${h}" viewBox="${view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` });
+const svgBox = (P, x, y, w, h, body, view, st = '') => rect(P, { id: 'box', x, y, w, h, st: 'line-height:0;' + st, html: `<svg style="display:block" width="${w}" height="${h}" viewBox="${view}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>` });
 const hline = (P, x, y, w, c) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 // A focus ring in the danger colour (or a colour within an RGB distance of 60 of it) reads as an error, so it is drawn in the text role instead. Ninecolour is the brand that triggers it.
 const rgbOf = (h) => { const m = String(h).replace('#', ''), f = m.length === 3 ? m.replace(/./g, '$&$&') : m; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
@@ -56,21 +56,21 @@ PAGES.buttons = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g), lab = sc(g, 'label'), body = sc(g, 'body'), R = th.roles.light, rb = Math.round(th.radius.card * 2 / 3);
   const pad = a4 ? 16 : 24, headBand = 60, bh = a4 ? 44 : 48, headW = a4 ? 118 : 190, contW = a4 ? 0 : 140, contRow = a4 ? 76 : 0;
   const F = matrixFrame(P, th, { a4, M, y0, yEnd, pad, headBand });
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + F.html;
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + F.html;
   const cols = a4 ? KINDS.map((k) => [k.key, k.name, k.role]) : BSTATES, rows = a4 ? BSTATES : KINDS.map((k) => [k.key, k.name, k.role]);
   const x0 = M + pad + headW, pitch = (g.inner - 2 * pad - headW - contW) / cols.length, rowTop = y0 + headBand, rowH = (yEnd - y0 - headBand - contRow) / rows.length;
   const bw = Math.min(a4 ? 100 : 132, pitch - (a4 ? 20 : 22));
 
   // column heads, then the row heads and the hairlines between rows
   cols.forEach(([, name, sub], i) => {
-    s += t(P, { x: x0 + i * pitch, y: y0 + 10, w: pitch - 8, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
-      + t(P, { x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text', x: x0 + i * pitch, y: y0 + 10, w: pitch - 8, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-b', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
   });
   s += hline(P, M, y0 + headBand - 1, g.inner, R.border);
   rows.forEach(([, name, sub], j) => {
     const cy = rowTop + rowH * (j + 0.5);
-    s += t(P, { x: M + pad, y: cy - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: name })
-      + t(P, { x: M + pad, y: cy - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text-c', x: M + pad, y: cy - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-d', x: M + pad, y: cy - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
     if (j < rows.length - 1) s += hline(P, M, rowTop + rowH * (j + 1), g.inner, R.border);
   });
 
@@ -81,7 +81,7 @@ PAGES.buttons = page((P, g, ctx, th) => {
     if (state === 'focus') h2 += rect(P, { x: x - 5, y: cy - bh / 2 - 5, w: bw + 10, h: bh + 10, bd: focusOf(R), bw: 2, r: rb + 5 });
     if (L.bg || L.bd) h2 += rect(P, { x: bx, y: by, w, h, bg: L.bg, bd: L.bd, r: rb, st: L.fade ? 'opacity:0.5;' : '' });
     if (L.ov) h2 += rect(P, { x: bx, y: by, w, h, bg: L.ov.c, r: rb, st: `opacity:${L.ov.a};` });
-    h2 += t(P, { x: bx, y: by, w, ta: 'center', size: body.size, line: body.line, wt: 600, c: L.label, h: kind.word, st: centred(h) + (L.fade ? `opacity:${DIS};` : '') });
+    h2 += t(P, { id: 'word', x: bx, y: by, w, ta: 'center', size: body.size, line: body.line, wt: 600, c: L.label, h: kind.word, st: centred(h) + (L.fade ? `opacity:${DIS};` : '') });
     if (state === 'hover' || state === 'pressed') h2 += svgBox(P, x + bw - 24, cy + bh / 2 - 16, 16, 20, `<path d="M2 1.5v14l3.6-3.4 2.7 5.6 2.4-1.1-2.7-5.5h5z" fill="${R.text}" stroke="${R.surface}" stroke-width="1.4"/>`, '0 0 16 20');
     return h2;
   };
@@ -91,15 +91,15 @@ PAGES.buttons = page((P, g, ctx, th) => {
   }));
 
   // the contrast, once per kind: a right-hand column at 16:9, a closing row on A4
-  const cap = (x, y, w) => t(P, { x, y, w, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Label contrast' }) + t(P, { x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: 'Lowest state' });
+  const cap = (x, y, w) => t(P, { id: 'label-contrast', x, y, w, size: lab.size, line: lab.line, wt: 600, c: R.text, h: 'Label contrast' }) + t(P, { id: 'lowest-state', x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: 'Lowest state' });
   if (a4) {
     const ry = yEnd - contRow;
     s += hline(P, M, ry, g.inner, R.border) + cap(M + pad, ry + (contRow - 2 * lab.line) / 2, headW - 8);
-    KINDS.forEach((k, ki) => { s += t(P, { x: x0 + ki * pitch, y: ry, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(contRow) }); });
+    KINDS.forEach((k, ki) => { s += t(P, { id: 'text-e', x: x0 + ki * pitch, y: ry, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(contRow) }); });
   } else {
     const cx = M + g.inner - pad - contW + 20;
     s += cap(cx, y0 + 10, contW - 20);
-    KINDS.forEach((k, ki) => { s += t(P, { x: cx, y: rowTop + rowH * ki, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(rowH) }); });
+    KINDS.forEach((k, ki) => { s += t(P, { id: 'text-f', x: cx, y: rowTop + rowH * ki, size: lab.size, line: lab.line, wt: 500, c: R.text, html: ratioHtml(P, labelRatio(R, k.key)), st: centred(rowH) }); });
   }
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
@@ -119,33 +119,33 @@ PAGES.inputs = page((P, g, ctx, th) => {
   const pad = a4 ? 16 : 24, headBand = 60, headW = a4 ? 0 : 150, fh = a4 ? 44 : 36, CS = 20, TW = 36;
   const edge = contrast(R.border, R.surface) >= 3 ? R.border : R.textSoft;
   const F = matrixFrame(P, th, { a4, M, y0, yEnd, pad, headBand });
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + F.html;
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + F.html;
   const x0 = M + pad + headW, pitch = (g.inner - 2 * pad - headW) / ISTATES.length, rowTop = y0 + headBand, rowH = (yEnd - y0 - headBand) / CONTROLS.length;
   const fw = Math.min(180, pitch - (a4 ? 12 : 28)), val = own ? th.brand.name.split(' ')[0] : th.brand.name;
   const msgH = lab.line, fieldBlock = lab.line + 4 + fh + 6 + msgH, inlineBlock = CS + 8 + msgH;
   const headRow = a4 ? 34 : 0;   // A4 puts each control's name on a line above its row, so the five states get the full width
 
   ISTATES.forEach(([, name, sub], i) => {
-    s += t(P, { x: x0 + i * pitch, y: y0 + 10, w: pitch - 6, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
-      + t(P, { x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 6, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
+    s += t(P, { id: 'text', x: x0 + i * pitch, y: y0 + 10, w: pitch - 6, size: lab.size, line: lab.line, wt: 600, c: R.text, h: name })
+      + t(P, { id: 'text-b', x: x0 + i * pitch, y: y0 + 10 + lab.line, w: pitch - 6, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: sub });
   });
   s += hline(P, M, y0 + headBand - 1, g.inner, R.border);
 
   const message = (x, y) => svgBox(P, x, y + (msgH - 14) / 2, 14, 14, DANGER, '0 0 24 24').replace('<svg ', `<svg stroke="${R.danger}" stroke-width="2.4" `)
-    + t(P, { x: x + 20, y, size: lab.size, line: lab.line, wt: 500, c: R.danger, h: 'Check this field', st: 'white-space:nowrap;' });
+    + t(P, { id: 'check-field', x: x + 20, y, size: lab.size, line: lab.line, wt: 500, c: R.danger, h: 'Check this field', st: 'white-space:nowrap;' });
   const ring = (x, y, w, h, r) => rect(P, { x: x - 5, y: y - 5, w: w + 10, h: h + 10, bd: focusOf(R), bw: 2, r: r + 5 });
 
   const field = (c, st, x, y) => {
     const dis = st === 'disabled', fy = y + lab.line + 4;
     const bg = dis ? R.sunken : R.raised, bd = st === 'focus' ? focusOf(R) : st === 'error' ? R.danger : edge, bwid = st === 'focus' || st === 'error' ? 2 : 1;
-    let h = t(P, { x, y, w: fw, size: lab.size, line: lab.line, wt: 600, c: R.text, h: c.label })
+    let h = t(P, { id: 'label', x, y, w: fw, size: lab.size, line: lab.line, wt: 600, c: R.text, h: c.label })
       + rect(P, { x, y: fy, w: fw, h: fh, bg, bd, bw: bwid, r: rb });
     if (c.key === 'text') {
-      if (st === 'filled') h += t(P, { x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(th, val, body.size, fw - 28), st: centred(fh) });
+      if (st === 'filled') h += t(P, { id: 'text-c', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: R.text, h: clip(th, val, body.size, fw - 28), st: centred(fh) });
       if (st === 'focus') h += rect(P, { x: x + 12, y: fy + (fh - 20) / 2, w: 1.5, h: 20, bg: R.text });
     } else {
       const set = st === 'filled';
-      h += t(P, { x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: set ? R.text : R.textSoft, h: set ? 'Option 1' : 'Select', st: centred(fh) })
+      h += t(P, { id: 'text-d', x: x + 12, y: fy, size: body.size, line: body.line, wt: 400, c: set ? R.text : R.textSoft, h: set ? 'Option 1' : 'Select', st: centred(fh) })
         + svgBox(P, x + fw - 28, fy + (fh - 16) / 2, 16, 16, `<path d="M4 6l4 4 4-4" stroke="${R.textSoft}" stroke-width="1.6"/>`, '0 0 16 16');
     }
     if (st === 'error') h += message(x, fy + fh + 6);
@@ -166,7 +166,7 @@ PAGES.inputs = page((P, g, ctx, th) => {
       h += rect(P, { x, y, w, h: CS, bg: on ? R.action : R.sunken, bd: on ? R.action : bd, bw: wb, r })
         + rect(P, { x: on ? x + TW - 16 : x + 4, y: y + 4, w: 12, h: 12, bg: on ? R.actionLabel : R.textSoft, r: 6 });
     }
-    h += t(P, { x: x + w + 10, y: y + CS / 2 - body.line / 2, size: body.size, line: body.line, wt: 400, c: R.text, h: c.label, st: 'white-space:nowrap;' });
+    h += t(P, { id: 'label-b', x: x + w + 10, y: y + CS / 2 - body.line / 2, size: body.size, line: body.line, wt: 400, c: R.text, h: c.label, st: 'white-space:nowrap;' });
     if (st === 'error') h += message(x, y + CS + 8);
     return h;
   };
@@ -176,17 +176,17 @@ PAGES.inputs = page((P, g, ctx, th) => {
     if (j > 0) s += hline(P, M, rt, g.inner, R.border);
     let by;
     if (a4) {
-      s += t(P, { x: M + pad, y: rt + 12, size: body.size, line: body.line, wt: 600, c: R.text, html: `${esc(c.name)}<span style="font-weight:400;color:${R.textSoft};font-size:${lab.size}px;margin-left:10px">${esc(c.sub)}</span>` });
+      s += t(P, { fixed: true, x: M + pad, y: rt + 12, size: body.size, line: body.line, wt: 600, c: R.text, html: `${esc(c.name)}<span style="font-weight:400;color:${R.textSoft};font-size:${lab.size}px;margin-left:10px">${esc(c.sub)}</span>` });
       by = rt + headRow + (rowH - headRow - block) / 2;
     } else {
-      s += t(P, { x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: c.name })
-        + t(P, { x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: c.sub });
+      s += t(P, { id: 'text-e', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2, w: headW - 8, size: body.size, line: body.line, wt: 600, c: R.text, h: c.name })
+        + t(P, { id: 'text-f', x: M + pad, y: rt + rowH / 2 - (body.line + lab.line) / 2 + body.line, w: headW - 8, size: lab.size, line: lab.line, wt: 400, c: R.textSoft, h: c.sub });
       by = rt + (rowH - block) / 2;
     }
     ISTATES.forEach(([sk], i) => { const cell = (isField ? field : inline)(c, sk, x0 + i * pitch, by);
-      s += sk === 'disabled' ? rect(P, { x: 0, y: 0, w: 0, h: 0, st: `opacity:${DIS};`, html: cell }) : cell;; });   // a disabled control is the same drawing at low opacity
+      s += sk === 'disabled' ? rect(P, { id: 'box', x: 0, y: 0, w: 0, h: 0, st: `opacity:${DIS};`, html: cell }) : cell;; });   // a disabled control is the same drawing at low opacity
   });
-  if (swapped) s += t(P, { x: M, y: yEnd + 12, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Focus uses the text colour because the accent is also the error colour.' });
+  if (swapped) s += t(P, { id: 'focus-uses-text', x: M, y: yEnd + 12, w: g.inner, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Focus uses the text colour because the accent is also the error colour.' });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
 
@@ -235,8 +235,8 @@ PAGES.cards = page((P, g, ctx, th) => {
     + group('Alerts', 'One for each status', `<div style="display:flex;flex-direction:column;gap:12px;flex:${a4 ? 'none' : '1 1 0'};min-height:0">${STAT.map(alert).join('')}</div>`, a4 ? '' : 'flex:1 1 0;')
     + group('Badges', 'Icon and word, never colour alone', `<div style="display:flex;flex-wrap:wrap;gap:12px">${STAT.map(badge).join('')}</div>`)
     + '</div></div></div>';
-  return frame(P, tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title })
-    + rect(P, { x: M, y: y0, w: g.inner, h: yEnd - y0, bg: R.surface, bd: R.border, r: rc, st: 'overflow:hidden;', html: inner }), { ground: 'bone' });
+  return frame(P, tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title })
+    + rect(P, { id: 'box', x: M, y: y0, w: g.inner, h: yEnd - y0, bg: R.surface, bd: R.border, r: rc, st: 'overflow:hidden;', html: inner }), { ground: 'bone' });
 }, 'bone');
 
 // ---- voice (p22): the brand's 3 or 4 voice principles, each with its example line (th.brand.voice, { t, ex }). Set as type, not cards: the first principle is the lead, large, with its example set under it;
@@ -252,7 +252,7 @@ const fitLead = (th, text, w, maxH, sizes) => sizes.find((z) => { const n = wrap
 PAGES.voice = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g), lab = sc(g, 'label'), body = sc(g, 'body'), B = th.brand, fam = th.fonts.body, dfam = th.fonts.display, dw = th.type.displayWeight;
   const vs = (B.voice || []).filter((v) => v.t).slice(0, 4), H = yEnd - y0;
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   if (!vs.length) return frame(P, s, { ground: 'bone' });
   const [first, ...rest] = vs;
   const leadW = a4 ? g.inner : Math.round(g.inner * 0.6);
@@ -274,7 +274,7 @@ PAGES.voice = page((P, g, ctx, th) => {
     + `<div data-nocheck style="font-family:${dfam};font-size:${listZ.size}px;line-height:${listZ.line}px;font-weight:${dw};letter-spacing:${th.type.track(listZ.size)}em;color:${C.ink};text-wrap:balance">${esc(v.t)}</div>`
     + (v.ex ? `<div data-nocheck style="margin-top:12px;font-size:${listZ.q}px;line-height:${listZ.ql}px;font-weight:400;color:${C.t1};text-wrap:balance">${hang(v.ex)}</div>` : '') + '</div></div>';
   const list = `<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;${a4 ? 'margin-top:40px;' : ''}">${rest.map(row).join('')}</div>`;
-  s += rect(P, { x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 0 : 64}px;font-family:${fam};justify-content:space-between">${lead}${list}</div>` });
+  s += rect(P, { id: 'box', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 0 : 64}px;font-family:${fam};justify-content:space-between">${lead}${list}</div>` });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');
 
@@ -284,7 +284,7 @@ PAGES.voice = page((P, g, ctx, th) => {
 PAGES.words = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g), lab = sc(g, 'label'), body = sc(g, 'body'), B = th.brand, fam = th.fonts.body, dfam = th.fonts.display, dw = th.type.displayWeight;
   const rows = (B.words || []).filter((w) => w.write).slice(0, 5), sup = (B.supports || []).filter((x) => x.t).slice(0, 3), H = yEnd - y0, strike = th.roles.light.danger;
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let s = tx(P, 'title', { id: 'title-b', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   if (!rows.length && !sup.length) return frame(P, s, { ground: 'bone' });
   const gap = a4 ? 0 : 64, tableW = a4 ? g.inner : Math.round(g.inner * 0.68), cg = a4 ? 24 : 28;
   const colW = (a4 ? [0.40, 0.29, 0.31] : [0.38, 0.28, 0.34]).map((f) => Math.floor((tableW - 2 * cg) * f));
@@ -307,6 +307,6 @@ PAGES.words = page((P, g, ctx, th) => {
     + `<div data-nocheck style="font-family:${dfam};font-size:${sz}px;line-height:${Math.round(sz * 1.12)}px;font-weight:${dw};letter-spacing:${th.type.track(sz)}em;color:${C.ink};text-wrap:balance">${esc(x.t)}</div>`
     + (x.use ? `<div style="margin-top:8px;${ts(lab, 400, C.t2)}">Used in: ${esc(x.use)}</div>` : '') + '</div>';
   const supports = sup.length ? `<div style="${a4 ? `height:${supH}px;` : 'flex:1 1 0;'}min-width:0;min-height:0;display:flex;flex-direction:column"><div style="border-top:2px solid ${C.ink};padding-top:12px;height:${headH}px;box-sizing:border-box;${ts(lab, 600, C.t2)}">Supporting lines</div>${sup.map(supRow).join('')}</div>` : '';
-  s += rect(P, { x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 48 : gap}px;font-family:${fam}">${table}${supports}</div>` });
+  s += rect(P, { id: 'box-b', x: M, y: y0, w: g.inner, h: H, html: `<div style="width:100%;height:100%;display:flex;flex-direction:${a4 ? 'column' : 'row'};gap:${a4 ? 48 : gap}px;font-family:${fam}">${table}${supports}</div>` });
   return frame(P, s, { ground: 'bone' });
 }, 'bone');

@@ -108,7 +108,7 @@ const slotText = (txt, quiet) => {
   return o.replace(/\u0001/g, `<span style="opacity:.55">`).replace(/\u0002/g, '</span>');
 };
 // a text line that is only a date, a period, a count of days, a number or the big figure is dropped from a customer's book (with the figure's own caption)
-const DROP = /<div (?:data-role="money" )?class="t[^"]*" style="[^"]*">\s*(?:<span style="opacity:\.55">(?:00 Mon|Start to end|Q0 FY00|0 days|0000|0,000)<\/span>|(?:saved so far|saved))\s*<\/div>/g;
+const DROP = /<div (?:data-role="money" )?class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\s*(?:<span style="opacity:\.55">(?:00 Mon|Start to end|Q0 FY00|0 days|0000|0,000)<\/span>|(?:saved so far|saved))\s*<\/div>/g;
 const COLOUR_WORDS = [['Ledger', 'Ink'], ['Paper', 'Ground'], ['Marigold', 'Warning'], ['Fern', 'Positive'], ['Clay', 'Danger'], ['Lime', 'Highlight']];
 export function swapSample(html, theme) {
   if (!theme || !theme.source) return html;
@@ -165,7 +165,7 @@ export function brandRules(R, theme, pal) {
     { name: 'Marigold', hex: L.warning, job: R.colours[2].job }, { name: 'Fern', hex: L.success, job: R.colours[3].job }, { name: 'Clay', hex: L.danger, job: R.colours[4].job },
     { name: 'Lime', hex: hl, job: R.colours[5].job },
     { name: accName, hex: pal.accent.hex, job: 'The accent' },
-    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, hexOf(pal.accent.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),
+    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, theme.source?.tintScale?.ten || hexOf(pal.accent.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),
   ];
   const fn = faceNames(theme);
   return { ...R, colours, accentKey: accName, say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };

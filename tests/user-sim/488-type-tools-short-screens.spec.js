@@ -4,11 +4,12 @@
 //
 // MUTATIONS (each should turn the named test red):
 //   gallery length set AUTO_PAGES in FontGallery.jsx to 100
-//   type scale     give the Type Scale stage (.tpv-host) a min-height taller than the screen: the stage-above-dock and no-scroll tests fail
+//   type scale     give the Type Scale dialog stage (.tsd .ps-panes) a min-height taller than the screen: the dialog-fits test fails
 //   pair export    set `.fpr-export` back to `overflow: auto; white-space: pre`
 //   pair sample    put `white-space: nowrap; text-overflow: ellipsis` back on `.fpr-card-text`
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openTypeScalePreview, settleTypeScaleView } from './type-scale-view.js'
 
 const SIZES = [
   { width: 390, height: 844 },
@@ -52,31 +53,36 @@ test.describe('Font Gallery length', () => {
 })
 
 test.describe('Type Scale on a short screen', () => {
-  // The tool is one preview stage that fits the screen above its dock; the page never scrolls. The
-  // old per-step ladder is now the Scale view and is not what a short screen opens on.
+  // The page preview is a dialog now: its stage fits the screen and the page behind it never scrolls.
+  // The ladder is the page itself; on a short screen it sits above the dock.
   for (const { width, height } of SIZES.filter((s) => s.width >= 768)) {
-    test(`${width}x${height}: the preview ends above the dock and its first text is on screen`, async ({ page }) => {
-      watch(page, 'someone opening Type Scale')
+    test(`${width}x${height}: the preview dialog fits the screen and its first text is on screen`, async ({ page }) => {
+      watch(page, 'someone opening the Type Scale preview')
       await page.setViewportSize({ width, height })
       await go(page, '/create/type-scale')
-      await expect(page.locator('.tv-t').first()).toBeVisible()
+      await openTypeScalePreview(page)
+      // A scene may fold a label away at this width (display:none), so the first text is the first one drawn.
+      await expect(page.locator('.tsd .tsd-t:visible').first()).toBeVisible()
       const m = await page.evaluate(() => {
-        const dock = document.querySelector('.tsc-dock, .tl-dock')
-        const stage = document.querySelector('.tpv-host .ps-panes').getBoundingClientRect()
-        const first = document.querySelector('.tv-t').getBoundingClientRect()
-        return { stageBottom: stage.bottom, stageTop: stage.top, dockTop: dock ? dock.getBoundingClientRect().top : innerHeight, firstTop: first.top, firstBottom: first.bottom }
+        const card = document.querySelector('.tsd-card').getBoundingClientRect()
+        const stage = document.querySelector('.tsd .ps-panes').getBoundingClientRect()
+        const first = [...document.querySelectorAll('.tsd .tsd-t')].find((e) => e.getClientRects().length).getBoundingClientRect()
+        return { cardBottom: card.bottom, stageBottom: stage.bottom, stageTop: stage.top, firstTop: first.top, vh: innerHeight }
       })
-      expect(m.stageBottom, 'the stage ends above the dock').toBeLessThanOrEqual(m.dockTop + 1)
+      expect(m.cardBottom, 'the dialog ends inside the screen').toBeLessThanOrEqual(m.vh + 1)
+      expect(m.stageBottom, 'the stage ends inside the screen').toBeLessThanOrEqual(m.vh + 1)
       expect(m.firstTop, 'the first text starts inside the stage').toBeGreaterThanOrEqual(m.stageTop - 1)
-      expect(m.firstBottom, 'the first text ends above the dock').toBeLessThanOrEqual(m.dockTop)
+      expect(m.firstTop, 'the first text is on the screen').toBeLessThan(m.vh)
     })
-    test(`${width}x${height}: the page does not scroll, so nothing waits under the dock`, async ({ page }) => {
+    test(`${width}x${height}: the page does not scroll, with the dialog open or shut`, async ({ page }) => {
       watch(page, 'someone reading the Type Scale foot')
       await page.setViewportSize({ width, height })
       await go(page, '/create/type-scale')
-      await expect(page.locator('.tv-t').first()).toBeVisible()
-      const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
-      expect(over).toBeLessThanOrEqual(1)
+      await settleTypeScaleView(page)
+      const over = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      expect(await over(), 'the page, dialog shut').toBeLessThanOrEqual(1)
+      await openTypeScalePreview(page)
+      expect(await over(), 'the page, dialog open').toBeLessThanOrEqual(1)
     })
   }
 })
@@ -104,6 +110,19 @@ test.describe('Font Pair export and sample text', () => {
         expect(t.wraps).toBe(true)
         expect(t.cut).toBe(false)
       }
+    })
+  }
+})
+
+test.describe('Type Scale page never scrolls', () => {
+  for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
+    test(`${width}x${height}: the document is exactly the window tall`, async ({ page }) => {
+      watch(page, 'someone opening the Type Scale tool')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/type-scale')
+      await settleTypeScaleView(page)
+      const m = await page.evaluate(() => ({ doc: document.documentElement.scrollHeight, win: innerHeight }))
+      expect(m.doc, 'the page height is the window height, so nothing scrolls').toBe(m.win)
     })
   }
 })

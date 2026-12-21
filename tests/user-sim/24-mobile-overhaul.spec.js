@@ -24,6 +24,7 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { openRoles } from './semantic-stage.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -937,8 +938,8 @@ test('S2 · all seven starting sets are listed inside the Start from menu withou
 
 // ─────────────────────────────────────────────────────────────────────────────
 // S16 · the Type Scale specimens are readable on a phone
-// (Rewritten for the shared preview frame: the specimens are now the Article scene's .tv-t blocks, which
-// wrap inside the scene. The old ladder rows are the Scale view and are measured by their own spec.)
+// (The specimens are the preview dialog's .tsd-t blocks, in every scene, which wrap inside the scene.
+// The ladder rows on the page are measured by their own spec.)
 // ─────────────────────────────────────────────────────────────────────────────
 // The measurement has to cover BOTH axes. The specimen used to be clipped
 // horizontally (nowrap + ellipsis); a two-line clamp would clip it vertically
@@ -949,25 +950,37 @@ test('S2 · all seven starting sets are listed inside the Start from menu withou
 test('S16 · no Type Scale preview text is reduced to a fragment on a phone', async ({ browser }) => {
   const damage = []
   for (const [w, h] of [[320, 568], [360, 560], [390, 640], [390, 844], [430, 932], [768, 1024]]) {
-    const { ctx, page } = await openTouch(browser, w, h, '/typescale', w >= 700, '.tv-t')
-    // Heading rows draw at the base size until their face has loaded.
-    await page.waitForFunction(() => !document.querySelector('.tv-t.is-loading'))
-    const r = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.tv-t')]
-      const hidden = []
-      for (const el of rows) {
-        // Horizontal clipping, and vertical clipping (a line clamp), in one number.
-        // Wrapped text is fine; what is not is a line cut off sideways, or a box that hides its own overflow.
-        const cs = getComputedStyle(el)
-        const vScale = cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
-        const needs = el.scrollWidth * vScale
-        const gets = el.clientWidth
-        if (needs > gets + 1) {
-          hidden.push(`${getComputedStyle(el).fontSize}: ${Math.round((gets / needs) * 100)}% shown (${gets} of ${Math.round(needs)}px)`)
+    const { ctx, page } = await openTouch(browser, w, h, '/typescale', w >= 700, '.tsc-output')
+    // The specimens are in the preview dialog's scenes: open it from Preview (toolbar, or More) and check each scene.
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.locator('.tsd-t').first()).toBeAttached()
+    const r = { rows: 0, hidden: [] }
+    for (const scene of [/Editorial article/, /Docs page/, /Order tracking/, /Landing hero/]) {
+      // On a phone the scenes are in a sheet behind the Scene picker; from the tablet up they are a rail.
+      const tab = dialog.getByRole('tab', { name: scene })
+      if (!(await tab.isVisible())) await dialog.locator('.ps-pick').click()
+      await tab.click()
+      await expect(dialog.locator('.tsd-scene')).toBeVisible()
+      const part = await page.evaluate(() => {
+        // Only blocks that take part in the layout: a display:none block measures 0 and proves nothing.
+        const rows = [...document.querySelectorAll('.tsd-scene .tsd-t')].filter((el) => el.getClientRects().length)
+        const hidden = []
+        for (const el of rows) {
+          // Horizontal clipping, and vertical clipping (a line clamp), in one number.
+          // Wrapped text is fine; what is not is a line cut off sideways, or a box that hides its own overflow.
+          const cs = getComputedStyle(el)
+          const vScale = cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 1 ? el.scrollHeight / el.clientHeight : 1
+          const needs = el.scrollWidth * vScale
+          const gets = el.clientWidth
+          if (needs > gets + 1) {
+            hidden.push(`${getComputedStyle(el).fontSize}: ${Math.round((gets / needs) * 100)}% shown (${gets} of ${Math.round(needs)}px)`)
+          }
         }
-      }
-      return { rows: rows.length, hidden }
-    })
+        return { rows: rows.length, hidden }
+      })
+      r.rows += part.rows
+      r.hidden.push(...part.hidden)
+    }
     await ctx.close()
     expect(r.rows, `${w}x${h}: expected the preview text blocks`).toBeGreaterThanOrEqual(4)
     if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of ${r.rows} preview blocks cut — ${r.hidden.slice(0, 2).join(', ')}`)

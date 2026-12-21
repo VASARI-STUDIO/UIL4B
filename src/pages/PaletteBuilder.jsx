@@ -47,11 +47,12 @@ import { loadPreviewDialog } from '../components/palette/previewLoader'
 import HarmonyWheel from '../components/palette/HarmonyWheel'
 import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
-import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useAuth } from '../contexts/AuthContext'
+import KitPageSheet from '../components/export/KitPageSheet'
+import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 import { useTheme } from '../contexts/ThemeContext'
 import { getOwnerHandle, PUBLIC_OWNER_ID } from '../utils/constants'
 import UIKitGuide from '../components/UIKitGuide'
@@ -78,7 +79,6 @@ import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
-import useExportGate from '../hooks/useExportGate'
 // The measured collapse for the action rail — the rule, the measurements that
 // found the band nobody had reported, and why one band is exempt.
 import { normaliseHex, persistedPalette, readSavedPalette, ZERO_ADJUST } from '../utils/paletteAdjust'
@@ -915,7 +915,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const communityLocked = Math.max(0, LIBRARY_TOTALS.curatedPalettes - communityRows.length)
   const { requireLogin } = useLoginPrompt()
   // Producing a FILE needs a free account; copying never does.
-  const requireExportAccount = useExportGate()
   const { user, loading: authLoading } = useAuth()
   // Stable primitive so the community-gate effect doesn't re-run on every
   // AuthContext render (it rebuilds the `user` object each time).
@@ -1245,6 +1244,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
   const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
+  const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
   // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
   // it, so rotating back does not bring it up unasked.
   useEffect(() => { if (!phone) setCssSheetOpen(false) }, [phone])
@@ -1925,6 +1925,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote('')
     setPendingSave(null); clearPendingSave()
   }, [])
+  // The sheet is given the board as the export dialog gets it (registerExport above): the adjusted colours, base, harmony and locks.
+  const openPngSheet = () => {
+    closeSaveMenu()
+    setPngSheet({
+      design: { ...design, palette: { ...design.palette, ...persistedPalette(colors, adjust), base: seed, harmony, extraColors: adjusted.slice(ROLES.length), locked: [...locked], activeIdx: 0 } },
+      projectName: documentProjectName(exportProjectName({ projects, design })),
+    })
+  }
 
   // Close the coach for good. A press inside it lands on a control that is about to unmount,
   // so focus goes back to the control the beat pointed at; an Escape pressed elsewhere leaves focus where it is.
@@ -3153,81 +3161,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // humans on to /create/palette?c=... where the ?c= parser picks it up.
   const shareLink = () => `${window.location.origin}/p/${adjusted.map(c => c.slice(1)).join(',')}`
 
-  // Social-card PNG (1200×630) of the palette — the shareable mini version,
-  // rendered client-side so it needs no serverless function.
-  const downloadPng = async () => {
-    try {
-      /* THE EXPORT IS DRAWN IN THE PRODUCT'S TYPEFACE, READ FROM THE TOKEN.
-       *
-       * These two `g.font` lines said `Outfit`, and Outfit has had no
-       * @font-face since the Geist foundation landed — so every palette card
-       * anyone exported was silently drawn in system-ui. Nothing on screen
-       * showed it: the canvas just resolves the next family in the list. A
-       * paid export in the wrong face is the kind of defect that only ever
-       * gets noticed by the customer.
-       *
-       * Read from `--font` rather than naming Geist, so the next foundation
-       * change carries here without anyone remembering this file exists. */
-      const uiFont = getComputedStyle(document.documentElement)
-        .getPropertyValue('--font').trim() || 'system-ui, sans-serif'
-      const swatchFont = `600 26px ${uiFont}`
-      const markFont = `700 22px ${uiFont}`
-      /* AND THE FACE HAS TO BE LOADED BEFORE ANYTHING IS DRAWN. Canvas does
-       * not wait for a webfont the way layout does — it paints whatever is
-       * resolved at that instant and there is no second chance once toBlob
-       * has run. `document.fonts.load` is the wait; if it rejects we draw
-       * anyway rather than refuse the export. */
-      try {
-        await Promise.all([document.fonts.load(swatchFont), document.fonts.load(markFont)])
-      } catch { /* fall back to whatever the family list resolves to */ }
-
-      const w = 1200, h = 630
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const g = canvas.getContext('2d')
-      const cw = w / adjusted.length
-      adjusted.forEach((c, i) => {
-        g.fillStyle = c
-        g.fillRect(Math.floor(i * cw), 0, Math.ceil(cw) + 1, h)
-        g.fillStyle = textColorForBg(c)
-        g.font = swatchFont
-        g.textAlign = 'center'
-        g.fillText(c, i * cw + cw / 2, h - 42)
-      })
-      // Free exports carry a small brand watermark; Pro exports stay clean.
-      if (!isPro) {
-        const label = 'Made with UI L4B'
-        g.font = markFont
-        const tw = g.measureText(label).width
-        const padX = 14, bh = 34, margin = 22, bw = tw + padX * 2
-        const bx = w - margin - bw, by = margin
-        g.fillStyle = 'rgba(0,0,0,.5)'
-        if (g.roundRect) { g.beginPath(); g.roundRect(bx, by, bw, bh, 10); g.fill() }
-        else g.fillRect(bx, by, bw, bh)
-        g.fillStyle = '#FFFFFF'
-        g.textAlign = 'left'
-        g.textBaseline = 'middle'
-        g.fillText(label, bx + padX, by + bh / 2 + 1)
-      }
-      canvas.toBlob(async (blob) => {
-        if (!blob) { toast?.('Couldn’t render the image'); return }
-        // The PNG is a file, so it needs a free account. The board itself,
-        // every hex on it and Copy CSS all stay free — see useExportGate.js.
-        if (!(await requireExportAccount('download this palette as an image'))) return
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = fileName(design?.name, 'palette', 'png')
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 4000)
-      })
-      closeSaveMenu()
-    } catch {
-      toast?.('Couldn’t render the image')
-    }
-  }
-
   // Open the submit popup. Community actions require a login (Wave-1 "still
   // free" popup) — on success we prefill a themed name to nudge the user, then
   // the popup handles the handle gate + final submit. The submission form is
@@ -4361,7 +4294,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={() => { closeSaveMenu(); setCssSheetOpen(true) }}><ToolIcon name="code" size={16} /> Show CSS</button>
               )}
               <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(adjusted.join(', ')); closeSaveMenu() }}><IcoCopy /> Copy hex values</button>
-              <button type="button" className="plb-menu-item" onClick={downloadPng}><IcoDownload /> Download PNG card{!user && !authLoading && <><span className="plb-menu-hint" aria-hidden="true">Free account</span><span className="sr-only">, needs a free account</span></>}</button>
+              <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={openPngSheet}><IcoDownload /> Download colour page</button>
             </>
           )}
           after={(
@@ -4609,6 +4542,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           </div>
         </div>
       )}
+      {pngSheet && <KitPageSheet tool="palette" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
       {phone && cssSheetOpen && (
         <PaletteCssSheet
           css={cssExport}

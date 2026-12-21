@@ -10,7 +10,7 @@
 // Three real menus carry the journeys, so nothing here mounts the primitive on its
 // own:
 //   · "Copy or save" on /create/tint (ExportMenu): four rows, signed out, so
-//     Copy CSS, Save to project, Download, Export design system….
+//     Copy CSS, Save to project, Download, Download tints page.
 //   · the project's ⋯ (ProjectActions) on its own page: a section, two hairlines,
 //     ten rows, Delete… last.
 //   · the tints menu of a gradient stop (StopTintMenu, the `.v3m--tints` skin):
@@ -141,7 +141,7 @@ test.describe('menus at 1440', () => {
     await expect(menu).toBeHidden()
 
     await page.keyboard.press('ArrowUp')
-    await expect(row(menu, 'Export design system…'), 'ArrowUp opens onto the last row').toBeFocused()
+    await expect(row(menu, 'Download tints page'), 'ArrowUp opens onto the last row').toBeFocused()
   })
 
   // BREAK: in menuModel.js menuKeyTarget, make `case 'End'` return 0, then `case 'Home'` return count - 1.
@@ -161,12 +161,12 @@ test.describe('menus at 1440', () => {
     await expect(row(menu, 'Save to project')).toBeFocused()
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
-    await expect(row(menu, 'Export design system…'), 'ArrowUp from the first row wraps to the last').toBeFocused()
+    await expect(row(menu, 'Download tints page'), 'ArrowUp from the first row wraps to the last').toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(row(menu, 'Copy CSS'), 'ArrowDown from the last row wraps to the first').toBeFocused()
 
     await page.keyboard.press('End')
-    await expect(row(menu, 'Export design system…')).toBeFocused()
+    await expect(row(menu, 'Download tints page')).toBeFocused()
     await page.keyboard.press('Home')
     await expect(row(menu, 'Copy CSS')).toBeFocused()
   })
@@ -376,7 +376,7 @@ test.describe('menus at 390', () => {
     expect(m.bottom, 'the rows sit above the Cancel block').toBeLessThanOrEqual(c.y)
     expect(m.x, 'the sheet is inside the left edge').toBeGreaterThanOrEqual(0)
     expect(m.right, 'the sheet is inside the right edge').toBeLessThanOrEqual(390)
-    for (const name of ['Copy CSS', 'Save to project', 'Download', 'Export design system…']) {
+    for (const name of ['Copy CSS', 'Save to project', 'Download', 'Download tints page']) {
       const r = await box(row(menu, name))
       expect(r.h, `${name} is ${r.h}px tall`).toBeGreaterThanOrEqual(48)
     }

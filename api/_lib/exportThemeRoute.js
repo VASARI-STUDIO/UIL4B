@@ -21,6 +21,7 @@
 
 import { EXPORT_THEMES, THEME_ROW_FORMATS, isThemeRowFormat, themeHasRow, themeHasPage, isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { assertThemeAccess } from './themeAccess.js'
+import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 
 export const MAX_THEME_BODY_CHARS = 256 * 1024
 // First in the head of every print document. Inline styles and data: fonts and images are all a print document holds. base-uri and
@@ -85,22 +86,22 @@ export function siteBrand(brand) {
 
 // A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. `free` (the free kit
 // for a plan that is not Pro) draws every page with the credit on each, so the engine's page cap and credit plate are not applied over it.
-async function v2Export(E, { theme, format, design, page, brand, free, dir }) {
+async function v2Export(E, { theme, format, design, page, brand, free, dir, kitEdits, plan }) {
   const { renderV2Export } = await v2Kits()
-  if (format === 'pdf') return { html: withCsp((await renderV2Export({ theme, format, brand, design, page, free })).html) }
-  const { files } = await renderV2Export({ theme, format: 'html', brand: siteBrand(brand), design, page, free })
+  if (format === 'pdf') return { html: withCsp((await renderV2Export({ theme, format, brand, design, page, free, kitEdits, plan })).html) }
+  const { files } = await renderV2Export({ theme, format: 'html', brand: siteBrand(brand), design, page, free, kitEdits, plan })
   return { name: `${dir}.zip`, zip: await zipOf(E, files, dir) }
 }
 
 /** Builds one export. Returns { zip: Buffer, name } or { html } (a print document, with its CSP meta). */
-export async function renderThemeExport({ theme, row, format, design, projectName, page, freeEdition = true }, engine) {
+export async function renderThemeExport({ theme, row, format, design, projectName, page, freeEdition = true, kitEdits, plan }, engine) {
   const problem = themeRequestProblem({ theme, row, format, page })
   if (problem) throw new Error(problem.code)
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: true })
   const slug = brand.slug.replace(/^p-/, '') || 'brand'
   const tag = page === undefined ? '' : `-${page}`
-  return v2Export(E, { theme, format, design, page, brand, free: freeEdition !== false, dir: `${slug}-brand-guidelines-${theme}${tag}` })
+  return v2Export(E, { theme, format, design, page, brand, free: freeEdition !== false, dir: `${slug}-brand-guidelines-${theme}${tag}`, kitEdits, plan })
 }
 
 /**
@@ -109,27 +110,39 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
  * screen and takes no page. `size` is an optional page size key (the export's `page` field; named apart because `page` is an id here).
  * Returns { html }.
  */
-export async function renderThemePage({ theme, page, size, design, projectName }, engine) {
+export async function renderThemePage({ theme, page, size, design, projectName, kitEdits, plan }, engine) {
   if (!isV2ExportTheme(theme)) throw new Error('unknown_theme')
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: true })
   const { renderV2Page } = await v2Kits()
-  return { html: withCsp((await renderV2Page({ theme, brand, design, page, size })).html) }
+  return { html: withCsp((await renderV2Page({ theme, brand, design, page, size, kitEdits, plan })).html) }
+}
+
+/**
+ * One page of a guideline kit on its own (a tool's PNG), as a print document: stand-alone, fonts embedded, CSP meta first, no folio.
+ * `free` puts the credit plate on it. The caller (api/_lib/exportKitPage.js) has checked the page id and the plan.
+ */
+export async function renderThemeKitPage({ theme, pageId, design, projectName, free = false, kitEdits, plan }, engine) {
+  if (!isV2ExportTheme(theme)) throw new Error('unknown_theme')
+  const E = engine || await loadEngine()
+  const brand = E.projectToBrand({ design, projectName, fit: true })
+  const { renderV2KitPage } = await v2Kits()
+  return { html: withCsp((await renderV2KitPage({ theme, brand, design, pageId, free, kitEdits, plan })).html) }
 }
 
 /**
  * A guideline kit drawn whole for the menu's own frames: 'book' is every page as one script-free document with its page count, ids and
  * size; 'site' is the kit's website as one self-contained page (it has its own script and CSP). The caller has already checked the plan.
  */
-export async function renderKitWhole({ theme, what, design, projectName, size, free = true }, engine) {
+export async function renderKitWhole({ theme, what, design, projectName, size, free = true, kitEdits, plan }, engine) {
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: isV2ExportTheme(theme) })
   const { renderV2Book, renderV2SitePreview } = await v2Kits()
   if (what === 'book') {
-    const b = await renderV2Book({ theme, brand, design, page: size, free })
+    const b = await renderV2Book({ theme, brand, design, page: size, free, kitEdits, plan })
     return { html: withCsp(b.html), count: b.count, ids: b.ids, size: b.size }
   }
-  const site = await renderV2SitePreview({ theme, brand: siteBrand(brand), design, free })
+  const site = await renderV2SitePreview({ theme, brand: siteBrand(brand), design, free, kitEdits, plan })
   if (!site) throw new Error('no website for this kit')
   return { html: site.html }
 }
@@ -211,13 +224,14 @@ export async function serveThemeExport(req, res, { body, decoded, plan, consume,
   if (size > MAX_THEME_BODY_CHARS) {
     return res.status(413).json({ error: 'That design is too large to export', code: 'design_too_large' })
   }
+  if (editsTooLarge(body.kitEdits)) return res.status(413).json({ error: 'Those edits are too large to export', code: 'edits_too_large' })
 
   let E
   try {
     E = engine || await loadEngine()
     // Free (any plan but Pro) gets a theme's skeleton edition. It is decided here from the plan the caller read from the account, never from the request.
     // The free edition (a Pro theme's guidelines or style guide for a plan that is not Pro) comes from the access verdict, never the request.
-    const out = await renderThemeExport({ theme, row, format, design: body.design, projectName: body.projectName, page: body.page, skeleton: plan?.id !== 'pro', freeEdition: plan?.id !== 'pro' }, E)
+    const out = await renderThemeExport({ theme, row, format, design: body.design, projectName: body.projectName, page: body.page, skeleton: plan?.id !== 'pro', freeEdition: plan?.id !== 'pro', kitEdits: body.kitEdits, plan }, E)
     if (out.zip) {
       res.setHeader('Content-Type', 'application/zip')
       res.setHeader('Content-Disposition', `attachment; filename="${out.name}"`)

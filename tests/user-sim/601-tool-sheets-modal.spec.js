@@ -24,6 +24,7 @@
 // inert test fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 const TABLET = { viewport: { width: 768, height: 1024 }, hasTouch: true }
@@ -58,12 +59,14 @@ const SHEETS = [
   ].flatMap(([route, host]) => [
     {
       name: `${host}: scene picker sheet`,
+      viaDialog: host === 'Type Scale preview',
       route,
       trigger: (p) => p.locator('.ps-pick').first(),
       sheet: (p) => p.locator('.ps-sheet'),
     },
     {
       name: `${host}: Colours / Steps legend sheet`,
+      viaDialog: host === 'Type Scale preview',
       route,
       trigger: (p) => p.locator('.ps-quiet').first(),
       sheet: (p) => p.locator('.ps-sheet'),
@@ -110,6 +113,8 @@ const SHEETS = [
 async function open(page, entry) {
   if (entry.route === 'palette') await openPalettePreview(page)
   else await go(page, entry.route)
+  // Type Scale's preview is a dialog the Preview button opens.
+  if (entry.viaDialog) await openTypeScalePreview(page)
   const trigger = entry.trigger(page)
   // Sheets that ship on another branch switch on by themselves once their trigger exists.
   if (entry.optional) test.skip((await trigger.count()) === 0, 'this sheet is not on this build')
@@ -184,8 +189,18 @@ function behaviours(entry, config) {
     // over an inert page that no longer answers a tap.
     test('closes on a tap on the page behind', async ({ page }) => {
       const box = await sheet.boundingBox()
-      const y = Math.max(8, Math.round(box.y / 2))
       expect(box.y, 'there is page above the sheet to tap').toBeGreaterThan(16)
+      // Type Scale keeps its width pills live above the sheet, so a tap on them is meant to work: aim at plain page instead.
+      const y = await page.evaluate((top) => {
+        const first = Math.max(8, Math.round(top / 2))
+        // Scan the whole stretch above the sheet, top first: the bit just over the sheet can be a live control's strip.
+        for (let y = 8; y < top - 4; y += 4) {
+          const el = document.elementFromPoint(195, y)
+          if (el && !el.closest('button, a, input, select, [role="group"], [role="tab"], [role="radio"]')) return y
+        }
+        return first
+      }, box.y)
+      expect(y, 'a plain stretch of page above the sheet to tap').toBeGreaterThan(0)
       await page.evaluate(() => {
         window.__stray = []
         document.addEventListener('click', (e) => { if (!e.defaultPrevented) window.__stray.push(String(e.target.className || e.target.tagName)) }, { once: false })

@@ -17,7 +17,7 @@
 // before it at 768 and 390); drop `inline: !phone` from it (Preview is on the
 // phone row, or the row spills); set it to priority 0 (it is off the row at 1280).
 // For the reopen test: make openingScene() in src/data/palettePreviewScenes.js return
-// DEFAULT_SCENE and it reopens on App screen, not Social card.
+// DEFAULT_SCENE and it reopens on Website (Kettlebird), not Social card.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { paletteToolbar } from './palette-helpers.js'
@@ -142,18 +142,18 @@ test.describe('Preview is a main toolbar button', () => {
     const open = () => paletteToolbar(page).locator('.plb-preview-btn').click()
 
     await open()
-    await expect(tabs, 'three scenes').toHaveCount(3)
-    await expect(tab(/^App screen/)).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs, 'six scenes').toHaveCount(6)
+    await expect(tab(/^Website/)).toHaveAttribute('aria-selected', 'true')
     await tab(/^Social card/).click()
     await expect(tab(/^Social card/)).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('button', { name: 'Close preview' }).click()
     await expect(dialog).toHaveCount(0)
     await open()
     await expect(tab(/^Social card/), 'it reopens on the last scene viewed').toHaveAttribute('aria-selected', 'true')
-    await expect(tab(/^App screen/)).toHaveAttribute('aria-selected', 'false')
+    await expect(tab(/^Website/)).toHaveAttribute('aria-selected', 'false')
 
     // Every scene is free: each opens in place, with no Pro prompt or lock.
-    for (const name of [/^Web page/, /^App screen/, /^Social card/]) {
+    for (const name of [/^Website/, /^Hotel site/, /^Orders dashboard/, /^Web page/, /^App screen/, /^Social card/]) {
       await tab(name).click()
       await expect(tab(name)).toHaveAttribute('aria-selected', 'true')
       await expect(page.getByRole('dialog', { name: /Pro|Unlock|Upgrade/i })).toHaveCount(0)
