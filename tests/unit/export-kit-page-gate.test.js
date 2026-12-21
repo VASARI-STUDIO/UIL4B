@@ -150,3 +150,29 @@ test('a role colour the dark ground cannot carry answers 422 { code: "contrast" 
   const ok = await call({ theme: FOUNDRY, pageId: kitPageFor('semantic', FOUNDRY), design: { ...design, states: { warning: 3 } } }, { plan: PRO })
   assert.equal(ok.status, 200, 'a role that does reach the contrast is drawn')
 })
+
+// MUTATIONS for the kit edits below (each turns the test named red):
+//   6. exportKitPage.js stops passing `kitEdits` to renderThemeKitPage -> "a Pro request's edited slot text is in the page it gets back"
+//   7. exportKitPage.js drops the editsTooLarge check -> "edits over the bounds are 413 edits_too_large"
+test("a Pro request's edited slot text is in the page it gets back", async () => {
+  const KIT = '45-uil4b', page = kitPageFor('palette', KIT)
+  const words = 'Edited by the kit page test'
+  const edits = { v: 1, kit: KIT, text: { 'palette.text': words } }
+  const edited = await call({ theme: KIT, pageId: page, design, kitEdits: edits }, { plan: PRO })
+  assert.equal(edited.status, 200)
+  assert.ok(edited.body.html.includes(words), 'the edited words are drawn in the slot')
+  assert.ok(!(await call({ theme: KIT, pageId: page, design }, { plan: PRO })).body.html.includes(words), 'no edits, no words')
+  // edits that name another kit are ignored
+  const other = await call({ theme: KIT, pageId: page, design, kitEdits: { ...edits, kit: FOUNDRY } }, { plan: PRO })
+  assert.ok(!other.body.html.includes(words))
+})
+
+test('edits over the bounds are 413 edits_too_large', async () => {
+  const text = {}
+  for (let i = 0; i < 401; i++) text[`palette.s${i}`] = 'x'
+  for (const kitEdits of [{ v: 1, kit: '45-uil4b', text }, { v: 1, kit: '45-uil4b', text: { 'palette.text': 'x'.repeat(40 * 1024) } }]) {
+    const r = await call({ theme: '45-uil4b', pageId: kitPageFor('palette', '45-uil4b'), design, kitEdits }, { plan: PRO })
+    assert.equal(r.status, 413)
+    assert.equal(r.body.code, 'edits_too_large')
+  }
+})

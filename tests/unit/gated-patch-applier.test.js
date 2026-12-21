@@ -67,6 +67,7 @@ const EXPECTED_IDS = [
   'upload-limits',
   'queue-limits',
   'admin-claim-sweep',
+  'kit-edits',
   'tool-votes',
 ]
 
@@ -106,7 +107,8 @@ test('the applier reaches every file the changes are meant to change', () => {
   assert.ok(TARGET_FILES.includes('storage.rules'))
   assert.ok(TARGET_FILES.includes('src/utils/communityLimits.js'))
   assert.ok(TARGET_FILES.includes('src/data/toolVotes.js'))
-  assert.equal(TARGET_FILES.length, 5,'the applier has grown a target nobody reviewed')
+  assert.ok(TARGET_FILES.includes('src/data/kitEditSync.js'))
+  assert.equal(TARGET_FILES.length, 6,'the applier has grown a target nobody reviewed')
 })
 
 test('nothing in the registry still claims a piece of this is uncovered', () => {
@@ -321,6 +323,27 @@ test('the tool votes land in firestore.rules, last, and flip the client flag wit
   assert.equal(GATED_PATCHES.at(-1).id, 'tool-votes', 'the tool votes must apply last')
   assert.ok(lf(plan.after.get('src/data/toolVotes.js')).includes('export const TOOL_VOTES_ENABLED = true'),
     'the rules land and the client stays switched off, which keeps voting hidden')
+})
+
+test('the kit edits rule lands in firestore.rules before the tool votes and flips its client flag', async () => {
+  const plan = await planGatedPatches()
+  assert.equal(plan.failed, false, plan.steps.find((s) => s.error)?.error?.message)
+  const rules = lf(plan.after.get('firestore.rules'))
+  assert.match(rules, /match \/projects\/\{projectId\}\/kitEdits\/\{kitId\}/)
+  assert.ok(rules.indexOf('match /projects/{projectId}/kitEdits/{kitId}') < rules.indexOf('match /projects/{projectId} {'), 'the rule sits in the user document, before the project sync block')
+  assert.ok(rules.indexOf('match /projects/{projectId}/kitEdits/{kitId}') < rules.indexOf('match /toolVotes/{toolId}'))
+  const flat = rules.replace(/\s+/g, ' ')
+  assert.ok(flat.includes('allow read: if isOwner();') && flat.includes('request.resource.data.rev == 1') && flat.includes('request.resource.data.rev == resource.data.rev + 1'))
+  assert.ok(flat.includes("kitId in ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']"))
+  assert.ok(lf(plan.after.get('src/data/kitEditSync.js')).includes('export const KIT_EDITS_SYNC_ENABLED = true'))
+  // takes nothing away: every line of the file without it is still there, in order, and it grants nothing outside its own block
+  const without = lf((await planGatedPatches({ upTo: GATED_PATCHES.findIndex((p) => p.id === 'kit-edits') })).after.get('firestore.rules')).split('\n')
+  const at = rules.split('\n')
+  let i = 0
+  for (const line of at) if (i < without.length && line === without[i]) i++
+  assert.equal(i, without.length, 'the patch removed or changed a line that was already there')
+  // the same input gives the same output
+  assert.equal(lf((await planGatedPatches()).after.get('firestore.rules')), rules)
 })
 
 test('nothing the patches grant is taken away from the file they land in', async () => {

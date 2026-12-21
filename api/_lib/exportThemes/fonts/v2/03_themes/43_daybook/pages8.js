@@ -13,13 +13,13 @@ import { MENU_FILES } from './menufiles.js';
 const R = Math.round;
 const TITLES = { rules: 'The rules sheet', files: 'Files and formats', contact: 'Questions before a print run' };
 const title = (th, id) => TITLES[id];   // the neutral titles are the same words (PARTS_NEUTRAL)
-const head = (P, th, id, w) => t(P, { f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.inkC || C.iron, st: 'text-wrap:balance;', h: title(th, id) });
+const head = (P, th, id, w) => t(P, { id: 'text', f: 'd', x: P.g.margin, y: 56, w, size: 48, line: 52, c: P.inkC || C.iron, st: 'text-wrap:balance;', h: title(th, id) });
 const hl1 = (P, x, y, w, c = P.inkC || C.iron) => rect(P, { x, y, w, h: 1, bg: c, cls: 'hl' });
 const first = (s) => String(s).replace(/["']/g, '').split(',')[0].trim();
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 // average advance of Instrument Sans and Spline Sans Mono at 13 px, to place flowing text (the audit catches a miss)
 const CW = 6.3;
-const sect = (P, x, y, w, text) => lab(P, { x, y, w, c: C.iron6, h: text }) + hl1(P, x, y + 21, w);
+const sect = (P, x, y, w, text) => lab(P, { id: 'label', x, y, w, c: C.iron6, h: text }) + hl1(P, x, y + 21, w);
 
 // ================================================================== rules
 // The sheet as a page, in three blocks: "The rules" (one list, in plain words: tag, mark, colour, type, money, print), "For designers and printers" (colour jobs,
@@ -70,8 +70,8 @@ export const rules = page((P0, g, ctx, th) => {
   const PT = 16;   // row pitch of the 13 px reference rows
   let s = head(P, th, 'rules', a4 ? g.inner : 700);
   // A block head: 16 px, a Iron hairline under it; content starts 34 px below. A sub head is the 13 px label with its hairline; content 28 px below.
-  const topHead = (x, y, w, text) => t(P, { x, y, w, size: 16, line: 24, wt: 600, c: INK, h: text }) + hl1(P, x, y + 27, w);
-  const sub = (x, y, w, text) => lab(P, { x, y, w, c: QT, h: text }) + hl1(P, x, y + 20, w);
+  const topHead = (x, y, w, text) => t(P, { id: 'text', x, y, w, size: 16, line: 24, wt: 600, c: INK, h: text }) + hl1(P, x, y + 27, w);
+  const sub = (x, y, w, text) => lab(P, { id: 'label', x, y, w, c: QT, h: text }) + hl1(P, x, y + 20, w);
   // colours, one job each (a row: chip, name, hex, job), one line a row
   const colours = (x, y, w) => {
     let b = sub(x, y, w, 'Colours, one job each'), yy = y + 28;
@@ -79,29 +79,29 @@ export const rules = page((P0, g, ctx, th) => {
     const nmW = Math.min(Math.round(w / 3), Math.max(76, Math.ceil(Math.max(...M.main.map((c) => String(c.name).length)) * 7.6))), jobX = 24 + nmW + 8 + 70;
     for (const c of M.main) {
       b += chip(P, x, yy + 1, 14, c.hex, c.hl);
-      b += t(P, { x: x + 24, y: yy, w: nmW, size: 13, line: 17, wt: 600, c: INK, h: c.name });
-      b += t(P, { x: x + 24 + nmW + 8, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) });
+      b += t(P, { id: 'text-b', x: x + 24, y: yy, w: nmW, size: 13, line: 17, wt: 600, c: INK, h: c.name });
+      b += t(P, { fixed: true, x: x + 24 + nmW + 8, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) });
       const jobHtml = c.job + (c.per ? `${/\.\s*(<\/span>)?$/.test(String(c.job)) ? ' ' : '. '}${c.per === 1 ? 'One' : c.per} a page.` : '');   // FX2c: the count rides in its sentence, never a cell of its own
-      b += t(P, { x: x + jobX, y: yy, w: w - jobX, size: 13, line: 17, c: INK, html: jobHtml }); yy += PT;
+      b += t(P, { id: 'text-c', x: x + jobX, y: yy, w: w - jobX, size: 13, line: 17, c: INK, html: jobHtml }); yy += PT;
     }
     return [b, yy - y];
   };
   const steps = (x, y, w) => {
     let b = sub(x, y, w, 'Steps of a colour'), yy = y + 28;
-    for (const c of M.steps) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
+    for (const c of M.steps) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { id: 'text-d', x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { fixed: true, x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
     return [b, yy - y];
   };
   const status = (x, y, w) => {
     let b = sub(x, y, w, br0 ? 'Status colours' : 'Status, for the online order'), yy = y + 28;
-    for (const c of M.status) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { right: x + w - 68, y: yy, size: 13, line: 17, c: QT, h: c.role === 'danger' ? 'unavailable' : c.role }) + t(P, { x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
+    for (const c of M.status) { b += chip(P, x, yy + 2, 12, c.hex) + t(P, { id: 'text-e', x: x + 22, y: yy, w: 110, size: 13, line: 17, c: INK, h: c.name }) + t(P, { id: 'text-f', right: x + w - 68, y: yy, size: 13, line: 17, c: QT, h: c.role === 'danger' ? 'unavailable' : c.role }) + t(P, { fixed: true, x: x + w - 56, y: yy, size: 13, line: 17, c: INK, html: monoSpan(c.hex) }); yy += PT; }
     return [b, yy - y];
   };
   const types = (x, y, w) => {
     let b = sub(x, y, w, 'Type roles'), yy = y + 28;
     const bx = x + w - 66, bk = 0.66, fx = x + 72, sx = x + 226;
     for (const r of M.type) {
-      b += t(P, { x, y: yy, w: 70, size: 13, line: 17, wt: 600, c: INK, h: r.role }) + t(P, { x: fx, y: yy, w: 150, size: 13, line: 17, c: INK, h: `${r.face} ${r.weight}` });
-      b += t(P, { x: sx, y: yy, size: 13, line: 17, c: INK, html: monoSpan(`${r.size} / ${r.line}`) }) + rect(P, { x: bx, y: yy + 6, w: R(r.size * bk), h: 5, bg: INK });
+      b += t(P, { id: 'text-g', x, y: yy, w: 70, size: 13, line: 17, wt: 600, c: INK, h: r.role }) + t(P, { fixed: true, x: fx, y: yy, w: 150, size: 13, line: 17, c: INK, h: `${r.face} ${r.weight}` });
+      b += t(P, { id: 'text-h', x: sx, y: yy, size: 13, line: 17, c: INK, html: monoSpan(`${r.size} / ${r.line}`) }) + rect(P, { x: bx, y: yy + 6, w: R(r.size * bk), h: 5, bg: INK });
       yy += PT;
     }
     return [b, yy - y];
@@ -113,9 +113,9 @@ export const rules = page((P0, g, ctx, th) => {
     let b = topHead(x, y, w, 'The rules'), yy = y + 34;
     M.say.forEach(({ k, html }, i) => {
       const money = k === 'money', tw = money ? w - figW - 24 : w, n = wrap(plain(html), face, 16, tw + 8).length, h = n * 24;
-      b += t(P, { x, y: yy, w: tw, size: 16, line: 24, c: INK, html });
+      b += t(P, { id: 'text-i', x, y: yy, w: tw, size: 16, line: 24, c: INK, html });
       if (money) {
-        const fy = yy + R((h - 32) / 2), fig = (v, right) => t(P, { right, y: fy, size: 24, line: 32, wt: 600, c: INK, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(v)}</span>` });
+        const fy = yy + R((h - 32) / 2), fig = (v, right) => t(P, { fixed: true, right, y: fy, size: 24, line: 32, wt: 600, c: INK, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(v)}</span>` });
         b += fig(M.money[1], x + w) + fig(M.money[0], x + w - 72);
       }
       const nx = M.say[i + 1], gap = nx && GROUP[nx.k] === GROUP[k] ? near : far;   // a rule sits closer to its own group's next rule than to the next group
@@ -140,11 +140,11 @@ export const rules = page((P0, g, ctx, th) => {
     FACT_GROUPS.forEach(([hd, rs], gi) => {
       const cw = Math.floor((w - gap * (n - 1)) * fr[gi]);
       if (gi) cx += Math.floor((w - gap * (n - 1)) * fr[gi - 1]) + gap;
-      b += lab(P, { x: cx, y: top, w: cw, c: QT, h: hd });
+      b += lab(P, { id: 'label-b', x: cx, y: top, w: cw, c: QT, h: hd });
       rs.forEach(([k, v], i) => {
         const cy = top + 22 + i * PT;
-        b += t(P, { x: cx, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', h: k });
-        b += t(P, { right: cx + cw, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', html: v });
+        b += t(P, { id: 'text-j', x: cx, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', h: k });
+        b += t(P, { id: 'text-k', right: cx + cw, y: cy, size: 13, line: 17, c: INK, st: 'white-space:nowrap;', html: v });
       });
       h = Math.max(h, 22 + rs.length * PT);
     });
@@ -209,21 +209,21 @@ export const files = page((P, g, ctx, th) => {
   const size = (v) => (v ? mono(KB(v)) : '');
   const plural = (n) => `${n} file${n === 1 ? '' : 's'}`;
   // the headline: one line on the wide page; on A4 it is wider than the 714 px measure, so it breaks after "Files" and no word stands alone
-  let s = a4 ? t(P, { f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: C.iron, html: 'Files<br>and formats' }) : head(P, th, 'files', g.inner);
+  let s = a4 ? t(P, { id: 'files-formats', f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: C.iron, html: 'Files<br>and formats' }) : head(P, th, 'files', g.inner);
   const trunk = (x, y, h) => rect(P, { x, y, w: 1, h, bg: C.iron, cls: 'hl' });
   const tick = (x, y) => rect(P, { x, y, w: 12, h: 1, bg: C.iron, cls: 'hl' });
   // the three faces: the family name (Instrument Sans, so mono stays on file names and sizes), its job, then weights, licence and the link (a customer's book: source instead)
   const rowsOf = (f) => (br ? (f.note ? [['Weights', f.weights], ['Note', f.note]] : [['Weights', f.weights], ['Source', f.source], ['Licence', f.licence]]) : [['Weights', f.weights], ['Licence', f.licence], f.link ? ['Link', f.link] : ['Source', f.source]]);
   const face = (f, x, y, w, wide) => {
     const rows = rowsOf(f);
-    let b = t(P, { x, y, w: wide ? w : 330, size: 24, line: 32, wt: 600, c: C.iron, h: f.family });
+    let b = t(P, { id: 'family', x, y, w: wide ? w : 330, size: 24, line: 32, wt: 600, c: C.iron, h: f.family });
     const rx = wide ? x : x + 300, ry = wide ? y + 38 : y;
-    b += t(P, { x: wide ? x : x, y: wide ? ry : y + 36, w: wide ? w : 330, size: 16, line: 24, wt: 600, c: C.iron, h: f.role });
+    b += t(P, { id: 'text', x: wide ? x : x, y: wide ? ry : y + 36, w: wide ? w : 330, size: 16, line: 24, wt: 600, c: C.iron, h: f.role });
     const rowY = wide ? ry + 32 : y, rw = wide ? w : g.right - rx;
     let yy = rowY;
     for (const [k2, v] of rows) {
       const lines = Math.max(1, Math.ceil(String(v).length * CW / (rw - 72)));
-      b += lab(P, { x: rx, y: yy, w: 70, h: k2 }) + t(P, { x: rx + 72, y: yy, w: rw - 72, size: 13, line: 17, c: C.iron, h: v });
+      b += lab(P, { id: 'label', x: rx, y: yy, w: 70, h: k2 }) + t(P, { id: 'text-b', x: rx + 72, y: yy, w: rw - 72, size: 13, line: 17, c: C.iron, h: v });
       yy += lines * 17 + 5;
     }
     return [b, yy - y];
@@ -234,19 +234,19 @@ export const files = page((P, g, ctx, th) => {
     tree.forEach((fo, i) => {
       const x = m + i * step, last = fo.leaves.length - 1, y0 = ty + 72, pitch = 40;
       s += trunk(x + 5, ty + 22, y0 + last * pitch + 9 - (ty + 22));
-      s += tick(x + 5, ty + 45) + t(P, { x: x + 22, y: ty + 34, w: cw - 22, size: 16, line: 24, wt: 600, c: C.iron, h: fo.name });
+      s += tick(x + 5, ty + 45) + t(P, { id: 'text-c', x: x + 22, y: ty + 34, w: cw - 22, size: 16, line: 24, wt: 600, c: C.iron, h: fo.name });
       fo.leaves.forEach(([name, fmt, use, kb], k) => {
         const y = y0 + k * pitch;
         s += tick(x + 5, y + 8);
-        s += t(P, { x: x + 22, y, size: 13, line: 17, c: C.iron, html: mono(name) }) + t(P, { right: x + cw, y: y + 18, size: 13, line: 17, c: C.iron, html: size(kb) });
-        s += t(P, { x: x + 22, y: y + 18, w: cw - 22 - (kb ? 52 : 0), size: 13, line: 17, c: C.iron6, h: `${fmt}. ${use}` });
+        s += t(P, { id: 'text-d', x: x + 22, y, size: 13, line: 17, c: C.iron, html: mono(name) }) + t(P, { id: 'text-e', right: x + cw, y: y + 18, size: 13, line: 17, c: C.iron, html: size(kb) });
+        s += t(P, { fixed: true, x: x + 22, y: y + 18, w: cw - 22 - (kb ? 52 : 0), size: 13, line: 17, c: C.iron6, h: `${fmt}. ${use}` });
       });
     });
     const ty2 = ty + 72 + 3 * 40 + 20 + 24;   // totals row, under the longest column (the fonts)
     tree.forEach((fo, i) => {
       const x = m + i * step;
       s += hair(P, x, ty2, cw);
-      s += t(P, { x, y: ty2 + 8, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { right: x + cw, y: ty2 + 8, size: 13, line: 17, c: C.iron, html: size(fo.total) });
+      s += t(P, { id: 'text-f', x, y: ty2 + 8, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { id: 'text-g', right: x + cw, y: ty2 + 8, size: 13, line: 17, c: C.iron, html: size(fo.total) });
     });
     const fy = ty2 + 56, fw = 368;
     s += sect(P, m, fy, g.inner, 'Typefaces and their licences');
@@ -258,12 +258,12 @@ export const files = page((P, g, ctx, th) => {
     tree.forEach((fo, i) => {
       const top = y;
       s += trunk(x + 5, top, 28 + (fo.leaves.length - 1) * pitch + 9);
-      s += tick(x + 5, top + 11) + t(P, { x: x + 22, y: top, size: 16, line: 24, wt: 600, c: C.iron, h: fo.name });
-      s += t(P, { x: x + 250, y: top + 3, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { right: g.right, y: top + 3, size: 13, line: 17, c: C.iron, html: size(fo.total) });
+      s += tick(x + 5, top + 11) + t(P, { id: 'text-h', x: x + 22, y: top, size: 16, line: 24, wt: 600, c: C.iron, h: fo.name });
+      s += t(P, { id: 'text-i', x: x + 250, y: top + 3, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { id: 'text-j', right: g.right, y: top + 3, size: 13, line: 17, c: C.iron, html: size(fo.total) });
       fo.leaves.forEach(([name, fmt, use, kb], k) => {
         const ly = top + 28 + k * pitch;
         s += tick(x + 5, ly + 8);
-        s += t(P, { x: x + 30, y: ly, size: 13, line: 17, c: C.iron, html: mono(name) }) + t(P, { x: x + 250, y: ly, w: 300, size: 13, line: 17, c: C.iron6, h: `${fmt}. ${use}` }) + t(P, { right: g.right, y: ly, size: 13, line: 17, c: C.iron, html: size(kb) });
+        s += t(P, { id: 'text-k', x: x + 30, y: ly, size: 13, line: 17, c: C.iron, html: mono(name) }) + t(P, { fixed: true, x: x + 250, y: ly, w: 300, size: 13, line: 17, c: C.iron6, h: `${fmt}. ${use}` }) + t(P, { id: 'text-l', right: g.right, y: ly, size: 13, line: 17, c: C.iron, html: size(kb) });
       });
       y += 28 + fo.leaves.length * pitch + 6;
     });
@@ -287,30 +287,30 @@ export const contact = page((P, g, ctx, th) => {
   // the lockup, as on the mark page: the mark, a 24 px gap, the name in Anybody 24
   const lh = 48, lmw = br ? lh : lh * 3, gap = 24, name = String(b.name || ''), avail = (a4 ? g.inner : 640) - lmw - gap;
   const perLine = Math.max(1, Math.floor(avail / 19.5)), nl = Math.min(3, Math.ceil(name.length / perLine)), ly = 56;
-  s += rect(P, { x: m, y: ly, w: lmw, h: lh, html: draw(lh, C.iron, 'mkc') });
-  s += t(P, { f: 'd', x: m + lmw + gap, y: ly + Math.round((lh - nl * 32) / 2), w: avail, size: 24, line: 32, c: C.iron, h: name });
+  s += rect(P, { id: 'box', x: m, y: ly, w: lmw, h: lh, html: draw(lh, C.iron, 'mkc') });
+  s += t(P, { id: 'all.name', f: 'd', x: m + lmw + gap, y: ly + Math.round((lh - nl * 32) / 2), w: avail, size: 24, line: 32, c: C.iron, h: name });
   // the headline: wide breaks after "before" (two lines); A4 is 714 wide, "Questions before" runs about 720, so it takes three balanced lines. No word stands alone.
   const hy = a4 ? 176 : 176;
-  s += t(P, { f: 'd', x: m, y: hy, w: a4 ? g.inner : 760, size: 48, line: 52, c: C.iron, html: a4 ? 'Questions<br>before a<br>print run' : 'Questions before<br>a print run' });
+  s += t(P, { id: 'text', f: 'd', x: m, y: hy, w: a4 ? g.inner : 760, size: 48, line: 52, c: C.iron, html: a4 ? 'Questions<br>before a<br>print run' : 'Questions before<br>a print run' });
   const lead = 'Name the page you are working from and the date you need it by.';
-  s += a4 ? t(P, { x: m, y: hy + 156 + 32, w: 440, size: 24, line: 32, c: C.iron, h: lead }) : t(P, { x: m + 811, y: hy + 6, w: g.inner - 811, size: 24, line: 32, c: C.iron, h: lead });
+  s += a4 ? t(P, { id: 'lead', x: m, y: hy + 156 + 32, w: 440, size: 24, line: 32, c: C.iron, h: lead }) : t(P, { id: 'lead-b', x: m + 811, y: hy + 6, w: g.inner - 811, size: 24, line: 32, c: C.iron, h: lead });
   // the details: label and value; each slot is skipped if the brand has none
   const time = (v) => `<span style="font-family:${fam};font-weight:400">${esc(v)}</span>`;
   const cells = [[b.contactRole, esc(b.contactName || '')], ['Email', esc(b.email || '')], ['Phone', esc(b.phone || '')], ['Website', esc(b.site || '')]];
   if (!br) cells.push(['Shop', 'North Hobart'], ['Hours', `Open ${time('09:00')}, closed ${time('17:00')}`]);
   const list = cells.filter(([k, v]) => k && v);
-  const val = (x, y, w, html) => t(P, { x, y, w, size: 24, line: 32, wt: 600, c: C.iron, st: 'font-variant-numeric:tabular-nums;', html });
+  const val = (x, y, w, html) => t(P, { id: 'text-b', x, y, w, size: 24, line: 32, wt: 600, c: C.iron, st: 'font-variant-numeric:tabular-nums;', html });
   if (!a4) {
     const cols = list.length > 4 ? 3 : 2, cg = 32, cw = (g.inner - (cols - 1) * cg) / cols, top = 368, pitch = 120;
     list.forEach(([k, v], i) => {
       const x = m + (i % cols) * (cw + cg), y = top + Math.floor(i / cols) * pitch;
-      s += hl1(P, x, y, cw) + lab(P, { x, y: y + 16, c: C.iron6, h: k }) + val(x, y + 44, cw, v);
+      s += hl1(P, x, y, cw) + lab(P, { id: 'label', x, y: y + 16, c: C.iron6, h: k }) + val(x, y + 44, cw, v);
     });
   } else {
     const top = 496, pitch = Math.min(112, Math.floor((984 - top) / list.length)), vx = m + 200;
     list.forEach(([k, v], i) => {
       const y = top + i * pitch;
-      s += hl1(P, m, y, g.inner) + lab(P, { x: m, y: y + Math.round(pitch / 2) - 8, w: 180, c: C.iron6, h: k }) + val(vx, y + Math.round(pitch / 2) - 16, g.inner - 200, v);
+      s += hl1(P, m, y, g.inner) + lab(P, { id: 'label-b', x: m, y: y + Math.round(pitch / 2) - 8, w: 180, c: C.iron6, h: k }) + val(vx, y + Math.round(pitch / 2) - 16, g.inner - 200, v);
     });
     s += hl1(P, m, top + list.length * pitch, g.inner);
   }

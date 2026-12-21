@@ -23,6 +23,7 @@
 import { assertThemeAccess } from './themeAccess.js'
 import { isTokenRefusal, planOf } from './exportDocument.js'
 import { isV2ExportTheme, themeHasPage } from '../../src/data/exportThemes.js'
+import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 import { MAX_THEME_BODY_CHARS, renderKitWhole, renderThemePage } from './exportThemeRoute.js'
 
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
@@ -115,6 +116,8 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
   let size
   try { size = JSON.stringify(brand).length } catch { size = Infinity }
   if (size > MAX_THEME_BODY_CHARS) return res.status(413).json({ error: 'That design is too large to preview', code: 'design_too_large' })
+  // The edits for the chosen kit; the kit draws them only after it has cleaned them against the plan read above.
+  if (editsTooLarge(body.kitEdits)) return res.status(413).json({ error: 'Those edits are too large to preview', code: 'edits_too_large' })
 
   try {
     if (typeof consume !== 'function') throw new Error('no rate limiter')
@@ -130,7 +133,7 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
 
   if (page.whole) {
     try {
-      const out = await renderKitWhole({ theme: body.theme, what: page.whole, design: brand.design, projectName: brand.name, size: bookSize, free }, engine)
+      const out = await renderKitWhole({ theme: body.theme, what: page.whole, design: brand.design, projectName: brand.name, size: bookSize, free, kitEdits: body.kitEdits, plan }, engine)
       if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
       // The website carries its own credit line; the book carries it on each page. Neither takes the diagonal mark.
       return res.status(200).json({ ok: true, ...out })
@@ -145,7 +148,7 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
 
   try {
     const out = await renderThemePage({
-      theme: body.theme, kind: page.kind, page: page.engine, design: brand.design, projectName: brand.name, skeleton: free,
+      theme: body.theme, kind: page.kind, page: page.engine, design: brand.design, projectName: brand.name, skeleton: free, kitEdits: body.kitEdits, plan,
     }, engine)
     if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
     return res.status(200).json({ ok: true, html: free ? watermarked(out.html) : out.html })

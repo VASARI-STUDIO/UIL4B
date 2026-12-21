@@ -4,7 +4,8 @@
 //
 // theme.logo = { type: 'symbol' | 'lockup' | null, svg, mono }   (set by adapter.applyBrand)
 //   symbol: a mark that sits beside the wordmark. lockup: the whole logo (mark and name) as one SVG, used for 'lockup' and 'wordmark'.
-import { esc, logoHtml as baseLogoHtml } from '../blocks.js';
+import { esc, logoHtml as baseLogoHtml, slotAttr } from '../blocks.js';
+const LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };
 import { faceFor, fitName, measure } from './fit.js';
 
 const n = (v) => Math.round(v * 100) / 100;
@@ -135,9 +136,9 @@ export function layout(P, kind, o) {
 
 export function logoHtml(P, kind, o) { return P.theme.logo ? layout(P, kind, o).html : baseLogoHtml(P, kind, o); }
 export const logoWidth = (P, kind, o) => layout(P, kind, o).w;
-export const logo = (P, kind, o) => `<div class="a lg" style="left:${n(o.x)}px;top:${n(o.y)}px;${o.w ? `width:${o.w}px;` : ''}">${logoHtml(P, kind, { ...o, maxW: o.maxW ?? o.w })}</div>`;
+export const logo = (P, kind, o) => `<div class="a lg"${slotAttr(P, LOGO_SLOT, 'logo')} style="left:${n(o.x)}px;top:${n(o.y)}px;${o.w ? `width:${o.w}px;` : ''}">${logoHtml(P, kind, { ...o, maxW: o.maxW ?? o.w })}</div>`;
 // a logo centred in a box (o.w and o.h are the box; o.lh is the logo height; 16 px of air each side)
 export function logoIn(P, kind, o) {
   const html = logoHtml(P, kind, { ...o, h: o.lh ?? o.h, maxW: o.maxW ?? o.w - 32 });
-  return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;align-items:center;justify-content:center;">${html}</div>`;
+  return `<div class="a"${slotAttr(P, LOGO_SLOT, 'logo')} style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;align-items:center;justify-content:center;">${html}</div>`;
 }

@@ -137,6 +137,10 @@ const QUEUE_PATCH = 'docs/design/queue-limits-rules.patch'
 const LIMITS_FILE = 'src/utils/communityLimits.js'
 const LIMITS_OFF = 'export const COMMUNITY_LIMITS_ENABLED = false'
 const LIMITS_ON = 'export const COMMUNITY_LIMITS_ENABLED = true'
+const KIT_EDITS_PATCH = 'docs/design/kit-edits-rules.patch'
+const KIT_EDITS_FILE = 'src/data/kitEditSync.js'
+const KIT_EDITS_OFF = 'export const KIT_EDITS_SYNC_ENABLED = false'
+const KIT_EDITS_ON = 'export const KIT_EDITS_SYNC_ENABLED = true'
 const VOTES_PATCH = 'docs/design/tool-votes-rules.patch'
 const SWEEP_ROUTE_PATCH = 'docs/design/admin-claim-sweep-verify-admin.patch'
 const VOTES_FILE = 'src/data/toolVotes.js'
@@ -434,6 +438,40 @@ export const GATED_PATCHES = [
         detect: (text) => lf(text).includes("import { sweepIfDue } from './_lib/adminClaimSweep.js'"),
         apply: async (ctx) => { await gitApplyInto(abs(SWEEP_ROUTE_PATCH), ctx) },
         check: async (ctx) => { await gitApplyInto(abs(SWEEP_ROUTE_PATCH), ctx, { check: true }) },
+      },
+    ],
+  },
+  {
+    // Inserts in `match /users/{userId}`, between the sync and per-project blocks, text no other patch edits, so it does not
+    // depend on the others' context; it sits before the tool votes, which must stay last.
+    id: 'kit-edits',
+    title: 'Saved kit edits',
+    source: 'docs/design/kit-edits-rules.patch + src/data/kitEditSync.js',
+    grants:
+      'the account that owns a project can save, read and delete that project\'s edits to a '
+      + 'guideline kit (one record per kit: the words, page order and pages switched off, and '
+      + 'logo and picture choices), and nobody else can; a record holds only those fields, names '
+      + 'one of the four kits, and each save moves its revision up by exactly one',
+    files: ['firestore.rules', KIT_EDITS_FILE],
+    parts: [
+      {
+        name: 'the rule',
+        file: 'firestore.rules',
+        detect: (text) => /match \/projects\/\{projectId\}\/kitEdits\/\{kitId\}/.test(lf(text)),
+        apply: async (ctx) => { await gitApplyInto(abs(KIT_EDITS_PATCH), ctx) },
+        check: async (ctx) => { await gitApplyInto(abs(KIT_EDITS_PATCH), ctx, { check: true }) },
+      },
+      {
+        // The editor keeps edits in this browser while this is false: every write it sent
+        // would be refused by the old rules.
+        name: 'the client flag',
+        file: KIT_EDITS_FILE,
+        detect: (text) => lf(text).includes(KIT_EDITS_ON),
+        apply: async (ctx) => {
+          const text = await ctx.read(KIT_EDITS_FILE)
+          if (!lf(text).includes(KIT_EDITS_OFF)) throw new Error(`${KIT_EDITS_OFF} is no longer in ${KIT_EDITS_FILE}`)
+          await ctx.write(KIT_EDITS_FILE, lf(text).replace(KIT_EDITS_OFF, KIT_EDITS_ON))
+        },
       },
     ],
   },
