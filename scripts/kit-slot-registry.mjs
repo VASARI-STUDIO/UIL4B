@@ -68,6 +68,16 @@ function capacity(e) {
 // must both draw the slot as a colour name.
 const BRAND_NAME_SLOT = 'all.name'
 const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry's cover)
+// The longest colour name each palette swatch draws cleanly (two lines at most, no split word, clear of the words and swatches beside
+// it), measured in a browser on project palettes of three, five and nine colours, wide and A4, with the name set as an edit is. The
+// general capacity() sum is far too small here: a swatch wraps a name, and the server already draws project names this long.
+// A palette-page slot with no entry keeps the capacity() number.
+export const COLOUR_NAME_LIMITS = {
+  '38-foundry': { 'palette.text': 27, 'palette.text-b': 37, 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text2': 37 },
+  '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24 },
+  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20 },
+  '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20 },
+}
 const KIT_DIRS = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
 const FIVE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: DESIGN.fonts }
 async function brandSlots(kit) {
@@ -124,7 +134,7 @@ export async function buildRegistry(kit) {
     if (best !== cur.default) { cur.default = best; cur.limit = Math.max(cur.limit, [...best].length) }
   }
   const linked = await brandSlots(kit)
-  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (field === 'colour') slots[id].limit = COLOUR_NAME_LIMITS[kit][id] ?? slots[id].limit; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
   // a kit that never draws the bare name as words (Fieldwork) still has the name slot: the editor lists it, the server sets it on the brand
   if (!slots[BRAND_NAME_SLOT]) {
     const sample = (await import(`../api/_lib/exportThemes/fonts/v2/03_themes/${KIT_DIRS[kit]}/index.js`)).default

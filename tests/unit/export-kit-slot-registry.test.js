@@ -58,3 +58,20 @@ for (const kit of KITS) {
     assert.deepEqual(copies, [], `${kit}: text repeated on many pages needs one shared all.<name> slot`)
   })
 }
+
+// COLOUR NAMES. Every colour-name slot holds a name as long as the app gives (24), or is a swatch measured narrower and named here.
+//     MUTATION: in scripts/kit-slot-registry.mjs drop the COLOUR_NAME_LIMITS line in buildRegistry() and regenerate; Toolbook's 7 fails.
+const NARROW = {
+  '38-foundry': { 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19 },
+  '42-fieldwork': {},
+  '43-daybook': { 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20 },
+  '45-uil4b': { 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20 },
+}
+test('every colour-name slot is long enough to rename a colour', () => {
+  for (const [kit, narrow] of Object.entries(NARROW)) {
+    const reg = JSON.parse(readFileSync(new URL(`../../api/_lib/exportThemes/v2/slots/${kit}.json`, import.meta.url), 'utf8'))
+    const colours = Object.entries(reg.slots).filter(([, s]) => s.brand === 'colour')
+    assert.ok(colours.length >= 6, `${kit}: colour-name slots`)
+    for (const [id, s] of colours) assert.ok(s.limit >= (narrow[id] ?? 24), `${kit} ${id}: limit ${s.limit}`)
+  }
+})
