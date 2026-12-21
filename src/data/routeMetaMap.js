@@ -16,6 +16,7 @@ import { LEARN_PAGE_DESCRIPTIONS, LEARN_PAGE_TITLES } from './learnIndex.js'
 // The 3D Model Converter's description lists its formats from the same table its loader
 // dispatch reads, so it cannot advertise a format the page does not open.
 // Plain data, no three.js — safe in the entry graph and in Node.
+import { COMMUNITY_PIECE_DESCRIPTIONS, COMMUNITY_PIECE_TITLES } from './communityPieceMeta.js'
 import { INPUT_FORMATS, listForProse, outputLabels } from '../utils/meshFormats.js'
 
 // Every input by name no longer fits a search result (160 characters), so the
@@ -52,6 +53,7 @@ export const HOME_SHARE_IMAGE = Object.freeze({
 // <Navigate> and inherit their target's metadata, so an entry here would only
 // describe a page that no longer exists (AUDIT-B2).
 export const PAGE_TITLES = {
+  ...COMMUNITY_PIECE_TITLES,
   '/': HOME_TITLE,
   '/home': HOME_TITLE,
   '/create/color': 'Color System Generator for UI Design | UI L4B',
@@ -128,6 +130,7 @@ export const DEFAULT_DESCRIPTION = 'Free browser-based design toolkit. Colour pa
 // The sales page's own description; `/` and `/home` share it.
 export const HOME_DESCRIPTION = 'Colours, type, icons and imagery in one app, exported as one file. Free to use, no account needed.'
 export const PAGE_DESCRIPTIONS = {
+  ...COMMUNITY_PIECE_DESCRIPTIONS,
   '/': HOME_DESCRIPTION,
   '/home': HOME_DESCRIPTION,
   // THE SAME DELETED CLAUSE AS DEFAULT_DESCRIPTION, LEFT BEHIND ON THE ONE

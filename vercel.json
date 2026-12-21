@@ -337,6 +337,46 @@
       "destination": "/community/index.html"
     },
     {
+      "source": "/community/uil4b-book-screen",
+      "destination": "/community/uil4b-book-screen/index.html"
+    },
+    {
+      "source": "/community/uil4b-fieldwork-cover",
+      "destination": "/community/uil4b-fieldwork-cover/index.html"
+    },
+    {
+      "source": "/community/uil4b-fieldwork-palette",
+      "destination": "/community/uil4b-fieldwork-palette/index.html"
+    },
+    {
+      "source": "/community/uil4b-foundry-cover",
+      "destination": "/community/uil4b-foundry-cover/index.html"
+    },
+    {
+      "source": "/community/uil4b-foundry-device",
+      "destination": "/community/uil4b-foundry-device/index.html"
+    },
+    {
+      "source": "/community/uil4b-foundry-typefaces",
+      "destination": "/community/uil4b-foundry-typefaces/index.html"
+    },
+    {
+      "source": "/community/uil4b-icon-set",
+      "destination": "/community/uil4b-icon-set/index.html"
+    },
+    {
+      "source": "/community/uil4b-kit-screen",
+      "destination": "/community/uil4b-kit-screen/index.html"
+    },
+    {
+      "source": "/community/uil4b-palette",
+      "destination": "/community/uil4b-palette/index.html"
+    },
+    {
+      "source": "/community/uil4b-style-guide",
+      "destination": "/community/uil4b-style-guide/index.html"
+    },
+    {
       "source": "/compare/coolors",
       "destination": "/compare/coolors/index.html"
     },
