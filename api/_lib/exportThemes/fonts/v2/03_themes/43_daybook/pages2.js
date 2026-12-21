@@ -7,8 +7,8 @@ import { MENU_FILES } from './menufiles.js';
 
 const TITLES = { type: 'Anybody leads, sans reads', 'menu-board': 'Today’s prices', socials: 'Back soon is a post' };
 const NEUTRAL_TITLES = { type: 'The typefaces', 'menu-board': 'Prices and services', socials: 'Posts' };
-const head = (P, th, id) => t(P, { f: 'd', x: P.g.margin, y: 56, w: P.g.inner, size: 48, line: 52, c: C.iron, h: th.source ? NEUTRAL_TITLES[id] : TITLES[id] });
-const money = (P, o, price) => t(P, { ...o, size: 24, line: 32, wt: 600, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(price)}</span>` });
+const head = (P, th, id) => t(P, { id: 'text', f: 'd', x: P.g.margin, y: 56, w: P.g.inner, size: 48, line: 52, c: C.iron, h: th.source ? NEUTRAL_TITLES[id] : TITLES[id] });
+const money = (P, o, price) => t(P, { fixed: true, ...o, size: 24, line: 32, wt: 600, st: 'font-variant-numeric:tabular-nums;', html: `<span data-role="money" style="font-variant-numeric:tabular-nums">${esc(price)}</span>` });
 
 // ================================================================== type
 // ink ground. "Aa" in the heading face, huge, cut by the right edge; the faces named at left with what each is for. The foot is the chalk strip (the tag never sits on ink).
@@ -17,17 +17,17 @@ export const type = page((P0, g, ctx, th) => {
   const df = faceFor(th, 'display'), s0 = a4 ? 600 : 620, w0 = measure('Aa', df, s0), size = Math.round(Math.min(s0, (s0 * (a4 ? 640 : 820)) / w0)), w = measure('Aa', df, size), base = g.h - 88 - 24;
   const ax = Math.max(a4 ? 230 : 400, Math.round(g.w - w * 0.82));
   const big = [...(th.source ? [firstColour(th), secondColour(th)] : []), C.straw].find((h) => contrast(h, C.iron) >= 3) || ink;   // a customer's own colour first, so a pale or dark palette is not a grey "Aa"
-  let s = t(P, { f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, h: th.source ? 'The typefaces' : 'Anybody leads, sans reads' });
-  s += t(P, { f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;' }).replace('class="t ', 'data-nocheck class="t ');
+  let s = t(P, { id: 'text', f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, h: th.source ? 'The typefaces' : 'Anybody leads, sans reads' });
+  s += t(P, { id: 'aa', f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;' }).replace('class="t ', 'data-nocheck class="t ');
   const first = (stack) => stack.replace(/["']/g, '').split(',')[0].trim();
   const kindOf = (f) => (f.family === first(th.fonts.display) ? 'display' : f.family === first(th.fonts.mono) && f.family !== first(th.fonts.body) ? 'mono' : 'body');
   const pitch = a4 ? 104 : 112, y0 = a4 ? 176 : 160;
   info.forEach((f, i) => {
     const kind = kindOf(f), y = y0 + i * pitch, wt = kind === 'display' ? th.type.displayWeight : /\b600\b/.test(f.weights) ? 600 : 400;
     s += rect(P, { x: m, y, w: a4 ? g.inner : 300, h: 1, bg: C.iron6, cls: 'hl' });
-    s += t(P, { f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: y + 14, size: 16, line: 24, wt, c: ink, h: f.family, st: `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};` });
-    s += t(P, { x: m, y: y + 40, w: a4 ? 300 : 300, size: 16, line: 24, c: ink, h: f.role });
-    s += lab(P, { x: m, y: y + 64, w: 300, c: ink, h: f.weights });
+    s += t(P, { id: 'family', f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: y + 14, size: 16, line: 24, wt, c: ink, h: f.family, st: `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};` });
+    s += t(P, { id: 'text-b', x: m, y: y + 40, w: a4 ? 300 : 300, size: 16, line: 24, c: ink, h: f.role });
+    s += lab(P, { id: 'label', x: m, y: y + 64, w: 300, c: ink, h: f.weights });
   });
   return frame(P, s, { ink, strip: true });
 });
@@ -52,16 +52,16 @@ export const menuBoard = page((P, g, ctx, th) => {
   let s = head(P, th, 'menu-board');
   // the Iron board: two columns of ruled rows, Chalk type, one line of hours
   s += rect(P, { x: m, y: y0, w: bw, h: bh, bg: C.iron });
-  s += t(P, { f: 'd', x: m + pad, y: y0 + 16, size: 48, line: 52, c: C.chalk, h: B.head });
+  s += t(P, { id: 'text', f: 'd', x: m + pad, y: y0 + 16, size: 48, line: 52, c: C.chalk, h: B.head });
   const hx = m + pad + (a4 ? 0 : colW + 32), hy = a4 ? y0 + 16 + 52 : y0 + 36;
-  s += t(P, { x: hx, y: hy, w: a4 ? bw - 2 * pad : colW, size: 16, c: C.fog, h: B.line });
+  s += t(P, { id: 'text-b', x: hx, y: hy, w: a4 ? bw - 2 * pad : colW, size: 16, c: C.fog, h: B.line });
   B.rows.forEach((rows, c) => {
     const cx = m + pad + c * (colW + 32);
-    s += lab(P, { x: cx, y: ly, c: C.fog, h: B.labels[c] });
+    s += lab(P, { id: 'label', x: cx, y: ly, c: C.fog, h: B.labels[c] });
     s += rect(P, { x: cx, y: ly + 20, w: colW, h: 1, bg: C.iron6, cls: 'hl' });
     rows.forEach(([name, price], i) => {
       const ry = r0 + i * pitch;
-      s += t(P, { x: cx, y: ry + (pitch - 24) / 2, w: colW - 84, size: 16, wt: 600, c: C.chalk, h: name });
+      s += t(P, { id: 'text-c', x: cx, y: ry + (pitch - 24) / 2, w: colW - 84, size: 16, wt: 600, c: C.chalk, h: name });
       s += money(P, { right: cx + colW, y: ry + (pitch - 32) / 2, c: C.chalk }, price);
       s += rect(P, { x: cx, y: ry + pitch - 1, w: colW, h: 1, bg: C.iron6, cls: 'hl' });
     });
@@ -75,19 +75,19 @@ export const menuBoard = page((P, g, ctx, th) => {
     key.forEach(([role, val], i) => {
       const x = m + i * cw;
       s += rect(P, { x, y: ky, w: cw - 24, h: 1, bg: C.iron, cls: 'hl' });
-      s += t(P, { x, y: ky + 8, w: cw - 24, size: 16, line: 24, c: C.iron, html: `<b style="font-weight:600">${esc(role)}</b><br>${num(P, val)}` });
+      s += t(P, { fixed: true, x, y: ky + 8, w: cw - 24, size: 16, line: 24, c: C.iron, html: `<b style="font-weight:600">${esc(role)}</b><br>${num(P, val)}` });
     });
   } else key.forEach(([role, val, mid]) => {
     s += rect(P, { x: m + bw, y: mid, w: 16, h: 1, bg: C.iron, cls: 'hl' });
-    s += t(P, { x: kx + 8, y: mid - 12, w: kw - 8, size: 16, line: 24, c: C.iron, html: `<b style="font-weight:600">${esc(role)}</b>&nbsp;&nbsp;${num(P, val)}` });
+    s += t(P, { fixed: true, x: kx + 8, y: mid - 12, w: kw - 8, size: 16, line: 24, c: C.iron, html: `<b style="font-weight:600">${esc(role)}</b>&nbsp;&nbsp;${num(P, val)}` });
   });
   // the File Converter tool, as one quiet list: the board's files from the one shared list (menufiles.js), the same names and uses p29 prints. No sizes here, in either book.
   const fy = a4 ? tagPos(g).y - 48 - 77 : y0 + bh + 40, fw = Math.floor(g.inner / 3);   // DU1: A4 files sit 48 px above the tag (the block is 77 px tall). FX2c: A4 sets the three files across too, name over its use, so each pair reads together
-  s += lab(P, { x: m, y: fy, h: th.source ? 'The board as files.' : `${B.note}. The board as files.` });
+  s += lab(P, { id: 'label-b', x: m, y: fy, h: th.source ? 'The board as files.' : `${B.note}. The board as files.` });
   MENU_FILES.forEach(([file, , use], i) => {
     const x = m + i * (a4 ? fw : 400), y = fy + 32;
-    s += t(P, { f: 'm', x, y, size: 16, c: C.iron, h: file });
-    s += lab(P, { x, y: y + 28, c: C.iron6, wt: 400, h: use });
+    s += t(P, { id: 'text-d', f: 'm', x, y, size: 16, c: C.iron, h: file });
+    s += lab(P, { id: 'label-c', x, y: y + 28, c: C.iron6, wt: 400, h: use });
   });
   return frame(P, s);
 });
@@ -116,34 +116,34 @@ export const socials = page((P, g, ctx, th) => {
   const defs = [['1:1', pw, '1080 x 1080'], ['4:5', Math.round(pw * 1.25), '1080 x 1350'], ['9:16', h916, '1080 x 1920']];
   defs.forEach(([ratio, h, px], i) => {
     const x = m + i * (pw + gap), y = base - h, post = [D.type, D.photo, D.story][i];
-    s += lab(P, { f: 'm', x, y: y - 24, c: C.iron6, wt: 400, h: `${ratio}  ${px}` });
-    if (i === 0) s += rect(P, { x, y, w: pw, h, bg: C.iron }) + t(P, { f: 'd', x: x + 16, y: y + 16, w: pw - 32, size: 24, line: 32, c: C.chalk, h: post.text });
+    s += lab(P, { fixed: true, f: 'm', x, y: y - 24, c: C.iron6, wt: 400, h: `${ratio}  ${px}` });
+    if (i === 0) s += rect(P, { x, y, w: pw, h, bg: C.iron }) + t(P, { id: 'text', f: 'd', x: x + 16, y: y + 16, w: pw - 32, size: 24, line: 32, c: C.chalk, h: post.text });
     if (i === 1) {
       // FX2c: the photo post is drawn as p27's slot (Straw 100, thirds grid, focal ring), with its brief set on a plate at the foot
       const fx = (k) => Math.round((pw * k) / 3), fy = (k) => Math.round((h * k) / 3);
-      s += rect(P, { x, y, w: pw, h, html: `<svg width="${pw}" height="${h}" viewBox="0 0 ${pw} ${h}" style="display:block;overflow:visible"><rect x=".5" y=".5" width="${pw - 1}" height="${h - 1}" fill="${C.straw100}" stroke="${C.iron}"/>`
+      s += rect(P, { id: 'box', x, y, w: pw, h, html: `<svg width="${pw}" height="${h}" viewBox="0 0 ${pw} ${h}" style="display:block;overflow:visible"><rect x=".5" y=".5" width="${pw - 1}" height="${h - 1}" fill="${C.straw100}" stroke="${C.iron}"/>`
         + `<path d="M${fx(1)} 1V${h - 1}M${fx(2)} 1V${h - 1}M1 ${fy(1)}H${pw - 1}M1 ${fy(2)}H${pw - 1}" fill="none" stroke="${C.rust400}" stroke-width="1"/>`
         + `<circle cx="${fx(2)}" cy="${fy(1)}" r="12" fill="none" stroke="${C.iron}" stroke-width="2"/><circle cx="${fx(2)}" cy="${fy(1)}" r="3" fill="${C.iron}"/></svg>` });
-      s += rect(P, { x: x + 1, y: y + h - 57, w: pw - 2, h: 56, bg: C.straw100 }) + lab(P, { x: x + 12, y: y + h - 47, w: pw - 24, c: C.iron, h: post.brief });
+      s += rect(P, { x: x + 1, y: y + h - 57, w: pw - 2, h: 56, bg: C.straw100 }) + lab(P, { id: 'label', x: x + 12, y: y + h - 47, w: pw - 24, c: C.iron, h: post.brief });
     }
-    if (i === 2) s += rect(P, { x, y, w: pw, h, bg: C.rust }) + t(P, { f: 'd', x: x + 16, y: y + 16, w: pw - 32, size: 24, line: 32, c: C.chalk, h: post.text });
-    s += lab(P, { x, y: base + 12, h: 'Alt text' });
-    s += t(P, { x, y: base + 32, w: pw, size: 16, c: C.iron, h: post.alt });
+    if (i === 2) s += rect(P, { x, y, w: pw, h, bg: C.rust }) + t(P, { id: 'text-b', f: 'd', x: x + 16, y: y + 16, w: pw - 32, size: 24, line: 32, c: C.chalk, h: post.text });
+    s += lab(P, { id: 'alt-text', x, y: base + 12, h: 'Alt text' });
+    s += t(P, { id: 'text-c', x, y: base + 32, w: pw, size: 16, c: C.iron, h: post.alt });
   });
   // the Emoji tool: the three the shop uses in captions, each named, on 96 px tiles
   const ex = a4 ? m : m + 3 * pw + 2 * gap + 48, ey = a4 ? 704 : y0, ew = a4 ? g.inner : g.right - ex;
-  s += t(P, { x: ex, y: ey, size: 16, wt: 600, c: C.iron, h: 'Emoji for captions' });
+  s += t(P, { id: 'emoji-captions', x: ex, y: ey, size: 16, wt: 600, c: C.iron, h: 'Emoji for captions' });
   // FX2c: each tile carries its code point in mono (a literal value), on the name's line; A4 tiles are one post wide (224) on the same 21 px gutters, so the row ends on the margin
   D.emoji.forEach(([glyph, name, use], i) => {
     const x = a4 ? ex + i * (pw + gap) : ex, y = a4 ? ey + 36 : ey + 36 + i * 128, tx = x + 112, tw = ew - 112, tile = a4 ? 140 : 96, tileW = a4 ? pw : 96;
     const cp = `U+${glyph.codePointAt(0).toString(16).toUpperCase()}`;
-    s += rect(P, { x, y, w: tileW, h: tile, bg: C.straw }) + t(P, { x, y: y + (a4 ? 24 : 16), w: tileW, size: 48, line: a4 ? 92 : 64, ta: 'center', st: EMOJI_FONT, h: glyph });
+    s += rect(P, { x, y, w: tileW, h: tile, bg: C.straw }) + t(P, { id: 'text-d', x, y: y + (a4 ? 24 : 16), w: tileW, size: 48, line: a4 ? 92 : 64, ta: 'center', st: EMOJI_FONT, h: glyph });
     const nx = a4 ? x : tx, nw = a4 ? pw : tw, ny = a4 ? y + tile + 16 : y + 16;
-    s += t(P, { x: nx, y: ny, w: nw, size: 16, wt: 600, c: C.iron, h: name });
-    s += lab(P, { right: nx + nw, y: ny + 3, wt: 400, c: C.iron6, html: num(P, cp) });
-    s += t(P, { x: nx, y: ny + (a4 ? 24 : 28), w: nw, size: 16, line: 24, c: C.iron6, h: use });
+    s += t(P, { id: 'text-e', x: nx, y: ny, w: nw, size: 16, wt: 600, c: C.iron, h: name });
+    s += lab(P, { id: 'label-b', right: nx + nw, y: ny + 3, wt: 400, c: C.iron6, html: num(P, cp) });
+    s += t(P, { id: 'text-f', x: nx, y: ny + (a4 ? 24 : 28), w: nw, size: 16, line: 24, c: C.iron6, h: use });
   });
   // where they come from: characters, not artwork, so no licence to state
-  s += lab(P, { x: ex, y: a4 ? ey + 264 : ey + 36 + 3 * 128 - 8, w: ew, c: C.iron6, h: 'Characters, not artwork: each platform draws its own.' });
+  s += lab(P, { id: 'characters-artwork-each', x: ex, y: a4 ? ey + 264 : ey + 36 + 3 * 128 - 8, w: ew, c: C.iron6, h: 'Characters, not artwork: each platform draws its own.' });
   return frame(P, s);
 });

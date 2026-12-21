@@ -11,19 +11,20 @@ const { markModel, fieldColours } = _debug;
 const nc = (h) => `<div data-nocheck style="position:absolute;left:0;top:0;width:0;height:0">${h}</div>`;   // drawn art and specimens are not type sizes of the page
 const TYPE = { wide: { title: 44, tl: 46, body: 15, bl: 22, lab: 12, ll: 16, lead: 20, leadL: 27 }, a4: { title: 36, tl: 38, body: 13, bl: 20, lab: 12, ll: 16, lead: 18, leadL: 24 } };
 const up = (h) => String(h).toUpperCase();
-const T = (P, o) => t(P, { f: 'b', line: Math.round(o.size * 1.3), ...o });
+const T = (P, o) => t(P, { id: 'text', f: 'b', line: Math.round(o.size * 1.3), ...o });
 const dispWt = (th) => (th.source ? th.type.displayWeight : 500);
 const dispLs = (th, s) => (th.source ? th.type.track(s) : -0.03);
 const pad2 = (n, total) => String(n).padStart(String(total).length, '0');
 const hair = (P, x, y, w, h, c) => rect(P, { x, y, w, h, bg: c || C.hair, cls: 'hl' });
 
 // ---- chrome, copied from pages12.js (running head top-left, folio bottom-right, the Free credit)
+import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 function runHead(P, th, G, o) {
   const row = G.m / 2;
-  return T(P, { x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, html: `<span>${esc(th.brand.name)}</span>${o.part ? `<span style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+  return T(P, { x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
 }
-const folio = (P, ctx, G, colour, inset = G.m) => ctx.single ? '' : t(P, { f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
-const credit = (P, ctx, x, y, colour) => (ctx.free ? T(P, { x, y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
+const folio = (P, ctx, G, colour, inset = G.m) => ctx.single ? '' : t(P, { fixed: true, f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
+const credit = (P, ctx, x, y, colour) => (ctx.free ? T(P, { fixed: true, x, y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
 const section = (g, ctx, bg, ink, body) => `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${bg};color:${ink}">${body}</section>`;
 const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.secN)?.name || '';
 // the mark from the brand's hook, re-boxed to the ink's own bounding box (as in pages12.js)
@@ -34,8 +35,8 @@ function markHtml(th, M, h, fg, id) {
 // a whole mark of height h with its top-left at (x, y); `box` is the square (side) it is centred in when given
 const markAt = (P, th, M, x, y, h, fg, id, box) => {
   const w = (h * M.bbox.w) / M.bbox.h;
-  return box ? rect(P, { x, y, w: box, h: box, html: `<div style="position:absolute;left:${(box - w) / 2}px;top:${(box - h) / 2}px;line-height:0">${markHtml(th, M, h, fg, id)}</div>` })
-    : rect(P, { x, y, w, h, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, h, fg, id)}</div>` });
+  return box ? rect(P, { id: 'mark', x, y, w: box, h: box, html: `<div style="position:absolute;left:${(box - w) / 2}px;top:${(box - h) / 2}px;line-height:0">${markHtml(th, M, h, fg, id)}</div>` })
+    : rect(P, { id: 'mark-b', x, y, w, h, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, h, fg, id)}</div>` });
 };
 // the ink for a colour: the book's ink or bone when either holds 4.5:1, else the best of a few
 const inkOn = (hex) => {
@@ -61,7 +62,7 @@ const nLinesC = (th, text, size, w, wt = 400) => { if (!text) return 0; const f 
 function titleBlock(P, th, text, g, G, top, w) {
   const Ty = TYPE[g.a4 ? 'a4' : 'wide'], face = faceFor(th, 'display', dispWt(th)), ww = w / (face.approx ? 1.15 : 1);
   const n = Math.min(2, wrap(text, face, Ty.title, ww, dispLs(th, Ty.title)).length), h = n * Ty.tl;
-  return { html: T(P, { f: 'd', x: G.m, y: top, w, size: Ty.title, line: Ty.tl, wt: dispWt(th), ls: dispLs(th, Ty.title), c: C.ink, h: text, st: n === 1 ? 'white-space:nowrap;' : '' }), h };
+  return { html: T(P, { id: 'text', f: 'd', x: G.m, y: top, w, size: Ty.title, line: Ty.tl, wt: dispWt(th), ls: dispLs(th, Ty.title), c: C.ink, h: text, st: n === 1 ? 'white-space:nowrap;' : '' }), h };
 }
 
 // ============================================================ palette
@@ -110,11 +111,11 @@ PAGES.palette = page((P, g, ctx, th) => {
   };
   function block(c, x, top, L, z, ink) {
     let s = '', yy = top;
-    if (L.lab) { s += T(P, { x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
-    s += t(P, { f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
-    s += T(P, { x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
-    s += t(P, { f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
-    if (L.jL) s += T(P, { x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
+    if (L.lab) { s += T(P, { id: 'text', x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
+    s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
+    s += T(P, { id: 'text-b', x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
+    s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
+    if (L.jL) s += T(P, { id: 'text-c', x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
     return s;
   }
   // band positions, then the singles share one top for their blocks and one Block size for their marks (the numbers read as one row)
@@ -189,13 +190,13 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
     let y = a4 ? (si === 0 ? title.h + 1.35 * G.m + G.m : 7 * G.m + G.m) : 192;   // a module under the title (light) or under the split (dark)
     // the lockup as p04 draws it (layout 'lockup': the mark, then the name at 0.62 of its height), the whole lockup scaled down to the half's width, never re-broken
     const LK = lockupFit(P, th, markH, R.text, `r${si}`, w);
-    body += nc(rect(P, { x: x0, y, w: LK.w, h: LK.h, st: 'display:flex;align-items:center;line-height:0;', html: LK.html }));
+    body += nc(rect(P, { id: 'mark', x: x0, y, w: LK.w, h: LK.h, st: 'display:flex;align-items:center;line-height:0;', html: LK.html }));
     y += LK.h + (a4 ? 20 : 24);
-    if (B.line) { const n = Math.min(2, nLines(th, B.line, lead, w)); body += T(P, { x: x0, y, w, size: lead, line: leadL, wt: 400, c: R.text, h: B.line }); y += n * leadL + (a4 ? 14 : 16); }
+    if (B.line) { const n = Math.min(2, nLines(th, B.line, lead, w)); body += T(P, { id: 'text', x: x0, y, w, size: lead, line: leadL, wt: 400, c: R.text, h: B.line }); y += n * leadL + (a4 ? 14 : 16); }
     const para = clipLines(th, sentence(B.description), Ty.body, a4 ? 560 : 440, a4 ? 2 : 3);
-    if (para) { const n = nLines(th, para, Ty.body, a4 ? 560 : 440); body += T(P, { x: x0, y, w: a4 ? 560 : 440, size: Ty.body, line: Ty.bl, wt: 400, c: R.textSoft, h: para }); y += n * Ty.bl + 12; }
+    if (para) { const n = nLines(th, para, Ty.body, a4 ? 560 : 440); body += T(P, { id: 'text-b', x: x0, y, w: a4 ? 560 : 440, size: Ty.body, line: Ty.bl, wt: 400, c: R.textSoft, h: para }); y += n * Ty.bl + 12; }
     const cap = clipLines(th, B.audience, Ty.lab, w, 2);   // the whole audience line, never cut to a sentence
-    if (cap) { const n = nLinesC(th, cap, Ty.lab, w); body += T(P, { x: x0, y, w, size: Ty.lab, line: Ty.ll, wt: 400, c: R.quiet, h: cap }); y += n * Ty.ll; }
+    if (cap) { const n = nLinesC(th, cap, Ty.lab, w); body += T(P, { id: 'text-c', x: x0, y, w, size: Ty.lab, line: Ty.ll, wt: 400, c: R.quiet, h: cap }); y += n * Ty.ll; }
     // the contrast table: one row per pair drawn, aligned at the foot of the set
     const rows = [
       { label: `${S.word} surface`, key: 'surface', hex: R.surface, val: num(P, up(R.surface)) },
@@ -206,9 +207,9 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
     rows.forEach((r, i) => {
       const ry = tTop + i * rowH;
       body += hair(P, x0, ry, w, 1, R.border);
-      body += T(P, { x: x0, y: ry, size: 12, line: rowH, wt: 500, c: R.text, h: r.label, st: 'white-space:nowrap;' });
-      body += T(P, { x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });
-      body += T(P, { right: x0 + w, y: ry, size: 12, line: rowH, wt: 400, c: R.text, html: r.val, st: 'white-space:nowrap;' });
+      body += T(P, { id: 'label', x: x0, y: ry, size: 12, line: rowH, wt: 500, c: R.text, h: r.label, st: 'white-space:nowrap;' });
+      body += T(P, { fixed: true, x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });
+      body += T(P, { id: 'text-d', right: x0 + w, y: ry, size: 12, line: rowH, wt: 400, c: R.text, html: r.val, st: 'white-space:nowrap;' });
     });
   });
   // chrome: the running head on the light set, the credit under it, the folio on the dark set
@@ -288,9 +289,9 @@ PAGES.type = page((P, g, ctx, th) => {
   let fy = ruleY + 16, rowBottom = fy;
   facts.forEach(([label, val, lit], i) => {
     const cx = G.m + (i % perRow) * cw, cy = fy + Math.floor(i / perRow) * (a4 ? 64 : 0);
-    body += T(P, { x: cx, y: cy, size: 12, line: 16, wt: 500, c: C.t2, h: label });
+    body += T(P, { id: 'label', x: cx, y: cy, size: 12, line: 16, wt: 500, c: C.t2, h: label });
     const text = lit ? val : clipLines(th, val, Ty.body, tw, 3), n = lit ? Math.max(1, Math.ceil((val.length * 7.3) / tw)) : nLinesC(th, text, Ty.body, tw);
-    body += lit ? t(P, { f: 'm', x: cx, y: cy + 20, w: tw, size: 12, line: 16, wt: 400, c: C.ink, h: text, st: 'overflow-wrap:anywhere;' }) : T(P, { x: cx, y: cy + 20, w: tw, size: Ty.body, line: Ty.bl, wt: 400, c: C.ink, h: text });
+    body += lit ? t(P, { id: 'text', f: 'm', x: cx, y: cy + 20, w: tw, size: 12, line: 16, wt: 400, c: C.ink, h: text, st: 'overflow-wrap:anywhere;' }) : T(P, { id: 'text-b', x: cx, y: cy + 20, w: tw, size: Ty.body, line: Ty.bl, wt: 400, c: C.ink, h: text });
     rowBottom = Math.max(rowBottom, cy + 20 + (lit ? n * 16 : n * Ty.bl));
   });
   // the columns: one giant "a" per weight that has a file, in each face, cropped by the foot row
@@ -328,10 +329,10 @@ PAGES.type = page((P, g, ctx, th) => {
       const c = cols[ci], x = R.edge(j), cwid = (j === R.nr - 1 ? G.w : R.edge(j + 1)) - x, on = ci === hot, ink = on ? fc.mark : C.ink, soft = on ? fc.mark : C.t2;
       let s = on ? rect(P, { x, y: Y0, w: cwid, h: R.end - Y0, bg: fc.field }) : '';
       if (j > 0 && !on && ci - 1 !== hot) s += hair(P, x, Y0, 1, R.end - Y0);
-      s += nc(rect(P, { x, y: Y0, w: cwid, h: R.end - Y0, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${(cwid - adv[ci] * S) / 2}px;top:${boxTop(S * gk(c)) - Y0}px;line-height:0">${t(P, { f: fam(c), x: 0, y: 0, size: S * gk(c), line: S * gk(c), wt: c.wt, ls: 0, c: ink, h: gl(c), st: 'white-space:nowrap;' })}</div>` }));
-      s += T(P, { x: x + 20, y: Y0 + 20, w: cwid - 40, size: 12, line: 16, wt: 500, c: ink, html: `<span>${esc(c.nm)}</span> ${num(P, String(c.wt))}`, st: 'white-space:nowrap;' });
-      if (faces.length > 1) s += T(P, { x: x + 20, y: Y0 + 36, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
-      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { x: x + 20, y: Y0 + 52, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: clipLines(th, c.f.info.role, 12, cwid - 40, 2) });   // its job, in its own cell
+      s += nc(rect(P, { id: 'box', x, y: Y0, w: cwid, h: R.end - Y0, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${(cwid - adv[ci] * S) / 2}px;top:${boxTop(S * gk(c)) - Y0}px;line-height:0">${t(P, { id: 'text-c', f: fam(c), x: 0, y: 0, size: S * gk(c), line: S * gk(c), wt: c.wt, ls: 0, c: ink, h: gl(c), st: 'white-space:nowrap;' })}</div>` }));
+      s += T(P, { fixed: true, x: x + 20, y: Y0 + 20, w: cwid - 40, size: 12, line: 16, wt: 500, c: ink, html: `<span>${esc(c.nm)}</span> ${num(P, String(c.wt))}`, st: 'white-space:nowrap;' });
+      if (faces.length > 1) s += T(P, { id: 'text-d', x: x + 20, y: Y0 + 36, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
+      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { id: 'text-e', x: x + 20, y: Y0 + 52, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: clipLines(th, c.f.info.role, 12, cwid - 40, 2) });   // its job, in its own cell
       body += s;
     });
   });
@@ -349,14 +350,14 @@ PAGES.type = page((P, g, ctx, th) => {
     SC.forEach(([nm, z, tz], i) => {
       const sf = stepFace(nm, z), rh = z + pad;
       body += hair(P, G.m, Math.round(yy), G.w - 2 * G.m, 1, C.hair);
-      body += T(P, { x: G.m, y: Math.round(yy + (rh - 16) / 2), size: 12, line: 16, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
-      body += nc(t(P, { f: sf.f, x: 3 * G.m, y: Math.round(yy + (rh - z) / 2), size: z, line: z, wt: sf.wt, ls: sf.ls, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
+      body += T(P, { fixed: true, x: G.m, y: Math.round(yy + (rh - 16) / 2), size: 12, line: 16, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
+      body += nc(t(P, { id: 'aa', f: sf.f, x: 3 * G.m, y: Math.round(yy + (rh - z) / 2), size: z, line: z, wt: sf.wt, ls: sf.ls, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
       yy += rh;
     });
   } else SC.forEach(([nm, z, tz], i) => {
     const x = stepX[i] * G.m, sf = stepFace(nm, z), m = metrics(sf.face);
-    body += T(P, { x, y: yMin - 144, w: stepW[i] * G.m - 8, size: 12, line: 16, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
-    body += nc(t(P, { f: sf.f, x, y: sBase - (z * (1 + m.asc - m.desc)) / 2, size: z, line: z, wt: sf.wt, ls: sf.ls, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
+    body += T(P, { fixed: true, x, y: yMin - 144, w: stepW[i] * G.m - 8, size: 12, line: 16, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
+    body += nc(t(P, { id: 'aa-b', f: sf.f, x, y: sBase - (z * (1 + m.asc - m.desc)) / 2, size: z, line: z, wt: sf.wt, ls: sf.ls, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
   });
   body += folio(P, ctx, G, C.ink) + credit(P, ctx, G.m, (a4 ? 1123 - 90.8 / 2 : G.h - G.m / 2) - 8, C.t3);
   return section(g, ctx, C.bone, C.ink, body);

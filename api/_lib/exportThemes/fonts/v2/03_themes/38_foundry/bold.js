@@ -21,7 +21,7 @@ const page = (groundOf, build) => (theme, size, ctx) => {
   const P = kit(theme, size, ctx, groundOf(theme)), body = build(P, P.g, theme, tk(theme), ctx);
   return frame(P, body + chrome(P, ctx, {}, theme), { head: false, foot: false });
 };
-const clip = (P, x, y, w, h, html) => rect(P, { x, y, w, h, st: 'overflow:hidden', html });
+const clip = (P, x, y, w, h, html) => rect(P, { id: 'box', x, y, w, h, st: 'overflow:hidden', html });
 const inkOn = (theme, hex) => tones(hex, theme.inkDark, theme.inkLight);
 
 // ---- B1 mark: the first colour, the mark about 900 high, cut by the right and bottom edges
@@ -29,11 +29,11 @@ export const mark = page(firstColour, (P, g, theme, K) => {
   const a4 = g.a4, ink = P.T.ink, S = 900, m = g.margin;
   const mx = a4 ? g.w - 520 : g.w - 640, my = a4 ? 380 : 96;
   let s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
-  s += t(P, { x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
+  s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
   s += rect(P, { x: m, y: ry, w: 280, h: 1, bg: P.T.hair });
-  s += t(P, { f: 'm', x: m, y: ry + 16, size: 12, c: ink, h: 'Smallest size' });
-  s += t(P, { x: m, y: ry + 40, size: 24, line: 32, c: ink, h: '16 px, 5 mm' });
+  s += t(P, { id: 'smallest-size', f: 'm', x: m, y: ry + 16, size: 12, c: ink, h: 'Smallest size' });
+  s += t(P, { id: 'px-mm', x: m, y: ry + 40, size: 24, line: 32, c: ink, h: '16 px, 5 mm' });
   return s;
 });
 
@@ -54,14 +54,14 @@ export const palette = page((theme) => theme.ground, (P, g, theme, K) => {
     const job = rule(theme, `job.${c.name}`), hex = up(c.hex);
     if (h >= 120) {
       const ns = h >= 280 ? (a4 ? 56 : 72) : 40;
-      s += t(P, { f: 'd', x: m, y: y + 24, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: c.name });
-      s += t(P, { x: m, y: y + 24 + Math.round(ns * 1.1) + 8, w: a4 ? g.inner : 640, size: 16, line: 24, c: T.ink, html: job });
-      s += t(P, { f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
+      s += t(P, { id: 'text', f: 'd', x: m, y: y + 24, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: c.name });
+      s += t(P, { id: 'job', x: m, y: y + 24 + Math.round(ns * 1.1) + 8, w: a4 ? g.inner : 640, size: 16, line: 24, c: T.ink, html: job });
+      s += t(P, { fixed: true, f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
     } else {
       const ty = y + Math.round((h - 24) / 2);
-      s += t(P, { x: m, y: ty, w: a4 ? 150 : 200, size: 16, line: 24, wt: 500, c: T.ink, h: c.name });
-      s += t(P, { x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
-      s += t(P, { f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
+      s += t(P, { id: 'text-b', x: m, y: ty, w: a4 ? 150 : 200, size: 16, line: 24, wt: 500, c: T.ink, h: c.name });
+      s += t(P, { id: 'job-b', x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
+      s += t(P, { fixed: true, f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
     }
   });
   return s;
@@ -76,8 +76,8 @@ export const faces = page((theme) => tk(theme).ink, (P, g, theme, K) => {
   let s = '';
   F.forEach((f, i) => {
     const y = top + i * rowH, m = mono(f);
-    s += t(P, { f: m ? 'm' : 'd', x: g.margin - Math.round(size * 0.03), y, size, line: Math.round(size * 1.05), c: P.T.ink, ls: m ? -0.02 : undefined, st: `font-family:'${f.family}',${m ? 'monospace' : 'sans-serif'};`, h: f.family });
-    s += t(P, { x: g.margin, y: y + Math.round(size * 1.05) + 8, w: W, size: 16, line: 24, c: P.T.quiet, h: `${f.role}. Weights ${f.weights}.${f.note ? ` ${f.note}` : ""}` });
+    s += t(P, { id: 'family', f: m ? 'm' : 'd', x: g.margin - Math.round(size * 0.03), y, size, line: Math.round(size * 1.05), c: P.T.ink, ls: m ? -0.02 : undefined, st: `font-family:'${f.family}',${m ? 'monospace' : 'sans-serif'};`, h: f.family });
+    s += t(P, { id: 'weights', x: g.margin, y: y + Math.round(size * 1.05) + 8, w: W, size: 16, line: 24, c: P.T.quiet, h: `${f.role}. Weights ${f.weights}.${f.note ? ` ${f.note}` : ""}` });
   });
   return s;
 });
@@ -95,8 +95,8 @@ export const weights = page(firstColour, (P, g, theme, K) => {
   let s = '';
   Wn.forEach(([w, name], i) => {
     const y = top + i * rowH;
-    s += t(P, { f: 'm', x: g.margin, y, size: 12, c: ink, h: `${name} ${w}` });
-    s += t(P, { f: 'd', x: g.margin - Math.round((cell - adv100 * size / 100) / 2), y: y + 20, size, line: lh, wt: w, ls: 0, c: ink, st: 'font-variant-numeric:tabular-nums;', html: row(0, w) + (a4 ? row(5, w) : '') });
+    s += t(P, { fixed: true, f: 'm', x: g.margin, y, size: 12, c: ink, h: `${name} ${w}` });
+    s += t(P, { id: 'text', f: 'd', x: g.margin - Math.round((cell - adv100 * size / 100) / 2), y: y + 20, size, line: lh, wt: w, ls: 0, c: ink, st: 'font-variant-numeric:tabular-nums;', html: row(0, w) + (a4 ? row(5, w) : '') });
   });
   return s;
 });
@@ -109,8 +109,8 @@ export const digital = page(firstColour, (P, g, theme, K) => {
   let inner = rect(P, { x: px, y: py, w: pw, h: ph, bg: ink, r: 56 }) + rect(P, { x: sx, y: sy, w: sw, h: ph - 2 * bz, bg: P.ground, r: 42 });
   inner += rect(P, { x: px + Math.round((pw - 110) / 2), y: sy + 14, w: 110, h: 28, bg: ink, r: 14 });
   inner += `<div class="a lg" style="left:${sx + 32}px;top:${sy + 96}px">${theme.hooks.mark(ms, ink, ink, 'bd')}</div>`;
-  inner += t(P, { f: 'd', x: sx + 32, y: sy + 96 + ms + 40, w: sw - 64, size: line.size, line: Math.round(line.size * 1.1), c: ink, html: line.lines.map(esc).join('<br>') });
-  let s = t(P, { x: g.margin, y: a4 ? 120 : 128, w: a4 ? 300 : 340, size: 24, line: 32, c: ink, h: theme.brand.lineSaid !== false ? 'The first screen: the mark, then the line.' : 'The first screen: the mark, then the name.' });
+  inner += t(P, { id: 'text', f: 'd', x: sx + 32, y: sy + 96 + ms + 40, w: sw - 64, size: line.size, line: Math.round(line.size * 1.1), c: ink, html: line.lines.map(esc).join('<br>') });
+  let s = t(P, { id: 'text-b', x: g.margin, y: a4 ? 120 : 128, w: a4 ? 300 : 340, size: 24, line: 32, c: ink, h: theme.brand.lineSaid !== false ? 'The first screen: the mark, then the line.' : 'The first screen: the mark, then the name.' });
   s += clip(P, 0, 0, g.w, g.h, inner);
   return s;
 });
@@ -156,10 +156,10 @@ export const cPairs = page((theme) => theme.ground, (P, g, theme, K) => {
   rows.forEach(([name, hex, icon, use], i) => {
     const y = Math.round(top + i * bh), h = Math.round(top + (i + 1) * bh) - y, T = clr(theme, hex), ic = a4 ? 64 : 80, ns = a4 ? 56 : 72, my = y + Math.round(h / 2);
     s += rect(P, { x: 0, y, w: g.w, h, bg: hex });
-    s += rect(P, { x: m, y: my - ic / 2, w: ic, h: ic, html: ICON(icon, T.ink, ic) });
-    s += t(P, { f: 'd', x: m + ic + 24, y: my - Math.round(ns * 0.55) - 12, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: name });
-    s += t(P, { x: m + ic + 24, y: my + Math.round(ns * 0.55) - 4, size: 16, line: 24, c: T.ink, h: use });
-    s += t(P, { f: 'm', right: g.right, y: my - 8, size: 16, line: 16, c: T.ink, h: up(hex) });
+    s += rect(P, { id: 'box', x: m, y: my - ic / 2, w: ic, h: ic, html: ICON(icon, T.ink, ic) });
+    s += t(P, { id: 'text', f: 'd', x: m + ic + 24, y: my - Math.round(ns * 0.55) - 12, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: name });
+    s += t(P, { id: 'text-b', x: m + ic + 24, y: my + Math.round(ns * 0.55) - 4, size: 16, line: 24, c: T.ink, h: use });
+    s += t(P, { fixed: true, f: 'm', right: g.right, y: my - 8, size: 16, line: 16, c: T.ink, h: up(hex) });
   });
   return s;
 });
@@ -180,10 +180,10 @@ export const cVoice = page((theme) => theme.ground, (P, g, theme, K) => {
     const x = a4 ? m : m + i * (pw + gap), y = a4 ? top + i * (ph + gap) : top, hex = F[i], T = clr(theme, hex), TP = clr(theme, T.ink);
     s += panel(P, x, y, pw, ph, hex, theme);
     const head = fitLines(theme, v.t, iw, [size], maxL);
-    s += t(P, { f: 'd', x: x + pad - Math.round(size * 0.03), y: y + pad, w: iw, size, line: Math.round(size * 1.05), c: T.ink, st: 'white-space:nowrap;', html: lines_(head.lines) });
+    s += t(P, { id: 'text', f: 'd', x: x + pad - Math.round(size * 0.03), y: y + pad, w: iw, size, line: Math.round(size * 1.05), c: T.ink, st: 'white-space:nowrap;', html: lines_(head.lines) });
     const ex = exs[i], el = Math.round(ex.size * 1.3), eh = ehs[i], ey = y + ph - pad - eh;
     s += rect(P, { x: x + pad, y: ey, w: iw, h: eh, bg: T.ink, r: FR });
-    s += t(P, { f: 'd', x: x + pad + 24, y: ey + 20, w: iw - 48, size: ex.size, line: el, wt: 500, ls: 0, c: TP.ink, st: 'white-space:nowrap;', html: lines_(ex.lines) });
+    s += t(P, { id: 'text-b', f: 'd', x: x + pad + 24, y: ey + 20, w: iw - 48, size: ex.size, line: el, wt: 500, ls: 0, c: TP.ink, st: 'white-space:nowrap;', html: lines_(ex.lines) });
   });
   return s;
 });
@@ -198,13 +198,13 @@ export const cWords = page((theme) => theme.ground, (P, g, theme, K) => {
     const y = top + i * (ph + gap), hex = F[i], T = clr(theme, hex), x = m + pad;
     s += panel(P, m, y, W, ph, hex, theme);
     const wr = fitLines(theme, w.write, cw, [size], 2), wl = Math.round(size * 1.05);
-    s += t(P, { f: 'm', x, y: y + pad, size: 12, c: T.ink, h: 'Write this' });
-    s += t(P, { f: 'd', x: x - Math.round(size * 0.03), y: y + pad + 24, w: cw, size, line: wl, c: T.ink, html: lines_(wr.lines) });
+    s += t(P, { id: 'write', f: 'm', x, y: y + pad, size: 12, c: T.ink, h: 'Write this' });
+    s += t(P, { id: 'text', f: 'd', x: x - Math.round(size * 0.03), y: y + pad + 24, w: cw, size, line: wl, c: T.ink, html: lines_(wr.lines) });
     const nx = a4 ? x : m + pad + 560, ny = a4 ? y + pad + 24 + wr.lines.length * wl + 24 : y + pad;
     const nw = a4 ? W - 2 * pad : 336, nt = fitLines(theme, w.not, nw, [32, 28, 24], 2);
-    s += t(P, { f: 'm', x: nx, y: ny, size: 12, c: T.quiet, h: 'Not this' });
-    s += t(P, { f: 'd', x: nx, y: ny + 24, w: nw, size: nt.size, line: Math.round(nt.size * 1.2), wt: 400, c: T.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', html: lines_(nt.lines) });
-    s += t(P, { x: a4 ? x : m + W - pad - 168, y: a4 ? y + ph - pad - 24 : y + pad, w: a4 ? W - 2 * pad : 168, size: 16, line: 24, c: T.ink, h: w.why });
+    s += t(P, { id: 'not-this', f: 'm', x: nx, y: ny, size: 12, c: T.quiet, h: 'Not this' });
+    s += t(P, { id: 'text-b', f: 'd', x: nx, y: ny + 24, w: nw, size: nt.size, line: Math.round(nt.size * 1.2), wt: 400, c: T.quiet, st: 'text-decoration:line-through;text-decoration-thickness:2px;', html: lines_(nt.lines) });
+    s += t(P, { id: 'why', x: a4 ? x : m + W - pad - 168, y: a4 ? y + ph - pad - 24 : y + pad, w: a4 ? W - 2 * pad : 168, size: 16, line: 24, c: T.ink, h: w.why });
   });
   return s;
 });
@@ -212,22 +212,22 @@ export const cWords = page((theme) => theme.ground, (P, g, theme, K) => {
 // ---- device "Components": real controls at large size on paper, no card around them
 export const cDevice = page((theme) => theme.ground, (P, g, theme, K) => {
   const R = theme.roles.light, a4 = g.a4, cols = a4 ? 2 : 3, rows = a4 ? 3 : 2, m = g.margin, W = g.right - m, top = 96, bottom = g.h - 64;
-  const cw = Math.floor(W / cols), rh = Math.floor((bottom - top) / rows), F = 28, lab = (x, y, h) => t(P, { f: 'm', x, y, size: 12, c: R.textSoft, h });
-  const pill = (x, y, w, h, bg, bd, label, fg) => rect(P, { x, y, w, h, r: 999, bg, st: bd ? `box-shadow:inset 0 0 0 2px ${bd};` : '' }) + t(P, { f: 'd', x, y: y + (h - 40) / 2, w, ta: 'center', size: F, line: 40, wt: 500, ls: 0, c: fg, h: label });
+  const cw = Math.floor(W / cols), rh = Math.floor((bottom - top) / rows), F = 28, lab = (x, y, h) => t(P, { id: 'text', f: 'm', x, y, size: 12, c: R.textSoft, h });
+  const pill = (x, y, w, h, bg, bd, label, fg) => rect(P, { x, y, w, h, r: 999, bg, st: bd ? `box-shadow:inset 0 0 0 2px ${bd};` : '' }) + t(P, { id: 'label', f: 'd', x, y: y + (h - 40) / 2, w, ta: 'center', size: F, line: 40, wt: 500, ls: 0, c: fg, h: label });
   const fw = Math.min(cw - 32, 360);
   const cells = [
     ['Primary button', (x, y) => pill(x, y, 264, 80, R.action, null, 'Continue', R.actionLabel)],
     ['Quiet button', (x, y) => pill(x, y, 264, 80, undefined, R.text, 'Cancel', R.text)],
-    ['Text field', (x, y) => t(P, { x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'hello at yourbrand' })],
+    ['Text field', (x, y) => t(P, { id: 'email', x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { id: 'hello-yourbrand', x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'hello at yourbrand' })],
     ['Tick box', (x, y) => [['Remember me', true], ['Send me a copy', false]].map(([lb, on], i) => {
       const yy = y + i * 72;
-      return rect(P, { x, y: yy, w: 56, h: 56, r: 16, bg: on ? R.action : R.raised, st: `box-shadow:inset 0 0 0 3px ${on ? R.action : R.text};`, html: on ? `<svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29 24 38 41 19" fill="none" stroke="${R.actionLabel}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '' }) + t(P, { x: x + 80, y: yy + 8, size: 28, line: 40, c: R.text, h: lb });
+      return rect(P, { id: 'box', x, y: yy, w: 56, h: 56, r: 16, bg: on ? R.action : R.raised, st: `box-shadow:inset 0 0 0 3px ${on ? R.action : R.text};`, html: on ? `<svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29 24 38 41 19" fill="none" stroke="${R.actionLabel}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '' }) + t(P, { id: 'text-b', x: x + 80, y: yy + 8, size: 28, line: 40, c: R.text, h: lb });
     }).join('')],
     ['Switch', (x, y) => [['On', true], ['Off', false]].map(([lb, on], i) => {
       const yy = y + i * 80;
-      return rect(P, { x, y: yy, w: 112, h: 64, r: 32, bg: on ? R.action : R.border }) + rect(P, { x: x + (on ? 56 : 8), y: yy + 8, w: 48, h: 48, r: 24, bg: on ? R.actionLabel : R.raised }) + t(P, { x: x + 144, y: yy + 12, size: 28, line: 40, c: R.text, h: lb });
+      return rect(P, { x, y: yy, w: 112, h: 64, r: 32, bg: on ? R.action : R.border }) + rect(P, { x: x + (on ? 56 : 8), y: yy + 8, w: 48, h: 48, r: 24, bg: on ? R.actionLabel : R.raised }) + t(P, { id: 'text-c', x: x + 144, y: yy + 12, size: 28, line: 40, c: R.text, h: lb });
     }).join('')],
-    ['Message', (x, y) => rect(P, { x, y, w: fw, h: 80, r: FR, bg: K.ink }) + rect(P, { x: x + 24, y: y + 24, w: 32, h: 32, html: ICON('tick', theme.ground, 32) }) + t(P, { f: 'd', x: x + 72, y: y + 20, size: 28, line: 40, wt: 500, ls: 0, c: theme.ground, h: 'Saved' }) + t(P, { x, y: y + 104, size: 16, line: 24, c: R.danger, h: 'Check the email address.' })],
+    ['Message', (x, y) => rect(P, { x, y, w: fw, h: 80, r: FR, bg: K.ink }) + rect(P, { id: 'box-b', x: x + 24, y: y + 24, w: 32, h: 32, html: ICON('tick', theme.ground, 32) }) + t(P, { id: 'saved', f: 'd', x: x + 72, y: y + 20, size: 28, line: 40, wt: 500, ls: 0, c: theme.ground, h: 'Saved' }) + t(P, { id: 'check-email-address', x, y: y + 104, size: 16, line: 24, c: R.danger, h: 'Check the email address.' })],
   ];
   let s = '';
   cells.forEach(([name, draw], i) => {
@@ -243,16 +243,16 @@ export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
   const post = a4 ? 660 : 536, py = 96, bh = a4 ? 240 : 300, bx = a4 ? m : m + post + 32, bw = a4 ? W : g.right - bx, by = a4 ? py + post + 32 : py + Math.round((post - bh) / 2);
   const line = (w, sizes, ml) => fitLines(theme, theme.brand.line, w, sizes, ml);
   let s = rect(P, { x: m, y: py, w: post, h: post, bg: first, r: FR });
-  s += rect(P, { x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
+  s += rect(P, { id: 'mark', x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
   const pl = line(post - 80, [64, 56, 48, 44, 40], 4), pn = Math.round(pl.size * 1.05);
-  s += t(P, { f: 'd', x: m + 40, y: py + post - 40 - pl.lines.length * pn, w: post - 80, size: pl.size, line: pn, c: TF.ink, html: lines_(pl.lines) });
-  s += t(P, { f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, square' });
+  s += t(P, { id: 'text', f: 'd', x: m + 40, y: py + post - 40 - pl.lines.length * pn, w: post - 80, size: pl.size, line: pn, c: TF.ink, html: lines_(pl.lines) });
+  s += t(P, { id: 'post-square', f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, square' });
   s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: K.ink, r: FR });
   const ms = a4 ? 120 : 140;
-  s += rect(P, { x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
+  s += rect(P, { id: 'mark-b', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
   const bl = line(bw - ms - 120, [48, 44, 40, 36, 32], 3), bn = Math.round(bl.size * 1.1);
-  s += t(P, { f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
-  s += t(P, { f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: 'Banner, wide' });
+  s += t(P, { id: 'text-b', f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
+  s += t(P, { id: 'banner-wide', f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: 'Banner, wide' });
   return s;
 });
 
@@ -262,7 +262,7 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
   const A = a4 ? { x: x0, y: top, w: W, h: Math.floor((bot - top - gap) / 2) } : { x: x0, y: top, w: Math.floor((W - gap) / 2), h: bot - top };
   const B = a4 ? { x: x0, y: A.y + A.h + gap, w: W, h: bot - A.y - A.h - gap } : { x: A.x + A.w + gap, y: top, w: W - A.w - gap, h: bot - top };
   const S = a4 ? 1500 : 1000, cx = g.w / 2, cy = a4 ? A.y + A.h + gap / 2 + 120 : (top + bot) / 2 + 40;
-  const mk = (box, bg, fg, id) => rect(P, { x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
+  const mk = (box, bg, fg, id) => rect(P, { id: 'mark', x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
   return mk(A, first, TF.ink, 'bi1') + mk(B, K.ink, TI.ink, 'bi2');
 });
 
