@@ -75,7 +75,7 @@ const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry
 export const COLOUR_NAME_LIMITS = {
   '38-foundry': { 'palette.text': 27, 'palette.text-b': 37, 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text2': 37 },
   '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24, 'palette.text-i7': 24, 'palette.text-i8': 24, 'palette.text-f': 40, 'palette.text-f2': 40, 'palette.text-f3': 40, 'palette.text-f4': 40, 'palette.text-f5': 40, 'palette.text-f6': 40, 'palette.text-f7': 40, 'palette.text-f8': 40 },
-  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-b': 27, 'palette.text-b2': 27, 'palette.text-b3': 27, 'palette.text-b4': 27, 'palette.text-b5': 27, 'palette.text-b6': 27 },
+  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-b': 24, 'palette.text-b2': 24, 'palette.text-b3': 24, 'palette.text-b4': 24, 'palette.text-b5': 24, 'palette.text-b6': 24 },
   '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20, 'palette.text-b7': 23 },
 }
 const KIT_DIRS = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
