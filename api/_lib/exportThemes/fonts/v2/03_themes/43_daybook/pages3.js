@@ -13,7 +13,7 @@ const NEUTRAL_TITLES = { contents: 'The book in six parts', who: 'The brand', ma
 const title = (th, id) => (th.source ? NEUTRAL_TITLES[id] : TITLES[id]);
 // Anybody 800 at the wide cut runs about 44 px a character: a rough count of the lines a headline takes in w px
 const est = (s, w, k = 44) => { let n = 1, cur = 0; for (const word of s.split(' ')) { const l = (cur ? cur + 1 : 0) + word.length; if (cur && l * k > w) { n++; cur = word.length; } else cur = l; } return n; };
-const head = (P, th, id, w, y = 56) => t(P, { f: 'd', x: P.g.margin, y, w, size: 48, line: 52, c: P.T && P.ground !== C.fog ? P.T.ink : C.iron, h: title(th, id) });
+const head = (P, th, id, w, y = 56) => t(P, { id: 'text', f: 'd', x: P.g.margin, y, w, size: 48, line: 52, c: P.T && P.ground !== C.fog ? P.T.ink : C.iron, h: title(th, id) });
 const sentences = (s, max) => { const parts = String(s).match(/[^.!?]+[.!?]+/g) || [String(s)]; let out = ''; for (const p of parts) { if (out && (out + p).length > max) break; out += p; } return out.trim(); };
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const pal = (th) => normalise(th.colours);
@@ -32,18 +32,18 @@ function dial(P, { cx, cy, R, parts, br }) {
   let svg = parts.map((p) => `<path d="${arc(p.from, p.to)}" fill="${p.fill || 'none'}" stroke="${C.iron}" stroke-width="1"/>`).join('');
   for (let h = 0; h < 24; h++) svg += line(r1, r1 + R * (h % 6 === 0 ? 0.085 : 0.045), h, 1);
   parts.forEach((p) => { svg += line(r0 - R * 0.06, R, p.from % 24, 2); });
-  let s = rect(P, { x: cx - R - 2, y: cy - R - 2, w: 2 * R + 4, h: 2 * R + 4, html: `<svg width="${2 * R + 4}" height="${2 * R + 4}" viewBox="${f(cx - R - 2)} ${f(cy - R - 2)} ${2 * R + 4} ${2 * R + 4}" style="display:block;margin-left:0">${svg}</svg>`.replace(/viewBox="[^"]*"/, `viewBox="${f(cx - R - 2)} ${f(cy - R - 2)} ${2 * R + 4} ${2 * R + 4}"`) });
+  let s = rect(P, { id: 'box', x: cx - R - 2, y: cy - R - 2, w: 2 * R + 4, h: 2 * R + 4, html: `<svg width="${2 * R + 4}" height="${2 * R + 4}" viewBox="${f(cx - R - 2)} ${f(cy - R - 2)} ${2 * R + 4} ${2 * R + 4}" style="display:block;margin-left:0">${svg}</svg>`.replace(/viewBox="[^"]*"/, `viewBox="${f(cx - R - 2)} ${f(cy - R - 2)} ${2 * R + 4} ${2 * R + 4}"`) });
   // the svg above is drawn in page coordinates, so its box starts at the page origin of the dial: shift the user space, not the element
   // FX1a: each label sits 8 px inside the start of the long tick on its own axis (its box is 38 x 17, so the radius allows for the box's reach along the axis); dr nudges it in
   const rIn = r0 - R * 0.06;
-  const time = (h, txt, c, w = 400, dr = 0) => { const th_ = a(h), rr = rIn - 8 - (19 * Math.abs(Math.sin(th_)) + 8.5 * Math.abs(Math.cos(th_))) + dr, [x, y] = pt(rr, h); return t(P, { f: 'm', x: x - 24, y: y - 8.5, w: 48, ta: 'center', size: 13, line: 17, wt: w, c, h: txt }); };
+  const time = (h, txt, c, w = 400, dr = 0) => { const th_ = a(h), rr = rIn - 8 - (19 * Math.abs(Math.sin(th_)) + 8.5 * Math.abs(Math.cos(th_))) + dr, [x, y] = pt(rr, h); return t(P, { id: 'text', f: 'm', x: x - 24, y: y - 8.5, w: 48, ta: 'center', size: 13, line: 17, wt: w, c, h: txt }); };
   if (!br) {
     PARTS.forEach(([, at], i) => { s += time(parts[i].from, at, C.iron, 400, (at === '10:00' || at === '17:00') ? -8 : 0); });   // 10:00 and 17:00 sit 8 px further in, so each stacks clear of its neighbour hour
     [0, 6, 12, 18].forEach((h) => { s += time(h, `${String(h).padStart(2, '0')}:00`, C.iron6); });
   }
   parts.forEach((p, i) => {
     const [x, y] = pt(rn, (p.from + p.to) / 2), ink = p.fill ? textOn(p.fill, C.iron, C.chalk) : C.iron;
-    s += t(P, { x: x - 12, y: y - 12, w: 24, ta: 'center', size: 16, line: 24, wt: 600, c: ink, h: String(i + 1) });
+    s += t(P, { id: 'text-b', x: x - 12, y: y - 12, w: 24, ta: 'center', size: 16, line: 24, wt: 600, c: ink, h: String(i + 1) });
   });
   return s;
 }
@@ -60,33 +60,33 @@ export const contents = page((P, g, ctx, th) => {
   // the dial's key, in its hub
   if (sample) {
     s += rect(P, { x: cx - 10, y: cy - 70, w: 20, h: 20, bg: C.straw, bd: C.iron });
-    s += lab(P, { x: cx - 80, y: cy - 40, w: 160, ta: 'center', c: C.iron, h: 'Open hours' });
-    s += lab(P, { x: cx - 80, y: cy - 22, w: 160, ta: 'center', c: C.iron, html: `${num(P, '09:00')} to ${num(P, '17:00')}` });
+    s += lab(P, { id: 'open-hours', x: cx - 80, y: cy - 40, w: 160, ta: 'center', c: C.iron, h: 'Open hours' });
+    s += lab(P, { id: 'to', x: cx - 80, y: cy - 22, w: 160, ta: 'center', c: C.iron, html: `${num(P, '09:00')} to ${num(P, '17:00')}` });
     // the hour after close: the doors shut at 17:00 and the last hour is tidy up
-    s += lab(P, { x: cx - 80, y: cy + 10, w: 160, ta: 'center', c: C.iron, h: 'Doors shut, tidy up' });
-    s += lab(P, { x: cx - 80, y: cy + 28, w: 160, ta: 'center', c: C.iron, html: `${num(P, '17:00')} to ${num(P, '18:00')}` });
+    s += lab(P, { id: 'doors-shut-tidy', x: cx - 80, y: cy + 10, w: 160, ta: 'center', c: C.iron, h: 'Doors shut, tidy up' });
+    s += lab(P, { id: 'to-b', x: cx - 80, y: cy + 28, w: 160, ta: 'center', c: C.iron, html: `${num(P, '17:00')} to ${num(P, '18:00')}` });
   } else {
-    s += lab(P, { x: cx - 60, y: cy - 17, w: 120, ta: 'center', c: C.iron, h: 'One day,' });
-    s += lab(P, { x: cx - 60, y: cy + 1, w: 120, ta: 'center', c: C.iron, h: 'six equal parts' });
+    s += lab(P, { id: 'day', x: cx - 60, y: cy - 17, w: 120, ta: 'center', c: C.iron, h: 'One day,' });
+    s += lab(P, { id: 'six-equal-parts', x: cx - 60, y: cy + 1, w: 120, ta: 'center', c: C.iron, h: 'six equal parts' });
   }
   // the six parts and their pages
   const lx = a4 ? m : 512, lw = a4 ? g.inner : 720, aW = a4 ? 128 : 136, bW = (lw - aW) / 2, ly = a4 ? Math.max(cy + R + 40, 576) : 56;
   const lead = sample ? 'The book keeps the order of a working day: six parts, twenty-four hours, and a filled arc for the hour the doors open.' : th.brand.contentsLead;
   const leadHtml = esc(lead).replace('twenty-four', '<span style="white-space:nowrap">twenty-four</span>');   // never break at the hyphen
-  if (a4) s += t(P, { x: cx + R + 40, y: cy - 60, w: g.right - (cx + R + 40), size: 16, line: 24, c: C.iron, html: leadHtml });
+  if (a4) s += t(P, { id: 'text', x: cx + R + 40, y: cy - 60, w: g.right - (cx + R + 40), size: 16, line: 24, c: C.iron, html: leadHtml });
   let y = ly;
   pl.SECTIONS.forEach((sec, i) => {
     const ids = sec.ids.filter((id) => pl.PRO.includes(id)), rows = Math.ceil(ids.length / 2), rh = a4 ? 22 : 24, h = (a4 ? 12 : 16) + rows * rh, o8 = a4 ? 6 : 8;
     s += rect(P, { x: lx, y, w: lw, h: 1, bg: C.iron, cls: 'hl' });
-    s += t(P, { x: lx, y: y + o8, size: 16, line: 24, wt: 600, c: C.iron, html: `<span style="display:inline-block;width:22px;color:${C.iron6}">${i + 1}</span>${esc(sec.name)}` });
-    s += lab(P, { x: lx + 22, y: y + o8 + 24, c: C.iron6, wt: 400, html: sample ? `${num(P, PARTS[i][1])} to ${num(P, PARTS[i][2])}` : `${ids.length} pages` });
+    s += t(P, { fixed: true, x: lx, y: y + o8, size: 16, line: 24, wt: 600, c: C.iron, html: `<span style="display:inline-block;width:22px;color:${C.iron6}">${i + 1}</span>${esc(sec.name)}` });
+    s += lab(P, { id: 'label', x: lx + 22, y: y + o8 + 24, c: C.iron6, wt: 400, html: sample ? `${num(P, PARTS[i][1])} to ${num(P, PARTS[i][2])}` : `${ids.length} pages` });
     ids.forEach((id, j) => {
       const col = j < rows ? 0 : 1, row = col ? j - rows : j, name = id === 'cover' ? 'Cover' : pl.TITLES[id];
-      s += t(P, { x: lx + aW + col * bW, y: y + o8 + row * rh, size: 16, line: 24, c: C.iron, html: `<span style="display:inline-block;width:28px;font-size:13px;color:${C.iron6}">${num(P, String(pl.PRO.indexOf(id) + 1).padStart(2, '0'))}</span>${esc(name)}` });
+      s += t(P, { fixed: true, x: lx + aW + col * bW, y: y + o8 + row * rh, size: 16, line: 24, c: C.iron, html: `<span style="display:inline-block;width:28px;font-size:13px;color:${C.iron6}">${num(P, String(pl.PRO.indexOf(id) + 1).padStart(2, '0'))}</span>${esc(name)}` });
     });
     y += h;
   });
-  if (!a4) s += t(P, { x: lx + aW, y: Math.max(y + 24, 560), w: lw - aW - 80, size: 16, line: 24, c: C.iron, html: leadHtml });
+  if (!a4) s += t(P, { id: 'text-b', x: lx + aW, y: Math.max(y + 24, 560), w: lw - aW - 80, size: 16, line: 24, c: C.iron, html: leadHtml });
   return frame(P, s);
 });
 
@@ -111,9 +111,9 @@ function whoFill(P, th, { x, y, w, h }) {
       ? `<div style="position:absolute;left:${tx}px;top:${ty}px;width:${mh}px;height:${mh}px">${th.hooks.mark(mh, tone, tone, 'wf')}</div>`
       : `<svg style="position:absolute;left:${tx}px;top:${ty}px" width="${mw}" height="${mh}" viewBox="0 0 30 10"><path fill-rule="evenodd" fill="${tone}" d="${MARK_D}"/></svg>`;
   }
-  let s = rect(P, { x, y, w, h, bg: pc, html: `<div data-nocheck style="position:absolute;left:0;top:0;width:${w}px;height:${h}px">${tiles}</div>` });
+  let s = rect(P, { id: 'box', x, y, w, h, bg: pc, html: `<div data-nocheck style="position:absolute;left:0;top:0;width:${w}px;height:${h}px">${tiles}</div>` });
   s += rect(P, { x: x + pad, y: cy, w: cw, h: ch, bg: C.chalk });
-  s += t(P, { x: x + pad + 20, y: cy + 20, w: tw, size: 24, line: 32, c: C.iron, ...(br ? { wt: 600, h: say[0] } : { html: `Doors open at ${num(P, '09:00')}.<br>Doors shut at ${num(P, '17:00')}.` }) });
+  s += t(P, { id: 'text', x: x + pad + 20, y: cy + 20, w: tw, size: 24, line: 32, c: C.iron, ...(br ? { wt: 600, h: say[0] } : { html: `Doors open at ${num(P, '09:00')}.<br>Doors shut at ${num(P, '17:00')}.` }) });
   return s;
 }
 // A4: the headline takes the full inner width (balanced lines, "24 hours" held together), the lead runs full width under it, then the four facts
@@ -122,24 +122,24 @@ function whoA4(P, g, th, { lead, aud, facts }) {
   const ink = inkOn(P.ground);
   const br = !!th.source, m = g.margin, ttl = title(th, 'who');
   const hl = br ? est(ttl, g.inner) : wrap(ttl, faceFor(th, 'display'), 48, g.inner, th.type.track(48)).length, hy = 56 + hl * 52;
-  let s = t(P, { f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, st: 'text-wrap:balance;', h: ttl });
+  let s = t(P, { id: 'text', f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, st: 'text-wrap:balance;', h: ttl });
   const lw = br ? g.inner : 640, ly = hy + 40, leadLines = Math.ceil((lead.length * 11.6) / lw);
   // FX2a: the lead runs 640 wide, so it breaks "sell out / by 14:00" and never ends on "by 14:00." alone
-  s += t(P, { x: m, y: ly, w: lw, size: 24, line: 32, c: ink, h: lead });
+  s += t(P, { id: 'lead', x: m, y: ly, w: lw, size: 24, line: 32, c: ink, h: lead });
   // the 4:5 panel is 424 wide, so the left column is 250 (was 214) and the audience copy keeps to four lines
   const fw = 424, fh = 530, fx = g.right - fw, fy = ly + leadLines * 32 + 44, cw = fx - m - 40;
   // a customer's project holds no audience copy, so the label and its paragraph are left out and the facts start at once
   if (aud) {
-    s += lab(P, { x: m, y: fy, c: ink, h: 'Who this book is for' });
-    s += t(P, { x: m, y: fy + 22, w: cw, size: 16, line: 24, c: ink, h: aud });
+    s += lab(P, { id: 'who-book', x: m, y: fy, c: ink, h: 'Who this book is for' });
+    s += t(P, { id: 'text-b', x: m, y: fy + 22, w: cw, size: 16, line: 24, c: ink, h: aud });
   }
   // the four facts start one line under the audience copy and share the rest of the column down to the panel's foot, so the column runs on
   const audLines = aud ? wrap(aud, faceFor(th, 'body'), 16, cw).length : 0, ry0 = aud ? fy + 22 + audLines * 24 + 28 : fy, rh = Math.floor((fy + fh - ry0) / facts.length);
   facts.forEach(([k, v], i) => {
     const y = ry0 + i * rh;
     s += rect(P, { x: m, y, w: cw, h: 1, bg: ink, cls: 'hl' });
-    s += lab(P, { x: m, y: y + 12, c: ink, h: k });
-    s += t(P, { x: m, y: y + 34, size: 24, line: 32, wt: 600, c: ink, st: 'font-variant-numeric:tabular-nums;', h: v, ...(!br && /^\d/.test(v) ? { f: 'm', wt: 400 } : {}) });   // a time or a size is a literal value: mono, as on p01 and p12
+    s += lab(P, { id: 'label', x: m, y: y + 12, c: ink, h: k });
+    s += t(P, { id: 'text-c', x: m, y: y + 34, size: 24, line: 32, wt: 600, c: ink, st: 'font-variant-numeric:tabular-nums;', h: v, ...(!br && /^\d/.test(v) ? { f: 'm', wt: 400 } : {}) });   // a time or a size is a literal value: mono, as on p01 and p12
   });
   s += rect(P, { x: m, y: fy + fh - 1, w: cw, h: 1, bg: ink, cls: 'hl' });
   s += whoFill(P, th, { x: fx, y: fy, w: fw, h: fh });
@@ -159,11 +159,11 @@ export const who = page((P0, g, ctx, th) => {
   let s = head(P, th, 'who', hw);
   // lead
   const ly = hy + (a4 ? 40 : 32), leadLines = Math.ceil((lead.length * 11.6) / lw);
-  s += t(P, { x: m, y: ly, w: lw, size: 24, line: 32, c: ink, h: lead });
+  s += t(P, { id: 'lead', x: m, y: ly, w: lw, size: 24, line: 32, c: ink, h: lead });
   const ay = ly + leadLines * 32 + 28;
   if (aud) {
-    s += lab(P, { x: m, y: ay, c: ink, h: 'Who this book is for' });
-    s += t(P, { x: m, y: ay + 22, w: Math.min(lw, 520), size: 16, line: 24, c: ink, h: aud });
+    s += lab(P, { id: 'who-book', x: m, y: ay, c: ink, h: 'Who this book is for' });
+    s += t(P, { id: 'text', x: m, y: ay + 22, w: Math.min(lw, 520), size: 16, line: 24, c: ink, h: aud });
   }
   // the fact row: four hairline cells, fixed place, fixed order
   const rowW = a4 ? g.inner : lw, cw = rowW / 4, ry = fy + fh - 76;   // the fact row ends level with the panel's foot
@@ -171,8 +171,8 @@ export const who = page((P0, g, ctx, th) => {
     const x = m + i * cw;
     s += rect(P, { x, y: ry, w: cw, h: 1, bg: ink, cls: 'hl' });
     if (i) s += rect(P, { x, y: ry + 12, w: 1, h: 64, bg: ink, cls: 'hl' });
-    s += lab(P, { x: x + (i ? 16 : 0), y: ry + 14, c: ink, h: k });
-    s += t(P, { x: x + (i ? 16 : 0), y: ry + 40, size: 24, line: 32, wt: 600, c: ink, st: 'font-variant-numeric:tabular-nums;', h: v, ...(!br && /^\d/.test(v) ? { f: 'm', wt: 400 } : {}) });
+    s += lab(P, { id: 'label', x: x + (i ? 16 : 0), y: ry + 14, c: ink, h: k });
+    s += t(P, { id: 'text-b', x: x + (i ? 16 : 0), y: ry + 40, size: 24, line: 32, wt: 600, c: ink, st: 'font-variant-numeric:tabular-nums;', h: v, ...(!br && /^\d/.test(v) ? { f: 'm', wt: 400 } : {}) });
   });
   // the 4:5 panel: the book's own mark, racked, with a card (see whoFill)
   s += whoFill(P, th, { x: fx, y: fy, w: fw, h: fh });
@@ -198,18 +198,18 @@ export const mark = page((P, g, ctx, th) => {
   // a customer's one-line headline leaves a 74 px gap at 184, so their panel rises under it and ends level with the reversed panel
   const py1 = a4 ? hy + 32 : br ? hy + 32 : 184, ph1 = a4 ? 216 : br ? 96 + 264 - (hy + 32) : 232, pw1 = a4 ? g.inner : 544;
   s += rect(P, { x: m, y: py1, w: pw1, h: ph1, bd: C.iron });
-  s += lab(P, { x: m + 12, y: py1 + 12, c: C.iron6, h: `${iN} on ${gN}` });
-  s += rect(P, { x: m + Math.round((pw1 - bw) / 2), y: py1 + Math.round((ph1 + 24 - mh) / 2), w: bw, h: mh, html: draw(mh, C.iron, 'mk1', true) });
+  s += lab(P, { id: 'on', x: m + 12, y: py1 + 12, c: C.iron6, h: `${iN} on ${gN}` });
+  s += rect(P, { id: 'box', x: m + Math.round((pw1 - bw) / 2), y: py1 + Math.round((ph1 + 24 - mh) / 2), w: bw, h: mh, html: draw(mh, C.iron, 'mk1', true) });
   // setting 2: reversed out of a dark panel (the panel stops 24 px or more above the tag)
   const px = a4 ? m : 640, pw = a4 ? g.inner : g.right - 640, ph2 = a4 ? 200 : 264, py2 = a4 ? py1 + ph1 + 16 : 96;
   s += rect(P, { x: px, y: py2, w: pw, h: ph2, bg: C.iron });
-  s += lab(P, { x: px + 12, y: py2 + 12, c: C.chalk, h: `${br ? gN : 'Chalk'} on ${iN}, reversed` });
+  s += lab(P, { id: 'reversed', x: px + 12, y: py2 + 12, c: C.chalk, h: `${br ? gN : 'Chalk'} on ${iN}, reversed` });
   const rh = a4 ? 96 : 160, rmw = w3(rh);
-  s += rect(P, { x: px + Math.round((pw - rmw) / 2), y: py2 + Math.round((ph2 + 24 - rh) / 2), w: rmw, h: rh, html: draw(rh, C.chalk, 'mk2', false) });
+  s += rect(P, { id: 'box-b', x: px + Math.round((pw - rmw) / 2), y: py2 + Math.round((ph2 + 24 - rh) / 2), w: rmw, h: rh, html: draw(rh, C.chalk, 'mk2', false) });
   // setting 3: the lockup on a light panel
   const py3 = py2 + ph2 + 16, ph3 = a4 ? 152 : 216;
   s += rect(P, { x: px, y: py3, w: pw, h: ph3, bg: C.chalk });
-  s += lab(P, { x: px + 12, y: py3 + 12, c: C.iron, h: `Lockup on ${lN}` });
+  s += lab(P, { id: 'lockup', x: px + 12, y: py3 + 12, c: C.iron, h: `Lockup on ${lN}` });
   const lh = br ? 56 : 48, lmw = w3(lh), gap = 24, name = th.brand.name, avail = pw - 2 * 24 - lmw - gap;
   let perLine = Math.floor(avail / 19.5), nl = Math.min(3, Math.ceil(name.length / perLine)), tw = Math.min(avail, Math.ceil(name.length / nl) * 20.5);
   if (br) {   // a customer's name in its own face: measure the real lines, so the lockup centres as one group
@@ -218,11 +218,11 @@ export const mark = page((P, g, ctx, th) => {
   }
   if (br && th.hooks.whole) {   // a wide logo already holds the name: drawn alone, as big as the panel allows
     const wl = th.hooks.whole, wh = Math.min(Math.round((pw - 48) / wl.aspect), ph3 - 24 - 24, 96), ww = Math.round(wh * wl.aspect);
-    s += rect(P, { x: px + Math.round((pw - ww) / 2), y: py3 + 24 + Math.round((ph3 - 24 - wh) / 2), w: ww, h: wh, html: `<div data-nocheck>${wl(wh, C.iron, C.iron, 'mk3').replace('<svg ', '<svg data-role="mark" ')}</div>` });
+    s += rect(P, { id: 'box-c', x: px + Math.round((pw - ww) / 2), y: py3 + 24 + Math.round((ph3 - 24 - wh) / 2), w: ww, h: wh, html: `<div data-nocheck>${wl(wh, C.iron, C.iron, 'mk3').replace('<svg ', '<svg data-role="mark" ')}</div>` });
   } else {
     const total = lmw + gap + tw, lx = px + Math.round((pw - total) / 2), ty = py3 + 24 + Math.round((ph3 - 24 - lh) / 2);
-    s += rect(P, { x: lx, y: ty, w: lmw, h: lh, html: draw(lh, C.iron, 'mk3', true) });
-    s += t(P, { f: 'd', x: lx + lmw + gap, y: ty + Math.round((lh - nl * 32) / 2), w: br ? tw + 8 : avail, size: 24, line: 32, c: C.iron, h: name });
+    s += rect(P, { id: 'box-d', x: lx, y: ty, w: lmw, h: lh, html: draw(lh, C.iron, 'mk3', true) });
+    s += t(P, { id: 'all.name', f: 'd', x: lx + lmw + gap, y: ty + Math.round((lh - nl * 32) / 2), w: br ? tw + 8 : avail, size: 24, line: 32, c: C.iron, h: name });
   }
   // the three notes
   const note = br ? [th.brand.markNote, `${iN} on ${gN}, and ${gN} on ${iN}. Never a third colour.`] : [th.rules.say.mark, 'The letters and the slot are cut through the shape, so the ground shows in them.'];
@@ -230,7 +230,7 @@ export const mark = page((P, g, ctx, th) => {
   let ny = a4 ? py3 + ph3 + 32 : py1 + ph1 + 32;
   const nw = a4 ? 640 : 480;
   note.forEach((n, i) => {
-    s += t(P, { x: m, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n });
+    s += t(P, { id: 'text', x: m, y: ny, w: nw, size: 16, line: 24, c: C.iron, h: n });
     ny += (Math.ceil((n.length * 7.6) / nw)) * 24 + 12;
   });
   return frame(P, s);
@@ -255,7 +255,7 @@ function hangTags(P, g, ctx, th) {
   const hw = a4 ? g.inner : 600, hl = wrap(title(th, 'pairs'), faceFor(th, 'display'), 48, hw, th.type.track(48)).length, headEnd = 56 + hl * 52;
   let s = head(P, th, 'pairs', hw);
   const lead = 'Each colour hangs as a tag: its name, its hex and the text that reads on it.', lw = a4 ? g.inner : 440;
-  s += t(P, { x: a4 ? m : g.right - lw, y: a4 ? headEnd + 24 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });
+  s += t(P, { id: 'lead', x: a4 ? m : g.right - lw, y: a4 ? headEnd + 24 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });
   const railY = a4 ? headEnd + 24 + 24 * (wrap(lead, faceFor(th, 'body', 400), 16, lw).length) + 40 : 232, CORD = 56, ty = railY + CORD;
   const GAP = a4 ? 16 : 24, PAD = a4 ? 16 : 24, w = Math.floor((g.inner - GAP * (n - 1)) / n);
   const TH = (a4 ? g.footY : g.footY) - 48 - 24 - ty;
@@ -265,10 +265,10 @@ function hangTags(P, g, ctx, th) {
     s += rect(P, { x: cx - 1, y: railY + 6, w: 2, h: ty + 20 - railY - 6, bg: ink0 });
     s += rect(P, { x, y: ty, w, h: TH, bg: c.hex, bd: ink0 });
     s += rect(P, { x: cx - 12, y: ty + 14, w: 24, h: 12, bg: P.ground, bd: ink0 });
-    s += t(P, { f: 'd', x: x + PAD, y: ty + 56, w: w - 2 * PAD, size: fitWord(c.name, faceFor(th, 'display', 600), w - 2 * PAD, a4 ? 24 : 32, { floor: 14 }), line: a4 ? 28 : 36, wt: 600, c: tc, h: c.name });
+    s += t(P, { id: 'text', f: 'd', x: x + PAD, y: ty + 56, w: w - 2 * PAD, size: fitWord(c.name, faceFor(th, 'display', 600), w - 2 * PAD, a4 ? 24 : 32, { floor: 14 }), line: a4 ? 28 : 36, wt: 600, c: tc, h: c.name });
     s += rect(P, { x: x + PAD, y: ty + TH - 84, w: w - 2 * PAD, h: 1, bg: tc, cls: 'hl' });
-    s += t(P, { f: 'm', x: x + PAD, y: ty + TH - 68, size: 13, line: 17, c: tc, h: c.hex });
-    s += t(P, { x: x + PAD, y: ty + TH - 44, w: w - 2 * PAD, size: 13, line: 17, c: tc, html: `${tn} text ${num(P, r.toFixed(1))} ${esc(verdictWord(r))}` });
+    s += t(P, { fixed: true, f: 'm', x: x + PAD, y: ty + TH - 68, size: 13, line: 17, c: tc, h: c.hex });
+    s += t(P, { fixed: true, x: x + PAD, y: ty + TH - 44, w: w - 2 * PAD, size: 13, line: 17, c: tc, html: `${tn} text ${num(P, r.toFixed(1))} ${esc(verdictWord(r))}` });
   });
   return frame(P, s, hasHl ? {} : { tag: false });
 }
@@ -300,14 +300,14 @@ export const pairs = page((P, g, ctx, th) => {
   let railY;
   if (br) {
     const n = wrap(LEAD, f400, 24, lw).length;
-    s += t(P, { x: lx, y: a4 ? headEnd + 32 : 56, w: lw, size: 24, line: 32, c: C.iron, st: 'text-wrap:balance;', h: LEAD });
+    s += t(P, { id: 'lead', x: lx, y: a4 ? headEnd + 32 : 56, w: lw, size: 24, line: 32, c: C.iron, st: 'text-wrap:balance;', h: LEAD });
     railY = a4 ? headEnd + 32 + n * 32 + 64 : Math.max(248, headEnd + 72);
   } else {
     const ly = a4 ? headEnd + 24 : 56, lh = a4 ? 104 : 156;
     s += rect(P, { x: lx, y: ly, w: lw, h: lh, bg: R.raised, bd: R.text });
-    s += t(P, { x: lx + 24, y: ly + 24, w: lw - 48, size: 24, line: 32, wt: 600, c: R.text, h: 'Uncoated card, A6.' });
-    s += t(P, { x: lx + 24, y: ly + 56, w: lw - 48, size: 24, line: 32, c: R.text, h: 'One ink, Iron on Chalk.' });
-    s += a4 ? lab(P, { right: lx + lw - 24, y: ly + 66, c: C.iron6, h: 'Label text is set in the text colour.' }) : lab(P, { x: lx + 24, y: ly + lh - 24 - 17, w: lw - 48, c: C.iron6, h: 'Label text is set in the text colour.' });
+    s += t(P, { id: 'uncoated-card', x: lx + 24, y: ly + 24, w: lw - 48, size: 24, line: 32, wt: 600, c: R.text, h: 'Uncoated card, A6.' });
+    s += t(P, { id: 'ink-iron-chalk', x: lx + 24, y: ly + 56, w: lw - 48, size: 24, line: 32, c: R.text, h: 'One ink, Iron on Chalk.' });
+    s += a4 ? lab(P, { id: 'label-text-set', right: lx + lw - 24, y: ly + 66, c: C.iron6, h: 'Label text is set in the text colour.' }) : lab(P, { id: 'label-text-set-b', x: lx + 24, y: ly + lh - 24 - 17, w: lw - 48, c: C.iron6, h: 'Label text is set in the text colour.' });
     railY = a4 ? ly + lh + 24 : 248;
   }
 
@@ -321,13 +321,13 @@ export const pairs = page((P, g, ctx, th) => {
     s += rect(P, { x: cx - 12, y: ty + 14, w: 24, h: 12, bg: P.ground, bd: R.text });
     s += rect(P, { x: cx - 1, y: railY + 6, w: 2, h: ty + 20 - railY - 6, bg: R.text });   // the cord runs down to the hole
     // Marlow Studio's goods name sits under the hole, above the icon; a customer's tag has none, so its icon starts there
-    if (!br) s += t(P, { x: x + PAD, y: ty + 44, size: 16, line: 24, wt: 600, c: R.text, h: tg.good });
-    s += rect(P, { x: x + PAD, y: ty + ICY, w: IC, h: IC, html: ico(tg.ic, IC, col, 1.1) });
-    s += t(P, { x: x + PAD, y: ty + wy, size: 48, line: 52, wt: 600, c: col, h: tg.word });
-    if (!br) s += t(P, { x: x + PAD, y: ty + wy + 56, size: 16, line: 24, c: R.textSoft, html: `${esc(tg.note[0])}${num(P, tg.note[1])}` });
+    if (!br) s += t(P, { id: 'text', x: x + PAD, y: ty + 44, size: 16, line: 24, wt: 600, c: R.text, h: tg.good });
+    s += rect(P, { id: 'box', x: x + PAD, y: ty + ICY, w: IC, h: IC, html: ico(tg.ic, IC, col, 1.1) });
+    s += t(P, { id: 'word', x: x + PAD, y: ty + wy, size: 48, line: 52, wt: 600, c: col, h: tg.word });
+    if (!br) s += t(P, { fixed: true, x: x + PAD, y: ty + wy + 56, size: 16, line: 24, c: R.textSoft, html: `${esc(tg.note[0])}${num(P, tg.note[1])}` });
     s += rect(P, { x: x + PAD, y: ty + TH - 76, w: tg.w - 2 * PAD, h: 1, bg: R.border, cls: 'hl' });
-    s += tg.role ? t(P, { x: x + PAD, y: ty + TH - 62, size: 13, line: 17, wt: 400, c: R.text, html: `${num(P, tg.tok)}${esc(tg.role)}` }) : t(P, { f: 'm', x: x + PAD, y: ty + TH - 62, size: 13, line: 17, c: R.text, h: tg.tok });
-    s += t(P, { f: 'm', x: x + PAD, y: ty + TH - 40, size: 13, line: 17, c: R.textSoft, h: tg.hex });
+    s += tg.role ? t(P, { fixed: true, x: x + PAD, y: ty + TH - 62, size: 13, line: 17, wt: 400, c: R.text, html: `${num(P, tg.tok)}${esc(tg.role)}` }) : t(P, { id: 'text-b', f: 'm', x: x + PAD, y: ty + TH - 62, size: 13, line: 17, c: R.text, h: tg.tok });
+    s += t(P, { fixed: true, f: 'm', x: x + PAD, y: ty + TH - 40, size: 13, line: 17, c: R.textSoft, h: tg.hex });
     x += tg.w + GAP;
   });
 
@@ -346,12 +346,12 @@ export const pairs = page((P, g, ctx, th) => {
   const fit = Math.floor((last - hy0 + 8.5) / (rows.length - 0.5));
   const pitch = a4 ? Math.max(28, Math.min(big ? 60 : 40, fit)) : br ? Math.max(32, Math.min(52, fit)) : 32, top = hy0 + Math.round((pitch - 17) / 2);
   const c1 = a4 ? 240 : 176, c2 = a4 ? 240 : 140;
-  s += t(P, { x: tx, y: ty2, size: 16, line: 24, wt: 600, c: C.iron, h: 'Pairs on this page' });
-  if (!a4) s += lab(P, { x: tx, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Pair' }) + lab(P, { x: tx + c1, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Drawn on' }) + lab(P, { x: tx + c1 + c2, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Ratio' });
+  s += t(P, { id: 'pairs-page', x: tx, y: ty2, size: 16, line: 24, wt: 600, c: C.iron, h: 'Pairs on this page' });
+  if (!a4) s += lab(P, { id: 'pair', x: tx, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Pair' }) + lab(P, { id: 'drawn', x: tx + c1, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Drawn on' }) + lab(P, { id: 'ratio', x: tx + c1 + c2, y: ty2 + 40, wt: 400, c: C.iron6, h: 'Ratio' });
   rows.forEach(([nm, on, fg, bg], i) => {
     const y = top + i * pitch, r = contrast(fg, bg);
     s += hair(P, tx, y - Math.round((pitch - 17) / 2), tw);
-    s += lab(P, { x: tx, y, c: C.iron, h: nm }) + lab(P, { x: tx + c1, y, wt: 400, c: C.iron, h: on }) + lab(P, { x: tx + c1 + c2, y, c: C.iron, html: `${num(P, r.toFixed(2))} ${verdictWord(r)}` });
+    s += lab(P, { id: 'label', x: tx, y, c: C.iron, h: nm }) + lab(P, { id: 'label-b', x: tx + c1, y, wt: 400, c: C.iron, h: on }) + lab(P, { fixed: true, x: tx + c1 + c2, y, c: C.iron, html: `${num(P, r.toFixed(2))} ${verdictWord(r)}` });
   });
   return frame(P, s, hasHl ? {} : { tag: false });
 });

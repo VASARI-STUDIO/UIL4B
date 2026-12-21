@@ -41,10 +41,11 @@ const TOOLS = [
   {
     route: '/create/type-scale',
     title: 'Type Scale',
-    output: '.tsc-page .tpv-host',
-    // The preview is inline on the page now (no ladder). Below 1024 the page is
-    // the stage alone and the scale lives in the settings sheet, so the default
-    // rule (the output starts on the first screen) holds at 768 too.
+    output: '.tsc-page .tsc-preview-btn, .tsc-page .tsc-preview-tb',
+    // The page preview is a dialog behind the Preview button. Below 1024 the scale lives in
+    // the settings sheet, so the Preview button stands for the output there and the default
+    // rule (the output starts on the first screen) holds at 768 too; from 1024 the ladder is the output.
+    outputAt: { 1440: '.tsc-page .tsc-output .tsc-ladder' },
   },
   {
     route: '/create/font-gallery',

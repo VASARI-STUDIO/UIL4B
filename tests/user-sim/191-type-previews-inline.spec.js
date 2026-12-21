@@ -1,12 +1,11 @@
-// The Type Scale and Font Pair previews on the shared frame (tool-previews/PreviewStage), set inline
-// in their pages: the default scene, switching scenes, the check ("Show steps" on, "Show faces" off),
-// the Type Scale flag, a page that does not scroll, the phone dock label, and chrome sizes.
+// The Font Pair preview on the shared frame (tool-previews/PreviewStage), set inline in its page: the
+// default scene, switching scenes, the check ("Show faces" off), a page that does not scroll, the phone
+// dock label, and chrome sizes. Type Scale's preview is no longer inline: it is a dialog behind the
+// Preview button, covered by 6xx-type-scale-preview-dialog.spec.js.
 //
 // Seen to fail (make each break, watch the named tests fail, restore):
 //   1  drop `inline` from FontPairPreview.jsx: "opens on the Article scene, set inline" and "the phone frame is inline" fail
-//   2  drop `inline` from TypeScalePreview.jsx: the same two fail for Type Scale (not re-run; same wiring)
 //   3  change `legendLabel="Steps"` back to the default: "the dock button that opens the legend reads Steps" fails
-//   4  in TypeScalePreview.jsx start `check` as false: "Show steps is on when the page opens" fails
 import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -18,14 +17,13 @@ async function open(page, route) {
   await page.route('**/api/fonts', (r) => r.fulfill({ json: CATALOGUE }))
   await signIn(page, { plan: 'pro' })
   await go(page, `/create/${route}`)
-  const host = page.locator(`.tpv-host[data-tool="${route === 'font-pair' ? 'font-pair' : 'type-scale'}"]`)
+  const host = page.locator(`.tpv-host[data-tool="${route}"]`)
   await expect(host).toBeVisible()
   await expect(host.locator('.ps-flag, .ps-panes').first()).toBeVisible()
   return host
 }
 
 const TOOLS = [
-  { route: 'type-scale', name: 'Type Scale', scenes: ['Article', 'App screen', 'Steps'], second: 'app', third: 'steps', check: 'Show steps', dock: 'Steps' },
   { route: 'font-pair', name: 'Font Pair', scenes: ['Article', 'App screen', 'Poster'], second: 'app', third: 'poster', check: 'Show faces', dock: 'Faces' },
 ]
 
@@ -92,23 +90,6 @@ test.describe('desktop 1440 x 900', () => {
       })
     })
   }
-
-  test('Type Scale: Show steps is on when the page opens, and the flag follows the base size', async ({ page }) => {
-    const host = await open(page, 'type-scale')
-    await expect(host.getByRole('button', { name: 'Show steps' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(host.locator('.ps-rtag')).toHaveCount(0)
-    await expect(host.locator('.ps-trace[role="status"]')).toHaveCount(1)
-    await expect(host.locator('.ps-trace .ps-vh')).toContainText(/used in \d+ places?|is not used/)
-    // Base 15 on the golden ratio puts the smallest step at 9.27 px.
-    await expect(host.locator('.ps-flag')).toHaveText('sm is 9.27 px, under 12 px')
-    await expect(host.locator('.ps-flag.is-ok')).toHaveCount(0)
-    await page.locator('#tsc-base + .snapv-value').click()
-    const base = page.getByRole('spinbutton', { name: /Base font size/ })
-    await base.fill('20')
-    await base.press('Enter')
-    // Base 20 puts it at 12.36 px: the flag turns to the ok tone.
-    await expect(host.locator('.ps-flag.is-ok')).toHaveText('Every step is 12 px or more')
-  })
 
   test('Font Pair: Show faces is off, and turning it on traces the faces in the footer', async ({ page }) => {
     const host = await open(page, 'font-pair')

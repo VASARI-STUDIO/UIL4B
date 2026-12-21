@@ -39,8 +39,7 @@ async function fontsWhere(page, failing) {
   })
 }
 
-// The step list is the Scale view; the page opens on the Page view, whose preview does not carry the notice.
-const showScale = (page) => page.getByRole('tab', { name: 'Scale', exact: true }).click()
+// The step ladder is the page's main view, so the notice is in the rows as soon as the page is up.
 
 const notice = (page) => page.locator('.tsc-row-err')
 
@@ -49,7 +48,6 @@ test.describe('Type Scale font failure notice', () => {
     watch(page, 'designer whose sample kit font is blocked')
     await fontsWhere(page, [FAMILY])
     await go(page, ROUTE)
-    await showScale(page)
     await expect(notice(page)).toHaveCount(1)
     await expect(notice(page)).toContainText(`${FAMILY} didn’t load.`)
     await expect(notice(page)).not.toContainText(' and ')
@@ -60,7 +58,6 @@ test.describe('Type Scale font failure notice', () => {
     watch(page, 'designer whose fonts all load')
     await fontsWhere(page, [])
     await go(page, ROUTE)
-    await showScale(page)
     await expect(page.locator('.tsc-row-text').first()).toBeVisible()
     await expect(notice(page)).toHaveCount(0)
   })

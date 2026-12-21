@@ -101,7 +101,7 @@
 .spectrum h1, .spectrum h2, .spectrum h3 { text-wrap: balance; }
 .spectrum [id] { scroll-margin-top: 104px; }
 .spectrum ::selection { background: var(--accent); color: var(--accent-ink); }
-.spectrum :is(button, input) { font-variant-numeric: tabular-nums; }
+.spectrum :is(button, input) { font-variant-numeric: lining-nums; }
 .spectrum button:not(.sp-pill):not(.hcmd-kbd):not(.hsc-tab):not(.hsc-open):not(:is(.kb-sw-b, .kb-tile, .kb-more, .kb-th, .kb-page)) { transition: transform .14s var(--sp-ease), background .16s ease, color .16s ease, border-color .16s ease; }
 .spectrum button:not(.sp-pill):not(.hsc-tab):not(.hsc-open):not(:is(.kb-sw-b, .kb-tile, .kb-more, .kb-th, .kb-page)):active { transform: scale(.97); }
 

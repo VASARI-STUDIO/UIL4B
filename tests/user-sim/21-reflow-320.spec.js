@@ -27,6 +27,7 @@
 //                       parent flex item meant it never applied.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 
 // 320px is the narrowest viewport WCAG 1.4.10 requires (it is 400px CSS at
 // 400% zoom). Chromium reports ~315px of client width after the scrollbar.
@@ -118,25 +119,30 @@ test.describe('reflow at 320px', () => {
     // The distinction that makes this fix correct rather than convenient: a
     // type-scale tool that shrinks its own specimens to fit is lying about the
     // scale it exists to demonstrate. Wrapping the sentence is fine; changing
-    // the size is not.
+    // the size is not. The specimens are in the preview dialog.
     await page.setViewportSize(NARROW)
     watch(page, 'a designer checking a type scale on a phone')
     await go(page, '/create/type-scale')
-    // The ladder is inside a lazily-loaded panel. Waiting for it with a locator
-    // rather than snapshotting straight after navigation — an evaluate() that
-    // runs first returns an empty list, which would pass a "nothing overflows"
-    // check by measuring nothing at all.
-    await expect(page.locator('.tv-t[data-step]').first()).toBeVisible()
+    const dialog = await openTypeScalePreview(page)
+    // Waiting for the specimens with a locator, not an evaluate() straight after
+    // opening: an empty list would pass a "nothing is cut" check by measuring nothing.
+    await expect(dialog.locator('.tsd-t[data-step]').first()).toBeAttached()
 
-    // Each block's margin label names its size; the text is set at that size, not a shrunk one.
-    const blocks = await page.evaluate(() => [...document.querySelectorAll('.tv-blk[data-role]')].filter((b) => b.querySelector('.tv-t') && b.querySelector('.tv-m')).map((b) => {
-      const label = /([\d.]+) \/ [\d.]+$/.exec(b.querySelector('.tv-m')?.textContent || '')
-      return { role: b.dataset.role, label: label ? parseFloat(label[1]) : null, size: parseFloat(getComputedStyle(b.querySelector('.tv-t')).fontSize) }
-    }))
-    expect(blocks.length, 'the article sets its steps').toBeGreaterThan(4)
-    for (const b of blocks) expect(b.size, `${b.role} is set at the size its label says`).toBeCloseTo(b.label, 1)
-    // The phone anchor is 15px at a 1.2 ratio with four steps up: 15 * 1.2^4.
-    expect(Math.max(...blocks.map((b) => b.size)), 'the display step is still rendered at its real size').toBeCloseTo(31.1, 1)
+    const steps = await dialog.locator('.tsd-t[data-step]').evaluateAll((els) => els.map((el) => ({
+      step: el.dataset.step,
+      size: parseFloat(getComputedStyle(el).fontSize),
+      cut: el.scrollWidth - el.clientWidth,
+    })))
+    expect(steps.length, 'the scene sets its steps').toBeGreaterThan(4)
+    // Hand-checked sizes: the base step is the 15px anchor and sm is 9.27px; the
+    // largest is 32.11px. Every text block of a step is set at that step's size, never a shrunk one.
+    const sizes = {}
+    for (const s of steps) (sizes[s.step] ||= new Set()).add(s.size)
+    for (const [step, set] of Object.entries(sizes)) expect([...set], `${step} is set at one size everywhere`).toHaveLength(1)
+    expect([...sizes.base], 'the base step is the 15px anchor').toEqual([15])
+    expect([...sizes.sm], 'the smallest step is still 9.27px').toEqual([9.27])
+    expect(Math.max(...steps.map((s) => s.size)), 'the largest step is still rendered at its real size').toBeCloseTo(32.11, 1)
+    for (const s of steps) expect(s.cut, `a ${s.step} block is cut sideways`).toBeLessThanOrEqual(1)
   })
 
   test('the palette row keeps its controls at a usable target size', async ({ page }) => {

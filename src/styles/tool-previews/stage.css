@@ -291,3 +291,6 @@
 .ps--keyed .ps-rows .ps-tab small.ps-tab-2{display:block;font-size:13px;line-height:16px;color:var(--v3-sec)}
 .ps--keyed .ps-rows .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
 .ps--keyed .ps-rows .ps-tab.is-on .ps-tab-n{font-weight:600}
+/* Footer note (opt-in): one line after the trace, only into leftover width; a phone shows it in the Colours sheet instead. */
+.ps-fnote{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
+.ps--phone .ps-fnote{display:none}

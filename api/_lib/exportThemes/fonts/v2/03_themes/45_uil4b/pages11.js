@@ -48,7 +48,7 @@ const contactOf = (th) => [th.brand.site, th.brand.email, th.brand.phone].map((v
 function artBox(P, x, y, w, art, rad = '8px') {
   const k = w / art.w, h = art.h * k;
   return {
-    h, html: nc(rect(P, {
+    h, html: nc(rect(P, { id: 'box',
       x, y, w, h, st: `overflow:hidden;border-radius:${rad};`,
       html: `<div style="position:absolute;left:0;top:0;width:${art.w}px;height:${art.h}px;transform-origin:0 0;transform:scale(${k.toFixed(5)})">${art.html}</div><div style="position:absolute;left:0;top:0;right:0;bottom:0;border-radius:${rad};box-shadow:inset 0 0 0 1px ${C.hair}"></div>`,
     })),
@@ -81,15 +81,15 @@ function socialArt(th, kind, id) {
 
 // a label for an image: its name, then its size set as a literal value
 const nameVal = (P, lab, x, y, w, nm, val, stacked) => (stacked
-  ? t(P, { x, y, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: nm }) + t(P, { x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: num(P, val) })
-  : t(P, { x, y, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, html: `${esc(nm)}<span style="display:inline-block;width:12px"></span><span style="color:${C.t1}">${num(P, val)}</span>` }));
+  ? t(P, { id: 'text', x, y, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: nm }) + t(P, { id: 'text-b', x, y: y + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: num(P, val) })
+  : t(P, { fixed: true, x, y, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, html: `${esc(nm)}<span style="display:inline-block;width:12px"></span><span style="color:${C.t1}">${num(P, val)}</span>` }));
 
 // ---- social (p24): the link preview inside a plain feed card, with the post and the profile image beside it (16:9) or under it (A4), each at its true ratio.
 PAGES.social = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g, th, ctx), lab = sc(g, 'label'), bod = sc(g, 'body'), site = String(th.brand.site || '').trim();
   const fb = faceFor(th, 'body', 600), H = yEnd - y0, LABH = 12 + lab.line, PAD = 20, AV = 44, GAP = 16, BARS = 24;
   const link = socialArt(th, 'link', 'soc-link'), post = socialArt(th, 'post', 'soc-post'), prof = socialArt(th, 'profile', 'soc-prof'), ratio = link.h / link.w;
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
 
   // the card: size the link image so the card (and its label) fills the height on 16:9, or leaves a row for the squares on A4
   const cwMax = a4 ? g.inner - 2 * PAD : 600, cardTarget = a4 ? H - LABH - 28 - 280 : H - LABH;
@@ -102,15 +102,15 @@ PAGES.social = page((P, g, ctx, th) => {
   const ch = Math.round(cw * ratio), cardW = cw + 2 * PAD, cardH = PAD + AV + GAP + BARS + GAP + ch + capH + PAD, ix = M + PAD;
   s += rect(P, { x: M, y: y0, w: cardW, h: cardH, bg: C.white, bd: C.hair, r: 12 });
   s += artBox(P, ix, y0 + PAD, AV, prof, '50%').html
-    + t(P, { x: ix + AV + 12, y: y0 + PAD + (AV - bod.line) / 2, w: cw - AV - 12, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(clampLines(fb, th.brand.name, bod.size, cw - AV - 12, 1), bod.line), st: 'white-space:nowrap;' });
+    + t(P, { id: 'name', x: ix + AV + 12, y: y0 + PAD + (AV - bod.line) / 2, w: cw - AV - 12, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(clampLines(fb, th.brand.name, bod.size, cw - AV - 12, 1), bod.line), st: 'white-space:nowrap;' });
   const by = y0 + PAD + AV + GAP;   // two grey bars stand for a message nobody has written
   s += rect(P, { x: ix, y: by, w: cw, h: 8, bg: C.stone, r: 4 }) + rect(P, { x: ix, y: by + 16, w: Math.round(cw * 0.62), h: 8, bg: C.stone, r: 4 });
   const ly = by + BARS + GAP;   // the link card: the preview image, then the site and the name
   s += rect(P, { x: ix, y: ly, w: cw, h: ch + capH, bg: C.bone, bd: C.hair, r: 10 });
   s += artBox(P, ix + 1, ly + 1, cw - 2, link, '9px 9px 0 0').html;
   let cy = ly + 1 + Math.round((cw - 2) * ratio) + 12;
-  if (site) { s += t(P, { f: 'm', x: ix + 12, y: cy, w: cw - 24, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: site, st: 'white-space:nowrap;' }); cy += lab.line + 2; }
-  s += t(P, { x: ix + 12, y: cy, w: cw - 24, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(nameLines, bod.line), st: 'white-space:nowrap;' });
+  if (site) { s += t(P, { id: 'text-c', f: 'm', x: ix + 12, y: cy, w: cw - 24, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: site, st: 'white-space:nowrap;' }); cy += lab.line + 2; }
+  s += t(P, { id: 'text-d', x: ix + 12, y: cy, w: cw - 24, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(nameLines, bod.line), st: 'white-space:nowrap;' });
   s += nameVal(P, lab, M, y0 + cardH + 12, cardW, 'Link preview', '1200 x 630', false);
 
   if (!a4) {   // right column: the post, large; the profile image under it; each labelled beside it
@@ -164,7 +164,7 @@ function emailWindow(P, th, x, y, w, h, two, lab, bod) {
   let s = rect(P, { x: 0, y: 0, w: iw, h: BAND, bg: G.brand.bg })
     + `<div style="position:absolute;left:${PX}px;top:0;height:${BAND}px;display:flex;align-items:center;gap:12px;line-height:0"><span data-nocheck style="display:block;line-height:0">${th.hooks.mark(28, G.brand.mk, G.brand.mk, 'em-band')}</span><span style="font-family:${th.fonts.body};font-size:${bod.size}px;line-height:${bod.line}px;font-weight:600;color:${G.brand.fg};white-space:nowrap">${esc(nm[0])}</span></div>`;
   const sy = BAND + 20;
-  s += t(P, { x: PX, y: sy, size: lab.size, line: lab.line, wt: 500, c: C.t1, h: 'Subject' }) + rect(P, { x: PX + 72, y: sy + 5, w: Math.min(iw - PX - 72 - PX, 260), h: 8, bg: C.sand, r: 4 })
+  s += t(P, { id: 'subject', x: PX, y: sy, size: lab.size, line: lab.line, wt: 500, c: C.t1, h: 'Subject' }) + rect(P, { x: PX + 72, y: sy + 5, w: Math.min(iw - PX - 72 - PX, 260), h: 8, bg: C.sand, r: 4 })
     + rect(P, { x: PX, y: sy + lab.line + 12, w: iw - 2 * PX, h: 1, bg: C.hair, cls: 'hl' });
   const bodyTop = sy + lab.line + 12 + 1 + 20;
   // the signature: the mark, the name, the line (at most 3 lines), then the contact fields
@@ -177,35 +177,35 @@ function emailWindow(P, th, x, y, w, h, two, lab, bod) {
   let yy = sigTop + 1 + 16;
   s += `<div data-nocheck style="position:absolute;left:${PX}px;top:${yy}px;line-height:0">${th.hooks.mark(28, G.light.mk, G.light.mk, 'em-sig')}</div>`;
   yy += 28 + 10;
-  s += t(P, { x: PX, y: yy, w: colW, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(sn, bod.line), st: 'white-space:nowrap;' });
+  s += t(P, { id: 'text', x: PX, y: yy, w: colW, size: bod.size, line: bod.line, wt: 600, c: C.ink, html: rows(sn, bod.line), st: 'white-space:nowrap;' });
   yy += sn.length * bod.line + 4;
-  s += t(P, { x: PX, y: yy, w: colW, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: rows(lines, lab.line), st: 'white-space:nowrap;' });
+  s += t(P, { id: 'text-b', x: PX, y: yy, w: colW, size: lab.size, line: lab.line, wt: 400, c: C.t1, html: rows(lines, lab.line), st: 'white-space:nowrap;' });
   let cy = two ? sigTop + 1 + 16 : yy + lines.length * lab.line + 12;
   const cx = two ? PX + colW + 48 : PX;
-  contact.forEach((v) => { s += t(P, { f: 'm', x: cx, y: cy, w: iw - cx - PX, size: lab.size, line: lab.line, wt: 400, c: C.ink, h: v, st: 'white-space:nowrap;' }); cy += lab.line + 4; });
-  return rect(P, { x, y, w, h, bg: C.white, bd: C.hair, r: 12, st: 'overflow:hidden;', html: s });
+  contact.forEach((v) => { s += t(P, { id: 'text-c', f: 'm', x: cx, y: cy, w: iw - cx - PX, size: lab.size, line: lab.line, wt: 400, c: C.ink, h: v, st: 'white-space:nowrap;' }); cy += lab.line + 4; });
+  return rect(P, { id: 'box', x, y, w, h, bg: C.white, bd: C.hair, r: 12, st: 'overflow:hidden;', html: s });
 }
 
 // ---- email (p25): the email header and signature as one window; the document cover and a document header as two A4 pages (beside it on 16:9, under it on A4).
 PAGES.email = page((P, g, ctx, th) => {
   const { a4, M, top, y0, yEnd } = geo(g, th, ctx), lab = sc(g, 'label'), bod = sc(g, 'body'), H = yEnd - y0, LABH = 12 + lab.line, R = Math.SQRT2;
   const cover = docArt(th, 'cover', 'doc-cover'), head = docArt(th, 'header', 'doc-head');
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   let ex, ey, ew, eh, px, py, pw;
   if (!a4) {
     const EW = 420; pw = Math.floor(Math.min((g.inner - EW - 48 - 24) / 2, (H - LABH) / R)); const ph = Math.round(pw * R);
     ex = M; ey = y0; ew = EW; eh = ph; px = M + g.inner - 2 * pw - 24; py = y0;   // the pages sit against the right margin
     s += emailWindow(P, th, ex, ey, ew, eh, false, lab, bod);
-    s += t(P, { x: ex, y: ey + eh + 12, w: ew, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Email header and signature' });
-    s += artBox(P, px, py, pw, cover).html + t(P, { x: px, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document cover' });
-    s += artBox(P, px + pw + 24, py, pw, head).html + t(P, { x: px + pw + 24, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document header' });
+    s += t(P, { id: 'email-header-signature', x: ex, y: ey + eh + 12, w: ew, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Email header and signature' });
+    s += artBox(P, px, py, pw, cover).html + t(P, { id: 'document-cover', x: px, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document cover' });
+    s += artBox(P, px + pw + 24, py, pw, head).html + t(P, { id: 'document-header', x: px + pw + 24, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document header' });
   } else {
     const EH = 346; pw = Math.floor(Math.min((g.inner - 24) / 2, (H - EH - LABH - 24 - LABH) / R)); const ph = Math.round(pw * R);
-    s += emailWindow(P, th, M, y0, g.inner, EH, true, lab, bod) + t(P, { x: M, y: y0 + EH + 12, w: g.inner, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Email header and signature' });
+    s += emailWindow(P, th, M, y0, g.inner, EH, true, lab, bod) + t(P, { id: 'email-header-signature-b', x: M, y: y0 + EH + 12, w: g.inner, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Email header and signature' });
     py = y0 + EH + LABH + 24; px = M;
     const hx = M + g.inner - pw;   // the header page sits on the right margin, so the pair spans the width when the pages are shorter than half
-    s += artBox(P, px, py, pw, cover).html + t(P, { x: px, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document cover' });
-    s += artBox(P, hx, py, pw, head).html + t(P, { x: hx, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document header' });
+    s += artBox(P, px, py, pw, cover).html + t(P, { id: 'document-cover-b', x: px, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document cover' });
+    s += artBox(P, hx, py, pw, head).html + t(P, { id: 'document-header-b', x: hx, y: py + ph + 12, w: pw, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: 'Document header' });
   }
   return frame(P, s, { ground: 'bone' });
 });
@@ -261,20 +261,20 @@ PAGES.slides = page((P, g, ctx, th) => {
   const items = [['title', 'Title', 'Mark, name, primary line'], ['section', 'Section', 'Support line, dark ground'], ['content', 'Content', 'Support line and bars'], ['close', 'Close', 'Name, mark, contact']];
   const art = Object.fromEntries(items.map(([k]) => [k, slideArt(th, k, `sl-${k}`)]));
   const one = (k, x, y, w) => { const it = items.find((i) => i[0] === k), a = artBox(P, x, y, w, art[k]); return { h: a.h, html: a.html
-    + t(P, { x, y: y + a.h + 12, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: it[1] }) + t(P, { x, y: y + a.h + 12 + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: it[2] }) }; };
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+    + t(P, { id: 'text', x, y: y + a.h + 12, w, size: lab.size, line: lab.line, wt: 500, c: C.ink, h: it[1] }) + t(P, { id: 'text-b', x, y: y + a.h + 12 + lab.line, w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: it[2] }) }; };
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
   const notes = ['Headlines use the display face.', 'Contact fields use the mono face.', 'The mark sits in a corner, away from the text.', 'Grounds come from the palette: brand, dark and light.'];
   const notesBlock = (x, y, w, h) => {   // the setup rows, then the notes; spread over height h
     const RH = a4 ? 34 : 44, cw = a4 ? Math.floor((w - 48) / 2) : w, nx = a4 ? x + cw + 48 : x;   // on A4 the rows and the notes sit side by side
     let yy = y;
-    let out = t(P, { x, y: yy, w: cw, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Slide setup' }); yy += lab.line + 10;
+    let out = t(P, { id: 'slide-setup', x, y: yy, w: cw, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Slide setup' }); yy += lab.line + 10;
     [['Canvas', '1920 x 1080'], ['Margin', `${SPD} px`], ['Title line', range(S_TITLE)], ['Section line', range(S_SECTION)], ['Heading', range(S_HEAD)], ['Contact', range(S_CONTACT)]].forEach(([k, v]) => {
-      out += rect(P, { x, y: yy, w: cw, h: 1, bg: C.hair, cls: 'hl' }) + t(P, { x, y: yy, w: cw / 2, size: bod.size, line: RH, wt: 400, c: C.t1, h: k })
-        + t(P, { right: x + cw, y: yy, size: bod.size, line: RH, wt: 400, c: C.ink, html: num(P, v) }); yy += RH;
+      out += rect(P, { x, y: yy, w: cw, h: 1, bg: C.hair, cls: 'hl' }) + t(P, { id: 'text-c', x, y: yy, w: cw / 2, size: bod.size, line: RH, wt: 400, c: C.t1, h: k })
+        + t(P, { id: 'text-d', right: x + cw, y: yy, size: bod.size, line: RH, wt: 400, c: C.ink, html: num(P, v) }); yy += RH;
     });
     out += rect(P, { x, y: yy, w: cw, h: 1, bg: C.hair, cls: 'hl' });
     const ny = a4 ? y + lab.line + 10 + 1 : yy + 28;   // the notes: plain lines in one flowing block
-    out += t(P, { x: nx, y: ny, w: a4 ? w - cw - 48 : w, size: bod.size, line: bod.line, wt: 400, c: C.ink, st: 'display:flex;flex-direction:column;gap:16px;', html: notes.map((n) => `<div>${esc(n)}</div>`).join('') });
+    out += t(P, { id: 'text-e', x: nx, y: ny, w: a4 ? w - cw - 48 : w, size: bod.size, line: bod.line, wt: 400, c: C.ink, st: 'display:flex;flex-direction:column;gap:16px;', html: notes.map((n) => `<div>${esc(n)}</div>`).join('') });
     return out;
   };
   if (!a4) {
@@ -300,10 +300,10 @@ const isMonogram = (th) => !!th.source && !(th.logo && (th.logo.type === 'symbol
 function lockup(P, th, lab, x, y, h, id, boxH = h) {
   const own = !!th.source, m = markOf(P, th, h, grounds(th).light.mk, id), xg = Math.round(h * (own ? 0.25 : NOTCH / 200)), bw = Math.max(Math.round(h * 1.7), 96);
   const rowH = Math.max(h, boxH), cy = y + rowH / 2, rx = x + m.w + xg, bx = rx + 2 + xg;
-  const html = nc(rect(P, { x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
+  const html = nc(rect(P, { id: 'mark', x, y: cy - h / 2, w: m.w, h, st: 'display:flex;align-items:center;line-height:0;', html: m.html }))
     + rect(P, { x: rx, y: cy - h / 2, w: 2, h, bg: C.edge })
     + rect(P, { x: bx, y: cy - boxH / 2, w: bw, h: boxH, r: 6, st: `border:1.5px dashed ${C.edge};box-sizing:border-box;` })
-    + t(P, { x: bx, y: cy - lab.line / 2, w: bw, size: lab.size, line: lab.line, wt: 500, c: C.t1, ta: 'center', h: 'Partner mark' });
+    + t(P, { id: 'partner-mark', x: bx, y: cy - lab.line / 2, w: bw, size: lab.size, line: lab.line, wt: 500, c: C.t1, ta: 'center', h: 'Partner mark' });
   return { html, w: bx + bw - x, m, xg, rx, bx, bw, rowH, cy };
 }
 // a thin dimension line: vertical (v) or horizontal, with a short tick at each end
@@ -318,37 +318,37 @@ PAGES['co-brand'] = page((P, g, ctx, th) => {
     ['Separator', 'A thin rule, as tall as the marks, sits in the middle.']];
   const rulesHtml = `<div style="font-family:${th.fonts.body};color:${C.ink};text-wrap:pretty;display:flex;flex-direction:column;gap:20px">${rules.map(([k, v]) =>
     `<div><div style="font-size:${lab.size}px;line-height:${lab.line}px;font-weight:600">${esc(k)}</div><div style="font-size:${bod.size}px;line-height:${bod.line}px;font-weight:400;margin-top:4px">${esc(v)}</div></div>`).join('')}</div>`;
-  let s = tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
+  let s = tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title });
 
   // the lockup with its dimension marks: h at each side, x under each gap
   const hero = (hh, id, zx, zw, py, panelH) => {
     const groupH = hh + 22 + 10 + lab.line, ly = Math.round(py + (panelH - groupH) / 2), probe = lockup(P, th, lab, 0, 0, hh, id), lx = Math.round(zx + (zw - probe.w) / 2), L = lockup(P, th, lab, lx, ly, hh, id), by = ly + hh + 22;
     let o = L.html + dim(P, true, lx - 22, ly, hh) + dim(P, true, lx + L.w + 22, ly, hh)
-      + t(P, { x: lx - 22 - 24, y: ly + (hh - lab.line) / 2, w: 16, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'right', h: 'h' })
-      + t(P, { x: lx + L.w + 22 + 10, y: ly + (hh - lab.line) / 2, w: 16, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'h' });
-    [lx + L.m.w, L.rx + 2].forEach((gx) => { o += dim(P, false, gx, by, L.xg) + t(P, { x: gx, y: by + 10, w: L.xg, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'center', h: 'x' }); });
-    if (isMonogram(th)) o += t(P, { x: lx, y: ly + hh + 10, w: L.m.w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Monogram' });
+      + t(P, { fixed: true, x: lx - 22 - 24, y: ly + (hh - lab.line) / 2, w: 16, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'right', h: 'h' })
+      + t(P, { fixed: true, x: lx + L.w + 22 + 10, y: ly + (hh - lab.line) / 2, w: 16, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'h' });
+    [lx + L.m.w, L.rx + 2].forEach((gx) => { o += dim(P, false, gx, by, L.xg) + t(P, { fixed: true, x: gx, y: by + 10, w: L.xg, size: lab.size, line: lab.line, wt: 400, c: C.t1, ta: 'center', h: 'x' }); });
+    if (isMonogram(th)) o += t(P, { id: 'monogram', x: lx, y: ly + hh + 10, w: L.m.w, size: lab.size, line: lab.line, wt: 400, c: C.t1, h: 'Monogram' });
     return o;
   };
   // a do or do not tile: the lockup centred on White; the wrong one has a taller partner box and a strike in the danger role
   const tile = (x, y, w, h, wrong, hh, id, cap) => {
     const bh = wrong ? Math.round(hh * 1.6) : hh, probe = lockup(P, th, lab, 0, 0, hh, id, bh), lx = Math.round(x + (w - probe.w) / 2), ly = Math.round(y + (h - probe.rowH) / 2);
     let o = rect(P, { x, y, w, h, bg: C.white, bd: C.hair, r: 12 }) + lockup(P, th, lab, lx, ly, hh, id, bh).html;
-    if (wrong) o += rect(P, { x, y, w, h, st: 'overflow:hidden;', html: `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0"><line x1="${lx - x - 14}" y1="${ly - y + probe.rowH + 14}" x2="${lx - x + probe.w + 14}" y2="${ly - y - 14}" fill="none" stroke="${danger}" stroke-width="3" stroke-linecap="round"/></svg>` });
-    return o + t(P, { x, y: y + h + 12, w, size: lab.size, line: lab.line, wt: 400, c: C.ink, html: wrong ? `<span style="font-weight:600;color:${danger}">Do not</span> ${esc(cap)}` : `<span style="font-weight:600">Do</span> ${esc(cap)}` });
+    if (wrong) o += rect(P, { id: 'box', x, y, w, h, st: 'overflow:hidden;', html: `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0"><line x1="${lx - x - 14}" y1="${ly - y + probe.rowH + 14}" x2="${lx - x + probe.w + 14}" y2="${ly - y - 14}" fill="none" stroke="${danger}" stroke-width="3" stroke-linecap="round"/></svg>` });
+    return o + t(P, { id: 'text', x, y: y + h + 12, w, size: lab.size, line: lab.line, wt: 400, c: C.ink, html: wrong ? `<span style="font-weight:600;color:${danger}">Do not</span> ${esc(cap)}` : `<span style="font-weight:600">Do</span> ${esc(cap)}` });
   };
   const capDo = 'keep both marks at one height.', capDont = 'set one mark taller than the other.';
   if (!a4) {
     const ZW = 560, tileH = 170, heroH = H - tileH - CAP - GAP, tw = Math.floor((g.inner - GAP) / 2), hy = y0 + heroH + GAP;
     s += rect(P, { x: M, y: y0, w: g.inner, h: heroH, bg: C.white, bd: C.hair, r: 12 }) + hero(96, 'cb-hero', M + 32, ZW, y0, heroH);
     const tx0 = M + 32 + ZW + 48;
-    s += rect(P, { x: tx0, y: y0, w: M + g.inner - 32 - tx0, h: heroH, st: 'display:flex;align-items:center;', html: rulesHtml });
+    s += rect(P, { id: 'box-b', x: tx0, y: y0, w: M + g.inner - 32 - tx0, h: heroH, st: 'display:flex;align-items:center;', html: rulesHtml });
     s += tile(M, hy, tw, tileH, false, 72, 'cb-do', capDo) + tile(M + tw + GAP, hy, tw, tileH, true, 72, 'cb-dont', capDont);
   } else {
     const heroH = 324, tileH = 280, textH = yEnd - y0 - heroH - GAP - tileH - CAP - 2 * GAP, tw = Math.floor((g.inner - GAP) / 2);
     s += rect(P, { x: M, y: y0, w: g.inner, h: heroH, bg: C.white, bd: C.hair, r: 12 }) + hero(120, 'cb-hero', M, g.inner, y0, heroH);
     const ty = y0 + heroH + GAP;
-    s += rect(P, { x: M, y: ty, w: g.inner, h: textH, st: 'display:flex;align-items:center;', html: rulesHtml });
+    s += rect(P, { id: 'box-c', x: M, y: ty, w: g.inner, h: textH, st: 'display:flex;align-items:center;', html: rulesHtml });
     const hy = ty + textH + GAP;
     s += tile(M, hy, tw, tileH, false, 56, 'cb-do', capDo) + tile(M + tw + GAP, hy, tw, tileH, true, 56, 'cb-dont', capDont);
   }

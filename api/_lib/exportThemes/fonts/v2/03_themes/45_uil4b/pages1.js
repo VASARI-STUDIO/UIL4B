@@ -10,7 +10,7 @@ const INK = { bone: () => C.ink, accent: () => C.accentInk, night: () => C.darkT
 // so a customer's book shows the neutral title and its own name on the cover.
 export const plain = (gk = 'bone') => page((P, g, ctx, th) => {
   const title = ctx.id === 'cover' && th.source ? th.brand.name : ctx.title;
-  return frame(P, tx(P, 'title', { x: g.margin, y: DEVICE.top[g.a4 ? 'a4' : 'wide'], w: g.inner, c: INK[gk](), h: title }), { ground: gk });
+  return frame(P, tx(P, 'title', { id: 'text', x: g.margin, y: DEVICE.top[g.a4 ? 'a4' : 'wide'], w: g.inner, c: INK[gk](), h: title }), { ground: gk });
 }, gk);
 
 // ---- cover. Accent ground, Accent Ink type. Four sizes on 16:9 (96, 24, 20, 12), three on A4 (64, 20, 12).
@@ -46,7 +46,7 @@ export const cover = page((P, g, ctx, th) => {
     head.lines = fit.lines;
   }
   const headY = leadY - gapHead - head.line * head.lines.length;
-  const headline = t(P, {
+  const headline = t(P, { id: 'text',
     f: 'd', x: M, y: headY, w: g.inner, size: head.size, line: head.line, c: ink, html: head.lines.map(esc).join('<br>'), bal: true,
     ...(own ? {} : { wt: dis.wt, ls: -0.025 }),
   });
@@ -54,8 +54,8 @@ export const cover = page((P, g, ctx, th) => {
   let top_ = '', mark = '';
   if (own) {
     // their mark, whole, top left; the neutral title sits opposite, top right. data-nocheck: a monogram's letter is drawn art (SVG font-size 38), not a type size of the page.
-    mark = rect(P, { x: M, y: top, w: OWN_MARK, h: OWN_MARK, html: `<div class="a lg" data-nocheck style="left:0;top:0">${th.hooks.mark(OWN_MARK, ink, ink, 'cv')}</div>` });
-    top_ = t(P, { f: 'b', right: g.right, y: top, size: 20, line: 24, wt: 500, c: ink, h: ctx.title });
+    mark = rect(P, { id: 'mark', x: M, y: top, w: OWN_MARK, h: OWN_MARK, html: `<div class="a lg" data-nocheck style="left:0;top:0">${th.hooks.mark(OWN_MARK, ink, ink, 'cv')}</div>` });
+    top_ = t(P, { id: 'title', f: 'b', right: g.right, y: top, size: 20, line: 24, wt: 500, c: ink, h: ctx.title });
     // the customer's own palette as a full-bleed band of plain swatches (no labels) between the mark and the name, so the cover is not a flat field. The ground colour is left out (it is the page).
     const sws = [...new Set(th.colours.map((c) => String(c.hex).toUpperCase()))].filter((h) => h !== String(C.accent).toUpperCase());
     if (sws.length) {
@@ -63,15 +63,15 @@ export const cover = page((P, g, ctx, th) => {
       sws.forEach((hex, i) => { const x0 = Math.round((i * PW) / sws.length), x1 = Math.round(((i + 1) * PW) / sws.length); mark += rect(P, { x: x0, y: by, w: x1 - x0, h: bh, bg: hex }); });
     }
   } else {
-    top_ = t(P, { f: 'd', x: M, y: top, size: 20, line: 24, wt: 600, ls: -0.02, c: ink, h: th.brand.name });
+    top_ = t(P, { id: 'all.name', f: 'd', x: M, y: top, size: 20, line: 24, wt: 600, ls: -0.02, c: ink, h: th.brand.name });
     // the mark, whole and unclipped: 400 tall at the right on 16:9, the full inner width on A4. Its bottom sits MARK.gap above the headline, so it also clears the lead, version, strip and foot.
     const m = MARK[a4 ? 'a4' : 'wide'], mh = a4 ? Math.round((g.inner * 200) / 324) : m.h, mw = Math.round((mh * 324) / 200), my = headY - m.gap - mh;
-    mark = rect(P, { x: a4 ? M : g.right - mw, y: my, w: mw, h: mh, html: `<div class="a lg" style="left:0;top:0">${markSvg(mh, ink, 'data-role="mark"')}</div>` });
+    mark = rect(P, { id: 'box', x: a4 ? M : g.right - mw, y: my, w: mw, h: mh, html: `<div class="a lg" style="left:0;top:0">${markSvg(mh, ink, 'data-role="mark"')}</div>` });
   }
 
   const body = mark + top_ + headline
-    + t(P, { x: M, y: leadY, w: leadW, size: lead.size, line: lead.line, wt: lead.wt, c: ink, h: leadText, bal: true })
-    + t(P, { x: M, y: verY, size: foot.size, line: foot.line, wt: foot.wt, c: ink, h: th.brand.version });
+    + t(P, { id: 'text-b', x: M, y: leadY, w: leadW, size: lead.size, line: lead.line, wt: lead.wt, c: ink, h: leadText, bal: true })
+    + t(P, { id: 'version', x: M, y: verY, size: foot.size, line: foot.line, wt: foot.wt, c: ink, h: th.brand.version });
   return frame(P, body, { ground: 'accent' });
 }, 'accent');
 
@@ -113,9 +113,9 @@ export const palette = page((P, g, ctx, th) => {
     const nf = fitName(c.name, bodyFace, nameW, [body.size, lab.size], { maxLines: 2 }), nm = { size: nf.size, line: nf.lines.length > 1 ? Math.floor(nf.size * 1.2) : body.line, html: nf.lines.map(esc).join('<br>') };
     const job = own ? c.role || '' : (th.rules.colours.find((r) => r.name === c.name && r.of == null)?.job ?? c.role);
     rows += guard(c, rect(P, { x: pn.inner.x, y: ry + (pitch - sw) / 2, w: sw, h: sw, bg: c.hex, bd: edgeOf(c.hex), r: 6 }))
-      + t(P, { x: nameX, y: ry, w: nameW, size: nm.size, line: nm.line, wt: 600, c: C.ink, h: nm.html, st: centred(pitch) })
-      + t(P, { x: jobX, y: ry, w: jobW, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: job, st: centred(pitch) })
-      + t(P, { f: 'm', right: pn.inner.x + pn.inner.w, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: c.hex, st: centred(pitch) })
+      + t(P, { id: 'text', x: nameX, y: ry, w: nameW, size: nm.size, line: nm.line, wt: 600, c: C.ink, h: nm.html, st: centred(pitch) })
+      + t(P, { id: 'job', x: jobX, y: ry, w: jobW, size: lab.size, line: lab.line, wt: 400, c: C.t2, h: job, st: centred(pitch) })
+      + t(P, { fixed: true, f: 'm', right: pn.inner.x + pn.inner.w, y: ry, size: val.size, line: val.line, wt: 400, c: C.ink, h: c.hex, st: centred(pitch) })
       + (i < n - 1 ? rect(P, { x: pn.inner.x, y: ry + pitch - 1, w: pn.inner.w, h: 1, bg: C.hair, cls: 'hl' }) : '');
   });
 
@@ -129,18 +129,18 @@ export const palette = page((P, g, ctx, th) => {
     if (!a4) {
       const by = Math.round((i * ch) / steps), h = Math.round(((i + 1) * ch) / steps) - by, ty = by + (h - lab.line) / 2;
       bands += rect(P, { x: 0, y: by, w: cw, h, bg: s.hex })
-        + t(P, { x: 15, y: ty, size: lab.size, line: lab.line, wt: 600, c: ink, h: String(s.step) })
-        + t(P, { f: 'm', x: 15 + 64, y: ty, size: val.size, line: val.line, wt: 400, c: ink, h: s.hex })
-        + t(P, { x: cw - 15 - 80, y: ty, w: 80, ta: 'right', size: lab.size, line: lab.line, wt: 500, c: ink, h: grade });
+        + t(P, { id: 'step', x: 15, y: ty, size: lab.size, line: lab.line, wt: 600, c: ink, h: String(s.step) })
+        + t(P, { fixed: true, f: 'm', x: 15 + 64, y: ty, size: val.size, line: val.line, wt: 400, c: ink, h: s.hex })
+        + t(P, { id: 'text-b', x: cw - 15 - 80, y: ty, w: 80, ta: 'right', size: lab.size, line: lab.line, wt: 500, c: ink, h: grade });
     } else {
       const x0 = Math.round((i * cw) / steps), x1 = Math.round(((i + 1) * cw) / steps), px = x0 + 7;
       bands += rect(P, { x: x0, y: 0, w: x1 - x0, h: ch, bg: s.hex })
-        + t(P, { x: px, y: 12, size: lab.size, line: lab.line, wt: 600, c: ink, h: String(s.step) })
-        + t(P, { f: 'm', x: px, y: ch - 12 - lab.line - val.line, size: val.size, line: val.line, wt: 400, c: ink, h: s.hex })
-        + t(P, { x: px, y: ch - 12 - lab.line, size: lab.size, line: lab.line, wt: 500, c: ink, h: grade });
+        + t(P, { id: 'step-b', x: px, y: 12, size: lab.size, line: lab.line, wt: 600, c: ink, h: String(s.step) })
+        + t(P, { fixed: true, f: 'm', x: px, y: ch - 12 - lab.line - val.line, size: val.size, line: val.line, wt: 400, c: ink, h: s.hex })
+        + t(P, { id: 'text-c', x: px, y: ch - 12 - lab.line, size: lab.size, line: lab.line, wt: 500, c: ink, h: grade });
     }
   });
-  const rampHtml = rect(P, { x: tp.x + 1, y: tp.y + HEAD, w: cw, h: ch, st: 'overflow:hidden;border-radius:0 0 11px 11px;', html: bands });
+  const rampHtml = rect(P, { id: 'box', x: tp.x + 1, y: tp.y + HEAD, w: cw, h: ch, st: 'overflow:hidden;border-radius:0 0 11px 11px;', html: bands });
 
   // ---- the share bar: segments by share, largest first, outlined in Edge; a legend under it. A customer's shares are theirs, or marked as suggested when the brand gave none.
   const given = !own || th.source.colours.every((c) => Number.isFinite(c.share));
@@ -151,7 +151,7 @@ export const palette = page((P, g, ctx, th) => {
     const radius = k === 0 ? 'border-radius:5px 0 0 5px;' : k === order.length - 1 ? 'border-radius:0 5px 5px 0;' : '';
     bar += guard(c, rect(P, { x: M + 1 + x0, y: barY + 1, w, h: BH - 2, bg: c.hex, st: radius }))
       + (k > 0 ? rect(P, { x: M + 1 + x0, y: barY + 1, w: 1, h: BH - 2, bg: C.edge, cls: 'hl' }) : '')
-      + (w >= 32 ? t(P, { x: M + 1 + x0, y: barY + (BH - lab.line) / 2, w, ta: 'center', size: lab.size, line: lab.line, wt: 500, c: bestInk(c.hex), h: `${c.share}%` }) : '');
+      + (w >= 32 ? t(P, { fixed: true, x: M + 1 + x0, y: barY + (BH - lab.line) / 2, w, ta: 'center', size: lab.size, line: lab.line, wt: 500, c: bestInk(c.hex), h: `${c.share}%` }) : '');
   });
   const per = a4 ? (n <= 4 ? n : Math.ceil(n / 2)) : n, cell = Math.min(Math.floor(g.inner / per), 190);
   let legend = '';
@@ -159,9 +159,9 @@ export const palette = page((P, g, ctx, th) => {
     const x = M + (k % per) * cell, y = legendY + Math.floor(k / per) * lab.line;
     // Hi is already a swatch and a bar segment on this page: its legend dot is an outline only, so the name carries it
     legend += rect(P, { x, y: y + 4, w: 10, h: 10, bg: sameHex(c.hex, C.hi) ? '' : c.hex, bd: sameHex(c.hex, C.hi) ? C.edge : edgeOf(c.hex), r: 2 })
-      + t(P, { x: x + 18, y, size: lab.size, line: lab.line, wt: 500, c: C.ink, html: `${esc(c.name)} <span style="color:${C.t2};font-weight:400">${c.share}%</span>` });
+      + t(P, { fixed: true, x: x + 18, y, size: lab.size, line: lab.line, wt: 500, c: C.ink, html: `${esc(c.name)} <span style="color:${C.t2};font-weight:400">${c.share}%</span>` });
   });
-  const barLabel = t(P, { x: M, y: labelY, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Suggested share of a page' });
+  const barLabel = t(P, { id: 'suggested-share-page', x: M, y: labelY, size: lab.size, line: lab.line, wt: 600, c: C.ink, h: 'Suggested share of a page' });
 
-  return frame(P, tx(P, 'title', { x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + pn.html + rows + tp.html + rampHtml + barLabel + bar + legend, { ground: 'bone', lit: ['palette'] });
+  return frame(P, tx(P, 'title', { id: 'title', x: M, y: top, w: g.inner, c: C.ink, h: ctx.title }) + pn.html + rows + tp.html + rampHtml + barLabel + bar + legend, { ground: 'bone', lit: ['palette'] });
 }, 'bone');

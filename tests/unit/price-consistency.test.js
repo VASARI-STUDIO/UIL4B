@@ -218,6 +218,13 @@ const NOT_A_PLAN_PRICE = [
       + 'greengrocer\'s delivery list with its own prices, not tiers of UIL4B.',
   },
   {
+    file: 'src/components/tool-previews/type-scale/scenes/Order.jsx',
+    context: /Sourdough loaf|Free-range eggs|is-total/,
+    why: 'The Order tracking scene of the Type Scale preview is a made-up grocery '
+      + 'delivery: its item prices and order total are set dressing for a sample '
+      + 'screen, not tiers of UIL4B.',
+  },
+  {
     file: 'src/pages/PaletteBuilder.jsx',
     context: /\.replace\(/,
     why: 'Not money at all: normaliseForFilter uses the character class /[$5]/ and '
@@ -246,6 +253,27 @@ const NOT_A_PLAN_PRICE = [
     context: /\.replace\(/,
     why: 'Not money at all: normalizeCustomBase substitutes with the backreference '
       + '"$1" when rewriting an SVG stroke and fill.',
+  },
+  // The Contrast preview dialog's sample pages. Each names ONE exact file and only excuses an amount
+  // that is drawn as a measured scene part (a p('figures') or p('large') call, or its data row), so a
+  // price written anywhere else in the file, or in any other file, is still checked against the ladder.
+  {
+    file: 'src/components/tool-previews/contrast/scenes/AlertScene.jsx',
+    context: /p\('figures'\)/,
+    why: 'The Alert scene is a made-up plant-box shop (Understorey): its price, delivery fee and total '
+      + 'are sample copy so contrast can be tried on a real account page, not tiers of UIL4B.',
+  },
+  {
+    file: 'src/components/tool-previews/contrast/scenes/PricingScene.jsx',
+    context: /'figures'|p\('large'\)|key bond/,
+    why: 'The Pricing scene is a made-up room-hire page (Bluedoor Rooms): hourly, ten-hour and monthly '
+      + 'rates and a key bond are sample copy so small figures can be tried on a real pricing table, not tiers of UIL4B.',
+  },
+  {
+    file: 'src/components/tool-previews/contrast/scenes/SignupScene.jsx',
+    context: /p\('figures'\)/,
+    why: 'The Sign-up scene is a made-up walking-tour booking page (Moonah Point Walks): its total is '
+      + 'sample copy, not a tier of UIL4B.',
   },
   // The Palette preview's Kettlebird site. One exact file, and only the two amounts drawn on the sample
   // product (the hero button and the buy row), so a price written anywhere else is still checked.

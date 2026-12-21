@@ -18,7 +18,7 @@
 import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch } from './helpers.js'
-import { settleTypeScaleView, showTypeScaleLadder, showTypeScalePage } from './type-scale-view.js'
+import { settleTypeScaleView, showTypeScaleLadder } from './type-scale-view.js'
 
 // The visible one. Type Scale keeps a second, hidden ladder in no case, but the
 // rail and the ladder both carry `.seg-label` and `.tsc-select`, and a
@@ -49,7 +49,7 @@ test.describe('Type Scale · the overhaul', () => {
     // 4. THE DISPLAY h1. On a page about type, the largest type on it was the
     //    one string the visitor cannot change. The ladder is the loudest thing
     //    here now, so the title must be smaller than the top step it sits over.
-    await showTypeScaleLadder(page) // the screen opens on Page; the ladder is the Scale view
+    await showTypeScaleLadder(page)
     await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
     const fontPx = (sel) => page.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize))
     const h1 = await fontPx('[data-tool-toolbar] h1')
@@ -71,12 +71,14 @@ test.describe('Type Scale · the overhaul', () => {
     // every width. Stacked, the bar is above the ladder. In the 1440 split the
     // panel is the column beside the ladder, so the bar cannot be above it: it
     // has to start level with it instead, not below it or after it.
-    for (const [w, h] of [[1440, 900], [1200, 900], [768, 1024]]) {
+    // Below 1024 the scale bar lives in the settings sheet and the ladder on the page, so the
+    // adjacency only holds from 1024; the phone layout is covered in 306.
+    for (const [w, h] of [[1440, 900], [1200, 900], [1024, 800]]) {
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
-      await showTypeScaleLadder(page) // the screen opens on Page; the ladder is the Scale view
+      await showTypeScaleLadder(page)
       const bar = await page.locator('.tsc-scale-bar').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left } })
-      const ladder = await page.locator('.tsc-ladder').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right } })
+      const ladder = await page.locator('.tsc-output .tsc-ladder').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right } })
       // The split is retired: the scale bar leads the ladder at every width.
       expect(bar.top, `${w}px: the scale bar leads the ladder`).toBeLessThan(ladder.top)
     }
@@ -129,10 +131,9 @@ test.describe('Type Scale · the overhaul', () => {
     }
   })
 
-  // At 1440 the ladder and the page are side by side; at 1024 Page is a view of
-  // its own behind the switch. The control has to drive both previews either way.
+  // The ladder is the one main view at 1024 and 1440 alike; the control drives it at both.
   for (const [w, h] of [[1440, 900], [1024, 800]]) {
-    test(`preview text replaces the specimen in the ladder and in the page preview at ${w}`, async ({ page }) => {
+    test(`preview text replaces the specimen in every ladder row at ${w}`, async ({ page }) => {
       watch(page, 'designer checking the scale against their own words')
       await page.setViewportSize({ width: w, height: h })
       await go(page, '/create/type-scale')
@@ -140,7 +141,7 @@ test.describe('Type Scale · the overhaul', () => {
       // The homepage Typography panel and Font Pair have both had this control
       // all along. The tool whose only job is judging sizes did not.
       // The heading rows read "Loading <family>" until the face is in.
-      await showTypeScaleLadder(page) // the screen opens on Page
+      await showTypeScaleLadder(page)
       const rows = page.locator('.tsc-row-text')
       await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
       // The two steps drawn at 49px or more show only the first word of the line;
@@ -149,9 +150,6 @@ test.describe('Type Scale · the overhaul', () => {
       await expect(rows.first()).toHaveText('Build')
       // The smallest step also prints its "Under 12px" note inside the row.
       await expect(rows.last()).toHaveText(/^Build the kit once\./)
-      await showTypeScalePage(page)
-      await expect(page.locator('.tpv-host .ps-pane-stage .tv-hf .tv-t').first()).toContainText('Modular type scales') // the preview's own default title
-      await showTypeScaleLadder(page)
 
       // Exact: the 390 settings sheet's name also contains "preview text".
       await page.getByLabel('Preview text', { exact: true }).fill('Checkout · 3 items')
@@ -163,10 +161,7 @@ test.describe('Type Scale · the overhaul', () => {
       for (let i = 0; i < count; i++) {
         await expect(rows.nth(i)).toHaveText(i < FIRST_WORD_ROWS ? 'Checkout' : /^Checkout · 3 items/)
       }
-      // One string, both previews.
-      await showTypeScalePage(page)
-      await expect(page.locator('.tpv-host .ps-pane-stage .tv-hf .tv-t').first()).toContainText('Checkout · 3 items')
-      await showTypeScaleLadder(page)
+      // The preview dialog's scenes carry their own sample copy, so the words are the ladder's alone.
 
       // Emptying it falls back to the default line rather than to nothing.
       await page.getByLabel('Preview text', { exact: true }).fill('')
@@ -181,8 +176,8 @@ test.describe('Type Scale · the overhaul', () => {
     const catalogue = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
     await page.route('**/api/fonts', (r) => r.fulfill({ json: catalogue }))
     await go(page, '/create/type-scale')
-    // The side-by-side split is retired, so the Scale / Page / Code switch is there at 1440 too.
-    expect(await settleTypeScaleView(page)).toBe('switch')
+    // The ladder is the layout at 1440 too.
+    expect(await settleTypeScaleView(page)).toBe('ladder')
 
     const toggle = page.getByRole('button', { name: 'Fine tuning' })
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -208,7 +203,7 @@ test.describe('Type Scale · the overhaul', () => {
     // And it still drives the maths from in there. The scale opens exact to two
     // decimals; the second step shows the rounding: 15 x 1.618^3 = 63.54 exact
     // and 64 on whole pixels.
-    await showTypeScaleLadder(page) // the screen opens on Page
+    await showTypeScaleLadder(page)
     const second = page.locator('.tsc-row').nth(1).locator('.tsc-row-num')
     await expect(second).toHaveText(/^63\.54 \//)
     await chooseMenuOption(page, page.getByLabel('Rounding'), 'whole')
