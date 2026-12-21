@@ -146,6 +146,9 @@
 
 .seo-page .seo-field :is(input, textarea):focus-visible { border-color: var(--edge, var(--border)); box-shadow: none; }
 
+.seo-page .seo-field-error { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--seo-tone-ink); }
+.seo-page .seo-field input[aria-invalid='true'],
+.seo-page .seo-field input[aria-invalid='true']:focus-visible { border-color: var(--err); }
 .seo-page .seo-meter { display: block; height: 4px; overflow: hidden; background: var(--tl-card2); border-radius: 999px; }
 
 .seo-page .seo-meter-fill { display: block; height: 100%; background: var(--seo-tone); border-radius: 999px; transition: width var(--dur-2) var(--ease-standard), background var(--dur-2) var(--ease-standard); }

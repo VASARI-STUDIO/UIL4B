@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useId } from 'react'
+import { canonicalUrl } from '../../utils/canonicalUrl'
 
 // Meta & SERP Inspector — live Google snippet + social preview, a scored
 // checklist, and copy-ready meta tags. Fully client-side.
@@ -26,7 +27,7 @@ function escapeAttr(s) {
 function buildTags({ title, description, url }) {
   const t = title.trim()
   const d = description.trim()
-  const u = url.trim()
+  const u = canonicalUrl(url).url
   const lines = []
   if (t) lines.push(`<title>${escapeAttr(t)}</title>`)
   if (d) lines.push(`<meta name="description" content="${escapeAttr(d)}">`)
@@ -86,15 +87,16 @@ function runChecks({ title, description, url, keyword }) {
     checks.push({ id: 'desc', label: 'Description length', status: dl > 170 ? 'fail' : 'warn', detail: `${dl} characters. Google truncates past ~160. Tighten it.`, weight: 2 })
   }
 
-  const rawUrl = url.trim()
-  if (!rawUrl) {
+  const { url: rawUrl, error: urlError } = canonicalUrl(url)
+  if (urlError) {
+    checks.push({ id: 'url', label: 'Page URL', status: 'fail', detail: 'Fix the address to check slug quality.', weight: 1 })
+  } else if (!rawUrl) {
     checks.push({ id: 'url', label: 'Page URL', status: 'warn', detail: 'Add the URL to check slug quality.', weight: 1 })
   } else {
     const slug = rawUrl.replace(/^https?:\/\//i, '').split('?')[0]
     const issues = []
     if (/[A-Z]/.test(slug)) issues.push('uppercase letters')
     if (/_/.test(slug)) issues.push('underscores (use hyphens)')
-    if (/\s/.test(slug)) issues.push('spaces')
     if (slug.length > 75) issues.push('it’s long')
     if (issues.length) {
       checks.push({ id: 'url', label: 'URL slug', status: 'warn', detail: `Tidy the slug: ${issues.join(', ')}.`, weight: 1 })
@@ -106,7 +108,7 @@ function runChecks({ title, description, url, keyword }) {
   if (kw) {
     const inTitle = title.toLowerCase().includes(kw)
     const inDesc = description.toLowerCase().includes(kw)
-    const inUrl = url.toLowerCase().includes(kw.replace(/\s+/g, '-')) || url.toLowerCase().includes(kw)
+    const inUrl = rawUrl.toLowerCase().includes(kw.replace(/\s+/g, '-')) || rawUrl.toLowerCase().includes(kw)
     checks.push({
       id: 'kw-title', label: 'Keyword in title',
       status: inTitle ? (title.toLowerCase().trim().startsWith(kw) ? 'pass' : 'warn') : 'fail',
@@ -134,6 +136,7 @@ export default function MetaInspector({ onCopy, toast }) {
   const [url, setUrl] = useState('')
   const [keyword, setKeyword] = useState('')
   const [device, setDevice] = useState('desktop')
+  const urlId = useId()
 
   const checks = useMemo(() => runChecks({ title, description, url, keyword }), [title, description, url, keyword])
   const tags = useMemo(() => buildTags({ title, description, url }), [title, description, url])
@@ -167,7 +170,8 @@ export default function MetaInspector({ onCopy, toast }) {
     : score >= 80 ? { label: 'Strong', tone: 'ok' } : score >= 55 ? { label: 'Needs work', tone: 'warn' } : { label: 'Poor', tone: 'err' }
   const meterTone = (len, min, max) => (len > max ? 'err' : len >= min ? 'ok' : 'warn')
 
-  const { domain, crumbs } = parseUrl(url)
+  const { url: validUrl, error: urlError } = canonicalUrl(url)
+  const { domain, crumbs } = parseUrl(validUrl)
   const previewTitle = title.trim() || 'Your page title appears here'
   const previewDesc = description.trim() || 'Your meta description appears here. Aim for a compelling, keyword-rich summary that earns the click from the search results.'
   const isMobile = device === 'mobile'
@@ -189,10 +193,22 @@ export default function MetaInspector({ onCopy, toast }) {
             <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(description.trim().length, DESC_MIN, DESC_MAX)}`} style={{ width: `${Math.min(100, (description.trim().length / DESC_MAX) * 100)}%` }} /></span>
           </label>
 
-          <label className="seo-field">
-            <span className="seo-field-label">Page URL</span>
-            <input type="text" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://uil4b.com/create/aspect-ratio" />
-          </label>
+          {/* The error sits outside the label so it describes the input
+              instead of becoming part of its name. */}
+          <div className="seo-field">
+            <label className="seo-field-label" htmlFor={urlId}>Page URL</label>
+            <input
+              id={urlId} type="text" inputMode="url" value={url} onChange={e => setUrl(e.target.value)}
+              aria-invalid={urlError ? true : undefined}
+              aria-describedby={urlError ? `${urlId}-error` : undefined}
+              placeholder="https://uil4b.com/create/aspect-ratio"
+            />
+            {urlError && (
+              <p className="seo-field-error seo-tone--err" id={`${urlId}-error`}>
+                {urlError} The canonical link and og:url tags are left out until then.
+              </p>
+            )}
+          </div>
 
           <label className="seo-field">
             <span className="seo-field-label">Target keyword <em>optional</em></span>
