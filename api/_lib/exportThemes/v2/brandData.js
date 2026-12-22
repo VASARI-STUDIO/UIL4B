@@ -19,6 +19,8 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
+import { flatLogo } from './flatLogo.js'
+import { TTF_FAMILIES } from '../fontCatalogue.js'
 import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
 import { drawable, fileWord } from '../../../../src/config/kitLetters.js'
 import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
@@ -58,7 +60,6 @@ export function cleanText(v, max = 200) {
   return v.normalize('NFC').replace(UNSAFE_CHARS, '').replace(/\s+/g, ' ').trim().slice(0, max)
 }
 export const HEX = /^#[0-9A-Fa-f]{6}$/
-const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]+$/
 const FAMILY = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,59}$/
 // The main line a brand without one carries; no website prints it, the headline is the brand's name instead.
 const NO_LINE = /^(?:Your main line goes here\.?|Write this in your own words\.)$/i
@@ -74,22 +75,6 @@ const num = (n) => Math.round(n * 100) / 100
 // The same rounded rectangle drawn the other way round, so under the non-zero rule it is a hole in the one drawn with rr.
 const rrBack = (x, y, w, h, r) => `M${x + r} ${y}A${r} ${r} 0 0 0 ${x} ${y + r}V${y + h - r}A${r} ${r} 0 0 0 ${x + r} ${y + h}H${x + w - r}A${r} ${r} 0 0 0 ${x + w} ${y + h - r}V${y + r}A${r} ${r} 0 0 0 ${x + w - r} ${y}Z`
 const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
-
-// A logo drawn only with <path d> elements of one colour, as a single path. Anything else (shapes, text, images, gradients, strokes,
-// transforms, several paths) is not flattened, because flattening would change how it looks: it is shown as a picture instead.
-export function singlePath(svg) {
-  const body = String(svg).replace(/^[\s\S]*?<svg\b[^>]*>/i, '').replace(/<\/svg>\s*$/i, '')
-  if (/<(?!\/?(?:path|g|title|desc)\b)[a-z!?]/i.test(body)) return null
-  const tags = [...body.matchAll(/<path\b([^>]*?)\/?>/gi)]
-  if (tags.length !== 1) return null
-  const attrs = tags[0][1]
-  if (/\b(?:stroke|transform|clip-path|mask|filter|style|opacity)\s*=/i.test(attrs) || /<g\b[^>]*\b(?:transform|style|clip-path|mask|filter|opacity)\s*=/i.test(body)) return null
-  const fill = /\bfill\s*=\s*"([^"]*)"/i.exec(attrs)
-  if (fill && !/^(?:#[0-9a-f]{3,8}|currentColor|black|white|none)$/i.test(fill[1]) ) return null
-  if (fill && /^none$/i.test(fill[1])) return null
-  const d = /\bd\s*=\s*"([^"]*)"/i.exec(attrs)?.[1]?.trim()
-  return d && d.length < 20000 && PATH_DATA.test(d) ? d : null
-}
 
 function svgBoxOf(svg) {
   const open = /<svg\b[^>]*>/i.exec(svg)?.[0] || ''
@@ -137,8 +122,8 @@ export function monogram(theme) {
 function markOf(theme, design) {
   const logo = theme.logo
   if (logo?.svg) {
-    const box = svgBoxOf(logo.svg), d = singlePath(logo.svg)
-    if (d) return { w: num(box.w), h: num(box.h), view: [box.x, box.y, box.w, box.h], d, ...(box.x || box.y ? { origin: [box.x, box.y] } : {}) }
+    const box = svgBoxOf(logo.svg), flat = flatLogo(logo.svg)
+    if (flat) return { w: num(box.w), h: num(box.h), view: [box.x, box.y, box.w, box.h], d: flat.d, ...(flat.nz ? { nz: true } : {}), ...(box.x || box.y ? { origin: [box.x, box.y] } : {}) }
     const img = `data:image/svg+xml;base64,${Buffer.from(logo.svg, 'utf8').toString('base64')}`
     return { w: num(box.w), h: num(box.h), d: '', img }
   }
@@ -158,6 +143,11 @@ function ownFontFile(theme, f, exts = ['.woff2']) {
   } catch { return null }
 }
 
+// The family a font file really holds. A page sets its text under the person's own font name even where a stand-in is drawn, so a file, its
+// label and its licence line are named from the file, never from the name it is set under.
+const FILE_FAMILY = new Map(Object.entries(TTF_FAMILIES).map(([family, f]) => [f.file, family]))
+const heldBy = (f) => FILE_FAMILY.get(String(f.file).split('/').pop().replace(/-\d+\.[^.]+$/, '')) || String(f.family || '')
+
 function faceOf(theme, family, embed, bundle) {
   const files = theme.fonts.files.filter((f) => f.family === family && !f.style)
   const weights = [...new Set(files.map((f) => Number(f.weight)).filter((w) => Number.isFinite(w)))].sort((a, b) => a - b)
@@ -168,9 +158,10 @@ function faceOf(theme, family, embed, bundle) {
     if (!path) continue
     let bytes
     try { bytes = readFileSync(path) } catch { continue }
-    const w = Number(f.weight), name = `${family.replace(/[^A-Za-z0-9]+/g, '')}-${w}.woff2`
+    const held = heldBy(f), w = Number(f.weight), name = `${held.replace(/[^A-Za-z0-9]+/g, '')}-${w}.woff2`
     const uri = `data:font/woff2;base64,${bytes.toString('base64')}`
-    const label = `${family} ${WNAME[w] || w}`
+    const label = `${held} ${WNAME[w] || w}`
+    out.held = held
     if (embed) out.files.push({ weight: String(w), src: uri, label })
     else { bundle[`fonts/${name}`] = bytes; out.files.push({ weight: String(w), src: `fonts/${name}`, data: uri, label }) }
   }
@@ -206,7 +197,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
     while (seen.has(k)) { i += 1; k = `${n.toLowerCase()} ${i}` }
     if (i > 1) n = `${n} ${i}`
     seen.add(k)
-    return { name: n, hex: c.hex.toUpperCase(), job: cleanText(c.job, 120) || JOBS[c.role] || JOBS.support, ...(Number(c.share) > 0 ? { share: Math.min(100, Math.round(Number(c.share))) } : {}) }
+    return { name: n, hex: c.hex.toUpperCase(), job: cleanText(c.job, 120) || JOBS[c.role] || (/\s/.test(c.role || '') ? cleanText(c.role, 120) : JOBS.support), ...(Number(c.share) > 0 ? { share: Math.min(100, Math.round(Number(c.share))) } : {}) }
   })
   const byHex = (c) => (c?.hex ? colours.find((x) => x.hex === String(c.hex).toUpperCase())?.name : undefined)
   const pal = theme.pal || {}
@@ -343,9 +334,10 @@ function licenceOf(family) {
  * TTF beside its web font, is left out and named in `notShipped`, so the install note can say where to get it. Never throws.
  */
 export function desktopFonts(theme) {
-  const ttf = [], notShipped = [], seen = new Set()
+  const ttf = [], notShipped = [], standIns = [], seen = new Set()
   for (const f of theme.fonts?.files || []) {
-    const family = String(f.family || '')
+    const family = heldBy(f), own = String(f.family || '')
+    if (FAMILY.test(own) && own !== family && !standIns.includes(own)) standIns.push(own)
     if (!FAMILY.test(family) || notShipped.includes(family)) continue
     const path = SHAREABLE.has(licenceOf(family)) ? ownFontFile(theme, f, ['.ttf']) : null
     let bytes
@@ -355,7 +347,7 @@ export function desktopFonts(theme) {
     if (seen.has(file)) continue
     seen.add(file); ttf.push({ family, file, bytes })
   }
-  return { ttf, notShipped: notShipped.filter((x) => !ttf.some((t) => t.family === x)) }
+  return { ttf, notShipped: [...new Set([...notShipped, ...standIns])].filter((x) => !ttf.some((t) => t.family === x)) }
 }
 
 // One licence file per licence the shipped families carry, and FONTS.txt mapping every family to its licence and where to get it. A family
@@ -423,7 +415,7 @@ export function kitFontNames(theme, brand, design) {
   const names = (o) => Object.keys(o).filter((p) => p.startsWith('fonts/')).map((p) => p.slice(6))
   return { web: names(bundle), desktop: dk.ttf.map((f) => f.file), text: names(fontLicenceFiles(shippedFamilies(data, dk))) }
 }
-const shippedFamilies = (data, dk) => [data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]
+const shippedFamilies = (data, dk) => [data.font.held, data.font.text?.held, ...dk.ttf.map((t) => t.family)]
 
 /**
  * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is

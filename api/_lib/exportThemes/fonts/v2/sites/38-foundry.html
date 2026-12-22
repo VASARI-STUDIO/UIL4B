@@ -271,7 +271,7 @@ document.head.append(face);
 document.title = `${B.name} brand guidelines`;
 
 /* ---- the mark */
-const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" fill="${PAPER}"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
+const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" style="fill:var(--plate,${PAPER})"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
 const draw = (m, attrs = '', label) => `<svg viewBox="0 0 ${m.w} ${m.h}" ${attrs} ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${path(m)}</svg>`;
 // as big as its box: the mark fills the width and runs off the bottom edge
 const bleed = () => `<svg class="fillmk" viewBox="0 0 ${X.w} ${X.h * .84}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${path(X)}</svg>`;
@@ -349,6 +349,13 @@ const right = [
   </div>`)
 ].join('');
 
+// A picture logo stands on the paper colour, unless its own see-through picture is too close to it to be seen: then on the text colour.
+if (M.img) { const im = new Image(); im.onload = () => { try {
+  const c = document.createElement('canvas'), k = 120 / Math.max(im.naturalWidth || M.w, im.naturalHeight || M.h); c.width = Math.max(1, (im.naturalWidth || M.w) * k); c.height = Math.max(1, (im.naturalHeight || M.h) * k);
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const p = x.getImageData(0, 0, c.width, c.height).data;
+  const near = h => { const g = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); let on = 0, lost = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 127) { on++; if (Math.hypot(p[i] - g[0], p[i + 1] - g[1], p[i + 2] - g[2]) < 60) lost++; } return { on, lost: on ? lost / on : 0 }; };
+  const a = near(PAPER), b = near(INK); if (a.on < p.length / 4 * .98 && a.lost > .5 && b.lost < a.lost) document.documentElement.style.setProperty('--plate', INK);
+} catch { /* the picture stays on the paper colour */ } }; im.src = M.img; }
 $('#app').innerHTML = `
 <button class="bar" style="--f:${fill(INK)}" aria-expanded="false" aria-controls="left">${wheel()}<span id="barname">${esc(B.name)}</span><em>Contents</em></button>
 <aside class="left" id="left" data-face="index" style="${vars(INK)}" aria-label="Contents and current item">
@@ -374,7 +381,7 @@ async function lockupPng(c) {
   x = cv.getContext('2d'); x.fillStyle = c; x.font = font; try { x.letterSpacing = '-10px'; } catch {}
   x.textBaseline = 'alphabetic'; x.fillText(B.name, w + gap, 260 + fs * .355);
   x.translate(0, 60); x.scale(h / M.h, h / M.h);
-  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
+  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--plate') || PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
   return new Promise(r => cv.toBlob(r));
 }
 const saveLockup = async (c, tag) => save(await lockupPng(c), `${B.file}-logo-name-${tag}.png`);

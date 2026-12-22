@@ -11,7 +11,8 @@ import assert from 'node:assert/strict'
 import { inflateRawSync } from 'node:zlib'
 import { buildKit, zipEntries, KITS, DESIGN } from '../../scripts/kit-zip-trees.mjs'
 import { loadEngine, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
-import { v2Theme } from '../../api/_lib/exportThemes/v2/index.js'
+import { v2Theme, renderV2Export } from '../../api/_lib/exportThemes/v2/index.js'
+import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { buildDoc } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/doc.js'
 import { documentDesign } from '../../src/utils/exportDocument.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
@@ -95,3 +96,16 @@ for (const [kit, free] of [['45-uil4b', true], ['45-uil4b', false], ['43-daybook
     }
   })
 }
+
+// Seen to fail: name the web font file from the family the page sets it under again (faceOf in brandData.js).
+test('a stand-in font is shipped under its own name, and the person is told where to get theirs', async () => {
+  const design = { palette: { base: '#2B63EB', harmony: 'auto', colors: ['#2B63EB', '#0F0F10', '#F5F5F2'] }, fonts: { heading: { family: 'Playfair Display', weight: 400, category: 'serif' }, body: { family: 'Commissioner', weight: 400, category: 'sans-serif' } } }
+  for (const theme of ['45-uil4b', '38-foundry', '42-fieldwork', '43-daybook']) {
+    const { files } = await renderV2Export({ theme, format: 'html', brand: projectToBrand({ design, projectName: 'Probe' }), design, page: '16x9', free: theme === '45-uil4b' })
+    assert.ok(files['fonts/YoungSerif-400.woff2'], `${theme}: the file is named for the font in it`)
+    assert.ok(!Object.keys(files).some((f) => /playfair/i.test(f)), `${theme}: no file claims to be Playfair Display`)
+    assert.match(String(files['fonts/FONTS.txt']), /Young Serif {2,}SIL/, theme)
+    assert.doesNotMatch(String(files['fonts/FONTS.txt']), /Playfair/, theme)
+    assert.match(String(files['INSTALL FONTS FIRST.txt']), /Playfair Display: get it from https/, theme)
+  }
+})

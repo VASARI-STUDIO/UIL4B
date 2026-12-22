@@ -63,7 +63,7 @@ h2.d{font-size:var(--s-title);letter-spacing:-.045em;line-height:.9;margin-left:
 .stage .how p{font-size:var(--s-body);line-height:1.45;margin-bottom:24px;text-wrap:pretty}
 .slabs{display:flex;flex-direction:column}
 .slabs button{flex:1;display:flex;align-items:flex-end;padding:14px 16px;background:var(--g);color:var(--t);font-size:16px;font-weight:500;line-height:1.2;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t) 16%,transparent)}
-.slabs button[aria-pressed=true] span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.slabs button[aria-pressed=true] span{background:linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat;padding-bottom:4px;margin-bottom:-4px}
 .slabs button[aria-pressed=true]{box-shadow:none}
 .slabs button:focus-visible{outline-offset:-6px}
 @media (prefers-reduced-motion:no-preference){
@@ -324,7 +324,7 @@ document.title = `${B.name} brand guidelines`;
 
 /* ---- the mark. X is what's drawn very big; view is the part that must stay in sight when it is cropped */
 const M = B.mark, X = M.crop || M, V = M.view || [0, 0, M.w * .8, M.h * .9];
-const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" fill="${PAPER}"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
+const path = m => (B.mark.img ? `<rect width="${m.w}" height="${m.h}" style="fill:var(--plate,${PAPER})"/><image href="${B.mark.img}" width="${m.w}" height="${m.h}" preserveAspectRatio="xMidYMid meet"/>` : `<path fill-rule="${m.nz ? 'nonzero' : 'evenodd'}" d="${m.d}"/>`);
 const draw = (m, attrs = '', label) => `<svg viewBox="0 0 ${m.w} ${m.h}" ${attrs} ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${path(m)}</svg>`;
 const cropped = () => `<svg class="mk" viewBox="${V.join(' ')}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${path(M)}</svg>`;
 const q = M.h / 4;
@@ -404,6 +404,13 @@ add('downloads', 'Downloads', `<section id="downloads" aria-labelledby="h-down" 
     ${fileGroups()}${proGroup()}
   </div></section>`);
 
+// A picture logo stands on the paper colour, unless its own see-through picture is too close to it to be seen: then on the text colour.
+if (M.img) { const im = new Image(); im.onload = () => { try {
+  const c = document.createElement('canvas'), k = 120 / Math.max(im.naturalWidth || M.w, im.naturalHeight || M.h); c.width = Math.max(1, (im.naturalWidth || M.w) * k); c.height = Math.max(1, (im.naturalHeight || M.h) * k);
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const p = x.getImageData(0, 0, c.width, c.height).data;
+  const near = h => { const g = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); let on = 0, lost = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 127) { on++; if (Math.hypot(p[i] - g[0], p[i + 1] - g[1], p[i + 2] - g[2]) < 60) lost++; } return { on, lost: on ? lost / on : 0 }; };
+  const a = near(PAPER), b = near(INK); if (a.on < p.length / 4 * .98 && a.lost > .5 && b.lost < a.lost) document.documentElement.style.setProperty('--plate', INK);
+} catch { /* the picture stays on the paper colour */ } }; im.src = M.img; }
 $('#app').innerHTML = `
 <header class="top" id="top">
   <div class="stage on field"><h1 class="d">${lines}</h1>
@@ -429,7 +436,7 @@ async function saveLockup(c, tag) {
   x = cv.getContext('2d'); x.fillStyle = c; x.font = font; try { x.letterSpacing = '-10px'; } catch {}
   x.textBaseline = 'alphabetic'; x.fillText(B.name, w + gap, 260 + fs * .355);
   x.translate(0, 60); x.scale(h / M.h, h / M.h);
-  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
+  if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--plate') || PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
   cv.toBlob(b => save(b, `${B.file}-logo-name-${tag}.png`));
 }
 const css = () => `:root {\n${[...B.colours.map(c => [slug(c.name), c.hex]), ...B.status.map(c => [slug(c.name), c.hex]), ...B.tints.flatMap(r => r.steps.map(([n, h]) => [`${slug(r.name)}-${n}`, h]))].map(([n, h]) => `  --${n}: ${h};`).join('\n')}\n}\n`;

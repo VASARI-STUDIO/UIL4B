@@ -37,7 +37,7 @@ function placeSvg(svg, { w, h, fg, mono = true, uid = 'l', fit = 'meet' }) {
   if (mono) {
     const paint = (_, a, v) => (/^(none|currentColor|url\(|transparent)/i.test(v) ? _ : `${a}="currentColor"`);
     const flat = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, paint).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|currentColor|url\()/i.test(v) ? m : `${a}:currentColor`));
-    if (hasWhite(body)) {
+    if (hasWhite(body) && !allWhite(svg)) {
       // a near-white part is a hole, not a colour: one fill, cut by a mask in which those paints are black and every other paint white
       const mid = `${uid}-cut`, dye = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => (/^(none|url\(|transparent)/i.test(v) ? m : `${a}="${nearWhite(v) ? '#000' : '#fff'}"`))
         .replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|url\()/i.test(v) ? m : `${a}:${nearWhite(v) ? '#000' : '#fff'}`));
@@ -68,6 +68,30 @@ export function paintCount(svg) {
     set.add(hexOf(v)?.toLowerCase() || v);
   }
   return set.size;
+}
+// Whether every shape of the logo is near-white: then white is its colour, not a hole in it. Each shape's paint is its own, its class's or
+// its group's, black when none is given; a shape with no fill is read by its stroke.
+export function allWhite(svg) {
+  const text = String(svg), rules = {};
+  for (const css of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) for (const r of css[1].matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const c of r[1].matchAll(/\.([\w-]+)/g)) rules[c[1]] = `${rules[c[1]] || ''};${r[2]}`;
+  const body = text.replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<(defs|clipPath|mask|symbol)\b[\s\S]*?<\/\1>/gi, '');
+  const stack = [{ fill: '#000000', stroke: 'none' }];
+  let shapes = 0;
+  for (const [, close, tag, attrs, self] of body.matchAll(/<(\/?)([a-z]+)\b((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/gi)) {
+    const group = /^(?:svg|g|a|text)$/i.test(tag);
+    if (close) { if (group && stack.length > 1) stack.pop(); continue; }
+    if (!group && !/^(?:path|rect|circle|ellipse|polygon|polyline|line|use)$/i.test(tag)) continue;
+    const css = `${((/\bclass\s*=\s*["']([^"']*)/i.exec(attrs) || [])[1] || '').split(/\s+/).map((c) => rules[c] || '').join(';')};${(/\bstyle\s*=\s*["']([^"']*)/i.exec(attrs) || [])[1] || ''}`;
+    const top = stack[stack.length - 1], read = (k) => ([...css.matchAll(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([^;]+)`, 'gi'))].pop() || [])[1]?.trim() || (new RegExp(`\\s${k}\\s*=\\s*["']([^"']*)`, 'i').exec(attrs) || [])[1] || top[k];
+    const paint = { fill: read('fill'), stroke: read('stroke') };
+    if (group && !self) stack.push(paint);
+    if (/^(?:svg|g|a)$/i.test(tag)) continue;
+    const used = [paint.fill, paint.stroke].filter((v) => !/^(?:none|transparent)$/i.test(v));
+    if (!used.length) continue;
+    if (!used.every(nearWhite)) return false;
+    shapes += 1;
+  }
+  return shapes > 0;
 }
 const hasWhite = (body) => [...body.matchAll(/\b(?:fill|stroke)\s*(?:=\s*"([^"]*)"|:\s*([^;"']+))/g)].some((m) => nearWhite(m[1] ?? m[2]));
 const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0.5; const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
