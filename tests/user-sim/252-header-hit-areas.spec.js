@@ -241,6 +241,42 @@ for (const route of ROUTES) {
 
 // The two detectors are only worth trusting if they can fail. Each case breaks the
 // page on purpose and expects its detector to say so.
+
+// "Log in" (or the avatar, signed in) is wholly on screen and on top at every width where the
+// header carries its links: the last control is the first to be pushed off.
+// Mutation: drop the `.pnav.pnav` from the rule that hides the Dashboard label's sideways copy in
+// nav-bar.css, and the global sheet's copy of the label pushes the control out at 768.
+test.describe('the last header control stays inside the header from 768 up', () => {
+  const WIDTHS = [768, 800, 900, 1024, 1099, 1100, 1199, 1200, 1279, 1280]
+  for (const signedIn of [false, true]) {
+    const control = signedIn ? 'pnav-avatar-btn' : 'pnav-loginpill'
+    for (const path of signedIn ? ['/create/palette', '/projects'] : ['/', '/learn', '/tools']) {
+      test(`${control} on ${path}`, async ({ page }) => {
+        if (signedIn) await signIn(page, { plan: 'free' })
+        await page.setViewportSize({ width: 1280, height: 800 })
+        await go(page, path)
+        const el = page.locator(`.pnav .${control}`)
+        await expect(el).toBeVisible()
+        if (!signedIn) await expect(el).toHaveText('Log in')
+        // The production build loads the header's sheet first and the global sheet after it; the test
+        // build loads them the other way round, which would hide a global rule winning. Use production's.
+        const sheet = page.locator('link[rel="stylesheet"][href*="/assets/PillNav-"]')
+        await expect(sheet).toHaveCount(1)
+        await sheet.evaluate((link) => new Promise((done) => { link.onload = done; document.head.prepend(link) }))
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 800 })
+          await expect.poll(() => el.evaluate((node) => {
+            const r = node.getBoundingClientRect()
+            const right = document.documentElement.clientWidth
+            const over = [r.left + 2, r.right - 2].every((x) => node.contains(document.elementFromPoint(x, r.top + r.height / 2)))
+            return { pastRight: Math.max(0, Math.ceil(r.right - right)), onTop: over }
+          }), { message: `${width}px` }).toEqual({ pastRight: 0, onTop: true })
+        }
+      })
+    }
+  }
+})
+
 test.describe('the checks can fail', () => {
   test('390 touch: a control drawn under 44px is seen as a miss', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE_TOUCH, 'a visitor reading the header')
