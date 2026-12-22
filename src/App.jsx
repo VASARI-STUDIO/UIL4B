@@ -425,8 +425,11 @@ function AppInner({ toast }) {
   }, [location, navigationType])
 
   useEffect(() => {
-    trackPageView(location.pathname)
-    trackSessionPage(location.pathname)
+    // A later onboarding step is a history entry on the same page, not a new view.
+    if (!(location.state?.beat > 1)) {
+      trackPageView(location.pathname)
+      trackSessionPage(location.pathname)
+    }
     // Titles/descriptions for real destinations only. Legacy redirect-only paths
     // (/dashboard, /resources, /docs-*) are intentionally absent — they render a
     // <Navigate> and inherit their target's metadata, so an entry here would only
