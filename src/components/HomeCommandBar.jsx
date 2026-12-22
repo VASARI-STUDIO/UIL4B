@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCategory, localiseCategories, localiseTools } from '../data/tools'
 import { categoryPillFor, queryCommandIndex, searchHints } from '../data/toolIndex'
+import { SEARCH_PAGES } from '../data/searchTerms'
 import { useI18n } from '../contexts/I18nContext'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { useShortcutHint } from '../hooks/useShortcutHint'
@@ -152,7 +153,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
   const categories = useMemo(() => localiseCategories(t), [t])
 
   const hit = useMemo(
-    () => queryCommandIndex(query, { tools, categories }),
+    () => queryCommandIndex(query, { tools, categories, actions: SEARCH_PAGES }),
     [query, tools, categories],
   )
 
@@ -161,6 +162,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
     return [
       ...hit.tools.map(tl => ({ kind: 'tool', ...tl })),
       ...hit.categories.map(c => ({ kind: 'category', ...c })),
+      ...hit.actions.map(a => ({ kind: 'action', ...a })),
     ].slice(0, MAX_ROWS)
   }, [hit])
 
@@ -380,7 +382,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
                   ? 'Guide'
                   : item.kind === 'tool'
                   ? categoryPillFor(item, cat, t)
-                  : t('common.category')
+                  : item.kind === 'category' ? t('common.category') : null
                 return (
                   <li key={`${item.kind}-${item.id}`}>
                     <Link
