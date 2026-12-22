@@ -569,7 +569,7 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
  *
  * SAFE TO RUN TWICE, and the two properties that make it so are worth naming:
  *
- *   1. It is a write-if-newer, not a write. A project whose per-document copy
+ *   1. It is a write-if-newer, not a write, checked again as each one is written. A project whose per-document copy
  *      already carries the same `updatedAt` is skipped, so a second run writes
  *      nothing at all and `migrated` comes back 0.
  *   2. IT NEVER DELETES THE v1 DOCUMENT. `list` is left exactly as it was, as a
@@ -624,12 +624,11 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
         skipped += 1
         continue
       }
-      await fs.setDoc(
-        projectRef(fs, uid, project.id),
-        { project, updatedAt: project.updatedAt || null, deletedAt: null, _updatedAt: now },
-        { merge: false },
-      )
-      migrated += 1
+      // Settled, not written: this can still be running after the pull gave up on it, and an edit or a
+      // delete sent since then is newer than what was read above.
+      const settled = await settleUnread(fs, uid, project.id, { project, now })
+      if (settled.wrote) migrated += 1
+      else skipped += 1
     }
     for (const [id, deletedAt] of Object.entries(tombstones)) {
       const there = already.get(id)
@@ -639,12 +638,9 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
         skipped += 1
         continue
       }
-      await fs.setDoc(
-        projectRef(fs, uid, id),
-        { project: null, updatedAt: null, deletedAt, _updatedAt: now },
-        { merge: false },
-      )
-      migrated += 1
+      const settled = await settleUnread(fs, uid, id, { deletedAt, now })
+      if (settled.wrote) migrated += 1
+      else skipped += 1
     }
     await fs.setDoc(
       legacyRef(fs, uid),

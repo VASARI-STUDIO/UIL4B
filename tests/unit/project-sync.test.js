@@ -861,6 +861,36 @@ test('with the account unread, a push sends what is newer here and keeps what is
   assert.deepEqual(pulled.list.map((p) => p.id).sort(), ['edited', 'fresh', 'legacy', 'newer', 'older', 'unseen'])
 })
 
+test('a move that finishes late never lands over an edit or a delete sent meanwhile', async () => {
+  const { fs, docs } = fakeFirestore({
+    [LEGACY]: { list: [project('edited', T.early), project('dropped', T.early), project('quiet', T.early)], v: 1 },
+  })
+  // The pull gave up on this move after it had read the account; the push then went through.
+  const { getDocs } = fs
+  fs.getDocs = async (r) => {
+    const rows = await getDocs(r)
+    fs.getDocs = getDocs
+    await writeRemoteProjects(fs, UID, {
+      list: [project('edited', T.late)], tombstones: { dropped: T.late }, unread: true, now: Date.parse(T.late),
+    })
+    return rows
+  }
+  const moved = await migrateToPerProject(fs, UID, { now: Date.parse(T.late) })
+  assert.equal(moved.ok, true)
+  assert.equal(docs.get(`${PER}/edited`).project.updatedAt, T.late, 'the newer edit stays')
+  assert.equal(docs.get(`${PER}/dropped`).deletedAt, T.late, 'the deleted project stays deleted')
+  assert.equal(docs.get(`${PER}/quiet`).project.updatedAt, T.early, 'and the rest is moved')
+})
+
+test('a delete sent while the account was unread outlives the next move', async () => {
+  const { fs, docs } = fakeFirestore({ [LEGACY]: { list: [project('dropped', T.early)], v: 1 } })
+  const now = Date.parse(T.late)
+  await writeRemoteProjects(fs, UID, { list: [], tombstones: { dropped: T.mid }, unread: true, now })
+  const pulled = await pullRemoteProjects(fs, UID, { now })
+  assert.deepEqual(pulled.list, [])
+  assert.equal(docs.get(`${PER}/dropped`).deletedAt, T.mid)
+})
+
 test('with the account unread, saved colours from both copies are kept', async () => {
   const { fs, docs } = fakeFirestore({
     [`${PER}/a`]: { project: project('a', T.late, { savedColors: [{ hex: '#111111' }], colorsAt: T.early }), updatedAt: T.late, deletedAt: null },
