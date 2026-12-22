@@ -6089,7 +6089,17 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // A new search, typed from deep in the last one, brings the search row and the
   // first results back under the nav; again once they arrive. The sentinel marks
   // the row's place in the page, which the stuck row itself cannot.
-  useResultsScroll(bandSentinelRef, [query, query ? loading : false])
+  // Once someone has scrolled by hand, late results leave the page where they put it.
+  const userScrolledRef = useRef(false)
+  useEffect(() => { userScrolledRef.current = false }, [query])
+  useEffect(() => {
+    const scrolled = () => { userScrolledRef.current = true }
+    window.addEventListener('wheel', scrolled, { passive: true })
+    window.addEventListener('touchmove', scrolled, { passive: true })
+    return () => { window.removeEventListener('wheel', scrolled); window.removeEventListener('touchmove', scrolled) }
+  }, [])
+  const [resultsTarget] = useState(() => ({ get current() { return userScrolledRef.current ? null : bandSentinelRef.current } }))
+  useResultsScroll(resultsTarget, [query, query ? loading : false])
   useEffect(() => {
     const band = bandRef.current
     const sentinel = bandSentinelRef.current
