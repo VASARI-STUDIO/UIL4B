@@ -23,10 +23,9 @@ test('the quoted price is what each cadence charges', () => {
 })
 
 test('the kit counts and names follow the kit list', () => {
-  for (const route of ['/plans', '/checkout']) {
-    assert.ok(PAGE_DESCRIPTIONS[route].includes(`all ${THEME_FACTS.countWord} kits`), route)
-    assert.doesNotMatch(PAGE_DESCRIPTIONS[route], /watermark/i, route)
-  }
+  assert.ok(PAGE_DESCRIPTIONS['/plans'].includes(`Pro adds ${numberWord(THEME_FACTS.proCount)} more kits`))
+  assert.ok(PAGE_DESCRIPTIONS['/checkout'].includes(`all ${THEME_FACTS.countWord} kits`))
+  for (const route of ['/plans', '/checkout']) assert.doesNotMatch(PAGE_DESCRIPTIONS[route], /watermark/i, route)
   assert.ok(buildLlmsTxt().includes(`adds the other ${numberWord(THEME_FACTS.proCount)} kits`))
   // The tagline and the cover caption print the derived words, not typed ones.
   for (const file of ['src/pages/Pricing.jsx', 'src/components/home/HomePlans.jsx']) {

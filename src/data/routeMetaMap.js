@@ -184,7 +184,7 @@ export const PAGE_DESCRIPTIONS = {
   // The Spectrum design's own sentence for its "On mobile" screen, verbatim —
   // see src/pages/SpectrumMobile.jsx for what was checked against the product.
   '/mobile': 'Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.',
-  '/plans': 'Honest pricing for UI L4B. Every tool is free forever. Pro adds all four kits, more AI and removes the “Made with UI L4B” line from exports.',
+  '/plans': 'Honest pricing for UI L4B. Every tool is free forever. Pro adds three more kits, more AI and removes the “Made with UI L4B” line from exports.',
   '/tools': 'Every UI L4B tool, grouped by job and searchable: colour, type, icons, media and AI. Most open without an account.',
   '/checkout': 'Upgrade to UI L4B Pro for more AI, every colour system, unlimited saved projects and all four kits, with no “Made with UI L4B” line.',
   // A CLAUSE DELETED, NOT A SENTENCE REWRITTEN. This ended "and connect with

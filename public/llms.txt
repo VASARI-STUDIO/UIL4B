@@ -48,7 +48,7 @@
 - Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
 
 ## More
-- [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. Every tool is free forever. Pro adds all four kits, more AI and removes the “Made with UI L4B” line from exports.
+- [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. Every tool is free forever. Pro adds three more kits, more AI and removes the “Made with UI L4B” line from exports.
 - [On mobile](https://uil4b.com/mobile): Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.
 - [Tools: Colour, Type, Icons, Media and AI](https://uil4b.com/tools): Every UI L4B tool, grouped by job and searchable: colour, type, icons, media and AI. Most open without an account.
 - [Help & Getting Started](https://uil4b.com/learn/help): Start with most UI L4B tools without an account or setup. What each tool opens with, what the free plan covers, and where your work is stored.
