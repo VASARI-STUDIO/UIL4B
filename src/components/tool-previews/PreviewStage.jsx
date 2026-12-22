@@ -134,10 +134,16 @@ function Legend({ legend, active, onTrace, title, label }) {
     }
     fit()
     el.addEventListener('scroll', edges, { passive: true })
-    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', edges)
+    // The chip face loads late and changes the chip widths: fit again once fonts are ready.
+    let live = true
+    document.fonts?.ready.then(() => { if (live) fit() })
+    const late = () => { if (live) fit() }
+    document.fonts?.addEventListener?.('loadingdone', late)
+    const stopFonts = () => { live = false; document.fonts?.removeEventListener?.('loadingdone', late) }
+    if (typeof ResizeObserver === 'undefined') return () => { stopFonts(); el.removeEventListener('scroll', edges) }
     const ro = new ResizeObserver(fit)
     ro.observe(el.parentElement)
-    return () => { ro.disconnect(); el.removeEventListener('scroll', edges) }
+    return () => { stopFonts(); ro.disconnect(); el.removeEventListener('scroll', edges) }
   }, [legend])
   return (
     <div ref={ref} className="ps-legend" role="group" aria-label={label}>
