@@ -105,8 +105,8 @@ PAGES.palette = page((P, g, ctx, th) => {
     // a long colour name steps down a size to fit two lines; if it still needs more, it takes the lines it needs (the box grows with it, never clips)
     const tw = w - 40, job = jobOf(c), lines = (s) => Math.max(nLines(th, c.name, s, tw, 600), nLinesC(th, c.name, s, tw, 600)), ladder = [Ty.body, Math.max(Ty.lab, Ty.body - 2)];
     const ns = ladder.find((s) => lines(s) <= 2) ?? Ty.body, nL = lines(ns), nsl = ns === Ty.body ? Ty.bl : Math.round(ns * 1.35);
-    const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 1) : '';   // a role cut to a single stray word says nothing: it is dropped
-    const jt = !job || sel >= 3 ? '' : sel === 2 ? (one.split(' ').length < 2 && one !== sentence(job) ? '' : one) : clipLines(th, job, Ty.lab, tw, 3), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1;
+    const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 2) : '';   // a sentence that does not fit whole is dropped
+    const jt = !job || sel >= 3 ? '' : sel === 2 ? (one === sentence(job) ? one : '') : clipLines(th, job, Ty.lab, tw, 8), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1;
     return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * nsl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
   };
   function block(c, x, top, L, z, ink) {

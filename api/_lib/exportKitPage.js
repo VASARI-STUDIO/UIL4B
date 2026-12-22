@@ -9,7 +9,7 @@
 //   over the limit (per account, or per address signed out)    429 { code: 'rate_limited' } + Retry-After
 //   body over MAX_THEME_BODY_CHARS                             413 { code: 'design_too_large' }
 //   body.kitEdits over the bounds (kitEdits.js)                413 { code: 'edits_too_large' }
-//   anything else that throws                                  500 { code: 'build_failed' }, logged by error name only
+//   anything else that throws                                  500 { code: 'build_failed' }, logged by error name, code and code line
 //   ok                                                         200 { ok: true, theme, pageId, credit, html }
 //
 // The gate is assertKitPageAccess (themeAccess.js). `preview: true` is the sheet's thumbnails and big preview: it is gated exactly like the file
@@ -23,6 +23,7 @@ import { isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { isKitToolPage } from '../../src/config/kitToolPages.js'
 import { MAX_THEME_BODY_CHARS, renderThemeKitPage } from './exportThemeRoute.js'
 import { clientIp } from './rateLimit.js'
+import { failureFields } from './errorSite.js'
 import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 
 // A file, and the sheet's previews, each counted apart. The key is the account, or the address when signed out.
@@ -96,7 +97,7 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
       console.warn('export kit page: build refused', { theme, pageId, code: e.code })
       return res.status(422).json({ code: e.code })
     }
-    console.error('export kit page: build failed', { theme, pageId, name: e?.name })
+    console.error('export kit page: build failed', { theme, pageId, ...failureFields(e) })
     return res.status(500).json({ error: 'The page could not be created', code: 'build_failed' })
   }
 }

@@ -52,7 +52,7 @@ import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useAuth } from '../contexts/AuthContext'
 import KitPageSheet from '../components/export/KitPageSheet'
-import { documentProjectName, exportProjectName } from '../utils/projectFileName'
+import { exportProjectName } from '../utils/projectFileName'
 import { useTheme } from '../contexts/ThemeContext'
 import { getOwnerHandle, PUBLIC_OWNER_ID } from '../utils/constants'
 import UIKitGuide from '../components/UIKitGuide'
@@ -1930,7 +1930,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     closeSaveMenu()
     setPngSheet({
       design: { ...design, palette: { ...design.palette, ...persistedPalette(colors, adjust), base: seed, harmony, extraColors: adjusted.slice(ROLES.length), locked: [...locked], activeIdx: 0 } },
-      projectName: documentProjectName(exportProjectName({ projects, design })),
+      projectName: exportProjectName({ projects, design }),
     })
   }
 
