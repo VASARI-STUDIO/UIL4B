@@ -94,6 +94,16 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
 }
 
 /**
+ * What to show in place of the colour fields while no page has reported a colour's name, so none can be told from another:
+ * 'loading' while a page that draws them is on its way, 'none' when it isn't, '' once the names are in (or the kit has none).
+ */
+export function colourWait(colours, live, { wanted, status, onColourPage }) {
+  if (!colours.length || (live && colours.some((f) => (f.ids || [f.id]).some((id) => Object.hasOwn(live, id))))) return ''
+  if (!wanted) return 'none'
+  return status === 'loading' || status === 'idle' || (status === 'ok' && onColourPage) ? 'loading' : 'none'
+}
+
+/**
  * The colour fields this project has: the ones whose name the page reported drawing (`live`), or that already hold an edit. All of
  * them while no colour name has been reported (no live page yet).
  */

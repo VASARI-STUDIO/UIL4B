@@ -126,17 +126,24 @@ export default function EditRail({ kit, ed, shape, colours }) {
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
   const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
-  const first = fields.colours[0]
-  const colourPage = first ? ed.reg.pages[ed.reg.slots[first.id].pages[0]] : ''
+  const colourPage = !ed.waiting && fields.colours.length > 0 ? ed.colourPage : ''
   const group = (title, list, sub, after) => list.length > 0 && (
     <section className="xk-eg" aria-label={title}>
       <h3>{title}</h3>
       {typeof sub === 'string' ? <p className="xk-hp">{sub}</p> : sub}
-      {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone={phone} />)}
+      {list.map((f) => f.node || <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone={phone} />)}
       {after}
     </section>
   )
   const square = `${touch ? 'Tap' : 'Press'} a ${phone ? 'square to change a colour.' : 'colour square to change it. Type in the box to rename it.'}`
+  // Until the page has said which colour is which, no field can be named, so the fields wait.
+  const wait = ed.waiting === 'loading' ? (
+    <div className="xk-cw" key="wait">
+      <p className="xk-hp" role="status">Loading your colours…</p>
+      {Array.from({ length: ed.colourCount }, (_, i) => <span key={i} className="xk-cw-r" aria-hidden="true" />)}
+    </div>
+  ) : ed.waiting === 'none' && <p className="xk-hp" key="wait">Your colours show here once the page with them is drawn.</p>
+  const nameAndColours = [...(fields.name ? [fields.name] : []), ...(wait ? [{ id: 'wait', node: wait }] : []), ...fields.colours]
   const namesOn = colourPage && <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
   return (
     <div className="xk-opt xk-ed">
@@ -151,12 +158,12 @@ export default function EditRail({ kit, ed, shape, colours }) {
             {colours.blocked && <p className="xk-hp">{colours.blocked}</p>}
             {phone ? (
               <div className="xk-eg xk-eg-main">
-                {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours], colourPage && <p className="xk-hp xk-tap">{square}</p>, namesOn)}
+                {group('Name and colours', nameAndColours, colourPage && <p className="xk-hp xk-tap">{square}</p>, namesOn)}
                 {fields.rest.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone />)}
               </div>
-            ) : group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest], colourPage && <><p className="xk-hp">{square}</p>{namesOn}</>)}
-            {group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
-            {fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
+            ) : group('Name and colours', [...nameAndColours, ...fields.rest], colourPage && <><p className="xk-hp">{square}</p>{namesOn}</>)}
+            {!fields.unread && group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
+            {!fields.unread && fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
           </>
         ) : (
           <PagesTab kit={kit} ed={ed} shape={shape} />

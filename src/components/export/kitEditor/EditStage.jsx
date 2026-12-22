@@ -98,13 +98,15 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     if (win) for (const [id, text] of Object.entries(latest.current.edits.text)) echoText(win, id, text)
   }, [typed, shownKey])
 
-  // A changed colour shows on the page at once; the server's redraw replaces it.
+  // A changed colour shows on the page at once; the server's redraw replaces it. A hex another job still uses waits for the redraw:
+  // on the page the two can't be told apart.
   const drawnJobs = useRef(null)
   useEffect(() => {
     const now = kitJobs(design), was = drawnJobs.current || now
     drawnJobs.current = now
     const win = shownKey ? wins.current[shownKey] : null
-    const list = was.flatMap((j) => { const to = now.find((n) => n.key === j.key); return to && to.hex !== j.hex ? [[j.hex, to.hex]] : [] })
+    const toOf = (j) => now.find((n) => n.key === j.key)?.hex || j.hex
+    const list = was.filter((j) => toOf(j) !== j.hex && !was.some((o) => o.hex === j.hex && toOf(o) === o.hex)).map((j) => [j.hex, toOf(j)])
     if (win && list.length) postToFrame(win, recolourMessage(list))
   }, [design]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -128,7 +130,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     if (locked) return 'Your words show in the preview and the files with Pro.'
     if (!signedIn) return 'Log in to see your words on the page. They’re kept here meanwhile.'
     if (!inBook && lastGood) return ed.offNow ? 'This page is off. Turn it on in the Pages tab to put it in the book.' : `Fill this in to add the ${pageLabel} page.`
-    if (!liveOk && live.status === 'unavailable') return 'This page didn’t redraw.'
+    if (!liveOk && live.status === 'unavailable') return lastGood ? 'This page didn’t redraw.' : 'Your page didn’t draw just now. This is the sample page.'
     if (!lastGood && (live.status === 'loading' || live.status === 'idle')) return 'Drawing your page…'
     return ''
   })()

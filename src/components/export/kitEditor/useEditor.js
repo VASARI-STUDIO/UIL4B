@@ -4,11 +4,11 @@ import { nextBook } from '../../../utils/kitEdits/thumbs.js'
 import { kitJobs, matchFields } from '../../../utils/kitEdits/kitJobs.js'
 import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
 import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
-import { BRAND_NAME_HELP, drawnColours, editFor, fieldValue, fieldsFor, filterBrandName, liveDefault, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
+import { BRAND_NAME_HELP, colourWait, drawnColours, editFor, fieldValue, fieldsFor, filterBrandName, liveDefault, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
-export default function useEditor({ kit, store, version, active, live, liveOk, kitEdits, size, design }) {
+export default function useEditor({ kit, store, version, active, live, liveOk, wantLive, own, ownName, kitEdits, size, design }) {
   const reg = peekKitSlots(kit.id)
   const ready = store.isReady(kit.id) && Boolean(reg)
   const [tab, setTab] = useState('words')
@@ -29,17 +29,23 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const edits = useMemo(() => store.editsFor(kit.id), [store, kit.id, version])
-  const shape = liveOk ? 'project' : 'sample'
+  // A redraw, or one that failed, keeps the last book's pages and words: only a kit or page size not drawn yet falls back to the sample.
+  const bookIds = liveOk ? live.ids : own && book ? book.ids : null
+  const shape = bookIds ? 'project' : 'sample'
+  // Pages that have been off since that book was drawn: one turned on again is in the book before the redraw says so.
+  const [offs, setOffs] = useState({ kit: '', ids: [] })
+  const wereOff = offs.kit === kit.id ? offs.ids : edits.pages.off
+  if (offs.kit !== kit.id || edits.pages.off.some((id) => !wereOff.includes(id))) setOffs({ kit: kit.id, ids: [...new Set([...wereOff, ...edits.pages.off])] })
   const defKey = `${kit.id}|${shape}`
   const editedText = useRef(edits.text)
   useEffect(() => { editedText.current = edits.text }, [edits])
   const counts = useMemo(() => {
     if (!reg) return pageCounts(kit.id, edits, 'sample', { reg: { pages: [], slots: {} } })
-    if (!liveOk) return pageCounts(kit.id, edits, 'sample', { reg })
-    const live1 = new Set(live.ids || [])
-    const off = new Set(edits.pages.off)
+    if (!bookIds) return pageCounts(kit.id, edits, 'sample', { reg })
+    const live1 = new Set(bookIds)
+    const off = new Set(liveOk ? edits.pages.off : [...edits.pages.off, ...wereOff])
     return pageCounts(kit.id, edits, 'project', { reg, base: reg.pages.filter((id) => live1.has(id) || off.has(id)) })
-  }, [reg, kit.id, edits, liveOk, live.ids])
+  }, [reg, kit.id, edits, liveOk, bookIds, wereOff])
 
   // The page on the stage: the one the colour names are on to begin with, and always one that is in the book.
   const home = useMemo(() => {
@@ -163,20 +169,23 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const liveWords = defs.key === defKey ? defs.map : null
   // Each field carries the kit's own word for it (`word`), and each colour the job it does, which names the field.
   const jobs = useMemo(() => kitJobs(design), [design])
+  const waiting = colourWait(allFields.colours, liveWords, { wanted: wantLive, status: live.status, onColourPage: current === home })
   const [lastJob] = useState(() => new Map()) // field -> the job it was last matched to, for while its name is edited or being redrawn
   const fields = useMemo(() => {
-    const word = (f, other) => liveDefault(f, liveWords) || other || (shape === 'sample' ? f.fallback : '')
-    const plain = (f) => ({ ...f, word: word(f) })
+    // Their own pages are on the way (or didn't draw): the sample's words are not theirs, so none are shown as if they were.
+    const unread = own && shape === 'sample'
+    const word = (f, other) => liveDefault(f, liveWords) || other || (shape === 'sample' && !unread ? f.fallback : '')
+    const plain = (f) => ({ ...f, word: word(f, f.shared === 'name' && unread ? filterBrandName(ownName).text.trim().slice(0, f.limit) : ''), ...(unread ? { fallback: '' } : {}) })
     const drawn = drawnColours(allFields.colours, liveWords, edits.text)
     const memo = (f) => `${defKey}|${f.id}`
     const matched = matchFields(jobs, drawn.map((f) => ({ id: f.id, word: liveDefault(f, liveWords), paint: swatches[f.id], last: lastJob.get(memo(f)) })), design?.palette?.colors)
-    const colours = drawn.map((f) => {
+    const colours = (waiting ? drawn.filter((f) => Object.hasOwn(edits.text, f.id)) : drawn).map((f) => {
       const job = matched.get(f.id)
       if (job) lastJob.set(memo(f), job.key)
       return { ...f, job: job?.job || '', jobKey: job?.key || '', jobHex: job?.hex || '', label: job?.label || f.label, word: word(f, job?.name) }
     })
-    return { name: allFields.name && plain(allFields.name), colours, rest: allFields.rest.map(plain), onPage: allFields.onPage.map(plain) }
-  }, [allFields, liveWords, edits, jobs, swatches, shape, defKey, design])
+    return { name: allFields.name && plain(allFields.name), colours, rest: allFields.rest.map(plain), onPage: allFields.onPage.map(plain), unread }
+  }, [allFields, liveWords, edits, jobs, swatches, shape, defKey, design, waiting, own, ownName])
 
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
@@ -202,7 +211,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
 
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
-    forgetColourNames, reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
+    forgetColourNames, reg, ready, waiting, colourPage: home, colourCount: jobs.length, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
     badName, focus, setFocus, type, shown, leave, putBackName, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }

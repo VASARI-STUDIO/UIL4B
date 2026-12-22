@@ -8,14 +8,14 @@ const CSP_META = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/i
 
 /**
  * What the pictures are drawn from: for each page id, the newest book that holds it. A page taken out of the book keeps the last one
- * that did. `key` is the kit and page size; another key starts again. A redraw in progress or a failed one keeps what is there.
+ * that did; `ids` are the pages of the newest book. `key` is the kit and page size; another key starts again. A redraw in progress or a failed one keeps what is there.
  */
 export function nextBook(prev, key, live) {
   const same = prev?.key === key ? prev : null
   if (!live?.html || !live.count || same?.html === live.html) return same
   const seen = { ...same?.seen }
   ;(live.ids || []).forEach((id, i) => { seen[id] = { html: live.html, count: live.count, n: i + 1 } })
-  return { key, html: live.html, seen }
+  return { key, html: live.html, ids: live.ids || [], seen }
 }
 
 /**
