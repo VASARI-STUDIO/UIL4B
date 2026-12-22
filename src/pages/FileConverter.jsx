@@ -1,5 +1,5 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
+import { useState, useCallback, useId, useMemo, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import useMediaQuery from '../hooks/useMediaQuery'
 import JSZip from 'jszip'
@@ -293,7 +293,8 @@ export default function FileConverter({ toast }) {
 
   // An animated file sent across from the Image tab, until the Video tab has it.
   const [toVideo, setToVideo] = useState(null)
-  const openInVideo = useCallback((file) => { setToVideo(file); setMode('video') }, [setMode])
+  // The button pressed goes with its tab, so focus moves to the tab that opens.
+  const openInVideo = useCallback((file) => { setToVideo(file); setMode('video'); tabRefs.current.video?.focus() }, [setMode])
   const tookVideo = useCallback(() => setToVideo(null), [])
 
   return (
@@ -403,11 +404,12 @@ const isWebp = (f) => f.type === 'image/webp' || /\.webp$/i.test(f.name)
 const isPng = (f) => /^image\/a?png$/.test(f.type) || /\.a?png$/i.test(f.name)
 
 function AnimatedNote({ file, name, disabled, onOpen }) {
+  const noteId = useId()
   if (isWebp(file)) return <p className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame.</p>
   return (
     <>
-      <p className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame. Use the Video tab to keep it moving.</p>
-      <button type="button" className="fc-btn" onClick={() => onOpen(file)} disabled={disabled} aria-label={`Open ${name} in the Video tab`}>
+      <p id={noteId} className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame. Use the Video tab to keep it moving.</p>
+      <button type="button" className="fc-btn" onClick={() => onOpen(file)} disabled={disabled} aria-label={`Open ${name} in the Video tab`} aria-describedby={noteId}>
         Open in Video tab
       </button>
     </>
@@ -868,6 +870,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // one-column bench Download leads the pinned bar and Convert steps back.
   const oneColumn = useMediaQuery(REVEAL_QUERY)
   const failed = items.filter(it => it.error)
+  const moving = items.filter(it => it.animated)
   const convertible = items.filter(it => !it.unreadable).length || items.length
   const done = oneColumn && !busy && !stale && readyCount > 0 && items.every(it => it.out || it.error)
   // The size handed to the Aspect tool: the first finished image's own.
@@ -900,6 +903,10 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   return (
     <>
       {!items.length && drop}
+      {/* Always in the page, so a file found to be animated is read out. */}
+      <p className="sr-only" role="status">
+        {moving.length > 0 && `${moving.map(it => it.name).join(', ')}: animated. Converting here keeps the first frame.`}
+      </p>
       {draftNotice && (
         <div className="fc-draft-note" role="status">
           <strong>Output settings from your homepage draft: {draftNotice.applied}.</strong>
@@ -1219,7 +1226,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
             {!busy && readyCount > 0 && failed.length > 0 && (
               <div className="fc-skipped" role="status">
                 <p className="fc-note fc-note--warn">{failed.length} skipped: {failed.map(it => it.name).join(', ')}</p>
-                <button type="button" className="fc-btn fc-btn--quiet" onClick={() => convertAll(failed)}>Retry</button>
+                <button type="button" className="fc-btn fc-btn--quiet" onClick={() => { queueRef.current?.focus({ preventScroll: true }); convertAll(failed) }}>Retry</button>
               </div>
             )}
             {stale && !busy && (

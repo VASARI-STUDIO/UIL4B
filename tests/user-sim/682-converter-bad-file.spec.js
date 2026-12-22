@@ -28,6 +28,7 @@ for (const viewport of SIZES) {
       const retry = skipped.getByRole('button', { name: 'Retry' })
       expect((await retry.boundingBox()).height).toBeGreaterThanOrEqual(44)
       await retry.tap()
+      await expect(shown(page).locator('.fc-queue'), 'focus stays with the images').toBeFocused()
       await expect(skipped).toContainText('1 skipped: bad.jpg')
       await expect(download).toBeVisible()
     })
