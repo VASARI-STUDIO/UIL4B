@@ -8,7 +8,7 @@
 // 5. A stop added with + takes its place in the list, and Start and End name the outer stops.
 //
 // BREAK: pass no `quiet` from copyCode (test 1 sees a toast); drop the narrow-dock rule in
-// gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3); set MORE_ROOM to 12
+// gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3); set MORE_BAND to 0
 // in GradientPreviewDialog.jsx (test 4); append the new stop in addStopAt (test 5).
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
