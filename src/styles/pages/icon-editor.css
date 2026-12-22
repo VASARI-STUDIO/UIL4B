@@ -546,11 +546,11 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-numf{width:96px}
   .ied-numf .ied-in{height:44px;padding:0 34px 0 12px;font-size:16px}
   .ied-numf .px{top:12px;right:12px;font-size:13px}
-  /* value chips after the sizes: each shows its current value and jumps to its setting */
-  .ied-jump{flex:none;display:flex;gap:8px;margin:8px 16px 0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:0 0 4px}
-  .ied-jump::-webkit-scrollbar{display:none}
-  .ied-jb{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border:1px solid var(--ied-hair-s);border-radius:var(--radius-pill);background:transparent;color:var(--ied-ink);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;transition:var(--sel-tr)}
-  .ied-jb small{font-size:13px;font-weight:500;color:var(--ied-m1)}
+  /* value chips after the sizes: each shows its current value and jumps to its setting. They share
+     the row, label over value, so every one is on screen without scrolling sideways. */
+  .ied-jump{flex:none;display:flex;gap:4px;margin:8px 16px 0;padding:0 0 4px}
+  .ied-jb{flex:1 1 0;min-width:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:44px;padding:0 2px;border:1px solid var(--ied-hair-s);border-radius:var(--radius);background:transparent;color:var(--ied-ink);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;transition:var(--sel-tr)}
+  .ied-jb small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500;color:var(--ied-m1)}
   .ied-jb[aria-current="true"]{background:var(--sel-wash)}
   .ied .ied-jb:focus-visible{outline-offset:2px}
   /* the live icon in the head, only while the card is folded away (tight keyboard) */
@@ -691,6 +691,12 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied[data-kb="tight"] .ied-stagecol:has(.ied-cus){padding-top:0}
   .ied[data-kb="tight"] .ied-stagecol .ied-card{display:none}
   .ied[data-kb="tight"] .ied-ta{height:64px}
+}
+
+/* narrow phones: six size tiles on one row, Custom included */
+@media (max-width:374px){
+  .ied-sizes-rail{gap:4px}
+  .ied-cell-s{width:48px}
 }
 
 /* 320 wide: the same sheet, a little smaller */
