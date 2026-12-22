@@ -2063,7 +2063,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const tuneRef = useRef(null)
   const tuneTrigger = useRef(null)
   useEffect(() => {
-    if (tuneOpen) tuneRef.current?.focus()
+    // preventScroll: on a short phone, focusing the tray would nudge the page.
+    if (tuneOpen) tuneRef.current?.focus({ preventScroll: true })
   }, [tuneOpen])
   const closeTune = () => {
     writeSession('vs-gradient-tune-open', '0')
