@@ -71,6 +71,53 @@ function useFitFrame(ref, phone) {
   }, [ref, phone])
 }
 
+// At most one address write per this many ms: a colour picker drag changes the pair on every frame.
+const ADDRESS_MS = 250
+
+// Keeps the pair in the address of the entry the person is on: replaced, never pushed, and written
+// past the router, so nothing scrolls, refocuses or re-renders. A pair that arrived is left as it
+// came until it changes; `always` writes one the checker chose itself. A role stays only while its
+// side still holds the colour that arrived with it.
+function useAddressPair(fg, bg, seed, always) {
+  const s = useRef({ touched: always, at: 0, timer: 0, idx: undefined, write: () => {} })
+  useEffect(() => {
+    const st = s.current
+    if (fg !== seed.fg || bg !== seed.bg) st.touched = true
+    if (!st.touched) return undefined
+    const path = window.location.pathname
+    st.write = () => {
+      clearTimeout(st.timer)
+      st.timer = 0
+      if (window.location.pathname !== path) return
+      const url = new URL(window.location.href)
+      url.searchParams.set('fg', fg.slice(1))
+      url.searchParams.set('bg', bg.slice(1))
+      if (fg !== seed.fg) url.searchParams.delete('fgRole')
+      if (bg !== seed.bg) url.searchParams.delete('bgRole')
+      st.at = Date.now()
+      st.idx = window.history.state?.idx
+      if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+    }
+    const wait = st.at + ADDRESS_MS - Date.now()
+    if (wait <= 0) st.write()
+    else st.timer = setTimeout(st.write, wait)
+    return () => clearTimeout(st.timer)
+  }, [fg, bg, seed])
+  useEffect(() => {
+    const st = s.current
+    // A reload inside the wait still keeps the last pair.
+    const flush = () => { if (st.timer) st.write() }
+    // Closing a sheet steps back off its own history entry, onto one that still has the older pair.
+    const resync = () => { if (window.history.state?.idx === st.idx) st.write() }
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('popstate', resync)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('popstate', resync)
+    }
+  }, [])
+}
+
 // Contrast Checker — /create/contrast.
 // A sticky tool toolbar with the Copy menu; a pair bar (the two colour fields
 // and Swap) above the pair painted on a view in a fixed-height frame; one side
@@ -102,8 +149,9 @@ function useFitFrame(ref, phone) {
 // pair at 4.497:1 must not read "4.50:1" beside a Fail for 4.5. Pass/fail
 // always compares the unrounded ratio.
 //
-// The copy link (?fg=…&bg=…) is read ONCE on load and validated; the address
-// bar is never written while typing — the link is built only when copied.
+// The pair lives in the address (?fg=…&bg=…): read ONCE on load and validated,
+// then kept up to date (useAddressPair), so a reload, Back and a copied address
+// all open the same pair.
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
@@ -281,10 +329,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   useEffect(() => { paletteRef.current = design?.palette }, [design?.palette])
   // A shared link (?fg=6B7280&bg=FFFFFF) seeds the pair once on load. Each side
   // is validated on its own; an invalid or missing value falls back to the
-  // default. The address bar is never written afterwards.
+  // default.
   // With no pair in the address and a palette of the person's own, the checker
   // opens on that palette's worst failing pair, so the fixes are what first shows.
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const [seed] = useState(() => {
     const given = { fg: normaliseHex(searchParams.get('fg')), bg: normaliseHex(searchParams.get('bg')) }
     if (!given.fg && !given.bg) {
@@ -294,26 +342,6 @@ export default function ContrastChecker({ onCopy, toast }) {
     }
     return { fg: given.fg || '#6B7280', bg: given.bg || '#FFFFFF', auto: false }
   })
-  // The chosen pair is written to the address (replacing the entry, so Back
-  // leaves the page) when the checker picks it or a pair card is chosen. Typing in
-  // a field does not write it.
-  const recordPair = (nextFg, nextBg) => {
-    setSearchParams((prev) => {
-      const q = new URLSearchParams(prev)
-      q.set('fg', nextFg.slice(1).toUpperCase())
-      q.set('bg', nextBg.slice(1).toUpperCase())
-      q.delete('fgRole')
-      q.delete('bgRole')
-      return q
-    }, { replace: true })
-  }
-  const recordedSeed = useRef(false)
-  useEffect(() => {
-    if (recordedSeed.current) return
-    recordedSeed.current = true
-    if (seed.auto) recordPair(seed.fg, seed.bg)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   // The Palette Builder adds where it came from and what each side is in the
   // palette (utils/contrastHandoff). Read once like the pair, so a reload of the
   // same address keeps both the pair and the way back. A role is only kept when
@@ -330,6 +358,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [fg, setFg] = useState(seed.fg)
   const [bgInput, setBgInput] = useState(seed.bg)
   const [bg, setBg] = useState(seed.bg)
+  useAddressPair(fg, bg, seed, seed.auto)
   const [target, setTarget] = useState('text') // which side the swatches set
   const stacked = useMediaQuery('(max-width: 559px)')
   // The preview: two scenes on the shared stage. Its tabs and the result panel from 901px; below
@@ -741,7 +770,7 @@ export default function ContrastChecker({ onCopy, toast }) {
                     type="button"
                     className="cc-pair"
                     aria-pressed={isCurrent}
-                    onClick={() => { setFgHex(p.fg); setBgHex(p.bg); recordPair(p.fg, p.bg) }}
+                    onClick={() => { setFgHex(p.fg); setBgHex(p.bg) }}
                     aria-label={`Check ${p.label}, ${r} to 1, ${markOf(p.ratio)}`}
                   >
                     <span className="cc-pair-chip" ref={pairRef(p.fg, p.bg)} aria-hidden="true">Aa</span>
