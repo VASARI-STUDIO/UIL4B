@@ -68,7 +68,7 @@ test.describe('with nothing on the board', () => {
       await save(page)
       await answered(page)
       expect(await saved(page, id)).toEqual(was)
-      await expect(toast(page, `so “${name}” hasn’t changed`)).toBeVisible()
+      await expect(toast(page, `so “${name}” is still as you saved it`)).toBeVisible()
       await expect(page.getByRole('button', { name: 'Nothing to save' })).toBeVisible()
       await page.reload()
       await shows(page, name)
@@ -84,7 +84,7 @@ test.describe('with nothing on the board', () => {
     await page.getByRole('menuitem', { name: 'Overwrite with current design' }).click()
     await answered(page)
     expect(await saved(page)).toEqual(WAS)
-    await expect(toast(page, 'so “Harbour” hasn’t changed')).toBeVisible()
+    await expect(toast(page, 'so “Harbour” is still as you saved it')).toBeVisible()
   })
 })
 

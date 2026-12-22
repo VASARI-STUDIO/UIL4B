@@ -20,6 +20,8 @@ export const TOAST_MS_PER_CHAR = 50
 export const TOAST_NOTICE_MS = 1000
 // A toast that carries an action (Undo) must stay long enough to reach it.
 export const TOAST_ACTION_MIN_MS = 8000
+// The least time an action toast gets when it comes back from behind a plain one.
+export const TOAST_RETURN_MIN_MS = 5000
 
 export function toastDuration(message, kind = 'success', { action = false } = {}) {
   const chars = String(message ?? '').length

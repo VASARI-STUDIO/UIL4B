@@ -340,6 +340,8 @@
 :is(.stc, .tl-sheet-layer) .stc-save-input:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { :is(.stc, .tl-sheet-layer) .stc-save-input:hover { border-color: var(--tl-line-2); } }
 :is(.stc, .tl-sheet-layer) .stc-save-sub { margin-top: 4px; font-size: 12px; font-weight: 560; color: var(--tl-dim); }
+:is(.stc, .tl-sheet-layer) .stc-save-current { width: 100%; min-width: 0; }
+:is(.stc, .tl-sheet-layer) .stc-save-current span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.stc, .tl-sheet-layer) .stc-save-item {
   display: flex;
   align-items: center;
