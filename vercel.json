@@ -631,6 +631,10 @@
     {
       "source": "/style-guide",
       "destination": "/404.html"
+    },
+    {
+      "source": "/create/icons/:name/styles",
+      "destination": "/404.html"
     }
   ],
   "headers": [
