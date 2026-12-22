@@ -65,7 +65,8 @@ function TitleGo({ title }) {
 
 // Two guides a day, each with the tool that does what it explains.
 function LearnToday() {
-  const picks = useMemo(() => pickForDay(LEARN_ARTICLES, dayNumber(new Date()), 2), [])
+  // A psychology guide has no tool that does what it explains, so it is not picked.
+  const picks = useMemo(() => pickForDay(LEARN_ARTICLES.filter((a) => a.topic !== 'Psychology'), dayNumber(new Date()), 2), [])
   if (!picks.length) return null
   return (
     <section className="srf-today" aria-labelledby="srf-learn-today-h">
