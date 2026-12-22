@@ -135,7 +135,8 @@ export default function ColorStudio({ onCopy, toast }) {
   const seeAs = seeAsFlag({ live: api.live, mode, both: shownBoth, vision: shownVision })
   const flag = seeAs || roleFlag(measured, mode)
   const panes = (shownBoth ? ['light', 'dark'] : [mode]).map((m) => ({
-    key: `${sceneId}-${m}`,
+    // Stable across theme and scene changes, so the pane keeps its scroll; SceneFrame's resetKey handles scenes.
+    key: shownBoth ? m : 'one',
     label: shownBoth ? (m === 'dark' ? 'Dark' : 'Light') : undefined,
     node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={narrow} />,
   }))
