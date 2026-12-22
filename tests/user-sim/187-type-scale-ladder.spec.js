@@ -44,17 +44,15 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
       }))
       expect(rows, 'four steps up, the base and one down').toHaveLength(6)
       if (w < 1024) {
-        // A phone or a tablet prints the scale's own size, the one the code keeps ("102.8px"
-        // down to "9.27px"), whatever width the preview is drawn at. The rows are
-        // drawn at the Mobile width it opens on (top step 31.1), never above their
-        // printed size, and nothing is fitted yet, so there is no note.
-        expect(rows.map(r => r.label), `${w}px: rows print the scale's own px`).toEqual(['102.8px', '63.54px', '39.27px', '24.27px', '15px', '9.27px'])
+        // A phone or a tablet prints the size at the width the preview opens on,
+        // which is also the size the row is drawn at; nothing is fitted yet.
+        const opening = LARGEST[w < 768 ? 390 : 768]
+        expect(parseFloat(rows[0].label), `${w}px: the top step prints the size at the opening width`).toBeCloseTo(opening, 2)
         for (const r of rows) {
-          expect(r.label, `${w}px: the label is the step's own size`).toBe(`${r.px}px`)
+          expect(parseFloat(r.label), `${w}px: the printed size is the drawn size`).toBeCloseTo(r.fs, 2)
           expect(r.fs, `${w}px: no step is larger on a phone than on desktop`).toBeLessThanOrEqual(r.px)
           expect(r.transforms, 'nothing is scaled with transform or zoom').toEqual([])
         }
-        expect(Math.round(rows[0].fs * 10) / 10, `${w}px: the top step is drawn at the width the window opens on`).toBe(Math.round(LARGEST[w < 768 ? 390 : 768] * 10) / 10)
         await expect(page.locator('.tsc-fit-note')).toHaveCount(0)
         // Desktop width puts the 102.8 step past the cap: drawn at 96, still printed 102.8px.
         // The width pills are on the page: one tap switches the previewed width.

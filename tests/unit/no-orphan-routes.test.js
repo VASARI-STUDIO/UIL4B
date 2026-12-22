@@ -90,6 +90,13 @@ if (importsCompare('components/spectrum/SpectrumFooter.jsx') && importsCompare('
   sources.push({ file: path.relative(ROOT, COMPARE_TABLE), text: fs.readFileSync(COMPARE_TABLE, 'utf8') })
 }
 
+// Each showcase piece is linked only through the grid, as `/community/${piece.id}`.
+const pieceGridLinks = fs.readFileSync(path.join(SRC, 'components/community/pieceUi.jsx'), 'utf8')
+  .includes('<Link to={pieceHref(piece)}')
+// Likewise each built-in maker's profile, as `/u/${maker.handle}`.
+const makerGridLinks = fs.readFileSync(path.join(SRC, 'components/community/pieceUi.jsx'), 'utf8')
+  .includes('<Link to={`/u/${maker.handle}`}')
+
 function sitemapPaths() {
   const xml = fs.readFileSync(SITEMAP, 'utf8')
   const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1])
@@ -130,6 +137,8 @@ test('every page in the sitemap is linked from somewhere in the app', () => {
     const cut = route.lastIndexOf('/')
     const parent = cut > 0 ? route.slice(0, cut) : null
     const segment = route.slice(cut + 1)
+    if (parent === '/u' && makerGridLinks && sources.some(({ file, text }) =>
+      file.endsWith('communityShowcase.js') && text.includes(`handle: '${segment}',`))) continue
     if (parent) {
       const parentQuoted = [`'${parent}'`, `"${parent}"`, `\`${parent}\``]
       const parentLinked = sources.some(({ text }) => parentQuoted.some((q) => text.includes(q)))
@@ -137,7 +146,9 @@ test('every page in the sitemap is linked from somewhere in the app', () => {
         file.includes('data') && (
           text.includes(`slug: '${segment}'`) ||
           text.includes(`id: '${segment}'`) ||
-          text.includes(`slug: "${segment}"`)
+          text.includes(`slug: "${segment}"`) ||
+          // The showcase registers a piece positionally; its grid builds the link.
+          (pieceGridLinks && file.endsWith('communityShowcase.js') && text.includes(`piece('${segment}',`))
         ))
       if (parentLinked && registered) continue
     }
