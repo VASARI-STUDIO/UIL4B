@@ -810,3 +810,128 @@ for (const height of [844, 664, 600]) {
     expect(crashed).toBe(0)
   })
 }
+
+// ---- while the server is redrawing ------------------------------------------------------------------------------------------
+/** Hold the live preview's requests until `open()` is called, so the page on screen is the old one, recoloured. */
+async function holdPreviews(page) {
+  let open
+  let gate = null
+  let held = 0
+  await page.route((url) => url.pathname === '/api/ai' && url.searchParams.get('export') === 'live-preview', async (route) => { if (gate) held += 1; await gate; await route.fallback() })
+  return { hold: () => { gate = new Promise((done) => { open = done }) }, open: () => open(), held: () => held }
+}
+/** Every colour the page on screen paints, one entry per element and property, in reading order. */
+const paints = (page) => frame(page).locator('body').evaluate((body) => {
+  const sheet = [...body.querySelectorAll('.pg')].find((el) => el.getClientRects().length)
+  return [sheet, ...sheet.querySelectorAll('*')].flatMap((el, i) => {
+    const s = getComputedStyle(el)
+    const out = {}
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) out.color = s.color
+    out.backgroundColor = s.backgroundColor
+    out.backgroundImage = s.backgroundImage
+    if (el.ownerSVGElement) { out.fill = s.fill; out.stroke = s.stroke }
+    if (parseFloat(s.borderTopWidth) > 0) out.borderTopColor = s.borderTopColor
+    return Object.entries(out).map(([p, v]) => [`${i} ${el.tagName} ${el.getAttribute('class') || ''} ${p}`, v])
+  })
+})
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')
+
+/**
+ * Drag in the buttons colour's picker with the redraw held, then let the server's page arrive. The server's page says which paints
+ * belong to the changed colour, so it is what the dragged page is measured against.
+ */
+async function dragThenRedraw(page, { kit, colors }) {
+  test.setTimeout(120_000)
+  const { panel } = await setup(page, { kit, colors })
+  // Registered after the export routes, so it is asked first.
+  const server = await holdPreviews(page)
+  const before = await paints(page)
+  server.hold()
+  await swatchOf(panel, ACTION).click()
+  const pad = await pickerOf(page, ACTION).getByRole('slider', { name: 'Saturation and brightness' }).boundingBox()
+  await page.mouse.move(pad.x + pad.width * 0.5, pad.y + pad.height * 0.5)
+  await page.mouse.down()
+  // Kept dark: a much lighter buttons colour makes the kit change its text colour too, and the page gains a colour.
+  for (const at of [0.62, 0.64, 0.66]) await page.mouse.move(pad.x + pad.width * at, pad.y + pad.height * 0.6, { steps: 5 })
+  const chosen = (await openColours(page))[0]
+  expect(chosen).not.toBe(colors[0])
+  // The message to the frame is one task behind the store.
+  await page.waitForFunction(() => new Promise((done) => setTimeout(() => done(true), 100)))
+  const dragged = await paints(page)
+  await frame(page).locator('body').evaluate((b) => { b.dataset.old = '1' })
+  await page.mouse.up()
+  server.open()
+  await expect(frame(page).locator('body:not([data-old]) .pg').first()).toBeAttached({ timeout: 30_000 })
+  await expect(panel.locator('.xk-busy')).toHaveCount(0, { timeout: 30_000 })
+  await expect(panel.locator('.xk-ef-box iframe.is-pending')).toHaveCount(0)
+  const arrived = await paints(page)
+  expect(dragged.map(([k]) => k)).toEqual(before.map(([k]) => k))
+  expect(arrived.map(([k]) => k)).toEqual(before.map(([k]) => k))
+  const changes = (i) => before[i][1] !== arrived[i][1]
+  const was = (i) => before[i][1].includes(channels(colors[0]))
+  const list = (rows) => rows.map(([key, , i]) => `${key}: ${before[i][1]} -> dragged ${dragged[i][1]}, server ${arrived[i][1]}`)
+  const rows = before.map(([key, v], i) => [key, v, i])
+  return {
+    belonging: rows.filter(([, , i]) => was(i) && changes(i)).length,
+    notFollowing: list(rows.filter(([, , i]) => was(i) && changes(i) && dragged[i][1] !== arrived[i][1])),
+    othersRecoloured: list(rows.filter(([, , i]) => !changes(i) && dragged[i][1] !== before[i][1])),
+    finalHoldsOld: rows.filter(([, , i]) => was(i) && changes(i) && arrived[i][1].includes(channels(colors[0]))).length,
+  }
+}
+
+for (const kit of ['Toolbook', 'Foundry', 'Fieldwork', 'Daybook']) {
+  test(`${kit}: the page follows a colour being dragged, only that colour, and ends as the server draws it`, async ({ page }) => {
+    const r = await dragThenRedraw(page, { kit, colors: FIVE })
+    expect(r.belonging).toBeGreaterThan(0)
+    expect.soft(r.notFollowing, 'painted in the dragged colour, but did not follow the drag').toEqual([])
+    expect.soft(r.othersRecoloured, 'recoloured by the drag, but the server keeps them').toEqual([])
+    expect(r.finalHoldsOld).toBe(0)
+  })
+}
+
+// Buttons and links, and Text, both hold FIVE[4]. The page number in the foot is set in the Text colour.
+test('dragging the buttons colour leaves words in a text colour of the same hex alone', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page, { colors: [FIVE[4], ...FIVE.slice(1)] })
+  // Registered after the export routes, so it is asked first.
+  const server = await holdPreviews(page)
+  const number = frame(page).locator('.pg:visible').getByText('08 / 18', { exact: true })
+  await expect(number).toHaveCSS('color', `rgb(${channels(FIVE[4])})`)
+  server.hold()
+  await pickColour(page, panel, ACTION, NEW)
+  await expect.poll(() => server.held()).toBeGreaterThan(0)
+  await expect(number).toHaveCSS('color', `rgb(${channels(FIVE[4])})`, { timeout: 1000 })
+  server.open()
+  // The redraw swaps the frame, so a read can land on the page being replaced.
+  await expect.poll(async () => (await paints(page).catch(() => [])).some(([, v]) => v.includes(channels(NEW))), { timeout: 30_000 }).toBe(true)
+})
+
+test('the colour fields keep their job labels and squares while the page redraws', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page, { kit: 'Fieldwork' })
+  // Registered after the export routes, so it is asked first.
+  const server = await holdPreviews(page)
+  const squares = panel.getByRole('button', { name: /^Change the .+ colour$/ })
+  await expect(squares).toHaveCount(5)
+  server.hold()
+  await pickColour(page, panel, ACTION, NEW)
+  // The redraw has been asked for and is being held.
+  await expect.poll(() => server.held()).toBeGreaterThan(0)
+  expect(await squares.count()).toBe(5)
+  server.open()
+})
+
+// ---- one click after Escape, on a phone -------------------------------------------------------------------------------------
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  test('after Escape closes a picker, one tap on another colour square opens that square\'s picker', async ({ page }) => {
+    test.setTimeout(90_000)
+    const { panel } = await setup(page)
+    await swatchOf(panel, ACTION).tap()
+    await expect(pickerOf(page, ACTION)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(pickerOf(page, ACTION)).toHaveCount(0)
+    await swatchOf(panel, 'panels').tap()
+    await expect(pickerOf(page, 'panels')).toBeVisible()
+  })
+})
