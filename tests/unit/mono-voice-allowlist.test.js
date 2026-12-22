@@ -83,7 +83,6 @@ const ALLOWED = {
     '.pnav-prev-ratio b': 'hex',
   },
   'nav-bar.css': {
-    '.pnav-find-kbd': 'kbd', // the Ctrl K hint in the search pill
   },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',
@@ -101,7 +100,6 @@ const ALLOWED = {
     '.uis-seed-hex': 'hex',
   },
   'global.css': {
-    '.pnav-find-kbd': 'kbd',
     '.adm-list-name.mono': 'code',
     '.adm-table .mono': 'code',
     '.code': 'code',

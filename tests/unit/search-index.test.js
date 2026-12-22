@@ -462,7 +462,7 @@ test('PillNav writes down no tool name at all, under any variable name', () => {
   // NO TOOL IS NAMED HERE. The list comes from the registry, so a renamed tool
   // moves this assertion with it rather than stranding a fourth copy in a test.
   const src = stripComments(read('src/components/PillNav.jsx'))
-  assert.ok(src.includes('pnav-find'), 'stripping ate PillNav own code')
+  assert.ok(src.includes('HeaderActions'), 'stripping ate PillNav own code')
   for (const tool of TOOL_ENTRIES) {
     assert.ok(!src.includes(`'${tool.label}'`) && !src.includes(`"${tool.label}"`),
       `PillNav writes "${tool.label}" down as a literal — that is a hand-kept tool list again`)
@@ -476,7 +476,7 @@ test('PillNav no longer keeps its own hint list', () => {
   // QUOTED in the comment that replaced it, and an assertion a comment can
   // satisfy is not an assertion.
   const src = stripComments(read('src/components/PillNav.jsx'))
-  assert.ok(src.includes('pnav-find'), 'stripping ate PillNav own code')
+  assert.ok(src.includes('HeaderActions'), 'stripping ate PillNav own code')
   assert.ok(!src.includes('SEARCH_HINTS'),
     'PillNav has a hand-kept SEARCH_HINTS array again — it must read searchHints()')
   assert.ok(!/\bsearchHints\b/.test(src), 'PillNav draws a static Search label now and reads no hint list')

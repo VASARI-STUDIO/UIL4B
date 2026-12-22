@@ -1,16 +1,16 @@
 // THE HEADER'S TOP-RIGHT ACTIONS AND THE LOGO.
 //
-//   1. Search, Export and Dashboard are 44px controls, in that order, then the
-//      account control, from 900 up. There is no Back to the site anywhere.
+//   1. Search, Export and the account control are 44px, in that order, from 900
+//      up. Dashboard is a destination on the left. There is no Back to the site anywhere.
 //   2. With nothing to export, Export stays in the tab order, opens no dialog and
-//      says why (a hint beside the button; Escape hides it, focus stays).
+//      says why in a popover (Escape closes it, focus returns).
 //   3. The logo goes to the home page from every page, and its name says so.
 //   4. The header never wraps from 320 to 1920.
 //   5. Upgrade and the theme switch are NOT in the bar: they live in the Account
 //      menu (signed in). Signed out, Log in opens the sign-in dialog directly.
 //
 // MUTATION: point the logo back at '/projects', put Upgrade or the theme switch
-// back into the bar, or drop aria-disabled from the empty Export: the matching
+// back into the bar, or open the dialog from the empty Export: the matching
 // test below goes red.
 import { exportPanel } from './export-rows.js'
 import { test, expect } from './base.js'
@@ -22,19 +22,17 @@ test.describe('app header actions', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'someone using the app header') })
 
   for (const width of [900, 1100, 1440, 1920]) {
-    test(`at ${width} the top right reads Search, Export, Dashboard, account, each 44px, with no Upgrade or theme switch in the bar`, async ({ page }) => {
+    test(`at ${width} the top right reads Search, Export, account, each 44px, with no Upgrade or theme switch in the bar`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'free', projects: 1 })
       await go(page, '/create/palette')
       const actions = page.locator('.pnav-actions')
       const exportBtn = actions.getByRole('button', { name: 'Export' })
-      const dashboard = actions.getByRole('link', { name: 'Dashboard' })
       await expect(exportBtn).toBeVisible()
-      await expect(dashboard).toBeVisible()
-      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-dest--dash, .pnav-avatar-btn')]
-        .map((n) => ['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-avatar-btn'].find((c) => n.classList.contains(c))))
-      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-avatar-btn'])
-      const heights = await page.evaluate(() => ['.pnav-find', '.pnav-export', '.pnav-dest--dash .pnav-dest-link', '.pnav-avatar-btn']
+      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-avatar-btn')]
+        .map((n) => ['pnav-find', 'pnav-export', 'pnav-avatar-btn'].find((c) => n.classList.contains(c))))
+      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-avatar-btn'])
+      const heights = await page.evaluate(() => ['.pnav-find', '.pnav-export', '.pnav-avatar-btn']
         .map((s) => document.querySelector(s).getBoundingClientRect().height))
       for (const h of heights) expect(h, `heights ${heights}`).toBeGreaterThanOrEqual(44)
       // The guard that replaces "Upgrade and the theme switch sit in the bar":
@@ -49,71 +47,43 @@ test.describe('app header actions', () => {
     })
   }
 
-  test('with nothing to export, Export is focusable, opens no dialog and shows its hint', async ({ page }) => {
+  test('with nothing to export, Export opens no dialog and says why', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    const exportBtn = page.getByRole('button', { name: 'Export' })
-    await expect(exportBtn).toHaveAttribute('aria-disabled', 'true')
-    await expect(exportBtn).toHaveAttribute('aria-describedby', 'pnav-export-hint')
+    const exportBtn = page.locator('.pnav-export')
+    await expect(exportBtn).not.toHaveClass(/is-live/)
     await exportBtn.focus()
     for (const key of ['Space', 'Enter']) {
       await page.keyboard.press(key)
+      await expect(page.locator('#pnav-export-pop')).toContainText('Open a project to export it')
       await expect(page.locator('[role="dialog"][aria-labelledby="exp-title"]')).toHaveCount(0)
-      await expect(exportBtn).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#pnav-export-pop')).toHaveCount(0)
+      await expect(exportBtn, 'focus returns to Export').toBeFocused()
     }
-    const hint = page.locator('#pnav-export-hint')
-    await expect(hint).toBeVisible()
-    await expect(hint).toHaveText('Open a project to export it')
-    await page.keyboard.press('Escape')
-    await expect(hint).toBeHidden()
-    await expect(exportBtn, 'focus stays on Export after Escape').toBeFocused()
   })
 
   test('Export opens the dialog after making a palette', async ({ page }) => {
     await go(page, '/create/palette')
     await page.getByRole('button', { name: /Randomise/ }).click()
     const exportBtn = page.locator('.pnav-export')
-    await expect(exportBtn).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(exportBtn).toHaveClass(/is-live/)
     await exportBtn.click()
     await expect(exportPanel(page)).toBeVisible()
   })
 
   test('a fresh empty converter explains why Export is unavailable', async ({ page }) => {
     await go(page, '/create/file-converter')
-    await expect(page.locator('.pnav-export')).toHaveAttribute('aria-disabled', 'true')
-    await page.locator('.pnav-export').focus()
-    await expect(page.locator('#pnav-export-hint')).toHaveText('Nothing to export yet')
+    await expect(page.locator('.pnav-export')).not.toHaveClass(/is-live/)
+    await page.locator('.pnav-export').click()
+    await expect(page.locator('#pnav-export-pop')).toContainText('Nothing to export yet')
   })
-
-  for (const width of [900, 1100, 1280, 1440]) {
-    test(`at ${width} the dashboard hint stays beside Export when space allows`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 })
-      await signIn(page, { plan: 'free', projects: 1 })
-      await go(page, '/projects')
-      await page.locator('.pnav-export').focus()
-      const tip = page.locator('#pnav-export-hint')
-      await expect(tip).toBeVisible()
-      const geometry = await tip.evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        const button = el.parentElement.getBoundingClientRect()
-        const learn = [...document.querySelectorAll('.pnav-dest-link')].find((b) => b.textContent.trim() === 'Learn')
-        return { right: r.right, centre: r.top + r.height / 2, width: el.offsetWidth,
-          learnRight: learn ? learn.getBoundingClientRect().right : null,
-          buttonLeft: button.left, buttonCentre: button.top + button.height / 2,
-          below: el.classList.contains('pnav-tip--below') }
-      })
-      if (width === 1440 || !geometry.below) {
-        expect(geometry.right, `hint geometry ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(geometry.buttonLeft - 7)
-        expect(Math.abs(geometry.centre - geometry.buttonCentre)).toBeLessThan(1)
-      }
-    })
-  }
 
   test('Export on a saved project opens that project rather than the working palette', async ({ page }) => {
     const account = await signIn(page, { plan: 'free', projects: 2 })
     await go(page, '/create/palette')
     await page.getByRole('button', { name: /Randomise/ }).click()
-    await expect(page.locator('.pnav-export')).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('.pnav-export')).toHaveClass(/is-live/)
     const savedDesign = await page.evaluate((email) =>
       JSON.parse(localStorage.getItem('vs-projects'))[email].find((p) => p.id === 'seed-2').design, account.email)
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design'))))
@@ -121,7 +91,7 @@ test.describe('app header actions', () => {
     await go(page, '/projects/seed-2')
     await expect(page.getByRole('heading', { level: 1, name: 'Seeded Project 2' })).toBeVisible()
     const exportBtn = page.locator('.pnav-export')
-    await expect(exportBtn).not.toHaveAttribute('aria-disabled', 'true')
+    await expect(exportBtn).toHaveClass(/is-live/)
     await exportBtn.click()
     await expect(exportPanel(page)).toBeVisible()
     await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
@@ -134,7 +104,7 @@ test.describe('app header actions', () => {
   test('on the dashboard Dashboard is the current page and the logo goes to the home page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    await expect(page.locator('.pnav-dest--dash .pnav-dest-link')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('.pnav-dests').getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     const logo = page.locator('.pnav-logo')
     await expect(logo).toHaveAttribute('href', '/home')
     await expect(logo).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
@@ -168,13 +138,13 @@ test.describe('app header actions', () => {
       const actions = page.locator('.pnav-actions')
       await expect(actions.locator('.pnav-loginpill')).toBeVisible()
       await expect(actions.locator('.pnav-theme, .pnav-upgrade')).toHaveCount(0)
-      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-dest--dash, .pnav-loginpill')]
-        .map((n) => ['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-loginpill'].find((c) => n.classList.contains(c))))
-      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-dest--dash', 'pnav-loginpill'])
+      const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-loginpill')]
+        .map((n) => ['pnav-find', 'pnav-export', 'pnav-loginpill'].find((c) => n.classList.contains(c))))
+      expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-loginpill'])
     })
   }
 
-  test('keyboard order follows the drawn order: Search, Export, Dashboard, account', async ({ page }) => {
+  test('keyboard order follows the drawn order: Search, Export, account', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/create/palette')
@@ -182,10 +152,7 @@ test.describe('app header actions', () => {
     await page.keyboard.press('Tab')
     await expect(page.locator('.pnav-export')).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(page.locator('.pnav-dest--dash .pnav-dest-link')).toBeFocused()
-    await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'Account and settings' })).toBeFocused()
-    await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
     await expect(page.locator('.pnav-export')).toBeFocused()
   })
@@ -264,8 +231,9 @@ test.describe('app header touch actions', () => {
       })
       for (const target of targets) {
         if (target.selector !== '.pnav-logo') {
-          // Phone header: search, Export, avatar and menu are all 44px.
-          expect(target.width, target.selector).toBe(44)
+          // Phone header: search and avatar are 44 square; Export is its word, at least 44 wide.
+          if (target.selector === '.pnav-export') expect(target.width).toBeGreaterThanOrEqual(44)
+          else expect(target.width, target.selector).toBe(44)
           expect(target.height, target.selector).toBe(44)
         }
         expect(Math.max(target.width, target.hitWidth || 0), target.selector).toBeGreaterThanOrEqual(44)

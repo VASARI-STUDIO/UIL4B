@@ -18,7 +18,7 @@ import { INTENT_MS, finePointer } from './nav/menuMoments'
 import MegaMenu, { MenuFoot, MenuPhoneRows } from './nav/MenuIndex'
 import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
-import FoldersGlyph from './nav/FoldersGlyph'
+import HeaderActions from './nav/HeaderActions'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { jumpToSection } from './spectrum/usePageAnchors'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
@@ -70,7 +70,6 @@ const ExportDialog = lazy(() => import('./export/ExportDialog'))
 const SALES_PATHS = new Set(['/', '/home', '/plans', '/pricing'])
 
 // How long a pointer rests on a disabled Export before its hint appears.
-const HINT_DELAY_MS = 280
 const SWITCH_MS = 150
 // A touch on the logo this soon after a route change is ignored.
 const LOGO_GUARD_MS = 600
@@ -96,26 +95,6 @@ function Chevron() {
   return (
     <svg className="pnav-chev" viewBox="0 0 12 12" fill="none" aria-hidden="true">
       <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function SearchIcon() {
-  return (
-    <svg className="pnav-search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7.25" />
-      <path d="m20 20-3.65-3.65" />
-    </svg>
-  )
-}
-
-// An upload tray: the glyph for Export.
-function ExportIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V4" />
-      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
-      <path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14" />
     </svg>
   )
 }
@@ -269,9 +248,9 @@ function AppHeader() {
   // list) is still what the bar steps back to.
   const onSettings = path === '/settings'
   const planState = { section: 'support', ...(onSettings && location.state?.fromList ? { fromList: true } : null) }
-  // 1100 and up draws Learn and Plans in the bar; 768 to 1099 folds them into
+  // 1000 and up draws Learn and Plans in the bar; 768 to 999 folds them into
   // More. Markup swaps (not CSS) so a hidden control is never in the tab order.
-  const roomy = useMediaQuery('(min-width: 1100px)')
+  const roomy = useMediaQuery('(min-width: 1000px)')
   const owner = resolveNavOwner(location.pathname)
 
   // What Export does here. On a project page it exports that project; on the
@@ -283,11 +262,8 @@ function AppHeader() {
   const exportHint = onDashboard
     ? 'Open a project to export it'
     : 'Nothing to export yet'
-  const [hintOpen, setHintOpen] = useState(false)
-  const hintTimer = useRef(null)
-  const hintRef = useRef(null)
   const [open, setOpen] = useState(null) // open mega-menu section id
-  const [menu, setMenu] = useState(null) // 'account' | 'more' | null
+  const [menu, setMenu] = useState(null) // 'account' | 'more' | 'export' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet
   const presentMenu = useMenuPresence(open)
   const presentSheet = useMenuPresence(sheet)
@@ -373,42 +349,6 @@ function AppHeader() {
     setPanelKey(location.key)
     setOpen(null)
   }
-
-  // The Export hint is dismissible without moving focus, and its hover delay
-  // never outlives the header.
-  useEffect(() => {
-    if (!hintOpen) return undefined
-    let live = true
-    // Beside Export it needs its own width, the 8px gap to the button and 2px
-    // clear of Learn's box (whose own padding keeps the labels further apart).
-    // Placed again whenever the header or the hint changes size, which covers a
-    // webfont that lands after the hint opened.
-    const placeHint = () => {
-      const tip = hintRef.current
-      if (!live || !tip || !navRef.current) return
-      const button = tip.parentElement.getBoundingClientRect()
-      const learn = triggerRefs.current.learn?.getBoundingClientRect()
-      const leftEdge = learn?.right ?? navRef.current.getBoundingClientRect().left
-      tip.classList.toggle('pnav-tip--below', button.left - leftEdge < tip.offsetWidth + 10)
-    }
-    placeHint()
-    window.addEventListener('resize', placeHint)
-    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeHint) : null
-    if (sizes) {
-      if (navRef.current) sizes.observe(navRef.current)
-      if (hintRef.current) sizes.observe(hintRef.current)
-    }
-    document.fonts?.ready?.then(placeHint)
-    const onKey = (e) => { if (e.key === 'Escape') setHintOpen(false) }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      live = false
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', placeHint)
-      sizes?.disconnect()
-    }
-  }, [hintOpen])
-  useEffect(() => () => clearTimeout(hintTimer.current), [])
 
   // A3 + A12: the phone sheet is a modal page. Back closes it, and the page
   // behind it is inert while it is open.
@@ -609,23 +549,6 @@ function AppHeader() {
     setExportPreset(null)
     setExportOpen(true)
   }
-  // With nothing to export the button explains itself instead of opening the
-  // dialog: a toast on a phone, where there is no hover, a hint beside the
-  // button everywhere else.
-  const pressExport = () => {
-    if (canExport) { openExport(); return }
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: exportHint, type: 'info' } }))
-    } else {
-      setHintOpen(true)
-    }
-  }
-  const hintEnter = (e) => {
-    if (canExport || e.pointerType !== 'mouse') return
-    clearTimeout(hintTimer.current)
-    hintTimer.current = setTimeout(() => setHintOpen(true), HINT_DELAY_MS)
-  }
-  const hintLeave = () => { clearTimeout(hintTimer.current); setHintOpen(false) }
   const onLogoClick = (e) => {
     if (logoTapGuarded()) {
       e.preventDefault()
@@ -648,13 +571,12 @@ function AppHeader() {
   // The panel is rendered after </nav>, so these bridge Tab between a trigger
   // and its panel without moving markup. Nothing traps.
   const focusAfterTrigger = (id) => {
-    const index = barSections.findIndex((s) => s.id === id)
-    const next = barSections[index + 1]
-    // After the last menu, the next stop is the first control of the right
-    // cluster (Export, or Dashboard where there is no Export), in the order
-    // they are drawn.
-    const firstAction = navRef.current?.querySelector('.pnav-actions :is(button, a[href]):not([disabled])')
-    const target = next ? triggerRefs.current[next.id] : firstAction || accountBtnRef.current || mobileBtnRef.current
+    // The next stop is whatever is drawn after this pair: the next word, or
+    // past the last one the first control of the right side that is showing.
+    const next = triggerRefs.current[id]?.closest('.pnav-dest')?.nextElementSibling?.querySelector('a[href], button')
+    const firstAction = [...(navRef.current?.querySelectorAll('.pnav-actions :is(button, a[href]):not([disabled])') || [])]
+      .find((el) => !el.classList.contains('is-away'))
+    const target = next || firstAction || mobileBtnRef.current
     target?.focus()
   }
   const onTriggerKeyDown = (event, id, index) => {
@@ -808,13 +730,21 @@ function AppHeader() {
               )
             })}
 
-            {roomy ? (
+            {roomy && (
               <div className={owner?.id === 'plans' ? 'pnav-dest is-active' : 'pnav-dest'}>
                 <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
                   <span className="pnav-label" data-copy="Plans"><span>Plans</span></span>
                 </Link>
               </div>
-            ) : (
+            )}
+
+            <div className={owner?.id === 'dashboard' ? 'pnav-dest is-active' : 'pnav-dest'}>
+              <Link className="pnav-dest-link" to={DASHBOARD_DESTINATION.to} data-label={DASHBOARD_DESTINATION.label} aria-current={owner?.id === 'dashboard' ? owner.current : undefined} onClick={closeAll}>
+                <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
+              </Link>
+            </div>
+
+            {!roomy && (
               <div className={foldedHere ? 'pnav-dest is-active' : 'pnav-dest'}>
                 <button
                   type="button"
@@ -854,158 +784,74 @@ function AppHeader() {
             )}
           </div>
 
-          <div className="pnav-actions" aria-busy={accountPending || undefined}>
-            <button
-              type="button"
-              className="pnav-find ui-pill-out"
-              aria-haspopup="dialog"
-              aria-expanded={searchOpen}
-              aria-label="Search tools and guides"
-              aria-keyshortcuts={shortcut === 'Ctrl K' ? 'Control+K' : 'Meta+K'}
-              onClick={openSearch}
-            >
-              <SearchIcon />
-              <span className="pnav-find-text">Search tools and guides</span>
-              <kbd className="pnav-find-kbd" aria-hidden="true">{shortcut}</kbd>
-            </button>
-
-            {!isSalesPage && (
-              <span
-                className="pnav-act-wrap"
-                onPointerEnter={hintEnter}
-                onPointerLeave={hintLeave}
-              >
-                <button
-                  type="button"
-                  className="pnav-act pnav-export"
-                  aria-haspopup="dialog"
-                  aria-expanded={exportOpen}
-                  aria-disabled={canExport ? undefined : 'true'}
-                  aria-describedby={canExport ? undefined : 'pnav-export-hint'}
-                  title={!roomy && canExport ? 'Export' : undefined}
-                  onClick={pressExport}
-                  onFocus={(e) => { if (!canExport && e.currentTarget.matches(':focus-visible')) setHintOpen(true) }}
-                  onBlur={() => setHintOpen(false)}
-                >
-                  <ExportIcon />
-                  <span className="pnav-act-label">Export</span>
-                </button>
-                {!canExport && (
-                  <span ref={hintRef} id="pnav-export-hint" role="tooltip" className={'pnav-tip' + (hintOpen ? ' is-open' : '')}>
-                    {exportHint}
-                  </span>
-                )}
-              </span>
-            )}
-
-            <div className={onDashboard || owner?.id === 'dashboard' ? 'pnav-dest pnav-dest--dash is-active' : 'pnav-dest pnav-dest--dash'}>
-              <Link
-                className="pnav-dest-link"
-                to={DASHBOARD_DESTINATION.to}
-                data-label={DASHBOARD_DESTINATION.label}
-                aria-current={owner?.id === 'dashboard' ? owner.current : undefined}
-                onClick={closeAll}
-              >
-                <FoldersGlyph size={16} />
-                <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
-              </Link>
-            </div>
-
-            {accountPending ? (
-              <div className="pnav-pop-wrap">
-                <span className="pnav-avatar-slot" aria-hidden="true" />
-              </div>
-            ) : user ? (
-              <div className="pnav-pop-wrap">
-                <button
-                  type="button"
-                  className={owner?.id === 'account' ? 'pnav-avatar-btn is-active' : 'pnav-avatar-btn'}
-                  ref={accountBtnRef}
-                  aria-expanded={menu === 'account'}
-                  aria-controls={menu === 'account' ? 'pnav-account-pop' : undefined}
-                  aria-label="Account and settings"
-                  aria-current={owner?.id === 'account' ? 'page' : undefined}
-                  onClick={() => toggleMenu('account')}
-                >
-                  {avatarUrl ? (
-                    <img className="pnav-avatar" src={avatarUrl} alt="" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="pnav-avatar" aria-hidden="true">{initialsStr}</span>
+          <HeaderActions
+            path={path}
+            navRef={navRef}
+            menu={menu}
+            onToggleMenu={toggleMenu}
+            onCloseMenu={closeAccountMenu}
+            search={{ open: searchOpen, shortcut, onOpen: openSearch }}
+            exporter={{ show: !isSalesPage, canExport, hint: exportHint, dialogOpen: exportOpen, onExport: openExport }}
+            youRef={accountBtnRef}
+            youPopRef={accountPopRef}
+            account={{
+              pending: accountPending,
+              signedIn: !!user,
+              current: owner?.id === 'account',
+              avatarUrl,
+              initials: initialsStr,
+              onLogin: () => { if (menuOffline.online) startLogin() },
+              gate: menuOffline.gate,
+              offlineNote: menuOffline.online ? null : <OfflineNote id={menuOffline.noteId} />,
+              menu: menu === 'account' && (
+                <>
+                  <AccountSwitcher onDone={closeAccountMenuAndRestoreFocus} />
+                  <div className="pnav-pop-sep" />
+                  <p className="pnav-pop-head">Appearance</p>
+                  <ThemeSeg />
+                  <div className="pnav-pop-sep" />
+                  <Link className="pnav-pop-item" to="/settings" onClick={closeAll}>
+                    <GearIcon />
+                    <span>Account and settings</span>
+                  </Link>
+                  {/* Which plan row is right is not known until the plan is. */}
+                  {planKnown && (
+                    <Link className="pnav-pop-item" to={isPro ? '/settings' : '/plans'} state={isPro ? planState : undefined} replace={isPro && onSettings} onClick={closeAll}>
+                      <TagIcon />
+                      <span>{isPro ? 'Manage plan' : 'Upgrade to Pro'}</span>
+                    </Link>
                   )}
-                </button>
-                {menu === 'account' && (
-                  <div
-                    className="pop pnav-pop pnav-pop--account"
-                    ref={accountPopRef}
-                    id="pnav-account-pop"
-                    role="group"
-                    aria-label="Account and settings"
-                    tabIndex={-1}
-                  >
-                    <AccountSwitcher onDone={closeAccountMenuAndRestoreFocus} />
-                    <div className="pnav-pop-sep" />
-                    <p className="pnav-pop-head">Appearance</p>
-                    <ThemeSeg />
-                    <div className="pnav-pop-sep" />
-                    <Link className="pnav-pop-item" to="/settings" onClick={closeAll}>
-                      <GearIcon />
-                      <span>Account and settings</span>
+                  <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}>
+                    <HelpIcon />
+                    <span>Help centre</span>
+                  </Link>
+                  <Link className="pnav-pop-item" to="/feedback" onClick={closeAll}>
+                    <FeedbackIcon />
+                    <span>Send feedback</span>
+                  </Link>
+                  {isAdmin && (
+                    <Link className="pnav-pop-item" to="/admin" onClick={closeAll}>
+                      <ShieldIcon />
+                      <span>Admin dashboard</span>
                     </Link>
-                    {/* Which plan row is right is not known until the plan is. */}
-                    {planKnown && (
-                      <Link className="pnav-pop-item" to={isPro ? '/settings' : '/plans'} state={isPro ? planState : undefined} replace={isPro && onSettings} onClick={closeAll}>
-                        <TagIcon />
-                        <span>{isPro ? 'Manage plan' : 'Upgrade to Pro'}</span>
-                      </Link>
-                    )}
-                    <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}>
-                      <HelpIcon />
-                      <span>Help centre</span>
-                    </Link>
-                    <Link className="pnav-pop-item" to="/feedback" onClick={closeAll}>
-                      <FeedbackIcon />
-                      <span>Send feedback</span>
-                    </Link>
-                    {isAdmin && (
-                      <Link className="pnav-pop-item" to="/admin" onClick={closeAll}>
-                        <ShieldIcon />
-                        <span>Admin dashboard</span>
-                      </Link>
-                    )}
-                    <div className="pnav-pop-sep" />
-                    <SignOutRows onDone={closeAccountMenuAndRestoreFocus} />
-                  </div>
-                )}
-              </div>
-            ) : (
-              // Signed out the account control is a "Log in" pill that opens the
-              // sign-in dialog directly, one click.
-              <div className="pnav-pop-wrap">
-                <button
-                  type="button"
-                  className="pnav-loginpill ui-pill-out"
-                  ref={accountBtnRef}
-                  aria-haspopup="dialog"
-                  onClick={() => { if (menuOffline.online) startLogin() }}
-                  {...menuOffline.gate}
-                >
-                  Log in
-                </button>
-                {!menuOffline.online && <OfflineNote id={menuOffline.noteId} />}
-              </div>
-            )}
+                  )}
+                  <div className="pnav-pop-sep" />
+                  <SignOutRows onDone={closeAccountMenuAndRestoreFocus} />
+                </>
+              ),
+            }}
+          />
 
-            <button
-              type="button"
-              className="pnav-mobile"
-              ref={mobileBtnRef}
-              aria-label={sheet ? 'Close menu' : 'Open menu'}
-              aria-expanded={sheet}
-              onClick={() => { sheetOpener.current = mobileBtnRef.current; setSheetSection('create'); setSheet((s) => !s) }}
-            >
-              <MenuGlyph open={sheet} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="pnav-mobile"
+            ref={mobileBtnRef}
+            aria-label={sheet ? 'Close menu' : 'Open menu'}
+            aria-expanded={sheet}
+            onClick={() => { sheetOpener.current = mobileBtnRef.current; setSheetSection('create'); setSheet((s) => !s) }}
+          >
+            <MenuGlyph open={sheet} />
+          </button>
         </div>
       </nav>
 

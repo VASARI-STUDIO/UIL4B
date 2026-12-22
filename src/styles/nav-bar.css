@@ -4,11 +4,13 @@
    a hovered trigger pair (global.css, "THE CHROMATIC OUTLINE"). */
 
 /* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680; 16 below 768. */
-.pnav.pnav .pnav-inner{padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px))}
-@media(min-width:768px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
-@media(min-width:1100px){.pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
-@media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:var(--s-5,24px)}}
-@media(min-width:1100px){.pnav.pnav .pnav-logo{margin-right:28px}}
+.pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px)) max(var(--s-4,16px),env(safe-area-inset-right,0px))}
+@media(min-width:768px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-5,24px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
+@media(min-width:1100px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-6,32px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
+.pnav.pnav .pnav-logo{min-width:44px;min-height:44px}
+@media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:var(--s-2,8px)}}
+@media(min-width:900px){.pnav.pnav .pnav-logo{margin-right:var(--s-6,32px)}}
+.pnav.pnav .pnav-dests{gap:0}
 
 /* Labels: 14/20 at 500, 600 for the current one, with the 600 width held. */
 .pnav-label{display:grid;position:relative;font:500 14px/20px var(--font)}
@@ -21,27 +23,26 @@
 /* Location: a 28 x 3 capsule under the label text, flush with the bar's
    bottom edge, with a 34%-41% slit. No fill. */
 .pnav-dest.is-active{background:none}
-.pnav-dest.is-active .pnav-label::after,.pnav.pnav .pnav-avatar-btn.is-active::before{content:"";position:absolute;left:calc(50% - 14px);bottom:-22px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
-.pnav.pnav .pnav-avatar-btn.is-active{background:none}
-/* The avatar's capsule is its ::before: on touch its ::after is the 44px hit area
-   (global.css), and sharing it put the capsule across the avatar. */
-.pnav.pnav .pnav-avatar-btn.is-active::before{bottom:-10px}
-
-/* Split pair: link 16 left / 4 right, then a 44 square chevron, no gap. */
+.pnav-dest.is-active .pnav-label::after{content:"";position:absolute;left:calc(50% - 14px);bottom:-22px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
+/* Word and arrow are two controls, 8 apart as drawn and 32 to the next word.
+   The arrow is a 44 target with its glyph at the left, and the word after it
+   gives up its left padding so the two boxes never overlap. The ring is pulled
+   back by the same 10px at each end so it still sits evenly round the pair. */
 .pnav-dest--menu{border-radius:var(--btn-radius)}
-.pnav-dest--menu>.pnav-dest-link{padding:0 var(--s-1,4px) 0 var(--s-4,16px)}
-.pnav-dest--dash .pnav-dest-link{flex-direction:row;gap:var(--s-2,8px)}
+.pnav-dest--menu>.pnav-dest-link{padding:0 2px 0 var(--s-4,16px)}
+.pnav.pnav .pnav-dest--menu+.pnav-dest>.pnav-dest-link{padding-left:6px}
+.pnav-dest--menu>.pnav-dest-arrow{position:relative;justify-items:start;padding-left:6px}
 .pnav-dest-link--more{gap:14px}
 .pnav-dest-link--more .pnav-chev{width:12px;height:12px}
-.pnav-dest-arrow,.pnav-find,.pnav-loginpill{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
+.pnav-dest-arrow{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
 .pnav-dest-link{transition:none}
 
 /* Hover uses --hvr; pressed --bg-3; open --bg-1 with an inset hairline. */
 @media(hover:hover) and (pointer:fine){
-  .pnav-dest:hover,.pnav-find:hover{background:var(--hvr);color:var(--t0)}
+  .pnav-dest:hover{background:var(--hvr);color:var(--t0)}
   .pnav-dest--menu:hover>*{color:var(--t0)}
 }
-.pnav-dest:active,.pnav-find:active{background:var(--bg-3);color:var(--t0)}
+.pnav-dest:active{background:var(--bg-3);color:var(--t0)}
 .pnav-dest--menu.is-open,.pnav-dest:has(.pnav-dest-link--more[aria-expanded="true"]){background:var(--bg-1);box-shadow:inset 0 0 0 1px var(--border);color:var(--t0)}
 .pnav-dest--menu.is-open>*{color:var(--t0)}
 .pnav-dest-arrow .pnav-chev{transition:transform var(--dur-2) var(--ease-entrance)}
@@ -60,13 +61,58 @@ html[data-reduced-motion="true"] .pnav-dest::before{transition:opacity 120ms lin
 @media(forced-colors:active){.pnav-dest::before{content:none}.pnav-dest.is-active .pnav-label::after{background:CanvasText}}
 
 /* Focus: 2px --t0, offset 2, on the real link or button. */
-.pnav-dest-link:focus-visible,.pnav-dest-arrow:focus-visible,.pnav-find:focus-visible,.pnav-loginpill:focus-visible,.pnav-avatar-btn:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+.pnav-dest-link:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+/* The arrow's ring is 28 square, centred on the glyph. */
+.pnav.pnav .pnav-dest-arrow:focus-visible{outline:none}
+.pnav-dest-arrow:focus-visible::after{content:"";position:absolute;left:-2px;top:8px;width:28px;height:28px;border:2px solid var(--t0);border-radius:var(--radius-pill)}
+/* The chroma ring, evened out (see the pair's padding above). */
+.pnav.pnav .pnav-dest--menu::before{right:10px}
+.pnav.pnav .pnav-dest--menu+.pnav-dest::before{left:-10px}
 
-/* Search: a field-shaped button, 280 x 44 at 1200 and up, a 44 square below. */
-.pnav-find{background:var(--inp);color:var(--t1)}
-.pnav-find-kbd{margin-left:auto;padding:3px 7px;border:1px solid var(--border);border-radius:var(--radius-xs);font:500 12px/16px var(--mono);color:var(--t2)}
-@media(min-width:1200px){.pnav-find{padding:0 10px 0 var(--s-4,16px)}.pnav-find-text{color:var(--t1)}}
+/* THE RIGHT SIDE (HeaderActions): words, then you. Every control is a 44 box;
+   what is drawn is a 36 pill behind it, so only the fill changes by state. */
+.pnav.pnav .pnav-actions{gap:0;margin-left:auto}
+.pnav-act{--fill:transparent;position:relative;isolation:isolate;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:var(--s-2,8px);min-width:44px;height:44px;margin:0;padding:0 var(--s-3,12px);border:0;border-radius:var(--radius-pill);background:none;color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;cursor:pointer;transition:color 120ms ease-out}
+.pnav-act::before{content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:inherit;background:var(--fill);transition:background-color 120ms ease-out}
+.pnav-act-ico{flex:0 0 auto}
+.pnav-find.is-away{visibility:hidden}
+.pnav-export.is-live,.pnav-you{color:var(--t0)}
+.pnav-you{--you:var(--bg-3);--fill:var(--you);margin-left:var(--s-1,4px);padding:0 var(--s-4,16px)}
+[data-theme=dark] .pnav-you{--you:var(--border)}
+.pnav-avatar-btn,.pnav-avatar-slot{width:44px;margin-right:-4px;padding:0}
+.pnav-avatar-btn::before{inset:4px}
+.pnav-avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-pill);object-fit:cover;font:600 12px/1 var(--font)}
+.pnav-avatar-slot{position:relative;display:block;height:44px}
+.pnav-avatar-slot::before{content:"";position:absolute;inset:4px;border-radius:var(--radius-pill);background:var(--bg-3)}
+.pnav-you-wrap{display:flex;align-items:center}
+@media(hover:hover){
+  .pnav-act:hover{--fill:var(--hvr);color:var(--t0);text-decoration:none}
+  .pnav-you:hover{--fill:color-mix(in oklab,var(--you),var(--t0) 8%)}
+  img.pnav-avatar{transition:opacity 120ms ease-out}
+  .pnav-avatar-btn:hover img.pnav-avatar{opacity:.88}
+}
+.pnav-act:active,.pnav-act[aria-expanded="true"]{--fill:color-mix(in oklab,var(--bg-0),var(--t0) 12%);color:var(--t0)}
+.pnav-you:active,.pnav-you[aria-expanded="true"]{--fill:color-mix(in oklab,var(--you),var(--t0) 18%)}
+.pnav-act:focus-visible{outline:none}
+.pnav-act:focus-visible::before{outline:2px solid var(--t0);outline-offset:2px}
+/* On an account page the avatar carries the location capsule. */
+.pnav-avatar-btn.is-active::after{content:"";position:absolute;left:calc(50% - 14px);bottom:-10px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
+@media(max-width:999.98px){
+  .pnav-find{width:44px;padding:0}
+  .pnav-find-text{display:none}
+}
+@media(max-width:767px){
+  .pnav-export .pnav-act-ico{display:none}
+}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) :is(.pnav-act,.pnav-act::before){transition:none}}
+html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:none}
+@media(forced-colors:active){.pnav-you::before{border:1px solid ButtonText}.pnav-avatar-btn.is-active::after{background:CanvasText}}
 
-/* Log in: an outline pill. Account: a 32 avatar in a 44 button. */
-.pnav-loginpill{padding:0 var(--s-4,16px);color:var(--t0)}
-.pnav.pnav .pnav-avatar-slot{border-radius:var(--btn-radius);background:none}
+/* The header's popovers: 280 wide, 8 under the bar, never taller than the window. */
+.pnav.pnav .pnav-actions .pnav-pop{top:calc(100% + 18px);right:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;overscroll-behavior:contain}
+.pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/20px var(--font)}
+.pnav.pnav .pnav-pop--export .pnav-pop-item{min-height:44px}
+/* Phones: a sheet on the bottom edge. */
+@media(max-width:767px){
+  .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(10,10,11,.45)}
+}

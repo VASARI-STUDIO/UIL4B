@@ -81,8 +81,6 @@
 
 /* ── The bar ───────────────────────────────────────────────────────────── */
 .pnav{background:var(--v3-ground);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--v3-hair)}
-.pnav-inner{gap:20px;padding:0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}
-@media(max-width:819px){.pnav-inner{gap:12px}}
 .pnav-logo{min-height:36px;padding:0 4px;border-radius:8px;color:var(--v3-ink)}
 .pnav-word{color:var(--v3-ink)}
 @media(hover:hover){.pnav-search-field:hover{background:var(--v3-l2h);color:var(--v3-ink);border-color:transparent}}
@@ -90,20 +88,13 @@
 @media(min-width:1100px){.pnav-search-field{padding:0 7px 0 14px;min-width:128px}.pnav-search-kbd{display:none}}
 @media(min-width:1140px){.pnav-search-field{min-width:164px}.pnav-search-kbd{display:inline-flex}}
 /* The symbol wordmark takes over at 999px and below (global.css stops at 939). */
-@media(min-width:768px) and (max-width:999px){.pnav-word .brand-logo-wide{display:none}.pnav-word .brand-logo-narrow{display:block}}
+@media(min-width:768px) and (max-width:899px){.pnav-word .brand-logo-wide{display:none}.pnav-word .brand-logo-narrow{display:block}}
 .pnav-trigger{gap:6px;height:36px;padding:0 12px;border-radius:999px;color:var(--v3-sec);font-weight:400;transition:background-color 100ms linear,color 100ms linear}
 .pnav-chev{opacity:.65;transition:transform 200ms var(--v3-ease)}
 @media(hover:hover){.pnav-trigger:hover{background:var(--v3-wash);color:var(--v3-ink)}}
 .pnav-trigger[aria-expanded="true"]{background:var(--v3-l2);color:var(--v3-ink)}
-.pnav-actions{gap:8px}
 .pnav .pnav-theme{margin-left:12px;background:var(--v3-l2);color:var(--v3-sec);border-radius:999px}
 @media(hover:hover){.pnav .pnav-theme:hover{background:var(--v3-l2h);color:var(--v3-ink)}}
-.pnav-act{height:36px;padding:0 14px 0 12px;border-radius:999px;background:var(--v3-l2);color:var(--v3-sec);font-weight:400;transition:background-color 100ms linear,color 100ms linear}
-@media(hover:hover){.pnav-act:not([aria-disabled="true"]):hover{background:var(--v3-l2h);color:var(--v3-ink)}}
-.pnav-act[aria-expanded="true"],.pnav-act[aria-current="page"]{background:var(--v3-l2);color:var(--v3-ink)}
-.pnav-act[aria-current="page"]{font-weight:500}
-.pnav-act[aria-disabled="true"]{background:var(--v3-l2);color:var(--v3-t56)}
-@media(max-width:899px){.pnav-act{width:36px;height:36px;padding:0}}
 .pnav-login{height:36px;padding:0 10px;border-radius:999px;color:var(--v3-sec);transition:background-color 100ms linear,color 100ms linear}
 @media(hover:hover){.pnav-login:hover{background:var(--v3-wash);color:var(--v3-ink)}}
 
@@ -119,21 +110,14 @@
 html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 @media(forced-colors:active){.pnav-upgrade::before{content:none}.pnav-upgrade{border:1px solid ButtonText}}
 
-.pnav-avatar-btn,.pnav-avatar,.pnav-avatar-slot{width:36px;height:36px}
-.pnav-avatar{border:0;background:var(--v3-raised);color:var(--v3-ink);box-shadow:inset 0 0 0 1px var(--v3-ring);font-size:13px;font-weight:500}
-.pnav-avatar-btn[aria-expanded="true"] .pnav-avatar{box-shadow:inset 0 0 0 1px var(--v3-ring),0 0 0 3px var(--v3-wash)}
-.pnav-avatar-slot{border-radius:999px;background:var(--v3-l2)}
 .pnav-more{width:36px;height:36px;border:0;background:var(--v3-l2);color:var(--v3-sec)}
 @media(hover:hover){.pnav-more:hover{background:var(--v3-l2h);color:var(--v3-ink)}}
 .pnav-more[aria-expanded="true"]{background:var(--v3-l2h);color:var(--v3-ink)}
 
 /* Press, and focus: ink rings everywhere in the shell. */
-.pnav-trigger:active,.pnav-act:active,.pnav-login:active,.pnav-upgrade:active,.pnav .pnav-theme:active,.pnav-more:active,.pnav-avatar-btn:active,.pnav-search-field:active{transform:scale(.97);transition-duration:120ms}
-.pnav-trigger:focus-visible,.pnav-search-field:focus-visible,.pnav-theme:focus-visible,.pnav-iconbtn:focus-visible,.pnav-act:focus-visible,.pnav-login:focus-visible,.pnav-upgrade:focus-visible,.pnav-avatar-btn:focus-visible,.pnav-more:focus-visible,.pnav-mobile:focus-visible,.pnav-logo:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+.pnav-trigger:active,.pnav-login:active,.pnav-upgrade:active,.pnav .pnav-theme:active,.pnav-more:active,.pnav-search-field:active{transform:scale(.97);transition-duration:120ms}
+.pnav-trigger:focus-visible,.pnav-search-field:focus-visible,.pnav-theme:focus-visible,.pnav-iconbtn:focus-visible,.pnav-login:focus-visible,.pnav-upgrade:focus-visible,.pnav-more:focus-visible,.pnav-mobile:focus-visible,.pnav-logo:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 
-/* The Export hint. */
-.pnav-tip{padding:7px 12px;border:0;border-radius:8px;background:var(--v3-raised);box-shadow:0 0 0 1px var(--v3-hair),var(--v3-shadow);color:var(--v3-ink);font-size:13px;line-height:18px;transition:opacity 120ms linear,visibility 0s linear 120ms}
-.pnav-tip.is-open{transition-delay:0s}
 
 /* ── Skip link ─────────────────────────────────────────────────────────── */
 .skip-link{top:max(8px,env(safe-area-inset-top,0px));padding:10px 16px;border-radius:8px;background:var(--v3-raised);color:var(--v3-ink);box-shadow:none;font-size:14px;font-weight:500;transition:transform 180ms var(--v3-ease)}
@@ -197,12 +181,9 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 
 /* ── Phone header, tab bar and sheet ───────────────────────────────────── */
 @media(max-width:767px){
-  .pnav-inner{gap:8px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
-  .pnav-actions{gap:8px}
-  .pnav-search-field,.pnav-act.pnav-export,.pnav-avatar-btn,.pnav-avatar,.pnav-avatar-slot,.pnav-mobile{width:44px;height:44px}
+  .pnav-search-field,.pnav-mobile{width:44px;height:44px}
   .pnav-search-field{padding:0}
-  .pnav-act.pnav-export,.pnav-mobile{border:0;background:var(--v3-l2);color:var(--v3-ink)}
-  .pnav-act.pnav-export[aria-disabled="true"]{color:var(--v3-t56)}
+  .pnav-mobile{border:0;background:var(--v3-l2);color:var(--v3-ink)}
   .pnav-mobile[aria-expanded="true"]{background:var(--v3-l2h)}
   .pnav-search-field{background:var(--v3-l2);color:var(--v3-ink);border-radius:999px}
 }
@@ -241,9 +222,9 @@ html[data-reduced-motion="true"] .pnav-upgrade::before{transition:none}
 /* ── Reduced motion: the shell fades and no more ───────────────────────── */
 html[data-reduced-motion="true"] .pnav-menu,html[data-reduced-motion="true"] .pnav .pnav-pop{animation:v3-mg-fade 120ms linear both}
 html[data-reduced-motion="true"] .pnav-chev{transition:none}
-html[data-reduced-motion="true"] :is(.pnav-trigger,.pnav-act,.pnav-login,.pnav-upgrade,.pnav-editorial-cta):active{transform:none}
+html[data-reduced-motion="true"] :is(.pnav-trigger,.pnav-login,.pnav-upgrade,.pnav-editorial-cta):active{transform:none}
 @media(prefers-reduced-motion:reduce){
   html:not([data-reduced-motion="false"]) .pnav-menu,html:not([data-reduced-motion="false"]) .pnav .pnav-pop{animation:v3-mg-fade 120ms linear both}
   html:not([data-reduced-motion="false"]) .pnav-chev{transition:none}
-  html:not([data-reduced-motion="false"]) :is(.pnav-trigger,.pnav-act,.pnav-login,.pnav-upgrade,.pnav-editorial-cta):active{transform:none}
+  html:not([data-reduced-motion="false"]) :is(.pnav-trigger,.pnav-login,.pnav-upgrade,.pnav-editorial-cta):active{transform:none}
 }
