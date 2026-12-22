@@ -25,7 +25,15 @@ const menuItem = async (page, id, label) => {
 }
 const stored = (page) => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}'))[0] || [])
 const storedName = async (page, id) => (await stored(page)).find((p) => p.id === id)?.name
-const sideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+// How far the page reaches past the screen. The root's scroll width alone says nothing where an ancestor clips,
+// so every part of the page is measured too.
+const sideScroll = (page) => page.evaluate(() => {
+  const root = document.documentElement
+  const right = Math.max(...[...document.querySelectorAll('.ws, .ws *')]
+    .filter((el) => el.getClientRects().length && !el.closest('svg, .ws-sr'))
+    .map((el) => el.getBoundingClientRect().right))
+  return Math.max(root.scrollWidth - root.clientWidth, Math.floor(right - root.clientWidth))
+})
 
 test.describe('finding', () => {
   test('a search highlights the tool and the project, and Enter opens the first tool', async ({ page }) => {
