@@ -680,7 +680,7 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending } = useProject()
+  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -1703,17 +1703,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     try {
       saveProject(pendingSave)
       closeSave('item')
-      toast?.('Project saved')
+      sayProjectKept(toast, 'Project saved')
     } catch (err) {
       // The free cap's refusal stays under the field, with the way forward as a link.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast])
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
   const overwriteWith = (project) => {
     try {
       overwriteProject(project.id)
       closeSave('item')
-      toast?.('Updated: ' + project.name)
+      sayProjectKept(toast, 'Updated: ' + project.name)
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save', 'error')
     }
