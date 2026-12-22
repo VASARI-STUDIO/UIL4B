@@ -47,7 +47,7 @@ const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 // Where focus lands when the More menu opens: the first usable item row, or the first
 // control inside a custom item. Never the phone sheet's Close button ahead of the list.
-const FIRST_MENU_CONTROL = 'button[data-tl-menu-item]:not([disabled]):not([aria-disabled="true"]), [data-tl-menu-item] :is(button, a[href], input, select, textarea, [tabindex]):not([disabled]):not([tabindex="-1"])'
+const FIRST_MENU_CONTROL ='button[data-tl-menu-item]:not([disabled]):not([aria-disabled="true"]), [data-tl-menu-item] :is(button, a[href], input, select, textarea, [tabindex]):not([disabled]):not([tabindex="-1"])'
 const PHONE = '(max-width: 767px)'
 
 function useMedia(query) {
@@ -243,7 +243,7 @@ export function ToolToolbar({
   const phone = useMedia(PHONE)
   const menuId = useId().replace(/:/g, '')
   const close = useCallback(() => setOpen(false), [setOpen])
-  const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true, modal: phone, initialFocus: FIRST_MENU_CONTROL })
+  const { triggerRef, popRef, closeToTrigger } = usePopover(open, close, { arrowNav: true, modal: phone, initialFocus: FIRST_MENU_CONTROL, arrowSkip: '.tl-sheet-x' })
   useToolSheet(open && phone, closeToTrigger, { ref: popRef, escape: false, initialFocus: FIRST_MENU_CONTROL })
   // On a phone the More sheet owns one history entry, so Back closes it instead of leaving the page.
   useCloseOnBack(open && phone, close)

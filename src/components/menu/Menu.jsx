@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import { useEscapeLayer } from '../palette/escapeLayer'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { anchorOutOfView, bottomObstruction, topObstruction } from '../../hooks/usePopover'
 import { menuKeyTarget, menuTypeahead, placeMenu, reachableRows } from './menuModel'
@@ -101,6 +102,10 @@ export default function Menu({
     done?.()
   }, [])
 
+  // The newest open layer answers Escape, so a menu opened over a sheet or dialog closes first and
+  // the one underneath stays open; focus goes back to the trigger.
+  useEscapeLayer(open, closeToTrigger)
+
   // Place before paint, in viewport coordinates, clear of the fixed bars.
   const place = useCallback(() => {
     const el = panelRef.current
@@ -146,7 +151,7 @@ export default function Menu({
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
       const here = inside(e.target) || e.target === live.current.anchor
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeToTrigger(); return }
+      // Escape is answered by the Escape layer below.
       if (e.key === 'Tab') {
         // Hand focus back to the trigger and let this Tab carry on from there.
         const target = live.current.returnTo || live.current.anchor

@@ -182,6 +182,12 @@ const NOT_A_PLAN_PRICE = [
       + 'values and totals are set dressing for a stockist table, not tiers of UIL4B.',
   },
   {
+    file: 'src/components/tool-previews/palette/lowtide/LowTidePoster.jsx',
+    context: /Tickets from/,
+    why: 'The Palette preview\'s Low Tide Sessions scene is a made-up festival poster. Its ticket '
+      + 'price ("Tickets from $45") is set dressing for a gig poster, not a tier of UIL4B.',
+  },
+  {
     file: 'src/utils/communityHandle.js',
     context: /\.replace\(\/\[\$5\]\/g, 's'\)|collapse repeated-character padding/,
     why: 'Regex syntax in the community-handle lookalike filter: "[$5]" is a character class '

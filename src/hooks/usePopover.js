@@ -31,6 +31,8 @@ import { useBackOnPhone } from './useCloseOnBack.js'
 // assistive technology to expect a single-tab-stop widget it isn't. Arrow keys
 // here are a movement convenience layered on a disclosure — every control keeps
 // its own tab stop, so a user who ignores the arrows loses nothing.
+// `arrowSkip` (a CSS selector) leaves matching controls out of the arrows, Home and
+// End; they keep their Tab stop. Unset, every focusable control takes part.
 // Inside an element marked `data-arrow-grid` (a grid of tiles) the arrows move
 // by row and column instead: Left/Right step through the tiles, Up/Down move a
 // whole row and stop at the edges. The column count is read from the grid's
@@ -264,7 +266,7 @@ function focusableAfter(trigger, panel) {
   return all.slice(at + 1).find(el => !panel.contains(el)) || null
 }
 
-export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false, modal = false } = {}) {
+export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false, modal = false, arrowSkip = null } = {}) {
   const triggerRef = useRef(null)
   const popRef = useRef(null)
   const closeRef = useRef(onClose)
@@ -388,7 +390,8 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       if (arrowNav && !ownsItsOwnKeys(e.target) && (panel === document.activeElement || panel.contains(document.activeElement))) {
         const grid = document.activeElement?.closest?.('[data-arrow-grid]')
         const inGrid = grid && panel.contains(grid)
-        const controls = focusablesIn(inGrid ? grid : panel)
+        // arrowSkip removes matching controls from the arrow stops; they keep their Tab stop.
+        const controls = focusablesIn(inGrid ? grid : panel).filter(el => !arrowSkip || !el.matches(arrowSkip))
         const at = controls.indexOf(document.activeElement)
         const next = inGrid
           ? popoverGridTarget(e.key, at, controls.length, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length)
@@ -444,7 +447,7 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       document.removeEventListener('keydown', onKey, true)
       unmark()
     }
-  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, modal, closeToTrigger])
+  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, modal, arrowSkip, closeToTrigger])
 
   return { triggerRef, popRef, closeToTrigger }
 }

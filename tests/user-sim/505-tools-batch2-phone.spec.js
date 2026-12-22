@@ -6,7 +6,7 @@
 //   - Copy size puts "1920x1080" on the clipboard; Gradient starts from the project palette;
 //     the 3D converter's idle format rows sit in a closed disclosure and, with no file loaded, it has no dock: "Choose a file" in the empty state is the one action.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -92,6 +92,7 @@ test('Gradient with no gradient of its own starts from the project palette', asy
     palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF', '#FF5A1F', '#12B76A'] },
   })))
   await go(page, '/create/gradient')
+  await openGradientControls(page)
   await expect(page.locator('.grd-stop-hex')).toHaveText(['#0051FF', '#FF5A1F', '#12B76A'])
 })
 

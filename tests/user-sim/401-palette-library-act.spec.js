@@ -17,7 +17,7 @@
 //   - make `.gpg-action` shorter than 44px in library-v3.css: the phone test's
 //     action height assertion goes red.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, openGradientControls } from './helpers.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 
 const PICK = LIBRARY_PALETTES.find((p) => p.pro !== true && new Set(p.colors.map((c) => c.toLowerCase())).size >= 2)
@@ -39,6 +39,8 @@ async function openPick(page) {
 /** The Gradient Generator has the palette's colours: they appear in a field or in the text. */
 async function expectStaged(page) {
   await expect(page).toHaveURL(/\/create\/gradient/)
+  // On a phone the generator's fields sit in the Controls sheet, closed on arrival.
+  await openGradientControls(page)
   const first = PICK.colors[0].replace('#', '')
   await expect.poll(
     () => page.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value).join(' ') + ' ' + document.body.innerText),

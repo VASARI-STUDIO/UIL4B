@@ -87,12 +87,14 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // its width on a scene switch.
   // A `desktopOnly` scene (the orders dashboard) has no Device switch either: it shows its width as text and
   // follows the card's rule, its 390 layout wherever the web scenes would show Phone.
-  const noSwitch = scene.id === 'card' || Boolean(scene.desktopOnly)
+  // A `fixed` scene (the poster and the post) is one sheet at one size: no switch, never the 390 layout, and it names its medium.
+  const fixed = Boolean(scene.fixed)
+  const noSwitch = scene.id === 'card' || Boolean(scene.desktopOnly) || fixed
   const hasDevices = !noSwitch && !compare
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
   const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
-  const viewport = scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const viewport = fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
   const cardPhone = phone || (!compare && webPhone)
@@ -132,10 +134,10 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           layout={layout}
           scenes={sceneList}
           devices={hasDevices ? DEVICES : undefined}
-          phoneFrame={noSwitch && !compare}
+          phoneFrame={noSwitch && !compare && !fixed}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
-          medium={scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
+          medium={fixed ? scene.medium : scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
           renderKey={(s) => <SceneKey id={s.id} t={t} />}
           sceneId={scene.id}
@@ -153,6 +155,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={legend}
           legendKeepWhere={3}
           flagShort={lift ? 'Primary lifted' : 'Pass as text'}
+          scaleShort={fixed}
           flag={flag}
           note={note}
           extra={compare && !phone && wide ? (

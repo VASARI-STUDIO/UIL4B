@@ -24,7 +24,7 @@
 // Each test carries a `// BREAK:` note: the one source change that turns it red.
 // Each was made, seen to fail, and put back.
 import { test, expect } from './base.js'
-import { go, watch, signIn, openProjectFromDashboard } from './helpers.js'
+import { go, watch, signIn, openProjectFromDashboard, openGradientControls } from './helpers.js'
 
 const NAME = 'Seeded Project 1'
 const DESKTOP = { width: 1440, height: 900 }
@@ -73,6 +73,8 @@ async function openProjectPage(page) {
 async function openGradientTool(page) {
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/gradient')
+  // On a phone the stop rows are in the Controls sheet (a no-op from 768 up).
+  await openGradientControls(page)
   await expect(stopButton(page, 2)).toBeVisible({ timeout: 15000 })
 }
 
@@ -505,6 +507,7 @@ test.describe('menus at 390', () => {
     await expect(anyMenu(page)).toHaveCount(0)
 
     await go(page, '/create/gradient')
+    await openGradientControls(page)
     await expect(stopButton(page, 1)).toBeVisible({ timeout: 15000 })
     await tintsButton(page).tap()
     await fits(tintsMenu(page), 'the tints menu')

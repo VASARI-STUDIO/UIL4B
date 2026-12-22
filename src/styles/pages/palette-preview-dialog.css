@@ -78,3 +78,6 @@
 @media (max-width:359.98px){
   .plb-modal--preview .ps--phone .ps-info [data-scale-label]{display:none}
 }
+/* Legend dots: a near-black colour must not vanish on the dark footer, so each carries a 1 px ring of the footer's ink. */
+.plb-modal--preview .ps-lg s{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--v3-ink) 28%,transparent)}
+.plb-modal--preview .ps-swatches s{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--v3-ink) 28%,transparent),0 0 0 2px var(--v3-wash)}

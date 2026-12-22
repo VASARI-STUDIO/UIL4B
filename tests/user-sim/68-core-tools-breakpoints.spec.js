@@ -16,7 +16,7 @@
 // `test` comes from ./base.js, not @playwright/test — that is where Google One
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls } from './helpers.js'
+import { go, watch, signIn, openTintControls, openGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 
@@ -183,6 +183,8 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
       // A 320px toolbar keeps undo, Randomise, Extra tools and Save on its row; the
       // seed chip is then the first row of the Extra tools sheet, and its picker
       // opens from there.
+      // The gradient's stop rows are in the Controls sheet on a phone (a no-op where there is none).
+      if (route === '/create/gradient') await openGradientControls(page)
       if (route === '/create/palette' && !(await page.locator(trigger).first().isVisible())) {
         await openPaletteTools(page)
       }
@@ -370,6 +372,7 @@ test('/create/gradient · the CSS output wraps inside its well, with no sideways
     const { ctx, page } = await at(browser, width)
     watch(page, `a developer reading the gradient's CSS at ${width}px`)
     await go(page, '/create/gradient')
+    await openGradientControls(page)
     const panel = page.getByRole('complementary', { name: 'Gradient controls' })
     const add = panel.getByRole('button', { name: /^Add a stop$/ })
     // Grow the ramp to twelve stops so the declaration is as long as it gets.
