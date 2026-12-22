@@ -486,17 +486,18 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (v) persistScale({ ratio: v })
   }
   const changeCustomRatio = (v) => { setCustomRatio(v); if (ratioId === 'custom') persistScale({ ratio: v }) }
-  // The main Base and Ratio controls work on the end of the scale the preview is showing.
+  // Below 1024 the main Base and Ratio controls work on the end of the scale the
+  // preview is showing; wider, the mobile pair sits beside them in Fine tuning.
   // Only the desktop pair is part of the saved scale.
-  const mobileShown = fluid ? width === 'mobile' : previewVw <= 768
+  const mobileShown = phone && (fluid ? width === 'mobile' : previewVw <= 768)
   const shownRatioId = mobileShown ? mobileRatioId : ratioId
   const shownRatio = mobileShown ? mobileRatio : ratio
   const shownCustom = mobileShown ? mobileCustomRatio : customRatio
   const changeShownRatioId = mobileShown ? setMobileRatioId : changeRatioId
   const changeShownCustom = mobileShown ? setMobileCustomRatio : changeCustomRatio
   const baseControl = mobileShown
-    ? { min: 12, max: 22, step: 0.5, decimals: 1, value: mobileBase, defaultValue: DEFAULTS.mobileBase, snaps: [14, 15, 16, 18], snapRadius: 0.6, onChange: setMobileBase, ariaLabel: 'Mobile base font size in pixels' }
-    : { min: 10, max: 28, value: base, defaultValue: DEFAULTS.base, snaps: [14, 16, 18, 20], onChange: changeBase, ariaLabel: 'Base font size in pixels' }
+    ? { min: 12, max: 22, inputMin: 12, inputMax: 22, step: 0.5, decimals: 1, value: mobileBase, defaultValue: DEFAULTS.mobileBase, snaps: [14, 15, 16, 18], snapRadius: 0.6, onChange: setMobileBase, ariaLabel: 'Mobile base font size in pixels' }
+    : { min: 10, max: 28, inputMin: 8, inputMax: 40, value: base, defaultValue: DEFAULTS.base, snaps: [14, 16, 18, 20], onChange: changeBase, ariaLabel: 'Base font size in pixels' }
   const changeLineHeight = (v) => { setLineHeight(v); persistScale({ lineHeight: v }) }
   const changeHeadingTrack = (v) => { setHeadingTrack(v); persistScale({ headingSpacing: v }) }
   const changeBodyTrack = (v) => { setBodyTrack(v); persistScale({ bodySpacing: v }) }
@@ -1048,8 +1049,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             id="tsc-base"
             className="tsc-range"
             unit=" px"
-            inputMin={8}
-            inputMax={40}
             {...baseControl}
           />
         </div>

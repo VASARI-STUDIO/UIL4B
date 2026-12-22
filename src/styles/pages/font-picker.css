@@ -419,7 +419,10 @@ html[data-reduced-motion="true"] .fbd-overlay .fbd-info:active { transform: none
 .fbd-overlay[data-short] .fbd-toolbar { margin-bottom: 6px; padding: 0; border: 0; box-shadow: none; }
 /* Still announced, not drawn. */
 .fbd-overlay[data-short] .fbd-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.fbd-overlay[data-short] .fbd-toolbar .lbry-toolbar-quick { display: none; }
+/* A phone on its side keeps the categories: nothing else there picks one. */
+@media (orientation: portrait) {
+  .fbd-overlay[data-short] .fbd-toolbar .lbry-toolbar-quick { display: none; }
+}
 .fbd-overlay[data-short] .fbd-grid { row-gap: 8px; }
 .fbd-overlay[data-short] .fbd-tile { height: 44px; padding: 2px 10px; }
 .fbd-overlay[data-short] .fbd-sample { font-size: 20px; -webkit-line-clamp: 1; line-clamp: 1; }

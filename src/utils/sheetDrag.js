@@ -48,4 +48,13 @@ function start(e) {
   document.addEventListener('pointercancel', end)
 }
 
-if (typeof document !== 'undefined') document.addEventListener('pointerdown', start)
+// Once a sheet has scrolled, a swipe on its heading belongs to the browser again
+// (tool-layout.css reads the attribute).
+function scrolled(e) {
+  if (e.target instanceof Element && e.target.classList.contains('tl-sheet')) e.target.toggleAttribute('data-scrolled', e.target.scrollTop > 0)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', start)
+  document.addEventListener('scroll', scrolled, { capture: true, passive: true })
+}

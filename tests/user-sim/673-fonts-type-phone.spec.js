@@ -112,6 +112,33 @@ test('a family whose file is blocked says so and offers Retry', async ({ page, c
   expect(clear, 'the message covers nothing else on the card').toEqual([])
 })
 
+// BREAK: drop the `specimens.get(family)` loop from retry() in useFaceStatus.js.
+test('Retry brings a failed family back and keeps keyboard focus on its card', async ({ page, context }) => {
+  let blocked = true
+  await context.route(/fonts\.gstatic\.com/, (route) => (blocked
+    ? route.abort()
+    : route.fulfill({ path: 'public/fonts/caveat-latin.woff2', contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } })))
+  await go(page, '/create/font-gallery')
+  const card = page.locator('.fg-card').filter({ has: page.locator('.fg-card-fail') }).first()
+  await expect(card).toBeVisible({ timeout: 30000 })
+  const name = await card.locator('.fg-card-fail button').getAttribute('aria-label')
+  const retry = page.getByRole('button', { name })
+  blocked = false
+  await retry.focus()
+  await page.keyboard.press('Enter')
+  await expect(retry).toHaveCount(0)
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.fg-card'))).toBe(true)
+  await page.waitForTimeout(3000)
+  await expect(retry).toHaveCount(0)
+})
+
+test('a phone on its side can still choose a category in the font browser', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 320 })
+  await openHeading(page)
+  await page.getByRole('button', { name: /browse heading/i }).click()
+  await expect(page.locator('.fbd-toolbar .lbry-toolbar-quick button').first()).toBeVisible()
+})
+
 // BREAK: remove `position: sticky` from `.fg-bar2--phone`.
 test('the gallery search is still in reach after a long scroll', async ({ page }) => {
   await go(page, '/create/font-gallery')
