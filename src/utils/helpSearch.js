@@ -69,12 +69,7 @@ export function searchHelp(query, { jobs, guides, bodies = {} }) {
     .sort((a, b) => order[a.kind] - order[b.kind])
 
   const all = terms.join(' ')
-  let found = match(all)
-  // A word only a guide's prose carries: better that guide than nothing.
-  if (!found.length) {
-    const prose = Object.fromEntries(Object.entries(bodies).map(([slug, text]) => [slug, foldWords(text)]))
-    found = match(all, prose)
-  }
+  const found = match(all)
   if (found.length) return { hits: shape(found), closest: false }
 
   const scores = new Map()
@@ -82,5 +77,12 @@ export function searchHelp(query, { jobs, guides, bodies = {} }) {
     for (const { article } of match(term)) scores.set(article, (scores.get(article) || 0) + 1)
   }
   const best = [...scores].sort((a, b) => b[1] - a[1] || order[byArticle.get(a[0]).kind] - order[byArticle.get(b[0]).kind])
+  // A word only a guide's prose carries: better that guide than nothing, but
+  // never ahead of a policy or help answer that carries some of the words.
+  if (!best.some(([article]) => byArticle.get(article).kind !== 'guide')) {
+    const prose = Object.fromEntries(Object.entries(bodies).map(([slug, text]) => [slug, foldWords(text)]))
+    const inProse = match(all, prose)
+    if (inProse.length) return { hits: shape(inProse), closest: false }
+  }
   return { hits: shape(best.slice(0, 3).map(([article]) => ({ article, snippet: null }))), closest: best.length > 0 }
 }

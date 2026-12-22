@@ -46,6 +46,12 @@ test('a word only a guide mentions shows that guide, and an unknown one shows no
   assert.deepEqual(run('how do i').hits, [])
 })
 
+test('a policy or help answer comes before words found only in guide text', () => {
+  const bodies = { 'colour-contrast': 'Charged twice. How much does it cost.' }
+  assert.equal(run('I was charged twice', bodies).hits[0].article.slug, 'page:refunds')
+  assert.equal(run('how much does it cost', bodies).hits[0].kind, 'job')
+})
+
 test('every page the search points at has the section it names', () => {
   const terms = read('src/pages/Terms.jsx')
   const info = read('src/pages/InfoCentre.jsx')
