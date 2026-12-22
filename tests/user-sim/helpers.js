@@ -1415,27 +1415,29 @@ export async function openChosenDialog(page, entry = 'Log in') {
 }
 
 /**
- * Open a saved project's own page from /projects, the way a person does: every brand is a row in the Brands
- * block (five show at first, the rest behind "Show all N"). Matches the brand's exact name, so "Seeded Project 1"
- * never opens "Seeded Project 10".
+ * Open a saved project's own page from /projects, the way a person does: each project is a cover, the newest
+ * first, the rest behind "Show all N projects" and archived ones behind "Archived (N)". Matches the exact name,
+ * so "Seeded Project 1" never opens "Seeded Project 10".
  */
 export async function openProjectFromDashboard(page, name) {
   const { row } = dashboardProjectLinks(page, name)
-  const showAll = page.getByRole('button', { name: /^Show all \d+$/ })
-  await expect(row.or(showAll).first(), `no brand row names "${name}"`).toBeVisible()
-  if (!(await row.count()) && (await showAll.count())) await showAll.click()
+  const showAll = page.getByRole('button', { name: /^Show all \d+ projects$/ })
   const archivedBtn = page.getByRole('button', { name: /^Archived \(\d+\)$/ })
+  await expect(row.or(showAll).or(archivedBtn).first(), `no project cover names "${name}"`).toBeVisible()
+  if (!(await row.count()) && (await showAll.count())) await showAll.click()
   if (!(await row.count()) && (await archivedBtn.count())) await archivedBtn.click()
   return row.click()
 }
 
-/** The place a saved project's name is a link on /projects: { row } (the Brands block's row for it; lead and mini are the same row). */
+/** A saved project on /projects: { item } is its cover, { row } (also lead and mini) the link that opens it. */
 export function dashboardProjectLinks(page, name) {
-  const row = page.locator('.dc-brands').getByRole('link', { name, exact: true })
-  return { row, lead: row, mini: row, item: page.locator('.dc-brands li.dc-b').filter({ has: page.getByRole('link', { name, exact: true }) }) }
+  const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
+  const item = page.locator('.ws li[data-project]').filter({ has: page.locator('.ws-cap b', { hasText: exact }) })
+  const row = item.locator(':scope > a')
+  return { row, lead: row, mini: row, item }
 }
 
-/** One locator for a project's link on /projects, wherever it sits (the latest sheet or a mini). */
+/** One locator for a project's link on /projects. */
 export function projectLink(page, name) {
   return dashboardProjectLinks(page, name).row
 }

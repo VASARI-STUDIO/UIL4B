@@ -138,7 +138,7 @@ test.describe('a returning free account managing its projects', () => {
 
     await page.getByRole('link', { name: 'All projects' }).click()
     await page.getByRole('button', { name: /^Archived \(\d+\)$/ }).click()
-    await expect(dashboardProjectLinks(page, 'Seeded Project 1').item.locator('.nx'),
+    await expect(dashboardProjectLinks(page, 'Seeded Project 1').item.locator('.ws-cap small'),
       'and the dashboard tells the account it still has it, marked archived').toHaveText('Archived')
 
     await openProjectFromDashboard(page, 'Seeded Project 1')
