@@ -5844,6 +5844,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const packsProAddsCount = useMemo(() => packsProAdds(ALL_PACKS), [])
   // The signed-out sample's sets, named under the gate so "outline sets" points at something real.
   const anonPackNames = useMemo(() => ALL_PACKS.filter((p) => tierOf(p) === 'anon').map(packLabel), [])
+  // During a search the end band counts and names the sets the results came from.
+  const resultPacks = useMemo(() => [...new Set(icons.map((i) => i.pack))], [icons])
   const openGate = useCallback((need) => {
     // The reason string follows the convention every gate in this app uses — a
     // short lowercase verb phrase naming the action, which LoginPopup renders
@@ -6095,9 +6097,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   useEffect(() => { userScrolledRef.current = false }, [query])
   useEffect(() => {
     const scrolled = () => { userScrolledRef.current = true }
-    window.addEventListener('wheel', scrolled, { passive: true })
-    window.addEventListener('touchmove', scrolled, { passive: true })
-    return () => { window.removeEventListener('wheel', scrolled); window.removeEventListener('touchmove', scrolled) }
+    const onKey = (e) => {
+      // Page keys scroll the page from anywhere; the others only outside a text field.
+      const typing = e.target instanceof Element && e.target.closest('input, textarea, select')
+      if (e.key === 'PageUp' || e.key === 'PageDown' || (!typing && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Tab'].includes(e.key))) scrolled()
+    }
+    // A press on the page's own scrollbar lands beyond the document's width.
+    const onPress = (e) => { if (e.clientX >= document.documentElement.clientWidth) scrolled() }
+    const events = [['wheel', scrolled], ['touchmove', scrolled], ['keydown', onKey], ['mousedown', onPress]]
+    for (const [type, fn] of events) window.addEventListener(type, fn, { passive: true })
+    return () => { for (const [type, fn] of events) window.removeEventListener(type, fn) }
   }, [])
   const [resultsTarget] = useState(() => ({ get current() { return userScrolledRef.current ? null : bandSentinelRef.current } }))
   useResultsScroll(resultsTarget, [query, query ? loading : false])
@@ -6876,9 +6885,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
                 body={teaseBand === 'anon'
-                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, new Set(icons.map((i) => i.pack)).size, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
-                  : ICON_GATE_COPY.end.anon.body(icons.length, new Set(icons.map((i) => i.pack)).size, freeSetCount)}
-                names={anonPackNames.join(', ')}
+                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
+                  : ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)}
+                names={(query ? resultPacks.map(packLabel) : anonPackNames).join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
                 onAction={() => openGate('free')}
                 secondary={ICON_GATE_COPY.end.anon.secondary}
