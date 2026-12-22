@@ -209,7 +209,7 @@ export function quietInk(ink, toward, grounds) {
 export function kitInk(colors, primaryScale, canvas) {
   if (colors[4] && contrast(colors[4], canvas) >= 4.5) return { hex: colors[4], source: 'Selected scale', index: 4 }
   const stop = ['950', '900'].find((s) => contrast(primaryScale[s], canvas) >= 4.5)
-  if (stop) return { hex: primaryScale[stop], source: `Primary ${stop} · generated scale`, index: null }
+  if (stop) return { hex: primaryScale[stop], source: 'Made from Primary', index: null }
   const black = contrast('#000000', canvas) >= contrast('#FFFFFF', canvas)
   return { hex: black ? '#000000' : '#FFFFFF', source: 'Set for contrast · generated scale', index: null, plain: true }
 }
@@ -230,7 +230,7 @@ export function kitPalette(design) {
   const primary = colors[0]
   const fromPalette = (i) => ({ hex: colors[i], source: 'Selected scale', index: i })
   const page = pageScale(design, primary)
-  const fromPrimary = (stop) => ({ hex: page[stop], source: `Primary ${stop} · generated scale`, index: null })
+  const fromPrimary = (stop) => ({ hex: page[stop], source: 'Made from Primary', index: null })
 
   const pine = { hex: primary, source: 'Selected scale', index: 0 }
   const lilac = colors[1] ? fromPalette(1) : fromPrimary('100')
