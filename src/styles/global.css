@@ -1682,11 +1682,11 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    over the fields and the submit button on a small screen, 320x640 and 390x640.
    Gone there; the form scrolls, with nothing fixed over it. */
 @media(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
-/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn on
-   small screens, where the bubble never is, so a screen never carries both. */
+/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn
+   wherever the bubble is not, so a screen always carries one and never both. */
 .report-problem{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:none;border:0;font-family:var(--font);font-size:var(--fs-13);color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .report-problem:hover{color:var(--t0)}
-@media(max-width:640px),(max-height:500px){.report-problem{display:inline-flex}}
+@media(pointer:coarse),(max-width:1439px),(max-height:500px){.report-problem{display:inline-flex}}
 
 /* ─── Feedback modal (global floating feedback button popup) ─── */
 .fb-overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:var(--scrim);animation:cp-fade var(--dur-2) var(--ease-entrance)}
@@ -4347,12 +4347,12 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
 @keyframes bill-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (max-width:520px){
-  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto}
+  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:auto}
 }
 /* Where the phone tab bar is fixed along the bottom, the banner stacks above
-   it instead of under it. */
+   it instead of under it. The 74px in both leaves a toast its own row below. */
 @media (max-width:767px){
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom))}
+  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
 }
 html[data-reduced-motion="true"] .bill-banner{animation:none}
 @media (prefers-reduced-motion:reduce){
@@ -5108,7 +5108,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   html[data-foot-notice]{--toast-dock:calc(var(--foot-notice-h,0px) + 8px)}
   html.has-tabbar[data-foot-notice]{scroll-padding-bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 16px)}
   html[data-foot-notice] .app-shell{padding-bottom:calc(var(--foot-notice-h,0px) + 16px)}
-  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 20px)}
+  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 82px)}
 }
 /* ONE HEIGHT IN EVERY STATE. The bar keeps the same height whatever it says
    (idle, sending, sent, failed, verified) at a given width: 62px above 520px

@@ -50,6 +50,18 @@ test.describe('2: the floating Feedback button only where it covers nothing', ()
   }
 })
 
+test.describe('2b: where the button steps aside, what stood beside it still works', () => {
+  for (const width of [768, 1280, 1439]) {
+    test(`/login at ${width} has a visible Report a problem`, async ({ page }) => {
+      watch(page, 'someone who cannot sign in')
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/login')
+      await expect(page.locator('.global-feedback-btn')).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Report a problem' })).toBeVisible()
+    })
+  }
+})
+
 test.describe('3: no heading over an empty list on /learn/help', () => {
   test('"Leaves as" shows only with files under it', async ({ page }) => {
     watch(page, 'someone reading how colours work')
