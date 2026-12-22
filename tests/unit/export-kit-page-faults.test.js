@@ -3,7 +3,7 @@
 //   2. A fitted ink takes its own name.                 Break: drop the rename beside fitInk in brandFromProject.js.
 //   3. An unnamed project reads "Your brand" on the website, and the identity name wins over it.
 //                                                       Break: have siteBrand return the name "Your name"; send documentProjectName from the runner.
-//   4. Printed shares add to 100.                       Break: return Math.round(share * 100) in exportThemes/v2/index.js.
+//   4. Printed shares add to 100.                       Break: return Math.round(share * 100) in exportThemes/v2/index.js; or give the spare points to the smallest.
 //   5. The mark page's number has its own ground.       Break: remove the rect patched into 38_foundry/bold.js.
 //   6. The grid page's "Email" label is in the ink.     Break: put c: 'quiet' back on it in 38_foundry/pages.js.
 //   7. A failure log has a code and a code line, never the message.
@@ -51,8 +51,9 @@ test('3. the name rule: project, else identity, else "Your brand"', () => {
 })
 
 test('4. shares are whole and add to 100', () => {
-  assert.deepEqual(wholePercents([1, 1, 1]), [34, 33, 33])
+  assert.deepEqual(wholePercents([1 / 3, 1 / 3, 1 / 3]), [34, 33, 33])
   assert.deepEqual(wholePercents([0, 0]), [0, 0])
+  assert.deepEqual(wholePercents([0.228, 0.114, 0.114, 0.4, 0.114]), [23, 11, 11, 44, 11], 'equal colours print equal shares')
   const shares = v2BrandFrom(E.projectToBrand({ design: DESIGN, fit: true }), DESIGN).colours.map((c) => c.share)
   assert.equal(shares.reduce((a, b) => a + b, 0), 100)
 })

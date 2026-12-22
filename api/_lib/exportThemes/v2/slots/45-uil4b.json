@@ -2974,7 +2974,7 @@
    "size": 12,
    "lines": 1,
    "width": 560,
-   "limit": 27,
+   "limit": 31,
    "pages": [
     "palette"
    ],
@@ -2989,7 +2989,7 @@
    "size": 15,
    "lines": 1,
    "width": 560,
-   "limit": 27,
+   "limit": 30,
    "pages": [
     "palette"
    ],
@@ -3099,7 +3099,7 @@
    "size": 12,
    "lines": 1,
    "width": 560,
-   "limit": 29,
+   "limit": 31,
    "pages": [
     "palette"
    ],
@@ -3155,11 +3155,11 @@
   },
   "palette.text-c5": {
    "type": "text",
-   "default": "The brand blue. Fills, the mark",
+   "default": "The brand blue. Fills, the mark, selected things",
    "size": 12,
-   "lines": 3,
+   "lines": 4,
    "width": 80,
-   "limit": 31,
+   "limit": 48,
    "pages": [
     "palette"
    ],
@@ -3184,11 +3184,11 @@
   },
   "palette.text-c7": {
    "type": "text",
-   "default": "The highlight. Once a page, behind dark",
+   "default": "The highlight. Once a page, behind dark text",
    "size": 12,
-   "lines": 3,
+   "lines": 4,
    "width": 80,
-   "limit": 39,
+   "limit": 44,
    "pages": [
     "palette"
    ],
