@@ -1345,7 +1345,10 @@ html[data-reduced-motion="true"] .fg-page .fg-card-preview--pending .fg-card-nam
 .fg-page .fg-card-fail button:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 @media (pointer: coarse) { .fg-page .fg-card-fail button { min-height: 44px; } }
 
+/* Where a new set of results starts, clear of the pinned toolbar. */
+.fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 72px); }
 /* On a phone the search stays under the toolbar while the list scrolls. */
 @media (max-width: 767px) {
-  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; padding-block: 0 8px; background: var(--tl-page); }
+  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; margin: -4px calc(-1 * var(--fg-pad)) 0; padding: 4px var(--fg-padr) 8px var(--fg-padl); background: var(--tl-page); }
+  .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 112px); }
 }

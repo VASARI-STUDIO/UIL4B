@@ -859,6 +859,20 @@ export default function FontGallery({ onCopy, toast }) {
 
   const ready = status !== 'loading'
 
+  // A new search or filter starts from its first result: further down the page,
+  // the best matches would sit above the screen, behind the pinned search.
+  const resultsRef = useRef(null)
+  const listKey = `${query.trim()}|${category}|${style}|${sort}`
+  const shownKey = useRef(listKey)
+  useLayoutEffect(() => {
+    if (shownKey.current === listKey) return
+    shownKey.current = listKey
+    const el = resultsRef.current
+    if (!el) return
+    const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+    if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [listKey])
+
   // The switcher's two answers: the project's own faces, or the sample pair the
   // other two tools open on. The faces are loaded so the switcher paints in them.
   const switchHeading = ownFont(design, 'heading') || SAMPLE_HEADING
@@ -1197,7 +1211,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={bandVars}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
         {filtered.length === 0 ? (

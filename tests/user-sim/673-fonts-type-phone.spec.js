@@ -195,3 +195,45 @@ test('the pinned gallery search stays under every sheet and menu', async ({ page
     await expect(panel).toBeHidden()
   }
 })
+
+// BREAK: drop the `scrollIntoView` from the list effect in FontGallery.jsx.
+for (const [what, act] of [
+  ['a search', (page) => page.locator('.fg-search input').locator('visible=true').first().fill('a')],
+  ['a category', (page) => page.locator('.fg-chip').nth(1).click()],
+]) {
+  test(`${what} made far down the gallery starts at its first result`, async ({ page }) => {
+    await go(page, '/create/font-gallery')
+    await page.locator('.fg-card').nth(10).waitFor()
+    await page.evaluate(() => window.scrollTo({ top: 2400, behavior: 'instant' }))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(2000)
+    const before = await page.locator('.fg-count').textContent()
+    await act(page)
+    await expect(page.locator('.fg-count')).not.toHaveText(before)
+    await expect.poll(() => page.evaluate(() => {
+      const bar = document.querySelector('.fg-bar2--phone').getBoundingClientRect()
+      const card = document.querySelector('.fg-card').getBoundingClientRect()
+      return card.top >= bar.bottom && card.bottom < window.innerHeight
+    })).toBe(true)
+  })
+}
+
+// BREAK: remove the `.fpr-sheet .fpr-fam-fail` row in font-pair-board.css.
+for (const width of [360, 390]) {
+  test(`a font that did not load keeps its message inside the sheet at ${width}`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 664 })
+    await context.route(/fonts\.gstatic\.com/, (route) => route.abort())
+    await openHeading(page)
+    await page.getByRole('button', { name: /browse heading/i }).click()
+    await page.locator('.fbd-dialog input').first().fill('Plus Jakarta')
+    await page.locator('.fbd-tile[aria-label^="Use Plus Jakarta Sans"]').click()
+    const fail = page.locator('.fpr-sheet .fpr-fam-fail')
+    await expect(fail).toBeVisible({ timeout: 30000 })
+    const box = await fail.evaluate((el) => {
+      const sheet = el.closest('.fpr-sheet')
+      return { right: el.querySelector('button').getBoundingClientRect().right, height: el.getBoundingClientRect().height, sideways: sheet.scrollWidth - sheet.clientWidth }
+    })
+    expect(box.right).toBeLessThanOrEqual(width)
+    expect(box.height).toBeLessThanOrEqual(52)
+    expect(box.sideways).toBe(0)
+  })
+}
