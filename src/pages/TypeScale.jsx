@@ -839,7 +839,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const ratioRec = RATIOS.find(r => r.id === shownRatioId)
   // "Augmented fourth" is the one name too long for the phone's controls; the
   // list and the control's own label keep it in full.
-  const ratioShort = ratioRec?.label?.replace(/ ratio$/i, '').replace(/^(\w{8,}) fourth$/, '$1 4th') || 'Custom'
+  const ratioShort = ratioRec?.label?.replace(/ ratio$/i, '').replace(/^(\w{8,}) fourth$/, (_, word) => `${word} 4th`) || 'Custom'
   const dockRatio = (
     <button
       type="button"
