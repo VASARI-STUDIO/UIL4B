@@ -111,3 +111,5 @@
 /* The site map sits on the same frame and title size as the other reading pages. */
 .mkt.mk-map .mk-wrap { max-width: calc(1240px * var(--ws, 1)); padding-inline: max(clamp(12px, 3vw, 36px), env(safe-area-inset-left, 0px)) max(clamp(12px, 3vw, 36px), env(safe-area-inset-right, 0px)); }
 .mkt.mk-map .mk-h1 { font-size: var(--fs-page-title); }
+/* Shorter rows: a smaller preview, so the list reads as a map. Phones already use 72px. */
+@media (min-width: 768px) { .mkt.mk-map .mk-row:not(.mk-row--text) { grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; padding-block: 8px; } }
