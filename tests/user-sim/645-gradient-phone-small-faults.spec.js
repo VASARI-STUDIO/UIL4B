@@ -64,16 +64,28 @@ for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568]]) {
   test.describe(`Gradient text check at ${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
 
-    test('its panel does not cover More below', async ({ page }) => {
+    test('the fixes sit in the dock: nothing covers the headline and no button moves', async ({ page }) => {
       await page.addInitScript((g) => localStorage.setItem('vs-current-design', JSON.stringify({ gradient: g })), PALE)
       await arrive(page, 'a designer scrolling the hero preview')
       await page.getByRole('button', { name: /^Preview/ }).first().click()
-      // The default passes, so load one that fails: only then is there a panel to open.
+      // The default passes, so load one that fails: only then is there anything to fix.
       const fix = page.locator('.gpv').getByRole('button', { name: 'Fix text' })
       await expect(fix).toBeVisible()
       await expect(page.locator('.gpv-tag')).toHaveCount(0)
+      const at = (el) => el.evaluate((node) => { const b = node.getBoundingClientRect(); return [b.left, b.top].map(Math.round) })
+      const start = await at(fix)
       await fix.click()
-      await expect(page.locator('.gpv-tag')).toBeVisible()
+      const done = page.locator('.gpv').getByRole('button', { name: 'Done' })
+      const scrim = page.locator('.gpv-dockfixes').getByRole('button', { name: 'Add scrim' })
+      const spot = await at(scrim)
+      expect(await at(done), 'Done is where Fix text was').toEqual(start)
+      await scrim.click()
+      await expect(page.locator('.gpv .ps-foot, .gpv').getByText(/Hero text [\d.]+:1$/).first()).toBeVisible()
+      expect(await at(done), 'Done stays put').toEqual(start)
+      expect(await at(scrim), 'Add scrim stays put').toEqual(spot)
+      await expect(page.locator('.gpv-tag'), 'nothing is laid over the hero').toHaveCount(0)
+      const dock = await page.locator('.gpv .ps-dock').evaluate((el) => el.scrollWidth - el.clientWidth)
+      expect(dock, 'the dock fits').toBeLessThanOrEqual(1)
       const more = page.locator('.gpv').getByRole('button', { name: 'Scroll the preview down' })
       await expect(more).toBeVisible()
       const free = () => more.evaluate((el) => {
@@ -81,6 +93,11 @@ for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568]]) {
         return [.1, .5, .9].every((x) => [.1, .5, .9].every((y) => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))))
       })
       await expect.poll(free, { message: 'the whole button takes a tap' }).toBe(true)
+      // Escape closes the fixes first, not the whole preview.
+      await scrim.focus()
+      await page.keyboard.press('Escape')
+      await expect(fix).toBeFocused()
+      expect(await at(fix)).toEqual(start)
     })
   })
 }
