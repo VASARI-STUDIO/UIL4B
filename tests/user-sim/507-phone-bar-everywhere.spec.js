@@ -261,7 +261,12 @@ test.describe('phone bar everywhere, 390', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await phone(page, '/projects')
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light')
-    expect(await page.locator('.db').evaluate((el) => getComputedStyle(el).backgroundColor), 'the light dashboard is not the dark ground').not.toBe('rgb(6, 6, 7)')
+    const ground = await page.locator('.ws').evaluate((el) => {
+      let node = el
+      while (node && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement
+      return node ? getComputedStyle(node).backgroundColor.match(/\d+/g).slice(0, 3).map(Number) : null
+    })
+    expect(Math.min(...ground), 'the light page is painted on a light ground').toBeGreaterThan(200)
   })
 })
 

@@ -6,7 +6,7 @@
 //
 // The contract this file holds: a Free account that already holds 3 projects ends up with no more than 3,
 // whatever it does while the list is loading or has failed, and
-//   - no cached copy, list loading: the heading row's New project is disabled (aria-busy) and does nothing;
+//   - no cached copy, list loading: there is no control that can start a project;
 //   - no cached copy, list failed: there is no New project, only Try again, and a save from the palette
 //     builder is refused in words, nothing created;
 //   - a cached copy of the account (1 or more projects): the cached count is used at once, so New project
@@ -18,7 +18,7 @@
 // ── MUTATION ────────────────────────────────────────────────────────────────
 //   src/pages/Projects.jsx startNew(): drop the `atProjectLimit` check -> the control, and the cached-copy
 //     "3 cached" test, go red.
-//   Projects.jsx: revert `disabled={checking}` and `if (checking) return` -> the loading test goes red.
+//   Projects.jsx `showNew`: show the button while the list is loading -> the loading tests go red.
 //   ProjectContext.jsx saveProject(): remove the `projectCountKnown` throw -> the palette Save-while-failed
 //     test goes red.
 //   ProjectContext.jsx projectCountKnown: put `pulledUid === uid &&` back before `hasDeviceCopy` -> the
@@ -89,17 +89,22 @@ async function stalledThenFailed(page) {
   await fullAccountOnAFreshDevice(page, { slowReads: NEVER })
   await go(page, '/projects')
   await expect(loading(page), 'the list has not arrived').toBeVisible()
-  await expect(newInTitleRow(page)).toBeDisabled()
+  await noWayToStart(page)
   await page.clock.fastForward(GIVE_UP_MS + 1000)
   await expect(page.getByRole('alert').filter({ hasText: /Your projects didn.t load/ })).toBeVisible({ timeout: 10_000 })
   await onlyTryAgain(page)
 }
 
+/** Nothing on the page can start a project: not the heading row, not an empty tile. */
+async function noWayToStart(page) {
+  await expect(page.locator('.ws [data-new]'), 'nothing on the page starts a project').toHaveCount(0)
+  await expect(page.getByRole('button', { name: /new project/i })).toHaveCount(0)
+}
+
 /** A failed list with nothing held on the device offers Try again and no way to start a project. */
 async function onlyTryAgain(page) {
   await expect(page.locator('.ws-fail').getByRole('button', { name: 'Try again' })).toBeVisible()
-  await expect(page.locator('.ws [data-new]'), 'nothing on the page starts a project').toHaveCount(0)
-  await expect(page.getByRole('button', { name: /new project/i })).toHaveCount(0)
+  await noWayToStart(page)
 }
 
 /** On /create/palette: open Save or share, name the project and press Enter. */
@@ -135,26 +140,20 @@ test.describe('New project while the allowance is not known', () => {
     await expect(rail(page)).toHaveCount(0)
   })
 
-  test('while the list is loading on a device with no copy, New project is disabled and does nothing', async ({ page }) => {
+  test('while the list is loading on a device with no copy, nothing can start a project', async ({ page }) => {
     test.setTimeout(120_000)
     watch(page, 'a Free designer with three projects on a new device, list still loading')
     await fullAccountOnAFreshDevice(page, { slowReads: [{ path: 'sync/projects', ms: HOLD_MS }] })
     await go(page, '/projects')
     await expect(loading(page), 'the list has not arrived').toBeVisible()
-    const newProject = newInTitleRow(page)
-    await expect(newProject).toBeDisabled()
-    await expect(newProject).toHaveAttribute('aria-busy', 'true')
-    // A disabled button takes no pointer press, so the click is sent to the element itself.
-    await newProject.evaluate((el) => el.click())
+    await noWayToStart(page)
     await expect(rail(page)).toHaveCount(0)
-    await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
     await expect(page).toHaveURL(/\/projects$/)
     // The account answers: the three arrive, and nothing else was created on either side.
     const { device, account } = await settle(page, null)
     expect([...device].sort(), 'the device holds exactly the account’s three').toEqual(['r1', 'r2', 'r3'])
     expect([...account].sort(), 'the account holds exactly its three').toEqual(['r1', 'r2', 'r3'])
-    await expect(newProject).toBeEnabled()
-    await newProject.click()
+    await newInTitleRow(page).click()
     await expect(page.getByTestId('project-create-refusal')).toContainText(FULL)
   })
 

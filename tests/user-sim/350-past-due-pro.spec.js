@@ -54,7 +54,7 @@ const answerStripe = (page) => page.route('https://billing.stripe.test/**', (rou
 const banner = (page) => page.locator('.bill-banner')
 
 test.describe('a Pro account inside the 7-day grace', () => {
-  test('is still Pro: Manage plan, no Upgrade row, and the plan line says Pro', async ({ page }) => {
+  test('is still Pro: Manage plan, no Upgrade row, and the count says Pro', async ({ page }) => {
     watch(page, 'a Pro subscriber one day into a failed payment')
     await signIn(page, { plan: 'pro', subscription: failing(1), projects: 1 })
     await go(page, '/projects')
@@ -63,7 +63,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await expect(menu.getByRole('link', { name: 'Manage plan' })).toBeVisible()
     await expect(menu.getByRole('link', { name: 'Upgrade to Pro' })).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await expect(page.locator('.db-plan').getByText('You’re on Pro.')).toBeVisible()
+    await expect(page.locator('.ws-ph').first()).toContainText('1 on Pro')
     await expect(page.getByRole('link', { name: /^See (all )?plans$/i })).toHaveCount(0)
   })
 
@@ -131,13 +131,13 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await banner(page).getByRole('button', { name: 'Dismiss this notice' }).click()
     await expect(banner(page)).toHaveCount(0)
     await go(page, '/projects')
-    await expect(page.locator('.db-plan').getByText('You’re on Pro.'), 'the page is back, still Pro').toBeVisible()
+    await expect(page.locator('.ws-ph').first(), 'the page is back, still Pro').toContainText('1 on Pro')
     await expect(banner(page), 'still dismissed after a reload').toHaveCount(0)
   })
 })
 
 test.describe('a Pro account past the 7-day grace', () => {
-  test('is Free again: the Upgrade pill is back and the plan line says Free', async ({ page }) => {
+  test('is Free again: the Upgrade pill is back and the count says Free', async ({ page }) => {
     watch(page, 'a subscriber ten days into a failed payment')
     await signIn(page, { plan: 'free', subscription: failing(10), projects: 1 })
     await go(page, '/projects')
@@ -146,7 +146,7 @@ test.describe('a Pro account past the 7-day grace', () => {
     await expect(row).toBeVisible()
     await expect(row).toHaveAttribute('href', '/plans')
     await page.keyboard.press('Escape')
-    await expect(page.locator('.db-plan').getByText('You’re on Free.')).toBeVisible()
+    await expect(page.locator('.ws-ph').first()).toContainText(/1 of 3 free( projects)? used/)
   })
 
   test('the banner says Pro is paused and still offers Update payment method', async ({ page }) => {

@@ -120,18 +120,18 @@ test.describe('the dashboard and the coach', () => {
       await signIn(page, { plan: 'free', ...signInOpts })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await expect(page.getByRole('heading', { level: 1, name: 'Your tools' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
       await expect(page.getByTestId('first-palette-card')).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'Make your first palette' })).toHaveCount(0)
     })
   }
 
-  test('the empty dashboard’s own link to the Palette Builder opens the builder without the coach', async ({ page }) => {
+  test('the empty dashboard’s own Palette tile opens the builder without the coach', async ({ page }) => {
     watch(page, 'a new account using the empty dashboard’s palette link')
     await signIn(page, { plan: 'free', projects: 0 })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+    await page.locator('.ws-tools li[data-tool="palette"] a').first().click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(toolbar(page)).not.toHaveClass(/is-measuring/)
     await expect(coach(page), 'the dashboard link sends no firstPalette state').toHaveCount(0)
