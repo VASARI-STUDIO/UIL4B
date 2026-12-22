@@ -197,6 +197,8 @@ for (const route of ROUTES) {
         const { ctx, page } = await open(browser, size, 'a visitor reading the header')
         if (route.signedIn) await signIn(page, { plan: 'free', projects: 1 })
         await go(page, route.path)
+        // A signed-in header draws "Log in" until the account arrives; read it once the avatar is there.
+        if (route.signedIn) await expect(page.locator('.pnav .pnav-avatar-btn')).toBeVisible()
         const controls = await settledControls(page)
         const phoneLayout = size.width < 768 // the destinations fold into the menu button below 768
         // POSITIVE CONTROL: the header showed the controls this width is meant to show,
