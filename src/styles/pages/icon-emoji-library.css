@@ -341,7 +341,7 @@ html[data-reduced-motion="true"] .iel-page .emd-style-pick:active{transform:none
    band. A focused cell scrolls clear of the band by its measured height
    (--ig-band-h, set where the band is mounted). Phones keep the toolbar in flow. */
 .iel-page .ig-band{margin-bottom:14px}
-.iel-page .ig-band-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
+.iel-page .ig-band-sentinel{height:1px;margin-bottom:-1px;pointer-events:none;scroll-margin-top:var(--chrome-h,64px)}
 /* Short landscape phones keep it in flow too: the nav and a two-row band would take half the screen. */
 @media(min-width:641px) and (min-height:560px){
   .iel-page .ig-band{position:sticky;top:var(--chrome-h);z-index:45;padding:8px 0 12px;background:var(--bg-0);border-bottom:1px solid transparent;margin-bottom:2px}
