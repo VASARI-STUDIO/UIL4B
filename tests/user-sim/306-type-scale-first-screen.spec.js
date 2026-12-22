@@ -445,8 +445,8 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(entries.last()).toContainText('sm 9.27')
   })
 
-  // MUTATION: leave the desktop wording on the phone, or print the previewed size in the rows.
-  test('past the cap the fit note speaks plainly, and the rows still print the scale\'s own px', async ({ page }) => {
+  // MUTATION: leave the desktop wording on the phone, or print the desktop size whatever width is chosen.
+  test('past the cap the fit note speaks plainly, and the rows print the chosen width\'s px', async ({ page }) => {
     watch(page, 'someone previewing the desktop sizes on a phone')
     await go(page, ROUTE)
     await expect(page.locator('.tsc-fit-note'), 'nothing is fitted at the phone width').toHaveCount(0)
