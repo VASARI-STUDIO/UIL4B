@@ -212,7 +212,7 @@ for (const view of VIEWS) {
         } finally { await ctx.close() }
       })
 
-      test('/feedback: the form is the page, 44px controls, Send in reach, one centred column', async ({ browser }) => {
+      test('/feedback: the form is the page, 44px controls, Send in reach, one column across the frame', async ({ browser }) => {
         const { ctx, page } = await open(browser, '/feedback', view, theme)
         try {
           await expect(page.locator('.fb-page .fb-form')).toBeVisible()
@@ -227,15 +227,16 @@ for (const view of VIEWS) {
           expect(card.bg, 'the form sits on a filled card').toBe('rgba(0, 0, 0, 0)')
           expect(card.pad).toBe('0px')
 
-          // THE FORM USES THE WIDTH AND IS BALANCED: one column, the same space
-          // either side of it. A phone layout against the left edge is the fault.
+          // THE FORM FILLS THE PAGE FRAME: one column, the frame's side padding (3% of
+          // the screen, 12 to 36px) on each side. Stopping short of either edge is the fault.
+          // MUTATION: give `.fb-page` a max-width of 640px below 900px and the right gap fails at 768.
           const box = await page.locator('.fb-page .fb-form').evaluate((el) => {
             const r = el.getBoundingClientRect()
             return { left: r.left, right: window.innerWidth - r.right, width: r.width }
           })
-          expect(Math.abs(box.left - box.right), `the form is off-centre (${Math.round(box.left)} left, ${Math.round(box.right)} right)`).toBeLessThanOrEqual(24)
-          expect(box.width, 'the form uses the width').toBeGreaterThanOrEqual(view.viewport.width * (view.name === '390' ? 0.85 : 0.6))
-          expect(box.width, 'one reading column').toBeLessThanOrEqual(640)
+          const gutter = Math.min(36, Math.max(12, view.viewport.width * 0.03))
+          expect(Math.abs(box.left - gutter), `the form starts ${Math.round(box.left)}px in`).toBeLessThanOrEqual(1.5)
+          expect(Math.abs(box.right - gutter), `the form stops ${Math.round(box.right)}px short`).toBeLessThanOrEqual(1.5)
 
           // The type radios: four rows in one column, a description under each label.
           const radios = await page.getByRole('radio').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))

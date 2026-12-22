@@ -15,6 +15,7 @@ import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientEx
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientCentre'
 import { CentreDot, CentreFields } from '../components/tool/GradientCentre'
+import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
@@ -679,7 +680,7 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending } = useProject()
+  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -991,6 +992,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     sheetWas.current = sheetOpen
   }, [sheetOpen])
   const [drawingFill, setDrawingFill] = useState(false)
+  const [fillShape, setFillShape] = useState('wide')
+  const fillSize = fillPngSize(fillShape)
   // The one scene the stage draws: the place, or on Fill the fill style.
   const previewAs = previewId('fill', fillStyle)
   const styledFill = fillStyle !== 'plain'
@@ -1657,7 +1660,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     try {
       const { saveFillPng } = await import('../utils/gradientFillImage')
       const exportStyle = isMesh && fillStyle === 'plain' ? 'mesh' : fillStyle
-      await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'))
+      await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'), fillShape)
       closeSave('item')
     } catch {
       toast?.('Couldn’t create the fill image. Try the download again.', 'error')
@@ -1700,17 +1703,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     try {
       saveProject(pendingSave)
       closeSave('item')
-      toast?.('Project saved')
+      sayProjectKept(toast, 'Project saved')
     } catch (err) {
       // The free cap's refusal stays under the field, with the way forward as a link.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast])
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
   const overwriteWith = (project) => {
     try {
       overwriteProject(project.id)
       closeSave('item')
-      toast?.('Updated: ' + project.name)
+      sayProjectKept(toast, 'Updated: ' + project.name)
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save', 'error')
     }
@@ -2559,7 +2562,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           )}
           exports={(
             <>
-              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? '2048 px' : 'Pro'}>
+              <div className="grd-shape-row">
+                <span aria-hidden="true">Shape</span>
+                <ToolPills label="PNG shape" options={FILL_SHAPES} value={fillShape} onChange={setFillShape} />
+              </div>
+              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? `${fillSize.width} × ${fillSize.height}` : 'Pro'}>
                 {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
               </SaveShareItem>
               <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
