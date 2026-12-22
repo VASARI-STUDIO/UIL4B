@@ -81,7 +81,7 @@ const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360,
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
-  { value: 'linear', label: 'Linear', title: 'Steps are evenly spaced in light (linear sRGB)' },
+  { value: 'linear', label: 'Linear', title: 'Even steps of light on each side of your colour (linear sRGB)' },
 ]
 // The widest a contrast tooltip gets; tint.css reads the same number.
 const TIP_WIDTH = 280
@@ -324,7 +324,7 @@ export default function TintTool({ onCopy, toast }) {
   // THE PROJECT'S TINTS PART. The ramp the project keeps is eleven stops (the
   // shape every reader of design.tints.scale labels by index) of the selected
   // source, made by the project's own generator (`tintsFor`, the one the Colour
-  // Studio uses) with the project's tint settings. That is the WORKING design's
+  // Studio uses): the ramp this tool opens with. That is the WORKING design's
   // ramp, written as the source colour changes. "Save to project" is different:
   // it keeps the ramp on screen (steps and curve included, see saveTints). Only
   // `tints` is written: this tool reads the palette and never writes it. A
@@ -335,12 +335,7 @@ export default function TintTool({ onCopy, toast }) {
   // A project with no colours of its own writes nothing at all: the blue it
   // opens on is an example, and a ramp kept from it would mark Tints done for a
   // project that has not chosen a colour yet.
-  // Its 500 is the typed colour itself, as it is on screen.
-  const keptRamp = useMemo(
-    () => tintsFor(selected.hex, { lumBias, satDecay, oled }).scale
-      .map((hex, i) => (i === TINT_LABELS[11].indexOf(SOURCE_STEP) ? selected.hex.toLowerCase() : hex)),
-    [selected.hex, lumBias, satDecay, oled],
-  )
+  const keptRamp = useMemo(() => tintsFor(selected.hex).scale, [selected.hex])
   const keptKey = `${selected.hex}|${keptRamp.join(',')}`
   const keptFirstRef = useRef(true)
   const ownColours = partsPresent(design).palette
@@ -809,7 +804,20 @@ export default function TintTool({ onCopy, toast }) {
   )
   const panelEl = (
         <ToolPanel label="Tint controls" className="tt-panel">
-          <ToolSection label={multi ? 'Sources' : 'Source'}>
+          {/* The step sits in the section's heading row, so it costs the panel no height. */}
+          <ToolSection
+            label={multi ? 'Sources' : 'Source'}
+            aside={(
+              <MenuSelect
+                className="tt-yours-select"
+                ariaLabel="Your colour"
+                triggerLabel={`Your colour: ${at}`}
+                value={at}
+                options={scale.steps.map((t) => ({ value: t.label, label: t.label }))}
+                onChange={setSourceStep}
+              />
+            )}
+          >
             <div className="tt-srcs" role="radiogroup" aria-label="Select the scale to show">
               {sources.map((s, i) => {
                 const on = s.id === selected.id
@@ -861,24 +869,14 @@ export default function TintTool({ onCopy, toast }) {
                 )
               })}
             </div>
-            <div className="tt-yours">
-              <MenuSelect
-                className="tt-yours-select"
-                ariaLabel="Your colour"
-                triggerLabel={`Your colour: ${at}`}
-                value={at}
-                options={scale.steps.map((t) => ({ value: t.label, label: t.label }))}
-                onChange={setSourceStep}
-              />
-              <span className="sr-only" role="status">{`Your colour: ${at}`}</span>
-              {cramped && (
-                <p className="tt-spacing-note">
-                  {cramped === 'light'
-                    ? 'Too light for every step to differ. Put your colour on a lighter step.'
-                    : 'Too dark for every step to differ. Put your colour on a darker step.'}
-                </p>
-              )}
-            </div>
+            <span className="sr-only" role="status">{`Your colour: ${at}`}</span>
+            {cramped && (
+              <p className="tt-spacing-note">
+                {cramped === 'light'
+                  ? 'Too light for every step to differ. Put your colour on a lighter step.'
+                  : 'Too dark for every step to differ. Put your colour on a darker step.'}
+              </p>
+            )}
             {sources.some(s => normaliseHex(s.input) == null) && (
               <p className="tt-hex-msg" role="alert">Enter a hex colour, such as #3366FF or 36F.</p>
             )}
@@ -954,7 +952,7 @@ export default function TintTool({ onCopy, toast }) {
               onChange={setSpacing}
             />
             <span id="tt-spacing-desc" className="tt-spacing-note">
-              {spacing === 'linear' ? 'Linear: steps are evenly spaced in actual light.' : 'Perceived: steps look evenly spaced.'}
+              {spacing === 'linear' ? 'Linear: even steps of light on each side of your colour.' : 'Perceived: steps look evenly spaced.'}
             </span>
           </ToolSection>
         </ToolPanel>

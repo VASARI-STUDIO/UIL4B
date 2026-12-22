@@ -14,8 +14,8 @@
 //                           Palette Builder's Copy CSS uses, so they do not change
 //                           when the colour system does
 //   color.<role>.<step>     that colour's tint scale, steps 50–950, built with the
-//                           project's saved tint settings (design.tints) by the
-//                           same generator that writes design.tints.scale
+//                           project's saved tint settings (design.tints) by
+//                           generateTintScale
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
 //                           steps 50–900, resolved from design.states; color.<state>
 //                           itself is the Base step (design.states.baseStep, 500 by default)

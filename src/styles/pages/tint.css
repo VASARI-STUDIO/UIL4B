@@ -79,11 +79,10 @@
 
 /* ── Sources: the multi-scale fold (ours) ───────────────────────────────── */
 .tt .tt-srcs { display: grid; gap: 4px; }
-/* Which step the typed colour sits on, under its source row. */
-.tt .tt-yours { display: grid; gap: 4px; }
-.tt .tt-yours-select { justify-content: space-between; width: 100%; min-height: 36px; }
-.tt .tt-yours p { margin: 0; }
-@media (pointer: coarse) { .tt .tt-yours-select { min-height: 44px; } }
+/* Which step the typed colour sits on, in the Source heading row. The negative
+   margin keeps the control from making the row, and so the panel, any taller. */
+.tt .tl-sec-head .tt-yours-select { width: auto; height: 24px; min-height: 24px; margin-block: -5px; }
+@media (pointer: coarse) { .tt .tl-sec-head .tt-yours-select { height: 44px; min-height: 44px; margin-block: -10px; } }
 .tt .tt-src {
   display: flex;
   align-items: center;

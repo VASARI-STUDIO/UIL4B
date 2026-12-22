@@ -1,18 +1,17 @@
 // The tint ramp a project carries, and how it is derived from its colour.
 //
 // A project's "Tints" part is `design.tints.scale`: eleven hexes, 50 to 950, of
-// the project's active colour. `tintsFor` is the one derivation every writer
-// uses: the Colour Studio's generator (`generateTintScale`) with the project's
-// three tint settings, so the Colour Studio, the Tint tool and a project
-// finished without either open keep the same ramp for the same colour. The Tint
-// tool's on-screen curves are a separate, display-only scale and are never what
-// the project keeps.
+// the project's active colour. `tintsFor` is the one derivation every automatic
+// writer uses: the Tint tool's default ramp (`tintRampForHex`), the colour itself
+// at 500, so the Colour Studio, the Tint tool and a project finished without
+// either open keep the same ramp for the same colour. Only "Save to project" on
+// the Tint tool keeps something else: the ramp as drawn there.
 //
 // `tints.from` records the colour a ramp was made from, so a ramp left behind
 // by a palette that has since changed can be told from a current one. DOM-free
 // and React-free so a unit test can pin it.
 
-import { generateTintScale } from './colors.js'
+import { tintRampForHex } from './tintRamp.js'
 import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 
 const HEX_RE = /^#[0-9a-f]{6}$/i
@@ -26,8 +25,9 @@ export function activeColour(design) {
 }
 
 /**
- * The tints block (settings and the eleven-stop ramp) of `hex`, made with the
- * project's three tint settings (`saved`, falling back to the defaults).
+ * The tints block (settings and the eleven-stop ramp) of `hex`. The three tint
+ * settings (`saved`, falling back to the defaults) are carried along for the
+ * export ramps that read them; they do not shape this one.
  */
 export function tintsFor(hex, saved) {
   const s = saved || {}
@@ -35,11 +35,7 @@ export function tintsFor(hex, saved) {
   const lumBias = Number.isFinite(Number(s.lumBias)) ? Number(s.lumBias) : d.lumBias
   const satDecay = Number.isFinite(Number(s.satDecay)) ? Number(s.satDecay) : d.satDecay
   const oled = typeof s.oled === 'boolean' ? s.oled : d.oled
-  const scale = generateTintScale({
-    hex, anchor: 5, hueShift: 0,
-    satMin: -satDecay, satMax: satDecay / 2,
-    lMin: oled ? 3 : 5, lMax: lumBias, mode: 'perceived',
-  })
+  const scale = tintRampForHex(hex).map((step) => step.hex.toLowerCase())
   return { lumBias, satDecay, oled, scale, from: hex }
 }
 

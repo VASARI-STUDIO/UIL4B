@@ -24,8 +24,7 @@
 // step it sits on. The sliders and switch shape every step except the source's.
 // Without a source there is nothing to anchor to and the ramp is the bare curve.
 //
-// projectTints.js keeps its own HSL ramp for the tints a project saves. That is
-// a separate output (it feeds exports) and is left alone here.
+// projectTints.js keeps this ramp, at its defaults, as a project's saved tints.
 import { hexToOklchRaw, oklchInGamut, oklchToHex } from '../components/tool/oklch.js'
 import { contrastRatio } from './colors.js'
 
