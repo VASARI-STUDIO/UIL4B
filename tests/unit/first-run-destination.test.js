@@ -50,7 +50,12 @@ test('every onboarding exit lands somewhere that acknowledges the account', () =
   const navigations = src.match(/navigate\((?:[^()]|\([^()]*\))*\)/g) || []
   assert.ok(navigations.length > 0, 'onboarding must still leave somewhere')
   const allowed = /^navigate\((?:takeResumeTarget\(\) \|\| )?(?:FIRST_RUN_DESTINATION|'\/create\/palette')\)$|^navigate\(isCheckoutTarget\(resume\) \? resume : (?:win\.route|'\/create\/palette')\)$/
-  for (const nav of navigations) {
+  // Each step is a history entry on this same page, so these four move between steps and leave nowhere:
+  // the next step's entry, one step back, and back to the first step's entry.
+  const step = /^navigate\((?:-1|1 - (?:stepInHistory|step)|`\$\{location\.pathname\}\$\{location\.search\}`, \{ state: \{ \.\.\.location\.state, beat: n \} \})\)$/
+  const exits = navigations.filter((nav) => !step.test(nav))
+  assert.equal(exits.length, 3, 'Skip, a first-win tool and Save')
+  for (const nav of exits) {
     assert.match(nav, allowed,
       `${nav} is an onboarding exit that does not go to the first-run destination or a chosen first win`)
   }

@@ -6,7 +6,8 @@ import { useEffect, useRef } from 'react'
 //
 //   open    boolean. While true, the overlay owns one history entry.
 //   onBack  called when the visitor presses Back (or swipes back) while the
-//           overlay is open. Close the overlay in it; do not navigate.
+//           overlay is open. Close the overlay in it; do not navigate. Return
+//           false when it stays open (a step inside it), so Back still has it to close.
 //
 // useModalDialog and usePopover call useBackOnPhone below, so a sheet built on
 // either closes on Back without asking. A component that also calls this hook
@@ -198,7 +199,10 @@ export function useCloseOnBack(open, onBack, extra) {
   useEffect(() => {
     if (!open || typeof window === 'undefined') return undefined
     markExplicit()
-    return claim(() => onBackRef.current?.(), extraRef.current).release
+    const entry = claim(() => {
+      if (onBackRef.current?.() === false) setTimeout(entry.restore, 0)
+    }, extraRef.current)
+    return entry.release
   }, [open])
 }
 
