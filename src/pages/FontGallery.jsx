@@ -851,7 +851,7 @@ export default function FontGallery({ onCopy, toast }) {
   // the switcher reads, and hands back the slot it replaced so the sheet can
   // undo it. The heading slot is left alone.
   const setAsBody = useCallback((font) => {
-    const before = design?.fonts?.body ? { body: design.fonts.body, picked: design.source?.picked || {} } : null
+    const before = design?.fonts?.body ? { body: design.fonts.body, picked: design.source?.picked } : null
     updateDesign(pickFonts(design, { body: { family: font.family, weight: bodyWeight(font), category: font.category } }))
     return before
   }, [design, updateDesign])

@@ -188,4 +188,7 @@ test('the first change on a board made before picks were recorded keeps its othe
   assert.equal(again.fonts.heading.family, 'Lora')
   assert.equal(again.fonts.body.family, 'Karla')
   assert.equal(again.typeScale.base, 22)
+  // Undo in the gallery puts the missing record back as it was, not as an empty one.
+  const undone = applyDesignPatch(refonted, { fonts: { body: board.fonts.body }, source: { picked: board.source?.picked } })
+  assert.equal(planTypeOverwrite(OTHER, { board: undone }).design.fonts.heading.family, 'Lora')
 })
