@@ -5,7 +5,7 @@ import { getOwnerHandle } from '../../utils/constants'
 import { readCommunitySubmissions, sanitizeCommunitySubmission, writeCommunitySubmissions } from '../../utils/communitySubmissions'
 import { COMMUNITY_SUBMIT_REASONS, consumeSubmitIntent, hasSubmitIntent, resetSubmitIntent, setSubmitIntent } from '../../utils/submitIntent'
 import { buildQueueRecord, mergeSubmissions, submissionStatusLabel } from '../../utils/communityQueue'
-import { deleteSubmission, listMySubmissions, publishToQueue } from '../../utils/communityQueueApi'
+import { loadCommunityQueue } from '../../utils/loadCommunityQueue'
 import { isPostLimit } from '../../utils/communityLimits'
 import { sanitizeGradientSubmission } from '../../utils/gradientSubmissions'
 import { approvedRows, waitingRows } from '../../utils/approvedSubmissions'
@@ -116,6 +116,7 @@ export default function useCommunityHub(toast) {
   useEffect(() => {
     let cancelled = false
     if (!uid) return undefined
+    const listMySubmissions = (...args) => loadCommunityQueue().then((api) => api.listMySubmissions(...args))
     listMySubmissions(uid, 'design')
       .then((server) => {
         if (cancelled) return
@@ -212,6 +213,7 @@ export default function useCommunityHub(toast) {
       return null
     }
     try {
+      const { publishToQueue } = await loadCommunityQueue()
       return await publishToQueue({ ...queued, localId: item.id })
     } catch (err) {
       toast?.(isPostLimit(err)
@@ -306,7 +308,10 @@ export default function useCommunityHub(toast) {
     window.dispatchEvent(new CustomEvent('uil4b:toast-dismiss', { detail: { onAction: undo } }))
     setBusy(row.id, true)
     try {
-      if (row.docId) await deleteSubmission(row.docId)
+      if (row.docId) {
+        const { deleteSubmission } = await loadCommunityQueue()
+        await deleteSubmission(row.docId)
+      }
       if (row.kind === 'icon') {
         setIconLocal(removeIconSubmission(row.id))
         setIconServer((prev) => prev.filter((s) => s.id !== row.id))

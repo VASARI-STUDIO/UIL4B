@@ -460,7 +460,7 @@ test('/create/file-converter · the batch size-change line reads at 4.5:1 on the
   expect(contrast(m.fg, m.bg), `${m.text}: ${m.fg} on ${m.bg}`).toBeGreaterThanOrEqual(4.5)
 })
 
-test('/create/file-converter · Video → GIF · the engine download shows bytes against its total, and a bar', async ({ browser }) => {
+test('/create/file-converter · Video → GIF · the engine download shows its share done, and a bar', async ({ browser }) => {
   // For the whole 32 MB fetch the status line said "Loading converter engine…
   // (about 9 MB, first run only)" beside a spinner and nothing moved — on a
   // phone connection that is a minute of nothing (2026-09-09, every width).
@@ -509,8 +509,8 @@ test('/create/file-converter · Video → GIF · the engine download shows bytes
   const seen = await page.evaluate(() => window.__seen)
   const after = await page.locator('.fc-status-bytes').count()
   await ctx.close()
-  expect(seen.bytes.length, 'a byte count was on screen during the download').toBeGreaterThan(0)
-  expect(seen.bytes.some((t) => / of /.test(t)), `the count was measured against the total: ${seen.bytes.slice(-3).join(' | ')}`).toBe(true)
+  expect(seen.bytes.length, 'a count was on screen during the download').toBeGreaterThan(0)
+  expect(seen.bytes.every((t) => /^\d+%$/.test(t)), `the count is a share of the whole: ${seen.bytes.slice(-3).join(' | ')}`).toBe(true)
   expect(seen.bar.length, 'the bar mounted').toBeGreaterThan(0)
   const last = seen.bar[seen.bar.length - 1]
   expect(last[1], 'the bar\'s total is the wasm\'s real size').toBe(wasmSize)

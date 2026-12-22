@@ -1775,3 +1775,9 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   font-size: 13px; font-weight: 500;
 }
 .grd .grd-shape-row .tl-pills { flex-wrap: nowrap; }
+
+/* The four types stay on one row on the narrowest phones, which leaves the stage room above the dock. */
+@media (max-width: 359px) {
+  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills { flex-wrap: nowrap; gap: 2px; }
+  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills button { padding-inline: 7px; }
+}

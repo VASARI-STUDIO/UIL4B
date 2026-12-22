@@ -138,7 +138,7 @@ const ICON = (kind, c, px) => {
 };
 // Info: the palette's blue (hue 200 to 270) if it has one, else the first palette colour that sits 40 degrees or more from the three status hues, else ink
 const infoColour = (theme, K) => {
-  if (theme.status) return theme.status.light.info.hex;   // the project's own information colour, at its Base step
+  if (theme.status) return theme.status.light.info.base;   // the project's own information colour, at its Base step
   const R = theme.roles.light, hs = [R.success, R.warning, R.danger].map((h) => oklch(h).h), far = (h) => hs.every((x) => Math.min(Math.abs(h - x), 360 - Math.abs(h - x)) >= 40);
   const A = accents(theme), pick = A.find((h) => { const o = oklch(h); return o.h >= 200 && o.h <= 270; }) ?? A.find((h) => far(oklch(h).h)) ?? K.ink;
   return ensureContrast(pick, theme.ground, 4.5);
@@ -146,7 +146,7 @@ const infoColour = (theme, K) => {
 
 // ---- pairs: Success, Warning, Error, Info as four full-width bands, name large, hex, the icon
 export const cPairs = page((theme) => theme.ground, (P, g, theme, K) => {
-  const R = theme.roles.light, a4 = g.a4, top = 72, H = g.h - 48 - top, bh = H / 4, m = g.margin;
+  const own = theme.status?.light, R = own ? { success: own.success.base, warning: own.warning.base, danger: own.danger.base } : theme.roles.light, a4 = g.a4, top = 72, H = g.h - 48 - top, bh = H / 4, m = g.margin;
   const rows = [
     ['Success', R.success, 'tick', 'Saved, done, correct'],
     ['Warning', R.warning, 'alert', 'Look at this soon'],

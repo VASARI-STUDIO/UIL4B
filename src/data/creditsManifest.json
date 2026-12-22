@@ -104,10 +104,6 @@
       "licence": "MPL-2.0"
     },
     {
-      "name": "@stripe/react-stripe-js",
-      "licence": "MIT"
-    },
-    {
       "name": "@stripe/stripe-js",
       "licence": "MIT"
     },

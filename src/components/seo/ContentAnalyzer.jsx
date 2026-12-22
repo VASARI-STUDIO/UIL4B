@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { gradeLevel } from '../../utils/readability'
 
 // Content analyzer — paste page copy and get readability scores, keyword
 // density, and top phrases. Fully client-side, no backend.
@@ -35,7 +36,7 @@ function analyze(text, keyword) {
   const wordsPerSentence = wordCount / sentenceCount
   const syllablesPerWord = syllableCount / Math.max(1, wordCount)
   const ease = Math.max(0, Math.min(100, 206.835 - 1.015 * wordsPerSentence - 84.6 * syllablesPerWord))
-  const grade = Math.max(0, 0.39 * wordsPerSentence + 11.8 * syllablesPerWord - 15.59)
+  const grade = gradeLevel(wordsPerSentence, syllablesPerWord)
 
   // Normalised single words for frequency (strip punctuation, drop stopwords).
   const norm = words.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean)
@@ -139,7 +140,7 @@ export default function ContentAnalyzer() {
                 </div>
                 <div className="seo-ca-ease-meta">
                   <div className={`seo-ca-ease-label seo-tone--${easeMeta.tone}`}>{easeMeta.label}</div>
-                  <div className="seo-ca-ease-grade">Grade level ≈ {result.grade.toFixed(1)}</div>
+                  <div className="seo-ca-ease-grade">{result.grade === null ? 'No grade level: add full stops between sentences.' : `Grade level ≈ ${result.grade.toFixed(1)}`}</div>
                 </div>
               </div>
             </div>

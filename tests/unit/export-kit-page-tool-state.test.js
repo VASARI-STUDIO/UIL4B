@@ -5,19 +5,20 @@
 //   1. exportDocument.js documentDesign drops `states`                       -> "documentDesign carries the roles and the tint scale"
 //   2. exportDocument.js documentDesign drops `tints`                        -> the same test
 //   3. brandFromProject.js cleanDesign stops passing `states` through         -> "edited roles change the status page of the kits that draw state colours"
-//   4. a kit's tints page stops reading theme.source.tintScale (any of the
-//      three edits listed in scripts/sync-v2-kits.mjs PATCHES)               -> "a custom tint scale reaches the tints page of each kit"
+//   4. a kit's tints page stops reading theme.source.tintRamps               -> "a custom tint scale reaches the tints page of each kit"
 //   5. brandFromProject.js cleanTintScale accepts a non-hex entry            -> "a bad tint scale or role choice is dropped, not drawn"
-//   6. exportKitPage.js stops mapping a contrast BrandInputError to 422 (its message pattern) -> "a role the dark ground cannot carry..."
+//   6. brandFromProject.js stops deepening the dark ground of a status colour -> "every status preset is drawn..."
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
 import { requestThemeExport, requestKitPage } from '../../src/utils/exportThemeRequest.js'
 import { cleanPageStates } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { documentDesign } from '../../src/utils/exportDocument.js'
+import { tintPageDesign } from '../../src/utils/projectTints.js'
+import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { kitPageFor, kitPageIsStandIn } from '../../src/config/kitToolPages.js'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
-import { semanticShades } from '../../src/data/semanticPresets.js'
+import { STATE_PRESETS, semanticShades } from '../../src/data/semanticPresets.js'
 
 mock.method(console, 'warn', () => {})
 mock.method(console, 'error', () => {})
@@ -30,14 +31,13 @@ const pageOf = async (theme, tool, design) => (await renderThemeKitPage({ theme,
 const has = (html, hex) => html.toUpperCase().includes(hex.toUpperCase())
 
 test('documentDesign carries the roles and the tint scale', () => {
-  const out = documentDesign({ ...base, states: { success: 2, info: { custom: 120 } }, tints: { scale: SCALE, lumBias: 1 } }, { withTool: true })
+  const out = documentDesign({ ...base, states: { success: 2, info: { custom: 120 } }, tints: { scale: SCALE, lumBias: 1 } })
   assert.deepEqual(out.states, { success: 2, info: { custom: 120 } })
   assert.deepEqual(out.tints, { scale: SCALE })
-  assert.equal(documentDesign(base, { withTool: true }).tints, undefined)
+  assert.equal(documentDesign(base).tints, undefined)
 })
 
-// The whole-kit book, the site and the theme files must not carry the tool's state: roles a person set could make a kit's dark ground refuse them.
-test('only the kit-page request carries the roles and the tint scale', async () => {
+test('the whole-kit request and the kit-page request carry the same roles and tint scale', async () => {
   const design = { ...base, states: { warning: 4 }, tints: { scale: SCALE } }
   const loadAuth = async () => ({ auth: { currentUser: { getIdToken: async () => 'token' } } })
   const bodies = []
@@ -45,9 +45,10 @@ test('only the kit-page request carries the roles and the tint scale', async () 
   await requestThemeExport({ theme: '38-foundry', row: 'book', format: 'pdf', design, projectName: 'P' }, { loadAuth, fetchImpl })
   await requestKitPage({ theme: '38-foundry', pageId: 'pairs', design, projectName: 'P' }, { loadAuth, fetchImpl })
   assert.equal(bodies.length, 2)
-  assert.equal('states' in bodies[0].design || 'tints' in bodies[0].design, false, 'the whole-kit request carries the tool state')
-  assert.deepEqual(bodies[1].design.states, { warning: 4 })
-  assert.deepEqual(bodies[1].design.tints, { scale: SCALE })
+  for (const { design: sent } of bodies) {
+    assert.deepEqual(sent.states, { warning: 4 })
+    assert.deepEqual(sent.tints, { scale: SCALE })
+  }
 })
 
 test('edited roles change the status page of the kits that draw state colours', async () => {
@@ -64,9 +65,10 @@ test('edited roles change the status page of the kits that draw state colours', 
   }
 })
 
-test('a role the dark ground cannot carry is refused with the message exportKitPage.js turns into a 422 contrast answer', async () => {
-  // Warning preset 4 on the dark ground is 3.79:1 against the 4.5:1 the page needs.
-  await assert.rejects(pageOf('38-foundry', 'semantic', { ...base, states: { warning: 4 } }), (e) => e.name === 'BrandInputError' && /\bContrast #[0-9A-F]{6} on #[0-9A-F]{6} is [\d.]+:1, needs/i.test(e.message))
+test('every status preset is drawn: none makes a kit refuse', async () => {
+  for (const [role, rows] of Object.entries(STATE_PRESETS)) for (let i = 0; i < rows.length; i++) {
+    assert.ok(await pageOf('38-foundry', 'semantic', { ...base, states: { [role]: i } }), `${role} ${i}`)
+  }
 })
 
 test('the kit pages read the cleaned roles: an extra key on a custom role is not passed on', () => {
@@ -78,11 +80,26 @@ test('the kit pages read the cleaned roles: an extra key on a custom role is not
 test('a custom tint scale reaches the tints page of each kit', async () => {
   for (const kit of KIT_MENU) {
     if (kitPageIsStandIn('tints', kit.id)) continue // Toolbook has no tints page; its colour roles page is not drawn from the scale
-    const html = await pageOf(kit.id, 'tints', { ...base, tints: { scale: SCALE } })
+    const html = await pageOf(kit.id, 'tints', { ...base, tints: { scale: SCALE, from: base.palette.base } })
     assert.ok(SCALE.some((hex) => has(html, hex)), `${kit.id}: no step of the custom scale is on the tints page`)
     const without = await pageOf(kit.id, 'tints', base)
     assert.ok(!SCALE.some((hex) => has(without, hex)), `${kit.id}: the probe scale appears without being asked for`)
   }
+})
+
+// MUTATION: tintPageDesign keeps the project's own active colour; the ramp on screen is then stale and no kit draws it.
+test('the tints page of a colour the palette does not hold shows the ramp on screen, once, beside the palette\'s own', async () => {
+  const saved = { ...base, tints: { scale: SCALE, from: base.palette.base } }, NEW = '#C8553D', shown = tintRampForHex(NEW, 13).map((s) => s.hex)
+  const sent = documentDesign(tintPageDesign(saved, NEW, shown))
+  assert.equal(sent.palette.colors[sent.palette.activeIdx], NEW)
+  assert.deepEqual(saved.palette.colors, base.palette.colors, 'the project is not changed')
+  assert.deepEqual(sent.keptTints.ramps, [{ from: base.palette.base, scale: SCALE }], 'the saved ramp stays, kept for its own colour')
+  for (const kit of KIT_MENU.filter((k) => !kitPageIsStandIn('tints', k.id))) {
+    const html = await pageOf(kit.id, 'tints', sent)
+    for (const hex of shown) assert.ok(has(html, hex), `${kit.id}: ${hex}`)
+  }
+  const held = tintPageDesign(saved, '#F2B544', shown)
+  assert.deepEqual([held.palette.activeIdx, held.palette.colors.length], [2, 4], 'a colour the palette holds is not added again')
 })
 
 test('a bad tint scale or role choice is dropped, not drawn', async () => {

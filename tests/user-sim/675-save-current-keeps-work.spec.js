@@ -6,7 +6,7 @@
 //
 // Every test reads what is stored, not only what the page says.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 const EMAIL = 'free.user@uil4b.test'
@@ -68,7 +68,7 @@ test.describe('with nothing on the board', () => {
       await save(page)
       await answered(page)
       expect(await saved(page, id)).toEqual(was)
-      await expect(toast(page, `so “${name}” hasn’t changed`)).toBeVisible()
+      await expect(toast(page, `so “${name}” is still as you saved it`)).toBeVisible()
       await expect(page.getByRole('button', { name: 'Nothing to save' })).toBeVisible()
       await page.reload()
       await shows(page, name)
@@ -84,7 +84,7 @@ test.describe('with nothing on the board', () => {
     await page.getByRole('menuitem', { name: 'Overwrite with current design' }).click()
     await answered(page)
     expect(await saved(page)).toEqual(WAS)
-    await expect(toast(page, 'so “Harbour” hasn’t changed')).toBeVisible()
+    await expect(toast(page, 'so “Harbour” is still as you saved it')).toBeVisible()
   })
 })
 
@@ -217,8 +217,15 @@ test('a part the project gained after it was opened survives Overwrite existing'
   await visit(page, '/create/type-scale')
   await page.getByRole('button', { name: 'Save to a project' }).first().click()
   await page.getByRole('button', { name: 'Pier', exact: true }).click()
-  await expect(toast(page, 'Updated: Pier')).toBeVisible()
+  // Nothing was changed in the tool, so there is nothing to put over the other tab's work.
+  await expect(shown(page, 'Nothing changed here yet, so Pier stays as it is')).toBeVisible()
   expect(await saved(page, 'p2')).toEqual({ ...PIER_WAS, heading: 'Sora' })
+  await page.keyboard.press('Escape')
+  await chooseMenuOption(page, page.getByLabel('Scale ratio'), '1.5')
+  await page.getByRole('button', { name: 'Save to a project' }).first().click()
+  await page.getByRole('button', { name: 'Pier', exact: true }).click()
+  await expect(shown(page, 'Updated: Pier. It was changed elsewhere, so only your type changes went in')).toBeVisible()
+  expect(await saved(page, 'p2')).toEqual({ ...PIER_WAS, heading: 'Sora', ratio: 1.5 })
 })
 
 test('a board value the project did not take stays on the board', async ({ page }) => {

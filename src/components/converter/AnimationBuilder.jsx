@@ -4,7 +4,9 @@ import ColorPickerPop from '../ColorPickerPop'
 import DropZone from './DropZone'
 import JobStatus from './JobStatus'
 import AccountHint from '../tool/AccountHint'
-import { loadImage, prefersReducedMotion, revealResult, useGatedDownload } from './shared'
+import { REVEAL_QUERY, loadImage, prefersReducedMotion, revealResult, useGatedDownload } from './shared'
+import { clearBetweenFrames } from '../../utils/animatedFile'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import { useKept, useStoppedByLeaving } from './keptStore'
 import {
   ANIMATION_FORMATS, FPS_MAX, FPS_MIN, MAX_ANIMATION_SIDE, MAX_FRAMES, PLAY_OPTIONS, QUALITY_LEVELS,
@@ -314,9 +316,13 @@ export default function AnimationBuilder({ toast, onHold }) {
     canvas.height = h
     const ctx = canvas.getContext('2d')
     const inputs = []
+    // Only GIF and WebP need telling that a frame has see-through parts.
+    const watch = !fill && (target.id === 'gif' || target.id === 'webp')
+    let seeThrough = false
     try {
       for (let i = 0; i < total; i++) {
         drawFrame(ctx, frames[i], w, h, fill)
+        if (watch && !seeThrough) seeThrough = ctx.getImageData(0, 0, w, h).data.some((v, at) => at % 4 === 3 && v < 255)
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob(b => (b ? resolve(b) : reject(new Error('a frame could not be drawn'))), 'image/png')
         })
@@ -355,7 +361,7 @@ export default function AnimationBuilder({ toast, onHold }) {
     try {
       bytes = await runJob(ffmpeg, {
         inputs,
-        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality }),
+        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality, width: w, height: h, seeThrough }),
         output: `output.${target.ext}`,
         onFrame: (f) => { if (!stale()) setJob({ stage: 'encode', done: f, total, unit: 'frames' }) },
       })
@@ -366,6 +372,7 @@ export default function AnimationBuilder({ toast, onHold }) {
       return
     }
     if (stale()) return
+    if (seeThrough) bytes = clearBetweenFrames(bytes, target.id)
     const blob = new Blob([bytes], { type: target.mime })
     revealNext.current = true
     setResult(prev => {
@@ -387,6 +394,14 @@ export default function AnimationBuilder({ toast, onHold }) {
 
   const resultFmt = result ? findFormat(result.format) : null
   const stale = result && result.sig !== signature
+  // On a one-column bench a fresh result's Download leads the pinned bar.
+  const oneColumn = useMediaQuery(REVEAL_QUERY)
+  const downloadInBar = oneColumn && !busy && !!result && !stale
+  const downloadResult = result && (
+    <button type="button" className={`fc-btn${downloadInBar || !oneColumn ? ' fc-btn--primary' : ''}${downloadInBar ? ' fc-btn--wide' : ''}`} onClick={() => gatedDownload(result.blob, `animation.${resultFmt.ext}`, 'download the animation')}>
+      Download {resultFmt.label}<AccountHint />
+    </button>
+  )
 
   if (!n) {
     return (
@@ -472,9 +487,7 @@ export default function AnimationBuilder({ toast, onHold }) {
               {resultFmt.label} · {result.w}×{result.h} · {formatBytes(result.bytes)} · {describeTiming(result.frames, result.fps)}
             </p>
             {stale && <p className="fc-note fc-note--warn">Settings or frames changed since this was built. Build again to include them.</p>}
-            <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, `animation.${resultFmt.ext}`, 'download the animation')}>
-              Download {resultFmt.label}<AccountHint />
-            </button>
+            {!downloadInBar && downloadResult}
           </section>
         )}
       </div>
@@ -548,10 +561,11 @@ export default function AnimationBuilder({ toast, onHold }) {
           the frame strip without scrolling past every setting. */}
       <div className="fc-actionbar fc-actions">
         <div className="fc-actionbar-row">
-          <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={build} disabled={busy}>
-            {busy ? 'Building…' : `Build ${fmt.label}`}
+          {downloadInBar && downloadResult}
+          <button type="button" className={downloadInBar ? 'fc-btn' : 'fc-btn fc-btn--primary fc-btn--wide'} onClick={build} disabled={busy}>
+            {busy ? 'Building…' : downloadInBar ? 'Build again' : `Build ${fmt.label}`}
           </button>
-          <button type="button" className="fc-btn" onClick={clearAll} disabled={busy}>Clear all frames</button>
+          <button type="button" className="fc-btn" onClick={clearAll} disabled={busy}>{downloadInBar ? 'Clear' : 'Clear all frames'}</button>
         </div>
         <JobStatus job={job} engineFailed={engineFailed} onCancel={busy ? cancel : null} />
       </div>

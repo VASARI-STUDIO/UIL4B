@@ -702,7 +702,7 @@ for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]
   })
 }
 
-// BREAK: save only the changed side in FontMatcher's savePair and the body reads Inter after the reload.
+// BREAK: write only the changed side in typeSave's boardPatch and the body reads Inter after the reload.
 test('a pair with one side changed is the same pair after a reload', async ({ page }) => {
   watch(page, 'a designer who changed only the heading weight, then came back')
   await page.setViewportSize({ width: 1440, height: 900 })

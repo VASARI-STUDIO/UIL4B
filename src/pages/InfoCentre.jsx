@@ -591,7 +591,7 @@ export default function InfoCentre() {
             ))}
           </div>
 
-          <ScreenStats />
+          {typeof window !== 'undefined' && <ScreenStats />}
         </div>
       </div>
     </div>

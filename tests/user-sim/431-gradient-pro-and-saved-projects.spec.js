@@ -180,9 +180,9 @@ test.describe('saved gradient projects for a Pro member', () => {
     expect(saved[0].name).toBe(NAME)
 
     await saveButton(page).click()
-    const rows = menuOf(page).locator('.plb-scrolllist .plb-menu-item')
-    await expect(rows).toHaveCount(1)
-    await expect(rows.first()).toHaveText(NAME)
+    // The project the design came from is offered first, by name.
+    await expect(menuOf(page).getByRole('button', { name: `Save to ${NAME}` })).toBeVisible()
+    await expect(menuOf(page).locator('.plb-scrolllist')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(menuOf(page)).toHaveCount(0)
   })
@@ -209,7 +209,7 @@ test.describe('saved gradient projects for a Pro member', () => {
     await overlaysSettled(page, 'the Save or share menu')
     await open(page, HANDOFF_AMBER)
     await saveButton(page).click()
-    await menuOf(page).locator('.plb-scrolllist .plb-menu-item', { hasText: NAME }).click()
+    await menuOf(page).getByRole('button', { name: `Save to ${NAME}` }).click()
 
     await expect(toastOf(page)).toContainText(`Updated: ${NAME}`)
     await expect(menuOf(page)).toHaveCount(0)

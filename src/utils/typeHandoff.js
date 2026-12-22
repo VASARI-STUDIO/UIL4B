@@ -21,17 +21,23 @@ export const TYPE_HANDOFF_VERSION = 1
 
 // A design's type scale or family as the user's own choice, or null. A design
 // with nothing saved carries the blank project's seed (Inter, 16px, 1.25), and
-// that seed is not a choice, so it must not outrank a tool's own defaults.
+// that seed is not a choice, so it must not outrank a tool's own defaults. Inside
+// a saved project, or once marked as chosen, a value is its own at any number.
+// So is a face picked on the board, whichever one it is (see utils/typeSave.js).
+const isOwnPart = (design, part) => Boolean(design?.source?.projectId) || design?.chosen?.[part] === true
+
 export function ownTypeScale(design) {
   const seed = DEFAULT_DESIGN.typeScale
   const own = design?.typeScale
   if (!own) return null
+  if (isOwnPart(design, 'type-scale')) return own
   return Object.keys({ ...seed, ...own }).some(k => own[k] !== seed[k]) ? own : null
 }
 
 export function ownFont(design, slot) {
   const seed = DEFAULT_DESIGN.fonts[slot]
   const own = design?.fonts?.[slot]
+  if (own?.family && (isOwnPart(design, 'fonts') || design.source?.picked?.[slot])) return own
   return own?.family && (own.family !== seed.family || own.weight !== seed.weight) ? own : null
 }
 
@@ -97,6 +103,12 @@ function validate(draft) {
   if (heading) out.heading = heading
   if (body) out.body = body
   if (scale) out.scale = scale
+  // Which of these the person picked. A type tool sends its whole screen, so it says;
+  // a draft without the list was chosen whole.
+  if (draft.picked && typeof draft.picked === 'object') {
+    const carried = { heading, body, base: scale, ratio: scale }
+    out.picked = Object.fromEntries(Object.keys(carried).filter((k) => carried[k] && draft.picked[k] === true).map((k) => [k, true]))
+  }
 
   return out
 }

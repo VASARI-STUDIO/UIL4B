@@ -6,7 +6,8 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
 import { isCountUnknownError } from '../utils/projectCount'
-import { isNotSavedError } from '../utils/sharedStore'
+import { newProjectPatch, planTypeOverwrite } from '../utils/typeSave'
+import { isChangedElsewhereError, isNotSavedError } from '../utils/sharedStore'
 
 // The connected half of components/SaveTypeSystem.jsx: the store, the
 // entitlement and every refusal, with no markup. That file's header explains
@@ -26,12 +27,18 @@ import { isNotSavedError } from '../utils/sharedStore'
  * @param {string} summary  one line naming the families/values that will be
  *                          written, so the user can see what a save captures.
  * @param {Function} toast  the page's toast channel.
+ * @param {object} shown    the whole type system on screen: heading, body, base,
+ *                          ratio, lineHeight, headingSpacing, bodySpacing. A new
+ *                          project stores all of it.
+ * @param {object} picked   which of those were chosen in this tool, as
+ *                          { heading: true }. An existing project takes only
+ *                          these and earlier picks (see utils/typeSave.js).
  * @returns {{open: boolean, setOpen: Function, trigger: Function, menuProps: object}}
  *          `trigger` asks for the account when one is needed, then toggles the
  *          menu; `menuProps` is everything SaveTypeSystemMenu takes.
  */
-export function useSaveTypeSystem({ gate, label, summary, toast }) {
-  const { saveProject, overwriteProject, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
+export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }) {
+  const { design, saveProject, overwriteProject, changeProjectDesign, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
   const { isPro } = useSubscription()
   const { requireLogin } = useLoginPrompt()
   const { openProModal } = useProModal()
@@ -91,7 +98,7 @@ export function useSaveTypeSystem({ gate, label, summary, toast }) {
       return
     }
     try {
-      saveProject(trimmed)
+      saveProject(trimmed, { patch: newProjectPatch(shown) })
       setName('')
       setOpen(false)
       sayProjectKept(toast, `${trimmed} saved, with fonts and type scale`)
@@ -105,14 +112,39 @@ export function useSaveTypeSystem({ gate, label, summary, toast }) {
       setOpen(false)
       raiseWall()
     }
-  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast, sayProjectKept])
+  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast, sayProjectKept, shown])
 
   const overwrite = useCallback((project) => {
+    const picks = Object.fromEntries(Object.keys(picked || {}).filter((k) => picked[k]).map((k) => [k, shown[k]]))
+    const plan = planTypeOverwrite(project, { board: design, picks })
+    const unchanged = `Nothing changed here yet, so ${project.name} stays as it is`
+    // Writes the picked fields into the project as it is stored now. False when there are none.
+    const writePicks = (changedElsewhere) => {
+      const planned = (saved) => planTypeOverwrite({ ...project, design: saved }, { board: design, picks, changedElsewhere })
+      if (!planned(project.design)) return false
+      changeProjectDesign(project.id, (saved) => planned(saved).design)
+      return true
+    }
+    // Nothing was chosen, so nothing is written, and the menu stays open: the same
+    // screen can still be saved as a new project.
+    if (!plan) { toast?.(unchanged); return }
+    // Only the project the working design came from becomes that design. Any other keeps its own
+    // work, read again at the moment of writing in case another tab has changed it.
     // A refusal leaves the menu open, where the same work can be saved as a new project.
-    try { overwriteProject(project.id) } catch (err) { toast?.(err.message, 'error'); return }
+    let said = `Updated: ${project.name}`
+    try {
+      if (!plan.patch) writePicks(false)
+      else {
+        try { overwriteProject(project.id, { patch: plan.patch, ifCurrent: true }) } catch (err) {
+          if (!isChangedElsewhereError(err)) throw err
+          if (!writePicks(true)) { toast?.(unchanged); return }
+          said = `Updated: ${project.name}. It was changed elsewhere, so only your type changes went in`
+        }
+      }
+    } catch (err) { toast?.(err.message, 'error'); return }
     setOpen(false)
-    sayProjectKept(toast, `Updated: ${project.name}`)
-  }, [overwriteProject, setOpen, toast, sayProjectKept])
+    sayProjectKept(toast, said)
+  }, [changeProjectDesign, design, overwriteProject, picked, sayProjectKept, setOpen, shown, toast])
 
   return {
     open,

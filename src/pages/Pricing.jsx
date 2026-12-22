@@ -27,6 +27,7 @@ import {
 // every selector under `.pricing`. Imported here so it rides this lazy route's
 // chunk. The Spectrum ground and the footer are styled by spectrum.css, which `/`
 // already loads in the entry.
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 import '../styles/pages/home-tokens.css'
 import '../styles/pages/home-plans.css'
 import '../styles/pages/pricing.css'
@@ -54,7 +55,7 @@ const AI = AI_LIMITS
 const NBSP = ' '
 
 // A plain line with no price claim, so it stays true whatever the live price or currency is.
-const HEADLINE = 'Start free. Upgrade to Pro when you need more.'
+const HEADLINE = PAGE_HEADINGS['/plans']
 
 const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, gives you unlimited projects, and removes the ${MADE_WITH_LINE} from your exports.`
 

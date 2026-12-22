@@ -8,6 +8,7 @@ import { ContrastSpecimen, TryColourAction } from '../components/ContrastFigures
 import { resetContrastPick } from '../hooks/useContrastPick'
 import { LEARN_ARTICLES, findArticle, nextInTopic, readingMinutes, topicAnchorId } from '../data/learnIndex'
 import { getArticleSources } from '../data/learn/sources'
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 import ColourContrast from '../data/learn/colourContrast'
 import BrandColour from '../data/learn/brandColour'
 import ColourSpaces from '../data/learn/colourSpaces'
@@ -95,7 +96,7 @@ const TRY_HEAD = {
 // title and dek. The index title stays the <title>, the card and the menu entry.
 const HERO = {
   'colour-contrast': {
-    title: 'How much contrast your text needs, and how to check it.',
+    title: PAGE_HEADINGS['/learn/colour-contrast'],
     lead: 'Most text needs a contrast ratio of at least 4.5:1 against its background. Large text, and the outline of a field or a checkbox you need to see, need 3:1. The stricter AAA level asks for 7:1. Pick a grey and see which it clears.',
   },
 }

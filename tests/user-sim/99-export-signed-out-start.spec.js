@@ -52,6 +52,21 @@ for (const size of SIZES) {
       await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
     })
 
+    test('the pages shown are marked as the sample, and asking for your own brand opens the log-in', async ({ page }) => {
+      watch(page, 'a visitor who has not logged in')
+      await go(page, BOARD)
+      const panel = await openFromHeader(page)
+      const whose = panel.getByRole('group', { name: 'Whose brand' })
+      await expect(whose.getByRole('button', { name: /UI L4B$/ })).toHaveAttribute('aria-pressed', 'true')
+      await expect(whose.getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'false')
+      await expect(panel).toContainText('These are the sample pages. Log in to see your own brand here.')
+      await whose.getByRole('button', { name: 'Your brand' }).click()
+      await expect(panel.locator('#ui-login-title')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(primaryButton(panel)).toHaveText('Log in to export')
+      await expect(primaryButton(panel)).toBeFocused()
+    })
+
     test('can move between the kits: every one but Toolbook is Pro and shows its gate; Toolbook again is free', async ({ page }) => {
       watch(page, 'a visitor trying the kits before making an account')
       await go(page, BOARD)

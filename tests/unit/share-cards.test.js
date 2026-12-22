@@ -106,7 +106,7 @@ test('THE ONE THAT MATTERS: no prerendered route unfurls as the wrong picture', 
     assert.ok(card && card.file, `${route} resolves to no share card at all`)
     assert.ok(fs.existsSync(previews(card.file)),
       `${route} points at public/previews/${card.file}, which does not exist`)
-    assert.match(cardUrl(ORIGIN, card), /^https:\/\/uil4b\.com\/previews\/.+\.png$/,
+    assert.match(cardUrl(ORIGIN, card), /^https:\/\/uil4b\.com\/previews\/.+\.(png|jpg)$/,
       `${route}'s og:image is not an absolute URL — relative og:image is ignored by most unfurlers`)
     if (card.id !== DEFAULT_CARD.id) carded += 1
   }
