@@ -200,7 +200,7 @@ export default function PaletteGallery({ toast }) {
   const groupOptions = useMemo(
     () => (communityRows.length
       // Community joins the collections, ahead of the personal one.
-      ? GROUP_FILTERS.toSpliced(-1, 0, { id: 'community', label: 'Community' })
+      ? [...GROUP_FILTERS.slice(0, -1), { id: 'community', label: 'Community' }, ...GROUP_FILTERS.slice(-1)]
       : GROUP_FILTERS),
     [communityRows.length],
   )
