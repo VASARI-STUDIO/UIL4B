@@ -128,7 +128,7 @@ async function axControls(page, context) {
     // so the primary nav and the footer came back inside what was supposed to
     // be the page's own controls. Found by a mutation that should have failed
     // this file and did not.
-    const sel = parts.map((part) => '.db ' + part).join(',')
+    const sel = parts.map((part) => '.ws ' + part).join(',')
     const els = [...document.querySelectorAll(sel)].filter((el) => {
       const r = el.getBoundingClientRect()
       return r.width > 0 && r.height > 0
@@ -217,73 +217,13 @@ test.describe('/projects offers no folder it cannot keep', () => {
       await go(page, '/projects')
       await expectRendered(page, '/projects')
       // The latest project's sheet (folded) and two brand rows: two projects, one row each.
-      await expect(page.locator('.db-sheet')).toHaveCount(1)
-      await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(2)
+            await expect(page.locator('.ws li[data-project]')).toHaveCount(2)
 
       // The word, anywhere a reader could see it on this surface. It covers the
       // chip row, the per-card select, the modal field and the sentence about
       // an allowance, without naming any of their classes.
-      await expect(page.locator('.db'), 'the surface still says "folder"')
+      await expect(page.locator('.ws'), 'the surface still says "folder"')
         .not.toContainText(/folder/i)
-
-      // AN ALLOWLIST, NOT A DENYLIST, and the reason is a mutation that got
-      // through. The first version of this asserted that the five category
-      // labels were absent. Re-adding the chip row with LOWERCASE labels
-      // ('brand', 'app', 'marketing') passed it, and so would any rebuild of
-      // the same idea under any other words — which is the whole failure mode
-      // the anti-slop bar calls “the same control, renamed”.
-      //
-      // So this names what SHOULD be above the work, and fails on anything
-      // else. On the workspace the only operable control above the kit sheet is
-      // New project. "All fourteen tools" belongs to the tools shelf, which
-      // comes after the work (held below, and by the order tests), so it is
-      // allowed nowhere above it.
-      const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
-      const live = TOOL_COUNT
-      const ALL_TOOLS = `All ${WORDS[live] || live} tools`
-      const ALLOWED_ABOVE_THE_WORK = ['Find a tool, or paste a colour', 'New brand']
-      const TOOL_TABS = ['Colour', 'Type', 'Icons', 'Media']
-      const above = await page.evaluate((parts) => {
-        const lead = document.querySelector('.db-sheet')
-        const gridTop = lead.getBoundingClientRect().top + window.scrollY
-        // Operable controls only — buttons, fields and menus. Links inside the
-        // allowance line ("See plans") are prose, they come and go with
-        // the allowance, and they are not what a filter row is made of.
-        const sel = parts.map((part) => '.db ' + part).join(',')
-        return [...document.querySelectorAll(sel)]
-          .filter((el) => {
-            const r = el.getBoundingClientRect()
-            return r.width > 0 && r.height > 0 && r.top + window.scrollY < gridTop
-          })
-          .map((el) => {
-            // A <select> is named by its LABEL, not by the text of its
-            // options. el.innerText on the sort menu returns all three option
-            // labels run together, which is the menu's contents rather than
-            // what the control is called.
-            // A label that wraps both its caption and the menu reads as the
-            // caption followed by every option. The caption is its first
-            // element child.
-            const label = el.labels && el.labels[0]
-            const labelled = label ? (label.firstElementChild || label).innerText : ''
-            const name = el.getAttribute('aria-label') || labelled || el.placeholder || el.innerText || el.tagName
-            return name.trim()
-          })
-      }, ['button', 'input', 'select', 'textarea'])
-      // The tools launcher's own controls sit above the work too: its four tool-group tabs, a Pin button per tool row and a button per brand to preview it.
-      for (const name of above) {
-        expect(ALLOWED_ABOVE_THE_WORK.includes(name) || TOOL_TABS.includes(name) || /^Pin /.test(name) || /^Seeded Project \d+$/.test(name), `${plan}: an unexpected control "${name}" sits above the work`)
-          .toBe(true)
-      }
-      for (const name of ALLOWED_ABOVE_THE_WORK) {
-        expect(above, `${plan}: the probe did not find "${name}" above the work, so it is measuring nothing`).toContain(name)
-      }
-      expect(above.filter((name) => ALLOWED_ABOVE_THE_WORK.includes(name)).length, `${plan}: each allowed control is above the work exactly once`)
-        .toBe(ALLOWED_ABOVE_THE_WORK.length)
-      // The All-tools link is still on the page, just after the work.
-      const toolsTop = await page.getByRole('link', { name: ALL_TOOLS }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
-      // The work ends where the last project ends: the folded sheet's summary under the brand rows, else the example sheet.
-      const workBottom = await page.locator('[data-testid="brand-rows"], .dc-lower > .dc-kitd, .dc-lower > .db-sheet').last().evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY)
-      expect(toolsTop, `${plan}: "${ALL_TOOLS}" (y=${toolsTop}) is above the work (ends y=${workBottom})`).toBeGreaterThan(workBottom)
 
       // Paying must not bring it back, which is what #452's "a Pro account sees
       // the same folder row, which is the point" was really pinning.
@@ -305,7 +245,7 @@ test.describe('/projects offers no folder it cannot keep', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    await page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(page.getByRole('dialog'), 'a form stood between New project and the work').toHaveCount(0)
   })
@@ -330,57 +270,12 @@ test.describe('a person sees their own projects before anything else', () => {
 
     // The three brand rows are under the tools launcher and the first one starts inside the fold.
     const rows = await page.evaluate(() => {
-      const all = [...document.querySelectorAll('[data-testid="brand-rows"] > li')]
+      const all = [...document.querySelectorAll('.ws li[data-project]')]
       return { count: all.length, tops: all.map((m) => Math.round(m.getBoundingClientRect().top)) }
     })
-    expect(rows.count, 'the three projects are not drawn as brand rows').toBe(3)
-    expect(rows.tops[0], `the first brand row starts at y=${rows.tops[0]}, past the fold`).toBeLessThan(900)
+    expect(rows.count, 'the three projects are not drawn as covers').toBe(3)
+    expect(rows.tops[0], `the first project cover starts at y=${rows.tops[0]}, past the fold`).toBeLessThan(900)
     expect(await page.evaluate(() => window.scrollY), 'the page scrolled itself before we measured').toBe(0)
-  })
-
-  for (const state of STATES) {
-    test(`the work comes before Discover and the Pro panel — ${state.name}`, async ({ page }) => {
-      watch(page, `a ${state.name} account reading down its workspace`)
-      await signIn(page, state.opts)
-      await go(page, '/projects')
-      await expectRendered(page, '/projects')
-
-      // The work is the kit sheet (the example kit for an account with no project).
-      const contentSel = '.db-sheet'
-      const tops = await page.evaluate((sel) => {
-        const at = (q) => {
-          const el = document.querySelector(q)
-          return el ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null
-        }
-        return { shelf: at('#db-sh'), content: at(sel), discover: at('.db-dis'), plan: at('.db-plan') }
-      }, contentSel)
-      expect(tops.content, 'no content rendered — the state did not seed').not.toBeNull()
-      // The tools shelf is a way to begin more work; it follows the work, Discover is in it, and the plan line closes the page.
-      expect(tops.shelf, '"Tools and library" sits above the person\'s own work').toBeGreaterThan(tops.content)
-      expect(tops.discover, `Discover (y=${tops.discover}) is above the work (y=${tops.content})`).toBeGreaterThan(tops.content)
-      expect(tops.plan, `the plan line (y=${tops.plan}) is above the tools shelf (y=${tops.shelf})`).toBeGreaterThan(tops.shelf)
-      // Pro is not sold to a Pro account: its plan line is the plan and a link to manage it, with no perks control.
-      const perks = page.getByRole('button', { name: 'What Pro adds' })
-      if (state.opts.plan === 'pro') await expect(perks, 'a Pro account is offered what Pro adds').toHaveCount(0)
-      else await expect(perks).toHaveCount(1)
-    })
-  }
-
-  test('the work is reached before the promos by keyboard', async ({ page }) => {
-    watch(page, 'a keyboard user reaching for their own project')
-    await signIn(page, { plan: 'free', projects: 2 })
-    await go(page, '/projects')
-    await expectRendered(page, '/projects')
-
-    const controls = await axControls(page, page.context())
-    // A brand row's link is named by the project.
-    const firstProject = controls.findIndex((c) => /^Seeded Project/.test(c.name))
-    // The plan line's perks control is the first thing on the page that sells Pro.
-    const promo = controls.findIndex((c) => /^What Pro adds$/.test(c.name))
-    expect(firstProject, 'no project control in the tab order at all').toBeGreaterThanOrEqual(0)
-    expect(promo, 'the plan line\'s Pro control is gone, so this test is measuring nothing').toBeGreaterThanOrEqual(0)
-    expect(firstProject, `the upgrade link (${promo}) comes before the first project (${firstProject})`)
-      .toBeLessThan(promo)
   })
 })
 
@@ -388,7 +283,7 @@ test.describe('a person sees their own projects before anything else', () => {
 // 4. ONE COUNTER FOR ONE QUANTITY
 // ─────────────────────────────────────────────────────────────────────────────
 test.describe('/projects states a number once', () => {
-  test('the project count is on the slot meter, and nowhere else', async ({ page }) => {
+  test('the project count is beside the Projects heading, and nowhere else', async ({ page }) => {
     // Before: "3 of 3 projects" at y=203 and "3 projects" at y=567 at 1440.
     // The design's workspace states it once, in the plan strip.
     // Fixed in a47b4a8c0: /projects passes showProjects={false} to TodayLine, so only the Brands meter carries the count.
@@ -398,9 +293,9 @@ test.describe('/projects states a number once', () => {
     await expectRendered(page, '/projects')
 
     await expect(page.locator('[data-testid="project-quota-note"]'), 'the Today line no longer counts projects').toHaveCount(0)
-    await expect(page.locator('.dc-meter'), 'the Brands meter is the one counter').toHaveText('3 of 3 brands on Free')
-    const text = await page.locator('.db').innerText()
-    expect(text.split('3 of 3').length - 1, 'the count is printed more than once').toBe(1)
+    await expect(page.locator('.ws-ph').first(), 'the heading row is the one counter').toContainText(/All 3 free( projects)? used/)
+    const text = await page.locator('.ws').innerText()
+    expect((text.match(/All 3 free/g) || []).length, 'the count is printed exactly once').toBe(1)
   })
 })
 
@@ -415,7 +310,6 @@ test.describe('/projects holds every width in both themes', () => {
       await signIn(page, { plan: 'free', projects: 3 })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await page.locator('.dc-kitd > summary').click()
 
       // Fixed in a47b4a8c0: .dc-lower .db-headr is flexible under 767px, so the Continue pill fits at 360.
       for (const width of WIDTHS) {
@@ -432,7 +326,7 @@ test.describe('/projects holds every width in both themes', () => {
             })
             .slice(0, 4)
             .map((el) => { const p = el.closest('[class]:not(svg):not(path)'); const r = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()} in .${p ? String(p.className).split(' ')[0] : ''} x=${Math.round(r.left)}..${Math.round(r.right)}` })
-          return { overflow: de.scrollWidth - de.clientWidth, bleed, cards: document.querySelectorAll('[data-testid="brand-rows"] > li').length }
+          return { overflow: de.scrollWidth - de.clientWidth, bleed, cards: document.querySelectorAll('.ws li[data-project]').length }
         })
         await expect.poll(async () => { const m = await measure(); return `${m.overflow}px sideways; bleed: ${m.bleed.join(", ")}` }, { message: `${theme} @${width}: the layout never settled inside the viewport`, timeout: 3000 }).toBe("0px sideways; bleed: ")
         const report = await measure()
@@ -479,14 +373,14 @@ test('the probe can see what it is looking for', async ({ page }) => {
   // (a) main's text is really being read.
   const before = await page.locator('main').innerText()
   expect(before.length, 'the text probe read an empty <main>').toBeGreaterThan(200)
-  expect(before, 'the text probe cannot see the page it is on').toContain('Your tools')
+  expect(before, 'the text probe cannot see the page it is on').toContain('Your workspace')
 
   await page.evaluate(() => {
     // Planted into the PAGE's own container, because that is what the probes
     // above are scoped to. When the scope tightened from <main> to .db this
     // test went red and the four absence tests stayed green — which is the
     // entire reason it is here.
-    const main = document.querySelector('.db .db-main')
+    const main = document.querySelector('.ws')
     const planted = document.createElement('div')
     planted.id = 'axprobe-control'
     planted.innerHTML = `
@@ -524,8 +418,8 @@ test('the probe can see what it is looking for', async ({ page }) => {
   expect(small, 'the target-size sweep cannot see a 10x10 control').toBeGreaterThan(0)
 
   // (e) the geometry probe returns a real box, in viewport coordinates.
-  const card = await boxOf(page, '.db-sheet')
-  expect(card, 'the geometry probe returned nothing for a sheet that is on screen').not.toBeNull()
+  const card = await boxOf(page, '.ws li[data-project]')
+  expect(card, 'the geometry probe returned nothing for a cover that is on screen').not.toBeNull()
   expect(card.bottom, 'the geometry probe returned a zero-height box').toBeGreaterThan(card.top)
 })
 
@@ -543,75 +437,58 @@ test.describe('/projects tabs in the order it is read', () => {
     return { id: `seed-${i + 1}`, name: `Seeded Project ${i + 1}`, design, createdAt: at, updatedAt: at }
   })
 
-  const NEW = /^New brand$/
-  const PLANS = /^See plans$/
-  // Each brand row is two stops: its name (a link to the brand), then the one pill that names its next step.
-  const ROWS = [3, 2, 1].flatMap((n) => [new RegExp('^Seeded Project ' + n + '$'), new RegExp('^Set the type scale for Seeded Project ' + n + '$')])
-  const SUMMARY = /^Latest brand: parts and links$/
-  const SHELF = [/Pro palette, opens with Pro$/, /^New in Discover$/, /^How exporting works$/, /^Icons and emoji$/, /^Image tools$/, /^Gradient/, /^Semantic Colour/, /^Contrast Checker/, /^Font Gallery/, /^All \w+ tools$/]
-  const PLAN_LINE = [/^What Pro adds$/, PLANS]
-
   for (const width of [1440, 768, 390]) {
-    test(`New brand, the brands, the allowance, the sheet, the shelf and the plan line are met in order, and painted in order, at ${width}px`, async ({ browser }) => {
+    test(`the tools, the count, New project and the covers are met in order, and painted in order, at ${width}px`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width, height: 900 } })
       const page = await context.newPage()
       watch(page, `a keyboard user tabbing through their workspace at ${width}px`)
       await signIn(page, { plan: 'free', projects: coloured })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
+      await expect(page.locator('.ws li[data-project]')).toHaveCount(3)
+      // Start on the first tool: focusing the search box on a phone opens the search screen.
+      await page.locator('.ws-tools li[data-tool] a').first().focus()
 
-      // Exactly one New brand control is on the page to a keyboard or a screen reader.
-      await expect(page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })).toHaveCount(1)
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).focus()
       const readStop = () => page.evaluate(() => {
         const el = document.activeElement
         const r = el.getBoundingClientRect()
         return {
           name: (el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' '),
-          top: Math.round(r.top + window.scrollY), bottom: Math.round(r.bottom + window.scrollY),
-          inPage: !!el.closest('.db'),
-          inPlan: !!el.closest('.db-plan'),
+          top: Math.round(r.top + window.scrollY),
+          bottom: Math.round(r.bottom + window.scrollY),
+          inPage: !!el.closest('.ws'),
+          inTools: !!el.closest('.ws-tools'),
         }
       })
+      const LAST = /^More for Seeded Project 1$/
       const stops = []
       for (let i = 0; i < 80; i++) {
+        await page.keyboard.press('Tab')
         const stop = await readStop()
         stops.push(stop)
-        if (stop.inPlan && PLANS.test(stop.name)) break
-        await page.keyboard.press('Tab')
+        if (LAST.test(stop.name)) break
       }
       const names = stops.map((st) => st.name)
       const walk = names.join(' | ')
-      // POSITIVE CONTROL: the walk reached the plan line, still inside the page.
-      expect(stops.some((st) => st.inPlan && PLANS.test(st.name)), `the Tab walk never reached the plan line: ${walk}`).toBe(true)
+      expect(names.at(-1), `the Tab walk never reached the last project: ${walk}`).toMatch(LAST)
       expect(stops.every((st) => st.inPage), `the Tab walk left the page: ${walk}`).toBe(true)
-      await expect(page.locator('.db-bar'), 'the docked bar is gone at every width').toHaveCount(0)
 
-      // The brand block's own stops, in order, with nothing between them.
-      const expected = [NEW, ...ROWS]
-      expected.forEach((re, i) => expect(names[i], `stop ${i + 1} of ${walk}`).toMatch(re))
-      // Then the rest of the page, in order, though other stops (the tool rows, the other palettes, the also-in-Create links) sit between.
-      let at = expected.length
-      for (const re of [SUMMARY, ...SHELF, ...PLAN_LINE]) {
-        const found = names.findIndex((n, i) => i >= at && re.test(n))
-        expect(found, `${re} is missing or out of order after stop ${at}: ${walk}`).toBeGreaterThanOrEqual(at)
-        at = found + 1
-      }
+      const expected = [/^See plans$/, /^New project\. All 3 free projects are used$/,
+        ...[3, 2, 1].flatMap((n) => [new RegExp(`^Seeded Project ${n}, edited `), new RegExp(`^More for Seeded Project ${n}$`)])]
+      const from = names.findIndex((n) => expected[0].test(n))
+      expect(from, `See plans is not in the walk: ${walk}`).toBeGreaterThanOrEqual(0)
+      expected.forEach((re, i) => expect(names[from + i], `stop ${from + i + 1} of ${walk}`).toMatch(re))
 
-      // Painted order. The brand rows run down the page; the sheet's summary is below them; the shelf is a row of
-      // columns walked column by column, so its stops are held to a band: all below the summary, and the plan line below all of them.
-      const flow = stops.slice(0, expected.length)
-      for (let i = 1; i < flow.length; i++) {
-        expect(flow[i].top, `"${flow[i].name}" is painted above "${flow[i - 1].name}", the stop before it`).toBeGreaterThanOrEqual(flow[i - 1].top - 1)
+      // The tools are met first, and painted above the projects heading row.
+      const tools = stops.slice(0, from).filter((st) => st.inTools)
+      expect(tools.length, `no tool was met before the projects: ${walk}`).toBeGreaterThan(3)
+      const headTop = Math.min(stops[from].top, stops[from + 1].top)
+      for (const st of tools) expect(st.bottom, `"${st.name}" is painted below the projects heading`).toBeLessThanOrEqual(headTop + 1)
+      const covers = stops.slice(from + 2).filter((_, i) => i % 2 === 0)
+      for (const st of covers) expect(st.top, `"${st.name}" is painted above the heading row`).toBeGreaterThan((stops[from].top + stops[from].bottom) / 2)
+      for (let i = 1; i < covers.length; i++) {
+        expect(covers[i].top, `"${covers[i].name}" is painted above "${covers[i - 1].name}", the stop before it`).toBeGreaterThanOrEqual(covers[i - 1].top - 1)
       }
-      const summary = stops.find((st) => SUMMARY.test(st.name))
-      const afterSummary = stops.slice(stops.indexOf(summary) + 1)
-      const planStops = afterSummary.filter((st) => st.inPlan)
-      const shelfStops = afterSummary.filter((st) => !st.inPlan)
-      expect(shelfStops.length, 'the walk found no stop on the shelf').toBeGreaterThan(5)
-      for (const st of shelfStops) expect(st.top, `"${st.name}" on the shelf is painted above the sheet's summary`).toBeGreaterThanOrEqual(summary.bottom - 1)
-      const shelfBottom = Math.max(...shelfStops.map((st) => st.bottom))
-      for (const st of planStops) expect(st.top, `"${st.name}" in the plan line is painted above the shelf`).toBeGreaterThanOrEqual(shelfBottom - 1)
       await context.close()
     })
   }

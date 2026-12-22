@@ -204,6 +204,17 @@ test.describe('pinning, renaming, archiving and covers', () => {
     expect((await stored(page)).map((p) => p.id).sort()).toEqual(['p-blank', 'p-done'])
   })
 
+  test('the cap dialog opens on See plans, and the delete list opens on its first project', async ({ page }) => {
+    watch(page, 'a keyboard user at the free cap')
+    await open(page)
+    await page.getByRole('button', { name: 'New project. All 3 free projects are used' }).click()
+    const dialog = page.getByTestId('project-create-refusal')
+    await expect(dialog.getByRole('link', { name: 'See plans' })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Delete a project' }).click()
+    const first = dialog.getByRole('button').filter({ hasText: 'Violet Lime' })
+    await expect(first).toBeFocused()
+  })
+
   test('a chosen cover is still chosen after a reload', async ({ page }) => {
     watch(page, 'a designer changing a project cover')
     await open(page)
@@ -316,6 +327,21 @@ test.describe('the project menu and renaming on a phone', () => {
 })
 
 test.describe('what the page shows', () => {
+  test('a list that did not load has one Try again, and the sync strip still shows elsewhere', async ({ page }) => {
+    watch(page, 'a designer on a new device whose projects were refused')
+    // Writes are refused too, so a later save cannot clear the failure and take the strip with it.
+    await signIn(page, { plan: 'free', projects: [], deny: ['sync/projects'] })
+    await go(page, '/projects')
+    await expect(page.locator('.ws-fail')).toBeVisible({ timeout: 10_000 })
+    const strip = page.locator('.sync-notice[data-sync-channel="projects"]')
+    await expect(strip, 'the failure did reach the strip, so hiding it is what is measured').toHaveCount(1)
+    await expect(strip).toHaveCSS('display', 'none')
+    await expect(page.getByRole('button', { name: /try again|retry/i })).toHaveCount(1)
+    await page.locator('.ws-tools li[data-tool="palette"] a').first().click()
+    await expect(page).toHaveURL(/\/create\/palette/)
+    await expect(strip, 'every other page still says the projects did not load').toBeVisible()
+  })
+
   test('while the list loads there is no empty state and no count', async ({ page }) => {
     watch(page, 'a Free designer on a new device, the list still on its way')
     const list = three().map((p) => ({ ...p, updatedAt: ago(DAY) }))

@@ -235,10 +235,7 @@ test.describe('a phone keeps its long-press', () => {
     expect(pointers.coarse, 'a phone reports a coarse pointer').toBe(true)
     expect(pointers.anyFine, 'and no fine pointer at all').toBe(false)
 
-    // The dashboard's first screen on a phone is almost all links (the sheet's plates, the minis), so
-    // the probe is taken over the plan line at the foot of the page, whose
-    // copy and perk rows are plain text.
-    await page.locator('.db-plan').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY))
+    await expect(page.getByRole('heading', { name: 'Start with a colour' })).toBeVisible()
     const at = await plainPoint(page)
     expect(at).not.toBeNull()
     // The same event a long-press synthesises, dispatched on the element under
