@@ -851,7 +851,7 @@ const SUBMIT_SURFACE = 'palette'
 // share link stays on `onCopy` and is not an activation — see
 // src/config/activationExports.js for why that decision lives in CreateTool.
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
-  const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
+  const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
   const { registerExport, clearExport } = useExport()
   const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
@@ -1351,9 +1351,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         // The coach's job is done: it closes for good, and the one next step is offered.
         dismissCoach()
         setCoachGone(true)
-        toast?.('Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
+        sayProjectKept(toast, 'Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
       } else {
-        toast?.('Project saved')
+        sayProjectKept(toast, 'Project saved')
       }
     } catch (err) {
       // The cap's refusal went out as the SUCCESS toast — green tick, 1.8
@@ -1362,7 +1362,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // as a link — the treatment /projects already gives the same refusal.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, toast, coachOn, navigate])
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, toast, coachOn, navigate, sayProjectKept])
   useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
@@ -2096,7 +2096,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const hex = String(adjusted[colourSaveIdx] || '').toUpperCase()
     try {
       const { added } = saveColourToProject(project.id, hex, columnNames[colourSaveIdx])
-      toast?.(added ? `Saved ${hex} to ${project.name}.` : `${hex} is already in ${project.name}.`, added ? 'success' : 'info')
+      if (added) sayProjectKept(toast, `Saved ${hex} to ${project.name}.`, 'success')
+      else toast?.(`${hex} is already in ${project.name}.`, 'info')
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save that colour', 'error')
     }
@@ -4289,7 +4290,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           selectOnFocus={saveFromCoach}
           projects={projects}
           onOverwrite={(p) => {
-            try { overwriteProject(p.id); closeSaveMenu(); toast?.('Updated: ' + p.name) }
+            try { overwriteProject(p.id); closeSaveMenu(); sayProjectKept(toast, 'Updated: ' + p.name) }
             catch (err) { toast?.(err?.message || 'Couldn’t save', 'error') }
           }}
           onClose={closeAllMenus}

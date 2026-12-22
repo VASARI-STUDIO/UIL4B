@@ -98,7 +98,7 @@
 :root .ui-modal-x:hover,
 :root .ov-dialog-x:hover { background: color-mix(in srgb, var(--t0) 12%, transparent); color: var(--t0); }
 :root .ui-modal-title,
-:root .ov-dialog-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+:root .ov-dialog-title { min-width: 0; overflow-wrap: anywhere; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 
 /* Secondary pill inside an overlay is a tonal fill, not an outlined one. */
 :root :is(.ui-modal, .fb-modal, .fnote, .fgd, .ov-dialog, .ov-sheet) .ui-pill-out {
@@ -233,7 +233,8 @@
   transition: transform 200ms var(--ov-ease), opacity 200ms var(--ov-ease);
 }
 :root .toast.has-action { max-width: min(480px, calc(100vw - 32px)); }
-:root .toast-msg { font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+/* A long name with no spaces wraps, so the action beside it stays on the screen. */
+:root .toast-msg { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
 /* Only an error carries an icon; success and info are the words alone. */
 :root .toast-ico { width: 16px; height: 16px; border-radius: 999px; background: none; color: var(--danger); }
 :root .toast-ico svg { width: 16px; height: 16px; }

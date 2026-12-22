@@ -149,13 +149,13 @@ export const PAGE_DESCRIPTIONS = {
   '/create/palette': 'Generate a professional colour palette from one seed colour. Harmony systems, tonal ramps and accessibility checks.',
   '/create/semantic-color': 'Generate semantic UI colours for success, warning, error and info that stay legible and consistent with your palette in light and dark mode.',
   '/create/tint': 'Turn any colour into a production-ready 50 to 950 tint scale. Tune the curve, hue drift, and end stops, then copy swatches or CSS variables.',
-  '/create/gradient': 'Design CSS gradients across your palette. Linear, radial, and conic, with editable stops and angle. Copy production-ready CSS in one click.',
+  '/create/gradient': 'Design CSS gradients across your palette. Linear, radial, conic and mesh, with editable stops and angle. Copy production-ready CSS in one click.',
   '/create/contrast': 'Free WCAG colour contrast checker. Test text and background pairs against AA and AAA, preview the pair live, and get one-click fixes that pass.',
   '/create/typography': 'Typography tools for designers and developers. Pair fonts, build type scales, and browse the Google Fonts catalogue.',
   '/create/type-scale': 'Free modular type scale generator. Set a base size and a ratio, preview the whole scale in a real layout, and copy CSS custom properties, Tailwind or SCSS.',
   '/create/font-pair': 'Free font pairing tool. Pick a heading face and see which body faces work under it, with the reasoning, previewed as a real page. Copy the import and CSS.',
   '/create/font-gallery': 'Browse the Google Fonts catalogue with full specimens, category filters and side-by-side comparison, then carry a family into a pairing or a type scale.',
-  '/create/icons': 'Search icons from popular packs. Preview, customize colours, and copy SVG or JSX code instantly.',
+  '/create/icons': 'Search icons from popular packs. Preview, customise colours, and copy SVG or JSX code instantly.',
   '/create/icons/groups': 'Sets of icons from multiple packs that follow a similar style and fit a theme or task. Recolour a whole set and export it in one go.',
   '/create/imagery': 'Image tools for the web. Convert and compress images, extract video frames, and calculate aspect ratios.',
   '/create/icons-emoji': 'Search icons and browse every emoji by category. Copy SVG or emoji to your clipboard instantly.',
@@ -183,10 +183,10 @@ export const PAGE_DESCRIPTIONS = {
   // Pro actually buys was the part being cut. Front-loaded and trimmed to 154.
   // The Spectrum design's own sentence for its "On mobile" screen, verbatim —
   // see src/pages/SpectrumMobile.jsx for what was checked against the product.
-  '/mobile': 'Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.',
-  '/plans': 'Honest pricing for UI L4B. The toolkit is free forever: palettes, type scales and exports. Pro adds AI capacity and watermark-free export.',
+  '/mobile': 'Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.',
+  '/plans': 'Honest pricing for UI L4B. Every tool is free forever. Pro adds three more kits, more AI and removes the “Made with UI L4B” line from exports.',
   '/tools': 'Every UI L4B tool, grouped by job and searchable: colour, type, icons, media and AI. Most open without an account.',
-  '/checkout': 'Upgrade to UI L4B Pro for higher AI capacity, advanced colour controls, unlimited saved projects and watermark-free export.',
+  '/checkout': 'Upgrade to UI L4B Pro for more AI, every colour system, unlimited saved projects and all four kits, with no “Made with UI L4B” line.',
   // A CLAUSE DELETED, NOT A SENTENCE REWRITTEN. This ended "and connect with
   // other designers and developers", and there is no connecting to do: no
   // follow, no message, no profile, no comment anywhere on the page or in
