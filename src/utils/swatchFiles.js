@@ -21,19 +21,17 @@
 //
 // Colours are 8-bit RGB. Pure functions, no React, no DOM.
 
-import { generateTintScale } from './colors.js'
+import { exportRampOf } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { readBook } from './bookModel.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
 import { darkInterfaceRoles } from './semanticModes.js'
-import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
 import { semanticShades, SEMANTIC_ROLES, SEMANTIC_STEPS } from '../data/semanticPresets.js'
 
 // The tint steps a brand-tints group holds. A ramp also has 25, 950 and 975 stops
 // in some lengths; the groups stop at 900.
 const TINT_GROUP_STEPS = new Set(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'])
 
-const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
 const up = (hex) => String(hex).toUpperCase()
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -58,20 +56,12 @@ export function swatchGroups(design) {
   const groups = []
 
   // Brand and its tints.
-  const saved = design?.tints || {}
-  const d = DEFAULT_DESIGN.tints
-  const tintSettings = {
-    lumBias: num(saved.lumBias, d.lumBias),
-    satDecay: num(saved.satDecay, d.satDecay),
-    oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
-  }
-  const tintBase = tintConfigFor({ tints: tintSettings, palette: { base: book.palette[0] || '#000000' } })
   const roles = book.palette.map((_, i) => paletteRole(i))
   if (book.palette.length) {
     groups.push({ group: 'Brand', swatches: book.palette.map((hex, i) => ({ name: roles[i], hex: up(hex) })) })
   }
   book.palette.forEach((hex, i) => {
-    const ramp = generateTintScale({ ...tintBase, hex })
+    const ramp = exportRampOf(design, hex)
     const steps = tintLabelsFor(ramp.length)
     const swatches = []
     ramp.forEach((stop, k) => {

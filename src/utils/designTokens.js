@@ -13,9 +13,9 @@
 //                           deep, then alternative-1, -2 … — the same names the
 //                           Palette Builder's Copy CSS uses, so they do not change
 //                           when the colour system does
-//   color.<role>.<step>     that colour's tint scale, steps 50–950, built with the
-//                           project's saved tint settings (design.tints) by
-//                           generateTintScale
+//   color.<role>.<step>     that colour's tint scale: the project's saved ramp
+//                           (design.tints.scale) for the active colour while it
+//                           is current, else `tintsFor`'s (projectTints.js)
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
 //                           steps 50–900, resolved from design.states; color.<state>
 //                           itself is the Base step (design.states.baseStep, 500 by default)
@@ -51,14 +51,14 @@
 //
 // Pure functions over a plain design object — no React, no DOM.
 
-import { generateTintScale } from './colors.js'
+import { exportRampOf } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { readBook } from './bookModel.js'
 import { typeLadder } from './styleGuideExport.js'
 import { SITE_ORIGIN } from './routeMeta.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
 import { darkInterfaceRoles } from './semanticModes.js'
-import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
+import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 import { semanticShades, readSemanticStates, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
 import { stateTokens } from './semanticRoleModel.js'
 import { gradientCss } from '../data/gradientGallery.js'
@@ -80,17 +80,6 @@ const round4 = (n) => Math.round(n * 10000) / 10000
 
 /** A size in px as rem against a 16px root, as the CSS and Tailwind files write it. */
 export const remOf = (px) => `${Number((px / 16).toFixed(5))}rem`
-
-/** The project's tint settings, each field checked, defaults filled in. */
-function tintSettings(design) {
-  const saved = design?.tints || {}
-  const d = DEFAULT_DESIGN.tints
-  return {
-    lumBias: num(saved.lumBias, d.lumBias),
-    satDecay: num(saved.satDecay, d.satDecay),
-    oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
-  }
-}
 
 /** A font stack: the family, then the generic fallback for its category. */
 function fontStack(family, category) {
@@ -115,12 +104,10 @@ export function designTokens(design, { scope = 'system' } = {}) {
   const add = (path, type, value, extra = {}) => tokens.push({ path, type, value, ...extra })
 
   // Palette, each colour followed by its tint scale.
-  const tint = tintSettings(design)
-  const tintBase = tintConfigFor({ tints: tint, palette: { base: d.palette[0] || '#000000' } })
   d.palette.forEach((hex, i) => {
     const role = paletteRole(i)
     add(['color', role, '$root'], 'color', lower(hex))
-    const ramp = generateTintScale({ ...tintBase, hex })
+    const ramp = exportRampOf(design, hex)
     const steps = tintLabelsFor(ramp.length)
     ramp.forEach((stop, k) => add(['color', role, steps[k]], 'color', lower(stop)))
   })

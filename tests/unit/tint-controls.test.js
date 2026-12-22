@@ -383,6 +383,6 @@ test('the tooltip text is 12px or more, and the long help paragraph is outside t
   assert.match(css, /\.tt-tip-help\s*\{[^}]*line-height: 1\.5/)
   const src = stripComments(read('src/pages/TintTool.jsx'))
   assert.match(src, /<\/span>\s*<span className="tt-tip-help">/, 'the help paragraph follows the described body, not inside it')
-  assert.match(src, /Perceived: steps look evenly spaced\./, 'the Spacing line says the active pill sentence: Perceived')
+  assert.match(src, /Perceived: steps look even on each side of your colour\./, 'the Spacing line says the active pill sentence: Perceived')
   assert.match(src, /Linear: even steps of light on each side of your colour\./, 'and Linear')
 })

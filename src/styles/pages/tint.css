@@ -82,7 +82,10 @@
 /* Which step the typed colour sits on, in the Source heading row. The negative
    margin keeps the control from making the row, and so the panel, any taller. */
 .tt .tl-sec-head .tt-yours-select { width: auto; height: 24px; min-height: 24px; margin-block: -5px; }
-@media (pointer: coarse) { .tt .tl-sec-head .tt-yours-select { height: 44px; min-height: 44px; margin-block: -10px; } }
+/* Touch: a 44px target drawn as plain text and a caret, level with the label. */
+@media (pointer: coarse) {
+  .tt .tl-sec-head .tt-yours-select { height: 44px; min-height: 44px; margin-block: -10px; margin-right: -10px; border-color: transparent; background: transparent; }
+}
 .tt .tt-src {
   display: flex;
   align-items: center;

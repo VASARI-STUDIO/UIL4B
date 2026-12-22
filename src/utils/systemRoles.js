@@ -38,10 +38,12 @@
 
 import { luminance } from './styleGuideExport.js'
 import { readBook } from './bookModel.js'
-import { generateTintScale, mixHex, T_LABELS } from './colors.js'
+import { mixHex, T_LABELS } from './colors.js'
+import { exportRampOf, tintsFor } from './projectTints.js'
+import { tintLabelsFor } from './tintLabels.js'
 import { colorName } from './paletteNames.js'
 import { roleLabels } from './paletteRoles.js'
-import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
+import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 import { semanticShades, SEMANTIC_STEPS } from '../data/semanticPresets.js'
 
 /** A palette colour this light or lighter can be the canvas. */
@@ -112,29 +114,16 @@ export function paletteRole(i) {
   return i < SLOTS.length ? SLOTS[i] : `alternative-${i - SLOTS.length + 1}`
 }
 
-/** The project's tint settings, as the tint generator takes them. */
-function tintBase(design) {
-  const saved = design?.tints || {}
-  const d = DEFAULT_DESIGN.tints
-  const num = (v, f) => (Number.isFinite(Number(v)) ? Number(v) : f)
-  return {
-    tints: {
-      lumBias: num(saved.lumBias, d.lumBias),
-      satDecay: num(saved.satDecay, d.satDecay),
-      oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
-    },
-  }
-}
-
 /**
- * The eleven-stop scale for `hex`, from the app's own tint generator and the
- * project's saved tint settings. The 500 stop is the colour itself.
+ * The eleven named stops for `hex`: the project's saved ramp where it is current
+ * for this colour, else the app's own (`exportRampOf`). A saved ramp of nine or
+ * thirteen stops is read by label, and a label it lacks comes from the app's.
  */
 export function kitScale(design, hex) {
-  const cfg = tintConfigFor({ ...tintBase(design), palette: { base: hex } })
-  const ramp = generateTintScale({ ...cfg, hex })
   const out = {}
-  T_LABELS.forEach((stop, i) => { out[stop] = stop === '500' ? up(hex) : up(ramp[i]) })
+  tintsFor(hex).scale.forEach((stop, i) => { out[T_LABELS[i]] = up(stop) })
+  const ramp = exportRampOf(design, hex)
+  tintLabelsFor(ramp.length).forEach((label, i) => { if (label in out) out[label] = up(ramp[i]) })
   return out
 }
 

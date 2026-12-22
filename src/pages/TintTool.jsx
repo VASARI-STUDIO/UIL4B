@@ -80,7 +80,7 @@ const noop = () => {}
 const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
-  { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
+  { value: 'perceived', label: 'Perceived', title: 'Steps look even on each side of your colour (OKLCH lightness)' },
   { value: 'linear', label: 'Linear', title: 'Even steps of light on each side of your colour (linear sRGB)' },
 ]
 // The widest a contrast tooltip gets; tint.css reads the same number.
@@ -952,7 +952,7 @@ export default function TintTool({ onCopy, toast }) {
               onChange={setSpacing}
             />
             <span id="tt-spacing-desc" className="tt-spacing-note">
-              {spacing === 'linear' ? 'Linear: even steps of light on each side of your colour.' : 'Perceived: steps look evenly spaced.'}
+              {spacing === 'linear' ? 'Linear: even steps of light on each side of your colour.' : 'Perceived: steps look even on each side of your colour.'}
             </span>
           </ToolSection>
         </ToolPanel>

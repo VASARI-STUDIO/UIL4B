@@ -11,6 +11,7 @@
 // by a palette that has since changed can be told from a current one. DOM-free
 // and React-free so a unit test can pin it.
 
+import { tintLabelsFor } from './tintLabels.js'
 import { tintRampForHex } from './tintRamp.js'
 import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 
@@ -63,6 +64,19 @@ export function tintScaleOf(design) {
 }
 
 const sameHex = (a, b) => String(a).toUpperCase() === String(b).toUpperCase()
+
+/**
+ * The ramp a download carries for `hex`: the project's saved ramp when `hex` is
+ * the active colour and that ramp is current, else `tintsFor`'s. A saved ramp
+ * keeps its own length (9, 11 or 13 stops).
+ */
+export function exportRampOf(design, hex) {
+  const active = activeColour(design)
+  const saved = design?.tints?.scale
+  const usable = hasTints(design) && saved.every((c) => HEX_RE.test(String(c))) && tintLabelsFor(saved.length).length === saved.length
+  if (usable && active && sameHex(active, hex) && !tintsStale(design.tints, active)) return saved
+  return tintsFor(hex).scale
+}
 
 /**
  * Was this ramp made from some other colour than `hex`? True only when the ramp
