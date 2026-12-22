@@ -1266,6 +1266,12 @@
   }
 }
 
+/* A short phone screen (an app's own browser): a shallower thumbnail keeps the
+   card's Download button clear of the pinned action bar. */
+@media (max-width: 767px) and (max-height: 620px) {
+  .fc .fc-grid .fc-thumb { height: 76px; aspect-ratio: auto; }
+}
+
 /* 600px and under: the same 44px floor whatever the pointer reports. */
 @media (max-width: 600px) {
   .fc .fc-tab,

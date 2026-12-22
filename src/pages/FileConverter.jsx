@@ -10,6 +10,9 @@ import DropZone from '../components/converter/DropZone'
 import AnimationBuilder from '../components/converter/AnimationBuilder'
 import EditBar from '../components/converter/EditBar'
 import useEditHistory from '../components/converter/useEditHistory'
+import {
+  claimKept, enforceKeptLimit, releaseKept, takeTooBig, useKept, useKeptGeneration, watchAccount,
+} from '../components/converter/keptStore'
 import JobStatus from '../components/converter/JobStatus'
 import {
   loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useGatedDownload,
@@ -218,12 +221,28 @@ export default function FileConverter({ toast }) {
   // choose/drop state — no picker is ever opened on mount.
   const [handoff] = useState(readImageHandoff)
   useEffect(() => { consumeImageHandoff() }, [])
+  // Files, settings and results are kept for this visit (keptStore). Claimed
+  // during render so another account never sees a frame of the last one's.
+  const { user, loading: authLoading } = useAuth()
+  if (!authLoading) claimKept(user?.uid)
+  const generation = useKeptGeneration()
+  // A new hand-off is a new batch: it replaces whatever the Image tab held.
+  useState(() => { if (handoff?.files?.length) releaseKept('img.') })
+  useEffect(() => {
+    watchAccount()
+    if (takeTooBig()) toast('Those files were too large to keep while you were away. Add them again.', 'info')
+    return () => enforceKeptLimit()
+  }, [toast])
   // Image is the default tab; handed-over images therefore land on it. A known
   // ?mode= in the URL picks another tab once, on mount; anything else is ignored.
-  const [mode, setMode] = useState(() => {
+  // A hand-off or a ?mode= link says which tab; otherwise the one left open.
+  const [askedMode] = useState(() => {
+    if (handoff?.files?.length) return 'image'
     const asked = new URLSearchParams(window.location.search).get('mode')
-    return !handoff?.files?.length && MODES.some((m) => m.id === asked) ? asked : 'image'
+    return MODES.some((m) => m.id === asked) ? asked : null
   })
+  useState(() => { if (askedMode) releaseKept('page.mode') })
+  const [mode, setMode] = useKept('page.mode', askedMode || 'image')
   const tabRefs = useRef({})
 
   // THE ARIA TABS PATTERN, including the keyboard half. These were four
@@ -257,7 +276,7 @@ export default function FileConverter({ toast }) {
     panelRef.current?.querySelectorAll('[hidden] video, [hidden] audio').forEach(el => el.pause())
   }, [mode])
   const modePanel = (id, node) => ((mode === id || held[id]) && (
-    <div key={id} className="fc-mode" data-fc-mode={id} hidden={mode !== id}>{node}</div>
+    <div key={`${id}-${generation}`} className="fc-mode" data-fc-mode={id} hidden={mode !== id}>{node}</div>
   ))
 
   return (
@@ -366,27 +385,27 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   // A homepage output draft is applied to the real controls once, on mount, and
   // then belongs to the visitor — nothing here keeps re-asserting it.
   const seeded = initialDraft ? draftToConverterSettings(initialDraft) : null
-  const [items, setItems] = useState([]) // { id, name, srcUrl, file, out:{blob,url,bytes,w,h} }
+  const [items, setItems] = useKept('img.items', []) // { id, name, srcUrl, file, out:{blob,url,bytes,w,h} }
   // AVIF is offered only where the browser really encodes it. A handed-over
   // AVIF draft is held as asked and resolved below: it applies once the check
   // says yes, and quietly becomes WebP if it says no.
   const avifOk = useAvifEncode()
-  const [chosenFormat, setFormat] = useState(() => seeded?.format ?? 'image/webp')
+  const [chosenFormat, setFormat] = useKept('img.chosenFormat', () => seeded?.format ?? 'image/webp')
   const pickedFormat = usableFormat(chosenFormat, avifOk, 'image/webp')
   const outputFormats = withAvifIf(OUTPUT_FORMATS, avifOk)
-  const [quality, setQuality] = useState(() => seeded?.quality ?? QUALITY_DEFAULT)
-  const [maxDim, setMaxDim] = useState(() => seeded?.maxDim ?? 0) // 0 = keep original size
-  const [renderScale, setRenderScale] = useState(1) // @1x / @2x export
-  const [jpegBg, setJpegBg] = useState('#ffffff') // fill behind transparency (JPEG has no alpha)
+  const [quality, setQuality] = useKept('img.quality', () => seeded?.quality ?? QUALITY_DEFAULT)
+  const [maxDim, setMaxDim] = useKept('img.maxDim', () => seeded?.maxDim ?? 0) // 0 = keep original size
+  const [renderScale, setRenderScale] = useKept('img.renderScale', 1) // @1x / @2x export
+  const [jpegBg, setJpegBg] = useKept('img.jpegBg', '#ffffff') // fill behind transparency (JPEG has no alpha)
   const [busy, setBusy] = useState(false)
   const [zipping, setZipping] = useState(false)
   // The still editor's edits as one value, which Undo and Redo watch. The other
   // output settings stay plain state.
-  const [edit, setEdit] = useState(STILL_DEFAULTS)
-  const patch = useCallback((p) => setEdit(e => ({ ...e, ...p })), [])
-  const [pngColours, setPngColours] = useState(0) // 0 = full colour
-  const [fitOn, setFitOn] = useState(false)
-  const [fitKb, setFitKb] = useState(FIT_KB_DEFAULT)
+  const [edit, setEdit] = useKept('img.edit', STILL_DEFAULTS)
+  const patch = useCallback((p) => setEdit(e => ({ ...e, ...p })), [setEdit])
+  const [pngColours, setPngColours] = useKept('img.pngColours', 0) // 0 = full colour
+  const [fitOn, setFitOn] = useKept('img.fitOn', false)
+  const [fitKb, setFitKb] = useKept('img.fitKb', FIT_KB_DEFAULT)
   // Rounded corners need transparency, which JPEG lacks, so they save as PNG.
   const roundedForcesPng = edit.radius > 0 && pickedFormat === 'image/jpeg'
   const format = roundedForcesPng ? 'image/png' : pickedFormat
@@ -398,16 +417,37 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   const queueRef = useRef(null)
   const gridRef = useRef(null)
 
-  // Revoke all object URLs on unmount. Read the latest items through a ref —
-  // an empty-deps cleanup would close over the first render's empty array,
-  // and live deps would revoke URLs that are still in use mid-session.
-  const itemsRef = useRef(items)
-  useEffect(() => { itemsRef.current = items })
-  useEffect(() => () => {
-    itemsRef.current.forEach(it => {
-      if (it.srcUrl) URL.revokeObjectURL(it.srcUrl)
-      if (it.out?.url) URL.revokeObjectURL(it.out.url)
+  // Leaving stops a running batch. Its object URLs stay: the items are kept.
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  // THE SOURCE SIZE, READ ONCE, AS SOON AS THE FILE LANDS.
+  //
+  // Without it the panel could not say what "Size limit" and "Export Scale"
+  // were going to do to an image — the user picked two multipliers against an
+  // unknown and found out afterwards. Probing costs one decode per file and
+  // it is what makes the output readout below possible.
+  //
+  // Failure is silent on purpose: a file the browser cannot decode will fail
+  // again, loudly and with a real message, during conversion. Losing the
+  // readout is not a reason to refuse the file.
+  const probe = useCallback((item) => {
+    loadImage(item.srcUrl).then((img) => {
+      const srcW = img.naturalWidth || img.width || 0
+      const srcH = img.naturalHeight || img.height || 0
+      if (!srcW || !srcH) return
+      setItems(prev => prev.map(it => (it.id === item.id ? { ...it, srcW, srcH } : it)))
+    }).catch(() => {
+      setItems(prev => prev.map(it => (it.id === item.id ? { ...it, error: 'This file could not be read as an image. Remove it or try another copy.' } : it)))
     })
+  }, [setItems])
+  // Files kept before their size had been read are read again.
+  useEffect(() => {
+    items.filter(it => !it.srcW && !it.error).forEach(probe)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Returns how many files were actually queued, so a caller can tell an
@@ -428,29 +468,9 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
     }))
     setItems(prev => [...prev, ...next])
 
-    // THE SOURCE SIZE, READ ONCE, AS SOON AS THE FILE LANDS.
-    //
-    // Nothing here knew how big an incoming image was until the moment it was
-    // encoded, so the panel could not say what "Size limit" and "Export Scale"
-    // were going to do to it — the user picked two multipliers against an
-    // unknown and found out afterwards. Probing costs one decode per file and
-    // it is what makes the output readout below possible.
-    //
-    // Failure is silent on purpose: a file the browser cannot decode will fail
-    // again, loudly and with a real message, during conversion. Losing the
-    // readout is not a reason to refuse the file.
-    for (const item of next) {
-      loadImage(item.srcUrl).then((img) => {
-        const srcW = img.naturalWidth || img.width || 0
-        const srcH = img.naturalHeight || img.height || 0
-        if (!srcW || !srcH) return
-        setItems(prev => prev.map(it => (it.id === item.id ? { ...it, srcW, srcH } : it)))
-      }).catch(() => {
-        setItems(prev => prev.map(it => (it.id === item.id ? { ...it, error: 'This file could not be read as an image. Remove it or try another copy.' } : it)))
-      })
-    }
+    next.forEach(probe)
     return imgs.length
-  }, [toast])
+  }, [toast, probe, setItems])
 
   // Seed from the hand-off exactly once on mount, then land the visitor on their
   // own images. They already did the "upload" on the homepage, so the drop zone
@@ -502,7 +522,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
       }
       return true
     }))
-  }, [focusQueue])
+  }, [focusQueue, setItems])
 
   const clearAll = useCallback(() => {
     items.forEach(it => {
@@ -511,7 +531,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
     })
     setItems([])
     focusQueue(0)
-  }, [items, focusQueue])
+  }, [items, focusQueue, setItems])
 
   // The crop box lives in the first image's picture (turned and flipped), and
   // every image in the batch is cut the same relative way (utils/stillEdit.js).
@@ -525,7 +545,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   const refH = ref ? ref.h : 0
   const cropOn = !!edit.box
   const stageRef = useRef(null)
-  const lastFirst = useRef(null)
+  const lastFirst = useRef(firstId)
   const exactSize = edit.outW > 0 || edit.outH > 0
   const bothSides = edit.outW > 0 && edit.outH > 0
 
@@ -672,12 +692,15 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
       try {
-        if (item.out?.url) URL.revokeObjectURL(item.out.url)
         const out = { ...await convertOne(item), ext: madeAs.ext, label: madeAs.label, madeWith: settingsKey }
+        if (!alive.current) { URL.revokeObjectURL(out.url); return }
+        if (item.out?.url) URL.revokeObjectURL(item.out.url)
         ok++
         if (out.missed) missed++
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out, error: null } : it))
       } catch (err) {
+        if (!alive.current) return
+        if (item.out?.url) URL.revokeObjectURL(item.out.url)
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out: null, error: err.message } : it))
       }
       setConvertProgress({ done: i + 1, total: items.length })
@@ -688,7 +711,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
     // The converted files are the cards above the settings; on a one-column
     // bench the press happened below them.
     requestAnimationFrame(() => revealResult(gridRef.current))
-  }, [items, busy, convertOne, toast, fitKb, format, settingsKey])
+  }, [items, busy, convertOne, toast, fitKb, format, settingsKey, setItems])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
@@ -1286,53 +1309,53 @@ const READ_TIMEOUT_MS = 5000
 // separate pass, so the clip is encoded once.
 function VideoConvert({ toast, visible, onHold }) {
   const gatedDownload = useGatedDownload()
-  const [file, setFile] = useState(null)
-  const [srcUrl, setSrcUrl] = useState(null)
-  const [isImage, setIsImage] = useState(false) // a GIF or animated WebP, shown as an <img>
-  const [srcSize, setSrcSize] = useState(null) // { w, h } once the file has said
+  const [file, setFile] = useKept('vid.file', null)
+  const [srcUrl, setSrcUrl] = useKept('vid.srcUrl', null)
+  const [isImage, setIsImage] = useKept('vid.isImage', false) // a GIF or animated WebP, shown as an <img>
+  const [srcSize, setSrcSize] = useKept('vid.srcSize', null) // { w, h } once the file has said
   const [srcFailed, setSrcFailed] = useState(false) // the browser errored, or said nothing for READ_TIMEOUT_MS
-  const [imageLen, setImageLen] = useState(null) // seconds read from a GIF/WebP's own header; null = still reading, 0 = can't tell
-  const [format, setFormat] = useState('gif')
-  const [fps, setFps] = useState(SIZE_DEFAULTS.fps)
-  const [width, setWidth] = useState(SIZE_DEFAULTS.width)
-  const [quality, setQuality] = useState(SIZE_DEFAULTS.quality)
-  const [plays, setPlays] = useState(SIZE_DEFAULTS.plays)
-  const [duration, setDuration] = useState(0)
-  const [trimStart, setTrimStart] = useState(0)
-  const [trimEnd, setTrimEnd] = useState(null) // null = to the end
-  const [shape, setShape] = useState('original')
-  const [anchor, setAnchor] = useState('centre')
-  const [box, setBox] = useState(null) // the custom crop box, in source pixels
-  const [fit, setFit] = useState('crop') // 'crop' cuts to the shape, 'fit' adds bars
-  const [cut, setCut] = useState('none')
-  const [radius, setRadius] = useState(CORNER_DEFAULT)
-  const [fill, setFill] = useState(TRANSPARENT) // the colour outside bars and cut-outs
-  const [fillColour, setFillColour] = useState('#000000')
-  const [view, setView] = useState('before')
+  const [imageLen, setImageLen] = useKept('vid.imageLen', null) // seconds read from a GIF/WebP's own header; null = still reading, 0 = can't tell
+  const [format, setFormat] = useKept('vid.format', 'gif')
+  const [fps, setFps] = useKept('vid.fps', SIZE_DEFAULTS.fps)
+  const [width, setWidth] = useKept('vid.width', SIZE_DEFAULTS.width)
+  const [quality, setQuality] = useKept('vid.quality', SIZE_DEFAULTS.quality)
+  const [plays, setPlays] = useKept('vid.plays', SIZE_DEFAULTS.plays)
+  const [duration, setDuration] = useKept('vid.duration', 0)
+  const [trimStart, setTrimStart] = useKept('vid.trimStart', 0)
+  const [trimEnd, setTrimEnd] = useKept('vid.trimEnd', null) // null = to the end
+  const [shape, setShape] = useKept('vid.shape', 'original')
+  const [anchor, setAnchor] = useKept('vid.anchor', 'centre')
+  const [box, setBox] = useKept('vid.box', null) // the custom crop box, in source pixels
+  const [fit, setFit] = useKept('vid.fit', 'crop') // 'crop' cuts to the shape, 'fit' adds bars
+  const [cut, setCut] = useKept('vid.cut', 'none')
+  const [radius, setRadius] = useKept('vid.radius', CORNER_DEFAULT)
+  const [fill, setFill] = useKept('vid.fill', TRANSPARENT) // the colour outside bars and cut-outs
+  const [fillColour, setFillColour] = useKept('vid.fillColour', '#000000')
+  const [view, setView] = useKept('vid.view', 'before')
   const imgRef = useRef(null)
-  const [turn, setTurn] = useState(0)
-  const [flipH, setFlipH] = useState(false)
-  const [flipV, setFlipV] = useState(false)
-  const [speed, setSpeed] = useState(1)
-  const [direction, setDirection] = useState('forward')
-  const [adjust, setAdjust] = useState(ADJUST_DEFAULTS) // the Look group: colour, hue, blur, fades
-  const [censor, setCensor] = useState(CENSOR_DEFAULTS) // the Add group: one region pixelated or blurred
-  const [colourKey, setColourKey] = useState(KEY_DEFAULTS) // the Add group: one colour made clear
-  const [sound, setSound] = useState(true) // keep the clip's sound where the format can hold it
+  const [turn, setTurn] = useKept('vid.turn', 0)
+  const [flipH, setFlipH] = useKept('vid.flipH', false)
+  const [flipV, setFlipV] = useKept('vid.flipV', false)
+  const [speed, setSpeed] = useKept('vid.speed', 1)
+  const [direction, setDirection] = useKept('vid.direction', 'forward')
+  const [adjust, setAdjust] = useKept('vid.adjust', ADJUST_DEFAULTS) // the Look group: colour, hue, blur, fades
+  const [censor, setCensor] = useKept('vid.censor', CENSOR_DEFAULTS) // the Add group: one region pixelated or blurred
+  const [colourKey, setColourKey] = useKept('vid.colourKey', KEY_DEFAULTS) // the Add group: one colour made clear
+  const [sound, setSound] = useKept('vid.sound', true) // keep the clip's sound where the format can hold it
   const [soundProbe, setSoundProbe] = useState({ file: null, has: null }) // what the file's header says about sound
-  const [colours, setColours] = useState(SIZE_DEFAULTS.colours)
-  const [dither, setDither] = useState(SIZE_DEFAULTS.dither)
+  const [colours, setColours] = useKept('vid.colours', SIZE_DEFAULTS.colours)
+  const [dither, setDither] = useKept('vid.dither', SIZE_DEFAULTS.dither)
   // The tool rail: which group of controls is open, and where the rail sits.
   // Wide: a column left of the stage. Tablet: a row above the settings. Phone:
   // a pinned row of five slots. The DOM follows the screen, so the tab order
   // is the order on screen at every width.
-  const [group, setGroup] = useState('crop') // always present, so the open group never jumps when Clip appears
+  const [group, setGroup] = useKept('vid.group', 'crop') // always present, so the open group never jumps when Clip appears
   const railWide = useMediaQuery('(min-width: 961px)')
   const railPhone = useMediaQuery('(max-width: 767px)')
   const railLayout = railWide ? 'side' : railPhone ? 'bar' : 'row'
   const [job, setJob] = useState(null)
   const [engineFailed, setEngineFailed] = useState(false)
-  const [result, setResult] = useState(null) // { url, blob, bytes, format, sig }
+  const [result, setResult] = useKept('vid.result', null) // { url, blob, bytes, format, sig }
   // The edits as one value, for Undo and Redo. The controls above stay plain
   // state; stepping back writes an earlier recipe into them all at once.
   const recipe = useMemo(
@@ -1378,16 +1401,12 @@ function VideoConvert({ toast, visible, onHold }) {
     return () => cancelAnimationFrame(raf)
   }, [result])
 
-  // Unmount-only cleanup via a ref — with [srcUrl, result] deps the cleanup
-  // re-ran on every state change and revoked URLs still in use. An encode still
-  // running in the worker is stopped rather than left to finish for nobody.
+  // An encode still running in the worker is stopped on leaving rather than
+  // left to finish for nobody. The file and any finished result are kept.
   const liveRef = useRef({})
-  useEffect(() => { liveRef.current = { srcUrl, resultUrl: result?.url, job } })
+  useEffect(() => { liveRef.current = { job } })
   useEffect(() => () => {
-    const u = liveRef.current
-    if (u.srcUrl) URL.revokeObjectURL(u.srcUrl)
-    if (u.resultUrl) URL.revokeObjectURL(u.resultUrl)
-    if (u.job) { runRef.current++; resetFfmpeg() }
+    if (liveRef.current.job) { runRef.current++; resetFfmpeg() }
   }, [])
 
   // The preview plays at the chosen speed. A media element goes back to its
@@ -1416,7 +1435,7 @@ function VideoConvert({ toast, visible, onHold }) {
       .catch(() => 0)
       .then(s => { if (live) setImageLen(s) })
     return () => { live = false }
-  }, [file, isImage])
+  }, [file, isImage, setImageLen])
 
   // Whether the file has a sound track: read from the container's header, as a
   // browser will not say. null (could not tell) leaves the toggle on.
@@ -1455,7 +1474,7 @@ function VideoConvert({ toast, visible, onHold }) {
     // The censor box is in this file's pixels, so it does not carry over.
     setCensor(CENSOR_DEFAULTS)
     resetEdits({ trimStart: 0, trimEnd: null, shape: 'original', anchor: 'centre', box: null, fit: 'crop', censor: CENSOR_DEFAULTS })
-  }, [srcUrl, result, toast, resetEdits])
+  }, [srcUrl, result, toast, resetEdits, setAnchor, setBox, setCensor, setDuration, setFile, setFit, setImageLen, setIsImage, setResult, setShape, setSrcSize, setSrcUrl, setTrimEnd, setTrimStart, setView])
 
   // Picking Custom starts a box a tenth in from every edge, so there is
   // something to drag; the typed fields and the drag edit the same box.
@@ -1632,7 +1651,7 @@ function VideoConvert({ toast, visible, onHold }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, frames, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast])
+  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, frames, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
 
   const cancel = () => {
     runRef.current++
@@ -2234,18 +2253,18 @@ function VideoFrames({ toast, visible, onHold }) {
   const { user, loading: authLoading } = useAuth()
   const showHint = !user && !authLoading
   const gatedDownload = useGatedDownload()
-  const [file, setFile] = useState(null)
-  const [srcUrl, setSrcUrl] = useState(null)
-  const [meta, setMeta] = useState(null)
-  const [fps, setFps] = useState(2)
-  const [scale, setScale] = useState(1)
-  const [format, setFormat] = useState('image/png')
-  const [quality, setQuality] = useState(QUALITY_DEFAULT)
-  const [rangeStart, setRangeStart] = useState(0)
-  const [rangeEnd, setRangeEnd] = useState(null) // null = to the end
+  const [file, setFile] = useKept('fr.file', null)
+  const [srcUrl, setSrcUrl] = useKept('fr.srcUrl', null)
+  const [meta, setMeta] = useKept('fr.meta', null)
+  const [fps, setFps] = useKept('fr.fps', 2)
+  const [scale, setScale] = useKept('fr.scale', 1)
+  const [format, setFormat] = useKept('fr.format', 'image/png')
+  const [quality, setQuality] = useKept('fr.quality', QUALITY_DEFAULT)
+  const [rangeStart, setRangeStart] = useKept('fr.rangeStart', 0)
+  const [rangeEnd, setRangeEnd] = useKept('fr.rangeEnd', null) // null = to the end
   const [extracting, setExtracting] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [frames, setFrames] = useState([])
+  const [frames, setFrames] = useKept('fr.frames', [])
   const [zipping, setZipping] = useState(false)
   const videoRef = useRef(null)
   const framesRef = useRef(null)
@@ -2264,17 +2283,6 @@ function VideoFrames({ toast, visible, onHold }) {
     const raf = requestAnimationFrame(() => revealResult(framesRef.current))
     return () => cancelAnimationFrame(raf)
   }, [frames])
-
-  // Unmount-only URL cleanup via a ref — with [srcUrl, frames] deps the
-  // cleanup re-ran when extract() reset frames and revoked the source URL
-  // mid-extraction ("Could not load video").
-  const urlsRef = useRef({ frames: [] })
-  useEffect(() => { urlsRef.current = { srcUrl, frames } })
-  useEffect(() => () => {
-    const u = urlsRef.current
-    if (u.srcUrl) URL.revokeObjectURL(u.srcUrl)
-    u.frames.forEach(f => URL.revokeObjectURL(f.url))
-  }, [])
 
   // One abort mechanism for the running extraction: the AbortController of the
   // current run, or null when idle. The reason says why it was aborted:
@@ -2337,14 +2345,14 @@ function VideoFrames({ toast, visible, onHold }) {
     setProgress(0)
     setRangeStart(0)
     setRangeEnd(null)
-  }, [srcUrl, frames, toast, disposeRun])
+  }, [srcUrl, frames, toast, disposeRun, setFile, setFrames, setMeta, setRangeEnd, setRangeStart, setSrcUrl])
 
   const onLoadedMeta = useCallback(() => {
     const v = videoRef.current
     if (!v) return
     setUnreadable(false)
     setMeta({ duration: v.duration, width: v.videoWidth, height: v.videoHeight })
-  }, [])
+  }, [setMeta])
 
   const clearFile = () => {
     if (disposeRun()) {
@@ -2465,7 +2473,7 @@ function VideoFrames({ toast, visible, onHold }) {
       releaseVideo(video)
       if (abortRef.current === ac) abortRef.current = null
     }
-  }, [srcUrl, meta, fps, scale, format, quality, rangeStart, rangeEnd, extracting, toast])
+  }, [srcUrl, meta, fps, scale, format, quality, rangeStart, rangeEnd, extracting, toast, setFrames])
 
   const downloadAll = useCallback(async () => {
     if (!frames.length) return
