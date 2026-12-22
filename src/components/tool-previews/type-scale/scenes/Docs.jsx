@@ -72,7 +72,7 @@ export default function Docs({ steps, vars, theme, marks, layout }) {
             ))}
           </nav>
 
-          <main className="tsd-d-prose tsd-d-a">
+          <div className="tsd-d-prose tsd-d-a">
             <T s={j.small} className="tsd-muted tsd-d-crumb">Reference / Webhooks / Endpoints</T>
             <T s={j.title} as="h1" mark="r" className="tsd-d-title">Webhook endpoints</T>
             <T s={j.body} className="tsd-d-lede">An endpoint is a URL on your server that Tideline calls when something changes. Create one for each environment, and keep its <span className="tsd-d-ln">signing secret</span> out of your repository.</T>
@@ -97,7 +97,7 @@ export default function Docs({ steps, vars, theme, marks, layout }) {
                 </ul>
               </div>
             </section>
-          </main>
+          </div>
 
           <aside className="tsd-d-codecol">
             <div className="tsd-d-code">
