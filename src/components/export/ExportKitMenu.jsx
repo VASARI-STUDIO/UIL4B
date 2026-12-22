@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import useAfter from '../../hooks/useAfter'
 import useSettled from '../../hooks/useSettled'
 import { KIT_MENU } from '../../config/exportKitMenu'
 import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
-import { LIMIT_LINE, failureMessage } from '../../utils/exportRefusal'
+import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
 import ExportSignIn from './ExportSignIn'
@@ -36,7 +37,7 @@ const useOnline = () => {
   return on
 }
 
-export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
+export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, askToSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
@@ -121,12 +122,17 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
   const pickFile = (id) => { runner.reset(); setFile(id) }
   const pickOwn = (v) => {
+    // Signed out there is no brand to show, so asking for it opens the log-in.
+    if (v && canLive && !user) { if (!runner.busy && !signingIn) askToSignIn(); return }
     setOwn(v)
     if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
 
   // ── the foot
   const { busy, done, error, notice, retryIn } = runner
+  const slow = useAfter(busy, SLOW_AFTER_MS)
+  // The quiet buttons go away when they are used, so focus moves to the button that stays.
+  const toPrimary = () => requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }))
   const doneInfo = done && typeof done === 'object' ? done : null
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
   const isPdf = !web && file === 'PDF'
@@ -136,10 +142,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   let msg = ''
   let tone = ''
   let disabled = false
-  if (busy) { label = 'Exporting'; disabled = true; msg = counted ? 'Drawing your pages…' : isPdf ? 'Drawing your pages. A print window opens when they’re ready.' : 'Making your file…' }
+  if (busy) { label = 'Exporting'; disabled = true; msg = slow ? SLOW_LINE : counted ? 'Drawing your pages…' : isPdf ? 'Drawing your pages. A print window opens when they’re ready.' : 'Making your file…' }
   else if (checking) { label = 'Checking your plan…'; disabled = true }
-  else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true; msg = error || LIMIT_LINE; tone = 'err' }
   else if (blocked) label = 'Upgrade to Pro'
+  else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true; msg = error || LIMIT_LINE; tone = 'err' }
   else if (error) { label = 'Try again'; tone = 'err'; msg = failureMessage(error, web) }
   else if (done) { label = 'Done'; tone = 'ok'; msg = notice ? `${notice.lead} ${notice.detail}` : doneInfo?.opened ? 'The print window is open. Choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.' }
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
@@ -200,7 +206,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             <button type="button" className="xk-ib" aria-label="Back" onClick={() => (one ? setOne(0) : setView(''))}><Icon d={ICON.l} /></button>
           )}
           <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
-          {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" aria-disabled={busy || undefined} onClick={onClose}><Icon d={ICON.x} /></button>}
+          {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
           {!phone && !editing && !checking && (
             <button type="button" className="xk-edit" onClick={() => openView('edit')}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit content
@@ -251,15 +257,18 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                     </dl>
                   </section>
                 ) : (
-                  <div className="xk-tx">
+                  // Cancel sits up here, not beside the main button: that button must stay where it is, or the second click of a double-click
+                  // lands on Cancel, and a double-click on Cancel starts another export.
+                  <div className="xk-tx" data-busy={busy ? '' : undefined}>
+                    {busy && <button type="button" className="xk-quiet" onClick={() => { runner.cancel(); toPrimary() }}>Cancel</button>}
                     <p className="xk-fileline"><b>{kit.name}</b>, {what}</p>
                     {msg && <p className={`xk-msg ${tone}`} role={tone === 'err' ? 'alert' : 'status'} aria-live="polite">{tone === 'ok' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>}<span>{msg}</span></p>}
                   </div>
                 )}
                 <div className="xk-btns">
-                  {showGate && kit.id !== FREE_KIT && <button type="button" className="xk-quiet" onClick={() => pickKit(themeForFile('guidelines', FREE_KIT))}>Use Toolbook instead</button>}
-                  {!showGate && error && !web && !busy && <button type="button" className="xk-quiet" onClick={() => { runner.reset(); pickShape('web'); }}>Export the website instead</button>}
-                  {!showGate && done && !busy && <button type="button" className="xk-quiet" onClick={() => runner.reset()}>Export another file</button>}
+                  {showGate && kit.id !== FREE_KIT && <button type="button" className="xk-quiet" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook instead</button>}
+                  {!showGate && error && !web && !busy && <button type="button" className="xk-quiet" onClick={() => { pickShape('web'); toPrimary() }}>Export the website instead</button>}
+                  {!showGate && done && !busy && <button type="button" className="xk-quiet" onClick={() => { runner.reset(); toPrimary() }}>Export another file</button>}
                   {showGate
                     ? <button type="button" className="xk-primary" ref={primaryRef} onClick={go}>Upgrade to Pro</button>
                     : <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} aria-busy={busy || undefined} onClick={go}>{label}</button>}

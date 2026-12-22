@@ -212,7 +212,7 @@ test.describe('3 · a revealed GIF clears the tab bar and the action bar', () =>
     expect(hidden.resultBottom, 'set-up: the result bottom should hide behind the bars').toBeGreaterThan(Math.min(hidden.barTop, hidden.tabsTop) + 10)
     expect(hidden.resultTop, 'set-up: the result top should still be on screen').toBeGreaterThanOrEqual(hidden.stickyBottom)
 
-    await page.getByRole('button', { name: 'Build GIF' }).click()
+    await page.getByRole('button', { name: 'Build again' }).click()
     await expect.poll(() => img.getAttribute('src'), { timeout: 150_000, message: 'the second build never replaced the result' }).not.toBe(firstSrc)
 
     await expect.poll(async () => {

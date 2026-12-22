@@ -4912,9 +4912,12 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .lockt-rowcell[data-step="1"]{background:var(--bg-4)}
 .lockt-rowcell[data-step="2"]{background:var(--bg-2)}
 .lockt-rowcell[data-step="3"]{background:var(--bg-4)}
-.svt-menu{position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
+/* Font Pair's Save sits at the right end of its dock, so the menu opens leftward from it. */
+.svt-menu{position:absolute;bottom:calc(100% + 8px);right:0;left:auto;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
+/* In a toolbar at the top of the page there is no room above, so it opens downward. */
+@media (min-width:768px){.tl-toolbar .svt-menu{top:calc(100% + 8px);bottom:auto}}
 .svt-wall-btn{margin-top:12px;width:100%}
-@media (max-width:560px){
+@media (max-width:767px){
   /* The menu opens UPWARD from a button that sits mid-screen, and at the
      project cap the wall makes it 419px tall: at 390px the wall's heading was
      24px above the viewport, the first thing it says cut off.
@@ -4924,6 +4927,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   .svt-menu::before{content:'';display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:var(--radius-pill);background:var(--border)}
   /* Above the phone tab bar, as .menu-select-list does, so the last row stays tappable. */
   html.has-tabbar .svt-menu{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));max-height:min(calc(76dvh - var(--tabbar-h)),560px);padding-bottom:16px}
+  .svt-menu :is(.svt-input,.svt-save,.svt-item,.svt-wall-btn){min-height:44px}
   .svt-wrap{width:100%}
   .svt-trigger{width:100%;justify-content:center}
 }

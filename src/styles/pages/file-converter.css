@@ -249,6 +249,10 @@
 
 .fc .fc-actionbar-row .fc-btn--wide { flex: 1 1 160px; width: auto; }
 
+.fc .fc-skipped { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.fc .fc-skipped .fc-note { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.fc .fc-skipped .fc-btn { flex: none; min-height: 44px; }
+
 .fc .fc-insp-sec {
   display: grid;
   gap: 8px;
@@ -1255,6 +1259,12 @@
 @media (max-width: 480px) {
   .fc .fc-grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
   .fc .fc-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A tall result fits between the header and the pinned bar, top and bottom
+   in view together. */
+@media (max-width: 767px) {
+  .fc .fc-result-media { max-height: min(480px, 40vh); }
 }
 
 /* On a phone the fixed tab bar covers the bottom edge, so the pinned action bar

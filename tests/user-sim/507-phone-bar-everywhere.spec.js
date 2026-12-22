@@ -266,11 +266,9 @@ test.describe('phone bar everywhere, 390', () => {
 })
 
 test.describe('the served shell', () => {
-  // /projects has no prerendered shell: it gets the generic one (no tab lit) and the
-  // component lights Dashboard on adoption. The trailing slash is the preview server's:
-  // without it the root shell is served.
+  // The trailing slash is the preview server's: without it the root shell is served.
   for (const [route, want] of ROUTES.filter(([r]) => r !== '/home')) {
-    test(`${route}: the HTML carries a static #boot-tabs with ${route === '/projects' ? 'no' : want || 'no'} tab current, before any script`, async ({ request }) => {
+    test(`${route}: the HTML carries a static #boot-tabs with ${want || 'no'} tab current, before any script`, async ({ request }) => {
       const res = await request.get(`${route}/`)
       expect(res.status()).toBe(200)
       const html = await res.text()
@@ -279,7 +277,7 @@ test.describe('the served shell', () => {
       expect(nav).toMatch(/\binert\b/)
       expect([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1])).toEqual(['Tools', 'Discover', 'Dashboard', 'You'])
       const lit = [...nav.matchAll(/class="pnav-tab is-current" href="([^"]+)"/g)].map((m) => m[1])
-      const href = route === '/projects' ? undefined : { Tools: '/tools', Discover: '/discover', Dashboard: '/projects' }[want]
+      const href = { Tools: '/tools', Discover: '/discover', Dashboard: '/projects' }[want]
       expect(lit).toEqual(href ? [href] : [])
       expect(html).toContain("classList.add('has-tabbar')")
     })

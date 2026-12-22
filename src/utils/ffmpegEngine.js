@@ -83,6 +83,10 @@ export const FFMPEG_CORE_SHA256 = Object.freeze({
   wasm: '2390efa7fb66e7e42dbae15427571a5ffc96b829480904c30f471f0a78967f61',
 })
 
+// Unpacked size of that wasm. The browser counts unpacked bytes, and the CDN's
+// Content-Length is the compressed size, so progress is measured against this.
+const FFMPEG_WASM_SIZE = 32129114
+
 let ffmpegInstance = null
 let ffmpegLoadPromise = null
 // Bumped by resetFfmpeg(). A load that started under an older generation and
@@ -110,7 +114,7 @@ async function fetchCore(onBytes) {
     // a few KB and not worth a second progress line.
     fetchVerified(ffmpegWasmURL, FFMPEG_CORE_SHA256.wasm, {
       label: 'The converter engine',
-      onBytes: (b) => onBytes?.({ received: b.received, total: b.total >= b.received ? b.total : 0 }),
+      onBytes: (b) => onBytes?.({ received: b.received, total: FFMPEG_WASM_SIZE }),
     }),
   ])
   return { coreBytes, wasmBytes }
