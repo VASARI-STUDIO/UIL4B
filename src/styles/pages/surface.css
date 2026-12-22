@@ -265,7 +265,7 @@ html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
   .srf .lidx-tools { flex-direction: column; align-items: stretch; gap: 12px; }
   .srf .lidx-tools .lbry-search { flex: none; width: 100%; }
   /* One row of chips; what does not fit scrolls sideways. */
-  .srf .lidx-topics { gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .srf .lidx-topics { gap: 4px; max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .srf .lidx-topics a { flex: none; height: 44px; padding: 0 12px; }
   .srf .lidx-cx { display: inline-flex; }
   .srf .lidx-ol li a { display: flex; align-items: center; min-height: 44px; }
