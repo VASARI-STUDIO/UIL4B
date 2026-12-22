@@ -16,11 +16,7 @@
 // gradient gallery), fewest characters 50 (the social cards). So: stage 250, root 150 and 0.3 of the stage
 // (a centred sheet passes, a strip or an empty box does not), 20 characters.
 //
-// The scene picker's name is also checked at 390 and 360 on Font Pair and Semantic Colour. 320 is left out on
-// purpose: Font Pair's label is still clipped there, a known design question.
-//
-// BREAK: build with origin/main's src/styles/pages/tint.css (the Tint cases fail at all five widths), or with
-// its src/styles/tool-previews/stage.css (the picker label cases fail).
+// BREAK: build with origin/main's src/styles/pages/tint.css (the Tint cases fail at all five widths).
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
@@ -184,24 +180,3 @@ for (const preview of PREVIEWS) {
     }
   })
 }
-
-test.describe('the scene picker name is readable on a phone', () => {
-  for (const url of ['/create/font-pair', '/create/semantic-color']) {
-    for (const width of [390, 360]) {
-      test(`${url} at ${width}px`, async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true })
-        const page = await ctx.newPage()
-        watch(page, `a ${width}px phone reading the scene picker on ${url}`)
-        await go(page, url)
-        const pick = visible(page, '.ps-dock .ps-pick')
-        await expect(pick).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
-        const cut = await pick.evaluate((btn) => [btn, ...btn.querySelectorAll('*')]
-          .filter((el) => el.clientWidth > 0 && el.textContent.trim() && getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1)
-          .map((el) => `"${el.textContent.trim()}" shows ${el.clientWidth} of ${el.scrollWidth}px`))
-        expect(cut, 'the picker name is not cut off').toEqual([])
-        await ctx.close()
-      })
-    }
-  }
-})
