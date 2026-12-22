@@ -1,13 +1,14 @@
-// CONTRAST CHECKER, SHORT PHONES FIT WITHOUT SCROLLING (CON-05).
+// CONTRAST CHECKER, SHORT PHONES (CON-05): the two colours can be seen, and the page barely scrolls.
 //
-// The preview frame used to keep a fixed 320px floor, so on 320x640, 360x740 and 390x740 the page scrolled to
-// reach the dock. Now the floor is peek + dock height + 2 (peek 96px, 72px at 340 wide and under) and a short
-// phone (<=767 wide, <=700 tall) tightens its gaps, ratio strip (64px) and hides the ratio note.
-// 320x568 may still scroll a few px (the peek floor wins). 390x844 keeps the old frame (>= 320).
+// The preview frame's floor is peek + dock height + 2. On a short phone (<=767 wide, <=700 tall) the peek is
+// 100px, the sample drops its header bar and the "More below" band, and the page gaps and ratio card tighten.
+// What is measured is what a person sees: the part of the first colour block, and of its text, that is
+// inside the sample's scroll box, the screen and the space above the preview's dock. The frame's own height
+// proves nothing, because a header bar can fill it. 390x844 keeps the header bar, the band and the old frame
+// (>= 320), and so does the Preview dialog at any size.
 //
-// BREAK: restore src/pages/ContrastChecker.jsx (FRAME_MIN_PHONE = 320 in useFitFrame) and the end of
-// src/styles/pages/contrast.css from origin/main 802dcc7b2; the page scrolls at 320x640, 360x740 and 390x740
-// and the no-scroll, dock-in-viewport and peek assertions fail.
+// BREAK: set PEEK_SHORT to 72 in src/pages/ContrastChecker.jsx, or remove the `.cs-top, .tp-more-band`
+// display:none rule from src/styles/pages/contrast.css; the colour-block tests fail.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -40,9 +41,39 @@ const measure = (page) => page.evaluate(() => {
   return {
     sh: document.documentElement.scrollHeight, ih: window.innerHeight,
     dockTop: dock.top, dockBottom: dock.bottom, dockLeft: dock.left, dockRight: dock.right, iw: window.innerWidth,
-    peek: dock.top - frame.top, frameH: frame.height,
+    frameH: frame.height,
   }
 })
+
+// How much of the sample is on screen: the first colour block's visible height, and whether one whole line
+// of its text is. The clip is the sample's scroll box, cut to the screen and to the top of its dock.
+const seen = (page) => page.evaluate(() => {
+  const stage = document.querySelector('.cc .cc-stage .tp-stage').getBoundingClientRect()
+  const dock = document.querySelector('.cc .ps-dock').getBoundingClientRect()
+  const top = Math.max(stage.top, 0)
+  const bottom = Math.min(stage.bottom, window.innerHeight, dock.top)
+  const cell = document.querySelector('.cc .cc-stage .cs-cell').getBoundingClientRect()
+  const wholeLine = [...document.querySelectorAll('.cc .cc-stage :is(.cs-t, .cs-h2)')].some((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return [...range.getClientRects()].some((r) => r.width > 0 && r.height > 0 && r.top >= top - 0.5 && r.bottom <= bottom + 0.5)
+  })
+  return { cell: Math.max(0, Math.min(cell.bottom, bottom) - Math.max(cell.top, top)), wholeLine }
+})
+
+const expectColourSeen = async (page, min, when) => {
+  await expect.poll(async () => (await seen(page)).cell, { message: `${when}: visible height of the first colour block` }).toBeGreaterThanOrEqual(min - 1)
+  expect((await seen(page)).wholeLine, `${when}: one whole line of text is on screen`).toBe(true)
+}
+
+// The phone picks its scene from the Previews sheet.
+const pickScene = async (page, scene) => {
+  await page.locator('.cc .ps-pick').click()
+  const sheet = page.getByRole('dialog', { name: 'Previews' })
+  await sheet.getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.locator('.cc .cc-frame')).toHaveAttribute('data-scene', scene.toLowerCase())
+}
 
 const SHORT = [{ width: 320, height: 640 }, { width: 360, height: 740 }, { width: 390, height: 740 }]
 
@@ -50,7 +81,7 @@ test.describe('Contrast fits short phones', () => {
   for (const vp of SHORT) {
     for (const theme of ['light', 'dark']) {
       for (const saved of [false, true]) {
-        test(`${vp.width}x${vp.height} ${theme}, ${saved ? 'with' : 'without'} a saved palette: no scroll, dock in view, peek kept`, async ({ browser }) => {
+        test(`${vp.width}x${vp.height} ${theme}, ${saved ? 'with' : 'without'} a saved palette: no scroll, dock in view, colour seen`, async ({ browser }) => {
           const { ctx, page } = await open(browser, vp, theme, saved)
           const m = await measure(page)
           expect(m.sh, `scrollHeight ${m.sh} in innerHeight ${m.ih}`).toBeLessThanOrEqual(m.ih + 1)
@@ -58,7 +89,7 @@ test.describe('Contrast fits short phones', () => {
           expect(m.dockBottom, 'dock bottom inside the viewport').toBeLessThanOrEqual(m.ih + 0.5)
           expect(m.dockLeft).toBeGreaterThanOrEqual(0)
           expect(m.dockRight).toBeLessThanOrEqual(m.iw + 0.5)
-          expect(m.peek, `preview peek ${m.peek}`).toBeGreaterThanOrEqual((vp.width <= 340 ? 72 : 96) - 1)
+          await expectColourSeen(page, vp.width <= 340 ? 72 : 55, 'at first paint')
 
           // Inputs, ratio and pass/fail are on screen (not just in the DOM).
           for (const sel of ['.cc-hex-input', '.cc-ratio-num', '.cc-ratio-verdict']) {
@@ -92,18 +123,69 @@ test.describe('Contrast fits short phones', () => {
     }
   }
 
-  test('320x568 may scroll a little, but the peek is kept', async ({ browser }) => {
+  test('320x568 scrolls 40px at most', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 320, height: 568 }, 'light', true)
     const m = await measure(page)
-    expect(m.sh - m.ih, `scroll ${m.sh - m.ih}px`).toBeLessThanOrEqual(12)
-    expect(m.peek, `peek ${m.peek}`).toBeGreaterThanOrEqual(71)
+    expect(m.sh - m.ih, `scroll ${m.sh - m.ih}px`).toBeLessThanOrEqual(40)
     await ctx.close()
   })
 
-  test('390x844 keeps the frame at or above the old 320px floor', async ({ browser }) => {
+  for (const vp of [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 390, height: 450 }]) {
+    for (const scene of ['Text', 'Form']) {
+      test(`${vp.width}x${vp.height} ${scene}: a block of the two colours and a line of text are on screen, parts shown or not`, async ({ browser }) => {
+        const { ctx, page } = await open(browser, vp, 'light', true)
+        if (scene === 'Form') await pickScene(page, scene)
+        // 450 tall is too short for the whole page, so look once the preview has been scrolled to.
+        if (vp.height < 500) await page.locator('.cc .cc-frame').evaluate((el) => el.scrollIntoView({ block: 'end' }))
+
+        const toggle = page.locator('.cc .ps-dock .ps-tog')
+        for (const pressed of ['true', 'false']) {
+          if ((await toggle.getAttribute('aria-pressed')) !== pressed) await toggle.click()
+          await expect(toggle).toHaveAttribute('aria-pressed', pressed)
+          await expectColourSeen(page, 72, `${scene}, check ${pressed === 'true' ? 'on' : 'off'}`)
+          // The header bar and the band are gone, and the sample is still a named scroll region.
+          await expect(page.locator('.cc .cc-stage .cs-top')).toHaveCSS('display', 'none')
+          await expect(page.locator('.cc .cc-stage .tp-more-band')).toHaveCSS('display', 'none')
+          const stage = page.locator('.cc .cc-stage .tp-stage')
+          await expect(stage).toHaveAttribute('tabindex', '0')
+          await expect(stage).toHaveAttribute('aria-label', /, scrolls$/)
+        }
+        await ctx.close()
+      })
+    }
+  }
+
+  test('390x844 keeps the header bar, the "More below" band and the old 320px frame floor', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 390, height: 844 }, 'light', true)
     const m = await measure(page)
     expect(m.frameH, `frame ${m.frameH}`).toBeGreaterThanOrEqual(320)
+    await expect(page.locator('.cc .cc-stage .cs-top')).toBeVisible()
+    await expect(page.locator('.cc .cc-stage .tp-more-band')).toBeVisible()
     await ctx.close()
   })
+
+  // The short-phone rules are for the page's own sample only.
+  for (const vp of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+    test(`${vp.width}x${vp.height}: every Preview dialog scene keeps its header bar and "More below"`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, vp, 'light', true)
+      if (vp.width < 360) {
+        await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
+        await page.getByRole('dialog', { name: 'More' }).getByText('Preview on real screens').click()
+      } else await page.locator('.cc-preview-btn:visible').click()
+      const dialog = page.getByRole('dialog', { name: 'Contrast preview' })
+      await expect(dialog).toBeVisible()
+
+      await dialog.locator('.ps-pick').click()
+      const names = await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab').allTextContents()
+      expect(names.length, 'the dialog lists its scenes').toBeGreaterThanOrEqual(5)
+      for (let i = 0; i < names.length; i++) {
+        if (i > 0) await dialog.locator('.ps-pick').click()
+        await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab').nth(i).click()
+        await expect(page.getByRole('dialog', { name: 'Previews' })).toHaveCount(0)
+        await expect(dialog.locator('.pg-top'), `${names[i]}: header bar`).toBeVisible()
+        await expect(dialog.getByRole('button', { name: 'Scroll the preview down' }), `${names[i]}: More below`).toBeVisible()
+      }
+      await ctx.close()
+    })
+  }
 })
