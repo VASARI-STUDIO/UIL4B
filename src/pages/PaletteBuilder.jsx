@@ -52,7 +52,7 @@ import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useAuth } from '../contexts/AuthContext'
 import KitPageSheet from '../components/export/KitPageSheet'
-import { documentProjectName, exportProjectName } from '../utils/projectFileName'
+import { exportProjectName } from '../utils/projectFileName'
 import { useTheme } from '../contexts/ThemeContext'
 import { getOwnerHandle, PUBLIC_OWNER_ID } from '../utils/constants'
 import UIKitGuide from '../components/UIKitGuide'
@@ -76,6 +76,7 @@ import ChunkBoundary from '../components/home/ChunkBoundary'
 import SaveShareMenu from '../components/tool/SaveShareMenu'
 import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
@@ -1129,6 +1130,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // swaps the palette or changes how many columns there are closes it; a stale
   // index would point past the end and leave an open panel nobody can see.
   const colPanelRef = useRef(null)
+  const colPanelBackRef = useRef(null)
   useLayoutEffect(() => { colPanelRef.current = colPanel })
   useEffect(() => { setColPanel((cur) => (cur ? null : cur)) }, [colors.length])
   // Closing the panel hands focus back to the control that opened it: the
@@ -1141,6 +1143,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (cur) panelReturnRef.current = { i: cur.i, opener: panelOpenerRef.current }
     setColPanel(null)
   }, [])
+  // On a phone Back closes the column's tints, values or nearest-match panel.
+  useBackOnPhone(colPanel != null, closeColPanel, colPanelBackRef)
   useLayoutEffect(() => {
     const back = panelReturnRef.current
     if (!back) return
@@ -1920,6 +1924,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // A closed menu has no save waiting on the account and nothing to reopen on a remount.
     setPendingSave(null); clearPendingSave()
   }, [])
+  // On a phone Back closes Explore, and the colour editor, and stays on the palette.
+  useBackOnPhone(galleryOpen, closeAllMenus, galleryRef)
+  const pickerBackRef = useRef(null)
+  useBackOnPhone(pickerIdx != null, () => setPickerIdx(null), pickerBackRef)
   // A row in the Save or share menu closing it: the refusal under the field goes too.
   const closeSaveMenu = useCallback(() => {
     setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote('')
@@ -1930,7 +1938,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     closeSaveMenu()
     setPngSheet({
       design: { ...design, palette: { ...design.palette, ...persistedPalette(colors, adjust), base: seed, harmony, extraColors: adjusted.slice(ROLES.length), locked: [...locked], activeIdx: 0 } },
-      projectName: documentProjectName(exportProjectName({ projects, design })),
+      projectName: exportProjectName({ projects, design }),
     })
   }
 

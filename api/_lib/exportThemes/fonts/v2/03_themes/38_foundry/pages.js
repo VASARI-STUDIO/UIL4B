@@ -882,7 +882,7 @@ const gridPage = (P, K, B, a4, ctx) => {
   if (B.source) {
     const R = B.roles.light, bx = g.col(0), by = a4 ? 480 : 280, bw = g.inner, bh = a4 ? 400 : 368;
     m += rect(P, { x: bx, y: by, w: bw, h: bh, bg: R.raised, bd: K.line, r: 26 });
-    m += t(P, { id: 'email', x: bx + 32, y: by + 32, size: 12, c: 'quiet', h: 'Email' }) + rect(P, { x: bx + 32, y: by + 56, w: Math.min(bw - 64, 480), h: 56, r: 28, bg: R.surface, bd: K.line });
+    m += t(P, { id: 'email', x: bx + 32, y: by + 32, size: 12, c: 'ink', h: 'Email' }) + rect(P, { x: bx + 32, y: by + 56, w: Math.min(bw - 64, 480), h: 56, r: 28, bg: R.surface, bd: K.line });
     m += button(P, { id: 'continue', x: bx + 32, y: by + 136, label: 'Continue', kind: 'primary', w: 160 });
   } else m += B.hooks.digital(P, a4 ? { x: g.col(0), y: 480, w: g.inner } : { x: g.col(0), y: 280, w: g.inner, h: 368, wide: true });
   const sy = a4 ? 920 : 560;

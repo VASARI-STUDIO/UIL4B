@@ -250,6 +250,25 @@ export async function holdIconHeads(page, { delay = () => 0 } = {}) {
 }
 
 /**
+ * Hold every Iconify search until `release()`, then let the fixture answer it, so
+ * a spec can act while results are still on the way. `requested` and `answered`
+ * list the queries, so the spec can prove the hold caught something. Call before go().
+ */
+export async function holdIconSearch(page) {
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  const state = { requested: [], answered: [], release }
+  await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/search', async (route) => {
+    const query = new URL(route.request().url()).searchParams.get('query')
+    state.requested.push(query)
+    await held
+    state.answered.push(query)
+    await route.fallback().catch(() => { /* page closed while held */ })
+  })
+  return state
+}
+
+/**
  * Let `after` Iconify requests through to the fixture, then answer every one
  * after that with 429 and a Retry-After, the way the live API did when one IP
  * reloaded /create/icons a couple of times (3555 seconds, measured). Stamped
