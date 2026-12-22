@@ -244,3 +244,21 @@ for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]
     })
   })
 }
+
+// The failure line sits with the button. MUTATION: move it back into `.kps-body` and it is below the fold on a short phone.
+for (const tool of TOOLS) {
+  test.describe(`${tool.name}: a download that fails on a short phone`, () => {
+    test.use({ viewport: { width: 390, height: 600 }, hasTouch: true })
+
+    test('the message and the button are both on screen, and it can be tried again', async ({ page }) => {
+      const sheet = await openSheet(page, tool)
+      await expect(sheet.locator('.kps-preview iframe')).toBeVisible({ timeout: 30000 })
+      await page.route(/\/api\/ai\?export=document/, (r) => r.abort())
+      const button = sheet.getByRole('button', { name: 'Download PNG', exact: true })
+      await button.click()
+      await expect(sheet.getByRole('alert')).toBeInViewport({ ratio: 1 })
+      await expect(button).toBeInViewport({ ratio: 1 })
+      await expect(button).toBeEnabled()
+    })
+  })
+}

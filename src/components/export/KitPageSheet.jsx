@@ -15,7 +15,7 @@ import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadd
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
-import { KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
+import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
 // A tool's PNG: the page of the kit the person picks, in their own colours or type. The sheet, top to bottom: the page itself (the same
@@ -226,11 +226,12 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
               This is a sample page. Pro draws {kit.name} in your own colours and type, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
             </p>
           )}
-          {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error}</p>}
           {!user && allowed && <p className="kps-note">No account needed for the Toolbook PNG.</p>}
         </div>
 
         <footer className="kps-bar">
+          {/* Beside the button that failed, so a short screen never scrolls it out of sight. */}
+          {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error === FAILED_LINE ? `${error} Try again.` : error}</p>}
           {primary}
           {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook PNG</button>}
         </footer>

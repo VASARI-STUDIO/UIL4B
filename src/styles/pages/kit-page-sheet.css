@@ -78,6 +78,7 @@ body:has(.kps-layer) .toast { z-index: 130; }
 .kps-pro { padding: 12px; border-radius: 12px; background: var(--v3-wash); }
 .kps-error { color: var(--v3-ink); padding: 12px; border-radius: 12px; box-shadow: 0 0 0 1px var(--v3-hl20); }
 .kps-note { color: var(--v3-sec); }
+.kps-bar .kps-error { flex: 1 0 100%; box-sizing: border-box; }
 
 .kps-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--v3-hair); background: inherit; border-radius: inherit; }
 .kps-btn {
