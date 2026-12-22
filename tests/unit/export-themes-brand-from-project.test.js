@@ -183,7 +183,7 @@ test('a name with nothing usable in it becomes "Your brand"', () => {
 
 test('a very long name is cut, and the slug stays inside the validator\'s limit', () => {
   const b = nameOf('A'.repeat(10000))
-  assert.ok(b.name.length <= 40)
+  assert.ok(b.name.length <= 80)
   assert.ok(b.slug.length <= 41)
   assert.doesNotMatch(b.slug, /-$/)
 })

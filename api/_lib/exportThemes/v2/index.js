@@ -11,18 +11,23 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
-import { plainLetters } from '../../../../src/config/kitLetters.js'
+import { fileWord } from '../../../../src/config/kitLetters.js'
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
+import { faceFor, measure } from '../fonts/v2/08_v2_book/lib/brand/fit.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
-import { buildKitSite, buildKitSitePreview, hasKitSite } from './brandData.js'
+import { buildKitSite, buildKitSitePreview, hasKitSite, kitFontNames } from './brandData.js'
 import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
-import { statusTones, withStatusRoles } from './statusRoles.js'
+import { colorName } from '../../../../src/utils/paletteNames.js'
+import { MAX_KEPT, activeColour, exportRampOf, extraRamps } from '../../../../src/utils/projectTints.js'
+import { tintLabelsFor } from '../../../../src/utils/tintLabels.js'
+import { semanticShades } from '../../../../src/data/semanticPresets.js'
+import { ownStates, statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { wholePercents } from './percents.js'
@@ -129,8 +134,22 @@ function faceInfoFor(faces, files) {
     const roles = ['display', 'body', 'mono'].filter((r) => faces[r].family === fam)
     const face = faces[roles[0]]
     const row = { role: roles.map((r) => ROLE_OF[r]).join(' and '), family: fam, weights: files.filter((x) => x.family === fam).map((x) => x.weight).join(', ') }
-    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${drawnFont(face)}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
+    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
   })
+}
+
+// The tint ramp of every listed colour, as the app's own downloads give it (the ramp saved or kept for that colour, else the one made from it),
+// then the ramps kept for colours the palette does not hold. `mine` marks the ramp of the colour the project's tints belong to.
+function tintRamps(design, colours) {
+  const active = String(activeColour(design) || '').toUpperCase(), names = new Set(colours.map((c) => c.name))
+  const row = (name, of) => { const scale = exportRampOf(design, of), step = tintLabelsFor(scale.length); return { name, of, ...(of === active ? { mine: true } : {}), steps: scale.map((h, i) => ({ step: step[i], hex: h.toUpperCase() })) } }
+  const spare = extraRamps(design).slice(-MAX_KEPT).map((r) => r.from.toUpperCase()).filter((h) => !colours.some((c) => c.hex === h)).map((of) => {
+    const word = colorName(of) || 'Colour'; let name = word, k = 2
+    while (names.has(name)) name = `${word} ${k++}`
+    names.add(name)
+    return { ...row(name, of), extra: true }
+  })
+  return [...colours.map((c) => row(c.name, c.hex)), ...spare]
 }
 
 /** projectToBrand's brand, in the shape the v2 library reads. */
@@ -163,8 +182,9 @@ export function v2BrandFrom(brand, design) {
     },
     logo: svgLogo(design) || pictureOf(design),
     edition: 'slot',
-    // the Tints tool's own scale, for the kits' tints pages
+    // the Tints tool's scale at the lengths some pages draw, and every colour's whole ramp
     ...(brand.tintScale ? { tintScale: brand.tintScale } : {}),
+    tintRamps: tintRamps(design, colours),
   }
 }
 
@@ -215,6 +235,29 @@ function withHeadingSpacing(html, family, em) {
   return html.replace(new RegExp(`(font-family:${fam}[^"]*?letter-spacing:)-?[\\d.]+em`, 'g'), `$1${em}em`)
 }
 
+// A name's longest word (the brand's, or a renamed colour's), where it is wider than the box the page sets it in: the type steps down
+// until the word fits, and at the smallest size the word may break, so it never leaves its box.
+const SMALLEST = 12
+const BOXED = /<(div|span)\b([^>]*?\sstyle="([^"]*)"[^>]*)>((?:(?!<\1\b)[\s\S])*?)<\/\1>/g
+export function fitNames(html, theme, names) {
+  if (!names?.length) return html
+  return html.replace(BOXED, (all, tag, attrs, style, inner) => {
+    const width = Number(/(?:^|;)width:([\d.]+)px/.exec(style)?.[1]), size = Number(/(?:^|;)font-size:([\d.]+)px/.exec(style)?.[1])
+    if (!width || !size) return all
+    const text = inner.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'")
+    const words = names.filter((n) => text.includes(n)).flatMap((n) => n.split(' '))
+    if (!words.length) return all
+    const role = /font-family:([^;]*)/.exec(style)?.[1] === theme.fonts.display ? 'display' : 'body'
+    const face = faceFor(theme, role, Number(/(?:^|;)font-weight:(\d+)/.exec(style)?.[1]) || undefined)
+    const track = Number(/(?:^|;)letter-spacing:(-?[\d.]+)em/.exec(style)?.[1]) || 0
+    const widest = (z) => Math.max(...words.map((w) => measure(w, face, z, track)))
+    if (widest(size) <= width) return all
+    const fitted = Math.max(Math.min(SMALLEST, size), Math.floor((size * width) / widest(size)))
+    const next = style.replace(/(^|;)font-size:[\d.]+px/, `$1font-size:${fitted}px`).replace(/(^|;)line-height:([\d.]+)px/, (_, a, l) => `${a}line-height:${Math.ceil((l * fitted) / size)}px`) + (widest(fitted) > width ? ';white-space:normal;overflow-wrap:anywhere' : '')
+    return `<${tag}${attrs.replace(`style="${style}"`, () => `style="${next}"`)}>${inner}</${tag}>`
+  })
+}
+
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, free, edits, single) {
   const pages = {}
@@ -238,6 +281,7 @@ function guardPages(theme, free, edits, single) {
         }
       }
       html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
+      html = fitNames(html, th, [th.brand.name])
       if (free) html = withCredit(html, th.brand?.name)
       // the person's words go in after the credit is drawn, so no edit can take it out
       return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
@@ -255,6 +299,9 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
   // through the same allowlist as a project name, so the name is safe in every file it lands in (CSS comments, JSON, file text)
   if (be?.name) { const w = wordmarkOf(be.name); if (w !== 'Your brand') b.name = w }
+  // the shades behind the status colours the project set, for a page that draws them as scales
+  const states = cleanPageStates(design?.states)
+  if (ownStates(states)) { const sh = semanticShades(states); b.statusRamps = { success: sh.success, warning: sh.warning, danger: sh.error, info: sh.info } }
   const t = applyBrand(base, b)
   const theme = {
     ...t,
@@ -267,7 +314,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   }
   theme.colours = keyColours(theme)
   // the status colours the project set replace the kit's own on every page that draws them
-  const status = statusTones(cleanPageStates(design?.states), theme.roles)
+  const status = statusTones(states, theme.roles)
   if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
   // the person's own type steps, on the pages that list the steps
   if (ownTypeScale(design?.typeScale) && Array.isArray(brand.ui?.type) && Array.isArray(theme.uiType)) theme.uiType = typeSteps(theme.uiType, brand.ui.type, themeId)
@@ -280,6 +327,8 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     theme.headingSpacing = Math.round(Math.max(-0.1, Math.min(0.3, Number(hs))) * 1000) / 1000
     theme.headingSpacingFamily = theme.fonts?.display
   }
+  // what the download holds, for a kit's files page: read when that page is drawn
+  if (hasKitSite(themeId)) { let fonts; theme.deliver = () => ({ free, fonts: (fonts ||= kitFontNames(theme, brand, design)) }) }
   // the pages the person turned off or moved (read by the book library's pages(); a book with no page edits is drawn as the kit has it)
   if (edits && (edits.pages.off.length || edits.pages.order.length)) theme.pageEdit = { order: edits.pages.order, off: edits.pages.off }
   // the website's own copy of the edits that are brand data (its line, its about text, its colour names)
@@ -321,7 +370,7 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
       // the book's file list names its own PDF only when this run prints one (opt-in, see bookPdf.js); the print is the only use of this document
       const doc = buildDoc(bookPdfOn() ? { ...theme, bookPdf: true } : theme, { size: 'wide', edition })
       const pdf = await bookPdf(noScript(free ? addCreditCss(doc.html) : doc.html))
-      if (pdf) extra[`book/${theme.brand?.name ? plainLetters(theme.brand.name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
+      if (pdf) extra[`book/${theme.brand?.name ? fileWord(theme.brand.name) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
       const site = buildKitSite({ themeId, theme, brand, design, free, extra })
       return { files: { 'index.html': site.html, ...site.files } }
     }

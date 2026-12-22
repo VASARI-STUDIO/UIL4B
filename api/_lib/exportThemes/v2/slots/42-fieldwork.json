@@ -5275,7 +5275,7 @@
    "size": 15,
    "lines": 1,
    "width": 348,
-   "limit": 35,
+   "limit": 28,
    "pages": [
     "palette"
    ],
@@ -5305,7 +5305,7 @@
    "size": 15,
    "lines": 1,
    "width": 348,
-   "limit": 35,
+   "limit": 30,
    "pages": [
     "palette"
    ],
@@ -5320,7 +5320,7 @@
    "size": 15,
    "lines": 1,
    "width": 348,
-   "limit": 35,
+   "limit": 29,
    "pages": [
     "palette"
    ],
@@ -10536,9 +10536,9 @@
     "sample"
    ]
   },
-  "tints.text11": {
+  "tints.text2": {
    "type": "text",
-   "default": "Raw Graphite 50",
+   "default": "Raw Graphite",
    "size": 12,
    "lines": 1,
    "width": 1184,
@@ -10550,9 +10550,9 @@
     "project"
    ]
   },
-  "tints.text21": {
+  "tints.text3": {
    "type": "text",
-   "default": "Soft Terrazzo 50",
+   "default": "Soft Terrazzo",
    "size": 12,
    "lines": 1,
    "width": 1184,
@@ -10564,9 +10564,9 @@
     "project"
    ]
   },
-  "tints.text31": {
+  "tints.text4": {
    "type": "text",
-   "default": "Warm Alabaster 50",
+   "default": "Warm Alabaster",
    "size": 12,
    "lines": 1,
    "width": 1184,

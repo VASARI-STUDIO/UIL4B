@@ -130,7 +130,7 @@ test('the tints page draws a typed colour that is not in the palette, in Foundry
   const kits = ['38-foundry', '42-fieldwork', '43-daybook']
   await expect.poll(() => kits.filter((k) => sent[k]?.html).length, { timeout: 90000 }).toBe(3)
   for (const kit of kits) {
-    expect(sent[kit].from, `${kit}: the request carries no colour record`).toBeUndefined()
+    expect(sent[kit].from?.toUpperCase(), `${kit}: the request names the colour its ramp was made from`).toBe(OTHER)
     const found = shown.filter((h) => sent[kit].html.includes(h))
     expect(found.length, `${kit} draws the typed ramp, found ${found.join(' ')}`).toBeGreaterThanOrEqual(5)
   }

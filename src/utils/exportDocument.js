@@ -21,6 +21,7 @@
 // or a network; the panel passes loadAuthSdk and uses the real fetch.
 
 import { readIdentity } from './kitIdentity.js'
+import { keptRamps } from './projectTints.js'
 
 export const EXPORT_DOCUMENT_URL = '/api/ai?export=document'
 
@@ -35,14 +36,15 @@ function gradientForDocument(gradient) {
 // the ones that exist. The server picks the same fields again; this just keeps a
 // project's other state out of the request. Of the identity only the brand line and the description
 // go (the brand guidelines print the description on the cover); the name is the projectName.
-// `withTool` adds the tool's own state (the Semantic Colour roles and the Tints scale): only a tool's kit page asks for it. The whole-kit
-// book and site, the theme files and the Pro documents leave it off, so the roles a person set cannot make them refuse.
-export function documentDesign(design, { withTool = false } = {}) {
+// The Semantic Colour roles, the Tints scale and the ramps kept for other colours go with every request, so a tool's page, the whole book, the
+// website and the files all carry the same choices.
+export function documentDesign(design) {
   const d = design && typeof design === 'object' ? design : {}
-  const { line, description } = readIdentity(d)
+  const { line, description } = readIdentity(d), kept = keptRamps(d)
   return {
     palette: d.palette, gradient: gradientForDocument(d.gradient), fonts: d.fonts, typeScale: d.typeScale, logo: d.logo,
-    ...(withTool ? { states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale, ...(d.tints.from ? { from: d.tints.from } : null) } : undefined } : null),
+    states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale, ...(d.tints.from ? { from: d.tints.from } : null) } : undefined,
+    ...(kept.length ? { keptTints: { ramps: kept.map(({ from, scale }) => ({ from, scale })) } } : null),
     identity: line || description ? { ...(line ? { line } : null), ...(description ? { description } : null) } : undefined,
   }
 }
