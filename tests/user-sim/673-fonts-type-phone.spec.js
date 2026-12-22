@@ -207,6 +207,13 @@ for (const [what, act] of [
     await page.locator('.fg-sheet-x').click()
     await expect(page.locator('.fg-sheet')).toHaveCount(0)
   }],
+  ['a sort in the Filters sheet, closed with Back,', async (page) => {
+    await page.locator('.fg-filt').locator('visible=true').first().click()
+    await page.locator('.fg-sheet').getByRole('button', { name: 'A to Z' }).click()
+    await page.goBack()
+    await expect(page.locator('.fg-sheet')).toHaveCount(0)
+    await expect(page).toHaveURL(/font-gallery/)
+  }],
 ]) {
   test(`${what} made far down the gallery starts at its first result`, async ({ page }) => {
     await go(page, '/create/font-gallery')

@@ -4,6 +4,7 @@ import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalog
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
 import useModalDialog from '../hooks/useModalDialog'
+import { whenSettled } from '../hooks/useCloseOnBack'
 import {
   ToolLayout, ToolToolbar, ToolButton, ToolPills, ToolSelect,
 } from '../components/tool/ToolLayout'
@@ -869,10 +870,15 @@ export default function FontGallery({ onCopy, toast }) {
   useEffect(() => {
     if (sheetOpen || shownKey.current === listKey) return
     shownKey.current = listKey
-    const el = resultsRef.current
-    if (!el) return
-    const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
-    if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+    const toFirst = () => {
+      const el = resultsRef.current
+      if (!el) return
+      const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+      if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    // On a phone, closing the sheet also steps history back, and the browser
+    // then restores the old scroll position; the next frame is after that.
+    whenSettled(() => { toFirst(); requestAnimationFrame(toFirst) })
   }, [listKey, sheetOpen])
 
   // The switcher's two answers: the project's own faces, or the sample pair the
