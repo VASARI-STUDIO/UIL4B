@@ -52,6 +52,22 @@ export function replaceColour(palette, from, to, at) {
   return out
 }
 
+/**
+ * The palette an Undo or Redo step leads to, or null when the step no longer applies. `target` is where the step goes and
+ * `expected` what it left. When nothing else has touched the colours since, the palette comes back exactly; otherwise only
+ * this colour changes, and only while its place still holds the colour the step left there.
+ */
+export function restoredPalette(now, target, expected, index) {
+  if (shownColours(now).join() === shownColours(expected).join()) {
+    const saved = readSavedPalette(target)
+    return { ...target, baseColors: saved.colors, globalAdjust: saved.adjust, overrides: target.overrides || {}, colourChanges: target.colourChanges || [] }
+  }
+  const from = expected.colors[index], to = target.colors[index]
+  if (shownColours(now)[index] !== normaliseHex(from)) return null
+  const next = replaceColour(now, from, to, index)
+  return next && { ...next, colourChanges: noteChange(now.colourChanges, from, to) }
+}
+
 /** The list of unsaved colour changes, `{ from, to }` with `from` the colour before the first change. */
 export function noteChange(changes, from, to) {
   const a = normaliseHex(from), b = normaliseHex(to)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { applyAdjust } from '../../src/utils/colors.js'
 import { persistedPalette, readSavedPalette } from '../../src/utils/paletteAdjust.js'
 import { reconcileStudioPalette, studioBaseColours } from '../../src/utils/studioPalette.js'
-import { replaceColour, noteChange, pendingChanges, savePlan } from '../../src/utils/kitEdits/colourChange.js'
+import { replaceColour, noteChange, pendingChanges, restoredPalette, savePlan } from '../../src/utils/kitEdits/colourChange.js'
 import { createKitEditStore } from '../../src/utils/kitEdits/store.js'
 
 const RAW = ['#2563EB', '#16A34A', '#F59E0B', '#DC2626', '#FAFAF9', '#0F172A']
@@ -74,4 +74,31 @@ test('a colour change is one undo step however many times the picker moved', () 
 test('every role is pinned to its colour, so a later rebuild from the base cannot regenerate the others', () => {
   const next = replaceColour(lensed({ h: 0, s: 0, b: 0, temp: 0 }), RAW[1], NEW)
   assert.deepEqual(next.overrides, { 0: '#2563EB', 1: '#7C3AED', 2: '#F59E0B', 3: '#DC2626', 4: '#FAFAF9' })
+})
+
+test('a colour step leaves the history with its window, so it cannot write over a newer palette', () => {
+  const store = createKitEditStore()
+  const before = lensed({ h: 0, s: 0, b: 0, temp: 0 })
+  const after = replaceColour(before, before.colors[1], NEW)
+  let palette = after
+  const step = (to, from) => () => { const next = restoredPalette(palette, to, from, 1); if (!next) return false; palette = next; return true }
+  store.record({ undo: step(before, after), redo: step(after, before) }, 'colour:1')
+  store.dropRecorded() // the window closes
+  const newer = replaceColour(after, after.colors[3], '#000000') // the palette changes elsewhere
+  palette = newer
+  assert.equal(store.undo(), false)
+  assert.equal(palette, newer)
+  assert.equal(store.canRedo(), false)
+})
+
+test('an open window undoes one colour among newer ones, and leaves a colour changed since', () => {
+  const before = lensed({ h: 0, s: 0, b: 0, temp: 0 })
+  const after = replaceColour(before, before.colors[1], NEW)
+  const elsewhere = replaceColour(after, after.colors[3], '#000000')
+  const undone = restoredPalette(elsewhere, before, after, 1)
+  assert.deepEqual([undone.colors[1], undone.colors[3]], [before.colors[1], '#000000'])
+  // the same colour changed again, here or in another place: nothing to undo
+  assert.equal(restoredPalette(replaceColour(after, NEW, '#111111', 1), before, after, 1), null)
+  const moved = { ...after, colors: [NEW, after.colors[0], ...after.colors.slice(2)] }
+  assert.equal(restoredPalette(moved, before, after, 1), null)
 })

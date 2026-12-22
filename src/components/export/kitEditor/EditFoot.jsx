@@ -48,7 +48,7 @@ export default function EditFoot({ kit, store, online, projectName }) {
     <div className="xk-sv-line">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
       <span>Kept in this browser</span><span aria-hidden="true">·</span>
-      <button ref={btn} type="button" className="xk-quiet" aria-expanded={open} aria-controls={uid} onClick={() => setOpen((v) => !v)}>How this works</button>
+      <button ref={btn} type="button" className="xk-quiet" aria-haspopup="true" aria-expanded={open} aria-controls={uid} onClick={() => setOpen((v) => !v)}>How this works</button>
       {open && (
         <div id={uid} className="xk-pop" role="note">
           <p>Your edits are kept in this browser, on this device. Every file you export from here uses them.</p>

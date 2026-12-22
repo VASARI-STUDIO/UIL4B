@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { pageName, pageEdited } from '../../../utils/kitEdits/editorModel.js'
 import { keyTarget, moveTarget, rowState } from '../../../utils/kitEdits/pagesModel.js'
 import KitThumb from './KitThumb'
+import { coarse, focusAfter } from './focusAfter'
 
 // The Pages tab: one row per page of the book, in the book's order. Drag the grip (pointer events) or press Alt+Up/Down on it to move a
 // page; the switch puts it in or out of the book; the cover is always first and has no switch. A page the book leaves out until it has
@@ -59,7 +60,7 @@ export default function PagesTab({ kit, ed, shape }) {
     <div className="xk-pt">
       <p className="xk-hp">Drag a page, or press Alt and an arrow key. Pages that are off stay here so you can turn them back on.</p>
       {marked.length > 0 && (
-        <p className="xk-hp xk-mk" role="status">Marked: the {marked.length} {marked.length === 1 ? 'page' : 'pages'} that show these words. <button type="button" className="xk-quiet" onClick={() => ed.setMarked([])}>Clear</button></p>
+        <p className="xk-hp xk-mk" role="status">Marked: the {marked.length} {marked.length === 1 ? 'page' : 'pages'} that show these words. <button type="button" className="xk-quiet" onClick={(e) => { e.currentTarget.closest('.xk-pt')?.querySelector('.xk-pr[data-marked] .xk-pn')?.focus(); ed.setMarked([]) }}>Clear</button></p>
       )}
       <ul className="xk-pl" aria-label="Pages in the book">
         {all.map((id, i) => {
@@ -106,7 +107,10 @@ export default function PagesTab({ kit, ed, shape }) {
               <span className="xk-grip" aria-hidden="true" />
               {thumb(id)}
               <span className="xk-pn"><span className="xk-pnm">{name}</span><span className="xk-ps">Needs words</span></span>
-              <button type="button" className="xk-add" onClick={() => ed.addWords(id)}>Add words</button>
+              <button type="button" className="xk-add" onClick={(e) => {
+                focusAfter(e.currentTarget.closest('.xk'), (root) => (coarse() ? null : root.querySelector('[data-onpage] .xk-fi')) || root.querySelector('[data-onpage] h3'))
+                ed.addWords(id)
+              }}>Add words</button>
             </li>
           )
         })}

@@ -16,6 +16,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, s
   const [focus, setFocusState] = useState(null) // { id, label, reach }
   const [drafts, setDrafts] = useState({})
   const [say, setSay] = useState('')
+  // The same message again (a second Undo) still has to be heard, so it differs by a trailing space.
+  const announce = useCallback((m) => setSay((was) => (was === m ? `${m}\u00a0` : m)), [])
   const [badName, setBadName] = useState(false) // the last typing in the brand name had a character it can't hold
   const [marked, setMarked] = useState([]) // pages a "Shows on" link asked the Pages tab to mark
   const [swatches, setSwatches] = useState({}) // slot id -> hex, as the page draws it (reported by the frame)
@@ -187,8 +189,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, s
     return { name: allFields.name && plain(allFields.name), colours, rest: allFields.rest.map(plain), onPage: allFields.onPage.map(plain), unread }
   }, [allFields, liveWords, edits, jobs, swatches, shape, defKey, design, waiting, own, ownName])
 
-  const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
-  const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
+  const undo = useCallback(() => { if (store.undo()) { setDrafts({}); announce('Undone.') } }, [store, announce])
+  const redo = useCallback(() => { if (store.redo()) { setDrafts({}); announce('Redone.') } }, [store, announce])
 
   // Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z and Ctrl+Y, anywhere except inside a field (a field's own undo comes first).
   useEffect(() => {
@@ -212,7 +214,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, s
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     forgetColourNames, reg, ready, waiting, colourPage: home, colourCount: jobs.length, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
-    badName, focus, setFocus, type, shown, leave, putBackName, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
+    badName, focus, setFocus, type, shown, leave, putBackName, say, setSay, announce,
+    loadFailed: store.failedFor(kit.id), retryLoad: () => store.prepare(kit.id), undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }
 }

@@ -62,7 +62,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [one, setOne] = useState(0)
   const [device, setDevice] = useState('desk')
   const [view, setView] = useState('')
-  // Set by the rail's "Edit words and pages"; the editor that reads it comes next. Until then the entry opens the content view as before.
+  // Set by the rail's "Edit words and pages": the content view is then the kit editor.
   const [kitEditing, setKitEditing] = useState(false)
   const { store, version, kitEdits } = useKitEdits(project?.id == null ? null : String(project.id), kit.id, user?.uid)
   const editorOn = kitEditing && view === 'edit'

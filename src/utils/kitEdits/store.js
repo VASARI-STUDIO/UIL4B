@@ -29,6 +29,7 @@ export function createKitEditStore({ uid = null, projectId = null, storage = nul
   const conflicts = new Map()     // kit -> { theirs: record }
   const status = new Map()        // kit -> 'saved' | 'saving' | 'failed' | 'blocked'
   const ready = new Map()
+  const failed = new Set()        // kits whose registry copy did not load
   const listeners = new Set()
   let undoStack = [], redoStack = [], version = 0, blocked = false
 
@@ -75,17 +76,21 @@ export function createKitEditStore({ uid = null, projectId = null, storage = nul
   // ---- loading ----------------------------------------------------------------------------------------------------------------
   function prepare(kit) {
     if (!isKit(kit)) return Promise.resolve(false)
-    if (!ready.has(kit)) {
-      const one = (k) => Promise.resolve(preload ? preload(k) : getSlots(k)).then((r) => {
-        if (r && !records.has(k)) { open(k); emit() }
+    const first = load(kit)
+    // The other kits load after the chosen one: a shared word is written to all four.
+    first.then((ok) => { if (ok) for (const k of KITS) load(k) })
+    return first
+  }
+  // A load that fails is not kept, so the next ask tries again.
+  function load(k) {
+    if (!ready.has(k)) {
+      if (failed.delete(k)) emit()
+      ready.set(k, Promise.resolve(preload ? preload(k) : getSlots(k)).then((r) => {
+        if (!r) { ready.delete(k); failed.add(k); emit() } else if (!records.has(k)) { open(k); emit() }
         return Boolean(r)
-      })
-      const first = one(kit)
-      ready.set(kit, first)
-      // The other kits load after the chosen one: a shared word is written to all four.
-      first.then(() => Promise.all(KITS.filter((k) => k !== kit).map((k) => { if (!ready.has(k)) ready.set(k, one(k)); return ready.get(k) })))
+      }))
     }
-    return ready.get(kit)
+    return ready.get(k)
   }
 
   // ---- one step of history ----------------------------------------------------------------------------------------------------
@@ -129,17 +134,25 @@ export function createKitEditStore({ uid = null, projectId = null, storage = nul
     redoStack = []
     emit()
   }
+  // A kept-outside step that answers false no longer applies: it is dropped, and nothing is reported as undone.
   function undo() {
     const step = undoStack.pop()
     if (!step) return false
-    if (step.undo) step.undo(); else apply(step.before)
+    if (step.undo) { if (step.undo() === false) { emit(); return false } } else apply(step.before)
     redoStack.push(step); emit(); return true
   }
   function redo() {
     const step = redoStack.pop()
     if (!step) return false
-    if (step.redo) step.redo(); else apply(step.after)
+    if (step.redo) { if (step.redo() === false) { emit(); return false } } else apply(step.after)
     undoStack.push(step); emit(); return true
+  }
+  /** The changes kept outside this store leave the history: the window that could apply them has closed. */
+  function dropRecorded() {
+    const held = undoStack.length + redoStack.length
+    undoStack = undoStack.filter((s) => !s.undo)
+    redoStack = redoStack.filter((s) => !s.undo)
+    if (undoStack.length + redoStack.length !== held) emit()
   }
 
   // ---- words ------------------------------------------------------------------------------------------------------------------
@@ -256,11 +269,12 @@ export function createKitEditStore({ uid = null, projectId = null, storage = nul
   }
 
   return {
-    prepare, setText, resetText, setPageOn, movePage, resetPage, resetAll, record, undo, redo, editsFor, editsToSend,
+    prepare, setText, resetText, setPageOn, movePage, resetPage, resetAll, record, dropRecorded, undo, redo, editsFor, editsToSend,
     onStorage, resolve,
     setRemote: (r) => { remote = r },
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
     isReady: (kit) => records.has(kit),
+    failedFor: (kit) => failed.has(kit),
     conflictFor: (kit) => conflicts.has(kit),
     statusOf: (kit) => (blocked ? 'blocked' : status.get(kit) || 'saved'),
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },

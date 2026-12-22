@@ -3,6 +3,7 @@ import useMediaQuery from '../../../hooks/useMediaQuery'
 import ColorPickerPop from '../../ColorPickerPop'
 import { pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
+import { coarse, focusAfter } from './focusAfter'
 
 // The Edit mode's left column: the header (back, title, undo, redo), the Words and Pages tabs, and the Words fields.
 // Fields are real labels over real inputs; the limit, where the words reach, and "Edited" are text, never colour alone.
@@ -88,18 +89,25 @@ function Field({ f, ed, kit, edits, colours, phone }) {
   const refusal = turned && (
     <>
       <p className="xk-hp">{turned.shade === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so this one can’t be used.</p>
-      <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned.shade} shade</button>
+      <button type="button" className="xk-quiet" onClick={(e) => {
+        focusAfter(e.currentTarget.closest('.cpk-pop'), (pop) => pop.querySelector(coarse() ? '.cpk-close' : '.cpk-hex') || pop.querySelector('button'))
+        colours.useShade(f)
+      }}>Use the nearest {turned.shade} shade</button>
     </>
   )
   const shows = reachPages(f, ed.counts, ed.reg)
   const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
     ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · <Website /></>
-    : <>Shows on: <button type="button" className="xk-link" onClick={() => ed.showPages(shows)}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · <Website /></>
+    : <>Shows on: <button type="button" className="xk-link" onClick={(e) => { focusAfter(e.currentTarget.closest('.xk'), (root) => root.querySelector('.xk-pr[data-marked] .xk-pn')); ed.showPages(shows) }}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · <Website /></>
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
   const showEmpty = isFocus && !value && Boolean(f.word)
   const ids = [help && `${uid}-h`, !colour && !quiet && `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
   useOnPick(fieldRef, Boolean(owned))
+  // After a Put back: the field, or on touch its colour square, else its section's heading.
+  const backToField = (e) => focusAfter(e.currentTarget.closest('.xk'), () => (coarse()
+    ? fieldRef.current?.querySelector('.xk-chip-b') || fieldRef.current?.closest('section')?.querySelector('h3')
+    : document.getElementById(fieldDomId(f.id))))
   return (
     <div className="xk-fd" ref={fieldRef} data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
@@ -147,8 +155,8 @@ function Field({ f, ed, kit, edits, colours, phone }) {
       {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}
       {colour && (stored || oldColour) && (
         <div className="xk-back">
-          {stored && f.word && <button type="button" className="xk-quiet" onClick={() => ed.putBackName(f)}>Put back {f.word}</button>}
-          {oldColour && <button type="button" className="xk-quiet" onClick={() => colours.putBack(f)}>Put back the old colour</button>}
+          {stored && f.word && <button type="button" className="xk-quiet" onClick={(e) => { backToField(e); ed.putBackName(f) }}>Put back {f.word}</button>}
+          {oldColour && <button type="button" className="xk-quiet" onClick={(e) => { backToField(e); colours.putBack(f) }}>Put back the old colour</button>}
         </div>
       )}
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
@@ -161,13 +169,32 @@ function Field({ f, ed, kit, edits, colours, phone }) {
 
 export default function EditRail({ kit, ed, shape, colours, onRetry }) {
   const phone = useMediaQuery('(max-width: 767px)')
-  if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
+  if (!ed.ready) {
+    return (
+      <div className="xk-opt xk-ed">
+        {ed.loadFailed ? (
+          <div className="xk-nocol">
+            <p className="xk-hp" role="status">Your words didn’t load.</p>
+            <button type="button" className="xk-retry" onClick={(e) => { e.currentTarget.closest('.xk')?.querySelector('.xk-title')?.focus({ preventScroll: true }); ed.retryLoad() }}>Try again</button>
+          </div>
+        ) : <p className="xk-hp" role="status">Opening your words…</p>}
+      </div>
+    )
+  }
+  // Arrow keys, Home and End move between the two tabs and choose as they go.
+  const onTabKey = (e) => {
+    const to = { ArrowLeft: ed.tab === 'words' ? 'pages' : 'words', ArrowRight: ed.tab === 'words' ? 'pages' : 'words', Home: 'words', End: 'pages' }[e.key]
+    if (!to) return
+    e.preventDefault()
+    ed.setTab(to)
+    e.currentTarget.querySelector(`#xk-tab-${to}`)?.focus()
+  }
   const { fields, edits } = ed
   const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   const colourPage = !ed.waiting && fields.colours.length > 0 ? ed.colourPage : ''
-  const group = (title, list, sub, after) => list.length > 0 && (
-    <section className="xk-eg" aria-label={title}>
-      <h3>{title}</h3>
+  const group = (title, list, sub, after, onPage) => list.length > 0 && (
+    <section className="xk-eg" aria-label={title} data-onpage={onPage}>
+      <h3 tabIndex={-1}>{title}</h3>
       {typeof sub === 'string' && sub ? <p className="xk-hp">{sub}</p> : sub}
       {list.map((f) => f.node || <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone={phone} />)}
       {after}
@@ -190,9 +217,9 @@ export default function EditRail({ kit, ed, shape, colours, onRetry }) {
   const namesOn = colourPage && <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
   return (
     <div className="xk-opt xk-ed">
-      <div className="xk-seg xk-tabs" role="tablist" aria-label="Edit">
-        <button type="button" role="tab" id="xk-tab-words" aria-selected={ed.tab === 'words'} aria-controls="xk-tp" onClick={() => ed.setTab('words')}>Words</button>
-        <button type="button" role="tab" id="xk-tab-pages" aria-selected={ed.tab === 'pages'} aria-controls="xk-tp" onClick={() => ed.setTab('pages')}>Pages <span className="xk-tn">{ed.counts.tab}</span></button>
+      <div className="xk-seg xk-tabs" role="tablist" aria-label="Edit" onKeyDown={onTabKey}>
+        <button type="button" role="tab" id="xk-tab-words" aria-selected={ed.tab === 'words'} tabIndex={ed.tab === 'words' ? 0 : -1} aria-controls="xk-tp" onClick={() => ed.setTab('words')}>Words</button>
+        <button type="button" role="tab" id="xk-tab-pages" aria-selected={ed.tab === 'pages'} tabIndex={ed.tab === 'pages' ? 0 : -1} aria-controls="xk-tp" onClick={() => ed.setTab('pages')}>Pages <span className="xk-tn">{ed.counts.tab}</span></button>
       </div>
       <div id="xk-tp" role="tabpanel" aria-labelledby={`xk-tab-${ed.tab}`} className="xk-fields xk-ef">
         {ed.tab === 'words' ? (
@@ -205,8 +232,8 @@ export default function EditRail({ kit, ed, shape, colours, onRetry }) {
                 {fields.rest.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone />)}
               </div>
             ) : group('Name and colours', [...nameAndColours, ...fields.rest], colourPage && <><p className="xk-hp">{square}</p>{namesOn}</>)}
-            {!fields.unread && group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
-            {!fields.unread && fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
+            {!fields.unread && group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.', undefined, '')}
+            {!fields.unread && fields.onPage.length === 0 && <section className="xk-eg" data-onpage=""><h3 tabIndex={-1}>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
           </>
         ) : (
           <PagesTab kit={kit} ed={ed} shape={shape} />

@@ -70,7 +70,7 @@ textarea.xk-fi{min-height:96px;resize:vertical}
   .xk[data-kit-editing] .xk-ed{max-width:640px}
 }
 
-/* ---- b3: field chip and placeholder, the Pages tab, the strip, the phone ------------------------------------------------------ */
+/* ---- field chip and placeholder, the Pages tab, the strip, the phone ------------------------------------------------------ */
 .xk-hp .xk-link{display:inline;min-height:0;font-size:inherit;white-space:normal}
 .xk-fiw{position:relative}
 .xk-fi::placeholder{color:var(--v3-sec);opacity:1}
@@ -280,3 +280,13 @@ button.xk-pn{min-height:44px;justify-content:center}
 @media (pointer:coarse){.xk-retry{min-height:44px}}
 @media (max-width:767px){.xk[data-kit-editing] .xk-es .xk-enote{padding:12px 16px}}
 .xk-nw{white-space:nowrap}
+
+/* Touch: the small controls keep their size and take a 44 hit area. */
+@media (pointer:coarse){
+  .xk-sv-line .xk-quiet,.xk-mk .xk-quiet,.xk-hp .xk-link,button.xk-grip{position:relative}
+  .xk-hp .xk-link{display:inline-block}
+  .xk-sv-line .xk-quiet::before,.xk-mk .xk-quiet::before,.xk-hp .xk-link::before,button.xk-grip::before,.xk-sa::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;translate:-50% -50%}
+  /* under a field the box is 4 above, so the area reaches down; 4 more under the line keeps it clear of the next label */
+  .xk-fd .xk-hp .xk-link::before{top:-4px;translate:-50% 0}
+  .xk-fd>.xk-hp:has(>.xk-link){margin-bottom:4px}
+}

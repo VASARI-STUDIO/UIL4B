@@ -8,6 +8,7 @@ import { useBox } from '../KitStage'
 import { zoomShift } from '../../../utils/kitEdits/pagesModel.js'
 import { fieldDomId } from './EditRail'
 import EditStrip from './EditStrip'
+import { focusAfter } from './focusAfter'
 
 // The Edit mode's stage: one page of the person's book in a sandboxed frame, double-buffered. A new document is loaded out of sight and
 // shown only after its `ready` message, and the last good page stays until then. Words typed show at once (echoText); the server's
@@ -152,7 +153,10 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
         <div className="xk-ebar">
           <p className="xk-ecap"><b>{heading}</b>
             <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : showSample ? '' : ' · Click a word to edit it'}</span></p>
-          {ed.edited && <button type="button" className="xk-quiet xk-rp" onClick={ed.resetPageWords}>Reset page</button>}
+          {ed.edited && <button type="button" className="xk-quiet xk-rp" onClick={(e) => {
+            focusAfter(e.currentTarget.closest('.xk'), (root) => root.querySelector('.xk-th[aria-current="true"]') || root.querySelector('.xk-pn[aria-current="true"]'))
+            ed.resetPageWords()
+          }}>Reset page</button>}
         </div>
       )}
       {note && (
@@ -163,8 +167,9 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
       )}
       <div className="xk-sv xk-ev" ref={svRef}>
         {redrawing && <p className="xk-busy" role="status">Drawing your page…</p>}
-        <div className="xk-frame xk-ef-box" style={{ width: fw, height: fh }} role="img" aria-label={`Page ${counts.pager(current) || ''}, ${pageLabel}`}>
-          <div className="xk-zoom" style={{ width: fw, height: fh, transform: shift ? `translate(${shift.x}px, ${shift.y}px) scale(2)` : undefined }}>
+        <div className="xk-frame xk-ef-box" style={{ width: fw, height: fh }}>
+          {/* the picture is the image; "Show the whole page" sits beside it, where a screen reader can reach it */}
+          <div className="xk-zoom" role="img" aria-label={`Page ${counts.pager(current) || ''}, ${pageLabel}`} style={{ width: fw, height: fh, transform: shift ? `translate(${shift.x}px, ${shift.y}px) scale(2)` : undefined }}>
             {showSample && <img className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, sampleN)} style={{ left: 0, top: 0, width: fw, height: fh }} />}
             {inBook && list.map((f) => (
               <iframe

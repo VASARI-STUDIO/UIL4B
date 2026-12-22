@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useExport } from '../../../contexts/ExportContext.jsx'
 import { useProject } from '../../../contexts/ProjectContext.jsx'
-import { normaliseHex, readSavedPalette } from '../../../utils/paletteAdjust.js'
+import { normaliseHex } from '../../../utils/paletteAdjust.js'
 import { kitJobs, nearestShade, readsEasily, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
-import { colourIndex, noteChange, pendingChanges, replaceColour, savePlan } from '../../../utils/kitEdits/colourChange.js'
-
-const sameList = (a, b) => (a?.colors || []).join().toUpperCase() === (b?.colors || []).join().toUpperCase()
+import { colourIndex, noteChange, pendingChanges, replaceColour, restoredPalette, savePlan } from '../../../utils/kitEdits/colourChange.js'
 
 // Changing a project colour from a colour field: which colour each field names, the write to the open design (and to the
-// tool behind, when it keeps its own copy), one undo step per change, and saving only the changed colours to the project.
+// tool behind, when it keeps its own copy), one undo step per change (kept only while this window is open), and saving only the changed colours to the project.
 export default function useColourEdit({ design, name, project, ed, store, runner, refused }) {
   const { projects, setPalette, updateProject, saveProject } = useProject()
   const { takePalette } = useExport()
@@ -49,21 +47,15 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const writeRef = useRef(write)
   useEffect(() => { writeRef.current = write }, [write])
 
-  // Undo and Redo: the palette exactly as it was when nothing else has touched the colours since, else only this colour.
+  const { announce } = ed
   const restore = useCallback((target_, expected, index) => {
-    const now = latest.current
-    let next
-    if (sameList(now, expected)) {
-      const saved = readSavedPalette(target_)
-      next = { ...target_, baseColors: saved.colors, globalAdjust: saved.adjust, overrides: target_.overrides || {}, colourChanges: target_.colourChanges || [] }
-    } else {
-      const from = expected.colors[index], to = target_.colors[index]
-      next = replaceColour(now, from, to, index)
-      if (!next) return
-      next.colourChanges = noteChange(now.colourChanges, from, to)
-    }
+    const next = restoredPalette(latest.current, target_, expected, index)
+    if (!next) { announce('That colour has changed since, so it was left as it is.'); return false }
     writeRef.current(next)
-  }, [])
+    return true
+  }, [announce])
+  // These steps write through this window's palette, so they leave the history with it.
+  useEffect(() => () => store.dropRecorded(), [store])
 
   const change = useCallback((field, hex) => {
     const fieldId = field.id
