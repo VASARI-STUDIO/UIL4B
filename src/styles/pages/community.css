@@ -404,3 +404,15 @@ html[data-reduced-motion="true"] :is(.cm-btn, .cm-select, .cm-seg label, .cm-dis
 @media (pointer: coarse) {
   .cm-btn, .cm-tabs button { height: 44px; }
 }
+
+/* ── Phone press areas and the docked bar ────────────────────────────────── */
+@media (pointer: coarse), (max-width: 767px) {
+  /* The drawn text stays; an invisible pad takes each link to 44px. */
+  .cm-back, .cm-d-maker-name, .cm-more-link a { position: relative; }
+  .cm-back::before, .cm-d-maker-name::before, .cm-more-link a::before { content: ""; position: absolute; inset: -12px 0; }
+  .cm-more-link a::before { inset: -13px 0; }
+}
+@media (max-width: 767px) {
+  /* Room to scroll the footer's last link clear of the fixed action bar. */
+  html:has(.cm-bar) .sp-footer { margin-bottom: 77px; }
+}
