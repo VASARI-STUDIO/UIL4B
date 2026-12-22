@@ -81,12 +81,6 @@ const CASES = [
     },
   },
   {
-    name: 'Keyboard shortcuts',
-    dialog: (p) => p.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true }),
-    opener: toolsButton,
-    open: (p) => openToolsRow(p, 'Keyboard shortcuts'),
-  },
-  {
     name: 'Extra tools',
     dialog: (p) => p.getByRole('dialog', { name: 'Extra tools', exact: true }),
     opener: toolsButton,

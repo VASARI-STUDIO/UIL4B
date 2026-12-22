@@ -171,7 +171,7 @@ export default function FontLoading() {
         <FontFaceTable />
 
         <p>
-          Eight families, fourteen rules, and only three of the families are subset. The interface face ships whole. It has one variable file for the
+          Here, only three of the families are subset. The interface face ships whole. It has one variable file for the
           upright and one for the italic, each declared with no range. Each reads
           as covering every code point, and each is fetched the first time text in
           that style is drawn. Its stand-in is a pair of local faces, which have no
