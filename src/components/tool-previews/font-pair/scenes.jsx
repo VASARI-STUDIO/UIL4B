@@ -154,7 +154,7 @@ export function PosterScene({ theme, fonts, text, phone }) {
 }
 
 export const FONT_PAIR_SCENES = [
-  { id: 'article', name: 'Article', hint: '1280', width: 1280, height: 800, fill: true, Scene: ArticleScene },
+  { id: 'article', name: 'Article', short: 'Article', hint: '1280', width: 1280, height: 800, fill: true, Scene: ArticleScene },
   { id: 'app', name: 'App screen', short: 'App', hint: '1280', width: 1280, height: 800, fill: true, Scene: AppScene },
-  { id: 'poster', name: 'Poster', hint: 'A3', width: 842, height: 1191, fill: false, Scene: PosterScene },
+  { id: 'poster', name: 'Poster', short: 'Poster', hint: 'A3', width: 842, height: 1191, fill: false, Scene: PosterScene },
 ]

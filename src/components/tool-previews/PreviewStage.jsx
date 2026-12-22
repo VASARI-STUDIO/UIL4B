@@ -366,11 +366,12 @@ export default function PreviewStage({
   const single = scenes.length < 2
   const site = siteTheme || (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
   const themeInSheet = phone && inline
-  // A scene's `short` name, the first words of its name, stands in on the phone dock where the full one does not fit.
+  // A scene's `short` (its name, or the first words of it) is all the phone dock shows: the ", Dark" or ", Light"
+  // ending, which would not fit, stays in the button's accessible name and the sheet.
   const short = phone ? scenes.find((s) => s.id === sceneId)?.short : undefined
   const otherTheme = themeInSheet && theme !== site ? `, ${theme === 'dark' ? 'Dark' : 'Light'}` : ''
-  const pickLabel = single ? 'Theme' : `${short || sceneName}${otherTheme}`
-  const pickName = short && !single ? (otherTheme ? `${pickLabel}, scene: ${sceneName}` : sceneName) : undefined
+  const pickLabel = single ? 'Theme' : short || `${sceneName}${otherTheme}`
+  const pickName = short && !single ? `${sceneName}${otherTheme}` : undefined
   const showPicker = !single || themeInSheet
   const compare = panes.length > 1
   // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
