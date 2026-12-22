@@ -85,12 +85,12 @@ const FIVE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', 
 export const NINE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: [...FIVE.palette.colors, '#3A5BA0', '#8E5A9B', '#D98E04', '#777F7A'] }, fonts: DESIGN.fonts }
 async function brandSlots(kit) {
   const found = [] // one map per probe: slot id -> brand field
-  const twins = {}, drawnAs = {} // main colour slot -> the A4 slot of the same colour; colour slot -> the event that drew it
+  const drawnAs = {} // colour slot -> the event that drew it
   for (const design of [DESIGN, FIVE, NINE]) {
-    const map = {}, at = {}
+    const map = {}
     for (const size of SIZES) {
-      const events = [], colours = (at[size] = new Map()) // colour name -> the palette slot that draws it
-      slotProbe.log = (e) => events.push(e)
+      const events = []
+      slotProbe.log = (e) => { if (e.P.ctx.size.key === size) events.push(e) } // the A4 palette also draws the 16:9 one, to match its slot ids
       let drawn
       try { drawn = await renderKitPages(kit, 'project', size, { design, line: 'Zqline', about: 'Zqabout', colourNames: (k) => `Zq${k}` }) } finally { slotProbe.log = null }
       const names = drawn.theme.colours.map((c) => c.name)
@@ -101,7 +101,6 @@ async function brandSlots(kit) {
         const m = /^Zq(\d+)$/.exec(text)
         if (m && page === 'palette' && e.id.startsWith('palette.')) {
           if (!names.includes(text)) continue
-          colours.set(text, e.id)
           drawnAs[e.id] = drawnAs[e.id] || e
           if (size === 'wide') map[e.id] = 'colour'
           else map[e.id] = map[e.id] || 'colour-alias'
@@ -109,13 +108,12 @@ async function brandSlots(kit) {
         else if (size === 'wide' && text === 'Zqabout') map[e.id] = 'about'
       }
     }
-    for (const [name, id] of at.wide) { const a4 = at.a4.get(name); if (a4 && a4 !== id) twins[id] = a4 }
     found.push(map)
   }
   // the first probe to draw a slot names it; a later one that draws it as something else (a ratio where a name was) says nothing
   const fields = {}
   for (const map of found) for (const [id, field] of Object.entries(map)) fields[id] = fields[id] || field
-  return { fields, twins, drawnAs }
+  return { fields, drawnAs }
 }
 
 /** The registry of one kit: { kit, pages, slots }. */
@@ -123,7 +121,7 @@ export async function buildRegistry(kit) {
   const slots = {}, pages = [], seenText = {}
   for (const shape of SHAPES) for (const size of SIZES) {
     const events = []
-    slotProbe.log = (e) => events.push(e)
+    slotProbe.log = (e) => { if (e.P.ctx.size.key === size) events.push(e) } // the A4 palette also draws the 16:9 one, to match its slot ids
     let drawn
     try { drawn = await renderKitPages(kit, shape, size) } finally { slotProbe.log = null }
     if (shape === 'sample' && size === 'wide') pages.push(...drawn.map((p) => p.id))
@@ -150,7 +148,6 @@ export async function buildRegistry(kit) {
   // the name slots only a larger palette draws
   for (const [id, e] of Object.entries(linked.drawnAs)) if (!slots[id]) slots[id] = { type: 'text', default: 'Colour name', ...capacity({ ...e, text: 'Colour name' }), pages: ['palette'], shapes: ['project'] }
   for (const [id, field] of Object.entries(linked.fields)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
-  for (const [id, twin] of Object.entries(linked.twins)) if (slots[id]?.brand === 'colour' && slots[twin]?.brand === 'colour-alias') slots[id].twin = twin
   // the palette's name slots hold what their swatch was measured to draw (the A4 page's names are slots of their own, not linked)
   for (const [id, n] of Object.entries(COLOUR_NAME_LIMITS[kit])) if (slots[id]) slots[id].limit = Math.max(n, [...slots[id].default].length)
   // a kit that never draws the bare name as words (Fieldwork) still has the name slot: the editor lists it, the server sets it on the brand

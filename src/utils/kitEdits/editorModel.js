@@ -84,11 +84,8 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
     if (s.fixed || !onShape(s, shape)) continue
     if (s.brand === 'colour') colourIds.push(id)
   }
-  // one field per colour: the slot the A4 page draws the same name in (`twin`) is read with it, never listed
-  colourIds.forEach((id, i) => {
-    const twin = reg.slots[id].twin
-    out.colours.push(describe(reg, id, colourLabel(kitId, reg, id, i + 1), { group: 'colour', ...(twin ? { twin, ids: [id, twin] } : {}) }))
-  })
+  // one field per colour: the server marks a colour's name with the same id on both page sizes
+  colourIds.forEach((id, i) => out.colours.push(describe(reg, id, colourLabel(kitId, reg, id, i + 1), { group: 'colour' })))
   for (const field of SHARED_FIELDS) {
     const caps = brandSlots[kitId]?.[field]
     if (!caps) continue

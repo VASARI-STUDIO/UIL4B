@@ -15,6 +15,7 @@ import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
+import { A4, WIDE } from '../fonts/v2/08_v2_book/lib/anatomy.js'
 import { faceFor, measure } from '../fonts/v2/08_v2_book/lib/brand/fit.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
@@ -26,7 +27,7 @@ import { statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
-import { applyTextEdits, brandEdits, colourSlotIds, hasEdits, normaliseEdits, renameColours, sameName, slotWords, unmarkOtherSlots } from './kitEdits.js'
+import { applyTextEdits, brandEdits, colourSlotIds, hasEdits, matchSlots, normaliseEdits, renameColours, slotWords, unmarkOtherSlots } from './kitEdits.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -233,6 +234,7 @@ export function fitNames(html, theme, names) {
   })
 }
 
+const WIDE_SIZE = { w: WIDE.w, h: WIDE.h, key: WIDE.key }
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, themeId, free, edits, single) {
   const pages = {}
@@ -242,23 +244,26 @@ function guardPages(theme, themeId, free, edits, single) {
   for (const id of pageList(theme).PRO) {
     const own = pageFn(theme, id)
     const plain = id.startsWith('open-') ? defaults.divider : defaults[id]
+    const draw = (th, size, ctx) => {
+      try { return own(th, size, ctx) } catch (err) {
+        console.warn(`[export] v2 page ${id} drawn plain (${err?.name || 'Error'})`)
+        try {
+          if (!plain || plain === own) throw err
+          return plain(th, size, ctx)
+        } catch (again) {
+          if (again?.code === 'font_missing') throw again
+          return titlePage(th, size, ctx)
+        }
+      }
+    }
     pages[id] = (th, size, ctx0) => {
       // One page on its own: only the asked-for page is drawn (the rest are empty strings), and its ctx says it stands alone, so
       // the kits leave the folio ("3 / 19") out.
       if (single && id !== single) return ''
       const ctx = single ? { ...ctx0, single: true } : ctx0
-      let html
-      try { html = own(th, size, ctx) } catch (err) {
-        console.warn(`[export] v2 page ${id} drawn plain (${err?.name || 'Error'})`)
-        try {
-          if (!plain || plain === own) throw err
-          html = plain(th, size, ctx)
-        } catch (again) {
-          if (again?.code === 'font_missing') throw again
-          html = titlePage(th, size, ctx)
-        }
-      }
-      html = unmarkOtherSlots(withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing), colourIds, names)
+      let html = unmarkOtherSlots(withHeadingSpacing(draw(th, size, ctx), th.headingSpacingFamily, th.headingSpacing), colourIds, names)
+      // the A4 page may number its name slots another way: each name takes the id the 16:9 page draws it under, so an id is one colour
+      if (id === 'palette' && size.key === A4.key) html = matchSlots(html, draw(th, WIDE_SIZE, { ...ctx, size: WIDE_SIZE }), colourIds)
       html = fitNames(html, th, th.renamed)
       if (free) html = withCredit(html, th.brand?.name)
       // the person's words go in after the credit is drawn, so no edit can take it out
@@ -280,13 +285,9 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   // a renamed colour is renamed on the brand, before any page is laid out
   let renamed = []
   if (be?.colours.length) {
-    // which colour each edited slot draws for this project: read from the palette page as drawn without the edits, at both sizes
+    // which colour each edited slot draws for this project: read from the palette page as drawn without the edits
     const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
-    const ids = be.colours.map(([id]) => id)
-    // the 16:9 page's words win, unless only the A4 page draws a colour's name in that slot
-    const [wide, a4] = ['wide', 'a4'].map((size) => slotWords(buildDoc(probe, { size, edition: 'pro' }).html, ids))
-    const drawn = { ...wide }
-    for (const id of ids) if (!b.colours.some((c) => sameName(c.name, wide[id])) && a4[id]) drawn[id] = a4[id]
+    const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
     const was = b.colours
     b.colours = renameColours(was, be.colours, drawn)
     renamed = b.colours.filter((c, i) => c.name !== was[i].name).map((c) => c.name)

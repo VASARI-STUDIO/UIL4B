@@ -174,7 +174,7 @@ export function applyTextEdits(html, text, { free = false } = {}) {
 //   name    the brand name (set before the kit reads the brand)
 //   line    the website's line, about: the website's about text
 //   colour  the name of a colour on the palette page: that colour is renamed on the brand, so every page and the website lay it out
-//           like any other name. 'colour-alias' is the same name in the slot another page size draws it in.
+//           like any other name. 'colour-alias' is a slot only the A4 page draws a name in; matchSlots() gives that name its 16:9 id.
 /** { name, line, about, colours: [[slotId, words]] } for the edits' brand slots; every field absent when not edited. */
 export function brandEdits(kit, edits) {
   const reg = registryOf(kit), out = { colours: [] }
@@ -182,10 +182,8 @@ export function brandEdits(kit, edits) {
   for (const id of Object.keys(edits.text).sort()) {
     const field = reg.slots[id]?.brand
     if (field === 'name' || field === 'line' || field === 'about') out[field] = edits.text[id]
-    else if (isColourSlot(reg, id)) out.colours.push([id, edits.text[id]])
+    else if (field === 'colour') out.colours.push([id, edits.text[id]])
   }
-  // where both page sizes' slots were edited, the main one is applied last and wins
-  out.colours.sort(([a], [b]) => (reg.slots[a].brand === 'colour') - (reg.slots[b].brand === 'colour'))
   return out
 }
 
@@ -195,13 +193,16 @@ export const colourSlotIds = (kit) => { const reg = registryOf(kit); return new 
 
 /**
  * A colour name as it may go into the brand data: the slot's plain text, less what could open markup, close a CSS comment or a
- * quoted value, or read as the free credit.
+ * quoted value, or read as the free credit. `*` goes on its own, so no removal can leave a comment mark behind, and the credit is
+ * taken out until none is left.
  */
-export const colourName = (words) => String(words).replace(/[<>"`\\{}]|\/\*|\*\//g, '').replace(/ui\s*l4b/gi, '').replace(/\s+/g, ' ').trim()
+export const colourName = (words) => {
+  let s = String(words).replace(/[<>"`\\{}*]/g, ''), was
+  do { was = s; s = s.replace(/ui\s*l4b/gi, '') } while (s !== was)
+  return s.replace(/\s+/g, ' ').trim()
+}
 
 const squash = (s) => String(s).replace(/\s+/g, '').toLowerCase()
-/** A colour's name and the words a page draws for it, which may be broken onto lines. */
-export const sameName = (name, words) => Boolean(words) && squash(name) === squash(words)
 /**
  * The brand's colours renamed. `drawn` is the words each edited slot draws without the edits ({ slotId: words }): a slot that does
  * not draw one of the brand's colour names renames nothing. A name another colour already has gets a number.
@@ -226,6 +227,17 @@ export function unmarkOtherSlots(html, ids, names) {
   if (!present.length) return html
   const known = new Set(names.map(squash))
   return Object.entries(slotWords(html, present)).reduce((out, [id, words]) => (known.has(squash(words)) ? out : out.split(` data-slot="${id}"`).join('')), html)
+}
+
+/** The page with each colour-name slot given the id `from` draws the same name under; a name `from` does not draw loses its mark. */
+export function matchSlots(html, from, ids) {
+  const idOf = new Map(Object.entries(slotWords(from, ids)).map(([id, words]) => [squash(words), id]))
+  const words = slotWords(html, ids)
+  return html.replace(/ data-slot="(palette\.[^"]*)"/g, (mark, id) => {
+    if (!Object.hasOwn(words, id)) return mark
+    const to = idOf.get(squash(words[id]))
+    return to ? ` data-slot="${to}"` : ''
+  })
 }
 
 const decodeText = (s) => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()

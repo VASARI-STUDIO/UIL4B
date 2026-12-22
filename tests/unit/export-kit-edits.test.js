@@ -23,7 +23,7 @@ import { renderKitPages, SHAPES, SIZES } from '../../scripts/kit-render-pages.mj
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileTextThrough } from '../../scripts/gated-patches.mjs'
 import { FIXTURE, pageHashes } from '../../scripts/kit-parity-hashes.mjs'
-import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, editsTooLarge, hasEdits, normaliseEdits, registryOf } from '../../api/_lib/exportThemes/v2/kitEdits.js'
+import { LOGO_CHOICES, MAX_EDITS_CHARS, MAX_TEXT_SLOTS, applyTextEdits, colourName, editsTooLarge, hasEdits, normaliseEdits, registryOf, slotWords } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 
 const KITS = ['38-foundry', '42-fieldwork', '43-daybook', '45-uil4b']
 const FREE = { id: 'free' }, PRO = { id: 'pro' }
@@ -177,7 +177,8 @@ for (const kit of KITS) {
     // the name slots only a nine-colour project draws
     for (const size of SIZES) for (const p of await renderKitPages(kit, 'project', size, { design: NINE })) for (const m of p.html.matchAll(/data-slot="(palette\.[^"]+)"/g)) if (/^colour/.test(registryOf(kit).slots[m[1]]?.brand || '')) drawn.add(m[1])
     // the brand name slot is set on the brand by the server, so a kit that never draws the bare name as words (Fieldwork) still lists it
-    const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k) && registryOf(kit).slots[k].brand !== 'name')
+    // a 'colour-alias' is the A4 page's own number for a name; the page is served with the 16:9 id in its place (test 15)
+    const missing = Object.keys(registryOf(kit).slots).filter((k) => !drawn.has(k) && !['name', 'colour-alias'].includes(registryOf(kit).slots[k].brand))
     assert.deepEqual(missing, [], `${kit}: listed but never drawn`)
     const unlisted = [...drawn].filter((k) => !registryOf(kit).slots[k])
     assert.deepEqual(unlisted, [], `${kit}: drawn but not in the registry`)
@@ -359,7 +360,6 @@ test('11e. no edits: a Pro website and book are what they were (an empty edit ch
 
 // 12. A RENAMED COLOUR, EVERYWHERE. MUTATION: in v2Theme() drop `b.colours = renameColours(...)`; the book and the website keep the old name.
 //     MUTATION: in renameColours() ignore the drawn words and rename colours[0]; the wrong colour changes.
-//     MUTATION (A4 slot): in kit-slot-registry.mjs give brand 'colour-alias' slots no brand; an A4 edit is written over one page only.
 // 13. NOT A NAME. MUTATION: in unmarkOtherSlots() return html unchanged; a ratio keeps its slot mark.
 // 14. A LONG WORD. MUTATION: in fitNames() return html unchanged; a 20-letter word keeps the drawn size.
 const palette = (kit, brand) => Object.entries(registryOf(kit).slots).filter(([, s]) => s.brand === brand).map(([id]) => id)
@@ -389,10 +389,29 @@ for (const kit of KITS) {
 }
 
 test('13. a slot that draws a ratio is not offered as a colour name, and an edit under it writes nothing', async () => {
-  const plain = (await book('38-foundry', undefined)).html
-  assert.equal(plain.includes('data-slot="palette.text2"'), false)
-  const edited = (await book('38-foundry', { v: 1, kit: '38-foundry', text: { 'palette.text2': 'Kelp Green' } })).html
-  assert.equal(textOf(edited).includes('Kelp Green'), false)
+  for (const size of ['16x9', 'a4-portrait']) {
+    const plain = (await book('38-foundry', undefined, PRO, { size })).html
+    assert.equal(plain.includes('data-slot="palette.text2"'), false, size)
+    const edited = (await book('38-foundry', { v: 1, kit: '38-foundry', text: { 'palette.text2': 'Kelp Green' } }, PRO, { size })).html
+    assert.equal(textOf(edited).includes('Kelp Green'), false, size)
+  }
+})
+
+// MUTATION: in guardPages() drop the matchSlots() line; Foundry's A4 page marks Raw Graphite with the id of another colour.
+test('15. a colour-name slot is the same colour on 16:9 and A4, in every kit, so a click on either renames the right one', async () => {
+  for (const kit of KITS) for (const d of [{ ...design, palette: { ...design.palette, colors: COLOURS.slice(0, 3) } }, design, NINE]) {
+    const ids = [...palette(kit, 'colour'), ...palette(kit, 'colour-alias')]
+    const [wide, a4] = await Promise.all(['16x9', 'a4-portrait'].map(async (size) => slotWords((await book(kit, undefined, PRO, { design: d, size })).html, ids)))
+    assert.ok(Object.keys(a4).length >= 3, `${kit}: A4 marks its colour names`)
+    assert.deepEqual(a4, wide, `${kit}, ${d.palette.colors.length} colours`)
+  }
+})
+
+// MUTATION: in colourName() take `*` out of the character class; the comment marks rebuilt from the removed characters survive.
+test('13b. a colour name cannot rebuild a comment mark or the credit from what is taken out of it', () => {
+  for (const evil of ['Red*</b', 'Red*{/b', 'Red/<*b', 'Red*ui l4b/b', 'Red*/b{x:y}/*']) assert.doesNotMatch(colourName(evil), /\*|[<>{}]/, evil)
+  assert.doesNotMatch(colourName('ui ui l4b l4b Red'), /ui\s*l4b/i)
+  assert.equal(colourName("Black/White No. 5 & Bob's"), "Black/White No. 5 & Bob's")
 })
 
 test('14. a 20-letter word steps down to stay in its swatch', async () => {

@@ -55,12 +55,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const offNow = edits.pages.off.includes(current)
   const inBook = counts.ids.includes(current)
 
-  // a colour's field also shows words saved under its A4 slot
-  const valueOf = useCallback((id) => {
-    const twin = reg?.slots[id]?.twin
-    if (Object.hasOwn(edits.text, id)) return edits.text[id]
-    return twin && Object.hasOwn(edits.text, twin) ? edits.text[twin] : ''
-  }, [edits, reg])
+  const valueOf = useCallback((id) => (Object.hasOwn(edits.text, id) ? edits.text[id] : ''), [edits])
 
   const setFocus = useCallback((f) => {
     setFocusState(f)
@@ -88,10 +83,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     if (Array.from(next).length === field.limit && prev < field.limit) setSay(`${field.label} is full: ${field.limit} of ${field.limit}.`)
     setDrafts((d) => ({ ...d, [field.id]: next }))
     store.setText(kit.id, field.id, next, `${kit.id}:${field.id}:${session.current.n}`)
-    // one value per colour: words left in its A4 slot would come back when this field is emptied
-    if (field.twin && Object.hasOwn(edits.text, field.twin)) store.setText(kit.id, field.twin, '', `${kit.id}:${field.id}:${session.current.n}`)
     return next
-  }, [drafts, edits, kit.id, store, valueOf])
+  }, [drafts, kit.id, store, valueOf])
 
   const shown = useCallback((field) => {
     const d = drafts[field.id]

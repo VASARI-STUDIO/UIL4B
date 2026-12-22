@@ -5543,8 +5543,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f"
+   "brand": "colour"
   },
   "palette.text-i2": {
    "type": "text",
@@ -5560,8 +5559,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f2"
+   "brand": "colour"
   },
   "palette.text-i3": {
    "type": "text",
@@ -5577,8 +5575,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f3"
+   "brand": "colour"
   },
   "palette.text-i4": {
    "type": "text",
@@ -5594,8 +5591,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f4"
+   "brand": "colour"
   },
   "palette.text-i5": {
    "type": "text",
@@ -5611,8 +5607,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f5"
+   "brand": "colour"
   },
   "palette.text-i6": {
    "type": "text",
@@ -5628,8 +5623,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f6"
+   "brand": "colour"
   },
   "palette.text-i7": {
    "type": "text",
@@ -5645,8 +5639,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f7"
+   "brand": "colour"
   },
   "palette.text-i8": {
    "type": "text",
@@ -5662,8 +5655,7 @@
     "sample",
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f8"
+   "brand": "colour"
   },
   "palette.text-i9": {
    "type": "text",
@@ -5678,8 +5670,7 @@
    "shapes": [
     "project"
    ],
-   "brand": "colour",
-   "twin": "palette.text-f9"
+   "brand": "colour"
   },
   "palette.text-j": {
    "type": "text",
