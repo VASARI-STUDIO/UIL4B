@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import ColorPickerPop from '../../ColorPickerPop'
 import { emptyLineWords, pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
 
@@ -24,7 +25,7 @@ export function EditHeader({ titleId, kitName, onBack, ed }) {
   )
 }
 
-function Field({ f, ed, kit, edits }) {
+function Field({ f, ed, kit, edits, colours }) {
   const uid = useId()
   const value = ed.shown(f)
   const len = Array.from(value).length
@@ -35,7 +36,8 @@ function Field({ f, ed, kit, edits }) {
   const help = f.shared === 'name' ? ed.nameHelp : short && (isFocus || full) ? `Short word: ${f.limit} letters fit.` : ''
   const colour = f.group === 'colour'
   const label = colour ? `Colour name · ${f.label}` : f.label
-  const chip = colour ? ed.swatches[f.id] : ''
+  const owned = colour ? colours.colourOf(f.id) : ''
+  const chip = colour ? owned || ed.swatches[f.id] : ''
   const shows = reachPages(f, ed.counts, ed.reg)
   const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
     ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · Website</>
@@ -53,7 +55,21 @@ function Field({ f, ed, kit, edits }) {
         <span className={`xk-ct ${full ? 'full' : ''}`}>{len} / {f.limit}</span>
       </div>
       <div className="xk-fiw" data-chip={colour ? '' : undefined}>
-      {colour && <span className="xk-chip" aria-hidden="true" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} />}
+      {colour && (owned ? (
+        <ColorPickerPop
+          portal
+          value={owned}
+          onChange={(hex) => colours.change(f.id, hex)}
+          onClose={() => {
+            colours.endChange()
+            // A field can lose its picker on closing; the focus then goes to its words, not the page behind.
+            requestAnimationFrame(() => { if (document.activeElement === document.body) document.getElementById(fieldDomId(f.id))?.focus() })
+          }}
+          ariaLabel={`${f.label} colour`}
+          triggerClassName="xk-chip-b"
+          triggerChildren={<span className="xk-chip" aria-hidden="true" style={{ background: owned }} />}
+        />
+      ) : <span className="xk-chip" aria-hidden="true" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} />)}
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
@@ -68,6 +84,7 @@ function Field({ f, ed, kit, edits }) {
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
       </div>
+      {owned && <p className="xk-hp">Changes this design’s colours</p>}
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
       <p id={`${uid}-r`} className="xk-hp">{reach}</p>
       {showEmpty && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {emptyWords}</p>}
@@ -75,14 +92,14 @@ function Field({ f, ed, kit, edits }) {
   )
 }
 
-export default function EditRail({ kit, ed, shape }) {
+export default function EditRail({ kit, ed, shape, colours }) {
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
   const group = (title, list, sub) => list.length > 0 && (
     <section className="xk-eg" aria-label={title}>
       <h3>{title}</h3>
       {sub && <p className="xk-hp">{sub}</p>}
-      {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} />)}
+      {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} />)}
     </section>
   )
   return (
@@ -95,6 +112,7 @@ export default function EditRail({ kit, ed, shape }) {
         {ed.tab === 'words' ? (
           <>
             <p className="xk-hp">What your pages say. Only the name, colour names, brand line and about text also change your website.</p>
+            {colours.blocked && <p className="xk-hp">{colours.blocked}</p>}
             {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest])}
             {group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
             {fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}

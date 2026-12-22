@@ -16,6 +16,8 @@ import EditRail, { EditHeader } from './kitEditor/EditRail'
 import EditStage from './kitEditor/EditStage'
 import EditFoot from './kitEditor/EditFoot'
 import useEditor from './kitEditor/useEditor'
+import useColourEdit from './kitEditor/useColourEdit'
+import ColourSave from './kitEditor/ColourSave'
 import useKeyboardOpen from './kitEditor/useKeyboardOpen'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
@@ -85,6 +87,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits })
   const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
   const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, kitEdits, size: bookShape })
+  const colours = useColourEdit({ design, name, project, ed, store, runner, refused: runner.isRefused('guidelines-png', kit.id) })
   // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
   const kb = useKeyboardOpen(editorOn && phone)
   useEffect(() => {
@@ -239,7 +242,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
-              {editorOn ? <EditRail kit={kit} ed={ed} shape={bookShape} /> : (
+              {editorOn ? <EditRail kit={kit} ed={ed} shape={bookShape} colours={colours} /> : (
               <KitRail
                 kitId={kit.id}
                 onKit={pickKit}
@@ -265,6 +268,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
               <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
             ) : (
               <>
+                {editorOn && <ColourSave colours={colours} />}
                 {editorOn && <EditFoot kit={kit} store={store} online={online} projectName={project?.name} />}
                 {showGate ? (
                   <section className="xk-gate" aria-labelledby="xk-gate-h">

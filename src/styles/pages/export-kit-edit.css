@@ -174,3 +174,11 @@ button.xk-pn{min-height:44px;justify-content:center}
 @media (max-width:767px){
   .xk[data-kit-editing] .xk-b{gap:0;row-gap:0}
 }
+
+/* A colour the project owns: its swatch is a button (44px target) that opens the picker. */
+.xk-fiw>.cpk-wrap{position:absolute;left:0;top:50%;z-index:1;width:44px;height:44px;margin-top:-22px}
+.xk-chip-b{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
+.xk-chip-b .xk-chip{display:block;left:12px}
+.xk-chip-b:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.xk-cs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.xk-cs p{margin:0}

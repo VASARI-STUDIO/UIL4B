@@ -14,10 +14,13 @@ export const colourIndex = (palette, hex) => {
   return h ? shownColours(palette).indexOf(h) : -1
 }
 
-/** The palette with the colour `from` replaced by `to`, or null when the palette doesn't own `from`. */
-export function replaceColour(palette, from, to) {
+/**
+ * The palette with the colour `from` replaced by `to`, or null when the palette doesn't own `from`. `at` says which one
+ * when two places hold the same colour.
+ */
+export function replaceColour(palette, from, to, at) {
   const next = normaliseHex(to)
-  const i = colourIndex(palette, from)
+  const i = normaliseHex(from) && shownColours(palette)[at] === normaliseHex(from) ? at : colourIndex(palette, from)
   const saved = readSavedPalette(palette)
   if (!next || i < 0 || !saved || i >= saved.colors.length) return null
   const shown = shownColours(palette).slice(0, saved.colors.length)

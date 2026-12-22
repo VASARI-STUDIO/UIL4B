@@ -851,7 +851,7 @@ const SUBMIT_SURFACE = 'palette'
 // src/config/activationExports.js for why that decision lives in CreateTool.
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
-  const { registerExport, clearExport } = useExport()
+  const { registerExport, clearExport, registerPaletteTaker } = useExport()
   const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
   // the board, then the Pro catch opens over it. Closing it (Undo, Esc, Get Pro) puts
@@ -1687,6 +1687,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // user changes anything the effect re-runs and persists as it always did, and
   // a ?c= link, a hand-off or a saved project still persist on mount.
   const pristineRef = useRef(initial.source === 'random')
+  // A colour changed from the export window: the board takes it, and History records it as one step.
+  useEffect(() => registerPaletteTaker?.((palette) => {
+    const next = readSavedPalette(palette, HARD_MAX)
+    if (!next) return
+    setColors(next.colors)
+    setAdjust(next.adjust)
+    if (palette.base) { setSeed(palette.base); setSeedInput(palette.base) }
+  }), [registerPaletteTaker])
   // Export the adjusted board without persisting an untouched random draw.
   useEffect(() => {
     registerExport({

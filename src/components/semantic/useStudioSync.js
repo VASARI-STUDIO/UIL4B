@@ -5,6 +5,7 @@
 // back when an input moves; the first run only restates what the project holds.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { generateHarmony, generateTintScale, hslToHex, autoTonalPalette, applyAdjust } from '../../utils/colors'
+import { useExport } from '../../contexts/ExportContext'
 import { reconcileStudioPalette, sameColours, studioRoleCount, resolveStudioRoles } from '../../utils/studioPalette'
 import { tintsNeedWrite } from '../../utils/projectTints'
 
@@ -16,7 +17,7 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
   // opening a saved project must read the palette it has, not rebuild a smaller one
   // from its base and write that back.
   const [reconciled] = useState(() => reconcileStudioPalette(design?.palette))
-  const [globalAdjust] = useState(() => reconciled?.globalAdjust || design?.palette?.globalAdjust || { h: 0, s: 0, b: 0, temp: 0 })
+  const [globalAdjust, setGlobalAdjust] = useState(() => reconciled?.globalAdjust || design?.palette?.globalAdjust || { h: 0, s: 0, b: 0, temp: 0 })
   const [extraColors, setExtraColors] = useState(() => reconciled?.extraColors || design?.palette?.extraColors || [])
   // The Palette Builder persists the full palette in `colors`, which base + harmony
   // cannot reproduce. Pin any role the generator would not regenerate as an override
@@ -55,6 +56,16 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
   // The raw palette (generator + overrides + extras); the global adjust is a lens on top.
   const baseColors = useMemo(() => [...resolvedColors, ...extraColors], [resolvedColors, extraColors])
   const allColors = useMemo(() => applyAdjust(baseColors, globalAdjust), [baseColors, globalAdjust])
+
+  const registerPaletteTaker = useExport()?.registerPaletteTaker
+  useEffect(() => registerPaletteTaker?.((palette) => {
+    const next = reconcileStudioPalette(palette)
+    if (!next) return
+    if (palette.base) setBaseColor(palette.base)
+    setOverrides(next.overrides)
+    setExtraColors(next.extraColors)
+    setGlobalAdjust(next.globalAdjust)
+  }), [registerPaletteTaker])
 
   // The first run is skipped when it would only restate the project's own colours:
   // nothing changed, and a write would drop the Palette Builder's un-lensed `baseColors`.

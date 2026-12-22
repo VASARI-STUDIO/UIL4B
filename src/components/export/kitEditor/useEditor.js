@@ -133,10 +133,19 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const resetAllEdits = useCallback(() => { if (store.resetAll(kit.id)) { setDrafts({}); setMarked([]); setSay('All edits cleared. Undo brings them back.') } }, [kit.id, store])
   const takeSwatches = useCallback((list) => setSwatches((m) => { const n = { ...m }; for (const [id, c] of list) n[id] = c; return n }), [])
 
+  // After a colour changes, its automatic name changes too: the next words reported for a colour field replace the old ones.
+  const stale = useRef(new Set())
+  const colourIds = allFields.colours
+  const forgetColourNames = useCallback(() => { for (const f of colourIds) stale.current.add(f.id) }, [colourIds])
+
   // The first words seen for a slot are kept; a slot the person has already edited is skipped (its page was drawn with the edit).
   const takeDefaults = useCallback((list) => setDefs((prev) => {
     const map = prev.key === defKey ? { ...prev.map } : {}
-    for (const [id, text] of list) if (!Object.hasOwn(map, id) && !Object.hasOwn(editedText.current, id)) map[id] = text
+    for (const [id, text] of list) {
+      if (Object.hasOwn(editedText.current, id) || (Object.hasOwn(map, id) && !stale.current.has(id))) continue
+      map[id] = text
+      stale.current.delete(id)
+    }
     return { key: defKey, map }
   }), [defKey])
   const liveWords = defs.key === defKey ? defs.map : null
@@ -166,7 +175,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
 
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
-    reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
+    forgetColourNames, reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
     focus, setFocus, type, shown, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }
