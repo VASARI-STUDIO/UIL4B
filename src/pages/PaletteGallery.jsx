@@ -25,7 +25,7 @@ import { LIBRARY_RULES } from '../utils/libraryRules'
 import { countGallery, gateFor, palettePublicMatch } from '../utils/galleryCounts'
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
-import useLikes from '../hooks/useLikes'
+import { useHeldLikes } from '../hooks/useLikes'
 import { PALETTE_LIKES_KEY } from '../utils/likes'
 import { communityBy, paletteMeta } from '../utils/galleryMeta'
 // The stylesheet families this surface needs, split out of the one
@@ -260,7 +260,8 @@ export default function PaletteGallery({ toast }) {
   // a typed query against its hexes), so no count here is an oracle.
   // "Liked" is this person's own cut across every collection, locked rows
   // included, so the counts and the gate stay honest.
-  const likes = useLikes(PALETTE_LIKES_KEY)
+  // Held while a preview is open: unliking there must not swap the item on show.
+  const [likes, holdLikes] = useHeldLikes(PALETTE_LIKES_KEY)
   const liked = group === 'liked'
   const collection = liked ? 'all' : group
   const counts = useMemo(() => {
@@ -484,6 +485,7 @@ export default function PaletteGallery({ toast }) {
                       toast={toast}
                       metaOf={cardMeta}
                       hexChips
+                      onPreview={holdLikes}
                       palettes={section.palettes}
                       labelledBy={`pgl-section-${section.id}`}
                     />
@@ -499,7 +501,7 @@ export default function PaletteGallery({ toast }) {
                     {brandCount === 1 ? ' system' : ' systems'}, badged <strong>Brand</strong> on the card.
                   </p>
                 )}
-                <PaletteGalleryGrid toast={toast} palettes={visible} metaOf={cardMeta} hexChips />
+                <PaletteGalleryGrid toast={toast} palettes={visible} metaOf={cardMeta} hexChips onPreview={holdLikes} />
                 <div id="pgl-after-grid" className="pgl-after" tabIndex={-1} />
               </>
             )}

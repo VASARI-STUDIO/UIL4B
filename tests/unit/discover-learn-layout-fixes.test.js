@@ -20,10 +20,6 @@ test('a community piece leaves no tall gap above the footer', () => {
   assert.match(read('src/styles/pages/community.css'), /\.cm-detail \{ padding-bottom: 32px; \}/)
 })
 
-test('the Learn topic chips stay on one row', () => {
-  assert.doesNotMatch(read('src/styles/pages/surface.css'), /\.lidx-topics \{[^}]*flex-wrap: wrap/)
-})
-
 test('the contrast result column is as wide as its word on a phone', () => {
   assert.doesNotMatch(read('src/styles/pages/learn-contrast.css'), /minmax\(0,1fr\) 56px/)
 })

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { gradientItemCss } from '../../data/gradientGallery'
@@ -12,10 +12,16 @@ import { GRADIENT_LIKES_KEY, flipLike } from '../../utils/likes'
 // A tile opens the preview dialog, which holds the stops, the text contrast and
 // the hand-off to the Gradient Generator (the ?gs= URL scheme).
 
-export default function GradientGalleryGrid({ toast, gradients = [], labelledBy }) {
+export default function GradientGalleryGrid({ toast, gradients = [], labelledBy, onPreview }) {
   const likes = useLikes(GRADIENT_LIKES_KEY)
   const [previewAt, setPreviewAt] = useState(null)
   const closePreview = useCallback(() => setPreviewAt(null), [])
+  const previewOpen = previewAt != null
+  useEffect(() => {
+    if (!previewOpen) return undefined
+    onPreview?.(true)
+    return () => onPreview?.(false)
+  }, [previewOpen, onPreview])
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and

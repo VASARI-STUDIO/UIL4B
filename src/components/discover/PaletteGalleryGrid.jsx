@@ -172,12 +172,18 @@ function PaletteActionSheet({ palette, onClose, onSave, onGradient, onCss, onHex
 // metaOf and hexChips are the Palette Library card foot as the app file draws
 // it ("Warm, 5 colours" beside the name, the hexes as mono chips under it).
 // Opt-in, so the Palette Builder gallery popup keeps its compact card.
-export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false }) {
+export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false, onPreview }) {
   const likes = useLikes(PALETTE_LIKES_KEY)
   const [sheetFor, setSheetFor] = useState(null)
   // The tile whose preview dialog is open, by position in `palettes`.
   const [previewAt, setPreviewAt] = useState(null)
   const closePreview = useCallback(() => setPreviewAt(null), [])
+  const previewOpen = previewAt != null
+  useEffect(() => {
+    if (!previewOpen) return undefined
+    onPreview?.(true)
+    return () => onPreview?.(false)
+  }, [previewOpen, onPreview])
   const closeSheet = useCallback(() => setSheetFor(null), [])
   const navigate = useNavigate()
   const { saveProject, canSaveProjects, projectCountPending } = useProject()

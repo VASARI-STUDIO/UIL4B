@@ -18,7 +18,7 @@ import { matchesGradientFacets } from '../utils/gradientMoods'
 import { countGallery, gateFor, gradientPublicMatch } from '../utils/galleryCounts'
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
-import useLikes from '../hooks/useLikes'
+import { useHeldLikes } from '../hooks/useLikes'
 import { GRADIENT_LIKES_KEY } from '../utils/likes'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
 import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
@@ -221,7 +221,8 @@ export default function GradientGallery({ toast }) {
   // never a typed query against its stops), so no count here is an oracle.
   // "Liked" sits in the mood menu but is not a mood: it narrows to this person's
   // liked rows, locked ones included, so the counts and the gate stay honest.
-  const likes = useLikes(GRADIENT_LIKES_KEY)
+  // Held while a preview is open: unliking there must not swap the item on show.
+  const [likes, holdLikes] = useHeldLikes(GRADIENT_LIKES_KEY)
   const liked = tag === 'liked'
   const mood = liked ? 'all' : tag
   const counts = useMemo(() => {
@@ -458,7 +459,7 @@ export default function GradientGallery({ toast }) {
         {proPending && <ProLibraryStatus library={pro} noun="gradient library" row />}
 
         {visible.length > 0 ? (
-          <GradientGalleryGrid toast={toast} gradients={visible} />
+          <GradientGalleryGrid toast={toast} gradients={visible} onPreview={holdLikes} />
         ) : proPending || counts.T > 0 || counts.lockedUnknown ? null : (
           // The reset is unconditional now. It used to render only when the page
           // could prove a filter was set, which hid it in precisely the case

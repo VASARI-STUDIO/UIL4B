@@ -42,3 +42,14 @@ test('likes are account data, so they follow the person', async () => {
   const { PALETTE_LIKES_KEY, GRADIENT_LIKES_KEY } = await import('../../src/utils/likes.js')
   for (const key of [PALETTE_LIKES_KEY, GRADIENT_LIKES_KEY]) assert.ok(ACCOUNT_KEY_NAMES.includes(key))
 })
+
+test('an open preview holds the liked list still in both libraries', () => {
+  for (const [page, grid] of [['PaletteGallery', 'PaletteGalleryGrid'], ['GradientGallery', 'GradientGalleryGrid']]) {
+    const src = read(`src/pages/${page}.jsx`)
+    assert.match(src, /\[likes, holdLikes\] = useHeldLikes\(/, page)
+    const uses = src.match(new RegExp(`<${grid}\\b[^>]*>`, 'g'))
+    assert.ok(uses.every((use) => use.includes('onPreview={holdLikes}')), page)
+    const tile = read(`src/components/discover/${grid}.jsx`)
+    assert.match(tile, /onPreview\?\.\(true\)\s+return \(\) => onPreview\?\.\(false\)/, grid)
+  }
+})
