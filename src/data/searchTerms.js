@@ -22,7 +22,7 @@ export function spellings(query) {
   if (!/colou?r/.test(query)) return [query]
   const us = query.replace(/colour/g, 'color')
   const au = us.replace(/color/g, 'colour')
-  const singular = [us, au].map(q => q.replace(/(colou?r)s\b/g, '$1'))
+  const singular = [us, au].map(q => q.replace(/colou?rs\b/g, (word) => word.slice(0, -1)))
   return [...new Set([query, us, au, ...singular])]
 }
 
