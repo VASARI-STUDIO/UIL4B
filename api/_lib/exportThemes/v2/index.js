@@ -189,13 +189,8 @@ function threeFaces(info, theme) {
   return out
 }
 
-// A page whose own footer sets the credit keeps it; the brand's name is left out of that test, so a name that reads like the
-// credit still gets the plate.
-function withCredit(html, name) {
-  const words = String(name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const rest = words ? html.replace(new RegExp(words, 'gi'), '') : html
-  return /Made with UI L4B/i.test(rest) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
-}
+// Every page of a free export carries the credit plate, whatever the page's own words say.
+const withCredit = (html) => html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
 
 // The last resort for a page neither the theme nor the library can draw for this brand: the page's title on the brand's ground, at
 // the page's size, so the book keeps its page count and folios.
@@ -238,7 +233,7 @@ function guardPages(theme, free, edits, single) {
         }
       }
       html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
-      if (free) html = withCredit(html, th.brand?.name)
+      if (free) html = withCredit(html)
       // the person's words go in after the credit is drawn, so no edit can take it out
       return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
     }

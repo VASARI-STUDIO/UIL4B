@@ -14,9 +14,6 @@
 //
 // The gate is assertKitPageAccess (themeAccess.js). `preview: true` is the sheet's thumbnails and big preview: it is gated exactly like the file
 // (a Pro kit needs Pro, signed out or Free is refused 401 or 403), and counted in its own bucket. The PNG file request never sends it.
-//
-// What this does not do: the free kit's credit is HTML, drawn into the PNG in the browser, so a caller who calls this route directly can
-// remove it before rasterising. That is accepted. The credit is a growth line, not a wall, and nothing here claims to enforce it.
 
 import { assertKitPageAccess } from './themeAccess.js'
 import { isV2ExportTheme } from '../../src/data/exportThemes.js'
