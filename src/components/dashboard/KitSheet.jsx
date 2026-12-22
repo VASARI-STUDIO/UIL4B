@@ -60,7 +60,7 @@ function FontPlate({ part }) {
 
 const HEXES_SHOWN = 6
 
-function Part({ part, face, onOpen }) {
+function Part({ part, face, example, onOpen }) {
   let plate
   if (part.id === 'palette') plate = part.set ? <StopsPlate part={part} label="Palette" /> : <div className="db-plate l2"><p className="db-blank">{part.note}</p></div>
   else if (part.id === 'type-scale') plate = part.set ? <ScalePlate part={part} face={face} /> : <div className="db-plate l2"><p className="db-blank">{part.note}</p></div>
@@ -72,9 +72,9 @@ function Part({ part, face, onOpen }) {
     <div className="db-part">
       {plate}
       <p className="db-cap">
-        {part.set
+        {!example && (part.set
           ? <svg className="db-tick" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-          : <i className="db-circle" aria-hidden="true" />}
+          : <i className="db-circle" aria-hidden="true" />)}
         <span className="n">{part.name}</span>
         <span className={`m${part.id === 'palette' ? ' pm' : ''}${part.id === 'fonts' ? ' fnt' : ''}`}>
           {part.set && part.id === 'type-scale' && <span className="db-lbl">{part.label}, </span>}
@@ -122,7 +122,7 @@ export default function KitSheet({ kit, openHref, onPill, onOpen }) {
         {openHref && <Link className="db-opent" to={openHref} aria-label={`Open project, ${kit.title}`}>Open project</Link>}
       </p>
       <div className="db-kit">
-        {kit.parts.map((p) => <Part key={p.id} part={p} onOpen={onOpen} face={p.id === 'type-scale' && family ? family : null} />)}
+        {kit.parts.map((p) => <Part key={p.id} part={p} example={kit.example} onOpen={onOpen} face={p.id === 'type-scale' && family ? family : null} />)}
       </div>
     </section>
   )

@@ -5,6 +5,7 @@ import { categoryPillFor, queryCommandIndex, searchHints } from '../data/toolInd
 import { useI18n } from '../contexts/I18nContext'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { useShortcutHint } from '../hooks/useShortcutHint'
+import { useLiftSearch } from '../hooks/useLiftSearch'
 
 // The V2 hero's command bar — the "front door" the design gives the ⌘K palette.
 //
@@ -164,6 +165,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
   }, [hit])
 
   const open = query.trim().length > 0
+  useLiftSearch(inputRef, open)
 
   const hints = useMemo(() => searchHints(tools), [tools])
 
