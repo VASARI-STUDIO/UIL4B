@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
 import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
+import { drawable, plainLetters } from '../../../../src/utils/brandLetters.js'
 import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data
@@ -64,7 +65,7 @@ const NO_LINE = /^(?:Your main line goes here\.?|Write this in your own words\.)
 // The example copy of a brand that has not written its voice; a website never prints it.
 const FILLER = /^(?:Write this in your own words\.|Writing rule \d+|Write this \d+|Not this \d+|Trait \d+|A (?:second|third) line\.)$/i
 const PLACEHOLDER = /^(?:Your name|Your title|Your phone number|Write this in your own words\.)$|\.example$/i
-const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand'
+const slugOf = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand'
 const WNAME = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' }
 const JOBS = { ground: 'The page.', text: 'Text and the mark.', action: 'Actions and links.', highlight: 'The highlight. One thing a page.', panel: 'Panels and dark grounds.', support: 'A supporting colour.' }
 
@@ -112,7 +113,7 @@ function bitmapLogo(design) {
 
 // The monogram the kits draw without a logo (a rounded square outline and the first letter), as outlines, so it is one path.
 export function monogram(theme) {
-  const ch = [...cleanText(theme.brand?.name || '', 80)][0]?.toUpperCase() || ''
+  let ch = [...cleanText(theme.brand?.name || '', 80)][0]?.toUpperCase() || ''
   // Drawn to be filled with the non-zero rule (`nz`): a variable font's letter is built of overlapping strokes, which the even-odd rule
   // would cut away where they cross. The ring's inner edge runs the other way, so it is still a hole.
   const ring = `${rr(0.5, 0.5, 63, 63, 15.5)}${rrBack(3.5, 3.5, 57, 57, 12.5)}`
@@ -124,6 +125,7 @@ export function monogram(theme) {
     const file = ownFontFile(theme, f, ['.ttf'])
     if (!file || !ch) return out
     const b = readFileSync(file), font = ot.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
+    ch = drawable(font, ch)
     const size = 38, adv = font.getAdvanceWidth(ch, size)
     out.d = ring + font.getPath(ch, num(32 - adv / 2), 45, size).toPathData(2)
     const bb = font.getPath(ch, 0, 0, size).getBoundingBox(), w = bb.x2 - bb.x1, h = bb.y2 - bb.y1

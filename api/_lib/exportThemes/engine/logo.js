@@ -4,6 +4,7 @@
 // in the display face and a one-letter monogram.
 import { esc } from './brand.js';
 import { svgAttr } from './escape.js';
+import { drawable } from '../../../../src/utils/brandLetters.js';
 
 // Path data from opentype.js commands. Its own toPathData writes NaN for some float offsets (e.g. x = 175.60000000000002), which silently drops every later glyph.
 const num = (v) => { const r = Math.round(v * 100) / 100; return Object.is(r, -0) ? '0' : String(r); };
@@ -14,7 +15,7 @@ export function pathData(p) {
 // Lay out text glyph by glyph (opentype.js GSUB shaping fails on some Google fonts); returns path data on a baseline at y=0, y up negative.
 export function outline(font, text, size, track) {
   let x = 0, prev = null; const d = []; let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
-  for (const ch of text) {
+  for (const ch of [...text].map((c) => drawable(font, c)).join('')) {
     const g = font.charToGlyph(ch);
     if (prev) { try { x += font.getKerningValue(prev, g) * size / font.unitsPerEm; } catch { /* no kerning table */ } }
     const p = g.getPath(x, 0, size);
