@@ -15,8 +15,8 @@ import { PALETTE_LIKES_KEY, flipLike } from '../../utils/likes'
 
 // Colorhunt-style palette gallery — shared by the Discover palettes view and
 // the Palette Builder's colour-gallery popup. The rows come from the page that
-// renders it: stripes are plain CSS backgrounds, likes live
-// in localStorage, and "use" either navigates to the Palette Builder with a
+// renders it: stripes are plain CSS backgrounds, likes are
+// account data, and "use" either navigates to the Palette Builder with a
 // ?c= hand-off or (when `onPick` is provided, e.g. inside the builder popup)
 // applies the colours directly via the callback.
 //
