@@ -34,10 +34,10 @@ export const labels = page((P0, g, ctx, th) => {
   { const [w, h] = sizes[0], x = xs[0], y = ys[0];
     s += rect(P, { x, y, w, h, bg: C.chalk, bd: C.iron });
     s += mk(P, th, x + 16, y + 16, 28, C.iron, 'lb1');
-    s += t(P, { id: 'text', x: x + 16, y: y + 88, w: w - 32, size: 24, line: 32, wt: 600, c: C.iron, h: br ? 'Product name' : 'Tote bag' });
-    s += t(P, { id: 'text-b', x: x + 16, y: y + 128, w: w - 32, size: 13, line: 17, c: C.iron, h: br ? 'One line on what it is and what it is made of.' : 'Natural cotton, printed in one ink.' });
+    s += t(P, { id: 'text', x: x + 16, y: y + 88, w: w - 32, size: 24, line: 32, wt: 600, c: C.iron, h: 'Tote bag' });
+    s += t(P, { id: 'text-b', x: x + 16, y: y + 128, w: w - 32, size: 13, line: 17, c: C.iron, h: br ? 'An example label. Cotton, one ink.' : 'Natural cotton, printed in one ink.' });
     s += hl(P, x + 16, y + h - 52, w - 32, C.iron);
-    s += lab(P, { id: 'label', x: x + 16, y: y + h - 36, c: C.iron6, h: br ? 'Edition' : 'Edition of 40' }) + t(P, { id: 'text-c', right: x + w - 16, y: y + h - 38, size: 13, line: 17, c: C.iron, html: num(P, br ? 'Size' : '90 x 60 mm') });
+    s += lab(P, { id: 'label', x: x + 16, y: y + h - 36, c: C.iron6, h: 'Edition of 40' }) + t(P, { id: 'text-c', right: x + w - 16, y: y + h - 38, size: 13, line: 17, c: C.iron, html: num(P, '90 x 60 mm') });
   }
   // 2 seal sticker
   { const [w, h] = sizes[1], x = xs[1], y = ys[1];
@@ -129,8 +129,8 @@ export const event = page((P, g, ctx, th) => {
   // pull-up banner: panel, mark, a line, a base bar
   s += rect(P, { x: ban.x, y: ban.y, w: ban.w, h: ban.h, bg: gc });
   s += mk(P, th, ban.x + (ban.w - markW(th, 36)) / 2, ban.y + 40, 36, ink, 'ev1');
-  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? 'What you do, in one line' : 'Labels, cards and packaging' });
-  s += t(P, { id: 'text-b', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? 'Where to find us' : 'North Hobart' });
+  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? th.brand.line || th.brand.name : 'Labels, cards and packaging' });
+  s += t(P, { id: 'text-b', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? th.brand.site || 'Come and say hello' : 'North Hobart' });
   s += rect(P, { x: ban.x - 8, y: floor - 12, w: ban.w + 16, h: 12, bg: C.iron6 });
   // table: top, cloth with the mark, goods on the top
   const tt = floor - tb.h - 12;
