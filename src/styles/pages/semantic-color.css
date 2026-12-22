@@ -691,6 +691,11 @@
   .stc .ps--phone .ps-pick { white-space: nowrap; padding: 0 12px; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
 }
+/* A short phone: the footer and the scene picker give their spare padding to the preview. */
+@media (max-width: 767px) and (max-height: 699px) {
+  .stc .stc-frame-box .ps--phone .ps-info { min-height: 0; padding-block: 4px; }
+  .stc .stc-frame-box .ps--phone .ps-dock { padding: 4px 12px; }
+}
 
 /* See as and Both themes in the toolbar: the stage's quiet pill at the toolbar's own height. */
 .stc .stc-bar-pro .ps-quiet { height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; }

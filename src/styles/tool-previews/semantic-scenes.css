@@ -85,6 +85,17 @@
 .stc .ss--phone .ss-rad { padding: 0 12px; flex: 0 1 auto; white-space: nowrap; }
 .stc .ss--phone .ss-btn { flex: 1; padding: 0 12px; }
 
+/* A short phone has room for little more than the four statuses: the bikes go two by two, and the
+   app's own bar and heading give way to them. */
+@media (max-width: 767px) and (max-height: 699px) {
+  .stc .ss--phone.ss--app :is(.ss-top, .ss-head, .ss-parts, .ss-act) { display: none; }
+  .stc .ss--phone.ss--app .ss-main { padding: 6px 8px 76px; gap: 8px; }
+  .stc .ss--phone.ss--app .ss-tbl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-top: 0; }
+  .stc .ss--phone.ss--app .ss-tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kit" "st"; align-content: center; gap: 2px; min-height: 52px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 12px; line-height: 18px; }
+  .stc .ss--phone.ss--app .ss-st { justify-self: start; }
+  .stc .ss--phone.ss--app .ss-bdg { height: 24px; gap: 4px; padding: 0 8px; font-size: 13px; }
+}
+
 @media (forced-colors: active) { .stc .stc-frame.ss { forced-color-adjust: none; } }
 
 /* App screen: the export formats under the table, so the main column is not empty above the toast. */

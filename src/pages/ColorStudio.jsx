@@ -39,6 +39,8 @@ const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, heigh
 const PHONE_VIEWPORT = { width: 360, height: 720 }
 const FRAME_GAP = 48
 const FRAME_MIN = 360
+// A short phone has less than FRAME_MIN above the dock; this still holds the four statuses.
+const PHONE_FRAME_MIN = 236
 
 // Sizes the preview to the room under its top, so the page never scrolls: the viewport's bottom,
 // less the body's own bottom padding.
@@ -48,9 +50,12 @@ function useFitFrame(ref) {
     if (!el) return undefined
     const run = () => {
       const body = el.closest('.tl-body')
-      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0) + (window.innerWidth < 768 ? 24 : 0)
+      // Under 768 the body's bottom padding is the dock and tab bar, so the preview stops right there.
+      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
+      // A phone on its side is shorter still; it keeps the full height and scrolls.
+      const min = window.innerWidth < 768 && window.innerHeight >= 520 ? PHONE_FRAME_MIN : FRAME_MIN
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--stc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
+      el.style.setProperty('--stc-frame-h', `${Math.max(min, room)}px`)
     }
     run()
     window.addEventListener('resize', run)

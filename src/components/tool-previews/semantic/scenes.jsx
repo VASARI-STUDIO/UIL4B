@@ -59,32 +59,38 @@ const Badge = ({ role, children }) => (
 )
 
 function AppScene({ phone }) {
+  const banner = (
+    <div className="ss-banner r-error" data-role="error">
+      <Glyph role="error" size={18} />
+      <p>The pickup text to Mia didn't send.</p>
+      <span className="ss-link">Try again</span>
+    </div>
+  )
+  const table = (
+    <div className="ss-tbl">
+      {!phone && (
+        <div className="ss-tr is-th"><span>Bike</span><span>Jobs done</span><span>Status</span><span /></div>
+      )}
+      {BIKES.map((k) => (
+        <div key={k.name} className={`ss-tr${k.role === 'error' ? ' is-fail' : ''}`}>
+          <span className="ss-kit">{k.name}</span>
+          <span className="ss-parts">{k.parts} of 4{phone ? ' jobs done' : ''}</span>
+          <span className="ss-st"><Badge role={k.role}>{k.status}</Badge></span>
+          <span className="ss-act">
+            {k.role === 'warning' && <span className="ss-open r-warning"><span data-role="warning"><Glyph role="warning" size={16} /></span>Open</span>}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
   const body = (
     <main className="ss-main">
       <div className="ss-head">
         <div className="ss-h2 ss-h">Repairs</div>
         {!phone && <span className="ss-btn ss-btn--out">New repair</span>}
       </div>
-      <div className="ss-banner r-error" data-role="error">
-        <Glyph role="error" size={18} />
-        <p>The pickup text to Mia didn't send. Try again.</p>
-        <span className="ss-link">Try again</span>
-      </div>
-      <div className="ss-tbl">
-        {!phone && (
-          <div className="ss-tr is-th"><span>Bike</span><span>Jobs done</span><span>Status</span><span /></div>
-        )}
-        {BIKES.map((k) => (
-          <div key={k.name} className={`ss-tr${k.role === 'error' ? ' is-fail' : ''}`}>
-            <span className="ss-kit">{k.name}</span>
-            <span className="ss-parts">{k.parts} of 4{phone ? ' jobs done' : ''}</span>
-            <span className="ss-st"><Badge role={k.role}>{k.status}</Badge></span>
-            <span className="ss-act">
-              {k.role === 'warning' && <span className="ss-open r-warning"><span data-role="warning"><Glyph role="warning" size={16} /></span>Open</span>}
-            </span>
-          </div>
-        ))}
-      </div>
+      {/* A phone reads the table first, so all four statuses are on the first screen. */}
+      {phone ? <>{table}{banner}</> : <>{banner}{table}</>}
       <p className="ss-infoline r-info" data-role="info"><Glyph role="info" size={16} />City bike has 2 of 4 jobs done.</p>
       {!phone && (
         <section className="ss-exp">
