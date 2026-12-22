@@ -366,6 +366,10 @@
   html.has-tabbar .cm-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; }
   /* Lift toasts above the docked action bar (12 + 52 + 12 + 1px rule) so Dismiss stays reachable. */
   html:has(.cm-bar) { --toast-dock: 77px; }
+  /* The same bar, plus the tab bar under it, covers the foot of the scrollport:
+     without this a focused link behind it counts as already in view. */
+  html:has(.cm-bar) { scroll-padding-bottom: calc(77px + env(safe-area-inset-bottom, 0px)); }
+  html.has-tabbar:has(.cm-bar) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 77px); }
   .cm-bar .cm-btn { flex: 1 1 auto; height: 52px; font-size: 16px; }
   .cm-bar-more {
     flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
