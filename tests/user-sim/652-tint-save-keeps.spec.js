@@ -24,7 +24,10 @@ async function saveTyped(page, design, message) {
   await go(page, '/create/tint')
   await openTintControls(page)
   await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(TYPED)
-  if (page.viewportSize().width < 768) await page.keyboard.press('Escape')
+  // Escape in the hex field answers the field first, so the sheet is closed by its own button.
+  if (page.viewportSize().width < 768) await page.getByRole('button', { name: 'Close controls' }).click()
+  // Saving before the account has loaded asks a member to sign up.
+  await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()
   await page.locator('.tl-export-btn').click()
   await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
@@ -70,3 +73,21 @@ for (const [width, height] of [[390, 664], [1440, 900]]) {
     })
   })
 }
+
+test('at the free limit the save is refused, and neither the projects nor the working design change', async ({ page }) => {
+  watch(page, 'free designer saving a tint with no project slot left')
+  await signIn(page, { projects: 3 })
+  await go(page, '/create/tint')
+  await openTintControls(page)
+  await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(TYPED)
+  // Saving before the account has loaded asks a member to sign up.
+  await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()
+  await page.locator('.tl-export-btn').click()
+  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('One too many')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog.getByTestId('project-save-refusal')).toContainText('3 projects')
+  expect(Object.values(await stored(page, 'vs-projects'))[0]).toHaveLength(3)
+  expect((await stored(page, 'vs-current-design'))?.keptTints).toBeUndefined()
+})

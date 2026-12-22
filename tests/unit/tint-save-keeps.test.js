@@ -69,3 +69,39 @@ test('High contrast is remembered; a ramp saved without a curve opens as Even', 
   assert.deepEqual(openedRamp(old), { steps: 11, at: '500', scale })
   assert.equal(tintsFor(BLUE, saved.tints).curve, 0)
 })
+
+test('saving the same colour again replaces its ramp, whatever the case of its hex', () => {
+  const first = save(blueProject(), { scale: ramp(ORANGE, 9) }).saved
+  const again = save(first, { hex: ORANGE.toLowerCase(), scale: ramp(ORANGE, 13), curve: 2 }).saved
+  assert.deepEqual(keptRamps(again).map((r) => [r.from, r.scale.length, r.curve]), [[ORANGE.toLowerCase(), 13, 2]])
+})
+
+test('a project saved before kept ramps existed, or holding a damaged one, still reads', () => {
+  const old = { ...blueProject(), tints: { scale: ramp(BLUE, 11), from: BLUE } }
+  assert.deepEqual(keptRamps(old), [])
+  assert.deepEqual(exportRampOf(old, BLUE), ramp(BLUE, 11))
+  assert.deepEqual(exportRampOf(old, ORANGE), ramp(ORANGE, 11).map((c) => c.toLowerCase()))
+  const damaged = { ...old, keptTints: { open: ORANGE, ramps: [null, { from: 'red', scale: ramp(ORANGE, 9) }, { from: ORANGE, scale: ['#fff'] }] } }
+  assert.deepEqual(keptRamps(damaged), [])
+  assert.deepEqual(openedRamp(damaged), { steps: 11, at: '500', scale: ramp(BLUE, 11) })
+})
+
+test('a kept ramp outlives its colour being taken out of the palette', () => {
+  const two = blueProject()
+  two.palette = { ...two.palette, colors: [BLUE, ORANGE] }
+  const scale = ramp(ORANGE, 9)
+  const { saved } = save(two, { scale })
+  const removed = { ...saved, palette: { ...saved.palette, colors: [BLUE] } }
+  assert.equal(designTokens(removed).filter((t) => t.path[1] === 'tint-f97316').length, 10)
+  assert.deepEqual(swatchGroups(removed).find((g) => g.group === `Saved tints – ${ORANGE}`).swatches.map((s) => s.hex), scale.map((c) => c.toUpperCase()))
+})
+
+test('a kept colour made active shows the same ramp on the page as in the download', { todo: 'the page derives an 11-step ramp and hides the kept one' }, () => {
+  const two = blueProject()
+  two.palette = { ...two.palette, colors: [BLUE, ORANGE] }
+  const scale = ramp(ORANGE, 13)
+  const { saved } = save(two, { scale })
+  const swapped = { ...saved, palette: { ...saved.palette, activeIdx: 1 } }
+  assert.deepEqual(exportRampOf(swapped, ORANGE), scale)
+  assert.deepEqual(tintScaleOf(swapped), scale)
+})
