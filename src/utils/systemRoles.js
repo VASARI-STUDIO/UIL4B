@@ -135,6 +135,40 @@ export function makeOn(ink) {
   }
 }
 
+// The least contrast between a hover and its resting fill that reads as a change.
+const HOVER_VISIBLE = 1.1
+
+/**
+ * The hover colour for `fill`, from `scale` (keyed by step name). The `usual`
+ * step is kept when `ink` reads 4.5:1 on it. Otherwise: the nearest step that
+ * reads and differs visibly from the fill; else the nearest that reads and is
+ * not the fill itself; else the step `ink` reads best on.
+ */
+function hoverStep(scale, usual, fill, ink) {
+  const reads = (hex) => contrast(hex, ink) >= 4.5
+  if (reads(scale[usual])) return scale[usual]
+  const at = T_LABELS.indexOf(usual)
+  const near = T_LABELS
+    .map((step, i) => ({ hex: scale[step], distance: Math.abs(i - at) }))
+    .sort((a, b) => a.distance - b.distance)
+    .map((s) => s.hex)
+  return near.find((hex) => reads(hex) && contrast(hex, fill) >= HOVER_VISIBLE)
+    || near.find((hex) => reads(hex) && up(hex) !== up(fill))
+    || near.reduce((a, b) => (contrast(b, ink) > contrast(a, ink) ? b : a))
+}
+
+/**
+ * The primary action's label and hover fill. The hover is the 600 stop while the
+ * label reads on it. When it does not, white is used if it reads on both the fill
+ * and that stop; else the label stays and the hover moves to a step it reads on.
+ */
+function actionPair(text, fill, scale) {
+  let onPrimary = makeOn(text)(fill)
+  const usual = scale['600']
+  if (contrast(usual, onPrimary) < 4.5 && contrast(fill, '#FFFFFF') >= 4.5 && contrast(usual, '#FFFFFF') >= 4.5) onPrimary = '#FFFFFF'
+  return { onPrimary, primaryHover: hoverStep(scale, '600', fill, onPrimary) }
+}
+
 /** The quietest mix of `ink` toward `toward` that still clears 4.5:1 on every ground. */
 export function quietInk(ink, toward, grounds) {
   for (let t = 0.6; t > 0; t -= 0.02) {
@@ -237,8 +271,7 @@ export function interfaceRoles(palette, semantic) {
     onSurface: text,
     onSurfaceMuted: quietInk(text, canvas, [canvas, surface]),
     border: up(mixHex(text, canvas, 0.86)),
-    primaryHover: slot.pine.scale['600'],
-    onPrimary: makeOn(text)(slot.pine.hex),
+    ...actionPair(text, slot.pine.hex, slot.pine.scale),
     focus: semantic.find((s) => s.id === 'info').hex,
     disabled,
     onDisabled: quietInk(text, disabled, [disabled]),
