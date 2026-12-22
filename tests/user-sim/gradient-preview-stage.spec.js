@@ -206,6 +206,11 @@ test.describe('Gradient preview at 390', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(44)
     await expect(dialog.locator('.ps-flag')).toBeVisible()
+    // The fixes open from the dock, so the warning never covers the headline.
+    const open = dialog.locator('.ps-dock').getByRole('button', { name: 'Fix text' })
+    expect((await open.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    await expect(dialog.getByRole('button', { name: 'Add scrim' })).toHaveCount(0)
+    await open.click()
     const fix = dialog.getByRole('button', { name: 'Add scrim' })
     expect((await fix.boundingBox()).height).toBeGreaterThanOrEqual(44)
     await shot(page, 'hero-390-light')
