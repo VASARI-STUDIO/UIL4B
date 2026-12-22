@@ -22,10 +22,15 @@
 // DOM-free: takes plain storage-like objects so the collection rules are
 // testable without a browser.
 
-// Everything the app writes is namespaced `vs-`. `ab-palette-transfer` is the
+import { ownerPrefix } from './kitEdits/keys.js'
+
+// Edits to an export kit: one key per account, project and kit (kitEdits/keys.js).
+const KIT_EDITS = 'kitEdits:'
+
+// Everything else the app writes is namespaced `vs-`. `ab-palette-transfer` is the
 // one legacy exception (an A/B palette hand-off predating the convention);
 // named explicitly so it cannot be lost, and so the exception is visible.
-export const OWNED_PREFIXES = Object.freeze(['vs-'])
+export const OWNED_PREFIXES = Object.freeze(['vs-', KIT_EDITS])
 export const OWNED_EXACT = Object.freeze(['ab-palette-transfer'])
 
 export function isOwnedKey(key) {
@@ -139,6 +144,7 @@ function stemOf(key) {
 }
 
 export function describeKey(key) {
+  if (key.startsWith(KIT_EDITS)) return { key, purpose: 'Words and pages you changed in an export kit', pii: 'yes' }
   const stem = stemOf(key)
   if (stem) return { key, ...KEY_PURPOSES[stem] }
   // Honest fallback. An undescribed key is a documentation gap, not a reason to
@@ -196,6 +202,12 @@ export function withoutOtherAccounts(store, uid) {
       : undefined
     if (mine !== undefined) out[key] = { [uid]: mine }
     else { delete out[key]; withheld.push(key) }
+  }
+  // another account's kit edits: left out, and said once without its id
+  for (const key of Object.keys(out)) {
+    if (!key.startsWith(KIT_EDITS) || key.startsWith(ownerPrefix(uid)) || key.startsWith(ownerPrefix(null))) continue
+    delete out[key]
+    if (!withheld.includes('kitEdits')) withheld.push('kitEdits')
   }
   return { store: out, withheld }
 }

@@ -1,31 +1,34 @@
-// The Export window's handle on a project's kit edits: one store per project (signed out: one shared), kept for the page's life.
+// The Export window's handle on a project's kit edits: one store per project of the person signed in (or nobody), kept until that changes.
 //
 //   const edits = useKitEdits(projectId, kitId)   { store, version, kitEdits, ready }
 //     kitEdits   the kit's edits as the requests send them, or undefined when there are none (or the saved ones are still loading)
 //   kitEditsToSend(projectId, kitId)              async: waits for the kit to load, then the same; for a request made on a click
 //   preloadKitEdits(kitId)                        call on hover or focus of "Edit words and pages", so nothing opens behind a spinner
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { createKitEditStore, SIGNED_OUT } from './store.js'
+import { createKitEditStore } from './store.js'
+import { NO_PROJECT } from './keys.js'
 import { peekKitSlots, preloadKitSlots } from './slots.js'
 import { createFirestoreRemote } from './remote.js'
 import { KIT_EDITS_SYNC_ENABLED } from '../../data/kitEditSync.js'
 
 const stores = new Map()
+let owner = ''
 
 function localStorageOrNull() {
   try { return globalThis.localStorage || null } catch { return null }
 }
 
-/** The store for a project; `uid` and the flag decide whether it also writes to the account. */
+/** The store for a person's project; the flag decides whether it also writes to the account. */
 export function storeFor(projectId, uid = null) {
-  const id = projectId ? String(projectId) : SIGNED_OUT
-  const k = `${id}|${KIT_EDITS_SYNC_ENABLED && uid ? uid : ''}`
-  if (!stores.has(k)) {
-    const store = createKitEditStore({ projectId: id, storage: localStorageOrNull(), getSlots: peekKitSlots, preload: preloadKitSlots })
-    stores.set(k, store)
-    if (KIT_EDITS_SYNC_ENABLED && uid && id !== SIGNED_OUT) attachRemote(store, id, uid)
+  // Another person (or nobody) now: nothing of the last one's stays in memory.
+  if ((uid || '') !== owner) { stores.clear(); owner = uid || '' }
+  const id = projectId ? String(projectId) : NO_PROJECT
+  if (!stores.has(id)) {
+    const store = createKitEditStore({ uid, projectId, storage: localStorageOrNull(), getSlots: peekKitSlots, preload: preloadKitSlots })
+    stores.set(id, store)
+    if (KIT_EDITS_SYNC_ENABLED && uid && projectId) attachRemote(store, id, uid)
   }
-  return stores.get(k)
+  return stores.get(id)
 }
 
 // Flag on only: give the store its account writer once firestore has loaded.

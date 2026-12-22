@@ -29,10 +29,14 @@
 //     failure is standing), or the person chose to discard. Otherwise it stays
 //     and goes up the next time that same account signs in here, the promise
 //     the sign-out prompt already makes.
+//   · Their edits to the export kits: only when they chose to discard. This
+//     browser holds the one copy, under their account's id, so nobody else who
+//     signs in is shown it and it is there when they come back.
 //
 // DOM-free: takes Storage-like objects so every rule is unit-testable.
 
 import { STORAGE_INVENTORY } from './accountSync.js'
+import { ownerPrefix } from './kitEdits/keys.js'
 
 export const PROFILE_CACHE_KEY = 'vs-profile-cache'
 export const ACCOUNTS_KEY = 'vs-accounts'
@@ -150,10 +154,11 @@ function forgetCachedProfile(local, uid, all, removed) {
  * @param uid            the account that signed out
  * @param workIsSafeToLose  true when the account holds everything, or the person
  *                       chose to discard; false keeps their saved work here
+ * @param discard        the person chose to discard what is only in this browser
  * @returns {string[]}   the keys that were actually removed (for the "storage
  *                       changed" announcement the providers listen to)
  */
-export function clearAtSignOut({ local, session = null, uid = null, workIsSafeToLose = false } = {}) {
+export function clearAtSignOut({ local, session = null, uid = null, workIsSafeToLose = false, discard = false } = {}) {
   const removed = []
   const remembered = isRememberDevice(local)
 
@@ -162,6 +167,12 @@ export function clearAtSignOut({ local, session = null, uid = null, workIsSafeTo
 
   if (workIsSafeToLose) {
     for (const key of SIGN_OUT_LOCAL_KEYS) presentAndRemove(local, key, removed)
+  }
+
+  if (discard && uid) {
+    const keys = []
+    try { for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k?.startsWith(ownerPrefix(uid))) keys.push(k) } } catch { /* blocked */ }
+    for (const key of keys) presentAndRemove(local, key, removed)
   }
 
   if (session) {

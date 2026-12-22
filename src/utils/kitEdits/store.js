@@ -1,6 +1,6 @@
 // A project's edits to the four guideline kits: words, and which pages are on and in what order.
 //
-//   const store = createKitEditStore({ projectId, storage, getSlots, preload, remote })
+//   const store = createKitEditStore({ uid, projectId, storage, getSlots, preload, remote })
 //   store.prepare(kit)          load the kit's registry copy (then the other three) and its saved edits; resolves when `kit` is ready
 //   store.setText(kit, id, words) / resetText(kit, id)
 //   store.setPageOn(kit, pageId, on) / movePage(kit, pageId, toIndex) / resetPage(kit, pageId)
@@ -9,23 +9,21 @@
 //   store.editsToSend(kit)      the same, or undefined when the kit has no edits (the requests send nothing then)
 //   store.subscribe(fn), store.getVersion()   for useSyncExternalStore
 //
-// Where it keeps them: localStorage, one record per kit, key `kitEdits:{projectKey}:{kit}` (the key is made from ids the app holds,
-// never from a stored or URL value). With `remote` (only while KIT_EDITS_SYNC_ENABLED is true) each change is also written to the
+// Where it keeps them: localStorage, one record per kit, key `kitEdits:{uid or anon}:{project or none}:{kit}`, so one person's words
+// are never opened by the next to use the browser (the ids are ones the app holds, never a stored or URL value). Edits made while signed
+// out move to the first account that signs in after them, for each kit that account has not edited. With `remote` (only while KIT_EDITS_SYNC_ENABLED is true) each change is also written to the
 // account; a refused write reloads the record and keeps the local copy as a conflict.
 import { KITS, SHARED_FIELDS, brandSlots, isKit } from './slots.js'
-import { cleanRecord, cleanSlotText, emptyRecord, isEmptyRecord, readStored, serialise, toBody, LOCKED_PAGES } from './clean.js'
+import { MAX_EDITS_CHARS, cleanRecord, cleanSlotText, emptyRecord, isEmptyRecord, readStored, serialise, toBody, LOCKED_PAGES } from './clean.js'
+import { ownerPrefix, storageKey } from './keys.js'
 
 export const HISTORY_LIMIT = 100
-export const SIGNED_OUT = 'signed-out'
-const ID = /^[A-Za-z0-9_-]{1,128}$/
-
-export const storageKey = (projectId, kit) => `kitEdits:${typeof projectId === 'string' && ID.test(projectId) ? projectId : SIGNED_OUT}:${kit}`
 
 const clone = (r) => ({ ...r, text: Object.assign(Object.create(null), r.text), pages: { order: [...r.pages.order], off: [...r.pages.off] } })
 
-export function createKitEditStore({ projectId = null, storage = null, getSlots, preload, remote: remote0 = null, limit = HISTORY_LIMIT } = {}) {
+export function createKitEditStore({ uid = null, projectId = null, storage = null, getSlots, preload, remote: remote0 = null, limit = HISTORY_LIMIT } = {}) {
   let remote = remote0
-  const key = typeof projectId === 'string' && ID.test(projectId) ? projectId : SIGNED_OUT
+  const keyOf = (kit) => storageKey(uid, projectId, kit)
   const records = new Map()       // kit -> record, for kits whose saved edits have been read
   const revs = new Map()          // kit -> the account's rev we last saw
   const conflicts = new Map()     // kit -> { theirs: record }
@@ -39,17 +37,37 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
   const rec = (kit) => records.get(kit) || emptyRecord(kit)
 
   // ---- storage ----------------------------------------------------------------------------------------------------------------
-  function read(kit) {
+  function readKey(kit, key) {
     let raw
-    try { raw = storage ? storage.getItem(storageKey(key, kit)) : null } catch { raw = null }
+    try { raw = storage ? storage.getItem(key) : null } catch { raw = null }
     return readStored(kit, raw, reg(kit))
+  }
+  // The first read of a kit. Signed in with no edits of one's own to it, the ones made while signed out move here.
+  function open(kit) {
+    const mine = readKey(kit, keyOf(kit))
+    records.set(kit, mine)
+    if (!isEmptyRecord(mine) || ownerPrefix(uid) === ownerPrefix(null)) return
+    for (const guest of new Set([storageKey(null, projectId, kit), storageKey(null, null, kit)])) {
+      const theirs = readKey(kit, guest)
+      if (isEmptyRecord(theirs)) continue
+      records.set(kit, theirs)
+      write(kit)
+      push(kit)
+      if (!blocked) { try { storage.removeItem(guest) } catch { /* left in place */ } }
+      return
+    }
   }
   function write(kit) {
     if (!storage) return
     const r = rec(kit)
     try {
-      if (isEmptyRecord(r)) storage.removeItem(storageKey(key, kit))
-      else storage.setItem(storageKey(key, kit), serialise(r))
+      if (isEmptyRecord(r)) storage.removeItem(keyOf(kit))
+      else {
+        const s = serialise(r)
+        // more than a read takes back: say it is not kept, and leave the last kept copy
+        if (s.length > MAX_EDITS_CHARS) { blocked = true; return }
+        storage.setItem(keyOf(kit), s)
+      }
       blocked = false
     } catch { blocked = true }
   }
@@ -59,7 +77,7 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
     if (!isKit(kit)) return Promise.resolve(false)
     if (!ready.has(kit)) {
       const one = (k) => Promise.resolve(preload ? preload(k) : getSlots(k)).then((r) => {
-        if (r && !records.has(k)) { records.set(k, read(k)); emit() }
+        if (r && !records.has(k)) { open(k); emit() }
         return Boolean(r)
       })
       const first = one(kit)
@@ -199,30 +217,11 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
   const editsFor = (kit) => toBody(rec(kit))
   const editsToSend = (kit) => (isKit(kit) && !isEmptyRecord(rec(kit)) ? editsFor(kit) : undefined)
 
-  // ---- signed out, then in ----------------------------------------------------------------------------------------------------
-  /** Move edits made while signed out to this project (when it has none for that kit). */
-  function adoptSignedOut() {
-    if (!storage || key === SIGNED_OUT) return false
-    let moved = false
-    for (const kit of KITS) {
-      if (!records.has(kit) || !isEmptyRecord(rec(kit))) continue
-      let raw
-      try { raw = storage.getItem(storageKey(SIGNED_OUT, kit)) } catch { raw = null }
-      const r = readStored(kit, raw, reg(kit))
-      if (isEmptyRecord(r)) continue
-      records.set(kit, r); write(kit); push(kit)
-      try { storage.removeItem(storageKey(SIGNED_OUT, kit)) } catch { /* left in place */ }
-      moved = true
-    }
-    if (moved) emit()
-    return moved
-  }
-
   // ---- another tab ------------------------------------------------------------------------------------------------------------
   /** A `storage` event: read it the same way as any stored value; a different record is offered, never applied. */
   function onStorage(event) {
     if (!event || typeof event.key !== 'string') return false
-    const kit = KITS.find((k) => event.key === storageKey(key, k))
+    const kit = KITS.find((k) => event.key === keyOf(k))
     if (!kit || !records.has(kit)) return false
     const theirs = readStored(kit, event.newValue, reg(kit))
     if (serialise(theirs) === serialise(rec(kit))) return false
@@ -258,7 +257,7 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
 
   return {
     prepare, setText, resetText, setPageOn, movePage, resetPage, resetAll, record, undo, redo, editsFor, editsToSend,
-    adoptSignedOut, onStorage, resolve,
+    onStorage, resolve,
     setRemote: (r) => { remote = r },
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
     isReady: (kit) => records.has(kit),

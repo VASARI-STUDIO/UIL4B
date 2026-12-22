@@ -39,7 +39,7 @@ function cleanPageIds(known, list, { drop = [] } = {}) {
 /**
  * A record as the editor may hold it, built from anything (a parsed storage value, a document): a new object with named fields only.
  * Slot ids come from the kit's registry (text slots only), page ids from its page list; anything else is dropped, never thrown.
- * `assets` and `layout` are dropped (no assets in this lane).
+ * `assets` and `layout` are always empty: this version keeps words and pages only.
  */
 export function cleanRecord(kit, data, reg) {
   const out = emptyRecord(kit)

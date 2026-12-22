@@ -1,5 +1,5 @@
 // The account half of the kit edits: users/{uid}/projects/{projectId}/kitEdits/{kitId}, one document per kit. Dead until
-// KIT_EDITS_SYNC_ENABLED is true (src/data/kitEditSync.js); the firestore rules for it are a gated patch, not part of this change.
+// KIT_EDITS_SYNC_ENABLED is true (src/data/kitEditSync.js).
 //
 // `fs` is the firestore functions ({ doc, getDoc, setDoc, serverTimestamp }) and `db` the database, both handed in, so a test runs
 // this with a fake. Each write carries `rev` = the last rev seen + 1 and `updatedAt: serverTimestamp()`; the rules refuse a write

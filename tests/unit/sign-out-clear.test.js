@@ -8,6 +8,7 @@ import {
 } from '../../src/utils/signOutClear.js'
 import { STORAGE_INVENTORY, releaseCache, emptyMeta } from '../../src/utils/accountSync.js'
 import { CLEAR_EXCEPTIONS, keysToClear } from '../../src/utils/dataExport.js'
+import { storageKey } from '../../src/utils/kitEdits/keys.js'
 
 function store(seed = {}) {
   const m = new Map(Object.entries(seed))
@@ -122,4 +123,17 @@ test('blocked storage does not throw', () => {
   assert.deepEqual(clearAtSignOut({ local: broken, session: broken, uid: 'A', workIsSafeToLose: true }), [])
   assert.equal(isRememberDevice(broken), false)
   assert.equal(setRememberDevice(broken, true), false)
+})
+
+test('edits to the export kits go only on discard, and only that account\'s', () => {
+  const kit = '45-uil4b'
+  const seed = () => ({ [storageKey('u1', 'p1', kit)]: 'a', [storageKey('u1', null, kit)]: 'b', [storageKey('u10', 'p1', kit)]: 'c', [storageKey(null, null, kit)]: 'd' })
+  const kept = store(seed())
+  clearAtSignOut({ local: kept, uid: 'u1', workIsSafeToLose: true })
+  assert.equal(kept.getItem(storageKey('u1', 'p1', kit)), 'a')
+  const gone = store(seed())
+  const removed = clearAtSignOut({ local: gone, uid: 'u1', workIsSafeToLose: true, discard: true })
+  assert.deepEqual(removed.filter((k) => k.startsWith('kitEdits:')).sort(), [storageKey('u1', null, kit), storageKey('u1', 'p1', kit)].sort())
+  assert.equal(gone.getItem(storageKey('u10', 'p1', kit)), 'c')
+  assert.equal(gone.getItem(storageKey(null, null, kit)), 'd')
 })

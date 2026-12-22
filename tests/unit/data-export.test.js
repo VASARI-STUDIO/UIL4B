@@ -12,6 +12,7 @@
 // broken nine times.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { storageKey } from '../../src/utils/kitEdits/keys.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -339,4 +340,14 @@ test('analytics survives a stored value of the wrong shape', async () => {
     'load() must reject a parsed value whose shape does not match its fallback')
   assert.ok(!/JSON\.parse\(localStorage\.getItem\(key\)\) \|\| fallback/.test(src),
     'the unguarded `|| fallback` form must not come back')
+})
+
+test('kit edits are in the file and in Clear local data; another account\'s are cleared but never put in the file', () => {
+  const kit = '45-uil4b'
+  const mine = storageKey('u1', 'p1', kit), guest = storageKey(null, null, kit), theirs = storageKey('u2', 'p1', kit)
+  const local = collectStorage(fakeStorage({ [mine]: '{"v":1}', [guest]: '{"v":1}', [theirs]: '{"v":1,"text":{"a":"secret"}}' }))
+  assert.deepEqual(Object.keys(local).sort(), [mine, guest, theirs].sort())
+  const out = JSON.stringify(buildExport({ local, account: { uid: 'u1' } }))
+  assert.ok(out.includes(mine) && out.includes(guest) && out.includes('"kitEdits"'))
+  assert.ok(!out.includes('u2') && !out.includes('secret'))
 })
