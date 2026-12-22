@@ -476,7 +476,7 @@
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter-dot{position:absolute;left:12px;top:50%;margin-top:-4px;width:8px;height:8px}
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter[data-active="true"]{background:rgba(var(--v3-ink-rgb),.12);font-weight:600}
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter[data-active="true"]::after{
-  content:"";margin-left:auto;width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);
+  content:"";position:static;margin-left:auto;width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);
 }
 
 .lib-surface.lib-v3[class] .lbry-sheet--act{

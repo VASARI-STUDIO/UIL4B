@@ -139,6 +139,11 @@ test.describe('palette filters on touch', () => {
     const sheet = page.getByRole('dialog')
     await expect(sheet.getByRole('group', { name: 'Show' }).getByRole('button')).toHaveText(['Community'])
     await expect(sheet.getByRole('group', { name: 'Mood' }).getByRole('button', { name: 'All', exact: true })).toBeVisible()
+    // The tick is at the row's right end, inside its padding, not where the touch hit area would put it.
+    expect(await sheet.getByRole('button', { name: 'All', exact: true }).evaluate((el) => {
+      const tick = getComputedStyle(el, '::after')
+      return [tick.position, parseFloat(tick.marginLeft) > el.offsetWidth / 2, el.offsetHeight >= 44]
+    })).toEqual(['static', true, true])
     await sheet.getByRole('button', { name: 'Community' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
     await expect(filters).toHaveAttribute('data-active', 'true')
