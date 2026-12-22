@@ -12,7 +12,7 @@ export default function ReadingEnd() {
   return (
     <section className="rd-end" aria-labelledby="rd-end-h">
       <h2 id="rd-end-h">Save your work and pick it up on any device.</h2>
-      <p>Every tool works signed out. An account lets you save and carry settings to another device.</p>
+      <p>Most tools work signed out. An account lets you save and carry settings to another device.</p>
       <button type="button" className="ui-pill ui-pill-out ui-pill-lg" aria-haspopup="dialog" onClick={() => openLogin({ signup: true })}>
         Create a free account
       </button>
