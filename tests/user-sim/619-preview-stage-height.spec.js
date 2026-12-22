@@ -195,3 +195,66 @@ test('Tint preview at 390x664: scrolled to the end, the scene reaches the bottom
     return Math.abs(vp.getBoundingClientRect().bottom - scene.getBoundingClientRect().bottom)
   }), { message: 'gap between the bottom of the scene and of its viewport, px' }).toBeLessThanOrEqual(2)
 })
+
+// Tint's preview page as a person meets it: whole on arrival on a phone, nothing blank at its end,
+// and readable on a tablet.
+const openTint = async (page, width, height) => {
+  await page.setViewportSize({ width, height })
+  await PREVIEWS.find((p) => p.name === 'Tint').open(page)
+  await expect(page.locator('.tt .tt-pv-page')).toBeVisible()
+}
+// Each part's top and bottom edge, measured from the bottom of the preview's scroller (negative is in view).
+const belowFold = (page) => page.locator('.tt .tp-stage').evaluate((stage) => {
+  const fold = stage.getBoundingClientRect().bottom
+  return Object.fromEntries(['h', 'p', 'card'].map((key) => {
+    const r = stage.querySelector(`.tt-pv-${key}`).getBoundingClientRect()
+    return [key, { top: Math.round(r.top - fold), bottom: Math.round(r.bottom - fold) }]
+  }))
+})
+
+for (const [width, height] of [[390, 664], [360, 640]]) {
+  test(`Tint preview at ${width}x${height}: the heading, paragraph and card are in view on arrival`, async ({ page }) => {
+    watch(page, 'a visitor previewing Tint on a phone')
+    await openTint(page, width, height)
+    for (const key of ['h', 'p', 'card']) {
+      await expect.poll(async () => (await belowFold(page))[key].bottom, { message: `${key}: px below the fold` }).toBeLessThanOrEqual(1)
+    }
+  })
+}
+
+for (const [width, height] of [[390, 600], [375, 629]]) {
+  test(`Tint preview at ${width}x${height}: the heading and the card's top are in view on arrival`, async ({ page }) => {
+    watch(page, 'a visitor previewing Tint on a short phone')
+    await openTint(page, width, height)
+    await expect.poll(async () => (await belowFold(page)).h.bottom, { message: 'heading: px below the fold' }).toBeLessThanOrEqual(0)
+    await expect.poll(async () => (await belowFold(page)).card.top, { message: 'card top: px below the fold' }).toBeLessThanOrEqual(-8)
+  })
+}
+
+test('Tint preview at 390x664: scrolled to the end, no blank strip between the footer and the row under it', async ({ page }) => {
+  watch(page, 'a visitor previewing Tint on a phone')
+  await openTint(page, 390, 664)
+  await expect.poll(() => page.locator('.tt .tp-stage').evaluate((stage) => {
+    stage.scrollTop = stage.scrollHeight
+    const foot = stage.querySelector('.tt-pv-foot').getBoundingClientRect()
+    return Math.round(document.querySelector('.tt .ps-info').getBoundingClientRect().top - foot.bottom)
+  }), { message: 'px between the footer and the status line' }).toBeLessThanOrEqual(2)
+  await expect(page.getByRole('button', { name: 'Scroll the preview down' }), 'More below goes at the end').toHaveCount(0)
+})
+
+for (const [width, height] of [[768, 1024], [900, 900], [1024, 768]]) {
+  test(`Tint preview at ${width}x${height}: no text under 11px, and the footer ends at the frame's edge`, async ({ page }) => {
+    watch(page, `a visitor previewing Tint at ${width}px`)
+    await openTint(page, width, height)
+    const read = () => page.locator('.tt .tp-viewport').evaluate((vp) => {
+      const scale = Number(vp.dataset.fitScale)
+      const sizes = [...vp.querySelectorAll('.tt-pv-page *')]
+        .filter((el) => el.checkVisibility() && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+        .map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)
+      const foot = vp.querySelector('.tt-pv-foot').getBoundingClientRect()
+      return { min: Math.min(...sizes), off: Math.abs(vp.closest('.tp-stage').getBoundingClientRect().bottom - foot.bottom) }
+    })
+    await expect.poll(async () => (await read()).min, { message: 'smallest rendered text, px' }).toBeGreaterThanOrEqual(11)
+    await expect.poll(async () => (await read()).off, { message: "footer's distance from the frame's edge, px" }).toBeLessThanOrEqual(2)
+  })
+}

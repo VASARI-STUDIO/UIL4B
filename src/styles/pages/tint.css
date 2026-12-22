@@ -674,3 +674,55 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 /* The shared stage's viewport has a min-height and no height, so `.tt-pv`'s `height: 100%` needs a grid row, at every width:
    without it the preview was 0px tall from 768, and on phones ended short of its frame, leaving blank white. Tint only. */
 .tt .tp-viewport:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* ── Phone preview: more page, fewer rows under it. ── */
+@media (max-width: 767px) {
+  .tt .tt-stage[data-view="preview"] { height: calc(var(--tt-phone-frame, 480px) + 10px); margin-bottom: -10px; }
+  /* "More below" shares the Theme row. It takes no height of its own, so the scroller does not resize
+     (no flicker) when it goes at the end, and there is no blank strip under the page's footer. */
+  .tt .ps--phone .ps-panes { position: static; }
+  .tt .ps--phone .tp-more-band { position: absolute; right: 4px; bottom: 4px; min-height: 0; }
+  .tt .ps--phone .tp-more-band .tp-more { gap: 4px; padding: 0 8px; }
+  .tt .ps--phone .ps-info { min-height: 0; padding-block: 2px; }
+  /* The logical width stays in the live region for a screen reader; in view it cut the pass line off. */
+  .tt .ps--phone .ps-info [data-scale-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tt .ps--phone .ps-dock { gap: 2px; padding: 4px; }
+  .tt .ps--phone .ps-dock .ps-pick { flex: 0 0 auto; margin: 0; padding-inline: 6px; gap: 4px; }
+  .tt .ps--phone .ps-dock .ps-tog { margin: 0; padding-inline: 4px; gap: 6px; height: 44px; font-size: 13px; }
+  .tt .ps--phone .ps-dock .ps-pick { height: 44px; min-height: 44px; }
+  .tt .tt-pv-tag--page { top: 6px; }
+
+  .tt .tt-pv-body { padding: 28px 14px 14px; gap: 8px; }
+  .tt .tt-pv-intro { gap: 2px; }
+  .tt .tt-pv-h { font-size: 1.125rem; line-height: 1.2; }
+  .tt .tt-pv-p { line-height: 1.3; }
+  .tt .tt-pv-card { padding: 6px 12px; }
+  .tt .tt-pv-actions { margin-top: 6px; padding-bottom: 18px; }
+  .tt .tt-pv .tt-pv-tag--trail { display: inline-flex; margin: 0 0 0 8px; }
+}
+
+/* ── Tablet (768-1024): the page lays out at the frame's own width (no scaling), so it is composed to fit
+   a frame 210 to 280px tall with the footer at its edge. ── */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .tt .ps-foot { flex-wrap: wrap; row-gap: 2px; }
+  .tt .tt-pv-body { grid-template-columns: minmax(0, 1fr); padding: 26px 16px 4px; gap: 10px; align-content: start; }
+  .tt .tt-pv-intro { grid-column: 1; grid-row: auto; gap: 3px; }
+  .tt .tt-pv-card { grid-column: 1; grid-row: auto; padding: 6px 8px; }
+  .tt .tt-pv-tag--page { top: 4px; }
+  .tt .tt-pv-h { font-size: 1.0625rem; line-height: 1.25; }
+  .tt .tt-pv-actions { margin-top: 8px; gap: 8px; padding-bottom: 16px; }
+  .tt .tt-pv-more { display: none; }
+  .tt .tt-pv .tt-pv-tag--trail { display: inline-flex; margin: 0 0 0 8px; }
+  .tt .tt-pv-foot { padding: 6px 16px; }
+  .tt .tt-pv-foot > div { display: flex; align-items: baseline; gap: 12px; }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  @container tt-pv (min-width: 520px) {
+    .tt .tt-pv-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: 12px; }
+    .tt .tt-pv-intro { grid-column: 1; grid-row: 1; }
+    .tt .tt-pv-card { grid-column: 2; grid-row: 1; }
+  }
+  @container tt-pvh (max-height: 319px) {
+    .tt .tt-pv-p { display: none; }
+  }
+}

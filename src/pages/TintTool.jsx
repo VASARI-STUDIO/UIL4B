@@ -5,7 +5,7 @@ import { documentProjectName, exportProjectName } from '../utils/projectFileName
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
-import TintPreview from '../components/tool/TintPreview'
+import TintPreview, { useTabletPageSize } from '../components/tool/TintPreview'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
@@ -282,6 +282,7 @@ export default function TintTool({ onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // On a phone the stage fills the room between its top and the dock, so the page never scrolls.
   const stageRef = useRef(null)
+  const tabletPage = useTabletPageSize(stageRef, view)
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el || !phone) return undefined
@@ -1014,7 +1015,7 @@ export default function TintTool({ onCopy, toast }) {
                 onCheckChange={setShowSteps}
                 flag={flag}
                 fill
-                viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
+                viewport={phone ? TINT_VIEWPORT.phone : tabletPage || TINT_VIEWPORT.wide}
                 panes={[{
                   key: 'page',
                   node: (
