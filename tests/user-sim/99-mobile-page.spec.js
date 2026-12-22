@@ -85,7 +85,7 @@ test.describe('/mobile renders as its own page', () => {
         const shown = await shownImages(page, i)
         // The workspace is a dark surface in both themes, so its one capture is the dark one.
         // Mutation: point the light entry for projects at another file in SpectrumMobile.jsx → this fails in light.
-        const want = i === 2 ? '/mobile-screens/projects-dark.jpg' : `/mobile-screens/${['palette', 'icons'][i]}-${theme}.jpg`
+        const want = i === 2 ? '/mobile-screens/projects-dark.webp' : `/mobile-screens/${['palette', 'icons'][i]}-${theme}.webp`
         expect(shown.map((s) => s.src), `phone ${i + 1} should draw one ${theme} picture`).toEqual([want])
       }
       await ctx.close()

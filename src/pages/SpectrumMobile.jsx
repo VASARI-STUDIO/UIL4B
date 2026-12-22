@@ -20,23 +20,23 @@ const SCREENS = [
     id: 'palette',
     caption: 'Palette Builder, full controls',
     alt: 'The Palette Builder on a phone, with colour rows and adjust sliders',
-    dark: '/mobile-screens/palette-dark.jpg',
-    light: '/mobile-screens/palette-light.jpg',
+    dark: '/mobile-screens/palette-dark.webp',
+    light: '/mobile-screens/palette-light.webp',
   },
   {
     id: 'icons',
     caption: 'Icon Library, recolour and export',
     alt: 'The Icon Library on a phone, with search and the recolour row',
-    dark: '/mobile-screens/icons-dark.jpg',
-    light: '/mobile-screens/icons-light.jpg',
+    dark: '/mobile-screens/icons-dark.webp',
+    light: '/mobile-screens/icons-light.webp',
   },
   {
     id: 'projects',
     caption: 'Projects and your plan',
     alt: 'The workspace on a phone, with a project card showing its palette, type scale and font pair',
-    dark: '/mobile-screens/projects-dark.jpg',
+    dark: '/mobile-screens/projects-dark.webp',
     // The workspace is a dark surface in every theme, so there is one capture for both.
-    light: '/mobile-screens/projects-dark.jpg',
+    light: '/mobile-screens/projects-dark.webp',
   },
 ]
 
