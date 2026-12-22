@@ -54,12 +54,12 @@ export const hasTints = (design) => Array.isArray(design?.tints?.scale) && desig
 
 /**
  * The ramp to show or keep for this design, with nobody asked to make one: the
- * saved ramp while it is current (or has no record of its colour), else the one
- * derived from the active colour. An empty array when there is no colour yet.
+ * saved ramp while it is recorded as made from the active colour, else the one
+ * derived from that colour. With no colour, the saved ramp, or an empty array.
  */
 export function tintScaleOf(design) {
   const hex = activeColour(design)
-  if (hasTints(design) && !tintsStale(design.tints, hex)) return design.tints.scale
+  if (hasTints(design) && (!hex || tintsCurrent(design))) return design.tints.scale
   return deriveTints(design)?.scale || []
 }
 
@@ -67,14 +67,14 @@ const sameHex = (a, b) => String(a).toUpperCase() === String(b).toUpperCase()
 
 /**
  * The ramp a download carries for `hex`: the project's saved ramp when `hex` is
- * the active colour and that ramp is current, else `tintsFor`'s. A saved ramp
- * keeps its own length (9, 11 or 13 stops).
+ * the active colour and that ramp is recorded as made from it, else `tintsFor`'s. A
+ * saved ramp keeps its own length (9, 11 or 13 stops).
  */
 export function exportRampOf(design, hex) {
   const active = activeColour(design)
   const saved = design?.tints?.scale
   const usable = hasTints(design) && saved.every((c) => HEX_RE.test(String(c))) && tintLabelsFor(saved.length).length === saved.length
-  if (usable && active && sameHex(active, hex) && !tintsStale(design.tints, active)) return saved
+  if (usable && active && sameHex(active, hex) && tintsCurrent(design)) return saved
   return tintsFor(hex).scale
 }
 

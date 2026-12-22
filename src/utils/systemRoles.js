@@ -162,20 +162,23 @@ const HOVER_VISIBLE = 1.1
 
 /**
  * The hover colour for `fill`, from `scale` (keyed by step name). The `usual`
- * step is kept when `ink` reads 4.5:1 on it. Otherwise: the nearest step that
- * reads and differs visibly from the fill; else the nearest that reads and is
- * not the fill itself; else the step `ink` reads best on.
+ * step is kept when `ink` reads 4.5:1 on it and it differs visibly from the
+ * fill. Otherwise: the nearest step that does both; else, of the steps that
+ * read, the one most different from the fill; else the step `ink` reads best on.
  */
 function hoverStep(scale, usual, fill, ink) {
   const reads = (hex) => contrast(hex, ink) >= 4.5
-  if (reads(scale[usual])) return scale[usual]
+  const shows = (hex) => reads(hex) && contrast(hex, fill) >= HOVER_VISIBLE
+  if (shows(scale[usual])) return scale[usual]
   const at = T_LABELS.indexOf(usual)
   const near = T_LABELS
     .map((step, i) => ({ hex: scale[step], distance: Math.abs(i - at) }))
     .sort((a, b) => a.distance - b.distance)
     .map((s) => s.hex)
-  return near.find((hex) => reads(hex) && contrast(hex, fill) >= HOVER_VISIBLE)
-    || near.find((hex) => reads(hex) && up(hex) !== up(fill))
+  const furthest = near.filter((hex) => reads(hex) && up(hex) !== up(fill))
+    .sort((a, b) => contrast(b, fill) - contrast(a, fill))[0]
+  return near.find(shows)
+    || furthest
     || near.reduce((a, b) => (contrast(b, ink) > contrast(a, ink) ? b : a))
 }
 
