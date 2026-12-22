@@ -165,6 +165,11 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk-ib:disabled{opacity:.3}
 }
 
+/* a short phone screen: the page picture gives up height first, so the fields keep room to scroll */
+@media (max-width:767px) and (max-height:640px){
+  .xk[data-kit-editing] .xk-ev{height:157px}
+}
+
 /* the sticky tabs hide what scrolls under them: the wash sits on a pseudo layer above an opaque one */
 .xk-tabs{background:none;isolation:isolate}
 .xk-tabs::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--v3-wash)}

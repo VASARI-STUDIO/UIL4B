@@ -151,7 +151,8 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const takeDefaults = useCallback((list) => setDefs((prev) => {
     const map = prev.key === defKey ? { ...prev.map } : {}
     for (const [id, text] of list) {
-      if (Object.hasOwn(editedText.current, id) || (Object.hasOwn(map, id) && !stale.current.has(id))) continue
+      // A forgotten name stays forgotten until the page reports a different one: the old page can still report before the redraw.
+      if (Object.hasOwn(editedText.current, id) || (Object.hasOwn(map, id) && (!stale.current.has(id) || map[id] === text))) continue
       map[id] = text
       stale.current.delete(id)
     }
