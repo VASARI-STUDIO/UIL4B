@@ -105,7 +105,8 @@ test('left at its defaults, the generator makes the ramp it always made', () => 
   assert.deepEqual(hexes(buildRamp(BLUE_H, BLUE_C, 11, 0)), BLUE_EVEN_11)
   assert.deepEqual(hexes(buildRamp(BLUE_H, BLUE_C, 11, 0, {})), BLUE_EVEN_11)
   assert.deepEqual(hexes(buildRamp(BLUE_H, BLUE_C, 11, 0, { spacing: 'perceived', lightness: 0, saturation: 100 })), BLUE_EVEN_11)
-  assert.deepEqual(hexes(tintRampForHex(BLUE)), BLUE_EVEN_11)
+  // The page holds the source on 500, so its ramp meets the bare curve at the ends only.
+  assert.deepEqual(hexes(tintRampForHex(BLUE)), ['#F0F5FF', '#C6DAFF', '#9CBEFF', '#71A1FF', '#4681FE', '#2563EB', '#194FC8', '#0D3CA6', '#032A85', '#001865', '#000647'])
 })
 
 test('moving lightness changes the middle steps and leaves the first and last as they were', () => {
@@ -316,7 +317,7 @@ test('the page has a perceived / linear switch that feeds the ramp', () => {
   const src = stripComments(read('src/pages/TintTool.jsx'))
   assert.match(src, /value: 'perceived', label: 'Perceived'/)
   assert.match(src, /value: 'linear', label: 'Linear'/)
-  assert.match(src, /buildRamp\(H, C, steps, curve, \{ spacing, lightness, saturation \}\)/)
+  assert.match(src, /tintRampForHex\(s\.hex, steps, curve, \{ spacing, lightness, saturation, at: s\.at \}\)/)
 })
 
 test('the tooltip mark: a tick for a pass, a dash for large text only (never a tick), a cross for a fail', () => {
@@ -382,6 +383,6 @@ test('the tooltip text is 12px or more, and the long help paragraph is outside t
   assert.match(css, /\.tt-tip-help\s*\{[^}]*line-height: 1\.5/)
   const src = stripComments(read('src/pages/TintTool.jsx'))
   assert.match(src, /<\/span>\s*<span className="tt-tip-help">/, 'the help paragraph follows the described body, not inside it')
-  assert.match(src, /Perceived: steps look evenly spaced\./, 'the Spacing line says the active pill sentence: Perceived')
-  assert.match(src, /Linear: steps are evenly spaced in actual light\./, 'and Linear')
+  assert.match(src, /Perceived: steps look even on each side of your colour\./, 'the Spacing line says the active pill sentence: Perceived')
+  assert.match(src, /Linear: even steps of light on each side of your colour\./, 'and Linear')
 })

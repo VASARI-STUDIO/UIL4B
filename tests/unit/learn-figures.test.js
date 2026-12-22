@@ -13,7 +13,7 @@
 // sRGB transfer curve and the WCAG contrast definition written out below rather
 // than from the product's own helpers, and matches the results against the
 // sentences that quote them. Where a claim is about what a PRODUCT FUNCTION
-// produces — the tint ramp is generateTintScale() at the Colour Studio's own
+// produces — the tint ramp is tintsFor(), as the Colour Studio's own
 // defaults — the function is imported, because it is the subject of the claim;
 // the ratios taken off its output are still recomputed here.
 //
@@ -33,7 +33,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 import { getArticleSources } from '../../src/data/learn/sources.js'
-import { generateTintScale, T_LABELS } from '../../src/utils/colors.js'
+import { T_LABELS } from '../../src/utils/colors.js'
+import { tintsFor } from '../../src/utils/projectTints.js'
 import { proseOf } from '../../scripts/learn-wordcount.mjs'
 
 /* ── the sRGB / WCAG arithmetic, written out rather than imported ─────────── */
@@ -78,7 +79,6 @@ const brandSource = read('src', 'data', 'learn', 'brandColour.jsx')
 const rampSource = read('src', 'components', 'BrandRampTable.jsx')
 // The Colour Studio's palette, tints and gradient write-through lives in this hook.
 const studioSource = read('src', 'components', 'semantic', 'useStudioSync.js')
-const defaultsSource = read('src', 'data', 'designDefaults.js')
 
 const themeProse = proseOf(themeSource)
 const brandProse = proseOf(brandSource)
@@ -250,32 +250,20 @@ test('the brand guide declares the ground its figures are measured on', () => {
   assert.doesNotMatch(brandProse, /this product.s light ground/, 'the guide calls #EFEEE9 the product ground again')
 })
 
-// The generator call the article says it is showing. Kept beside the assertions
-// that check ColorStudio.jsx and designDefaults.js still make it this way.
+// The call the article says it is showing: the ramp the Tint tool opens with.
 const SEED = '#2563EB'
-const TINT_CONFIG = {
-  hex: SEED, anchor: 5, hueShift: 0, satMin: -12, satMax: 6, lMin: 3, lMax: 82, mode: 'perceived',
-}
-const ramp = () => generateTintScale(TINT_CONFIG)
+const ramp = () => tintsFor(SEED).scale
 
 test('the ramp table is wired to the Colour Studio’s real defaults', () => {
-  // Not a check of generateTintScale — a check that the CALL the article
-  // publishes is the call the product makes. If the studio's defaults move, the
-  // article's ramp silently stops being the one a reader is handed.
-  assert.match(defaultsSource, /lumBias:\s*82/, 'the default lumBias moved; TINT_CONFIG.lMax is stale')
-  assert.match(defaultsSource, /satDecay:\s*12/, 'the default satDecay moved; satMin/satMax are stale')
-  assert.match(defaultsSource, /oled:\s*true/, 'the default oled flag moved; TINT_CONFIG.lMin is stale')
-  assert.match(studioSource, /anchor:\s*5,\s*hueShift:\s*0/, 'ColorStudio no longer anchors at 5')
-  assert.match(studioSource, /satMin:\s*-satDecay,\s*satMax:\s*satDecay\s*\/\s*2/,
-    'ColorStudio derives saturation differently now')
-  assert.match(studioSource, /lMin:\s*oled\s*\?\s*3\s*:\s*5,\s*lMax:\s*lumBias/,
-    'ColorStudio derives the ramp ends differently now')
-  assert.match(studioSource, new RegExp(`baseColor === '${SEED}'`, 'i'),
+  // A check that the call the article publishes is the call the product makes.
+  assert.match(studioSource, /tintsFor\(activeColor\)\.scale/, 'ColorStudio builds its ramp differently now')
+  assert.match(studioSource, new RegExp(`baseColor === '${SEED}'|\\|\\| '${SEED}'`, 'i'),
     `${SEED} is no longer the Colour Studio's default base colour`)
+  assert.equal(ramp()[5], SEED.toLowerCase(), 'the seed is no longer the 500 stop')
 
   // And the component publishes the same call and the same two grounds.
-  assert.ok(rampSource.includes(`hex: SEED, anchor: 5, hueShift: 0, satMin: -12, satMax: 6, lMin: 3, lMax: 82, mode: 'perceived'`),
-    'BrandRampTable no longer generates the ramp with the configuration this test asserts')
+  assert.ok(rampSource.includes('tintsFor(SEED).scale') && rampSource.includes(`const SEED = '${SEED}'`),
+    'BrandRampTable no longer generates the ramp this test asserts')
   assert.ok(rampSource.includes(`const LIGHT_GROUND = '${BRAND_LIGHT_GROUND}'`),
     'BrandRampTable measures against a light ground global.css no longer uses')
   assert.ok(rampSource.includes(`const DARK_GROUND = '${token('dark', '--bg-0')}'`),
