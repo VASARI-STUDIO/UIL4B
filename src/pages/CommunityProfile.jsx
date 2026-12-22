@@ -10,6 +10,7 @@ import { MakerMark } from './CommunityPiece'
 import { isInspiration, makerByHandle, piecesBy } from '../data/communityShowcase'
 import { gradientCss } from '../data/gradientGallery'
 import { PAGE_TITLES } from '../data/routeMetaMap'
+import useTryAgain from '../hooks/useTryAgain'
 import '../styles/pages/community.css'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -123,10 +124,11 @@ function LiveList({ rows, hub = null }) {
 }
 
 function ReadFailed({ onRetry }) {
+  const { busy, tries, run } = useTryAgain(onRetry)
   return (
     <div className="cm-empty cm-empty-left" role="alert">
-      <p className="cm-empty-t">Your submissions didn’t load.</p>
-      <div className="cm-row"><button type="button" className="cm-btn cm-btn-tonal" onClick={onRetry}>Try again</button></div>
+      <p key={tries} className="cm-empty-t">Your submissions didn’t load.</p>
+      <div className="cm-row"><button type="button" className="cm-btn cm-btn-tonal" aria-disabled={busy || undefined} onClick={run}>{busy ? 'Trying…' : 'Try again'}</button></div>
     </div>
   )
 }
@@ -139,8 +141,12 @@ function Submissions({ hub }) {
   }, [hash])
   const { rows } = hub
   // An empty list means nothing was shared only once every read has answered.
-  const read = hub.designsRead && hub.iconsRead
-  const retry = () => { headRef.current?.focus(); hub.retryReads() }
+  const read = hub.designsRead && hub.iconsRead && hub.gradientsRead
+  // The button goes with the failure; the heading takes its focus.
+  const retry = async () => {
+    const ok = await hub.retryReads()
+    if (ok) headRef.current?.focus()
+  }
   return (
     <section className="cm-subs" id="your-submissions" aria-labelledby="cm-subs-h">
       <h2 className="cm-h2" id="cm-subs-h" tabIndex={-1} ref={headRef}>Your submissions</h2>
@@ -239,7 +245,7 @@ function Profile({ hub, person, own, toast }) {
         {own && tab === 'made' && hub.live.length > 0 ? (
           <LiveList rows={hub.live} hub={hub} />
         ) : own && tab === 'made' && hub.readFailed ? (
-          <ReadFailed onRetry={hub.retryReads} />
+          null // Your submissions, below, says so once
         ) : shown.length > 0 ? (
           <div className="cm-swap" key={tab}>
             <h2 className="sr-only">{tab === 'made' ? 'Made' : 'Inspiration'}</h2>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { createApprovedLoader, filterApproved } from '../utils/approvedSubmissions'
+import { useAsked } from './useTryAgain'
 
 // The approved community submissions of one kind, for a gallery to merge into
 // its rows. Only a signed-in member reads: firestore.rules does not yet let a
@@ -24,15 +25,20 @@ export default function useApprovedSubmissions(kind) {
   const key = user?.uid || 'signed-out'
   const [state, setState] = useState({ key: null, docs: EMPTY, failed: false })
   const [attempt, setAttempt] = useState(0)
-  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  const again = useCallback(() => setAttempt((n) => n + 1), [])
+  const [retry, settle] = useAsked(again)
 
   useEffect(() => {
     if (loading) return undefined // wait for the sign-in state, so one read is not wasted
     if (key === 'signed-out') return undefined // visitors cannot read the queue yet (see above)
     let cancelled = false
-    load(key).then((docs) => { if (!cancelled) setState({ key, docs, failed: !!docs.failed }) })
+    load(key).then((docs) => {
+      if (cancelled) return
+      setState({ key, docs, failed: !!docs.failed })
+      settle(!docs.failed)
+    })
     return () => { cancelled = true }
-  }, [key, loading, attempt])
+  }, [key, loading, attempt, settle])
 
   // Another account's list never shows through after a sign-out or switch.
   const docs = useMemo(

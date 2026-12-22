@@ -70,7 +70,7 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy,
             mediaStyle={{ background: gradientItemCss(g) }}
             onOpen={() => setPreviewAt(i)}
             liked={likes.has(g.id)}
-            onLike={() => toggleLike(g.id)}
+            onLike={() => toggleLike(g.id).then(() => focusAfterRemoval(gradients.map((item) => item.id), i, '.vpt-like'))}
             onCopy={() => copyCss(g)}
             feature={i === 0 && gradients.length >= 3}
           />

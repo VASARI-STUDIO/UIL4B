@@ -7,7 +7,8 @@ import { COMMUNITY_SUBMIT_REASONS, consumeSubmitIntent, hasSubmitIntent, resetSu
 import { buildQueueRecord, mergeSubmissions, submissionStatusLabel } from '../../utils/communityQueue'
 import { loadCommunityQueue } from '../../utils/loadCommunityQueue'
 import { isPostLimit } from '../../utils/communityLimits'
-import { sanitizeGradientSubmission } from '../../utils/gradientSubmissions'
+import { removeLegacyGradientSubmission, sanitizeGradientSubmission } from '../../utils/gradientSubmissions'
+import { useAsked } from '../../hooks/useTryAgain'
 import { approvedRows, waitingRows } from '../../utils/approvedSubmissions'
 import { handleProblem, readStoredHandle } from '../../utils/communityHandle'
 import { TOAST_ACTION_MIN_MS } from '../../utils/toastDuration'
@@ -91,11 +92,12 @@ export default function useCommunityHub(toast) {
   const uploads = useSyncExternalStore(subscribeUploads, readUploads, readUploads)
   const [busyIds, setBusyIds] = useState(() => new Set())
   const [hiddenIds, setHiddenIds] = useState(() => new Set())
-  const [listsRead, setListsRead] = useState({ design: false, palette: false, icon: false })
+  const [listsRead, setListsRead] = useState({ design: false, palette: false, icon: false, gradient: false })
   // Which of the account's lists could not be read, and how many times they were asked again.
   const [failedReads, setFailedReads] = useState({})
   const [attempt, setAttempt] = useState(0)
-  const retryReads = useCallback(() => setAttempt((n) => n + 1), [])
+  const readAgain = useCallback(() => setAttempt((n) => n + 1), [])
+  const [retryReads, settleReads] = useAsked(readAgain)
   const pending = useRef(new Map())
 
   const setBusy = useCallback((id, on) => setBusyIds((prev) => {
@@ -120,7 +122,8 @@ export default function useCommunityHub(toast) {
   useEffect(() => {
     let cancelled = false
     if (!uid) return undefined
-    const listMySubmissions = (id, kind) => loadCommunityQueue()
+    const reads = []
+    const readMine = (id, kind) => loadCommunityQueue()
       .then((api) => api.listMySubmissions(id, kind))
       .then((server) => {
         if (!cancelled) setFailedReads((prev) => (prev[kind] ? { ...prev, [kind]: false } : prev))
@@ -129,6 +132,11 @@ export default function useCommunityHub(toast) {
         if (!cancelled) setFailedReads((prev) => ({ ...prev, [kind]: true }))
         throw err
       })
+    const listMySubmissions = (id, kind) => {
+      const read = readMine(id, kind)
+      reads.push(read)
+      return read
+    }
     listMySubmissions(uid, 'design')
       .then((server) => {
         if (cancelled) return
@@ -166,19 +174,23 @@ export default function useCommunityHub(toast) {
       })
       .catch(() => { /* the local list still stands */ })
       .finally(() => { if (!cancelled) markRead('icon') })
-    // A gradient from the Gradient Generator is kind 'gradient'. Only approved
-    // ones are shown here, on the Made tab; the generator keeps no local copy.
+    // A gradient from the Gradient Generator is kind 'gradient'; the generator
+    // keeps no local copy, so the account's documents are the whole list.
     listMySubmissions(uid, 'gradient')
       .then((server) => {
         if (cancelled) return
-        setGradientServer(server.filter((s) => s.status === 'approved').map((s) => {
+        setGradientServer(server.filter((s) => s.status !== 'withdrawn').map((s) => {
           const g = sanitizeGradientSubmission({ id: s.id, name: s.name, type: s.payload?.type, angle: s.payload?.angle, url: s.payload?.url, stops: s.payload?.stops })
-          return g && { ...g, id: s.id, docId: s.id, status: s.status, createdAt: s.createdAt, kind: 'gradient' }
+          return g && { ...g, id: s.id, docId: s.id, localId: s.localId, status: s.status, createdAt: s.createdAt, kind: 'gradient' }
         }).filter(Boolean))
       })
-      .catch(() => { /* Made still lists the rest */ })
+      .catch(() => { /* the other lists still stand */ })
+      .finally(() => { if (!cancelled) markRead('gradient') })
+    Promise.allSettled(reads).then((answers) => {
+      if (!cancelled) settleReads(answers.every((a) => a.status === 'fulfilled'))
+    })
     return () => { cancelled = true }
-  }, [uid, markRead, attempt])
+  }, [uid, markRead, attempt, settleReads])
 
   // A palette's local copy shares the designs' browser store (it has `colors`),
   // so the two server lists merge against it together.
@@ -189,6 +201,7 @@ export default function useCommunityHub(toast) {
   const icons = useMemo(() => mergeSubmissions(iconServer, iconLocal), [iconServer, iconLocal])
   const designsRead = !uid || (listsRead.design && listsRead.palette)
   const iconsRead = !uid || listsRead.icon
+  const gradientsRead = !uid || listsRead.gradient
   const readFailed = !!uid && Object.values(failedReads).some(Boolean)
 
   /**
@@ -199,8 +212,9 @@ export default function useCommunityHub(toast) {
     ...icons.map((s) => ({ ...s, kind: 'icon' })),
     ...designs.map((s) => ({ ...s, kind: Array.isArray(s.colors) ? 'palette' : 'design' })),
     ...uploads.map((s) => ({ ...s, kind: 'image', synced: false })),
+    ...gradientServer,
   ], hiddenIds)
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))), [icons, designs, uploads, hiddenIds])
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))), [icons, designs, uploads, gradientServer, hiddenIds])
 
   /** What a reviewer approved: it has joined the gallery, so the profile's Made tab lists it. */
   const live = useMemo(() => approvedRows([
@@ -321,6 +335,8 @@ export default function useCommunityHub(toast) {
     window.dispatchEvent(new CustomEvent('uil4b:toast-dismiss', { detail: { onAction: undo } }))
     setBusy(row.id, true)
     try {
+      // A browser-held copy of a gradient goes first, so it cannot be sent again.
+      if (row.kind === 'gradient') removeLegacyGradientSubmission(row.localId)
       if (row.docId) {
         const { deleteSubmission } = await loadCommunityQueue()
         await deleteSubmission(row.docId)
@@ -401,7 +417,7 @@ export default function useCommunityHub(toast) {
   }, [authLoading, uid])
 
   return {
-    uid, authLoading, user, ownHandle, saves, toggleSave, rows, live, statusOf, busyIds, designsRead, iconsRead, readFailed, retryReads,
+    uid, authLoading, user, ownHandle, saves, toggleSave, rows, live, statusOf, busyIds, designsRead, iconsRead, gradientsRead, readFailed, retryReads,
     submitDesign, submitIcon, addUpload, retry, withdraw, open, setOpen, ask, queueAuthorName,
   }
 }

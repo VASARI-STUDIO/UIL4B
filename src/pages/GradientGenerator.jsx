@@ -2610,7 +2610,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           busy={submitBusy}
           done={submitDone ? {
             message: 'Thanks. A reviewer checks it before it appears. Until then it is listed as pending under Your submissions in the Gradient Library, where you can also withdraw it.',
-            to: '/discover/gradients',
+            to: '/discover/gradients#your-submissions',
             toLabel: 'See your submissions',
           } : null}
         >

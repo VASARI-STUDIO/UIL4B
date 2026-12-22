@@ -19,6 +19,7 @@ import ProLibraryStatus from '../components/library/ProLibraryStatus'
 import { useProLibrary } from '../hooks/useProLibrary'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
 import LibraryReadFailed from '../components/library/LibraryReadFailed'
+import { focusWhenDrawn } from '../utils/focusAfterRemoval'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { COLLAPSE_QUERY } from '../components/library/LibraryFilterGroup'
 import { communityPaletteRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
@@ -202,7 +203,13 @@ export default function PaletteGallery({ toast }) {
   // (a refused read is an empty list), added after the library's own
   // rows and always open. A palette the library already holds is not added twice.
   const { docs: approved, failed: communityFailed, retry: retryCommunity } = useApprovedSubmissions('palette')
-  const communityRows = useMemo(() => newCommunityRows(rows, communityPaletteRows(approved)), [rows, approved])
+  // Held until a Pro library has arrived, so a card already drawn never moves.
+  const proPending = pro.active && !ready
+  const communityRows = useMemo(() => (proPending ? [] : newCommunityRows(rows, communityPaletteRows(approved))), [proPending, rows, approved])
+  const retryRead = async () => {
+    const ok = await retryCommunity()
+    focusWhenDrawn(ok ? ['.lib-v3 .vpt[data-id^="c-"] .vpt-open', '.lib-v3 .drh-head p'] : ['.lib-v3 .lockt-status button'])
+  }
   // Community rows arrive after the first draw, so their option must not push
   // the ones already there. Where the collections are a closed menu it joins the
   // menu; elsewhere it is a switch of its own: after Mood on a wide screen, and
@@ -359,7 +366,6 @@ export default function PaletteGallery({ toast }) {
   // the cap answers with "none" is exactly when the way on is wanted. Never while
   // a Pro library is on its way.
   const anonymous = tier === 'anonymous'
-  const proPending = pro.active && !ready
   const proFailed = pro.status === 'error' || pro.status === 'refused'
   const gate = gateFor({ tier, counts, pending: proPending })
   // Where the viewer stands on the ladder, in words, for the close.
@@ -546,7 +552,7 @@ export default function PaletteGallery({ toast }) {
             })}
           />
         )}
-        {communityFailed && <LibraryReadFailed onRetry={retryCommunity}>Community palettes didn’t load.</LibraryReadFailed>}
+        {communityFailed && <LibraryReadFailed onRetry={retryRead}>Community palettes didn’t load.</LibraryReadFailed>}
       </section>
 
       {/* The tier gate, after the results and before the closing line, in every

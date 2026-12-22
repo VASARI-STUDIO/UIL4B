@@ -299,7 +299,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
               hexes={p.colors}
               onOpen={() => setPreviewAt(i)}
               liked={likes.has(p.id)}
-              onLike={() => toggleLike(p.id)}
+              onLike={() => toggleLike(p.id).then(() => focusAfterRemoval(palettes.map((item) => item.id), i, '.vpt-like'))}
               feature={i === 0 && palettes.length >= 3}
             />
           ))}
