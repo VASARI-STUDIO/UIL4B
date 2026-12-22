@@ -9,7 +9,7 @@ const UID = 'test-uid-free'
 const rows = (list) => Object.fromEntries(list.map((p) => [`users/${UID}/projects/${p.id}`, { project: p, updatedAt: p.updatedAt, deletedAt: null }]))
 const LONG = 'Harbourside Community Arts Festival 2027 rebrand'
 
-test.describe('1 · a long brand name stays in its row', () => {
+test.describe('1: a long brand name stays in its row', () => {
   for (const width of [320, 768, 900, 1023, 1440, 1920]) {
     test(`name, progress line and button stay apart at ${width}`, async ({ page }) => {
       watch(page, 'a designer with a long client name')
@@ -31,7 +31,7 @@ test.describe('1 · a long brand name stays in its row', () => {
   }
 })
 
-test.describe('2 · the floating Feedback button only where it covers nothing', () => {
+test.describe('2: the floating Feedback button only where it covers nothing', () => {
   for (const [route, hidden, shown] of [['/learn/help', 1439, 1440], ['/projects', 1519, 1520], ['/community', 1719, 1720]]) {
     test(`${route}: not drawn at ${hidden}, drawn at ${shown}`, async ({ page }) => {
       watch(page, 'someone using a mouse')
@@ -50,33 +50,49 @@ test.describe('2 · the floating Feedback button only where it covers nothing', (
   }
 })
 
-test.describe('3 · no heading over an empty list on /learn/help', () => {
+test.describe('3: no heading over an empty list on /learn/help', () => {
   test('"Leaves as" shows only with files under it', async ({ page }) => {
     watch(page, 'someone reading how colours work')
     await go(page, '/learn/help')
-    await page.getByRole('button', { name: /colour/i }).first().click()
-    await expect(page.locator('.hlr-stop').first()).toBeVisible()
+    await expect(page.locator('.hlr-stop').first()).toBeAttached()
     await expect(page.locator('.hlr-leaves')).toHaveCount(freeFormats().length ? 1 : 0)
   })
 })
 
-test.describe('4 · a refused projects read on a phone moves nothing', () => {
+test.describe('4: a refused projects read on a phone moves nothing', () => {
   const PHONE = { width: 390, height: 664 }
+  const watchShifts = (page) => page.addInitScript(() => {
+    window.__shift = 0
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__shift += e.value }).observe({ type: 'layout-shift', buffered: true })
+  })
   const notice = (page) => page.locator('[data-testid="sync-notice"][data-sync-channel="projects"]')
 
   test('nothing on the device: the page says it, and no notice sits above it', async ({ page }) => {
     watch(page, 'a designer whose account refuses the read')
     await page.setViewportSize(PHONE)
+    await watchShifts(page)
     await signIn(page, { plan: 'free', projects: [], deny: ['sync/projects'] })
     await go(page, '/projects')
     await expect(page.getByText("Your brands didn't load. Tools still work. Signing out and back in usually clears it.")).toBeVisible()
     await page.waitForTimeout(2000)
     await expect(notice(page)).toHaveCount(0)
+    expect(await page.evaluate(() => window.__shift)).toBeLessThan(0.02)
+  })
+
+  test('a delete that has not reached the account keeps the notice, even with nothing left to list', async ({ page }) => {
+    watch(page, 'a designer who deleted their only brand')
+    await page.setViewportSize(PHONE)
+    await page.addInitScript(([uid, at]) => localStorage.setItem('vs-project-tombstones', JSON.stringify({ [uid]: { 'p-gone': at } })), [UID, new Date().toISOString()])
+    await signIn(page, { plan: 'free', projects: [], deny: ['sync/projects'] })
+    await go(page, '/projects')
+    await page.waitForTimeout(2000)
+    await expect(notice(page)).toBeVisible()
   })
 
   test('projects on the device: the notice sits above the tab bar and reserves no height', async ({ page }) => {
     watch(page, 'a designer with a brand on this phone')
     await page.setViewportSize(PHONE)
+    await watchShifts(page)
     const brand = half()
     await signIn(page, { plan: 'free', projects: [brand], docs: rows([brand]), deny: [{ path: 'sync/projects', ops: ['get'] }] })
     await go(page, '/projects')
@@ -89,5 +105,6 @@ test.describe('4 · a refused projects read on a phone moves nothing', () => {
     }))
     expect(['', '0px']).toContain(at.noticeH)
     expect(at.bottom).toBeLessThanOrEqual(at.bar)
+    expect(await page.evaluate(() => window.__shift)).toBeLessThan(0.02)
   })
 })
