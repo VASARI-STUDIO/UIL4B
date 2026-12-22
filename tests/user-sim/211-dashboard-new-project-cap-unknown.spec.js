@@ -186,7 +186,7 @@ test.describe('New project while the allowance is not known', () => {
   test('a failed list stays failed after the sync error clears, and still offers no New project', async ({ page }) => {
     test.setTimeout(120_000)
     watch(page, 'a Free designer with three projects on a new device, list refused, an auto-save then goes through')
-    // The sync notice is recorded as it appears, so "it cleared" is told apart from "it never showed".
+    // The page says the list failed and has its own Try again, so the strip above must not say it as well.
     await page.addInitScript(() => {
       window.__sawSyncNotice = false
       new MutationObserver(() => {
@@ -197,9 +197,11 @@ test.describe('New project while the allowance is not known', () => {
     await go(page, '/projects')
     const failed = page.getByRole('alert').filter({ hasText: /Your projects didn.t load/ })
     await expect(failed).toBeVisible({ timeout: 10_000 })
-    await expect.poll(() => page.evaluate(() => window.__sawSyncNotice), { message: 'the read failure reached the sync notice' }).toBe(true)
-    // The push after the failed read is not denied, so it succeeds and the notice goes.
-    await expect(page.locator('[data-testid="sync-notice"]'), 'the auto-save did not clear the sync error').toHaveCount(0, { timeout: 15_000 })
+    // The push after the failed read is not denied, so it reaches the account and clears the sync error.
+    const seeded = Date.now() - DAY / 2
+    await expect.poll(() => page.evaluate((uid) => window.__UIL4B_TEST_STORE__.get(`users/${uid}/sync/projects`)?._updatedAt || 0, UID), { message: 'the auto-save went through', timeout: 15_000 }).toBeGreaterThan(seeded)
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => window.__sawSyncNotice), 'one failure, said once').toBe(false)
     await expect(failed, 'the failed sheet went with the sync error').toBeVisible()
     await expect(page.getByText(/Projects \d+ of \d+/), 'the page read as an account with a project count').toHaveCount(0)
     await expect(page.locator('.ws li[data-project]')).toHaveCount(0)
