@@ -137,14 +137,30 @@ export function ProjectProvider({ children }) {
 
   const [design, setDesign] = useState(loadCurrent)
   // Shared with every other open tab, so each change is made on the stored copy (utils/sharedStore).
-  const [projectStore] = useState(() => sharedStore(PROJECTS_KEY))
   const [tombstoneStore] = useState(() => sharedStore(TOMBSTONES_KEY))
+  const [projectStore] = useState(() => sharedStore(PROJECTS_KEY, undefined, {
+    tombstones: (account) => tombstoneStore.read()[account],
+  }))
   const [allProjects, setAllProjects] = useState(projectStore.read)
   const [allTombstones, setAllTombstones] = useState(tombstoneStore.read)
   const reloadProjects = useCallback(() => {
     setAllProjects(projectStore.read())
     setAllTombstones(tombstoneStore.read())
   }, [projectStore, tombstoneStore])
+
+  // Who is signed in now, for work that finishes after an await.
+  const uidRef = useRef(uid)
+  useEffect(() => { uidRef.current = uid }, [uid])
+  // An account leaving this tab takes what storage refused with it. Signing out announces only
+  // the keys it removed, and a key whose every write was refused was never there.
+  useEffect(() => {
+    if (!uid) return
+    return () => {
+      projectStore.forget()
+      tombstoneStore.forget()
+      reloadProjects()
+    }
+  }, [uid, projectStore, tombstoneStore, reloadProjects])
 
   // Cross-device sync plumbing (mirrors src/hooks/useFirestoreSync.js):
   //  - suppressPushRef: set while/just after a pull so the resulting state
@@ -626,17 +642,23 @@ export function ProjectProvider({ children }) {
   const pushRef = useRef(null)
   const retry = useCallback(() => { retryRef.current?.() }, [])
 
+  const failureMessage = useCallback((reason, detail) => syncFailureMessage(reason, detail, {
+    held: projectStore.holding() || tombstoneStore.holding(),
+  }), [projectStore, tombstoneStore])
+
   const pullNow = useCallback(async (signal) => {
     if (!uid || !userKey) return
     suppressPushRef.current = true
     // Another account's map must never decide what this one pushes.
     storedRef.current = new Map()
     storedUidRef.current = null
+    // Signing out or switching account mid-read must leave nothing of this one behind.
+    const stale = () => !!signal?.cancelled || uidRef.current !== uid
     try {
       const fs = await loadFirestore()
-      if (signal?.cancelled) return
+      if (stale()) return
       const remote = await pullRemoteProjects(fs, uid, { step: (promise) => withTimeout(promise, PULL_TIMEOUT_MS) })
-      if (signal?.cancelled) return
+      if (stale()) return
       storedRef.current = remote.stored instanceof Map ? remote.stored : new Map()
       storedUidRef.current = uid
 
@@ -666,15 +688,15 @@ export function ProjectProvider({ children }) {
       // The account's projects were read and merged, but moving them to one
       // document each was refused, so the account is not fully synced yet.
       if (remote.migration && !remote.migration.ok) {
-        reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(remote.migration.reason), retry)
+        reportSyncFailure(SYNC_CHANNEL, failureMessage(remote.migration.reason), retry)
         return
       }
       reportSyncOk(SYNC_CHANNEL)
     } catch (error) {
-      if (signal?.cancelled) return
-      reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(classifyError(error)), retry)
+      if (stale()) return
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
     } finally {
-      if (!signal?.cancelled) {
+      if (!stale()) {
         setPulledUid(uid)
         // Release the suppression shortly after the merge settles so the next
         // genuine local edit can push — and then PUSH ONCE, unprompted.
@@ -694,13 +716,13 @@ export function ProjectProvider({ children }) {
         // "Is my work reaching my account?" has to be answerable on load. It
         // costs one small document write per session.
         setTimeout(() => {
-          if (signal?.cancelled) return
+          if (stale()) return
           suppressPushRef.current = false
           pushRef.current?.()
         }, 1200)
       }
     }
-  }, [uid, userKey, retry, latestProjects, writeProjects, tombstoneStore])
+  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, tombstoneStore])
 
   const pushNow = useCallback(async () => {
     // Nothing is sent before the account has been read; the changes stay marked unsent.
@@ -710,10 +732,13 @@ export function ProjectProvider({ children }) {
     const ticket = unsentRef.current.begin()
     try {
       const fs = await loadFirestore()
+      if (uidRef.current !== uid) return
       const result = await writeRemoteProjects(fs, uid, {
         list: projects, tombstones, stored: storedRef.current,
       })
+      // Marked before the account check: sign-out asks whether anything is still unsent.
       unsentRef.current.finish(ticket, !!result.ok)
+      if (uidRef.current !== uid) return
       if (result.ok) {
         if (result.stored instanceof Map) storedRef.current = result.stored
         reportSyncOk(SYNC_CHANNEL)
@@ -722,13 +747,14 @@ export function ProjectProvider({ children }) {
       const detail = result.reason === 'too-large'
         ? `${Math.round(result.bytes / 1024)} KB of a 1 MB limit`
         : null
-      reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(result.reason, detail), retry)
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(result.reason, detail), retry)
     } catch (error) {
       // loadFirestore() itself can reject on a deferred build whose chunk never
       // arrived. That is still a sync failure and still gets said out loud.
-      reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(classifyError(error)), retry)
+      if (uidRef.current !== uid) return
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
     }
-  }, [uid, projects, tombstones, retry])
+  }, [uid, projects, tombstones, retry, failureMessage])
 
   // Declared BEFORE the pull effect on purpose: effects fire in declaration
   // order, so the retry is wired up before the first pull can fail and hand
@@ -763,6 +789,15 @@ export function ProjectProvider({ children }) {
       suppressPushRef.current = false
     }
   }, [uid, userKey, pullNow])
+
+  // An account that could not be read (signed in offline) is tried again once the browser is
+  // back; the pull then pushes what was edited meanwhile.
+  useEffect(() => {
+    if (!uid) return
+    const onOnline = () => { if (storedUidRef.current !== uid) pullNow() }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [uid, pullNow])
 
   // PUSH (debounced) on any local change to the list OR to the tombstones —
   // a delete changes only the second, and before this it produced no push at
