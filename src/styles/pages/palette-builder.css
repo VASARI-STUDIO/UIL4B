@@ -390,7 +390,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 /* The popovers a column opens stay anchored to it. */
 .plb .plb-col .plb-pop { cursor: default; color: var(--tl-ink); }
 
-/* ── The ADD rail (D:1037-1040) ─────────────────────────────────────────── */
+/* ── The Add row under the swatches, on phones ─────────────────────────────────────────── */
 .plb .plb-add {
   flex: 0 0 clamp(62px, 7vw, 86px);
   display: grid;
@@ -405,6 +405,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   cursor: pointer;
   transition: background .16s ease, color .16s ease;
 }
+@media (min-width: 768px) { .plb .plb-add { display: none; } }
 .plb .plb-add-label { font: 500 var(--fs-caption)/1.3 var(--font); letter-spacing: 0; }
 @media (hover: hover) and (pointer: fine) {
   .plb .plb-add:hover { background: var(--tl-card); color: var(--tl-ink); }

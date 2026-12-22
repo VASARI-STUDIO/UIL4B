@@ -1247,6 +1247,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [swapIdx, setSwapIdx] = useState(null)     // column with the swap-direction popover open
   const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
+  // Room on the toolbar for the word on Add.
+  const labelAdd = useMediaQuery('(min-width:1280px)')
   const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
   // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
@@ -3499,6 +3501,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       render: () => <ToolButton icon="shuffle" iconSize={14} kbd="SPACE" onClick={randomize} className="plb-random" aria-label="Randomise" collapse>Randomise</ToolButton>,
       menu: { label: 'Randomise', icon: 'shuffle', hint: 'SPACE', onSelect: randomize },
     },
+    // On a phone, Add sits under the swatches instead.
+    {
+      id: 'add', priority: 4, inline: !phone, measure: phone ? 'phone' : labelAdd ? 'label' : null,
+      render: () => (labelAdd
+        ? <ToolButton icon="plus" onClick={addCol} aria-label="Add a colour" className="plb-add-btn">Add</ToolButton>
+        : <ToolButton variant="square" icon="plus" onClick={addCol} aria-label="Add a colour" className="plb-add-btn" />),
+      menu: { label: 'Add a colour', icon: 'plus', onSelect: addCol },
+    },
     {
       id: 'explore', priority: 5, align: 'end',
       render: () => (
@@ -3541,7 +3551,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       back={false}
       bleed
       overflowLabel="Extra tools"
-      overflowIcon="sliders-horizontal"
+      overflowIcon="dots-three"
       data-coach-ring={coachOn && coachBeat === 0 && !seedOnRow ? 'more' : undefined}
       items={toolbarItems}
       primary={(
@@ -4087,7 +4097,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             </div>
           )
         })()}
-        {/* The ADD rail (D:1037-1040). */}
+        {/* Phones only: wider, Add is on the toolbar and the colours reach the edge. */}
         <button type="button" className="plb-add" onClick={addCol} aria-label="Add a colour">
           <ToolIcon name="plus" size={19} />
           <span className="plb-add-label">Add</span>
