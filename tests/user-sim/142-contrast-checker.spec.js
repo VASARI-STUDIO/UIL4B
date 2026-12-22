@@ -405,6 +405,28 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
   //
   // MUTATION: in ContrastChecker.jsx make the field's onBlur do nothing; the
   // field keeps "#6B72Z" while the hint stays, and the revert expectation goes red.
+  // BREAK: drop the hex part of stillTyping and "#1a2b" is called wrong on the way to "#1a2b3c".
+  test('a hex is never called wrong while it is being typed', async ({ page }) => {
+    watch(page, 'someone typing a hex one key at a time')
+    await go(page, '/create/contrast')
+    await fgInput(page).fill('')
+    for (const key of '#1a2b3c') {
+      await fgInput(page).press(key)
+      await expect(hint(page, 'fg'), await fgInput(page).inputValue()).toHaveText('')
+    }
+  })
+
+  // BREAK: refuse with the last colour read ("dee" in "deeppurple") and the text turns #DDEEEE.
+  test('a refused word puts back the colour from before typing', async ({ page }) => {
+    watch(page, 'someone typing a colour name that does not exist')
+    await go(page, '/create/contrast?fg=112233&bg=FFFFFF')
+    await fgInput(page).fill('')
+    await fgInput(page).pressSequentially('deeppurple')
+    await fgInput(page).press('Enter')
+    await expect(fgInput(page)).toHaveValue('#112233')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #112233.')
+  })
+
   // BREAK: read only hex on blur and each of these is refused.
   test('rgb(), hsl(), a name and a short hex are read when the field is left', async ({ page }) => {
     watch(page, 'someone pasting a colour from a stylesheet')

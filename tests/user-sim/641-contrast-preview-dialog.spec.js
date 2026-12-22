@@ -35,7 +35,15 @@ async function open(browser, { width, height, query = FAIL, theme = 'light' }) {
 }
 const dialog = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
 async function openDialog(page) {
-  await page.locator('.cc-preview-btn:visible').first().click()
+  // The narrowest phones keep Preview in the toolbar's More menu.
+  const button = page.locator('.cc-preview-btn:visible').first()
+  const more = page.locator('.tl-toolbar').getByRole('button', { name: /^More/ })
+  await expect(button.or(more).first()).toBeVisible()
+  if (await button.count()) await button.click()
+  else {
+    await more.click()
+    await page.getByRole('button', { name: /^Preview/ }).locator('visible=true').first().click()
+  }
   await expect(dialog(page)).toBeVisible()
   await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
 }
@@ -398,7 +406,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 // BREAK: give the toast back its 200px width on a phone and it covers the card's button.
-for (const [width, height] of [[360, 640], [390, 664]]) {
+for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) {
   test(`at ${width}x${height} the Alert scene's toast leaves the card's button clear`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height, query: PASS })
     await openDialog(page)
@@ -409,6 +417,12 @@ for (const [width, height] of [[360, 640], [390, 664]]) {
     const toast = await dialog(page).locator('.al-toast').boundingBox()
     const button = await dialog(page).locator('.al-act').boundingBox()
     expect(button.y + button.height).toBeLessThanOrEqual(toast.y)
+    // Scrolled to the end, it leaves the total clear too.
+    await dialog(page).locator('.tp-stage').first().evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await page.waitForTimeout(200)
+    const end = await dialog(page).locator('.al-toast').boundingBox()
+    const total = await dialog(page).locator('.al-sum .is-tot').boundingBox()
+    expect(total.y + total.height).toBeLessThanOrEqual(end.y)
     await ctx.close()
   })
 }

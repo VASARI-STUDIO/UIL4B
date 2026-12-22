@@ -16,6 +16,6 @@ test('a value it cannot use says which kind of problem it is', () => {
 })
 
 test('nothing is called wrong while a function or a name is half typed', () => {
-  for (const v of ['rgb', 'rgb(12, 3', 'hsl(', 'crims', 'oklch(50% 0.1']) assert.ok(stillTyping(v), v)
+  for (const v of ['rgb', 'rgb(12, 3', 'hsl(', 'crims', 'oklch(50% 0.1', '#1a', '#1a2b', '#1a2b3', '1a2b3', '#1a2b3c4']) assert.ok(stillTyping(v), v)
   for (const v of ['#6B72Z', 'nope!', 'rgb(1 2)']) assert.ok(!stillTyping(v), v)
 })

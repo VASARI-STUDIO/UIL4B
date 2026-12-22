@@ -24,5 +24,5 @@ export function readTypedColour(raw, named = namedColour) {
   return hex ? { hex: hex.toUpperCase() } : { reason: 'unreadable' }
 }
 
-/** True while the text could still become a function or a name, so nobody is corrected mid-word. */
-export const stillTyping = (raw) => /^(rgba?|hsla?|oklch)\s*(\([^)]*)?$|^[a-z]+$/i.test((raw || '').trim())
+/** True while the text could still become a longer hex, a function or a name, so nobody is corrected mid-word. */
+export const stillTyping = (raw) => /^(rgba?|hsla?|oklch)\s*(\([^)]*)?$|^[a-z]+$|^#?([0-9a-f]{0,5}|[0-9a-f]{7})$/i.test((raw || '').trim())

@@ -10,7 +10,9 @@ const PHOTO = { src: '/samples/from-image/leaf.webp', thumb: '/samples/from-imag
 
 // The toast rides the bottom of the visible stage. The scene is scaled to fit, so its sticky offset is
 // in scene pixels: 72 screen pixels clears the 56px "More below" band in the index layout, 16 in the
-// phone layout (where that band sits outside the stage).
+// phone layout (where that band sits outside the stage). It waits at the foot of the page instead on a
+// phone stage too short to hold it under the alert's button, and on a scaled one, where a sticky offset
+// drifts as the page scrolls.
 function useToastLane() {
   const ref = useRef(null)
   useLayoutEffect(() => {
@@ -19,12 +21,21 @@ function useToastLane() {
     if (!page) return undefined
     const place = () => {
       const scale = page.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
-      const clear = lane.closest('.ctd')?.dataset.layout === 'index' ? 72 : 16
+      const index = lane.closest('.ctd')?.dataset.layout === 'index'
+      const clear = index ? 72 : 16
       lane.style.bottom = `${Math.round(clear / (scale || 1))}px`
+      const stage = lane.closest('.tp-stage')
+      const act = page.querySelector('.al-act')
+      if (!stage || !act) return
+      const actFoot = (act.getBoundingClientRect().bottom - page.getBoundingClientRect().top) + 8
+      const toastTop = stage.clientHeight - clear - lane.firstElementChild.getBoundingClientRect().height
+      lane.toggleAttribute('data-foot', !index && (scale < 0.99 || toastTop < actFoot))
     }
     place()
     const ro = new ResizeObserver(place)
     ro.observe(page)
+    const stage = lane.closest('.tp-stage')
+    if (stage) ro.observe(stage)
     return () => ro.disconnect()
   }, [])
   return ref

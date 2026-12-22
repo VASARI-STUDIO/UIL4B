@@ -125,6 +125,7 @@
 /* The lane is a zero-height sticky row at the foot of the page: the toast rides the bottom of the visible
    stage (above the "More below" band) instead of sitting below the fold. */
 .al-lane{position:sticky;bottom:0;z-index:2;flex:none;height:0;pointer-events:none}
+.al-lane[data-foot]{position:relative;bottom:24px!important}
 .al-toast{position:absolute;right:var(--gut);bottom:0;display:flex;align-items:center;gap:14px;padding:14px 16px 14px 18px;border-radius:10px;background:var(--pair-fg);color:var(--pair-bg);font-size:15px;
   box-shadow:0 1px 2px oklch(0 0 0 / .12),0 10px 28px oklch(0 0 0 / .16)}
 .al-toast u{font-weight:700;text-underline-offset:3px}

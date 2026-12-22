@@ -284,6 +284,9 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
   // other way (a swap, the picker, a palette swatch).
   const [rejectedAt, setRejectedAt] = useState(null)
   const [solidOnly, setSolidOnly] = useState(false)
+  // The colour before typing began. A half-typed word or hex can pass through a real one ("dee" in
+  // "deeppurple"), so a refused value goes back to this and not to whatever was last read on the way.
+  const before = useRef(committed)
   const refused = rejectedAt === committed
   const setRaw = (value) => {
     if (normaliseHex(value)) setRejectedAt(null)
@@ -296,8 +299,8 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
     const read = readTypedColour(raw)
     if (read.hex) { setRaw(read.hex); return }
     setSolidOnly(read.reason === 'transparent')
-    setRejectedAt(committed)
-    onBlur()
+    setRejectedAt(before.current)
+    onRaw(before.current)
   }
   return (
     <div className="cc-field" onFocus={onTouch}>
@@ -319,6 +322,7 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
           className={bad ? 'cc-hex-input cc-hex-input--bad' : 'cc-hex-input'}
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
+          onFocus={() => { before.current = committed }}
           onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
           inputMode="text"
