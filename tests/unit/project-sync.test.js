@@ -92,6 +92,12 @@ function fakeFirestore(seed = {}) {
       const prev = options?.merge ? docs.get(r.__path) || {} : {}
       docs.set(r.__path, structuredClone({ ...prev, ...data }))
     },
+    async runTransaction(_db, body) {
+      const writes = []
+      const out = await body({ get: fs.getDoc, set: (...write) => { writes.push(write) } })
+      for (const write of writes) await fs.setDoc(...write)
+      return out
+    },
   }
   return { fs, docs, failures, calls, snapshot: () => JSON.stringify([...docs].sort()) }
 }
@@ -814,6 +820,57 @@ test('a push writes only the projects this device changed', async () => {
   })
   assert.equal(blind.written, 2)
   assert.equal(docs.get(`${PER}/b`).project.updatedAt, T.early)
+})
+
+test('with the account unread, a push sends what is newer here and keeps what is newer there', async () => {
+  const there = {
+    [`${PER}/older`]: { project: project('older', T.early), updatedAt: T.early, deletedAt: null },
+    [`${PER}/newer`]: { project: project('newer', T.late), updatedAt: T.late, deletedAt: null },
+    [`${PER}/unseen`]: { project: project('unseen', T.early), updatedAt: T.early, deletedAt: null },
+    [`${PER}/gone`]: { project: null, updatedAt: null, deletedAt: T.late },
+    [`${PER}/edited`]: { project: project('edited', T.late), updatedAt: T.late, deletedAt: null },
+    [`${PER}/dropped`]: { project: project('dropped', T.early), updatedAt: T.early, deletedAt: null },
+    [LEGACY]: { list: [project('legacy', T.early)], v: 1 },
+  }
+  const { fs, docs, calls } = fakeFirestore(there)
+  const push = {
+    list: ['older', 'newer', 'gone', 'fresh'].map((id) => project(id, T.mid)),
+    tombstones: { edited: T.mid, dropped: T.mid },
+    unread: true,
+    now: Date.parse(T.late),
+  }
+  const result = await writeRemoteProjects(fs, UID, push)
+  assert.equal(result.ok, true)
+  assert.equal(docs.get(`${PER}/older`).project.updatedAt, T.mid, 'the edit made here is sent')
+  assert.equal(docs.get(`${PER}/fresh`).project.updatedAt, T.mid, 'and so is a new project')
+  assert.equal(docs.get(`${PER}/dropped`).deletedAt, T.mid, 'and a delete made here')
+  for (const id of ['newer', 'unseen', 'gone', 'edited']) {
+    assert.deepEqual(docs.get(`${PER}/${id}`), there[`${PER}/${id}`], `${id} is left as the account had it`)
+  }
+  assert.equal(docs.get(LEGACY).v, 1, 'an unread older list still gets moved across later')
+  assert.equal(docs.get(LEGACY).list.length, 1)
+  assert.equal(docs.get(LEGACY).index, undefined, 'and no index is claimed for projects never seen')
+
+  // Sent again with what it learned, only the shared document is touched.
+  const writes = calls.setDoc
+  assert.equal((await writeRemoteProjects(fs, UID, { ...push, stored: result.stored })).written, 0)
+  assert.equal(calls.setDoc, writes + 1)
+
+  // The next read that works holds everything, and moves the older list.
+  const pulled = await pullRemoteProjects(fs, UID, { now: Date.parse(T.late) })
+  assert.deepEqual(pulled.list.map((p) => p.id).sort(), ['edited', 'fresh', 'legacy', 'newer', 'older', 'unseen'])
+})
+
+test('with the account unread, saved colours from both copies are kept', async () => {
+  const { fs, docs } = fakeFirestore({
+    [`${PER}/a`]: { project: project('a', T.late, { savedColors: [{ hex: '#111111' }], colorsAt: T.early }), updatedAt: T.late, deletedAt: null },
+  })
+  await writeRemoteProjects(fs, UID, {
+    list: [project('a', T.mid, { savedColors: [{ hex: '#222222' }], colorsAt: T.mid })], unread: true, now: 1,
+  })
+  const kept = docs.get(`${PER}/a`).project
+  assert.equal(kept.updatedAt, T.late)
+  assert.deepEqual(kept.savedColors.map((c) => c.hex).sort(), ['#111111', '#222222'])
 })
 
 test('a delete the account already holds is not written again', async () => {
