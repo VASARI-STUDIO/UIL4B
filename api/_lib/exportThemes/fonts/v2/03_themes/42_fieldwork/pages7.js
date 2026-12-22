@@ -69,8 +69,9 @@ export function assets(theme, size, ctx) {
       const R10 = ramp(fieldOne), start = Math.min(R10.best, 4), all = [...R10.steps.slice(start).map((x) => x.hex), C.ink];
       const seq = Array.from({ length: 7 }, (_, i) => all[Math.round((i * (all.length - 1)) / 6)]), bh = Math.min(a4 ? 88 : 120, z.h - 32), bw = Math.floor(z.w / 7);
       seq.forEach((hex, i) => { s += rect(P, { x: z.x + i * bw, y: z.y, w: i === 6 ? z.w - 6 * bw : bw, h: bh, bg: hex }); });
-      const bi = Math.max(0, seq.indexOf(fieldOne.toUpperCase())), bx = z.x + bi * bw;
-      s += t(P, { fixed: true, f: 'm', x: bx, y: z.y + bh + 8, size: 12, c: T.quiet, h: `${fieldName(theme, 0)} ${fieldOne.toUpperCase()}` }) + t(P, { id: 'ink', f: 'm', right: z.x + z.w, y: z.y + bh + 8, size: 12, c: T.quiet, h: `Ink ${C.ink.toUpperCase()}` });
+      const bi = Math.max(0, seq.indexOf(fieldOne.toUpperCase())), bx = z.x + bi * bw, from = `${fieldName(theme, 0)} ${fieldOne.toUpperCase()}`, to = `Ink ${C.ink.toUpperCase()}`;
+      const wide = src && bx + 7.3 * (from.length + to.length + 2) > z.x + z.w, fx = wide ? Math.min(bx, z.x + z.w - 7.3 * from.length) : bx;   // two labels that would meet take a line each
+      s += t(P, { fixed: true, f: 'm', x: fx, y: z.y + bh + (wide ? 2 : 8), size: 12, c: T.quiet, h: from }) + t(P, { id: 'ink', f: 'm', right: z.x + z.w, y: z.y + bh + (wide ? 17 : 8), size: 12, c: T.quiet, h: to });
     },
     alt: (z, T) => {
       const th = Math.min(96, z.h), tw = src ? th : Math.round(th * 1.25), y = z.y + Math.round((z.h - th) / 2);
@@ -80,7 +81,7 @@ export function assets(theme, size, ctx) {
       } else {
         s += rect(P, { id: 'box-e', x: z.x, y, w: tw, h: th, st: 'overflow:hidden', bd: 'ink', html: deskSvg(tw, th, theme.brand.artefact.heat.after, { cx: 400, cy: 200, vw: 520 }) });
       }
-      s += t(P, { id: 'text-f', f: 'm', x: z.x + tw + 16, y, w: z.w - tw - 16, size: 12, line: 16, h: src ? `alt="${name} mark."` : 'alt="The on-call desk in Collingwood: a window, a monitor showing the delivery heatmap, a mug."' });
+      s += t(P, { id: 'text-f', f: 'm', x: z.x + tw + 16, y, w: z.w - tw - 16, size: 12, line: 16, ...(src ? { st: 'overflow-wrap:anywhere;' } : {}), h: src ? `alt="${name} mark."` : 'alt="The on-call desk in Collingwood: a window, a monitor showing the delivery heatmap, a mug."' });
     },
     aspect: (z, T) => {
       // one height, three widths: 1:1, 4:5 and 16:9 to scale, each named inside and sized under
