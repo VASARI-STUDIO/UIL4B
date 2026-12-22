@@ -5,7 +5,7 @@
 //
 // HOW THE DARK ROLES ARE CHOSEN
 //   background   the palette's deep colour when it is dark enough to be a page,
-//                else the primary's 900 or 950 stop: the light page and the light
+//                else the primary's 900 or 950 page stop: the light page and the light
 //                ink swap places
 //   on-surface   the light page colour
 //   surface      the page, mixed a little toward the ink so it sits above it
@@ -76,9 +76,11 @@ export function pickStep(scale, preferred, ground, minimum) {
 export function darkInterfaceRoles(palette, states) {
   const slot = Object.fromEntries(palette.map((p) => [p.id, p]))
   const scale = slot.pine.scale
+  // The page comes from the page scale; a palette without one uses the ramp.
+  const pageSteps = slot.pine.pageScale || scale
   const text = slot.chalk.hex
 
-  const page = [slot.ink.hex, scale['900'], scale['950']]
+  const page = [slot.ink.hex, pageSteps['900'], pageSteps['950']]
     .find((hex) => lum(hex) <= DARK_PAGE_MAX_LUM && contrast(text, hex) >= 7) || FALLBACK_PAGE
   const background = up(page)
   const surface = up(mixHex(background, text, 0.07))

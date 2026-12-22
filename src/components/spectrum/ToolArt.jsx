@@ -2,8 +2,7 @@ import { useId } from 'react'
 import NavIcon from '../NavIcon'
 import { CREATE_GROUPS, NAV_SECTIONS } from '../../data/toolTree'
 import { LIBRARY_GRADIENT_ROWS } from '../../data/gradientLibrary'
-import { buildRamp } from '../../utils/tintRamp'
-import { hexToOklchRaw } from '../tool/oklch'
+import { tintRampForHex } from '../../utils/tintRamp'
 import { STROKE_PX } from '../../utils/iconStroke'
 import { DEFAULT_EXPORT_SIZE } from '../../utils/iconSize'
 import { BASES, CONTRAST_START, DISPLAY_FACE, SCALE_BASE_PX, SCALE_RATIOS, SCALE_RATIO_START, rampOf, ratio, verdictOf } from './spectrumKit'
@@ -39,8 +38,7 @@ const pct = (f) => `${(f * 100).toFixed(2)}%`
 const fmtKb = (kb) => (kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`)
 
 // Tint: the Tint tool's own nine-step ramp off the colour it opens with.
-const [, TINT_C, TINT_H] = hexToOklchRaw(BASES[0].color)
-const TINT = buildRamp(TINT_H, TINT_C, 9, 0)
+const TINT = tintRampForHex(BASES[0].color, 9, 0)
 
 // Gradient: the library's first gradient with stops, as an SVG gradient on the
 // same CSS angle rule (the line runs corner to corner of the box).
