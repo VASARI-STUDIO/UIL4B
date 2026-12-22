@@ -455,6 +455,8 @@
 /* ── Phone: intro moves to More, Start from and Base share one row ──────── */
 @media (max-width: 767px) {
   .stc .stc-page { --stc-gap: 12px; }
+  /* No rail on a phone: its empty row left 24px of scroll under the preview. */
+  .stc .stc-main { grid-template-areas: "stage"; }
   .stc .stc-lead { display: none; }
   .stc .stc-controls { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 8px; }
   .stc .stc-controls .stc-menu { display: flex; }
@@ -466,6 +468,14 @@
   .stc .stc-hex { font-size: 16px; }
   .stc .stc-save-input { font-size: 16px; }
   .stc .stc-chip { min-height: 32px; }
+}
+/* Below 360 "Start from: Balanced" is wider than its half of the row, so the name goes under the label. */
+@media (max-width: 359px) {
+  .stc .stc-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .stc .stc-controls .stc-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k caret" "v caret"; align-content: center; gap: 0 6px; text-align: left; }
+  .stc .stc-start .stc-pill-k { grid-area: k; font-size: 11px; line-height: 14px; }
+  .stc .stc-start .stc-pill-v { grid-area: v; line-height: 18px; }
+  .stc .stc-start .stc-pill-caret { grid-area: caret; align-self: center; }
 }
 @media (pointer: coarse) {
   .stc .stc-icon-btn { width: 44px; height: 44px; }
@@ -687,9 +697,16 @@
 @media (max-width: 767px) {
   .stc .stc-frame-box { border-radius: 14px; }
   .stc .ps--phone .ps-head { height: 52px; }
+  /* At the end of a scroll the "More below" band has nothing in it: give its 44px back, so no blank is left. */
+  .stc .ps--phone .tp-more-band:empty { display: none; }
   .stc .ps--phone .ps-dock { padding: 6px 12px; }
   .stc .ps--phone .ps-pick { white-space: nowrap; padding: 0 12px; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
+}
+/* A short phone: the footer and the scene picker give their spare padding to the preview. */
+@media (max-width: 767px) and (max-height: 699px) {
+  .stc .stc-frame-box .ps--phone .ps-info { min-height: 0; padding-block: 4px; }
+  .stc .stc-frame-box .ps--phone .ps-dock { padding: 4px 12px; }
 }
 
 /* See as and Both themes in the toolbar: the stage's quiet pill at the toolbar's own height. */
