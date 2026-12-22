@@ -42,7 +42,7 @@ export function documentDesign(design, { withTool = false } = {}) {
   const { line, description } = readIdentity(d)
   return {
     palette: d.palette, gradient: gradientForDocument(d.gradient), fonts: d.fonts, typeScale: d.typeScale, logo: d.logo,
-    ...(withTool ? { states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale } : undefined } : null),
+    ...(withTool ? { states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale, ...(typeof d.tints.from === 'string' ? { from: d.tints.from } : null) } : undefined } : null),
     identity: line || description ? { ...(line ? { line } : null), ...(description ? { description } : null) } : undefined,
   }
 }

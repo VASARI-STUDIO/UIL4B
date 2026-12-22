@@ -22,7 +22,7 @@ import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
-import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
+import { cleanPageStates, cleanTintScale, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { wholePercents } from './percents.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
@@ -247,7 +247,7 @@ function guardPages(theme, free, edits, single) {
 
 // Pages only a tool's PNG draws: id -> title. No book lists them; one joins the theme's list (after the palette page) only when it
 // is the page asked for.
-const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours' } }
+const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours', 'tint-steps': 'The tints, from light to dark' } }
 function addToolPage(theme, themeId, single) {
   const title = TOOL_ONLY_PAGES[themeId]?.[single]
   if (!title) return
@@ -310,6 +310,11 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   }
   // the status page reads the person's own states and Base step
   theme.states = cleanPageStates(design?.states)
+  // the tints page draws every step of the person's scale, and opens the row that is their own colour
+  const tintSteps = cleanTintScale(design?.tints)
+  if (tintSteps) theme.tintSteps = tintSteps
+  const from = typeof design?.tints?.from === 'string' ? design.tints.from.toUpperCase() : ''
+  if (HEX6.test(from)) theme.tintFrom = from
   addToolPage(theme, themeId, single)
   return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
 }

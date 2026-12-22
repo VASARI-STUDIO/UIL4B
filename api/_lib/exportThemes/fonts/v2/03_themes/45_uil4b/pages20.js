@@ -1,8 +1,9 @@
-// Toolbook's tool-only pages, drawn for one tool's PNG and listed in no book: the status colours.
+// Toolbook's tool-only pages, drawn for one tool's PNG and listed in no book: the status colours and the tints.
 import { rect, page, C, contrast } from './tokens.js';
+import { mix } from '../../08_v2_book/lib/tones.js';
 import { GRID } from './pages12.js';
 import { runHead, section, titleBlock } from './pages14.js';
-import { LAYOUT, inkOn, ratio, nowrap, line, txt, value } from './pages19.js';
+import { LAYOUT, inkOn, ratio, reads, nowrap, linesOf, line, txt, value } from './pages19.js';
 import { statusTones } from '../../../../v2/statusRoles.js';
 
 export const PAGES = {};
@@ -62,6 +63,50 @@ PAGES['status-colours'] = page((P, g, ctx, th) => {
   });
 
   const title = titleBlock(P, th, ctx.title, g, G, a4 ? 107 : 97, a4 ? W - 2 * M : 480);
+  body += runHead(P, th, G, { part: PART, c: C.ink, c2: C.t3 }) + title.html;
+  return section(g, ctx, C.bone, C.ink, body);
+}, 'bone');
+
+// ============================================================ tints
+// The step names the tint tool gives a scale of each length.
+const STEPS = { 9: '50 100 200 300 400 500 600 700 800', 11: '50 100 200 300 400 500 600 700 800 900 950', 13: '25 50 100 200 300 400 500 600 700 800 900 950 975' };
+const ROW = { wide: { 9: 55, 11: 45, 13: 38 }, a4: { 9: 86, 11: 70, 13: 60 } };
+// A project with no scale: the accent from near white to near black.
+const ownAccent = () => [0.9, 0.75, 0.6, 0.45, 0.25].map((n) => mix(C.accent, '#FFFFFF', n)).concat(C.accent, [0.15, 0.3, 0.45, 0.6, 0.72].map((n) => mix(C.accent, '#000000', n)));
+const nameOf = (th, hex) => (th.allColours || th.colours || []).find((c) => String(c.hex).toUpperCase() === hex)?.name || '';
+
+PAGES['tint-steps'] = page((P, g, ctx, th) => {
+  const a4 = g.a4, size = a4 ? 'a4' : 'wide', { W, H, M, TOP } = LAYOUT[size], G = GRID[size];
+  const scale = (th.tintSteps || ownAccent()).map((h) => h.toUpperCase()), n = scale.length;
+  const names = STEPS[n]?.split(' ') || scale.map((_, i) => String((i + 1) * 100));
+  const near = scale.indexOf(th.tintFrom);   // no exact match opens no row
+  const row = near < 0 ? (H - TOP) / n : ROW[size][n] || Math.floor((H - TOP) / (n + 1.3));
+  const open = near < 0 ? row : H - TOP - row * (n - 1);
+  const z = a4 ? 26 : n === 13 ? 21 : 24, c2 = a4 ? 214 : 240, c3 = a4 ? 440 : 760;
+  let body = '', edge = TOP;
+  scale.forEach((hex, i) => {
+    const h = i === near ? open : row, y = Math.round(edge), tall = Math.round(edge + h) - y, k = inkOn(hex), mid = y + tall / 2;
+    body += rect(P, { x: 0, y, w: W, h: tall + 1, bg: hex });
+    if (i !== near) {
+      body += txt(P, { id: 'step', x: M, y: mid - (z + 4) / 2, size: z, line: z + 4, wt: 600, c: k, h: names[i], st: nowrap })
+        + value(P, { x: c2, y: mid - 12, size: 20, line: 24, c: k, h: hex })
+        + txt(P, { x: c3, y: mid - 12, size: 18, line: 24, c: k, h: reads(hex), st: nowrap });
+    } else {
+      const zs = a4 ? 52 : 64, zn = a4 ? 30 : 36, zh = a4 ? 22 : 24, w = W - c3 - 20, name = nameOf(th, hex);
+      const lines = name ? Math.min(2, linesOf(th, name, zn, w, 600)) : 0, top = mid - (lines * (zn + 4) + 22) / 2;
+      body += txt(P, { id: 'step', x: M, y: mid - zs / 2, size: zs, line: zs, wt: 600, c: k, h: names[i], st: nowrap })
+        + value(P, { x: c2, y: mid - 25, size: zh, line: 28, c: k, h: hex })
+        + txt(P, { x: c2, y: mid + 3, size: 16, line: 22, c: k, h: reads(hex), st: nowrap })
+        // the colour's name over "Your colour"; a colour with no name keeps the two words, large
+        + (name ? txt(P, { x: c3, y: top, w, size: zn, line: zn + 4, wt: 600, c: k, h: name, st: lines === 1 ? nowrap : 'text-wrap:balance;' })
+          + txt(P, { x: c3, y: top + lines * (zn + 4), size: 16, line: 22, wt: 500, c: k, h: 'Your colour', st: nowrap })
+          : txt(P, { x: c3, y: mid - (zn + 4) / 2, size: zn, line: zn + 4, wt: 600, c: k, h: 'Your colour', st: nowrap }));
+    }
+    if (i === 0 && contrast(hex, C.bone) < 1.5) body += line(P, 0, y, W, 1, C.hair);
+    if (i && contrast(hex, scale[i - 1]) < 1.12) body += line(P, 0, y, W, 1, k, 0.18);   // two steps too close to tell apart get a line
+    edge += h;
+  });
+  const title = titleBlock(P, th, ctx.title, g, G, a4 ? 107 : 97, W - 2 * M);
   body += runHead(P, th, G, { part: PART, c: C.ink, c2: C.t3 }) + title.html;
   return section(g, ctx, C.bone, C.ink, body);
 }, 'bone');
