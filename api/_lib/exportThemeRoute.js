@@ -17,9 +17,10 @@
 // A print row's html is a stand-alone document for the browser's print window: no script, no inline handler, no link to a file
 // that is not in it, fonts as data URLs, and a Content-Security-Policy meta that allows nothing else (PRINT_CSP).
 //
-// Every file name comes from brand.slug (limited to [a-z0-9-] by the engine) and the theme id, never from the project name.
+// Every file name is made of plain letters, digits and hyphens (fileWord, brand.slug) and the theme id, never the project name as typed.
 
 import { EXPORT_THEMES, THEME_ROW_FORMATS, isThemeRowFormat, themeHasRow, themeHasPage, isV2ExportTheme } from '../../src/data/exportThemes.js'
+import { fileWord } from '../../src/config/kitLetters.js'
 import { assertThemeAccess } from './themeAccess.js'
 import { failureFields } from './errorSite.js'
 import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
@@ -94,7 +95,7 @@ export async function renderThemeExport({ theme, row, format, design, projectNam
   if (problem) throw new Error(problem.code)
   const E = engine || await loadEngine()
   const brand = E.projectToBrand({ design, projectName, fit: true })
-  const slug = brand.slug.replace(/^p-/, '') || 'brand'
+  const slug = fileWord(projectName) || brand.slug.replace(/^p-/, '') || 'brand'
   const tag = page === undefined ? '' : `-${page}`
   return v2Export(E, { theme, format, design, page, brand, free: freeEdition !== false, dir: `${slug}-brand-guidelines-${theme}${tag}`, kitEdits, plan })
 }
