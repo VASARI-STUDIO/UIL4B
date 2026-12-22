@@ -4,7 +4,7 @@
 // other project is asked about before its parts are replaced. The Undo is one Tab
 // away, and a later message only covers it for a moment.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 const EMAIL = 'free.user@uil4b.test'
@@ -81,6 +81,40 @@ test('the open project comes first, saves without a question and makes no second
   await expect(askFor(page, 'Pier')).toHaveCount(0)
   expect((await saved(page, 'p2')).palette.colors[0].toLowerCase()).not.toBe('#2f5d3a')
   expect(await all(page)).toHaveLength(2)
+})
+
+// BREAK: leave the old `source.at` on the board after an Undo and the type save drops the palette.
+test('after Undo, the open project still takes the whole design from a type tool', async ({ page }) => {
+  watch(page, 'a designer who undoes a save, changes the type and saves again')
+  await start(page)
+  await go(page, '/projects/p2')
+  await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+  await expect(page).toHaveURL(/create\/palette/)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').source?.projectId)).toBe('p2')
+  await page.getByRole('button', { name: 'Randomise' }).click()
+  await openSave(page)
+  await menu(page).getByRole('button', { name: 'Save to Pier' }).click()
+  await expect(shown(page, 'Updated: Pier')).toBeVisible()
+  await shown(page, 'Updated: Pier').getByRole('button', { name: 'Undo' }).click()
+  await expect(shown(page, '“Pier” is back as it was')).toBeVisible()
+  expect((await saved(page, 'p2')).palette.colors[0]).toBe('#2F5D3A')
+
+  // Working on: a new palette on the board, then a new ratio.
+  const onBoard = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).palette.colors)
+  await page.getByRole('button', { name: 'Randomise' }).click()
+  await expect.poll(async () => (await onBoard())[0]).not.toBe('#2F5D3A')
+  const mine = await onBoard()
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/create/type-scale')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await chooseMenuOption(page, page.getByLabel('Scale ratio'), '1.5')
+  await page.getByRole('button', { name: 'Save to a project' }).first().click()
+  await page.getByRole('button', { name: 'Pier', exact: true }).click()
+  await expect(shown(page, /Updated: Pier$/), 'nobody else changed it').toBeVisible()
+  const after = await saved(page, 'p2')
+  expect(after.typeScale.ratio).toBe(1.5)
+  expect(after.palette.colors).toEqual(mine)
 })
 
 test('a palette just drawn counts as something to save', async ({ page }) => {

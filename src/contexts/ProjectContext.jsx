@@ -525,11 +525,13 @@ export function ProjectProvider({ children }) {
     let plan = null
     let before = null
     let after = null
+    let wasCurrent = false
     const next = changeExisting(projectStore, userKey, id, (p) => {
       const { projectId, at: openedAt } = design.source || {}
       // The board was opened from this project, which has been saved somewhere else since. A caller that
       // asks to be told gets to write only what was changed here.
       if (opts.ifCurrent && projectId === id && openedAt && openedAt !== p.updatedAt) throw changedElsewhereError()
+      wasCurrent = projectId === id && !!openedAt && openedAt === p.updatedAt
       const whole = savesWhole(design, p, opts)
       plan = planOverwrite(p.design, board)
       // An empty design is never a save, not even over the project it came from.
@@ -556,15 +558,18 @@ export function ProjectProvider({ children }) {
       if (uidRef.current !== uid) throw new Error(UNDO_LATE)
       const held = latestProjects().find((p) => p.id === id)
       if (!held || !designsMatch(held.design, after)) { reloadProjects(); throw new Error(UNDO_LATE) }
+      const undoneAt = new Date().toISOString()
       const undone = changeExisting(projectStore, userKey, id, (p) => (
-        { ...p, design: before, updatedAt: new Date().toISOString() }
+        { ...p, design: before, updatedAt: undoneAt }
       ), holdRefused())
       if (!undone) throw notSavedError()
       setAllProjects(undone)
       // The board goes back too, unless it has been worked on since.
       if (designsMatch(designRef.current, boardNow)) {
-        designRef.current = boardBefore
-        setDesign(boardBefore)
+        // The project is as it was when this board was opened from it, so the board is current again.
+        const back = wasCurrent ? { ...boardBefore, source: { ...boardBefore.source, at: undoneAt } } : boardBefore
+        designRef.current = back
+        setDesign(back)
         remountTool()
       }
     }
