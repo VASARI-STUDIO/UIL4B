@@ -646,6 +646,11 @@ for (const width of [390, 1440]) {
 for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) {
   test(`at ${width}x${height} Font Pair's preview ends above the dock and no family name breaks inside a word`, async ({ page }) => {
     watch(page, `a designer pairing fonts at ${width}x${height}`)
+    // The full font list, so the "bundled list" notice does not take the room under the toolbar.
+    await page.addInitScript(() => {
+      const font = (family, category, popularity) => ({ family, category, popularity, variants: [400, 500, 600, 700], subsets: ['latin'], italics: true, italicWeights: [400, 700] })
+      localStorage.setItem('vs-gf-catalog', JSON.stringify({ t: Date.now(), fonts: [font('Instrument Sans', 'sans-serif', 0), font('Inter', 'sans-serif', 1), font('Playfair Display', 'serif', 2)] }))
+    })
     await page.setViewportSize({ width, height })
     await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
     await expect.poll(() => page.evaluate(() => {
@@ -657,6 +662,15 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) 
     expect(words.filter((w) => w.lines !== 1)).toEqual([])
   })
 }
+
+test('at 390x600, with the "bundled list" notice showing, a scroll brings Font Pair\'s preview controls clear of the dock', async ({ page }) => {
+  watch(page, 'a designer whose full font list did not load')
+  await page.setViewportSize({ width: 390, height: 600 })
+  await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+  await expect(page.getByText('Showing a bundled list')).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.evaluate(() => document.querySelector('.fpr-dock').getBoundingClientRect().top - document.querySelector('.fpr-stage .ps-dock').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0)
+})
 
 // BREAK: save only the changed side in FontMatcher's savePair and the body reads Inter after the reload.
 test('a pair with one side changed is the same pair after a reload', async ({ page }) => {
