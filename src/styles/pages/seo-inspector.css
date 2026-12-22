@@ -126,7 +126,7 @@
 
 .seo-page .seo-btn--primary:hover { background: var(--v3-ink-hover); }
 
-.seo-page .seo-btn--primary:disabled { color: var(--tl-dis-ink, var(--v3-ink-3)); background: var(--tl-wash-2); cursor: not-allowed; }
+.seo-page .seo-btn--primary:disabled { color: var(--tl-dim); background: var(--tl-wash-2); cursor: not-allowed; }
 
 /* ── Inputs ───────────────────────────────────────────────────────────────── */
 
