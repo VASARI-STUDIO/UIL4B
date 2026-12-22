@@ -10,7 +10,7 @@
 //   gradientGallery.js decodeGradientParams: ignore gc -> "a link carries the centre ..."
 //   GradientCentre.jsx: pointer move ignored         -> "dragging the dot moves the centre"
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openGeometry } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
@@ -70,40 +70,50 @@ for (const screen of SCREENS) {
       await expect(dot(page)).toHaveAttribute('aria-label', /^Gradient centre: (19|20|21)% across, (79|80|81)% down$/)
     })
 
+    // The code well is in the Controls sheet on a phone; the centre fields, the dot and the angle bar are inert behind
+    // it. So the code is read with the sheet open and the centre is set with it closed (a no-op from 768 up).
+    const inSheet = async (page, fn) => {
+      await openGradientControls(page)
+      await fn()
+      await closeGradientControls(page)
+    }
+
     test('typing a centre changes the CSS, Tailwind class and SVG', async ({ page }) => {
       watch(page, 'developer setting a centre')
       await go(page, RADIAL)
       await openGeometry(page)
       await fieldX(page).fill('30')
       await fieldY(page).fill('40')
-      await expect(code(page)).toContainText('radial-gradient(at 30% 40%,')
-      await page.getByRole('tab', { name: 'Tailwind', exact: true }).click()
-      await expect(code(page)).toContainText('at_30%_40%')
-      await page.getByRole('tab', { name: 'SVG', exact: true }).click()
-      await expect(code(page)).toContainText('cx="180" cy="160"')
-      await page.getByRole('tab', { name: 'CSS', exact: true }).click()
+      await inSheet(page, async () => {
+        await expect(code(page)).toContainText('radial-gradient(at 30% 40%,')
+        await page.getByRole('tab', { name: 'Tailwind', exact: true }).click()
+        await expect(code(page)).toContainText('at_30%_40%')
+        await page.getByRole('tab', { name: 'SVG', exact: true }).click()
+        await expect(code(page)).toContainText('cx="180" cy="160"')
+        await page.getByRole('tab', { name: 'CSS', exact: true }).click()
+      })
       await fieldX(page).fill('50')
       await fieldY(page).fill('50')
-      await expect(code(page), 'the middle is written as before').toContainText('radial-gradient(#1F4B8E')
+      await inSheet(page, () => expect(code(page), 'the middle is written as before').toContainText('radial-gradient(#1F4B8E'))
     })
 
     test('a conic gradient writes its centre where it wrote 50% 50%', async ({ page }) => {
       watch(page, 'designer on a conic gradient')
       await go(page, CONIC)
-      await expect(code(page)).toContainText('from 90deg at 50% 50%')
+      await inSheet(page, () => expect(code(page)).toContainText('from 90deg at 50% 50%'))
       await dot(page).focus()
       await page.keyboard.press('Shift+ArrowLeft')
-      await expect(code(page)).toContainText('from 90deg at 40% 50%')
+      await inSheet(page, () => expect(code(page)).toContainText('from 90deg at 40% 50%'))
     })
 
     test('a link carries the centre, and a link without one opens centred', async ({ page }) => {
       watch(page, 'person opening a shared link')
       await go(page, RADIAL_AT)
       await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 20% across, 70% down')
-      await expect(code(page)).toContainText('at 20% 70%')
+      await inSheet(page, () => expect(code(page)).toContainText('at 20% 70%'))
       await go(page, RADIAL)
       await expect(dot(page)).toHaveAttribute('aria-label', 'Gradient centre: 50% across, 50% down')
-      await expect(code(page)).not.toContainText(' at ')
+      await inSheet(page, () => expect(code(page)).not.toContainText(' at '))
     })
   })
 }

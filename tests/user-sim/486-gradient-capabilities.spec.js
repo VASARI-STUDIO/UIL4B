@@ -13,7 +13,7 @@
 //   GradientGenerator.jsx: the Base colour lock button given aria-disabled="true"
 //       -> "a Free press on Base colour ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openGeometry } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
@@ -48,9 +48,13 @@ for (const screen of SCREENS) {
       const tab = (name) => page.getByRole('tab', { name, exact: true })
       for (const [url, hasSvg] of [[LINEAR, true], [RADIAL, true], [CONIC, false]]) {
         await go(page, url)
+        // The code tabs are in the Controls sheet on a phone, and the open sheet makes the toolbar's Save inert: open it to
+        // read the tabs and close it before Save (both no-ops from 768 up).
+        await openGradientControls(page)
         await expect(tab('CSS')).toBeVisible()
         await expect(tab('Tailwind')).toBeVisible()
         await expect(tab('SVG'), `SVG tab for ${url}`).toHaveCount(hasSvg ? 1 : 0)
+        await closeGradientControls(page)
         await page.getByRole('button', { name: 'Save or share' }).click()
         const menu = page.getByRole('dialog', { name: 'Save, share and export this gradient' })
         await expect(menu.getByRole('button', { name: /Download SVG/ })).toHaveCount(hasSvg ? 1 : 0)

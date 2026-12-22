@@ -38,7 +38,7 @@
 //                    the same dialog get between them. The heading's WORDS are
 //                    untouched and stay approval-gated.
 import { test, expect } from './base.js'
-import { go, signIn, watch, openChosenDialog } from './helpers.js'
+import { go, signIn, watch, openChosenDialog, openGradientControls } from './helpers.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -260,6 +260,7 @@ test.describe('the gradient stop hex reads as a field', () => {
         const { ctx, page } = await at(browser, width, theme)
         watch(page, `designer typing a hex at ${width} ${theme}`)
         await go(page, '/create/gradient')
+        await openGradientControls(page)
         await settled(page)
 
         // POSITIVE CONTROL: the selected stop's field exists, so a page that
@@ -296,6 +297,7 @@ test.describe('the gradient stop hex reads as a field', () => {
     const { ctx, page } = await at(browser, 320)
     watch(page, 'designer editing a gradient on the narrowest phone')
     await go(page, '/create/gradient')
+    await openGradientControls(page)
     await settled(page)
 
     const m = await page.evaluate(() => {

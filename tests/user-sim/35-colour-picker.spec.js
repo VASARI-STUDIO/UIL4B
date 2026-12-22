@@ -16,7 +16,7 @@
 // tests/unit/recent-colors.test.js. What needs a browser is that the picker is
 // wired to both.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch } from './helpers.js'
+import { chooseMenuOption, go, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const TRIGGER = '.cpk-trigger'
@@ -26,6 +26,7 @@ const FORMAT = '.cpk-format'
 
 async function openPicker(page) {
   await go(page, ROUTE)
+  await openGradientControls(page)
   await page.locator(TRIGGER).first().click()
   await expect(page.locator(PANEL)).toBeVisible()
 }
@@ -325,6 +326,7 @@ test.describe('colour picker', () => {
   // gradient opens one of these per stop, and before this they were identical.
   test('the panel names the colour it is editing', async ({ page }) => {
     await go(page, ROUTE)
+    await openGradientControls(page)
     // Every stop row has its own swatch, and the swatch opens that stop's picker.
     await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
     await expect(page.locator(PANEL)).toBeVisible()
