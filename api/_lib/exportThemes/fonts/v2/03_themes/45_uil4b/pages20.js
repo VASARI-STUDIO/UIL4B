@@ -36,11 +36,11 @@ PAGES['status-colours'] = page((P, g, ctx, th) => {
       + txt(P, { x, y: y + (a4 ? 70 : 34), w, size: 16, line: 22, c: ink, h: use, st: nowrap })
       + txt(P, { x, y: y + (a4 ? 92 : 56), w, size: 16, line: 22, wt: 500, c: ink, h: `${ratio(contrast(c, ground))} on ${on}`, st: nowrap });
     const cell = (hex, label, step, x, y, w, h) => {
-      const k = inkOn(hex), tx = x + (a4 ? 20 : 16), ty = y + Math.round((h - 68) / 2);
+      const k = inkOn(hex), tx = x + (a4 ? 20 : 16), ty = y + Math.round((h - 72) / 2);
       return rect(P, { x, y, w: w + (a4 ? 1 : 0), h: h + 1, bg: hex })
         + value(P, { x: tx, y: ty, size: 20, line: 28, c: k, h: hex.toUpperCase() })
-        + txt(P, { x: tx, y: ty + 28, size: 14, line: 20, wt: 500, c: k, h: label, st: nowrap })
-        + txt(P, { x: tx, y: ty + 48, size: 14, line: 20, c: k, h: `Step ${step}`, st: nowrap });
+        + txt(P, { x: tx, y: ty + 28, size: 16, line: 22, wt: 500, c: k, h: label, st: nowrap })
+        + txt(P, { x: tx, y: ty + 50, size: 16, line: 22, c: k, h: `Step ${step}`, st: nowrap });
     };
     // One value is one cell. When the chosen colour already reads on a page, its cell grows over that place.
     const chosen = L.base;

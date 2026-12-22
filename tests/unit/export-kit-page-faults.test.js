@@ -25,9 +25,10 @@ const sectionOf = async (theme, id) => {
   return book.html.split('<section').find((s) => s.slice(0, 160).includes(`data-id="${id}"`))
 }
 
-test('1. the Toolbook palette prints the last colour line whole', async () => {
+test('1. the Toolbook palette prints each job whole, and none for a colour with no job of its own', async () => {
   const text = (await sectionOf('45-uil4b', 'palette')).replace(/<[^>]+>/g, '')
-  assert.ok(text.includes('Where the main colours need a companion.'))
+  assert.ok(text.includes('Buttons, links and the one thing to do next.'))
+  assert.ok(!text.includes('Where the main colours need'))
 })
 
 test('2. a fitted ink has its own name and the chosen colour keeps its name', () => {

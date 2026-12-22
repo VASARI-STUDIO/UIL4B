@@ -51,7 +51,7 @@ for (const [label, { design, name }] of Object.entries(REAL)) {
     assert.equal(brand.name, brand.logo.showcase.wordmark)
     const share = brand.colours.reduce((a, c) => a + c.share, 0)
     assert.ok(Math.abs(share - 1) < 0.002, `colour shares add up to ${share}`)
-    assert.ok(brand.colours.length <= 12, 'at most twelve colours')
+    assert.ok(brand.colours.length <= 16, 'the six slots and at most ten more')
     assert.deepEqual(brand.type.scale.map((t) => t.token), ['display', 'headline', 'title', 'body', 'label', 'caption'])
     for (const t of brand.type.scale) {
       assert.ok(t.size >= 6 && t.size <= 400 && t.line >= 1 && t.line <= 2.5, `${t.token} is ${t.size} / ${t.line}`)
