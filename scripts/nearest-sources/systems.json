@@ -55,7 +55,7 @@
       "source": "Munsell renotation data (the 'real' set) as bundled with the colour-science library",
       "sourceUrl": "https://raw.githubusercontent.com/colour-science/colour/v0.4.7/colour/notation/datasets/munsell/real.py",
       "licence": "BSD-3-Clause, Colour Developers (the library bundling the data)",
-      "licenceUrl": "https://github.com/colour-science/colour/blob/develop/LICENSE.txt",
+      "licenceUrl": "https://github.com/colour-science/colour/blob/develop/LICENSE",
       "owner": "Colour Developers (the colour-science library)",
       "credit": "Munsell notation from the 1943 renotation data. Munsell® is a trademark of X-Rite, Incorporated. This isn't the Munsell Book of Color, and UI L4B isn't affiliated with X-Rite.",
       "budgetGzip": 35840,
