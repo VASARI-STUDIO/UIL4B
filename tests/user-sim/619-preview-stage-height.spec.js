@@ -16,11 +16,18 @@
 // gradient gallery), fewest characters 50 (the social cards). So: stage 250, root 150 and 0.3 of the stage
 // (a centred sheet passes, a strip or an empty box does not), 20 characters.
 //
-// The scene picker's name is also checked at 390 and 360 on Font Pair and Semantic Colour. 320 is left out on
-// purpose: Font Pair's label is still clipped there, a known design question.
+// The scene picker's name is also checked at 430, 390 and 360 on Font Pair and Semantic Colour: it must have
+// a width and show whole. 320 is left out on purpose: Font Pair's label is still clipped there, a known
+// design question.
+//
+// SCROLL, at 390 and 1440 in each tool: another scene (picker sheet, tab click, arrow key) opens at its top,
+// with "More below" and the stage's tab stop matching the new scene; a theme or check switch on the same
+// scene keeps the place: the same scrollTop (or the new end, if the content got shorter), or, where the
+// scene's height changed above it, the same text at the same spot (the browser's scroll anchoring).
 //
 // BREAK: build with origin/main's src/styles/pages/tint.css (the Tint cases fail at all five widths), or with
-// its src/styles/tool-previews/stage.css (the picker label cases fail).
+// its src/styles/tool-previews/stage.css (the picker label cases fail). Remove resetKey={sceneId} from
+// PreviewStage.jsx and the "opens at its top" cases fail.
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
@@ -187,7 +194,7 @@ for (const preview of PREVIEWS) {
 
 test.describe('the scene picker name is readable on a phone', () => {
   for (const url of ['/create/font-pair', '/create/semantic-color']) {
-    for (const width of [390, 360]) {
+    for (const width of [430, 390, 360]) {
       test(`${url} at ${width}px`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true })
         const page = await ctx.newPage()
@@ -196,12 +203,243 @@ test.describe('the scene picker name is readable on a phone', () => {
         const pick = visible(page, '.ps-dock .ps-pick')
         await expect(pick).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
-        const cut = await pick.evaluate((btn) => [btn, ...btn.querySelectorAll('*')]
-          .filter((el) => el.clientWidth > 0 && el.textContent.trim() && getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1)
-          .map((el) => `"${el.textContent.trim()}" shows ${el.clientWidth} of ${el.scrollWidth}px`))
-        expect(cut, 'the picker name is not cut off').toEqual([])
+        const name = await pick.locator('.ps-pick-n').evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const button = el.closest('button').getBoundingClientRect()
+          return {
+            text: el.textContent.trim(),
+            width: el.clientWidth,
+            cut: Math.max(0, el.scrollWidth - el.clientWidth - 1),
+            outside: box.left < button.left - 1 || box.right > button.right + 1,
+          }
+        })
+        expect(name.text, 'the picker names the scene').not.toBe('')
+        expect(name.width, `"${name.text}" has a width`).toBeGreaterThan(0)
+        expect({ cut: name.cut, outside: name.outside }, `"${name.text}" shows whole`).toEqual({ cut: 0, outside: false })
         await ctx.close()
       })
     }
   }
 })
+
+// Scrolling the stage.
+const SCROLL_TOOLS = ['Palette', 'Contrast inline', 'Contrast dialog', 'Type Scale dialog', 'Font Pair', 'Semantic Colour', 'Gradient']
+  .map((name) => PREVIEWS.find((p) => p.name === name))
+// A phone has no Contrast dialog: the inline preview is the only one there.
+const scrollTools = (width) => SCROLL_TOOLS.filter((p) => width >= 768 || p.name !== 'Contrast dialog')
+
+async function openStage(page, preview) {
+  const root = await preview.open(page)
+  await root.locator('.tp-stage:visible').first().scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  return root
+}
+
+// Every visible stage (a compared preview has two): where it is, how far it can go, and what it offers.
+const stageState = (root) => root.locator('.tp-stage:visible').evaluateAll((els) => els.map((el) => {
+  const over = el.scrollHeight - el.clientHeight
+  const scrollable = /auto|scroll/.test(getComputedStyle(el).overflowY)
+  return {
+    top: Math.round(el.scrollTop),
+    max: scrollable ? Math.max(0, Math.round(over)) : 0,
+    tabStop: el.getAttribute('tabindex'),
+    wantTabStop: scrollable && over > 1 ? '0' : '-1',
+    named: /, scrolls$/.test(el.getAttribute('aria-label') || ''),
+    more: Boolean(el.closest('.tp-frame').querySelector('.tp-more')),
+    wantMore: scrollable && over > 8,
+  }
+}))
+
+const scrollToEnd = async (root) => {
+  await root.locator('.tp-stage:visible').evaluateAll((els) => els.forEach((el) => { el.scrollTop = el.scrollHeight }))
+  return stageState(root)
+}
+
+// The scene tabs: on the page from 768, in the picker's sheet on a phone (opened on demand).
+async function sceneTabs(page, root) {
+  const pick = root.locator('.ps--phone .ps-pick:visible')
+  const sheet = page.getByRole('dialog', { name: 'Previews', exact: true })
+  if (!(await sheet.count()) && !(await pick.count())) return root.getByRole('tablist', { name: 'Previews' }).first().getByRole('tab')
+  if (!(await sheet.count())) await pick.click()
+  await expect(sheet).toBeVisible()
+  return sheet.getByRole('tab')
+}
+
+async function sceneCount(page, root) {
+  const tabs = await sceneTabs(page, root)
+  await expect.poll(() => tabs.count(), 'the preview lists its scenes').toBeGreaterThan(1)
+  const count = await tabs.count()
+  const close = page.getByRole('button', { name: 'Close previews' })
+  if (await close.count()) await close.click()
+  return count
+}
+
+// Picks scene `to` by clicking its tab, or with one arrow key from the selected tab next to it.
+async function pickScene(page, root, to, how) {
+  const tabs = await sceneTabs(page, root)
+  const phone = (await root.locator('.ps--phone').count()) > 0
+  if (how === 'tab') await tabs.nth(to).click()
+  else {
+    const list = tabs.first().locator('xpath=ancestor::*[@role="tablist"][1]')
+    const vertical = (await list.getAttribute('aria-orientation')) === 'vertical'
+    const from = await tabs.evaluateAll((els) => els.findIndex((el) => el.getAttribute('aria-selected') === 'true'))
+    await tabs.nth(from).focus()
+    await page.keyboard.press(to > from ? (vertical ? 'ArrowDown' : 'ArrowRight') : (vertical ? 'ArrowUp' : 'ArrowLeft'))
+  }
+  // A phone's sheet closes on the pick; from 768 the tab stays on screen.
+  if (phone) await expect(page.getByRole('dialog', { name: 'Previews', exact: true })).toHaveCount(0)
+  else await expect(tabs.nth(to)).toHaveAttribute('aria-selected', 'true')
+}
+
+const topFaults = (rows) => (rows.length === 0 ? ['no stage on screen'] : rows.flatMap((r) => [
+  r.top !== 0 && `opened ${r.top}px down`,
+  r.more !== r.wantMore && `"More below" ${r.more ? 'shown' : 'missing'} (${r.max}px to scroll)`,
+  r.tabStop !== r.wantTabStop && `tabindex ${r.tabStop}, want ${r.wantTabStop} (${r.max}px to scroll)`,
+  r.named !== (r.wantTabStop === '0') && `region name ${r.named ? 'says' : 'omits'} "scrolls" (${r.max}px to scroll)`,
+].filter(Boolean)))
+
+// The text lines on the first stage, with how far down the stage each one sits.
+const inView = (root) => root.locator('.tp-stage:visible').first().evaluate((stage) => {
+  const s = stage.getBoundingClientRect()
+  return [...stage.querySelectorAll('.tp-viewport *')]
+    .filter((el) => !el.children.length && el.textContent.trim() && el.checkVisibility({ visibilityProperty: true }))
+    .map((el) => ({ text: el.textContent.trim(), y: Math.round(el.getBoundingClientRect().top - s.top) }))
+    .filter((row) => row.y >= 0 && row.y < s.height)
+})
+
+// Theme: in the header or the scene list; on an inline phone, inside the picker's sheet.
+async function switchTheme(page, root) {
+  let group = root.getByRole('group', { name: 'Preview theme' }).first()
+  if (!(await group.count())) {
+    await root.locator('.ps--phone .ps-pick:visible').click()
+    group = page.getByRole('group', { name: 'Preview theme' }).first()
+  }
+  await group.locator('button[aria-pressed="false"]').click()
+}
+
+// The check toggle: beside the stage, or in a phone's More sheet.
+const moreButton = (root) => root.locator('.ps--phone button[aria-label="More"]:visible')
+
+async function hasCheck(page, root) {
+  if (await root.locator('.ps-tog:visible').count()) return true
+  if (!(await moreButton(root).count())) return false
+  await moreButton(root).click()
+  const found = await page.getByRole('dialog', { name: 'More', exact: true }).locator('.ps-tog').count()
+  await page.getByRole('button', { name: 'Close more' }).click()
+  return found > 0
+}
+
+async function pressCheck(page, root) {
+  const direct = root.locator('.ps-tog:visible').first()
+  if (await direct.count()) return direct.click()
+  await moreButton(root).click()
+  await page.getByRole('dialog', { name: 'More', exact: true }).locator('.ps-tog').click()
+}
+
+for (const width of [390, 1440]) {
+  test.describe(`at ${width}px another scene opens at its top`, () => {
+    for (const preview of scrollTools(width)) {
+      for (const how of ['tab', 'arrow']) {
+        const by = width < 768 ? (how === 'tab' ? 'the picker sheet' : 'an arrow key in the picker sheet') : (how === 'tab' ? 'a tab click' : 'an arrow key')
+        test(`${preview.name}, by ${by}`, async ({ page }) => {
+          watch(page, `a visitor changing scene in ${preview.name} at ${width}px with ${by}`)
+          // At 1440 by 800 only one Gradient scene scrolls, so nothing could be shown: a shorter window.
+          await page.setViewportSize({ width, height: preview.name === 'Gradient' && width >= 768 ? 600 : HEIGHT })
+          const root = await openStage(page, preview)
+          const count = await sceneCount(page, root)
+          const forward = Array.from({ length: count - 1 }, (_, i) => i + 1)
+          // Tabs go round the ring; arrows do not wrap, so they walk to the last scene and back.
+          const order = how === 'tab' ? [...forward, 0] : [...forward, ...forward.map((i) => i - 1).reverse()]
+          let proved = 0
+          let from = 0
+          for (const to of order) {
+            const left = await scrollToEnd(root)
+            await pickScene(page, root, to, how)
+            let rows = []
+            await expect.soft.poll(async () => { rows = await stageState(root); return topFaults(rows) }, { message: `scene ${from + 1} to ${to + 1}`, timeout: 3000 }).toEqual([])
+            // Only a move from a scrolled stage to one that can scroll shows anything.
+            if (left.some((r) => r.top > 0) && rows.some((r) => r.max > 0)) proved += 1
+            from = to
+          }
+          expect(proved, 'at least one move started scrolled and landed on a scene that scrolls').toBeGreaterThan(0)
+        })
+      }
+    }
+  })
+
+  test.describe(`at ${width}px the same scene keeps its place`, () => {
+    for (const preview of scrollTools(width)) {
+      test(`${preview.name}: theme and check switches`, async ({ page }) => {
+        watch(page, `a visitor switching theme part way down ${preview.name} at ${width}px`)
+        await page.setViewportSize({ width, height: HEIGHT })
+        const root = await openStage(page, preview)
+        const count = await sceneCount(page, root)
+        // The first scene that scrolls (the Gradient Hero does not at 1440).
+        let scrolls = false
+        for (let i = 0; i < count && !scrolls; i += 1) {
+          if (i) await pickScene(page, root, i, 'tab')
+          scrolls = await expect.poll(async () => (await stageState(root)).some((r) => r.max > 0), { timeout: 1500 }).toBe(true).then(() => true, () => false)
+        }
+        expect(scrolls, 'a scene that scrolls').toBe(true)
+
+        const switches = [['theme', switchTheme], ['theme back', switchTheme]]
+        if (await hasCheck(page, root)) switches.push(['check toggle', pressCheck], ['check toggle back', pressCheck])
+        for (const [label, act] of switches) {
+          const before = await scrollToEnd(root)
+          const seen = await inView(root)
+          await act(page, root)
+          // The new content has to be laid out before its end means anything.
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+          let after = []
+          await expect.soft.poll(async () => {
+            after = await stageState(root)
+            const now = await inView(root)
+            const anchored = seen.length > 0 && seen.every((a) => now.some((b) => b.text === a.text && Math.abs(b.y - a.y) <= 2))
+            return after.map((r, i) => Math.abs(r.top - Math.min(before[i].top, r.max)) <= 1 || (r.top > 0 && anchored))
+          }, { message: `${label}: from ${before.map((r) => r.top)}px`, timeout: 3000 }).toEqual(before.map(() => true))
+          if (process.env.STAGE_LOG) console.log('PLACE', preview.name, width, label, JSON.stringify({ before: before.map((r) => r.top), after: after.map((r) => [r.top, r.max]) }))
+        }
+      })
+    }
+  })
+}
+
+// A pinned step's rings are measured from the scene, so after a scene change they must sit on the new one.
+const ringState = (root) => root.evaluate((host) => {
+  const rings = [...host.querySelectorAll('.ps-ring')].map((r) => r.getBoundingClientRect())
+  const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')].filter((n) => n.getClientRects().length)
+  const near = (ring, node) => {
+    const r = node.getBoundingClientRect()
+    const pad = parseFloat(getComputedStyle(node).getPropertyValue('--ps-ring-pad')) || 3
+    return Math.abs(ring.left - (r.left - pad)) <= 2 && Math.abs(ring.top - (r.top - pad)) <= 2
+      && Math.abs(ring.width - (r.width + pad * 2)) <= 2 && Math.abs(ring.height - (r.height + pad * 2)) <= 2
+  }
+  const exact = [...new Set(nodes.map((n) => n.dataset.role))].some((role) => {
+    const set = nodes.filter((n) => n.dataset.role === role)
+    return set.length === rings.length && rings.every((ring) => set.some((n) => near(ring, n)))
+  })
+  return { rings: rings.length, exact }
+})
+
+for (const width of [390, 1440]) {
+  test(`at ${width}px Type Scale's check-size rings follow a scene change`, async ({ page }) => {
+    watch(page, `a visitor changing scene with a size pinned at ${width}px`)
+    await page.setViewportSize({ width, height: HEIGHT })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Type Scale dialog'))
+    const count = await sceneCount(page, root)
+    if (await hasCheck(page, root)) await pressCheck(page, root)
+    const sizes = root.locator('.ps--phone .ps-quiet:visible')
+    if (await sizes.count()) await sizes.click()
+    await page.locator('.ps-lg:visible').first().click()
+    const close = page.getByRole('button', { name: 'Close colours' })
+    if (await close.count()) await close.click()
+    await expect.poll(async () => (await ringState(root)).exact && (await ringState(root)).rings > 0, 'the pinned step is ringed').toBe(true)
+    for (let to = 1; to < count; to += 1) {
+      await scrollToEnd(root)
+      await pickScene(page, root, to, 'tab')
+      await expect.soft.poll(async () => (await stageState(root)).map((r) => r.top), `scene ${to + 1} opens at its top`).toEqual([0])
+      await expect.soft.poll(() => ringState(root), `scene ${to + 1}: rings sit on the pinned step`).toMatchObject({ exact: true })
+      if (process.env.STAGE_LOG) console.log('RINGS', width, to, JSON.stringify(await ringState(root)))
+    }
+  })
+}
