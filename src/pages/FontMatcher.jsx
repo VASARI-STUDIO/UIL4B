@@ -15,7 +15,6 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
-import { DEFAULT_DESIGN } from '../data/designDefaults'
 import useToolSheet from '../hooks/useToolSheet'
 import useFaceStatus from '../hooks/useFaceStatus'
 import { trackFontCopy } from '../utils/analytics'
@@ -31,6 +30,7 @@ import { shortFamilyName } from '../utils/familyLabel'
 import FamilyWords from '../components/tool/FamilyWords'
 import { getLenis } from '../hooks/useSmoothScroll.js'
 import { consumePairDraft, ownTypeScale, readPairDraft, setScaleDraft } from '../utils/typeHandoff'
+import { boardPatch, openingPair as openPair, openingPicks, sameType } from '../utils/typeSave'
 // The shared sheets for the font picker, the catalogue notice and the loader,
 // then the page's own sheet, scoped under `.fpr-page`, the page root.
 import '../styles/deferred/tool-shell.css'
@@ -66,6 +66,8 @@ const PAIR_FALLBACK = {
   heading: { family: TYPE.family, weight: TYPE.headingWeight },
   body: { family: TYPE.family, weight: 400 },
 }
+// The scale a new project gets when the design has none: Type Scale's opening scale.
+const SCALE_FALLBACK = { base: 15, ratio: 1.618, lineHeight: 1.5, headingSpacing: 0, bodySpacing: 0 }
 
 // The category as the suggestions heading names it: "a sans heading", where the
 // running-text word for sans-serif is "sans serif".
@@ -93,8 +95,9 @@ const WEIGHT_COLS = 5
 // line with the category and weight count beside Lock. The trigger opens the
 // family's weights as a row of pills below the card. `headAction` is the slot's
 // own action: Shuffle on the heading, Best match on the body. Weights hold
-// nothing but weights.
-function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, headAction, locked, onToggleLock }) {
+// nothing but weights. `name` is the side's family; `font` is what draws it, a
+// stand-in when the catalogue does not list that family.
+function FamilyCard({ label, intent, fonts, font, name, weight, onPickFont, onWeight, headAction, locked, onToggleLock }) {
   const uid = useId()
   const [browsing, setBrowsing] = useState(false)
   const slot = label.split(' ')[0]
@@ -152,7 +155,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
         </div>
       </div>
       <div className="fpr-fam-row">
-        <span className="fpr-fam-name" data-face={face}>{font.family}</span>
+        <span className="fpr-fam-name" data-face={face}>{name}</span>
         <button
           ref={triggerRef}
           type="button"
@@ -182,7 +185,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
           className="fpr-lock"
           aria-pressed={locked}
           aria-label={`Lock ${label.toLowerCase()}`}
-          title={locked ? `${font.family} stays when you shuffle. Press to unlock.` : `Keep ${font.family} when you shuffle`}
+          title={locked ? `${name} stays when you shuffle. Press to unlock.` : `Keep ${name} when you shuffle`}
           onClick={onToggleLock}
         />
       </div>
@@ -243,7 +246,7 @@ function FamilySheet({ title, onClose, children }) {
 
 export default function FontMatcher({ onCopy, toast }) {
   const navigate = useNavigate()
-  const { design, setFonts, canSaveProjects } = useProject()
+  const { design, updateDesign, canSaveProjects } = useProject()
   // Below 768 the weights become a menu pill and the docked bar carries Copy CSS;
   // from 1024 the panel sits beside the work and the bar carries the note.
   const phone = useMedia('(max-width: 767px)')
@@ -255,27 +258,9 @@ export default function FontMatcher({ onCopy, toast }) {
   // never consumed — during render, so a render React throws away can't lose
   // it; the mount effect below empties the slot exactly once.
   const carried = readPairDraft()
-  const seedHeading = carried?.heading || design?.fonts?.heading
-  const seedBody = carried?.body || design?.fonts?.body
-
-  // A PAIRING TOOL MAY NOT OPEN SHOWING ONE FONT TWICE.
-  //
-  // designDefaults.js seeds both slots with Inter, so seedHeading?.family was
-  // always truthy and always "Inter" — the Playfair Display fallback beside it
-  // was unreachable, and the page opened with the masthead reading
-  // "Inter + Inter" under a lede that says "Two families". The one thing this
-  // tool exists to demonstrate was the one thing its first paint did not show.
-  //
-  // Only that untouched default is replaced. Any other saved pair is someone's choice, one family at
-  // two weights included (the page itself opens on one), so it comes back as it was left.
-  // (The same two Inters picked by hand look untouched too, and open on the kit's pair.)
-  const untouched = ['heading', 'body'].every((side) => {
-    const at = side === 'heading' ? seedHeading : seedBody
-    const first = DEFAULT_DESIGN.fonts[side]
-    return at?.family === first.family && (at.weight || first.weight) === first.weight
-  })
-  const seedPairs = Boolean(seedHeading?.family) && Boolean(seedBody?.family) && !untouched
-  const seed = seedPairs ? { heading: seedHeading, body: seedBody } : PAIR_FALLBACK
+  // The project's own pair opens as it was saved; only the blank board's untouched
+  // seed gives way to the kit's pair.
+  const seed = openPair(design, carried, PAIR_FALLBACK)
   // The pair the page opened on, kept for Reset; `seed` follows the project's
   // fonts and moves with every change.
   const [openingPair] = useState(() => seed)
@@ -283,6 +268,17 @@ export default function FontMatcher({ onCopy, toast }) {
   const [bodyName, setBodyName] = useState(() => seed.body.family)
   const [headingW, setHeadingW] = useState(() => seed.heading.weight || 700)
   const [bodyW, setBodyW] = useState(() => seed.body.weight || 400)
+  // Which sides the person chose here. The rest of the screen is the project's own
+  // or the page's opening pair (see utils/typeSave.js).
+  const [openingPicked] = useState(() => openingPicks(design, carried))
+  const [picked, setPicked] = useState(openingPicked)
+  // The scale has no controls here. One picked before the hand-off may not be on the
+  // board yet, so it is kept beside the pair; an unpicked one is left to the design.
+  const [carriedScale] = useState(() => Object.fromEntries(
+    Object.entries(carried?.scale || {}).filter(([field]) => openingPicked[field]),
+  ))
+  const ownScale = ownTypeScale(design)
+  const scaleNow = ownScale || carriedScale.base || carriedScale.ratio ? { ...SCALE_FALLBACK, ...ownScale, ...carriedScale } : null
   const [previewText, setPreviewText] = useState('')
   const [scene, setScene] = useState('article')
   const [ground, setGround] = useState(() => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'l' : 'd'))
@@ -426,6 +422,24 @@ export default function FontMatcher({ onCopy, toast }) {
     return () => { cancelled = true }
   }, [headingFont])
 
+  // The faces as the page holds them, by name: a family the catalogue does not list
+  // is drawn in a stand-in, and the stand-in must never be saved in its place.
+  const shownPair = useMemo(() => {
+    const face = (side, font, family, weight) => ({
+      family,
+      weight,
+      category: (font?.family === family && font.category) || design?.fonts?.[side]?.category || 'sans-serif',
+    })
+    return { heading: face('heading', headingFont, headingName, headingW), body: face('body', bodyFont, bodyName, bodyW) }
+  }, [design, headingFont, bodyFont, headingName, bodyName, headingW, bodyW])
+
+  // Write the sides that changed. The other side goes along only when the design has
+  // none of its own, so the pair reopens as it was left.
+  const writePair = useCallback((set, choices) => {
+    setPicked((p) => ({ ...p, ...choices }))
+    updateDesign(boardPatch(design, { set, picked: { ...picked, ...choices }, shown: shownPair }))
+  }, [design, picked, shownPair, updateDesign])
+
   // The pair as it stands, for the undo stack. Pushed before any change to a
   // family, never for a weight pill.
   const snapshot = useMemo(
@@ -435,21 +449,28 @@ export default function FontMatcher({ onCopy, toast }) {
   const remember = useCallback(() => setHistory((h) => pushPairHistory(h, snapshot)), [snapshot])
 
   // Set all four values of the pair at once (shuffle, swap and undo), and keep
-  // the project's fonts in step. False when a family is not in the catalogue.
+  // the project's fonts in step. False when a new family is not in the catalogue and is
+  // neither of the faces the page opened on.
+  // A side put back to the pair the page opened on is no longer a choice. Both sides
+  // are always written: a toast's Undo runs from the render before the change, which
+  // cannot tell what has moved since.
   const applySnapshot = useCallback((next) => {
-    const h = catalog.find((f) => f.family === next.headingName)
-    const b = catalog.find((f) => f.family === next.bodyName)
-    if (!h || !b) return false
-    setHeadingName(h.family)
-    setBodyName(b.family)
+    const set = {}
+    const choices = {}
+    for (const [side, family, weight] of [['heading', next.headingName, next.headingW], ['body', next.bodyName, next.bodyW]]) {
+      const known = catalog.find((f) => f.family === family)
+        || [openingPair.heading, openingPair.body].find((f) => f.family === family)
+      if (!known) return false
+      set[side] = { family, weight, category: known.category || 'sans-serif' }
+      choices[side] = sameType(set[side], openingPair[side]) ? Boolean(openingPicked[side]) : true
+    }
+    setHeadingName(next.headingName)
+    setBodyName(next.bodyName)
     setHeadingW(next.headingW)
     setBodyW(next.bodyW)
-    setFonts({
-      heading: { family: h.family, weight: next.headingW, category: h.category },
-      body: { family: b.family, weight: next.bodyW, category: b.category },
-    })
+    writePair(set, choices)
     return true
-  }, [catalog, setFonts])
+  }, [catalog, openingPair, openingPicked, writePair])
 
   // Put the pair back as it stood before a pick or shuffle, and drop that step
   // from the history when it is still the newest, so Undo in More does not
@@ -472,16 +493,11 @@ export default function FontMatcher({ onCopy, toast }) {
     })
   }, [toast, restorePair])
 
-  // Every change saves the whole pair. The page can open on a pair the project does not hold yet
-  // (PAIR_FALLBACK), so saving one side alone would leave the other to change on the next load.
   const savePair = useCallback((side, font, weight) => {
-    const h = side === 'heading' ? font : headingFont
-    const b = side === 'body' ? font : bodyFont
-    setFonts({
-      ...(h ? { heading: { family: h.family, weight: side === 'heading' ? weight : headingW, category: h.category } } : {}),
-      ...(b ? { body: { family: b.family, weight: side === 'body' ? weight : bodyW, category: b.category } } : {}),
-    })
-  }, [headingFont, bodyFont, headingW, bodyW, setFonts])
+    writePair({ [side]: { family: font.family, weight, category: font.category } }, { [side]: true })
+  }, [writePair])
+  // A new weight keeps the side's own family, whichever face it is drawn in.
+  const saveWeight = (side, weight) => savePair(side, shownPair[side], weight)
 
   const chooseHeading = useCallback((font) => {
     const w = font.variants.includes(headingW) ? headingW : headingWeight(font)
@@ -511,13 +527,10 @@ export default function FontMatcher({ onCopy, toast }) {
     if (body.family !== bodyName) remember()
     setBodyName(body.family)
     setBodyW(bw)
-    setFonts({
-      heading: { family: headingFont.family, weight: headingW, category: headingFont.category },
-      body: { family: body.family, weight: bw, category: body.category },
-    })
+    savePair('body', body, bw)
     if (body.family !== bodyName) pairToast(snapshot, headingFont.family, body.family)
     else toast?.(`Using ${body.family} with ${headingFont.family}`)
-  }, [headingFont, headingW, bodyName, snapshot, remember, setFonts, pairToast, toast])
+  }, [headingFont, bodyName, snapshot, remember, savePair, pairToast, toast])
 
   const lock = locks.heading && locks.body ? 'both' : locks.heading ? 'heading' : locks.body ? 'body' : null
   const toggleLock = (side) => setLocks((l) => ({ ...l, [side]: !l[side] }))
@@ -535,21 +548,27 @@ export default function FontMatcher({ onCopy, toast }) {
     const bodyNext = next.body.family === bodyFont.family ? bodyW : bodyWeight(next.body)
     remember()
     applySnapshot({
-      headingName: next.heading.family, bodyName: next.body.family, headingW: headingNext, bodyW: bodyNext,
+      // A side that stays keeps its own name, drawn in a stand-in or not.
+      headingName: next.heading.family === headingFont.family ? headingName : next.heading.family,
+      bodyName: next.body.family === bodyFont.family ? bodyName : next.body.family,
+      headingW: headingNext,
+      bodyW: bodyNext,
     })
     pairToast(snapshot, next.heading.family, next.body.family)
-  }, [catalog, headingFont, bodyFont, headingW, bodyW, lock, snapshot, remember, applySnapshot, pairToast, toast])
+  }, [catalog, headingFont, bodyFont, headingName, bodyName, headingW, bodyW, lock, snapshot, remember, applySnapshot, pairToast, toast])
 
   // Swap the two families. A lock stays with its family, so it swaps sides too.
   const swap = useCallback(() => {
-    const next = swapPair(headingFont, bodyFont)
+    // By name: a face the catalogue does not list moves as itself, not as its stand-in.
+    const named = (font, family) => (font?.family === family ? font : { family })
+    const next = swapPair(named(headingFont, headingName), named(bodyFont, bodyName))
     if (!next) return
     remember()
     if (applySnapshot(next)) {
       setLocks((l) => ({ heading: l.body, body: l.heading }))
       toast?.(`${next.headingName} now leads, ${next.bodyName} is the body`)
     }
-  }, [headingFont, bodyFont, remember, applySnapshot, toast])
+  }, [headingFont, bodyFont, headingName, bodyName, remember, applySnapshot, toast])
 
   const undo = useCallback(() => {
     const { snapshot: previous, rest } = popPairHistory(history)
@@ -628,15 +647,11 @@ export default function FontMatcher({ onCopy, toast }) {
 
   const openInTypeScale = () => {
     const staged = setScaleDraft({
-      heading: headingFont
-        ? { family: headingFont.family, weight: headingW, category: headingFont.category }
-        : null,
-      body: bodyFont
-        ? { family: bodyFont.family, weight: bodyW, category: bodyFont.category }
-        : null,
+      ...shownPair,
       // Only a scale the project really holds travels; otherwise the Type Scale
       // opens on its own default instead of the blank project's seed.
-      scale: ownTypeScale(design) ? { base: design.typeScale.base, ratio: design.typeScale.ratio } : undefined,
+      scale: scaleNow ? { base: scaleNow.base, ratio: scaleNow.ratio } : undefined,
+      picked,
     })
     if (!staged) { toast?.('Choose a family first. The type scale needs a font to preview.'); return }
     navigate('/create/type-scale')
@@ -654,9 +669,9 @@ export default function FontMatcher({ onCopy, toast }) {
   const canUndo = history.length > 0
   const bar = typeToolsBarItems({
     current: 'pair',
-    heading: headingFont ? { family: headingFont.family, weight: headingW } : null,
-    body: bodyFont ? { family: bodyFont.family, weight: bodyW } : null,
-    scale: ownTypeScale(design)?.ratio || 1.618,
+    heading: headingFont ? { family: headingName, weight: headingW } : null,
+    body: bodyFont ? { family: bodyName, weight: bodyW } : null,
+    scale: scaleNow?.ratio || 1.618,
     headingStack,
     bodyStack,
     projectName: '',
@@ -800,14 +815,12 @@ export default function FontMatcher({ onCopy, toast }) {
     for (const key of Object.keys(vars)) el.style.setProperty(key, vars[key])
   }
 
+  const shown = { ...SCALE_FALLBACK, ...scaleNow, ...shownPair }
   const keepPair = (e) => {
     // Signed out, write the pair into this browser's draft before the account
     // prompt opens; the prompt is the only thing the press opens.
     if (canSaveProjects || !e.target.closest?.('.svt-trigger')) return
-    setFonts({
-      heading: { family: headingFont.family, weight: headingW, category: headingFont.category },
-      body: { family: bodyFont.family, weight: bodyW, category: bodyFont.category },
-    })
+    updateDesign(boardPatch(design, { set: { ...shownPair, ...carriedScale }, picked, shown }))
   }
   // The heading card's own action. Its name says which side it moves.
   const shuffleButton = (
@@ -828,8 +841,10 @@ export default function FontMatcher({ onCopy, toast }) {
       <SaveTypeSystem
         gate="type-save-font-pair"
         label="this pairing"
-        summary={`${headingFont.family} ${headingW} for headings, ${bodyFont.family} ${bodyW} for body.`}
+        summary={`${headingName} ${headingW} for headings, ${bodyName} ${bodyW} for body.`}
         toast={toast}
+        shown={shown}
+        picked={picked}
       />
     </div>
   )
@@ -842,13 +857,14 @@ export default function FontMatcher({ onCopy, toast }) {
       intent="heading"
       fonts={catalog}
       font={headingFont}
+      name={headingName}
       weight={headingW}
       locked={locks.heading}
       onToggleLock={() => toggleLock('heading')}
       onPickFont={chooseHeading}
       onWeight={(w) => {
         setHeadingW(w)
-        savePair('heading', headingFont, w)
+        saveWeight('heading', w)
       }}
       headAction={shuffleButton}
     />
@@ -858,13 +874,14 @@ export default function FontMatcher({ onCopy, toast }) {
       label="Body family"
       fonts={catalog}
       font={bodyFont}
+      name={bodyName}
       weight={bodyW}
       locked={locks.body}
       onToggleLock={() => toggleLock('body')}
       onPickFont={chooseBody}
       onWeight={(w) => {
         setBodyW(w)
-        savePair('body', bodyFont, w)
+        saveWeight('body', w)
       }}
       headAction={(
         <ToolButton
@@ -918,18 +935,17 @@ export default function FontMatcher({ onCopy, toast }) {
       type="button"
       className="fpr-pill"
       aria-haspopup="dialog"
-      aria-label={`${label} family, ${font.family}, weight ${weight}. Change`}
+      aria-label={`${label} family, ${side === 'heading' ? headingName : bodyName}, weight ${weight}. Change`}
       onClick={() => openSheet(side)}
       ref={varsRef({ '--fpr-fam-ff': fontStack(font), '--fpr-fam-fw': String(weight) })}
     >
       <span className="fpr-pill-l">{label}</span>
-      <span className="fpr-pill-n"><FamilyWords name={shortFamilyName(font.family)} /></span>
+      <span className="fpr-pill-n"><FamilyWords name={shortFamilyName(side === 'heading' ? headingName : bodyName)} /></span>
     </button>
   )
 
   // The preview: the pair in three scenes on the shared stage. The scene's theme is the page's
   // ground, so the stage switch and the saved ground are one setting.
-  const scaleNow = ownTypeScale(design)
   const stage = (
     <section className="fpr-stage" aria-labelledby="fpr-output-title">
       <h2 id="fpr-output-title" className="sr-only">Read the pairing</h2>

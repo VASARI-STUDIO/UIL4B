@@ -232,6 +232,12 @@ export const UNTOUCHED_DEFAULTS = Object.freeze({
 export function isUntouched(key, value) {
   if (value === undefined || value === null) return true
   if (!Object.hasOwn(UNTOUCHED_DEFAULTS, key)) return false
+  // A pick that was undone leaves an empty record on the working design. It names no project and no pick, so
+  // it is not work either.
+  if (key === 'vs-current-design' && value.source && !value.source.projectId && !Object.keys(value.source.picked || {}).length) {
+    const { source: _empty, ...rest } = value
+    return sameValue(rest, UNTOUCHED_DEFAULTS[key])
+  }
   return sameValue(value, UNTOUCHED_DEFAULTS[key])
 }
 
