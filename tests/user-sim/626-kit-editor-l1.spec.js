@@ -935,3 +935,156 @@ test.describe('on a phone', () => {
     await expect(pickerOf(page, 'panels')).toBeVisible()
   })
 })
+
+// ---- the first draw and the redraw: held, failed, asked again ---------------------------------------------------------------
+const isLive = (url) => url.pathname === '/api/ai' && url.searchParams.get('export') === 'live-preview'
+/** The editor opened with every live preview held or answered 503, as `server.mode` says ('hold', 'fail' or 'pass'). */
+async function openUndrawn(page, mode) {
+  watch(page, 'the kit editor before its first draw')
+  await serveExportRoutes(page)
+  let open
+  const gate = new Promise((done) => { open = done })
+  const server = { mode, release: () => { server.mode = 'pass'; open() } }
+  await page.route(isLive, async (route) => {
+    if (server.mode === 'fail') return route.fulfill({ status: 503, json: { error: 'x' } })
+    if (server.mode === 'hold') await gate
+    await route.fallback()
+  })
+  await signIn(page, { plan: 'pro', projects: [savedProject()] })
+  await openProjectTool(page)
+  // Not openPopup: it waits for every animation to finish, and the loading ones run for as long as the draw is held.
+  await page.getByRole('button', { name: /^Export/ }).first().click()
+  const panel = exportPanel(page)
+  await expect(panel).toBeVisible({ timeout: 20_000 })
+  await openEdit(panel)
+  return { panel, server }
+}
+const colourSquares = (panel) => panel.getByRole('button', { name: /^Change the .+ colour$/ })
+const colourNames = (panel) => panel.getByRole('textbox', { name: /^Colour name/ })
+const fiveLabelled = async (panel) => {
+  await expect(colourSquares(panel)).toHaveCount(5, { timeout: 30_000 })
+  await expect(colourNames(panel)).toHaveCount(5)
+}
+
+test('while the first draw is held the list says it is loading and names no field, then shows five labelled squares', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel, server } = await openUndrawn(page, 'hold')
+  await expect(panel.getByText('Loading your colours…')).toBeVisible()
+  await expect(colourNames(panel)).toHaveCount(0)
+  server.release()
+  await fiveLabelled(panel)
+  await expect(panel.getByText('Loading your colours…')).toHaveCount(0)
+})
+
+test('a first draw that fails says so, fills no field with the sample\'s words, and Try again brings the colours', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel, server } = await openUndrawn(page, 'fail')
+  await expect(panel.getByText('Your colours didn’t load.')).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByText('This page didn’t load. You’re seeing a sample, not your brand.')).toBeVisible()
+  const values = await panel.locator('input, textarea').evaluateAll((els) => els.map((el) => el.value))
+  expect(values.filter((v) => v.includes('UI L4B'))).toEqual([])
+  server.mode = 'pass'
+  await panel.getByRole('button', { name: 'Try again' }).first().click()
+  await fiveLabelled(panel)
+  await expect(panel.getByText('Your colours didn’t load.')).toHaveCount(0)
+})
+
+test('a redraw that fails keeps the five labelled squares, offers Try again and recovers', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  await fiveLabelled(panel)
+  let failing = true
+  // Registered after the export routes, so it is asked first.
+  await page.route(isLive, (route) => (failing ? route.fulfill({ status: 503, json: { error: 'x' } }) : route.fallback()))
+  await panel.getByLabel(PAGE_COLOUR).fill('Sandbar')
+  const note = panel.getByText('This page didn’t redraw.')
+  await expect(note).toBeVisible({ timeout: 30_000 })
+  await fiveLabelled(panel)
+  failing = false
+  await panel.getByRole('button', { name: 'Try again' }).click()
+  await expect(shown(page)).toHaveText('Sandbar', { timeout: 30_000 })
+  await expect(note).toHaveCount(0)
+})
+
+test('a page turned off, then on again while the redraw is held, stays in the Pages count', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  // Registered after the export routes, so it is asked first.
+  const server = await holdPreviews(page)
+  await panel.getByRole('tab', { name: /^Pages/ }).click()
+  const before = await counts(panel)
+  const last = panel.getByRole('switch', { name: /in the book$/ }).last()
+  await last.click()
+  await expect.poll(async () => (await counts(panel)).on).toBe(before.on - 1)
+  // A new name while the page is off: turning it on is then a book not yet drawn, not one the client remembers.
+  await expect(panel.locator('.xk-busy')).toHaveCount(0, { timeout: 30_000 })
+  await panel.getByRole('tab', { name: /^Words/ }).click()
+  await panel.getByLabel(PAGE_COLOUR).fill('Sandbar')
+  await expect(shown(page)).toHaveText('Sandbar', { timeout: 30_000 })
+  await expect(panel.locator('.xk-busy')).toHaveCount(0, { timeout: 30_000 })
+  await expect(panel.locator('.xk-ef-box iframe.is-pending')).toHaveCount(0)
+  await panel.getByRole('tab', { name: /^Pages/ }).click()
+  server.hold()
+  await last.click()
+  await expect.poll(() => server.held()).toBeGreaterThan(0)
+  await expect(last).toBeChecked()
+  expect(await counts(panel)).toEqual(before)
+  server.open()
+  await expect(panel.locator('.xk-busy')).toHaveCount(0, { timeout: 30_000 })
+  expect(await counts(panel)).toEqual(before)
+})
+
+for (const height of [600, 664]) {
+  test.describe(`on a ${height} high phone`, () => {
+    test.use({ viewport: { width: 390, height }, hasTouch: true, isMobile: true })
+    test(`at 390x${height} the first colour field and the whole colour value box are on screen`, async ({ page }) => {
+      test.setTimeout(90_000)
+      const { panel } = await setup(page)
+      await fiveLabelled(panel)
+      await test.step('the first colour field is above the foot, unscrolled', async () => {
+        await expect.poll(() => reachable(colourNames(panel).first())).toBe(true)
+        const field = await colourNames(panel).first().boundingBox()
+        const foot = await panel.locator('.xk-ft').boundingBox()
+        expect(field.y + field.height).toBeLessThanOrEqual(foot.y + 1)
+      })
+      for (const [step, job, hex] of [['in the picker', ACTION, null], ['with a refused colour', 'page', '#101010']]) {
+        await test.step(`the colour value box is whole ${step}`, async () => {
+          await swatchOf(panel, job).tap()
+          const box = pickerOf(page, job)
+          const value = box.getByLabel('Colour value')
+          await expect(box).toBeVisible()
+          if (hex) {
+            const before = (await box.innerText()).length
+            await value.fill(hex)
+            await value.press('Enter')
+            // The refusal adds its explanation to the picker.
+            await expect.poll(async () => (await box.innerText()).length).toBeGreaterThan(before)
+          }
+          await box.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+          await expect(value).toBeInViewport({ ratio: 1 })
+          await expect.poll(() => reachable(value)).toBe(true)
+          await page.keyboard.press('Escape')
+          await expect(box).toHaveCount(0)
+        })
+      }
+    })
+  })
+}
+
+test.describe('on a tall tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true })
+  test('at 768x1024 the open picker does not cover the page picture', async ({ page }) => {
+    test.setTimeout(90_000)
+    const { panel } = await setup(page)
+    await swatchOf(panel, ACTION).tap()
+    const box = pickerOf(page, ACTION)
+    await expect(box).toBeVisible()
+    await box.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+    const pic = await panel.locator('.xk-ef-box').boundingBox()
+    const pick = await box.boundingBox()
+    const across = Math.min(pic.x + pic.width, pick.x + pick.width) - Math.max(pic.x, pick.x)
+    const down = Math.min(pic.y + pic.height, pick.y + pick.height) - Math.max(pic.y, pick.y)
+    expect(Math.max(0, across - 1) * Math.max(0, down - 1), 'picture covered by the picker').toBe(0)
+    expect(pic.y).toBeGreaterThanOrEqual(0)
+  })
+})
