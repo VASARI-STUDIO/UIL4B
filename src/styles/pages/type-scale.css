@@ -606,10 +606,11 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   .tsc-page .tsc-width-btn .tsc-width-px { display: none; }
 }
 /* From 360 the two share a row, but only just: the base gives up what it can so
-   "Perfect fourth" is whole. */
+   the longest ratio names are whole, here and in the dock. */
 @media (min-width: 360px) and (max-width: 389px) {
   .tsc-page .tsc-scale-bar { grid-template-columns: 76px minmax(0, 1fr); }
   .tsc-page .tsc-ratio-row { gap: 4px; }
+  .tsc-page .tl-dock .tsc-dock-ratio { gap: 4px; padding-inline: 14px 10px; }
 }
 @media (max-width: 359px) {
   /* Base size and Ratio take a row each, so the ratio's name has room. */
