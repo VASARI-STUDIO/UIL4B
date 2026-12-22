@@ -309,7 +309,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.title] the heading ("Preview")
  * @param {() => void} props.onClose
  * @param {'rail'|'tabs'|'phone'|'index'} props.layout
- * @param {{id: string, name: string, hint?: string}[]} props.scenes
+ * @param {{id: string, name: string, short?: string, hint?: string}[]} props.scenes
  * @param {string} props.sceneId
  * @param {(id: string) => void} props.onScene
  * @param {'light'|'dark'} props.theme
@@ -366,7 +366,11 @@ export default function PreviewStage({
   const single = scenes.length < 2
   const site = siteTheme || (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
   const themeInSheet = phone && inline
-  const pickLabel = single ? 'Theme' : themeInSheet && theme !== site ? `${sceneName}, ${theme === 'dark' ? 'Dark' : 'Light'}` : sceneName
+  // A scene's `short` name, the first words of its name, stands in on the phone dock where the full one does not fit.
+  const short = phone ? scenes.find((s) => s.id === sceneId)?.short : undefined
+  const otherTheme = themeInSheet && theme !== site ? `, ${theme === 'dark' ? 'Dark' : 'Light'}` : ''
+  const pickLabel = single ? 'Theme' : `${short || sceneName}${otherTheme}`
+  const pickName = short && !single ? (otherTheme ? `${pickLabel}, scene: ${sceneName}` : sceneName) : undefined
   const showPicker = !single || themeInSheet
   const compare = panes.length > 1
   // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
@@ -670,7 +674,7 @@ export default function PreviewStage({
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
           {showPicker && (
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
-              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
+              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : pickName}>
               {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
               <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>
