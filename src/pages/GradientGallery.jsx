@@ -18,6 +18,8 @@ import { matchesGradientFacets } from '../utils/gradientMoods'
 import { countGallery, gateFor, gradientPublicMatch } from '../utils/galleryCounts'
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
+import { useHeldLikes } from '../hooks/useLikes'
+import { GRADIENT_LIKES_KEY } from '../utils/likes'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
 import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
@@ -65,6 +67,7 @@ const QUEUE_STATUS_LABEL = { pending: 'Pending review', approved: 'Approved', re
 // swatch would misrepresent them — a dot is only added where it can be honest.
 const MOOD_OPTIONS = [
   { id: 'all', label: 'All' },
+  { id: 'liked', label: 'Liked' },
   ...GRADIENT_TAGS.map(t => ({
     id: t,
     label: t[0].toUpperCase() + t.slice(1),
@@ -216,15 +219,24 @@ export default function GradientGallery({ toast }) {
   // T every match in the library, and the gate speaks for the difference. A row
   // the viewer cannot open is matched on public facets only (never its colours,
   // never a typed query against its stops), so no count here is an oracle.
-  const counts = useMemo(() => countGallery(rows, split, {
-    matchOpen: (g) => {
-      if (!matchesGradientFacets(g, tag, types)) return false
-      if (!query) return true
-      const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
-      return hay.includes(query)
-    },
-    matchPublic: gradientPublicMatch({ tag, types, query }),
-  }), [rows, split, tag, types, query])
+  // "Liked" sits in the mood menu but is not a mood: it narrows to this person's
+  // liked rows, locked ones included, so the counts and the gate stay honest.
+  // Held while a preview is open: unliking there must not swap the item on show.
+  const [likes, holdLikes] = useHeldLikes(GRADIENT_LIKES_KEY)
+  const liked = tag === 'liked'
+  const mood = liked ? 'all' : tag
+  const counts = useMemo(() => {
+    return countGallery(rows, split, {
+      matchOpen: (g) => {
+        if (liked && !likes.has(g.id)) return false
+        if (!matchesGradientFacets(g, mood, types)) return false
+        if (!query) return true
+        const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
+        return hay.includes(query)
+      },
+      matchPublic: gradientPublicMatch({ tag: mood, types, query, ids: liked ? likes : null }),
+    })
+  }, [rows, split, mood, types, query, liked, likes])
   const visible = counts.open
 
   // Resetting leaves focus in the search field, so the next keystroke starts a
@@ -254,7 +266,8 @@ export default function GradientGallery({ toast }) {
   const nounFilters = {
     type: !types.includes('all') && types.length === 1 ? types[0] : null,
     many: !types.includes('all') && types.length > 1,
-    mood: tag !== 'all' ? MOOD_OPTIONS.find(o => o.id === tag)?.label : null,
+    mood: mood !== 'all' ? MOOD_OPTIONS.find(o => o.id === mood)?.label : null,
+    collection: liked ? 'liked' : null,
     query: rawQuery,
   }
   const nounFor = (count) => filterNoun('gradients', nounFilters, count)
@@ -384,7 +397,7 @@ export default function GradientGallery({ toast }) {
             the trigger states the selection ("MOOD · Warm"). */}
         <LibraryFilterGroup
           label="Filter by mood"
-          triggerLabel="Mood"
+          triggerLabel={liked ? 'Show' : 'Mood'}
           value={tag}
           onChange={setTag}
           options={MOOD_OPTIONS}
@@ -446,7 +459,7 @@ export default function GradientGallery({ toast }) {
         {proPending && <ProLibraryStatus library={pro} noun="gradient library" row />}
 
         {visible.length > 0 ? (
-          <GradientGalleryGrid toast={toast} gradients={visible} />
+          <GradientGalleryGrid toast={toast} gradients={visible} onPreview={holdLikes} />
         ) : proPending || counts.T > 0 || counts.lockedUnknown ? null : (
           // The reset is unconditional now. It used to render only when the page
           // could prove a filter was set, which hid it in precisely the case
@@ -458,6 +471,11 @@ export default function GradientGallery({ toast }) {
             title={query ? `No gradients match “${rawQuery.trim()}”.` : 'Nothing in the library matches those filters.'}
             detail="Try a broader search, or reset the mood and type filters to see all of them again."
             onClear={clearAll}
+            {...(liked && {
+              title: likes.size ? 'None of your liked gradients match.' : 'No liked gradients yet.',
+              detail: 'Press the heart on a gradient and it shows up here.',
+              clearLabel: 'Show all gradients',
+            })}
           />
         )}
       </section>

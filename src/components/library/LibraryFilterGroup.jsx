@@ -382,7 +382,11 @@ export default function LibraryFilterGroup({
           decoration twice. Dropping the glyphs instead would have been a
           silent regression dressed as consistency. */}
       {option.icon && <span className="lbry-filter-icon" aria-hidden="true">{option.icon}</span>}
-      {option.label}
+      {/* `glyph` or `short` stands in for the word where the stylesheet says
+          there is no room; the word stays as the button's accessible name. */}
+      {option.glyph && <span className="lbry-filter-glyph" aria-hidden="true">{option.glyph}</span>}
+      {option.short && <span className="lbry-filter-short" aria-hidden="true">{option.short}</span>}
+      {option.glyph || option.short ? <span className="lbry-filter-word">{option.label}</span> : option.label}
       {option.count != null && <span className="lbry-filter-count" aria-hidden="true">{option.count}</span>}
       {/* `lock` is the tier word a gated option carries ("Pro", "Log in").
           On a chip it is a padlock inside the chip's right padding, positioned
