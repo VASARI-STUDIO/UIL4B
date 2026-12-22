@@ -174,7 +174,7 @@ function RequireAuth({ children }) {
   // to /login because onAuthStateChanged hasn't fired yet.
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+      <div data-auth-wait style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
         <div className="fg-loader" />
       </div>
     )
@@ -204,7 +204,7 @@ function RequireAdmin({ children, notFound = false }) {
   useEffect(() => { openFirebaseGate() }, [])
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+      <div data-auth-wait style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
         <div className="fg-loader" />
       </div>
     )
