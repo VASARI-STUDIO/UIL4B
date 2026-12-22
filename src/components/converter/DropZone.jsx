@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useAuth } from '../../contexts/AuthContext'
 
 // The one way a file gets into any converter mode: click, Enter/Space, or a
 // drop. `compact` is the slim "add more" strip shown once a mode already has
@@ -7,12 +8,18 @@ import { useRef, useState } from 'react'
 export default function DropZone({ accept, multiple, onFiles, hint, sub, lead, formats, compact = false }) {
   const inputRef = useRef(null)
   const [hover, setHover] = useState(false)
+  // Every file this converter hands over goes through the export gate, so a
+  // signed-out visitor is told beside the picker, before doing any work.
+  const { user, loading } = useAuth()
+  const accountId = useId()
+  const account = !compact && !user && !loading
   return (
     <div
       className={`fc-drop${compact ? ' fc-drop--compact' : ''}${hover ? ' fc-drop--over' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={hint}
+      aria-describedby={account ? accountId : undefined}
       onClick={() => inputRef.current?.click()}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() } }}
       onDragOver={e => { e.preventDefault(); setHover(true) }}
@@ -36,6 +43,7 @@ export default function DropZone({ accept, multiple, onFiles, hint, sub, lead, f
         <>
           {/* A look-alike, not a second control: the whole zone is the one button. */}
           <span className="fc-btn fc-btn--primary fc-drop-cta" aria-hidden="true">Choose {multiple ? 'files' : 'a file'}</span>
+          {account && <span className="fc-drop-account" id={accountId}>Downloading needs a free account.</span>}
           <span className="fc-drop-chips" aria-hidden="true">
             {formats.map(f => <span key={f} className="fc-chip">{f}</span>)}
           </span>
