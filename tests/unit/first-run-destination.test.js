@@ -130,18 +130,12 @@ test('the projects empty state still teaches, since it is now the first thing se
   // is the destination — a blank list would be a worse landing than the sales
   // page it replaced.
   //
-  // On the design's workspace screen the empty card says
-  // and offers "Start a project"; the tool it names is one tap away in the
-  // "Start something" grid on the same page, the Palette Builder leading it.
+  // An account with no projects still gets all the tools, a New project tile that runs startNew(),
+  // and samples that are labelled, so nobody takes them for their own work.
   const src = read('src/pages/Projects.jsx')
-  // The empty account gets the example kit titled "Start your first brand kit", whose pill runs startNew()
-  // (a function that takes no argument, so a click event is never passed in as one).
-  assert.match(src, /exampleKit\('empty'\)/)
-  assert.match(src, /onPill=\{startNew\}/, 'the empty sheet\'s pill no longer starts a project')
-  assert.match(src, /<Shelf /, 'the workspace no longer mounts the tools shelf')
-  const kit = read('src/components/dashboard/kit.js')
-  assert.match(kit, /title: 'Start your first brand kit'/)
-  // Each of the four parts links to the tool that makes it, the Palette Builder first.
-  assert.match(kit, /id: 'palette'[^\n]*tool: tool\.palette[^\n]*linkLabel: 'Open in Palette Builder'/,
-    'the empty workspace should still lead with the tool that produces a project')
+  assert.match(src, /<Finder /, 'the workspace no longer mounts the tools')
+  assert.match(src, /!live\.length\) work = <Begin [^>]*onNew=\{startNew\}/, 'the empty account no longer offers a new project')
+  const work = read('src/components/workspace/Work.jsx')
+  assert.match(work, /<Slot onNew=\{onNew\} \/>/)
+  assert.match(work, /<small>Sample<\/small>/, 'the example covers are no longer marked as samples')
 })

@@ -24,13 +24,17 @@ function RenameForm({ project, onTyping, onDone }) {
   useEffect(() => { finishRef.current = finish })
 
   useEffect(() => {
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
     input.current?.select()
+    // The phone bar and the keyboard cover the bottom of the screen, so the box goes to the middle,
+    // once closing the menu's Back step has put the old scroll position back.
+    const settle = setTimeout(() => input.current?.form.scrollIntoView({ block: 'center' }), 120)
     const leave = () => finishRef.current('leave')
     window.addEventListener('pagehide', leave)
     const state = live.current
     const before = original.current
     return () => {
+      clearTimeout(settle)
       window.removeEventListener('pagehide', leave)
       const { value: typed, done: finished } = state
       if (!finished && typed !== before) done.current(typed, 'gone')

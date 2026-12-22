@@ -1,6 +1,6 @@
 /* The /projects page. Colours, faces and header heights are the app's tokens (global.css);
    --mat is the paper the tool pictures sit on. */
-.ws{--r-pic:3px;--r-s:8px;--r-m:12px;--r-l:16px;--ease:cubic-bezier(.23,1,.32,1);--gutter:16px;--bar:var(--tabbar-h,64px);
+.ws{--r-pic:3px;--r-field:8px;--r-m:12px;--r-l:16px;--ease:cubic-bezier(.23,1,.32,1);--gutter:16px;--bar:var(--tabbar-h,64px);
   --hvr:rgba(15,15,16,.05);--scrim:rgba(15,15,16,.32);--outl:rgba(0,0,0,.1);--swr:rgba(0,0,0,.12);--mat:#E9E8E2;--mat-h:#DEDCD3;
   --pop:0 0 0 1px var(--border),0 12px 32px -8px rgba(10,10,11,.18);width:100%;min-width:0;color:var(--t0);align-content:start;font-size:16px;line-height:24px}
 [data-theme="dark"] .ws{--hvr:rgba(242,241,236,.065);--scrim:rgba(3,3,4,.68);--outl:rgba(255,255,255,.1);--swr:rgba(255,255,255,.3);--mat:#17181B;--mat-h:#202126;--pop:0 0 0 1px var(--bh),0 12px 32px rgba(0,0,0,.5)}
@@ -44,13 +44,13 @@
 .ws .ws-field input.ws-code{font-family:var(--mono)}
 .ws .ws-count{display:none}
 .ws .ws-field kbd{display:none}
-.ws .ws-x{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--r-m);color:var(--t1)}
+.ws .ws-x{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--t1)}
 .ws .ws-x svg{width:16px;height:16px}
-.ws .ws-close{display:none;height:44px;min-width:52px;padding:0 4px;font-size:16px;font-weight:500;border-radius:var(--r-m)}
+.ws .ws-close{display:none;height:44px;min-width:52px;padding:0 4px;font-size:16px;font-weight:500;border-radius:999px}
 /* Tools. One picture on one mat for all 14: soft, small and rounded, where projects are square, large and full of colour. */
 .ws .ws-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;margin-top:12px}
 .ws .ws-tile{position:relative;min-width:0}
-.ws .ws-tile>a,.ws .ws-tile>.ws-go{display:block;width:100%;text-align:left;border-radius:var(--r-m);transition:transform 130ms var(--ease)}
+.ws .ws-tile>a,.ws .ws-tile>.ws-go{display:block;width:100%;text-align:left;transition:transform 130ms var(--ease)}
 .ws .ws-tile>a:active,.ws .ws-tile>.ws-go:active{transform:scale(.97)}
 .ws .ws-pic{display:block;position:relative;overflow:hidden;aspect-ratio:120/76;border-radius:10px;background:var(--mat);transition:background-color 130ms ease;forced-color-adjust:none}
 .ws .ws-pic svg{width:100%;height:100%;stroke:none;transition:transform 180ms var(--ease)}
@@ -67,7 +67,7 @@
 .ws .ws-near-hit .ws-pic{box-shadow:0 0 0 1px var(--edge)}
 .ws .ws-dim .ws-pic{opacity:.4}
 .ws .ws-dim .ws-nm{color:var(--t2)}
-.ws .ws-pin{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--r-s);color:var(--t2)}
+.ws .ws-pin{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--t2)}
 .ws .ws-pin svg{width:18px;height:18px}
 .ws .ws-pin[aria-pressed=true]{color:var(--t0)}
 .ws .ws-pin[aria-pressed=true] path:first-child{fill:currentColor}
@@ -85,8 +85,8 @@
 .ws .ws-grp{padding:14px 0 8px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:0;color:var(--t1)}
 .ws .ws-grp b{font:500 13px/20px var(--mono);color:var(--t0)}
 .ws .ws-row{display:flex;align-items:center}
-.ws .ws-row>a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;border-radius:var(--r-s)}
-.ws .ws-row .ws-pic{flex:none;width:76px;border-radius:var(--r-s)}
+.ws .ws-row>a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;border-radius:var(--r-field)}
+.ws .ws-row .ws-pic{flex:none;width:76px;border-radius:var(--r-field)}
 .ws .ws-row .ws-held .ws-pic{box-shadow:none}
 .ws .ws-row .ws-art{flex:none;width:64px;height:44px;aspect-ratio:auto}
 .ws .ws-row .ws-tx{display:grid;min-width:0}
@@ -117,7 +117,7 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-cap small{display:block;margin-top:2px;white-space:nowrap;font-size:13px;line-height:18px;color:var(--t2)}
 .ws .ws-odd>.ws-cover:first-child small,.ws .ws-cover small{align-items:center;gap:8px}
 .ws .ws-odd>.ws-cover:first-child .ws-cap small{display:flex}
-.ws .ws-more{position:absolute;right:0;top:var(--ah);display:grid;align-items:center;justify-items:end;padding-right:6px;width:44px;height:44px;border-radius:var(--r-m);color:var(--t1)}
+.ws .ws-more{position:absolute;right:0;top:var(--ah);display:grid;align-items:center;justify-items:end;padding-right:12px;margin-right:-6px;width:44px;height:44px;border-radius:50%;color:var(--t1)}
 .ws .ws-more svg{width:20px;height:20px;fill:currentColor;stroke:none}
 .ws .ws-rest{display:flex;margin:32px auto 0}
 .ws .ws-slot .ws-art{display:grid;place-content:center;justify-items:center;gap:8px;background:none;font-size:15px;line-height:20px;font-weight:500}
@@ -125,11 +125,11 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-slot small{display:none;font-size:14px;font-weight:400;color:var(--t1)}
 .ws .ws-slot .ws-art svg{position:static;width:24px;height:24px;stroke:currentColor}
 .ws .ws-ren{padding-top:8px}
-.ws .ws-ren input{width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--r-s);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:16px;font-weight:500;outline:0}
+.ws .ws-ren input{width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--r-field);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:16px;font-weight:500;outline:0}
 .ws .ws-ren small{display:block;margin-top:4px;font-size:13px;line-height:18px;color:var(--t2)}
 .ws .ws-picks{display:flex}
-.ws .ws-picks button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-s)}
-.ws .ws-picks i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-pic);background:var(--c);color:var(--f);box-shadow:inset 0 0 0 1px var(--swr)}
+.ws .ws-picks button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-field)}
+.ws .ws-picks i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-pic);background:var(--c);color:var(--f,#fff);box-shadow:inset 0 0 0 1px var(--swr)}
 .ws .ws-picks svg{width:16px;height:16px;stroke-width:2.4}
 .ws .ws-picks [aria-pressed=true] i{box-shadow:0 0 0 2px var(--bg-0),0 0 0 4px var(--t0)}
 .ws .ws-fine a{display:inline-block;padding:12px 8px;margin:-12px -8px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px}
@@ -144,7 +144,7 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-fail p{margin:4px 0 16px;font-size:15px;line-height:22px;max-width:64ch;color:var(--t1)}
 /* Things that float */
 .ws .ws-menu{position:absolute;z-index:70;width:244px;padding:8px;border-radius:var(--r-l);background:var(--card);box-shadow:var(--pop);animation:ws-rise 180ms var(--ease)}
-.ws .ws-menu>button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-s);text-align:left;font-size:15px}
+.ws .ws-menu>button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-field);text-align:left;font-size:15px}
 .ws .ws-menu>button:focus-visible,.ws .ws-menu .ws-picks button:focus-visible{outline-offset:-3px}
 .ws .ws-menu hr{margin:4px 12px;border:0;border-top:1px solid var(--border)}
 .ws .ws-menu p{padding:6px 12px 0;font-size:13px;line-height:18px;color:var(--t2)}
@@ -157,7 +157,7 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-does{display:grid;gap:8px}
 .ws .ws-gone{margin:0 -8px 12px}
 .ws .ws-gone .ws-row+.ws-row{border-top:1px solid var(--border)}
-.ws .ws-gone button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:var(--r-s);text-align:left}
+.ws .ws-gone button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:var(--r-field);text-align:left}
 .ws .ws-gone button:focus-visible{outline-offset:-2px}
 .ws .ws-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:20px}
 .ws .ws-kinds button{width:100%;font-size:13px;line-height:18px;text-align:left;border-radius:var(--r-pic)}
@@ -195,7 +195,6 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws h1{height:72px;font-size:28px;line-height:32px}
 .ws .ws-top{grid-column:1}
 .ws .ws-th{grid-column:2;min-width:150px;text-align:right;font-size:14px;line-height:20px;color:var(--t1)}
-.ws .ws-th b{font:500 13px/20px var(--mono);color:var(--t0)}
 .ws .ws-tools{grid-column:1/-1;margin-top:20px}
 .ws .ws-tools{grid-template-columns:repeat(7,minmax(0,1fr));gap:20px 12px}
 .ws .ws-pic{border-radius:var(--r-m)}
@@ -236,7 +235,7 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-lead-ic{width:52px}
 .ws .ws-count{display:block;flex:none;font-size:14px;color:var(--t1);white-space:nowrap}
 .ws .ws-field kbd{display:block;margin-right:14px}
-.ws .ws-field kbd,.ws .find-nav kbd{font:400 12px/16px var(--mono);padding:4px 7px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);color:var(--t1)}
+.ws .ws-field kbd{font:400 12px/16px var(--mono);padding:4px 7px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);color:var(--t1)}
 .ws .ws-ph{grid-column:1/6}
 .ws .ws-newwrap{grid-column:6/8}
 }
@@ -258,4 +257,6 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-hold{grid-column:1/-1}
 @media(min-width:768px){.ws{--gutter:24px;--bar:0px}}
 @media(min-width:1100px){.ws{--gutter:32px}}
-@media(prefers-reduced-motion:reduce){.ws *,.ws *::before,.ws *::after{animation:none!important;transition:none!important}}
+html[data-reduced-motion="true"] .ws *,html[data-reduced-motion="true"] .ws *::before,html[data-reduced-motion="true"] .ws *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ws *,html:not([data-reduced-motion="false"]) .ws *::before,html:not([data-reduced-motion="false"]) .ws *::after{animation:none!important;transition:none!important}}
+.ws .ws-slot .ws-art{padding:0 12px;text-align:center}
