@@ -188,9 +188,17 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-fd:has(.xk-chip-b:focus-visible,.xk-chip-b[aria-expanded="true"]) .xk-onpick{display:block}
 .xk-turned{display:grid;justify-items:start;gap:4px}
 .xk-turned .xk-quiet{min-height:32px;font-size:13px}
+.xk-own{flex:none;align-self:center;width:16px;height:16px;margin-left:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--v3-hl20,rgba(18,20,24,.2))}
+.xk-fiw[data-chip] .xk-own+.xk-fi{padding-left:8px}
+.xk-back{display:flex;flex-wrap:wrap;gap:0 16px}
+.xk-back .xk-quiet{min-height:32px;font-size:13px}
+.xk-cpk .xk-read{margin:0;font-size:13px;line-height:18px}
+.xk-cs-pair{display:inline-flex;align-items:center;gap:4px}
+.xk-cs-pair span{width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--v3-hl20,rgba(18,20,24,.2))}
+.xk-cs-pair b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .xk-web{white-space:nowrap}
 .xk-web svg{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
-@media (pointer:coarse){.xk-turned .xk-quiet{min-height:44px}}
+@media (pointer:coarse){.xk-turned .xk-quiet,.xk-back .xk-quiet{min-height:44px}}
 
 /* The picker over the editor: on a wide screen it stays wholly in view; on a phone it sits on the bottom edge and leaves the page lit. */
 @media (min-width:768px){

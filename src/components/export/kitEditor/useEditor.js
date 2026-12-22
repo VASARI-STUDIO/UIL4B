@@ -101,6 +101,12 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     return next
   }), [])
 
+  // One field back to the kit's word, as its own undo step.
+  const putBackName = useCallback((field) => {
+    store.resetText(kit.id, field.id, `${kit.id}:${field.id}:back:${Date.now()}`)
+    setDrafts((d) => { const next = { ...d }; delete next[field.id]; return next })
+  }, [kit.id, store])
+
   const resetPageWords = useCallback(() => {
     if (!reg) return
     const idx = reg.pages.indexOf(current)
@@ -189,7 +195,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     forgetColourNames, reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
-    focus, setFocus, type, shown, leave, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
+    focus, setFocus, type, shown, leave, putBackName, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }
 }

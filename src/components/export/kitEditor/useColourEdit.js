@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useExport } from '../../../contexts/ExportContext.jsx'
 import { useProject } from '../../../contexts/ProjectContext.jsx'
 import { normaliseHex, readSavedPalette } from '../../../utils/paletteAdjust.js'
-import { jobOfField, kitJobs, nearestShade, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
+import { jobOfField, kitJobs, nearestShade, readsEasily, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
 import { colourIndex, noteChange, pendingChanges, replaceColour, savePlan } from '../../../utils/kitEdits/colourChange.js'
 
 const sameList = (a, b) => (a?.colors || []).join().toUpperCase() === (b?.colors || []).join().toUpperCase()
@@ -14,6 +14,7 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const { takePalette } = useExport()
   const [open, setOpen] = useState(null) // the field whose picker is changing a colour, and that colour's place
   const [note, setNote] = useState('')
+  const [seed, setSeed] = useState(0) // bumped when a colour is set from inside an open picker, so the picker shows it
   const step = useRef(null) // the change the open picker is making
   const count = useRef(0)
 
@@ -99,11 +100,21 @@ export default function useColourEdit({ design, name, project, ed, store, runner
       : `Saved to ${target.name}.`)
   }
 
+  const colourOf = (field) => (otherOpen ? '' : normaliseHex(palette?.colors?.[placeOf(field)]) || '')
+  // The colour this field's colour was before its unsaved change, or ''.
+  const oldOf = (field) => pending.find((c) => c.to === colourOf(field))?.from || ''
+
   return {
-    colourOf: (field) => (otherOpen ? '' : normaliseHex(palette?.colors?.[placeOf(field)]) || ''),
+    colourOf, oldOf, pending, seed,
+    // Its own undo step, never part of the change an open picker is making.
+    putBack: (field) => { const from = oldOf(field); if (!from) return; endChange(); change(field, from); endChange() },
+    // The colour the kit is drawing for this field's job.
+    kitColourOf: (field) => kitJobs(design).find((j) => j.key === field.job)?.hex || '',
+    // 'Easy to read' / 'Hard to read' for the colour in this field, or '' when there is nothing to say.
+    readingOf: (field) => (field.job && colourOf(field) ? (readsEasily(design, field.job, colourOf(field)) ? 'Easy to read' : 'Hard to read') : ''),
     // '' or 'light' / 'dark': the kit used its own colour for this job, and the shade of the person's it would take.
     refusedFor: (field) => (otherOpen ? '' : turnedDown(design, field.job)?.shade || ''),
-    useShade: (field) => { const hex = nearestShade(design, field.job); if (hex) { change(field, hex); endChange() } },
+    useShade: (field) => { const hex = nearestShade(design, field.job); if (hex) { endChange(); change(field, hex); endChange(); setSeed((n) => n + 1) } },
     savedName: target?.name || '',
     blocked: otherOpen ? 'Open this project to change its colours.' : '',
     change, endChange, save, note,

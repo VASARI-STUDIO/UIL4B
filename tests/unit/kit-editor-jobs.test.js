@@ -1,12 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { loadEngine, renderKitWhole } from '../../api/_lib/exportThemeRoute.js'
+import { KITS } from '../../src/utils/kitEdits/slots.js'
 import { jobOfRole } from '../../api/_lib/exportThemes/v2/colourJobs.js'
 import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { v2Theme, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { JOB_LABELS, jobOfField, kitJobs, nearestShade, turnedDown } from '../../src/utils/kitEdits/kitJobs.js'
-import { editFor, fieldValue, fileLine } from '../../src/utils/kitEdits/editorModel.js'
-import { keepsOpenDesign } from '../../src/utils/kitEdits/colourChange.js'
+import { JOB_LABELS, jobOfField, kitJobs, nearestShade, readsEasily, turnedDown } from '../../src/utils/kitEdits/kitJobs.js'
+import { editFor, fieldsFor, fieldValue, fileLine } from '../../src/utils/kitEdits/editorModel.js'
+import { keepsOpenDesign, noteChange, replaceColour } from '../../src/utils/kitEdits/colourChange.js'
 
 const FIVE = ['#2F6F5E', '#F2C14E', '#8FB8A8', '#F4F1EA', '#1D2B27']
 const PALETTES = [FIVE.slice(0, 3), FIVE, [...FIVE, '#C2410C', '#1D4ED8', '#7E22CE', '#9F1239']]
@@ -54,7 +57,7 @@ test('a field holds the kit word until the person differs from it', () => {
 test('the file line says what differs', () => {
   assert.equal(fileLine(0, false), 'No changes yet')
   assert.equal(fileLine(0, true), 'Colours changed')
-  assert.equal(fileLine(1, true), '1 page changed · Colours changed')
+  assert.equal(fileLine(1, true), '1 page and colours changed')
   assert.equal(fileLine(2, false), '2 pages changed')
   assert.equal(fileLine(0, false, true), 'Words changed')
 })
@@ -66,4 +69,39 @@ test('the open design is kept only when it is that project with unsaved colour c
   assert.equal(keepsOpenDesign(changed, project), true)
   assert.equal(keepsOpenDesign(changed, { id: 'other', design: saved }), false)
   assert.equal(keepsOpenDesign({ ...saved, source: { projectId: 'kerbside' } }, project), false)
+})
+
+test('readability: the kit text or white at 4.5:1 is easy, just under is hard', () => {
+  const design = designOf(FIVE)
+  assert.equal(readsEasily(design, 'action', '#767676'), true) // white on it is 4.54
+  assert.equal(readsEasily(design, 'action', '#777777'), false) // 4.48, and the dark text is lower
+  assert.equal(readsEasily(design, 'text', '#767676'), false) // text is read on the page, not against white
+  assert.equal(readsEasily(design, 'text', '#1D2B27'), true)
+  assert.equal(readsEasily(design, 'ground', '#F4F1EA'), true)
+})
+
+test('colour fields come in the order each kit colour page draws them, on both page sizes', async () => {
+  const engine = await loadEngine()
+  for (const theme of KITS) {
+    const reg = JSON.parse(readFileSync(new URL(`../../src/data/kitSlots/${theme}.json`, import.meta.url), 'utf8'))
+    const listed = fieldsFor(theme, reg, '', 'project').colours.map((f) => f.id)
+    for (const colors of PALETTES) for (const size of ['16x9', 'a4']) {
+      const r = await renderKitWhole({ theme, what: 'book', design: designOf(colors), projectName: 'Kerbside', size, free: false, plan: { id: 'pro' } }, engine)
+      const drawn = [...new Set([...r.html.matchAll(/data-slot="([^"]+)"/g)].map((m) => m[1]).filter((id) => listed.includes(id)))]
+      assert.ok(drawn.length >= 3, `${theme} ${size}: only ${drawn.length} names drawn`)
+      assert.deepEqual(drawn, listed.filter((id) => drawn.includes(id)), `${theme} ${size} ${colors.length}`)
+    }
+  }
+})
+
+test('putting one colour back leaves the other change alone', () => {
+  let palette = designOf(FIVE).palette
+  for (const [i, to] of [[0, '#28607A'], [2, '#C2410C']]) {
+    const next = replaceColour(palette, palette.colors[i], to, i)
+    next.colourChanges = noteChange(palette.colourChanges, palette.colors[i], to)
+    palette = next
+  }
+  const back = replaceColour(palette, '#28607A', FIVE[0])
+  assert.deepEqual(back.colors, [FIVE[0], FIVE[1], '#C2410C', FIVE[3], FIVE[4]])
+  assert.deepEqual(noteChange(palette.colourChanges, '#28607A', FIVE[0]), [{ from: FIVE[2], to: '#C2410C' }])
 })

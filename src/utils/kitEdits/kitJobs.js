@@ -3,7 +3,7 @@
 import { kitPalette, paletteRole } from '../systemRoles.js'
 import { readBook } from '../bookModel.js'
 import { colorName } from '../paletteNames.js'
-import { mixHex } from '../colors.js'
+import { contrastRatio, mixHex } from '../colors.js'
 import { normaliseHex } from '../paletteAdjust.js'
 import { replaceColour } from './colourChange.js'
 
@@ -35,6 +35,16 @@ export function kitJobs(design) {
 export function jobOfField(jobs, hex, word) {
   const h = String(hex || '').toUpperCase()
   return (h && jobs.find((j) => j.hex === h)) || (word && jobs.find((j) => j.name === word)) || null
+}
+
+/**
+ * Is the kit's own text easy to read with this colour (4.5:1 or better)? "Text" is read on the page and the page under the text; on a
+ * fill the kit sets its text colour or white. (It falls back to black when neither reads, which is what "hard" means here.)
+ */
+export function readsEasily(design, job, hex) {
+  const slot = Object.fromEntries(kitPalette(design || {}).map((p) => [p.id, p]))
+  const on = job === 'text' ? [slot.chalk.hex] : job === 'ground' ? [slot.ink.hex] : [slot.ink.hex, '#FFFFFF']
+  return on.some((c) => contrastRatio(hex, c) >= 4.5)
 }
 
 /** `{ index, shade }` when the person has a colour in this job's place and the kit's rule turned it down; else null. */

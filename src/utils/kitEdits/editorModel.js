@@ -133,10 +133,10 @@ export const editFor = (typed, word, limit) => (cleanSlotText(typed, limit) === 
 /** The end of the file line: what differs from the kit and the saved project. */
 export function fileLine(pages, colours, words = false) {
   const parts = []
-  if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'} changed`)
-  else if (words) parts.push('Words changed')
-  if (colours) parts.push('Colours changed')
-  return parts.join(' · ') || 'No changes yet'
+  if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'}`)
+  else if (words) parts.push('Words')
+  if (colours) parts.push(parts.length ? 'colours' : 'Colours')
+  return parts.length ? `${parts.join(' and ')} changed` : 'No changes yet'
 }
 
 /** Where a field reaches, in words: brand words also change the website. */

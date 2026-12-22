@@ -43,6 +43,15 @@ function Field({ f, ed, kit, edits, colours }) {
   const turned = colour ? colours.refusedFor(f) : ''
   const jobWords = f.label.replace(/^The /, '').toLowerCase()
   const chip = colour ? owned || ed.swatches[f.id] : ''
+  const kitColour = turned ? colours.kitColourOf(f) : ''
+  const reading = owned && !turned ? colours.readingOf(f) : ''
+  const oldColour = owned ? colours.oldOf(f) : ''
+  const refusal = turned && (
+    <>
+      <p className="xk-hp">{turned === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so the kit used its own.</p>
+      <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned} shade</button>
+    </>
+  )
   const shows = reachPages(f, ed.counts, ed.reg)
   const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
     ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · <Website /></>
@@ -76,8 +85,11 @@ function Field({ f, ed, kit, edits, colours }) {
           popClassName="xk-cpk"
           scrimClassName="xk-cpk-scrim"
           closeLabel="Done"
+          seedKey={colours.seed}
+          note={refusal ? <div className="xk-turned">{refusal}</div> : reading && <p className="xk-read">{reading}</p>}
         />
       ) : <span className="xk-chip-n" aria-hidden="true"><span className="xk-chip" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} /></span>)}
+      {kitColour && <span className="xk-own" aria-hidden="true" style={{ background: kitColour }} />}
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
@@ -92,10 +104,11 @@ function Field({ f, ed, kit, edits, colours }) {
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
       </div>
-      {turned && (
-        <div className="xk-turned" role="status">
-          <p className="xk-hp">{turned === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so the kit used its own.</p>
-          <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned} shade</button>
+      {refusal && <div className="xk-turned" role="status">{refusal}</div>}
+      {colour && (stored || oldColour) && (
+        <div className="xk-back">
+          {stored && f.word && <button type="button" className="xk-quiet" onClick={() => ed.putBackName(f)}>Put back {f.word}</button>}
+          {oldColour && <button type="button" className="xk-quiet" onClick={() => colours.putBack(f)}>Put back the old colour</button>}
         </div>
       )}
       {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}

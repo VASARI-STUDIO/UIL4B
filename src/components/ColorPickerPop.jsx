@@ -206,6 +206,9 @@ export default function ColorPickerPop({
   // The phone sheet's scrim and its way out, for a tool that must keep the page behind it lit.
   scrimClassName = '',
   closeLabel = 'Close',
+  // A line under the title about the colour being picked, and a number the caller bumps when it sets `value` itself.
+  note,
+  seedKey,
   portal = false,
 }) {
   const [open, setOpen] = useState(false)
@@ -375,6 +378,13 @@ export default function ColorPickerPop({
       setHexText(formatColor(current, format))
     }
   }, [current, open, format])
+  const seeded = useRef(seedKey)
+  useEffect(() => {
+    if (seeded.current === seedKey) return
+    seeded.current = seedKey
+    setHsv(hexToHsv(current))
+    setHexText(formatColor(current, format))
+  }, [seedKey, current, format])
 
   // Dragging the pad fires this on every pointermove, so the recents list is
   // NOT written here — it would fill with twelve shades of one drag. It is
@@ -635,6 +645,7 @@ export default function ColorPickerPop({
               </button>
             )}
           </p>
+          {note !== undefined && <div className="cpk-note" aria-live="polite">{note}</div>}
 
           {/* Pad and hue are ONE instrument, not two stacked fields: they share
               a bleed to the panel's edges and a single frame, divided by a
