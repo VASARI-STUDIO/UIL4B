@@ -15,6 +15,8 @@ import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.
 import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { jobOfRole } from '../../api/_lib/exportThemes/v2/colourJobs.js'
 import { kitPageFor } from '../../src/config/kitToolPages.js'
+import { tintPageDesign } from '../../src/utils/projectTints.js'
+import { tintRampForHex } from '../../src/utils/tintRamp.js'
 
 mock.method(console, 'warn', () => {})
 mock.method(console, 'error', () => {})
@@ -70,12 +72,12 @@ test('a Daybook page for a project prints the ISSUED stamp and no VALID TO', asy
   }
 })
 
-// The Tints tool alone: a scale, and no palette of the person's own.
-const tintsPage = async (scale) => (await renderThemeKitPage({ theme: '43-daybook', pageId: kitPageFor('tints', '43-daybook'), design: { palette: { colors: [] }, tints: { scale } }, projectName: 'Probe', free: false }, E)).html
+// The Tints tool alone: a ramp, and no palette of the person's own.
+const tintsPage = async (hex) => (await renderThemeKitPage({ theme: '43-daybook', pageId: kitPageFor('tints', '43-daybook'), design: tintPageDesign({ palette: { colors: [] } }, hex, tintRampForHex(hex, 9).map((s) => s.hex)), projectName: 'Probe', free: false }, E)).html
 const hexesOf = (html) => new Set((html.match(/#[0-9A-Fa-f]{6}/g) || []).map((x) => x.toUpperCase()))
 
 test('the Daybook Tint and shade strips follow the Tints tool’s scale, not a fixed blue', async () => {
-  const A = hexesOf(await tintsPage(['#FFF0F0', '#F4B8B8', '#D96060', '#B02020', '#601010'])), B = hexesOf(await tintsPage(['#F0FFF0', '#B8F4B8', '#60D960', '#20B020', '#106010']))
+  const A = hexesOf(await tintsPage('#D96060')), B = hexesOf(await tintsPage('#60D960'))
   const FIXED = ['#6D9BFF', '#EEF3FF', '#022C85', '#040E23']
   for (const hs of [A, B]) for (const f of FIXED) assert.ok(!hs.has(f), `fixed sample colour ${f} is on the page`)
   assert.ok(A.has('#D96060') && B.has('#60D960'), 'the Mid step is the first strip’s first swatch')

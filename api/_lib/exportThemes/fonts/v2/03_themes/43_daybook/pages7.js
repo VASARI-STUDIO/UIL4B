@@ -4,6 +4,7 @@
 // Layout families: uniform is garments on a rail, preorder a phone with notes, newsletter a cropped email column. The tag stays the folio (no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio } from './tokens.js';
 import { cpMark } from './pages3.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
 const TITLES = { uniform: 'Aprons, tees, name badges', preorder: 'Book a studio hour', newsletter: 'The Friday studio note' };
@@ -165,6 +166,8 @@ export const preorder = page((P, g, ctx, th) => {
 // foot line and the rules for it stand beside. A4: the column ends in its footer with labels beside, the rules in three columns below.
 const MAIL = [['Business cards', '$48', '10:40'], ['Letterhead', '$62', '09:50'], ['Swing tags', '$28', '09:15'], ['Tote bag', '$9.40', '11:30'], ['Poster, A2', '$32', '10:05']];
 const MAIL_N = [['Story one', '', 'One short line.'], ['Story two', '', 'One short line.'], ['Story three', '', 'One short line.'], ['Story four', '', 'One short line.'], ['Story five', '', 'One short line.']];
+// the largest size, from `max`, at which the brand's name sets on one line
+const oneLine = (th, w, max) => { let z = max; while (z > 12 && measure(th.brand.name, faceFor(th, 'body', 600), z) > w) z--; return z; };
 export const newsletter = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, W = 600, x0 = m, y0 = a4 ? 200 : 148, rh = a4 ? 58 : 46, pad = 24, iw = W - 2 * pad, ix = x0 + pad;
   const subject = br ? th.brand.name : 'Five jobs, done by 17:00 on Friday';
@@ -178,7 +181,7 @@ export const newsletter = page((P, g, ctx, th) => {
   s += rect(P, { x: x0, y: y0, w: W, h: bodyH, bg: C.chalk, st: `border:1px solid ${C.iron};box-sizing:border-box;` });
   // the client's header
   s += t(P, { id: 'all.name', x: ix, y: y + 12, size: 13, line: 17, wt: 600, c: C.iron6, h: th.brand.name });
-  s += t(P, { id: 'subject', x: ix, y: y + 30, w: iw, size: 16, line: 24, wt: 600, c: C.iron, h: subject });
+  s += t(P, { id: 'subject', x: ix, y: y + 30, w: iw, size: br ? oneLine(th, iw, 16) : 16, line: 24, wt: 600, c: C.iron, h: subject });
   if (br) s += rect(P, { x: ix, y: y + 59, w: iw * 0.7, h: 7, bg: C.fog4 });
   else s += t(P, { id: 'text', x: ix, y: y + 54, w: iw, size: 13, line: 17, c: C.iron6, html: br ? esc(pre) : `Open from ${nm(P, '09:00')}, closed ${nm(P, '17:00')}. Last week’s times are inside.` });
   y += 84;
@@ -186,7 +189,7 @@ export const newsletter = page((P, g, ctx, th) => {
   s += rect(P, { x: x0, y, w: W, h: 48, bg: C.iron }) + placeMark(P, th, x0 + pad + markW(th, 20) / 2, y + 14, 20, C.chalk, 'nl', false);
   s += t(P, { id: 'text-b', x: x0 + W - pad - 160, y: y + 15, w: 160, ta: 'right', size: 13, line: 17, wt: 600, c: C.chalk, h: br ? 'The email' : 'Friday studio note' });
   y += 48 + (a4 ? 24 : 16);
-  s += t(P, { id: 'name', x: ix, y, w: iw, size: 24, line: 32, wt: 600, c: C.iron, h: br ? th.brand.name : 'Done by 17:00' });
+  s += t(P, { id: 'name', x: ix, y, w: iw, size: br ? oneLine(th, iw, 24) : 24, line: 32, wt: 600, c: C.iron, h: br ? th.brand.name : 'Done by 17:00' });
   const headY = y;
   y += 32 + (a4 ? 12 : 6);
   const itemsY = y;

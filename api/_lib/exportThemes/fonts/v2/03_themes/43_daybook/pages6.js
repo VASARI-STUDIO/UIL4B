@@ -149,7 +149,8 @@ export const receipt = page((P, g, ctx, th) => {
   const nmFace = br ? faceFor(th, 'body', 600) : null, nm16 = br ? wrap(th.brand.name, nmFace, 16, iw) : [0];
   const nmFit = nm16.length <= 2 ? { size: 16, lines: nm16 } : fitName(th.brand.name, nmFace, iw, [13], { maxLines: 3 }), nmLine = nmFit.size === 16 ? 24 : 17;
   b += t(P, { id: 'all.name', x: rx + pad, y, w: iw, ta: 'center', size: nmFit.size, line: nmLine, wt: 600, c: C.iron, h: th.brand.name }); y += nmFit.lines.length * nmLine;
-  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: br ? (th.brand.site || th.brand.name) : 'North Hobart' }); y += 17 + 16;
+  const place = br ? (th.brand.site || th.brand.name) : 'North Hobart';
+  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: place }); y += 17 * (br ? wrap(place, faceFor(th, 'body', 400), 13, iw).length : 1) + 16;
   const topY = y; b += rl(y); y += 12;
   b += t(P, { fixed: true, x: rx + pad, y, size: 13, line: 17, c: C.iron, html: `${br ? 'Receipt' : 'Order'} ${nm(P, '0114')}` }) + t(P, { id: 'text', right: rx + RW - pad, y, size: 13, line: 17, c: C.iron, html: nm(P, br ? '09:15' : '07:42') });
   y += 17 + 12; b += rl(y); y += 4;
@@ -199,7 +200,7 @@ export const windowPage = page((P0, g, ctx, th) => {
   const dw = a4 ? 200 : 292, gap = a4 ? 24 : 40, pw = g.w - 2 * m - dw - gap;
   let s = rect(P, { x: 0, y: 0, w: g.w, h: fh, bg: fas });
   s += t(P, { fixed: true, x: m, y: 20, size: 13, line: 17, wt: 600, c: gk, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
-  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: a4 ? 40 : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
+  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: br ? fitName(th.brand.name, faceFor(th, 'display'), g.inner, [40, 36, 32, 28, 24, 20, 18, 16], { maxLines: 1 }).size : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
   s += rect(P, { x: m, y: top, w: pw, h: bot - top, bg: glass }) + rect(P, { x: g.w - m - dw, y: top, w: dw, h: bot - top, bg: glass });
   s += rect(P, { x: g.w - m - dw + dw - 44, y: top + (bot - top) * 0.42, w: 10, h: 110, bg: C.chalk });
   const mh = br ? Math.min(Math.round(g.w * 0.35), bot - top - 120, pw - 100) : Math.round(g.w * 0.35 / 3), mw = markW(th, mh);
