@@ -58,10 +58,11 @@ export default function ExportDialog({ onClose, projectId }) {
   // The close the modal hooks call. It reads refs so its identity never changes
   // (a new one would re-run the modal hook and pull focus back to the dialog).
   const busyRef = useRef(false)
+  const cancelRef = useRef(null)
   const onCloseRef = useRef(onClose)
   const renameStop = useRef(null)
   // Layout effect: the refs are current at commit, before paint and before any key event can reach requestClose.
-  useLayoutEffect(() => { busyRef.current = busy; onCloseRef.current = onClose })
+  useLayoutEffect(() => { busyRef.current = busy; cancelRef.current = runner.cancel; onCloseRef.current = onClose })
   // The inline sign-in: askToSignIn() opens the panel and resolves true once signed in, false when it is dismissed.
   // Escape and Cancel close only the panel and put focus back on Export.
   const primaryRef = useRef(null)
@@ -86,14 +87,16 @@ export default function ExportDialog({ onClose, projectId }) {
     setSigningIn(true)
   })
   useEffect(() => () => { signInGate.current?.(false) }, [])
+  // Returns false when the window stays open. While a file is being made, the first close cancels it.
   const requestClose = useCallback(() => {
-    if (signInGate.current) { finishSignIn(false); return }
-    if (busyRef.current) return
+    if (signInGate.current) { finishSignIn(false); return false }
+    if (busyRef.current) { cancelRef.current(); return false }
     // An open rename field takes the Escape first.
-    if (renameStop.current) { renameStop.current(); return }
+    if (renameStop.current) { renameStop.current(); return false }
     // One page and Edit content in the guidelines menu step back first.
-    if (kitStop.current) { kitStop.current(); return }
+    if (kitStop.current) { kitStop.current(); return false }
     onCloseRef.current()
+    return true
   }, [finishSignIn])
   const onRenameState = useCallback((stop) => { renameStop.current = stop }, [])
 
@@ -102,8 +105,9 @@ export default function ExportDialog({ onClose, projectId }) {
   const dialogRef = useModalDialog(requestClose, { initialFocus: '.xd-title' })
   // The guidelines menu's Export: the same runner and the same sign-in. A kit the plan cannot export goes to the Pro offer, as the
   // file view's button does, and the kit is saved with the pick so the way back from checkout finds it.
-  const onKitRun = async (file, kit, _blocked, page) => {
-    if (busy || runner.retryIn > 0) return
+  const onKitRun = async (file, kit, blocked, page) => {
+    // A wait holds back an export, never the way to the Pro offer.
+    if (busy || (runner.retryIn > 0 && !blocked)) return
     if (runner.done) { onCloseRef.current(); return }
     if (signingIn) return
     storeLastPick({ type: 'branding', category: 'slides', file }, { theme: kit })
@@ -174,7 +178,7 @@ export default function ExportDialog({ onClose, projectId }) {
     onFocus,
     onBlur,
     onPointerDown: (e) => { veilDown.current = e.target === e.currentTarget },
-    onClick: (e) => { if (veilDown.current && e.target === e.currentTarget) requestClose(); veilDown.current = false },
+    onClick: (e) => { if (veilDown.current && e.target === e.currentTarget && !busy) requestClose(); veilDown.current = false },
   }
   return (
       <div {...veil}>

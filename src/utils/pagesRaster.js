@@ -50,9 +50,9 @@ function openFrame(html) {
 
 /**
  * Every `section.pg` of the print document as { name, blob } PNGs, in order, at `scale` times the page's CSS size.
- * Fonts are waited for before the first page is drawn.
+ * Fonts are waited for before the first page is drawn. An aborted `signal` stops the drawing between pages.
  */
-export async function renderPagePngs(html, { scale = 2 } = {}) {
+export async function renderPagePngs(html, { scale = 2, signal } = {}) {
   const frame = await openFrame(html)
   try {
     const doc = frame.contentDocument
@@ -65,6 +65,7 @@ export async function renderPagePngs(html, { scale = 2 } = {}) {
     const canvas = document.createElement('canvas')
     const out = []
     for (let i = 0; i < sections.length; i += 1) {
+      signal?.throwIfAborted()
       const box = sections[i].getBoundingClientRect()
       const width = Math.round(box.width)
       const height = Math.round(box.height)
