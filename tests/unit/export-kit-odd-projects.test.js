@@ -4,7 +4,9 @@
 //   1. logoPicture.js stops setting `pale`, or logo.js draws a pale picture without its dark plate
 //   2. fit.js `wrap` stops breaking a word that is wider than the line
 //   3. v2/index.js names only the first role's stand-in font
-//   4. sites/42-fieldwork.html goes back to a fixed size for the line on the billboard
+//   4. sites/42-fieldwork.html goes back to a fixed size for the line on the billboard, or one unsized line on the van
+//   5. pages7.js sets the two gradient labels on one line whatever their length
+//   6. the name fitter in brandData.js measures a piece waiting in the sideways strip against the window
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -66,4 +68,35 @@ test('4. every piece of the Fieldwork website that carries the line scales it', 
   const sizes = [...page.matchAll(/<p class="d" style="font-size:([^;"]+)[^>]*>\$\{lines\}/g)].map((m) => m[1])
   assert.equal(sizes.length, 4)
   for (const s of sizes) assert.match(s, /\* fit\}cqw/)
+})
+
+test('4b. a long name on the van takes two sized lines, a short one stays on one', () => {
+  const page = readFileSync(new URL('../../api/_lib/exportThemes/fonts/v2/sites/42-fieldwork.html', import.meta.url), 'utf8')
+  const code = /const side = [\s\S]*?toFixed\(1\);/.exec(page)
+  assert.ok(code, 'the van sizes its name')
+  const [side, size] = new Function(`${code[0]}; return [side, sideSize]`)()
+  assert.deepEqual(side('Harbour & Co'), ['Harbour & Co'])
+  for (const name of ['Brûlée & Crème Étoilée Pâtisserie Française de Montréal Ltée', 'Antidisestablishmentarianismmanufacturing']) {
+    const all = side(name)
+    assert.equal(all.join(' '), name)
+    for (const l of all) assert.ok(l.length * 0.6 * size(all) <= 235, l)
+  }
+})
+
+test('5. the two gradient labels on the Fieldwork assets page never share a line they cannot both fit', async () => {
+  const E = await loadEngine()
+  const { html } = await renderKitWhole({ theme: '42-fieldwork', what: 'book', design: { palette: { base: '#1F4E79', colors: ['#1F4E79', '#E9C46A', '#F4F6F8', '#060809', '#C8553D'] } }, projectName: 'Harbour & Co', free: false, plan: { id: 'pro' } }, E)
+  const page = html.slice(html.indexOf('data-id="assets"'))
+  const top = (label) => { const at = page.indexOf(label); assert.ok(at > 0, label); return Number(/.*top:([\d.]+)px/s.exec(page.slice(0, at))[1]) }
+  assert.ok(Math.abs(top(' #1F4E79<') - top('Ink #060809<')) >= 14)
+})
+
+test('6. a piece off screen in a sideways strip is measured against the strip, not the window', async () => {
+  const E = await loadEngine()
+  const { html } = await renderKitWhole({ theme: '42-fieldwork', what: 'site', design: {}, projectName: 'Brûlée & Crème Étoilée Pâtisserie Française', free: false, plan: { id: 'pro' } }, E)
+  const code = /const room=e=>\{[\s\S]*?\};\n/.exec(html)[0]
+  const strip = { scrollLeft: 0, scrollWidth: 5000, offsetWidth: 1200, getBoundingClientRect: () => ({ left: 0, right: 1200, width: 1200 }) }
+  const piece = { offsetWidth: 400, parentElement: strip, getBoundingClientRect: () => ({ left: 3000, right: 3400, width: 400 }) }
+  const room = new Function('innerWidth', 'document', 'getComputedStyle', `${code}return room`)(1200, { body: {} }, (b) => ({ overflowX: b === strip ? 'auto' : 'visible', display: 'block', paddingRight: '0', borderRightWidth: '0' }))
+  assert.equal(room(piece), 3400)
 })
