@@ -6,7 +6,7 @@ import { loadFirestore } from '../utils/firebaseAccess'
 import { classifyError, syncFailureMessage, payloadBytes, DOC_BYTE_BUDGET } from '../utils/projectSync'
 import { reportSyncFailure, reportSyncOk, getSyncState } from '../utils/syncStatus'
 import { clearAtSignOut, takeDiscardRequest } from '../utils/signOutClear'
-import { registerUnsentCheck, anyUnsent, forgetOrphanedUnsent } from '../utils/unsentTracker'
+import { registerUnsentCheck, registerUnstoredCheck, anyUnsent, forgetOrphanedUnsent } from '../utils/unsentTracker'
 import {
   SYNC_DOCS, ACCOUNT_KEY_NAMES, LEGACY_STAMP_KEY, keySpec,
   readMeta, writeMeta, readLocal, detectLocalChanges, pendingKeys,
@@ -65,7 +65,7 @@ const extraFlushes = new Set()
 // Holders of account data that sync on their own also say whether they still
 // hold something the account has not received (the saved projects: an edit
 // waiting for its delayed push, or a push that has not been answered).
-export { registerUnsentCheck, anyUnsent }
+export { registerUnsentCheck, registerUnstoredCheck, anyUnsent }
 
 /** Add a sender to flushAccountSync(). Returns the function that removes it. */
 export function registerAccountFlush(send) {

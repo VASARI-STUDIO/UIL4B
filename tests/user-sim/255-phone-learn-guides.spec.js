@@ -128,7 +128,7 @@ for (const vp of VIEWPORTS) {
     test.describe(`${vp.width}px touch, ${theme}`, () => {
       test.use({ viewport: vp, hasTouch: true, isMobile: true })
 
-      test('the /learn index keeps one line of 44px topic targets, on the 16px gutter', async ({ page }) => {
+      test('the /learn index keeps one line of 44px topic targets, on the page frame gutter', async ({ page }) => {
         watch(page, `reader opening the Learn index on a ${vp.width}px touch screen`)
         await go(page, '/learn')
         await setTheme(page, theme)
@@ -163,10 +163,13 @@ for (const vp of VIEWPORTS) {
         // MUTATION: restore `flex-direction: row` on `.srf .lidx-tools` below
         // 1025px: at 768 the topics sit beside the search and start above its bottom.
         expect(m.links[0].top, 'the topics are not on their own row under the search').toBeGreaterThanOrEqual(m.searchBottom)
-        // The V3 index takes the shell's 16px page gutter (the board's main padding is 40px 16px). MUTATION: set a 12px or 0 padding on
+        // The index takes the page frame's side padding, as every reading page does: 3% of the
+        // screen, 12 to 36px. MUTATION: restore a 16px padding on `.srf .srf-wrap` for the
+        // Learn index (surface.css) and both checks fail.
+        const gutter = Math.min(36, Math.max(12, vp.width * 0.03))
         // `.srf .srf-wrap` (surface.css) and the gutter and the link-edge checks above and below fail.
-        expect(m.gutterL).toBe(16)
-        expect(m.gutterR).toBe(16)
+        expect(m.gutterL).toBeCloseTo(gutter, 1)
+        expect(m.gutterR).toBeCloseTo(gutter, 1)
         expect(m.overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
         expect(m.small, 'text under 12px on the index').toBe(0)
         await page.screenshot({ path: `${SHOTS}/learn-index-${vp.width}-${theme}.png` })

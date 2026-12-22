@@ -89,7 +89,7 @@ test('the summary opens on line(SURFACE_LINE.llmsSummary), verbatim', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // The figures a sentence states. A digit glued to letters is a name (Tailwind v3, an A4 page), not a
 // figure, so it is dropped before the numbers are read.
-const figuresIn = (sentence) => sentence.replace(/\b[A-Za-z]+\d+\b/g, ' ').match(/\d+(?:\.\d+)?/g) || []
+const figuresIn = (sentence) => sentence.replace(/\b[A-Za-z]+\d+[A-Za-z]*\b/g, ' ').match(/\d+(?:\.\d+)?/g) || []
 
 test('CONTROL: names with a digit are not figures, and an invented figure still is', () => {
   assert.deepEqual(figuresIn('Framework colours (Tailwind v3, SCSS), Semantic sheet (PNG, A4)'), [])
@@ -111,7 +111,7 @@ test('every figure in the composed claims is the figure the server enforces', ()
   const enforced = new Set([
     daily.free, monthly.free, daily.pro, monthly.pro,
     SERVER_FREE_STARTER, SERVER_PRO_STARTER,
-    lead.perMonth,
+    ...resolvePlanLadder().filter((p) => p.checkoutPlan).map((p) => p.total),
   ].map(String))
 
   const claims = llmsClaims()

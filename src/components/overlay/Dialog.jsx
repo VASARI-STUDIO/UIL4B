@@ -22,7 +22,7 @@ import { useCloseOnBack, useInertBehind } from '../../hooks/useCloseOnBack'
 // Rendered through a portal into <body>, so it sits outside #main, which the
 // inert hook switches off while it is open.
 export default function Dialog({
-  open, onClose, title, size = 's', closeOnScrim = false, initialFocus = null,
+  open, onClose, title, size = 's', closeOnScrim = false, initialFocus = null, describedBy = undefined,
   strip = null, showClose = false, className = '', children,
 }) {
   const titleId = useId()
@@ -52,6 +52,7 @@ export default function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         tabIndex={-1}
       >
         {strip && strip.length > 0 && (

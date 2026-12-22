@@ -204,6 +204,7 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-gradient-gen-more': { scope: 'session', why: 'Gradient Random section: whether More options is open, this tab only' },
   'vs-gradient-finish-strength': { scope: 'session', why: 'Gradient Fill finish strength (0 to 100), this tab only' },
   'vs-gradient-tune-open': { scope: 'session', why: 'Gradient Tune panel: whether it is open, this tab only' },
+  'vs-tint-working': { scope: 'session', why: 'Tint colours, steps, curve, spacing and sliders, so Reload and Back return to the same ramp; this tab only' },
   'vs-icon-draft': { scope: 'session', why: 'No writer in src/; sign-out still clears it from a tab that holds one' },
   'vs-sync-meta': { scope: 'bookkeeping', why: 'Owner, per-key stamps and fingerprints for this module' },
   'vs-sync-updatedAt': { scope: 'bookkeeping', why: 'Legacy device clock; migrated into vs-sync-meta and removed' },

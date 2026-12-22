@@ -128,7 +128,7 @@ test.describe('app header actions', () => {
     // The working design now names the project it was opened from; the rest is
     // the saved design, unchanged.
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design'))))
-      .toEqual({ ...savedDesign, source: { projectId: 'seed-2' } })
+      .toEqual({ ...savedDesign, source: { projectId: 'seed-2', at: expect.any(String) } })
   })
 
   test('on the dashboard Dashboard is the current page and the logo goes to the home page', async ({ page }) => {

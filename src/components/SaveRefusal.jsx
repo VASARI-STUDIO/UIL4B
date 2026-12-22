@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { isCountUnknownMessage } from '../utils/projectCount'
+import { isNotSavedMessage } from '../utils/sharedStore'
 
 // The free cap's refusal, rendered where it was thrown.
 //
@@ -19,8 +20,8 @@ import { isCountUnknownMessage } from '../utils/projectCount'
 // `replaceBelow`: the refusal sits above a list of saved projects that can be
 // overwritten (the Save or share menu), so the cap names both ways out.
 export default function SaveRefusal({ message, testId, replaceBelow = false }) {
-  // "Still checking your projects" is not the cap, so it points nowhere.
-  const isCap = !isCountUnknownMessage(message)
+  // "Still checking your projects" and a refused write are not the cap, so they point nowhere.
+  const isCap = !isCountUnknownMessage(message) && !isNotSavedMessage(message)
   const cap = isCap && replaceBelow ? message.match(/up to (\d+) projects/)?.[1] : null
   if (cap) {
     return (

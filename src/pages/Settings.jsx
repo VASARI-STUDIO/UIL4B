@@ -12,6 +12,7 @@ import useOnline from '../hooks/useOnline'
 import useModalDialog from '../hooks/useModalDialog'
 import { getLenis } from '../hooks/useSmoothScroll'
 import { flushAccountSync, anyUnsent } from '../hooks/useFirestoreSync'
+import { changesWouldBeLost, LOST_CHANGES_NOTE } from '../utils/signOutFlush'
 import { getSyncState } from '../utils/syncStatus'
 import { loadFirestore, openFirebaseGate } from '../utils/firebaseAccess'
 import { AI_TERMS_PATH } from '../config/aiImageConsent'
@@ -1130,7 +1131,7 @@ export default function Settings({ toast }) {
         clearTimeout(timer)
         if (flushed === 'held' || getSyncState().errors.length || anyUnsent()) {
           setSigningOut(false)
-          setSignOutIssue('unsynced')
+          setSignOutIssue(changesWouldBeLost() ? 'losing' : 'unsynced')
           return
         }
       }
@@ -2060,16 +2061,27 @@ export default function Settings({ toast }) {
                         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
                       </svg>
                       <span>
-                        {signOutIssue === 'unsynced'
+                        {signOutIssue === 'losing'
+                          ? LOST_CHANGES_NOTE
+                          : signOutIssue === 'unsynced'
                           ? 'Some recent changes haven’t reached your account yet. If you sign out now, they stay on this device and are sent the next time you sign in here with this account. Signing in with a different account first discards them.'
                           : 'Signing out didn’t finish, so you’re still signed in. Check your connection and try again.'}
                       </span>
                       <span className="settings-sync-alert-actions">
-                        <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
-                        {signOutIssue === 'unsynced' && (
+                        {signOutIssue === 'losing' ? (
                           <>
-                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
-                            <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay signed in</button>
+                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Continue and lose them</button>
+                          </>
+                        ) : (
+                          <>
+                            <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
+                            {signOutIssue === 'unsynced' && (
+                              <>
+                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
+                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                              </>
+                            )}
                           </>
                         )}
                       </span>
