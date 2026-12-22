@@ -4,6 +4,7 @@
 
 import { useId, useSyncExternalStore } from 'react'
 import { at, grow, lch, on, ramp, ratio, toHex } from './coverArt'
+import { LETTERS } from './letterShapes'
 import './toolPictures.css'
 
 const AP = 'var(--ap)'
@@ -25,6 +26,11 @@ const Disc = ({ x, y, r, f, ...more }) => <circle cx={x} cy={y} r={r} fill={f} {
 const P = ({ d, s = 'none', w = 1.8, f = 'none', ...more }) => <path d={d} fill={f} stroke={s} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" {...more} />
 const Fill = ({ d, f }) => <P d={d} f={f} w={0} />
 const T = ({ x, y, z, f = fam(), w, c, a = 'start', ls = 0, children }) => <text x={x} y={y} fontSize={z} fontFamily={f} fontWeight={w} fill={c} textAnchor={a} letterSpacing={ls * z}>{children}</text>
+// Letters in another typeface, as outlines. `z` is the type size; `a` centres them on x.
+const Shape = ({ x, y, z, id, c, a }) => {
+  const [width, d] = LETTERS[id]
+  return <path transform={`translate(${a === 'middle' ? x - (width * z) / 200 : x} ${y}) scale(${z / 100})`} d={d} fill={c} />
+}
 const Sheet = ({ x, y, w, h, dark, r = 6, f = AP }) => (
   <>
     <R x={x} y={y + 1.2} w={w} h={h} f="var(--ash)" r={r} />
@@ -150,12 +156,12 @@ const PICTURES = {
       </>
     )
   },
-  'font-gallery': ({ small, dark }) => [['Fraunces', 600], ['Archivo', 700], ['Sora', 600]].map(([f, w], i) => {
+  'font-gallery': ({ small, dark }) => [['serifAg', 16], ['wideAg', 11.5], ['monoAg', 14.5]].map(([id, z], i) => {
     const x = 14 + i * 32
     return (
-      <g key={f}>
+      <g key={id}>
         <Sheet x={x} y={12} w={28} h={56} dark={dark} />
-        <T x={x + 14} y={small ? 45.5 : 38.5} z={small ? 16 : 15} f={fam(f)} w={w} c={AI} a="middle" ls={-0.02}>Ag</T>
+        <Shape id={id} x={x + 14} y={small ? 45.5 : 38.5} z={z} c={AI} a="middle" />
         {!small && <><Rule x={x + 6} y={50} w={16} /><Rule x={x + 9} y={57} w={10} /></>}
       </g>
     )
@@ -165,13 +171,13 @@ const PICTURES = {
       <Sheet x={14} y={12} w={92} h={56} dark={dark} />
       {small ? (
         <>
-          <T x={22} y={50} z={32} f={fam('Fraunces')} w={600} c={k.ink} ls={-0.02}>Ag</T>
-          <T x={70} y={50} z={22} f={fam('Work Sans')} w={400} c={AI}>Ag</T>
+          <Shape id="serifAg" x={22} y={50} z={32} c={k.ink} />
+          <Shape id="sansAg" x={70} y={50} z={22} c={AI} />
         </>
       ) : (
         <>
-          <T x={22} y={38} z={17.5} f={fam('Fraunces')} w={600} c={k.ink} ls={-0.02}>Heading</T>
-          <T x={22} y={54.5} z={12.5} f={fam('Work Sans')} w={400} c={AI}>and body</T>
+          <Shape id="serifHeading" x={22} y={38} z={17.5} c={k.ink} />
+          <Shape id="sansBody" x={22} y={54.5} z={12.5} c={AI} />
         </>
       )}
     </>
@@ -181,7 +187,7 @@ const PICTURES = {
     <>
       <Sheet x={14} y={12} w={92} h={56} dark={dark} />
       <P d="M23 52.500H97" s={AS} w={1} />
-      {[[23, 40], [48, 30], [67.5, 22.5], [83.5, 16.9]].map(([x, z], i) => <T key={x} x={x} y={52} z={z} f={fam('Manrope')} w={700} c={i ? AI : k.ink}>a</T>)}
+      {[[23, 40], [48, 30], [67.5, 22.5], [83.5, 16.9]].map(([x, z], i) => <Shape key={x} id="a" x={x} y={52} z={z} c={i ? AI : k.ink} />)}
     </>
   ),
   'file-converter': ({ k, small }) => (

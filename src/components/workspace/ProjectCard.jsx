@@ -38,7 +38,7 @@ function RenameForm({ project, onTyping, onDone }) {
   }, [])
 
   return (
-    <form className="ren" onSubmit={(e) => { e.preventDefault(); finish('enter') }}>
+    <form className="ws-ren" onSubmit={(e) => { e.preventDefault(); finish('enter') }}>
       <label className="ws-sr" htmlFor="ws-rename">Project name</label>
       <input
         ref={input}
@@ -61,12 +61,12 @@ export default function ProjectCard({ project, large, hit, editing, menuOpen, on
   const view = coverView(editing && typing !== null ? { ...project, name: typing } : project)
   const name = project.name || 'Untitled project'
   const edited = ago(project.updatedAt)
-  const cls = `cover${large ? ' l' : ''}${hit ? ' hit' : ''}`
+  const cls = `ws-cover${large ? ' ws-l' : ''}${hit ? ' ws-hit' : ''}`
 
   if (editing) {
     return (
       <li className={cls} data-project={project.id}>
-        <Cover className="art" view={view} />
+        <Cover className="ws-art" view={view} />
         <RenameForm project={project} onTyping={setTyping} onDone={(value, how) => { setTyping(null); onRenamed(project, value, how) }} />
       </li>
     )
@@ -74,10 +74,10 @@ export default function ProjectCard({ project, large, hit, editing, menuOpen, on
   return (
     <li className={cls} data-project={project.id}>
       <Link to={href} onClick={() => onOpen?.(project.id)} aria-label={`${name}${edited ? `, edited ${edited}` : ''}`}>
-        <Cover className="art" view={view} />
-        <span className="cap"><b>{name}</b><small>{project.archived ? 'Archived' : edited ? `Edited ${edited}` : ''}</small></span>
+        <Cover className="ws-art" view={view} />
+        <span className="ws-cap"><b>{name}</b><small>{project.archived ? 'Archived' : edited ? `Edited ${edited}` : ''}</small></span>
       </Link>
-      <button type="button" className="more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`More for ${name}`} onClick={(e) => onMenu(project, e.currentTarget)}>
+      <button type="button" className="ws-more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`More for ${name}`} onClick={(e) => onMenu(project, e.currentTarget)}>
         <Icon name="dots" />
       </button>
     </li>

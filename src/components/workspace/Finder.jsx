@@ -99,32 +99,32 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
   const openWith = (t) => () => target(t).before?.()
   const spoken = (t, name) => (colour && t.takes ? `${name}, opens with ${colour}` : name)
   const mode = (t) => {
-    if (colour) return !t.takes ? 'dim' : t === takes[0] ? 'held' : 'near-hit'
-    return hits ? (t === hits[0] ? 'held' : hits.includes(t) ? 'near-hit' : 'dim') : undefined
+    if (colour) return !t.takes ? 'ws-dim' : t === takes[0] ? 'ws-held' : 'ws-near-hit'
+    return hits ? (t === hits[0] ? 'ws-held' : hits.includes(t) ? 'ws-near-hit' : 'ws-dim') : undefined
   }
   const picture = (t, small) => (
-    <span className="pic" aria-hidden="true"><ToolPicture id={t.id} small={small} colour={colour && t.takes ? colour : null} /></span>
+    <span className="ws-pic" aria-hidden="true"><ToolPicture id={t.id} small={small} colour={colour && t.takes ? colour : null} /></span>
   )
   const pinButton = (t, extra) => (
-    <button type="button" className="pin" aria-pressed={pins.includes(t.id)} aria-label={`Pin ${t.name}`} onClick={() => togglePin(t)} {...extra}>
+    <button type="button" className="ws-pin" aria-pressed={pins.includes(t.id)} aria-label={`Pin ${t.name}`} onClick={() => togglePin(t)} {...extra}>
       <span><Icon name="pin" /></span>
     </button>
   )
   const toolRow = (t) => (
-    <li className="row" key={t.id}>
+    <li className="ws-row" key={t.id}>
       <Link to={target(t).to} onClick={openWith(t)} aria-label={spoken(t, t.name)}>
         {picture(t, true)}
-        <span className="tx"><span className="nm">{t.name}</span><small>{t.line}</small></span>
+        <span className="ws-tx"><span className="ws-nm">{t.name}</span><small>{t.line}</small></span>
       </Link>
       {!signedOut && pinButton(t)}
     </li>
   )
-  const group = (title, rows) => (rows.length ? <section><h2 className="grp">{title}</h2><ul>{rows}</ul></section> : null)
+  const group = (title, rows) => (rows.length ? <section><h2 className="ws-grp">{title}</h2><ul>{rows}</ul></section> : null)
   const projectRow = (p) => (
-    <li className="row" key={p.id}>
+    <li className="ws-row" key={p.id}>
       <Link to={`/projects/${encodeURIComponent(p.id)}`}>
-        <Cover className="art" view={coverView(p)} fix={[64, 44]} />
-        <span className="tx"><span className="nm">{p.name}</span><small>Project</small></span>
+        <Cover className="ws-art" view={coverView(p)} fix={[64, 44]} />
+        <span className="ws-tx"><span className="ws-nm">{p.name}</span><small>Project</small></span>
       </Link>
     </li>
   )
@@ -150,10 +150,10 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
     }
     if (e.key === 'Enter' && e.target === input.current && q) {
       e.preventDefault()
-      if (!wide) root.current.querySelector('.list a')?.click()
-      else if (hits?.[0]) root.current.querySelector('.ws-tools .held > a')?.click()
+      if (!wide) root.current.querySelector('.ws-list a')?.click()
+      else if (hits?.[0]) root.current.querySelector('.ws-tools .ws-held > a')?.click()
       else if (hits && projectHits[0]) navigate(`/projects/${encodeURIComponent(projectHits[0].id)}`)
-      else if (colour) root.current.querySelector('.ws-tools .held > a')?.click()
+      else if (colour) root.current.querySelector('.ws-tools .ws-held > a')?.click()
       return
     }
     if (e.key !== 'Tab' || !open) return
@@ -169,8 +169,8 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
       list = <>{group(<>Open <b>{colour}</b> in</>, takes.map(toolRow))}{group('Other tools', all.filter((t) => !t.takes).map(toolRow))}</>
     } else if (!q) list = group('All tools', all.map(toolRow))
     else if (found) list = <>{group('Tools', toolHits.map(toolRow))}{group('Projects', projectHits.map(projectRow))}</>
-    else if (partial) list = <p className="none">Keep going. A full code looks like #E8B23A.</p>
-    else list = <div><p className="none">{`Nothing here is called “${q}”.`}</p><button type="button" className="ws-btn" onClick={clear}>Show all tools</button></div>
+    else if (partial) list = <p className="ws-none">Keep going. A full code looks like #E8B23A.</p>
+    else list = <div><p className="ws-none">{`Nothing here is called “${q}”.`}</p><button type="button" className="ws-btn" onClick={clear}>Show all tools</button></div>
   }
 
   return (
@@ -178,19 +178,19 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
       {open && <div className="ws-hold" style={{ height: hold }} aria-hidden="true" />}
       <section
         ref={root}
-        className={`ws-shelf${pinning ? ' pinning' : ''}`}
+        className={`ws-shelf${pinning ? ' ws-pinning' : ''}`}
         aria-label={open ? 'Search' : 'Tools'}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
         onKeyDown={onKeyDown}
       >
-        <div className="top" data-page-search="">
-          <div className="field">
-            <span className="lead-ic" aria-hidden="true">{colour ? <i style={{ background: colour, color: on(colour) }} /> : <Icon name="search" />}</span>
+        <div className="ws-top" data-page-search="">
+          <div className="ws-field">
+            <span className="ws-lead-ic" aria-hidden="true">{colour ? <i style={{ background: colour, color: on(colour) }} /> : <Icon name="search" />}</span>
             <input
               ref={input}
               type="text"
-              className={colour ? 'code' : undefined}
+              className={colour ? 'ws-code' : undefined}
               autoComplete="off"
               autoCapitalize="off"
               spellCheck="false"
@@ -201,44 +201,44 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
               onChange={(e) => onQuery(e.target.value)}
               onFocus={openSheet}
             />
-            <span className="count" aria-hidden="true">{count}</span>
+            <span className="ws-count" aria-hidden="true">{count}</span>
             {!query && <kbd aria-hidden="true">/</kbd>}
-            {!!query && <button type="button" className="x" aria-label="Clear" onClick={clear}><Icon name="x" /></button>}
+            {!!query && <button type="button" className="ws-x" aria-label="Clear" onClick={clear}><Icon name="x" /></button>}
           </div>
-          {open && <button type="button" className="close" onClick={closeSheet}>Done</button>}
+          {open && <button type="button" className="ws-close" onClick={closeSheet}>Done</button>}
         </div>
         {!open && (
           <>
             {wide && (
-              <div className="th">
-                {!q && !signedOut && <button type="button" className="txt" onClick={() => setPinning((v) => !v)}>{pinning ? 'Done pinning' : 'Choose pinned tools'}</button>}
+              <div className="ws-th">
+                {!q && !signedOut && <button type="button" className="ws-txt" onClick={() => setPinning((v) => !v)}>{pinning ? 'Done pinning' : 'Choose pinned tools'}</button>}
               </div>
             )}
             <ul className="ws-tools">
               {grid.map((t) => (
-                <li key={t.id} className={`tile ${mode(t) || ''}`} data-tool={t.id}>
+                <li key={t.id} className={`ws-tile ${mode(t) || ''}`} data-tool={t.id}>
                   <Link to={target(t).to} onClick={openWith(t)} aria-label={spoken(t, t.name.includes(t.short) ? t.name : `${t.short}, ${t.name}`)}>
-                    {picture(t)}
-                    <span className="nm">
-                      <span className="short">{t.short}</span><span className="full">{t.name}</span>
-                      {pins.includes(t.id) && <Icon name="pin" className="mark" />}
+                    {picture(t, !wide)}
+                    <span className="ws-nm">
+                      <span className="ws-short">{t.short}</span><span className="ws-full">{t.name}</span>
+                      {pins.includes(t.id) && <Icon name="pin" className="ws-mark" />}
                     </span>
                   </Link>
                   {wide && !signedOut && pinButton(t, pinning ? undefined : { tabIndex: -1 })}
                 </li>
               ))}
               {!wide && (
-                <li className="tile">
-                  <button type="button" className="go" data-all="" aria-label={`All ${PAGE_TOOLS.length} tools`} onClick={() => { viaAll.current = true; openSheet() }}>
-                    <span className="pic" aria-hidden="true"><ToolPicture id="all" /></span>
-                    <span className="nm"><span>All tools</span></span>
+                <li className="ws-tile">
+                  <button type="button" className="ws-go" data-all="" aria-label={`All ${PAGE_TOOLS.length} tools`} onClick={() => { viaAll.current = true; openSheet() }}>
+                    <span className="ws-pic" aria-hidden="true"><ToolPicture id="all" /></span>
+                    <span className="ws-nm"><span>All tools</span></span>
                   </button>
                 </li>
               )}
             </ul>
           </>
         )}
-        {open && <div className="list">{list}</div>}
+        {open && <div className="ws-list">{list}</div>}
         <p className="ws-sr" aria-live="polite">{live}</p>
       </section>
     </>

@@ -14,23 +14,23 @@ import ProjectCard from './ProjectCard'
 import { ago } from './when'
 
 export const Slot = ({ onNew }) => (
-  <li className="cover l slot">
+  <li className="ws-cover ws-l ws-slot">
     <button type="button" data-new="" onClick={onNew}>
-      <span className="art"><Icon name="plus" /><span>New project</span><small>Keep a name, colours and fonts together</small></span>
+      <span className="ws-art"><Icon name="plus" /><span>New project</span><small>Keep a name, colours and fonts together</small></span>
     </button>
   </li>
 )
 
 // One sample brand, labelled on every picture so it is never taken for the person's own work.
 const Sample = ({ view, kind, title, className = '' }) => (
-  <li className={`cover l ${className}`.trim()}>
-    <Cover className="art" view={view} kind={kind} />
-    <span className="cap"><b>{title}</b><small>Sample</small></span>
+  <li className={`ws-cover ws-l ${className}`.trim()}>
+    <Cover className="ws-art" view={view} kind={kind} />
+    <span className="ws-cap"><b>{title}</b><small>Sample</small></span>
   </li>
 )
 
 export const Samples = ({ colour }) => (
-  <ul className="covers odd">
+  <ul className="ws-covers ws-odd">
     {['split', 'type', 'fields'].map((kind) => (
       <Sample key={kind} view={sampleView(colour)} kind={kind} title={kind === 'split' ? 'Juniper Row' : KIND[kind]} />
     ))}
@@ -38,17 +38,17 @@ export const Samples = ({ colour }) => (
 )
 
 export const Begin = ({ colour, onNew }) => (
-  <ul className="covers">
+  <ul className="ws-covers">
     <Slot onNew={onNew} />
     <Sample view={sampleView(colour)} kind="split" title="Juniper Row" />
-    <Sample view={SECOND_SAMPLE} kind="crop" title={SECOND_SAMPLE.name} className="third" />
+    <Sample view={SECOND_SAMPLE} kind="crop" title={SECOND_SAMPLE.name} className="ws-third" />
   </ul>
 )
 
 export const Picks = ({ colour, onPick }) => {
   const held = colour || PICKS[0]
   return (
-    <div className="picks" role="group" aria-label="Redraw the sample in a colour">
+    <div className="ws-picks" role="group" aria-label="Redraw the sample in a colour">
       {PICKS.map((c) => (
         <button key={c} type="button" aria-pressed={c === held} aria-label={`Use ${c}`} onClick={() => onPick(c)}>
           <i style={{ '--c': c, '--f': on(c) }}>{c === held ? <Icon name="check" /> : null}</i>
@@ -61,17 +61,17 @@ export const Picks = ({ colour, onPick }) => {
 export const Loading = () => (
   <>
     <p className="ws-sr">Loading your projects</p>
-    <ul className="covers odd">
-      {[0, 1, 2].map((i) => <li key={i} className="cover l wait"><div className="art" /><div className="cap"><i /><i /></div></li>)}
+    <ul className="ws-covers ws-odd">
+      {[0, 1, 2].map((i) => <li key={i} className="ws-cover ws-l ws-wait"><div className="ws-art" /><div className="ws-cap"><i /><i /></div></li>)}
     </ul>
   </>
 )
 
 export const Failed = ({ onRetry }) => (
-  <div className="fail" role="alert">
+  <div className="ws-fail" role="alert">
     <h3>Your projects didn’t load</h3>
     <p>Your tools still work. Try again, or check your connection.</p>
-    <button type="button" className="ws-btn solid" onClick={onRetry}>Try again</button>
+    <button type="button" className="ws-btn ws-solid" onClick={onRetry}>Try again</button>
   </div>
 )
 
@@ -83,18 +83,18 @@ function exportHref(entry, projects) {
 
 export function Exports({ list, projects }) {
   return (
-    <ul className="files">
+    <ul className="ws-files">
       {list.slice(0, 5).map((entry) => {
         const tool = PAGE_TOOLS.find((t) => t.id === entry.tool)
         const name = tool?.name || entry.toolLabel || entry.format
         const size = formatBytes(entry.bytes)
         return (
-          <li className="row" key={entry.id}>
+          <li className="ws-row" key={entry.id}>
             <Link to={exportHref(entry, projects)}>
-              <span className="pic" aria-hidden="true"><ToolPicture id={tool ? entry.tool : 'all'} small /></span>
-              <span className="tx"><span className="nm">{entry.filename}</span><small>{[name, size].filter(Boolean).join(', ')}</small></span>
+              <span className="ws-pic" aria-hidden="true"><ToolPicture id={tool ? entry.tool : 'all'} small /></span>
+              <span className="ws-tx"><span className="ws-nm">{entry.filename}</span><small>{[name, size].filter(Boolean).join(', ')}</small></span>
               <time>{ago(new Date(entry.at).toISOString())}</time>
-              <span className="ws-btn again">{`Open in ${tool?.short || 'tool'}`}</span>
+              <span className="ws-btn ws-again">{`Open in ${tool?.short || 'tool'}`}</span>
             </Link>
           </li>
         )
@@ -108,15 +108,16 @@ export function Grid({ projects, wide, room, editing, menuFor, query, onNew, ...
   const cap = wide ? 11 : 7
   const shown = everything || projects.length <= cap ? projects : projects.slice(0, cap)
   const wanted = query.trim().toLowerCase()
+  const isHit = (p) => !!wanted && String(p.name || '').toLowerCase().includes(wanted)
   return (
     <>
-      <ul className={`covers${(shown.length + (room ? 1 : 0)) % 2 ? ' odd' : ''}`}>
+      <ul className={`ws-covers${(shown.length + (room ? 1 : 0)) % 2 ? ' ws-odd' : ''}${shown.some(isHit) ? ' ws-seek' : ''}`}>
         {shown.map((p, i) => (
           <ProjectCard
             key={p.id}
             project={p}
             large={i < 3}
-            hit={!!wanted && String(p.name || '').toLowerCase().includes(wanted)}
+            hit={isHit(p)}
             editing={editing === p.id}
             menuOpen={menuFor === p.id}
             {...card}
@@ -124,7 +125,7 @@ export function Grid({ projects, wide, room, editing, menuFor, query, onNew, ...
         ))}
         {room && <Slot onNew={onNew} />}
       </ul>
-      {shown.length < projects.length && <button type="button" className="ws-btn rest" onClick={() => setEverything(true)}>{`Show all ${projects.length} projects`}</button>}
+      {shown.length < projects.length && <button type="button" className="ws-btn ws-rest" onClick={() => setEverything(true)}>{`Show all ${projects.length} projects`}</button>}
     </>
   )
 }

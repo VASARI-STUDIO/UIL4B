@@ -130,7 +130,7 @@ export default function Projects({ toast }) {
     setQuery(hex)
     if (wide) window.scrollTo(0, 0)
     else setSheet(true)
-    requestAnimationFrame(() => document.querySelector(wide ? '.ws-tools li:not(.dim) a' : '.ws-shelf .list a')?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => document.querySelector(wide ? '.ws-tools li:not(.ws-dim) a' : '.ws-shelf .ws-list a')?.focus({ preventScroll: true }))
   }
   const openPalette = () => navigate(colourHref('palette', colour || PICKS[0]).to)
 
@@ -148,7 +148,7 @@ export default function Projects({ toast }) {
       toast?.(navigator.onLine ? 'Name saved' : 'Name kept on this device. It saves when you’re back online.')
     }
     if (how === 'enter' || how === 'cancel') {
-      const target = how === 'enter' ? 'a' : '.more'
+      const target = how === 'enter' ? 'a' : '.ws-more'
       requestAnimationFrame(() => document.querySelector(`.ws [data-project="${CSS.escape(project.id)}"] ${target}`)?.focus())
     }
   }
@@ -178,12 +178,12 @@ export default function Projects({ toast }) {
   else if (free) {
     count = (
       <>
-        <span>{full ? <>{`All ${projectLimit} free`}<span className="pw"> projects</span> used</> : `${used} of ${projectLimit} free projects used`}</span>
+        <span>{full ? <>{`All ${projectLimit} free`}<span className="ws-pw"> projects</span> used</> : `${used} of ${projectLimit} free projects used`}</span>
         {full && <a href="/plans" onClick={(e) => { e.preventDefault(); navigate('/plans') }}>See plans</a>}
       </>
     )
   }
-  const note = offline && <span className="off">Offline. Changes are kept on this device.</span>
+  const note = offline && <span className="ws-off">Offline. Changes are kept on this device.</span>
 
   // New project stands beside the heading once there is work and no empty tile to say it, and while
   // the count is being checked or could not be, so that press can still explain itself.
@@ -194,7 +194,7 @@ export default function Projects({ toast }) {
     head = (
       <>
         <h2 id="ws-h2">Start with a colour</h2>
-        <button type="button" className="ws-btn solid" onClick={openPalette}>Open in Palette</button>
+        <button type="button" className="ws-btn ws-solid" onClick={openPalette}>Open in Palette</button>
         <Picks colour={colour} onPick={setQuery} />
       </>
     )
@@ -207,7 +207,7 @@ export default function Projects({ toast }) {
         {ready && count}
         {ready && note}
         {ready && live.length > 11 && (
-          <button type="button" className="txt sort" aria-label={`Sorted by ${byName ? 'name' : 'last edited'}. Change to ${byName ? 'last edited' : 'name'}`} onClick={() => setByName((v) => !v)}>
+          <button type="button" className="ws-txt ws-sort" aria-label={`Sorted by ${byName ? 'name' : 'last edited'}. Change to ${byName ? 'last edited' : 'name'}`} onClick={() => setByName((v) => !v)}>
             {byName ? 'Sort: name' : 'Sort: last edited'}
           </button>
         )}
@@ -223,7 +223,7 @@ export default function Projects({ toast }) {
     work = (
       <>
         <Exports list={exportsList} projects={projects} />
-        <div className="ph"><h2>Projects</h2>{count}{note}</div>
+        <div className="ws-ph"><h2>Projects</h2>{count}{note}</div>
         <Begin colour={colour} onNew={startNew} />
       </>
     )
@@ -231,17 +231,17 @@ export default function Projects({ toast }) {
   else work = <Grid projects={ordered} wide={wide} room={room} editing={editing} menuFor={menu?.id} query={wide ? query : ''} onNew={startNew} {...card} />
 
   return (
-    <div className={`ws${signedOut ? ' out' : ''}`}>
+    <div className={`ws${signedOut ? ' ws-out' : ''}`}>
       <h1>{signedOut ? 'Design tools' : 'Your workspace'}</h1>
       <Finder query={query} colour={colour} onQuery={setQuery} sheet={sheet} onSheet={setSheet} projects={live} signedOut={signedOut} toast={toast} onHits={setHits} />
       {!signedOut && <ParkedLine />}
-      <div className="ph">{head}</div>
+      <div className="ws-ph">{head}</div>
       {showNew && (
-        <div className="newwrap">
+        <div className="ws-newwrap">
           <button
             ref={newButton}
             type="button"
-            className={`ws-btn${full || !ready ? '' : ' solid'}`}
+            className={`ws-btn${full || !ready ? '' : ' ws-solid'}`}
             data-new=""
             disabled={checking}
             aria-busy={checking || undefined}
@@ -249,30 +249,30 @@ export default function Projects({ toast }) {
             aria-haspopup={full || unchecked ? 'dialog' : undefined}
             onClick={startNew}
           >
-            <Icon name="plus" /><span>New<span className="w"> project</span></span>
+            <Icon name="plus" /><span>New<span className="ws-w"> project</span></span>
           </button>
           {refusal && (
-            <div className="refusal" role="dialog" aria-labelledby="ws-refusal-t" data-testid="project-create-refusal">
+            <div className="ws-refusal" role="dialog" aria-labelledby="ws-refusal-t" data-testid="project-create-refusal">
               <p id="ws-refusal-t">{COUNT_FAILED_NEW_MESSAGE}</p>
-              <button type="button" className="txt" onClick={retryList}>Try again</button>
+              <button type="button" className="ws-txt" onClick={retryList}>Try again</button>
             </div>
           )}
         </div>
       )}
-      <section className="work" aria-labelledby="ws-h2" aria-busy={waiting}>
+      <section className="ws-work" aria-labelledby="ws-h2" aria-busy={waiting}>
         {work}
         {ready && !signedOut && archived.length > 0 && (
-          <div className="arch">
-            <button type="button" className="txt" aria-expanded={archivedOpen} onClick={() => setArchivedOpen((v) => !v)}>{`Archived (${archived.length})`}</button>
+          <div className="ws-arch">
+            <button type="button" className="ws-txt" aria-expanded={archivedOpen} onClick={() => setArchivedOpen((v) => !v)}>{`Archived (${archived.length})`}</button>
             {archivedOpen && (
-              <ul className="covers" aria-label="Archived projects">
+              <ul className="ws-covers" aria-label="Archived projects">
                 {archived.map((p) => <ProjectCard key={p.id} project={p} menuOpen={menu?.id === p.id} {...card} />)}
               </ul>
             )}
           </div>
         )}
       </section>
-      {signedOut && <p className="fine">Tools open without an account. <a href="/login" onClick={(e) => { e.preventDefault(); navigate('/login') }}>Log in</a> to save a name, colours and fonts as a project, or to export.</p>}
+      {signedOut && <p className="ws-fine">Tools open without an account. <a href="/login" onClick={(e) => { e.preventDefault(); navigate('/login') }}>Log in</a> to save a name, colours and fonts as a project, or to export.</p>}
 
       {menuProject && (
         <ProjectMenu project={menuProject} anchor={menu.anchor} colours={coverView(menuProject).colours} rows={menuRows(menuProject)} onColour={useHeld} onClose={() => setMenu(null)} />

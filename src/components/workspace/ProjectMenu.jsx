@@ -60,7 +60,7 @@ export default function ProjectMenu({ project, anchor, colours, rows, onColour, 
         {colours.length > 0 && (
           <>
             <p id="ws-menu-colours">Use a colour in a tool</p>
-            <div className="picks" role="group" aria-labelledby="ws-menu-colours">
+            <div className="ws-picks" role="group" aria-labelledby="ws-menu-colours">
               {colours.slice(0, 5).map((c, i) => (
                 <button key={`${c}-${i}`} type="button" role="menuitem" aria-label={`Use ${c} in a tool`} onClick={() => { close(false); onColour(c) }}>
                   <i style={{ background: c }} />
