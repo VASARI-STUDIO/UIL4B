@@ -6,6 +6,7 @@ import { useProModal } from '../../contexts/ProModalContext'
 import { usePrices } from '../../hooks/usePrices'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useToolSheet from '../../hooks/useToolSheet'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { loadAuthSdk } from '../../utils/firebaseAccess'
 import { requestKitPage } from '../../utils/exportThemeRequest'
 import { documentDesign } from '../../utils/exportDocument'
@@ -14,7 +15,7 @@ import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadd
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
-import { KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
+import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
 // A tool's PNG: the page of the kit the person picks, in their own colours or type. The sheet, top to bottom: the page itself (the same
@@ -30,6 +31,8 @@ import '../../styles/pages/kit-page-sheet.css'
 const PAGE = Object.freeze({ width: 1280, height: 720 })
 const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
+// A page that is not the tool's usual one is named for what it draws.
+const PAGE_TITLE = Object.freeze({ 'status-colours': 'status colours page', 'tint-steps': 'tints page' })
 const GATE = 'kit-page-png'
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
@@ -70,7 +73,7 @@ function ScaledPage({ html, sample, title, loading = false, label = false }) {
 }
 
 /** One draw of every look's page, drawn once per design. A look keeps its own previous page until its replacement arrives; no look ever shows another's. */
-function useLookPages({ tool, design, isPro }) {
+function useLookPages({ tool, design, projectName, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
@@ -82,14 +85,14 @@ function useLookPages({ tool, design, isPro }) {
       // A Pro look without Pro is never asked for: the server refuses it, and the sheet shows the premade sample page.
       if (id !== FREE_KIT && !isPro) return
       const pageId = kitPageFor(tool, id)
-      requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
+      requestKitPage({ theme: id, pageId, design: JSON.parse(key), projectName, preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
         if (!live) return
         if (answer.status === 'ok') { setPages((p) => ({ ...p, [id]: answer.html })); setFailed((f) => ({ ...f, [id]: false })) }
         else setFailed((f) => ({ ...f, [id]: answer.code === 'low-contrast' ? 'contrast' : true }))
       })
     })
     return () => { live = false; ctl.abort() }
-  }, [tool, key, attempt, isPro])
+  }, [tool, key, projectName, attempt, isPro])
   return { pages, failed, retry: () => setAttempt((n) => n + 1) }
 }
 
@@ -102,16 +105,24 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const { prices } = usePrices()
   const exporter = useKitPageExport()
   const [look, setLook] = useState(FREE_KIT)
-  const { pages, failed, retry } = useLookPages({ tool, design, isPro })
+  const { pages, failed, retry } = useLookPages({ tool, design, projectName, isPro })
   const shown = pages[look] || ''
 
   useToolSheet(true, onClose, { ref: sheetRef })
+  useCloseOnBack(true, onClose)
+  // The page's messages wait behind the sheet (kit-page-sheet.css); their clock waits too.
+  useEffect(() => {
+    const cover = (on) => window.dispatchEvent(new CustomEvent('uil4b:toast-cover', { detail: { on } }))
+    cover(true)
+    return () => cover(false)
+  }, [])
 
   const kit = LOOKS.find((k) => k.id === look)
   const pageId = kitPageFor(tool, look)
   const allowed = look === FREE_KIT || !!isPro
   const standIn = kitPageIsStandIn(tool, look)
   const pageName = kit.kit.own.names[pageId] || ''
+  const pageTitle = PAGE_TITLE[pageId] || TOOL_TITLE[tool] || 'page'
   const sample = allowed ? null : samplePageOf(kit.kit, tool)
 
   // A different look is a different request: a download or its refusal for the previous look no longer applies.
@@ -136,7 +147,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [openProModal])
 
   const download = async () => {
-    const out = await exporter.run({ theme: look, pageId, design, projectName, label: tool })
+    const out = await exporter.run({ theme: look, pageId, design, projectName })
     if (out.status === 'done') {
       toast(`Saved ${out.file}`)
       onClose()
@@ -153,12 +164,25 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
     )
   const shownFailed = !pages[look] && failed[look]
 
+  // "Try again" goes away once the page arrives. Focus moves to the picked look, not to the page behind, and the download's
+  // failure line goes with the failure it belonged to.
+  const retried = useRef(false)
+  const { clearError } = exporter
+  const retryPreview = () => { retried.current = true; retry() }
+  useEffect(() => {
+    if (!retried.current || !shown) return
+    retried.current = false
+    clearError()
+    const sheet = sheetRef.current
+    if (!sheet?.contains(document.activeElement) || document.activeElement === sheet) sheet?.querySelector('input[type="radio"]:checked')?.focus({ preventScroll: true })
+  }, [shown, clearError])
+
   return createPortal(
     <div className="kps-layer">
       <div className="kps-scrim tl-sheet-scrim" aria-hidden="true" />
       <div ref={sheetRef} className="kps-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header className="kps-head">
-          <h2 id={titleId} className="kps-title">{standIn && pageName ? <>Download “{pageName}” page</> : <>Download {TOOL_TITLE[tool] || 'page'}</>}</h2>
+          <h2 id={titleId} className="kps-title">{standIn && pageName ? <>Download “{pageName}” page</> : <>Download {pageTitle}</>}</h2>
           <button type="button" className="kps-close" aria-label="Close" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -172,7 +196,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
                 {shownFailed === 'contrast' ? <p>{KIT_PAGE_CONTRAST_LINE}</p> : (
                   <>
                     <p>The preview didn’t load.</p>
-                    <button type="button" className="kps-btn kps-btn--quiet" onClick={retry}>Try again</button>
+                    <button type="button" className="kps-btn kps-btn--quiet" onClick={retryPreview}>Try again</button>
                   </>
                 )}
               </div>
@@ -205,11 +229,12 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
               This is a sample page. Pro draws {kit.name} in your own colours and type, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
             </p>
           )}
-          {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error}</p>}
           {!user && allowed && <p className="kps-note">No account needed for the Toolbook PNG.</p>}
         </div>
 
         <footer className="kps-bar">
+          {/* Beside the button that failed, so a short screen never scrolls it out of sight. */}
+          {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error === FAILED_LINE ? `${error} Try again.` : error}</p>}
           {primary}
           {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook PNG</button>}
         </footer>

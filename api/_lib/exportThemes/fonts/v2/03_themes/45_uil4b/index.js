@@ -196,5 +196,8 @@ export default {
     version: 'Version 1.0, December 2026',
   },
   hooks: hooksFor(),
-  css: () => '.t{text-wrap:pretty}',
+  css: () => '.t{text-wrap:pretty}'
+    // the outlined tag on a colour the kit added to the person's own; drawn by CSS, so no name's text holds it
+    + '.added{text-align:left;padding-left:10px}.added-start{padding-left:0}'
+    + '.added::after{content:"Added by the kit";display:inline-block;padding:0 7px;border:1px solid currentColor;border-radius:4px;font-family:inherit;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}',
 };

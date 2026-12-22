@@ -11,6 +11,7 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
+import { plainLetters } from '../../../../src/config/kitLetters.js'
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
@@ -24,8 +25,9 @@ import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
 import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
-import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
+import { cleanPageStates, cleanTintScale, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
+import { wholePercents } from './percents.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
 import { applyTextEdits, brandEdits, colourSlotIds, hasEdits, matchSlots, normaliseEdits, renameColours, slotWords, unmarkOtherSlots } from './kitEdits.js'
 
@@ -141,7 +143,11 @@ export function v2BrandFrom(brand, design) {
     const f = faces[role]
     for (const w of f.weights) if (!files.some((x) => x.family === f.family && x.weight === w)) files.push({ family: f.family, weight: w, file: `${FONT_FROM_KITS}${f.file}-${w}.woff2` })
   }
-  const colours = uniqueNames(brand.colours.filter((c) => c.role !== 'label').slice(0, 9).map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: Math.round(c.share * 100) })))
+  const usable = brand.colours.filter((c) => c.role !== 'label'), listed = usable.slice(0, 9)
+  // colours past the ninth are not listed: their share is spread over the ones that are, not given to the largest
+  const whole = usable.length > listed.length ? listed.reduce((a, c) => a + c.share, 0) : 1
+  const shares = wholePercents(listed.map((c) => c.share / whole))
+  const colours = uniqueNames(listed.map((c, i) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: shares[i] })))
   const own = new Set(brand.ownCopy || [])
   const info = faceInfoFor(faces, files)
   return {
@@ -185,13 +191,8 @@ function threeFaces(info, theme) {
   return out
 }
 
-// A page whose own footer sets the credit keeps it; the brand's name is left out of that test, so a name that reads like the
-// credit still gets the plate.
-function withCredit(html, name) {
-  const words = String(name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const rest = words ? html.replace(new RegExp(words, 'gi'), '') : html
-  return /Made with UI L4B/i.test(rest) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
-}
+// Every page of a free export carries the credit plate, whatever the page's own words say.
+const withCredit = (html) => html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
 
 // The last resort for a page neither the theme nor the library can draw for this brand: the page's title on the brand's ground, at
 // the page's size, so the book keeps its page count and folios.
@@ -265,12 +266,24 @@ function guardPages(theme, themeId, free, edits, single) {
       // the A4 page may number its name slots another way: each name takes the id the 16:9 page draws it under, so an id is one colour
       if (id === 'palette' && size.key === A4.key) html = matchSlots(html, draw(th, WIDE_SIZE, { ...ctx, size: WIDE_SIZE }), colourIds)
       html = fitNames(html, th, th.renamed)
-      if (free) html = withCredit(html, th.brand?.name)
+      if (free) html = withCredit(html)
       // the person's words go in after the credit is drawn, so no edit can take it out
       return text ? applyTextEdits(html, text, { free }) : html
     }
   }
   return { ...theme, hooks: { ...theme.hooks, pages } }
+}
+
+// Pages only a tool's PNG draws: id -> title. No book lists them; one joins the theme's list (after the palette page) only when it
+// is the page asked for.
+const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours', 'tint-steps': 'The tints, from light to dark' } }
+function addToolPage(theme, themeId, single) {
+  const pages = TOOL_ONLY_PAGES[themeId]
+  const title = pages && Object.hasOwn(pages, single || '') ? pages[single] : ''
+  if (!title) return
+  const list = theme.pagelist
+  const after = (ids) => (ids.includes('palette') ? ids.flatMap((id) => (id === 'palette' ? [id, single] : [id])) : ids)
+  theme.pagelist = { ...list, PRO: after(list.PRO), SECTIONS: list.SECTIONS.map((s) => ({ ...s, ids: after(s.ids) })), TITLES: { ...list.TITLES, [single]: title } }
 }
 
 /** The theme with this project's brand laid over it, ready for the library's builders. */
@@ -304,6 +317,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   }
   theme.colours = keyColours(theme)
   if (renamed.length) theme.renamed = renamed
+  theme.allColours = allColours(theme.colours, brand, design)
   // the status colours the project set replace the kit's own on every page that draws them
   const status = statusTones(cleanPageStates(design?.states), theme.roles)
   if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
@@ -327,7 +341,37 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     if (be.about) siteEdit.about = be.about
     theme.siteEdit = siteEdit
   }
+  // the status page reads the person's own states and Base step
+  theme.states = cleanPageStates(design?.states)
+  // the tints page draws every step of the person's scale, and opens the row that is their own colour
+  const tintSteps = cleanTintScale(design?.tints)
+  if (tintSteps) theme.tintSteps = tintSteps
+  const mark = typeof design?.tints?.mark === 'string' ? design.tints.mark.toUpperCase() : ''
+  if (HEX6.test(mark)) theme.tintMark = mark
+  addToolPage(theme, themeId, single)
   return guardPages(theme, themeId, free, edits && hasEdits(edits) ? edits : null, single)
+}
+
+const HEX6 = /^#[0-9A-F]{6}$/
+const hexOf = (v) => (typeof v === 'string' && HEX6.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null)
+
+// Every colour of the project for the palette page, those past the nine the book lists included. The person's own share 100 between
+// them; a colour the kit added is marked `added` and holds no share. A spare colour has no job of its own, so its job is left empty.
+function allColours(listed, brand, design) {
+  const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
+  const chosen = new Set(list.map(hexOf).filter(Boolean))
+  if (!chosen.size) return listed
+  const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
+  const byHex = new Map()
+  for (const c of brand.colours) {
+    const hex = String(c.hex).toUpperCase()
+    if (c.role === 'label' || byHex.has(hex)) continue
+    byHex.set(hex, { name: known.get(hex)?.name ?? c.name, hex, role: c.role === 'alternative' ? '' : jobOfRole(c.role), share: c.share, ...(chosen.has(hex) ? {} : { added: true }) })
+  }
+  const all = [...byHex.values()], own = all.filter((c) => !c.added)
+  const total = own.reduce((a, c) => a + c.share, 0)
+  const shares = wholePercents(own.map((c) => (total ? c.share / total : 1 / own.length)))
+  return uniqueNames(all.map((c) => ({ ...c, share: c.added ? 0 : shares[own.indexOf(c)] })))
 }
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
@@ -351,7 +395,7 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
       // the book's file list names its own PDF only when this run prints one (opt-in, see bookPdf.js); the print is the only use of this document
       const doc = buildDoc(bookPdfOn() ? { ...theme, bookPdf: true } : theme, { size: 'wide', edition })
       const pdf = await bookPdf(noScript(free ? addCreditCss(doc.html) : doc.html))
-      if (pdf) extra[`book/${theme.brand?.name ? String(theme.brand.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
+      if (pdf) extra[`book/${theme.brand?.name ? plainLetters(theme.brand.name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
       const site = buildKitSite({ themeId, theme, brand, design, free, extra })
       return { files: { 'index.html': site.html, ...site.files } }
     }

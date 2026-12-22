@@ -1,4 +1,4 @@
-// The kit page sheet: "Download colour page" (Palette), "Download tints page" (Tints) and "Download colour roles
+// The kit page sheet: "Download colour page" (Palette), "Download tints page" (Tints) and "Download status colours
 // page" (Semantic Colour) open one sheet that downloads the tool as one 2560 x 1440 PNG page of a guideline kit.
 //
 // Signed out the visitor gets the Toolbook page with no account. A Pro look shows a sample page and the Pro line,
@@ -17,12 +17,12 @@ const TOOLS = [
     await page.getByRole('button', { name: 'Save or share' }).click()
     await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: /Download colour page/ }).click()
   } },
-  { name: 'Tints', route: '/create/tint', title: 'Download “Colour roles” page', open: async (page) => {
+  { name: 'Tints', route: '/create/tint', title: 'Download tints page', open: async (page) => {
     await page.getByRole('button', { name: 'Copy or save' }).click()
     await page.getByRole('menuitem', { name: 'Download tints page', exact: true }).click()
   } },
-  { name: 'Semantic', route: '/create/semantic-color', title: 'Download colour roles page', open: async (page) => {
-    await page.getByRole('button', { name: 'Download colour roles page' }).first().click()
+  { name: 'Semantic', route: '/create/semantic-color', title: 'Download status colours page', open: async (page) => {
+    await page.getByRole('button', { name: /^Download (status colours page|page, status colours)$/ }).first().click()
   } },
 ]
 
@@ -73,7 +73,7 @@ test.describe('Palette: the sheet', () => {
   test('a signed-out visitor downloads the Toolbook PNG at 2560 by 1440, no sign-in', async ({ page }) => {
     const sheet = await openSheet(page, tool)
     const out = await downloadToolbook(page, sheet)
-    expect(out.name).toMatch(/\.png$/)
+    expect(out.name, 'no project name: the page is said once').toBe('untitled-palette-uil4b.png')
     expect(out.size, 'the file is a PNG').not.toBeNull()
     expect(out.size).toEqual({ width: 2560, height: 1440 })
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
@@ -99,6 +99,16 @@ test.describe('Palette: the sheet at 390 on a phone', () => {
     await close.click()
     await expect(sheet).toBeHidden()
   })
+
+  // MUTATION: drop useCloseOnBack from KitPageSheet.jsx; Back leaves the tool with the sheet still up.
+  for (const tool of TOOLS) {
+    test(`${tool.name}: Back closes the sheet and stays on the tool`, async ({ page }) => {
+      const sheet = await openSheet(page, tool)
+      await page.goBack()
+      await expect(sheet).toBeHidden()
+      expect(new URL(page.url()).pathname).toBe(tool.route)
+    })
+  }
 })
 
 for (const tool of TOOLS.slice(1)) {
@@ -162,6 +172,93 @@ for (const width of [390, 1440]) {
       const sheet = await openRefused(page)
       await expect(sheet.getByText(CONTRAST_LINE)).toBeVisible({ timeout: 15000 })
       await expect(sheet.getByRole('button', { name: 'Try again' }), 'the same answer would come back').toHaveCount(0)
+    })
+  })
+}
+
+// MUTATIONS: in KitPageSheet.jsx drop the `.focus()` in the retry effect (the focus test fails); drop its
+// `clearError()` (the failure line test fails).
+test.describe('Palette: a preview that failed and then arrived', () => {
+  async function failThenRetry(page) {
+    watch(page, 'a designer on a connection that drops and comes back')
+    await routeKitPage(page)
+    let down = true
+    await page.route(/\/api\/ai\?export=document/, (route) => (down ? route.abort() : route.fallback()))
+    await go(page, TOOLS[0].route)
+    await TOOLS[0].open(page)
+    const sheet = sheetOf(page, TOOLS[0].title)
+    await expect(sheet.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 15000 })
+    await sheet.getByRole('button', { name: 'Download PNG', exact: true }).click()
+    await expect(sheet.getByRole('alert')).toBeVisible()
+    down = false
+    await sheet.getByRole('button', { name: 'Try again' }).click()
+    await expect(sheet.locator('.kps-preview iframe')).toBeVisible({ timeout: 20000 })
+    return sheet
+  }
+
+  test('focus stays in the sheet, on the picked look', async ({ page }) => {
+    const sheet = await failThenRetry(page)
+    await expect(sheet.getByRole('radio', { name: /Toolbook/ })).toBeFocused()
+  })
+
+  test('the old failure line goes', async ({ page }) => {
+    const sheet = await failThenRetry(page)
+    await expect(sheet.getByRole('alert')).toHaveCount(0)
+  })
+})
+
+// MUTATION: in kit-page-sheet.css drop the `body:has(.kps-layer) .toast` rule; the message sits over the sheet.
+for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]) {
+  test.describe(`Palette: the sheet at ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: width < 1200 })
+
+    // MUTATION: in kit-page-sheet.css give .kps-sheet `max-height: 760px`; at 390x600 its head is above the screen.
+    test('the preview, the looks, Close and Download are all reachable', async ({ page }) => {
+      const sheet = await openSheet(page, TOOLS[0])
+      for (const part of [sheet.getByRole('button', { name: 'Close' }), sheet.locator('.kps-preview .kps-page'), sheet.locator('.kps-grid'), sheet.getByRole('button', { name: 'Download PNG', exact: true })]) {
+        await part.scrollIntoViewIfNeeded()
+        await expect(part).toBeInViewport({ ratio: 0.99 })
+        await part.click({ trial: true })
+      }
+    })
+
+    test('a message from the page waits behind the sheet and shows after it closes', async ({ page }) => {
+      const sheet = await openSheet(page, TOOLS[0])
+      await expect(sheet.locator('.kps-preview iframe')).toBeVisible({ timeout: 20000 })
+      // The toast takes no pointer, so it is given one here: the hit test then says what is painted on top.
+      await page.addStyleTag({ content: '.toast { pointer-events: auto !important; }' })
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: 'Opened the shared palette.', type: 'success' } })))
+      const toast = page.locator('.toast.show')
+      await expect(toast).toBeVisible()
+      const onTop = () => toast.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
+      await expect.poll(onTop, 'nothing of the sheet is under the message').toBe(false)
+      // MUTATION: in KitPageSheet.jsx drop cover(true); this message lasts 2.3 seconds, so it is gone by now.
+      await page.waitForTimeout(3500)
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+      await expect.poll(onTop, 'the message is seen once the sheet has gone').toBe(true)
+      await expect(page.locator('.toast.show'), 'its clock starts again').toHaveCount(0, { timeout: 6000 })
+    })
+  })
+}
+
+// The failure line sits with the button. MUTATION: move it back into `.kps-body` and it is below the fold on a short phone.
+for (const tool of TOOLS) {
+  test.describe(`${tool.name}: a download that fails on a short phone`, () => {
+    test.use({ viewport: { width: 390, height: 600 }, hasTouch: true })
+
+    test('the message and the button are both on screen, and it can be tried again', async ({ page }) => {
+      const sheet = await openSheet(page, tool)
+      await expect(sheet.locator('.kps-preview iframe')).toBeVisible({ timeout: 30000 })
+      await page.route(/\/api\/ai\?export=document/, (r) => r.abort())
+      const button = sheet.getByRole('button', { name: 'Download PNG', exact: true })
+      await button.click()
+      await expect(sheet.getByRole('alert')).toBeInViewport({ ratio: 1 })
+      await expect(button).toBeInViewport({ ratio: 1 })
+      await expect(button).toBeEnabled()
     })
   })
 }

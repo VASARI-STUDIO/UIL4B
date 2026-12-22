@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { applySlotIds, TABLE_FILE } from './kit-slot-ids.mjs'
 import { SLOT_PATCHES } from './kit-slot-patches.mjs'
 import { EDIT_PATCHES } from './kit-edit-patches.mjs'
+import { FIX_PATCHES } from './kit-fix-patches.mjs'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
@@ -373,8 +374,16 @@ export const LAYER_PATCHES = [
   ['08_v2_book/lib/brand/logo.js', 'return `<div class="a" style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;', 'return `<div class="a"${slotAttr(P, LOGO_SLOT, \'logo\')} style="left:${n(o.x)}px;top:${n(o.y)}px;width:${n(o.w)}px;height:${n(o.h)}px;display:flex;'],
   // Foundry drops a customer's sample-only lines by matching the markup t() writes; the slot attribute may sit before style
   ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\\s*(?:<span style="opacity:'],
+  // A kit scale recorded as one colour's (tintScale.of) is never shown under another colour's name
+  ['08_v2_book/lib/tones.js', '// Ink tones for a ground (SPEC 1.5)', "// A project's own ten steps as a ramp of `hex`; the ramp built here when there are none, or they are recorded as another colour's.\nexport function ownRamp(hex, scale) {\n  const built = ramp(hex), ten = scale && (!scale.of || scale.of.toUpperCase() === hex.toUpperCase()) ? scale.ten : null;\n  if (!ten) return built;\n  const at = ten.findIndex((h) => h.toUpperCase() === hex.toUpperCase()), best = at < 0 ? built.best : at;\n  return { steps: built.steps.map((s, i) => ({ step: s.step, hex: ten[i].toUpperCase(), base: i === best })), best };\n}\n\n// Ink tones for a ground (SPEC 1.5)"],
+  ['03_themes/38_foundry/tokens.js', 'import { ramp, mix,', 'import { ramp, ownRamp, mix,'],
+  ['03_themes/42_fieldwork/customer.js', "import { ramp, contrast, oklch } from '../../08_v2_book/lib/tones.js';", "import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';"],
+  ['03_themes/42_fieldwork/pages5.js', 'verdict, ramp, ratioText }', 'verdict, ownRamp, ratioText }'],
+  ["03_themes/38_foundry/tokens.js", "...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, theme.source?.tintScale?.ten || hexOf(pal.accent.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),", "...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, ownRamp(pal.accent.hex, theme.source?.tintScale).steps.map((s) => s.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),"],
+  ["03_themes/42_fieldwork/pages5.js", "const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = i === 0 && theme.source?.tintScale ? ((r) => ({ ...r, steps: r.steps.map((x, k) => ({ ...x, hex: theme.source.tintScale.ten[k] })) }))(ramp(field)) : ramp(field), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();", "const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = ownRamp(field, theme.source?.tintScale), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();"],
+  ["03_themes/42_fieldwork/customer.js", "    // the first colour is the one the Tints tool scales: its row is the person's own ten steps\n    ramp(c.hex).steps.map((st, i) => (r === 0 && theme.source?.tintScale ? { ...st, hex: theme.source.tintScale.ten[i] } : st)).forEach((st, i) => {", "    // the colour the Tints tool scales shows the person's own ten steps\n    ownRamp(c.hex, theme.source?.tintScale).steps.forEach((st, i) => {"],
 ]
-LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES)
+LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES, ...FIX_PATCHES)
 export const PATCHES = [...BASE_PATCHES, ...LAYER_PATCHES]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
@@ -396,6 +405,8 @@ function copyTree(from, to, ok = () => true) {
 
 function patchIn(root, file, find, put) {
   const p = join(root, file)
+  // no `find`: the whole file is ours
+  if (find === null) return writeFileSync(p, put)
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
   if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source: ${String(find).slice(0, 90)}`)

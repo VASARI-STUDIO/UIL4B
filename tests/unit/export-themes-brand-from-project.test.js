@@ -51,7 +51,7 @@ for (const [label, { design, name }] of Object.entries(REAL)) {
     assert.equal(brand.name, brand.logo.showcase.wordmark)
     const share = brand.colours.reduce((a, c) => a + c.share, 0)
     assert.ok(Math.abs(share - 1) < 0.002, `colour shares add up to ${share}`)
-    assert.ok(brand.colours.length <= 12, 'at most twelve colours')
+    assert.ok(brand.colours.length <= 16, 'the six slots and at most ten more')
     assert.deepEqual(brand.type.scale.map((t) => t.token), ['display', 'headline', 'title', 'body', 'label', 'caption'])
     for (const t of brand.type.scale) {
       assert.ok(t.size >= 6 && t.size <= 400 && t.line >= 1 && t.line <= 2.5, `${t.token} is ${t.size} / ${t.line}`)
@@ -165,9 +165,9 @@ test('a family name carrying markup or a path is refused or neutralised, never p
 // ---- wordmark and slug ----
 const nameOf = (projectName) => make(teal(), projectName)
 
-test('the wordmark keeps Latin letters, digits, spaces and . , & \' - only', () => {
+test('the wordmark keeps Latin letters and their accents, digits, spaces and . , & \' - only', () => {
   assert.equal(nameOf('Tide & Co.').name, 'Tide & Co.')
-  assert.equal(nameOf(`Caf${String.fromCodePoint(0xE9)} ${String.fromCodePoint(0x1F600)}${String.fromCodePoint(0x1F9D1, 0x200D, 0x1F680)}`).name, 'Cafe')
+  assert.equal(nameOf(`Caf${String.fromCodePoint(0xE9)} ${String.fromCodePoint(0x1F600)}${String.fromCodePoint(0x1F9D1, 0x200D, 0x1F680)}`).name, 'Café')
   assert.equal(nameOf('"Quoted" <b>x</b> */ /*').name, 'Quoted bxb')
   assert.equal(nameOf('../../a\\b/c').name, 'abc')
   assert.equal(nameOf('Acme Co.').name, 'Acme Co.')

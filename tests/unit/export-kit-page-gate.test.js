@@ -43,7 +43,8 @@ test('every tool page id is a page id of that kit, and nothing else is allowed',
     for (const tool of KIT_PAGE_TOOLS) {
       const id = kitPageFor(tool, kit.id)
       assert.ok(id, `${tool} has a page in ${kit.id}`)
-      assert.ok(Object.hasOwn(known, id) || known.includes?.(id) || id in known, `${kit.id} has page ${id}`)
+      const toolOnly = kit.id === FREE_KIT && ['status-colours', 'tint-steps'].includes(id) // drawn for a tool's PNG, in no book
+      assert.ok(toolOnly || Object.hasOwn(known, id) || known.includes?.(id) || id in known, `${kit.id} has page ${id}`)
       assert.ok(isKitToolPage(kit.id, id))
     }
   }

@@ -2,10 +2,12 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
+import { brandLetters, plainLetters } from '../../../src/config/kitLetters.js';
 import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
+import { activeColour, tintsStale, tintLabelsFor, tintRampForHex } from '../../../src/utils/paletteRoles.js';
 import { toOklch, fromOklch, ratio, luminance } from './engine/color.js';
 import { loadBrand } from './engine/brand.js';
 import { BrandInputError } from './engine/validate.js';
@@ -133,16 +135,13 @@ function fontFace(role, family, wantWeight, category) {
 
 // ---- text ----
 export const wordmarkOf = (name) => {
-  let out = '';
-  for (const ch of String(name ?? '').normalize('NFD')) {
-    const c = ch.codePointAt(0);
-    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || ' .,&\'-'.includes(ch)) out += ch;
-  }
-  out = out.replace(/\s+/g, ' ').replace(/^[^A-Za-z0-9]+/, '').slice(0, 40).trim();  // no leading punctuation: "../x" is "x"
-  return /[A-Za-z0-9]/.test(out) ? out : 'Your brand';
+  const all = brandLetters(String(name ?? '').slice(0, 400)).text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').trim();  // no leading punctuation: "../x" is "x"
+  const cut = all.slice(0, 41).lastIndexOf(' ');
+  const out = all.length <= 40 ? all : all.slice(0, cut >= 12 ? cut : 40).replace(/[ .,&'-]+$/, '');  // a long name ends after a whole word
+  return /[\p{L}\p{N}]/u.test(out) ? out : 'Your brand';
 };
 const slugOf = (word) => {
-  const s = word.toLowerCase().split('').map((ch) => (/[a-z0-9]/.test(ch) ? ch : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 38).replace(/-$/, '');
+  const s = plainLetters(word).split('').map((ch) => (/[a-z0-9]/.test(ch) ? ch : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 38).replace(/-$/, '');
   return `p-${s || 'brand'}`;
 };
 
@@ -278,21 +277,38 @@ const cleanStates = (v) => {
   for (const r of STATE_ROLES) {
     const x = s[r];
     if (Number.isInteger(x) && x >= 0 && x <= 9) out[r] = x;
-    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: clamp(x.custom, 0, 360) };
+    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: ((x.custom % 360) + 360) % 360 };
   }
   if (s.infoHue === 'purple' || s.infoHue === 'blue') out.infoHue = s.infoHue;
   return out;
 };
 // The Tints tool's scale (design.tints.scale): 5 to 13 hex colours, light to dark, or null. Resampled to the lengths the kit pages draw.
 const TINT_MIN = 5, TINT_MAX = 13;
-const cleanTintScale = (tints) => {
+export const cleanTintScale = (tints) => {
   const sc = plain(tints).scale;
   if (!Array.isArray(sc) || sc.length < TINT_MIN || sc.length > TINT_MAX) return null;
   const hexes = sc.map((h) => (typeof h === 'string' ? up(h.trim()) : ''));
   return hexes.every((h) => HEX.test(h)) ? hexes : null;
 };
 const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
-const tintScaleBlock = (scale) => (scale ? { five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) } : null);
+const TEN = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
+const FIVE = ['50', '300', '500', '800', '950'];
+// The scale sent, unless it records a colour other than the active one; with none to send, the active colour's own ramp. On a ramp with step
+// names, `ten` and `five` are picked by name, never by position, and a step it lacks is built from its darkest named step, so it stays darker
+// than that one. A ramp without names is resampled. `of` names the colour the scale belongs to; a scale sent with no record of one has no `of`.
+const tintScaleBlock = (design) => {
+  const hex = activeColour(design), sent = tintsStale(design.tints, hex) ? null : cleanTintScale(design.tints);
+  const scale = sent || (hex && cleanTintScale({ scale: tintRampForHex(hex).map((s) => s.hex) }));
+  if (!scale) return null;
+  const of = hex && (!sent || HEX.test(String(design.tints.from))) ? { of: up(hex) } : null;
+  const labels = tintLabelsFor(scale.length);
+  if (labels[0] === '1') return { ...of, five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) };
+  const named = new Map(labels.map((label, i) => [label, scale[i]]));
+  const last = ['950', '900', '800'].find((l) => named.has(l));
+  const fill = new Map(tintRampForHex(named.get(last), 11, 0, { at: last }).map((s) => [s.label, up(s.hex)]));
+  const at = (label) => named.get(label) || fill.get(label);
+  return { ...of, five: FIVE.map(at), nine: resample(scale, 9), ten: TEN.map(at) };
+};
 // The same choices for the kit pages' status colours, which also read the shade step the roles sit on. Nothing else passes.
 export const cleanPageStates = (v) => { const out = cleanStates(v), b = plain(v).baseStep; return BASE_STEPS.includes(b) ? { ...out, baseStep: b } : out; };
 const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts), states: d.states === undefined ? undefined : cleanStates(d.states) }; };
@@ -307,7 +323,15 @@ const ownName = (projectName, own) => { const w = wordmarkOf(projectName); retur
 function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
-  if (fit) slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+  if (fit) {
+    const hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+    if (hex !== up(slot.ink.hex)) {
+      // the darkened ink is a new colour with its own name; the colour the person chose keeps the name the app shows for it
+      const name = colorName(hex) || slot.ink.name, theirs = new Set(d.palette.map((h) => colorName(up(h))));
+      slot.ink.name = theirs.has(name) ? `${name} 2` : name;
+    }
+    slot.ink.hex = hex;
+  }
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),
@@ -318,9 +342,9 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
   // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
-  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
-  // an extra carries its colour's name, as the five slots do; the numbered name only when that name is empty or already on the page
-  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name; });
+  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 10);
+  // an extra carries its colour's name, as the five slots do; a second colour of the same name is numbered, "Moss 2"
+  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex) => { const n = colorName(hex); let name = n || 'Colour', k = 2; while (taken.has(name)) name = `${n || 'Colour'} ${k++}`; taken.add(name); return name; });
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),
@@ -333,8 +357,9 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const onGround = (g) => [ink, canvas, '#000000', '#FFFFFF'].find((c) => ratio(c, g) >= 4.5) || '#000000';
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
+  const tints = tintScaleBlock(design);
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tintScaleBlock(cleanTintScale(design.tints)) ? { tintScale: tintScaleBlock(cleanTintScale(design.tints)) } : null),
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tints ? { tintScale: tints } : null),
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',

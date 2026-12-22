@@ -6504,7 +6504,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 65,
+   "limit": 62,
    "pages": [
     "palette"
    ],
@@ -6518,8 +6518,8 @@
    "default": "AA",
    "size": 13,
    "lines": 1,
-   "width": 676,
-   "limit": 65,
+   "width": 646,
+   "limit": 62,
    "pages": [
     "palette"
    ],
@@ -6533,7 +6533,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 38,
+   "limit": 36,
    "pages": [
     "palette"
    ],
@@ -6548,7 +6548,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 24,
+   "limit": 23,
    "pages": [
     "palette"
    ],
@@ -6563,7 +6563,7 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 24,
+   "limit": 23,
    "pages": [
     "palette"
    ],
@@ -7048,7 +7048,7 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 39,
+   "limit": 37,
    "pages": [
     "palette"
    ],
@@ -7107,7 +7107,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 12,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -7122,7 +7122,7 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 12,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -7297,7 +7297,7 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 68,
+   "limit": 65,
    "pages": [
     "palette"
    ],

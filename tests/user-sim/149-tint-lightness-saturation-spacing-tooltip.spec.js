@@ -36,12 +36,12 @@
 import { test, expect } from './base.js'
 import { go, watch, openTintControls } from './helpers.js'
 
-// The default ramp for #2563EB: 11 steps, Even curve, as the tool made it before
-// the sliders existed.
-const BLUE_EVEN_11 = ['#F0F5FF', '#C9DCFF', '#A2C2FF', '#7BA8FF', '#538CFF', '#2F6EF7', '#2158D1', '#1343AC', '#062E89', '#001A67', '#000647']
-const LIGHTER_50 = ['#F0F5FF', '#ECF3FF', '#E1EBFF', '#CDDFFF', '#B2CDFF', '#8FB5FF', '#6497FF', '#4176E4', '#2854B2', '#0C2F7D', '#000647']
-const DARKER_50 = ['#F0F5FF', '#77A4FC', '#5282E4', '#3468D4', '#1950C8', '#0039BD', '#002D9E', '#002384', '#00196C', '#001058', '#000647']
-const GREY_11 = ['#F5F5F5', '#DBDBDB', '#C2C2C2', '#A9A9A9', '#919191', '#7A7A7A', '#646464', '#4E4E4E', '#393939', '#262626', '#141414']
+// The default ramp for #2563EB: 11 steps, Even curve, sliders at rest. The
+// source colour is step 500 (index 5) and no control moves it.
+const BLUE_EVEN_11 = ['#F0F5FF', '#C6DAFF', '#9CBEFF', '#71A1FF', '#4681FE', '#2563EB', '#194FC8', '#0D3CA6', '#032A85', '#001865', '#000647']
+const LIGHTER_50 = ['#F0F5FF', '#E8F0FF', '#CEDFFF', '#A4C4FF', '#689BFF', '#2563EB', '#1E55CE', '#1545AF', '#0A338E', '#001E6B', '#000647']
+const DARKER_50 = ['#F0F5FF', '#92B7FF', '#6A9CFF', '#5187F6', '#3A74F0', '#2563EB', '#164CC4', '#0837A1', '#002580', '#001562', '#000647']
+const GREY_11 = ['#F5F5F5', '#D9D9D9', '#BEBEBE', '#A3A3A3', '#898989', '#2563EB', '#5C5C5C', '#494949', '#363636', '#242424', '#141414']
 
 // ── Oracles, written here and not imported from the code under test ─────────
 const bytes = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -136,8 +136,9 @@ test.describe('the Lightness and Saturation sliders', () => {
     await expect(sliderValue(page, 'Lightness')).toHaveText('−50')
     expect(await ramp(page)).toEqual(DARKER_50)
 
-    // Every step between the ends sits lighter at +50 than at -50; the ends do not move.
-    for (let i = 1; i < 10; i++) expect(luminance(LIGHTER_50[i]), `step ${i}`).toBeGreaterThan(luminance(DARKER_50[i]))
+    // Every other step between the ends sits lighter at +50 than at -50; the ends do not move.
+    for (const i of [1, 2, 3, 4, 6, 7, 8, 9]) expect(luminance(LIGHTER_50[i]), `step ${i}`).toBeGreaterThan(luminance(DARKER_50[i]))
+    expect(LIGHTER_50[5], 'the source colour does not move').toBe(DARKER_50[5])
     expect(LIGHTER_50[0]).toBe(DARKER_50[0])
     expect(LIGHTER_50[10]).toBe(DARKER_50[10])
   })
@@ -153,20 +154,22 @@ test.describe('the Lightness and Saturation sliders', () => {
     await expect(sliderValue(page, 'Saturation')).toHaveText('0%')
     const grey = await ramp(page)
     expect(grey).toEqual(GREY_11)
-    for (const h of grey) expect(spread(h), `${h} is not neutral`).toBeLessThanOrEqual(1)
+    for (const h of grey.filter((_, i) => i !== 5)) expect(spread(h), `${h} is not neutral`).toBeLessThanOrEqual(1)
 
-    // Part-way, the middle step carries more colour than grey and less than the source.
+    // Part-way, a step beside the source carries more colour than grey and less than at 100%.
     for (let i = 0; i < 50; i++) await page.keyboard.press('ArrowRight')
     await expect(sliderValue(page, 'Saturation')).toHaveText('50%')
     const half = await ramp(page)
-    expect(spread(half[5])).toBeGreaterThan(spread(grey[5]))
-    expect(spread(half[5])).toBeLessThan(spread(BLUE_EVEN_11[5]))
+    expect(spread(half[4])).toBeGreaterThan(spread(grey[4]))
+    expect(spread(half[4])).toBeLessThan(spread(BLUE_EVEN_11[4]))
+    expect(half[5]).toBe(BLUE_EVEN_11[5])
 
     await page.keyboard.press('End')
     await expect(sliderValue(page, 'Saturation')).toHaveText('150%')
     const vivid = await ramp(page)
     expect(vivid).not.toEqual(BLUE_EVEN_11)
-    expect(spread(vivid[5])).toBeGreaterThan(spread(BLUE_EVEN_11[5]))
+    expect(spread(vivid[4])).toBeGreaterThan(spread(BLUE_EVEN_11[4]))
+    expect(vivid[5]).toBe(BLUE_EVEN_11[5])
   })
 
   test('a double-click puts a slider back at its default, and the ramp with it', async ({ page }) => {
@@ -197,7 +200,8 @@ test.describe('the Lightness and Saturation sliders', () => {
     await page.getByRole('slider', { name: 'Saturation', exact: true }).focus()
     await page.keyboard.press('Home')
     const secondGrey = await ramp(page)
-    for (const h of secondGrey) expect(spread(h), `${h} is not neutral on scale 2`).toBeLessThanOrEqual(1)
+    for (const h of secondGrey.filter((_, i) => i !== 5)) expect(spread(h), `${h} is not neutral on scale 2`).toBeLessThanOrEqual(1)
+    expect(secondGrey[5], 'step 500 of scale 2 stays its source').toBe(before[1].toUpperCase())
     expect(secondGrey).not.toEqual(secondBefore)
 
     await page.getByRole('radio', { name: 'Show scale 1' }).click()
@@ -222,19 +226,22 @@ test.describe('the Perceived / Linear Spacing switch', () => {
 
     expect(linear[0], 'the first step is the same').toBe(perceived[0])
     expect(linear.at(-1), 'the last step is the same').toBe(perceived.at(-1))
-    for (let i = 1; i < 10; i++) {
+    expect(linear[5], 'the source colour is the same in both').toBe(perceived[5])
+    for (const i of [1, 2, 3, 4, 6, 7, 8, 9]) {
       expect(linear[i], `step ${i} should differ`).not.toBe(perceived[i])
       expect(luminance(linear[i]), `step ${i} should sit lighter in Linear`).toBeGreaterThan(luminance(perceived[i]))
     }
 
-    // Linear is spaced evenly in light: luminance steps down by about the same
-    // amount each time, where Perceived loses most of it in the first steps.
+    // Linear is spaced evenly in light on each side of the source: luminance steps
+    // down by about the same amount each time, where Perceived does not.
     const drops = (list) => list.slice(1).map((h, i) => luminance(list[i]) - luminance(h))
     const lin = drops(linear)
     const per = drops(perceived)
     const spreadOf = (d) => Math.max(...d) - Math.min(...d)
-    expect(spreadOf(lin), 'Linear steps are not evenly spaced in light').toBeLessThan(0.02)
-    expect(spreadOf(per), 'Perceived steps should lose most of their light early').toBeGreaterThan(0.1)
+    for (const [side, from, to] of [['above', 0, 5], ['below', 5, 10]]) {
+      expect(spreadOf(lin.slice(from, to)), `Linear steps ${side} the source are not evenly spaced in light`).toBeLessThan(0.02)
+      expect(spreadOf(per.slice(from, to)), `Perceived steps ${side} the source should be spaced unevenly in light`).toBeGreaterThan(0.02)
+    }
 
     // And back.
     await page.getByRole('button', { name: 'Perceived', exact: true }).click()
@@ -251,7 +258,8 @@ test.describe('the Perceived / Linear Spacing switch', () => {
     const perceived9 = await ramp(page)
     expect(linear9[0]).toBe(perceived9[0])
     expect(linear9.at(-1)).toBe(perceived9.at(-1))
-    expect(linear9.slice(1, -1).every((h, i) => h !== perceived9[i + 1])).toBe(true)
+    expect(linear9[5], 'the source colour is the same in both').toBe(perceived9[5])
+    expect(linear9.every((h, i) => [0, 5, 8].includes(i) || h !== perceived9[i])).toBe(true)
 
     await page.getByRole('button', { name: 'Linear', exact: true }).click()
     await page.getByRole('slider', { name: 'Lightness', exact: true }).focus()
@@ -1195,7 +1203,7 @@ for (const [width, touch] of [[1440, false], [390, true]]) {
       const noteLine = page.locator('.tt-spacing-note')
       await expect(noteLine).toBeVisible()
       // Only the active pill's sentence shows; the other pill's goes with it.
-      await expect(noteLine).toHaveText('Perceived: steps look evenly spaced.')
+      await expect(noteLine).toHaveText('Perceived: steps look even on each side of your colour.')
       const pills = page.getByRole('group', { name: 'Spacing', exact: true })
       await expect(pills).toHaveAttribute('aria-describedby', await noteLine.getAttribute('id'))
       const [p, n] = [await docBox(pills), await docBox(noteLine)]

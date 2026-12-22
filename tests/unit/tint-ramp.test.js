@@ -7,7 +7,8 @@
 // The expected hexes below are the ramp's own output, pinned as literals on
 // purpose: deriving them from the function under test would pass whatever the
 // function did. The light steps differ from the ramp's first version in two
-// ways: an out-of-gamut step gets its chroma reduced (hue kept) instead of its
+// ways: the source hex is step 500 itself and the other steps spread from it to
+// the two ends; an out-of-gamut step gets its chroma reduced (hue kept) instead of its
 // channels clipped, and a near-grey source gives a pure grey ramp. Steps that
 // were already in gamut are unchanged.
 //
@@ -31,16 +32,16 @@ import { read, stripComments } from './helpers/source-text.js'
 
 // The 11-step Even ramp (labels 50..950) for each hex.
 const OLD_11 = {
-  '#249EAF': ['#E1FBFF', '#A8E8F3', '#86D0DD', '#64B8C6', '#3DA1B1', '#008A9A', '#00717F', '#005964', '#00424A', '#002C32', '#00181C'],
-  '#14224A': ['#F1F5FF', '#CDDBFD', '#B2C2E7', '#97A9D2', '#7E91BD', '#6579A8', '#52638C', '#3E4D71', '#2C3857', '#1B253E', '#0B1327'],
-  '#F2C14E': ['#FFF4DD', '#F7D896', '#E0BD72', '#CAA44C', '#B58A19', '#9A7400', '#7E5E00', '#644A00', '#4A3600', '#322300', '#1C1200'],
-  '#2563EB': ['#F0F5FF', '#C9DCFF', '#A2C2FF', '#7BA8FF', '#538CFF', '#2F6EF7', '#2158D1', '#1343AC', '#062E89', '#001A67', '#000647'],
+  '#249EAF': ['#E1FBFF', '#ACECF7', '#8FD8E5', '#70C5D3', '#4FB1C1', '#249EAF', '#088190', '#006471', '#004953', '#002F36', '#00181C'],
+  '#14224A': ['#F1F5FF', '#B8C7E8', '#8B9ABE', '#607096', '#38486F', '#14224A', '#101C40', '#0C1736', '#08122C', '#050C23', '#03081A'],
+  '#F2C14E': ['#FFF4DD', '#FFEABD', '#FFDF9C', '#FDD57D', '#F7CB67', '#F2C14E', '#C4992F', '#987309', '#6C5000', '#422F00', '#1C1200'],
+  '#2563EB': ['#F0F5FF', '#C6DAFF', '#9CBEFF', '#71A1FF', '#4681FE', '#2563EB', '#194FC8', '#0D3CA6', '#032A85', '#001865', '#000647'],
 }
 // Other step counts and curves, to pin buildRamp's three curves too.
 const OLD_OTHER = [
-  ['#249EAF', 9, 0, ['#E1FBFF', '#A0E2ED', '#75C4D1', '#47A7B6', '#008A9A', '#006B78', '#004D57', '#003138', '#00181C']],
-  ['#14224A', 13, 1, ['#F1F5FF', '#EAF1FF', '#D8E4FF', '#BECFF8', '#A3B5E0', '#8598C5', '#6579A8', '#4B5C86', '#344267', '#212D4D', '#141E39', '#0D152C', '#0B1327']],
-  ['#2563EB', 11, 2, ['#F0F5FF', '#ACC9FF', '#7AA7FF', '#5288F8', '#336CE6', '#124FD6', '#053BB3', '#002891', '#001A6C', '#00094E', '#000033']],
+  ['#249EAF', 9, 0, ['#E1FBFF', '#A2EEFB', '#7FDBEA', '#59C8D9', '#23B4C8', '#249EAF', '#006E7B', '#004049', '#00181C']],
+  ['#14224A', 13, 1, ['#F1F5FF', '#E5EDFF', '#C6D6FA', '#A1B2D9', '#7385AD', '#42537C', '#14224A', '#0D193D', '#071130', '#030A26', '#02061E', '#010418', '#010414']],
+  ['#2563EB', 11, 2, ['#F0F5FF', '#B4CEFF', '#89B1FF', '#6296FF', '#417CF8', '#2563EB', '#144AC3', '#05339D', '#001E78', '#000D52', '#000033']],
 ]
 
 for (const [hex, want] of Object.entries(OLD_11)) {
@@ -97,7 +98,7 @@ test('white and mid grey give a neutral ramp, not a yellow-green one', () => {
       assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 1, `${hex} step ${label} is ${step}, not grey`)
     }
   }
-  assert.deepEqual(tintRampForHex('#808080').map((r) => r.hex), ['#F5F5F5', '#DBDBDB', '#C2C2C2', '#A9A9A9', '#919191', '#7A7A7A', '#646464', '#4E4E4E', '#393939', '#262626', '#141414'])
+  assert.deepEqual(tintRampForHex('#808080').map((r) => r.hex), ['#F5F5F5', '#DCDCDC', '#C5C5C5', '#ADADAD', '#969696', '#808080', '#686868', '#515151', '#3B3B3B', '#272727', '#141414'])
 })
 
 test('a coloured source is not mistaken for a grey', () => {
@@ -132,7 +133,7 @@ test('no step of #249EAF sits on the sRGB edge with a channel clipped to FF at t
 test('a dark swatch gets darker tints than its strip alone shows', () => {
   // The popover's 950 is darker than the swatch; the old builder ramp had none.
   const popover = tintRampForHex('#14224A').map((r) => r.hex)
-  assert.equal(popover.at(-1), '#0B1327')
+  assert.equal(popover.at(-1), '#03081A')
 })
 
 test('not-a-hex input does not produce NaN colours', () => {
@@ -150,9 +151,9 @@ test('PaletteBuilder.jsx takes both its ramps from utils/tintRamp, not a ramp of
   assert.ok(!/tonalRamp|TINT_TONES/.test(src), 'the HCT ramp and its T-labels are gone from the builder')
 })
 
-test('TintTool.jsx imports buildRamp from the util and does not define one', () => {
+test('TintTool.jsx imports tintRampForHex from the util and defines no ramp of its own', () => {
   const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /import \{[^}]*\bbuildRamp\b[^}]*\} from '\.\.\/utils\/tintRamp'/)
+  assert.match(src, /import \{[^}]*\btintRampForHex\b[^}]*\} from '\.\.\/utils\/tintRamp'/)
   assert.ok(!/function buildRamp/.test(src), 'no second buildRamp in the page')
 })
 

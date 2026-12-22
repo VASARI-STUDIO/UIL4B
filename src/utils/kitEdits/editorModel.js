@@ -7,6 +7,7 @@
 //   stageHeading(counts, pageId, name, edited)   "9 / 18  Colours · Edited"; every number is pageCounts'
 //   filterBrandName(text)                   { text, dropped }: the characters the server keeps in a brand name
 //   echoText(frameWindow, id, text)         live words to the frame: goes through textMessage (data, never markup)
+import { brandLetters } from '../../config/kitLetters.js'
 import { SHARED_FIELDS, brandSlots } from './slots.js'
 import { cleanSlotText } from './clean.js'
 import { editedPages } from './pageCounts.js'
@@ -25,17 +26,8 @@ export function pageName(kit, id) {
   return s ? s[0].toUpperCase() + s.slice(1) : ''
 }
 
-/** The characters the server keeps in a brand name (letters, numbers, spaces and . , & ' -), the way it keeps them. */
-export function filterBrandName(value) {
-  const dropped = []
-  let text = ''
-  for (const ch of String(value ?? '').normalize('NFD')) {
-    const c = ch.codePointAt(0)
-    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || ' .,&\'-'.includes(ch)) text += ch
-    else if (!(c >= 0x300 && c <= 0x36f)) dropped.push(ch)
-  }
-  return { text, dropped }
-}
+/** The characters the server keeps in a brand name (letters with their accents, numbers, spaces and . , & ' -), the way it keeps them. */
+export const filterBrandName = brandLetters
 
 const bit = (shape) => (shape === 'project' ? 2 : 1)
 const onShape = (s, shape) => (s.shapes & bit(shape)) !== 0

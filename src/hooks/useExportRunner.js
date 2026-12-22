@@ -20,7 +20,7 @@ import { kitEditsToSend } from '../utils/kitEdits/useKitEdits'
 import { themedFile, themedFileIsPro, themedZipName } from '../config/exportThemePicker'
 import { FAILED_LINE, refusalOf } from '../utils/exportRefusal'
 import { formatFileName } from '../utils/exportFileName'
-import { documentProjectName, exportProjectName } from '../utils/projectFileName'
+import { exportProjectName } from '../utils/projectFileName'
 export const PRO_GATE = {
   guidelines: { gate: 'brand-guidelines-export' },
 }
@@ -177,9 +177,8 @@ export default function useExportRunner() {
   const runExport = async (format, projectId, theme, signIn, page) => {
     // The name the dialog shows on the file: the open project's, else the design's own.
     // `fileProject` is that name as typed ('' for an unnamed project), which the file
-    // names are made from; `projectName` is what the documents print, with a stand-in.
+    // names are made from and what the kit documents print.
     const fileProject = exportProjectName({ projects, projectId, design, working })
-    const projectName = documentProjectName(fileProject)
     const fmt = EXPORT_FORMATS.find((f) => f.id === format)
     if (!fmt?.live) { stop(FAILED_LINE); return { status: 'failed' } }
 
@@ -258,10 +257,10 @@ export default function useExportRunner() {
 
         setStage(themed.format === 'pdf' ? 'document' : 'building')
         labelPrintWindow(printWin, 'Preparing your document…')
-        // A Pro kit is named for the identity name typed in the panel, in the request and on the zip; any other file keeps the project's name.
+        // A kit takes the project's name as typed, with no stand-in: the server falls back to the identity name, then "Your brand", as for the preview.
 
         const kitEdits = await kitEditsToSend(projectId, theme, user?.uid)
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: projectName, page, kitEdits }, { loadAuth: loadAuthSdk })
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: fileProject, page, kitEdits }, { loadAuth: loadAuthSdk })
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.

@@ -25,9 +25,9 @@ export function kitJobs(design) {
   const five = FIVE.map(([id, job]) => ({ key: job, job, hex: slot[id].hex.toUpperCase(), name: slot[id].name, label: JOB_LABELS[job] }))
   const seen = new Set(five.map((j) => j.hex))
   const extra = readBook(design || {}).palette.map((h) => h.toUpperCase()).filter((h) => !seen.has(h) && seen.add(h)).slice(0, 6)
-  // An extra carries its colour's name, or a numbered one when that name is already on the page (the kit's own rule).
+  // An extra carries its colour's name; a second colour of the same name is numbered, "Moss 2" (the kit's own rule).
   const taken = new Set([...five.map((j) => j.name), 'Label'])
-  const names = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name })
+  const names = extra.map((hex) => { const n = colorName(hex) || 'Colour'; let name = n, k = 2; while (taken.has(name)) name = `${n} ${k++}`; taken.add(name); return name })
   return numbered([...five, ...extra.map((hex, i) => ({
     key: `alternative-${i}`, job: 'alternative', hex, name: names[i],
     label: extra.length > 1 ? `${JOB_LABELS.alternative} ${i + 1}` : JOB_LABELS.alternative,

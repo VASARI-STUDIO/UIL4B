@@ -157,7 +157,8 @@ test.describe('Tint · Copy or save menu', () => {
     await name.fill('Brand tints')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
-    await expect(page.getByText('Saved to Brand tints. Tints included.', { exact: true }).first()).toBeVisible()
+    // A blank design takes the typed colour as its first palette colour, and the message says so.
+    await expect(page.getByText('Saved to Brand tints. #2563EB is its first colour, with these tints.', { exact: true }).first()).toBeVisible()
     await expect(dialog).toHaveCount(0)
     const kept = await keptScale(page, 'Brand tints')
     expect(kept, 'the saved project carries the eleven-step ramp').toHaveLength(11)
@@ -244,7 +245,7 @@ test.describe('Tint · Copy or save menu', () => {
     await expect(row(page, 'Download tints page'), 'ArrowUp opens onto the last row').toBeFocused()
     // The last row opens the tints page sheet, with no account asked for. The old design-system dialog and its Code / Export radios are gone.
     await page.keyboard.press('Space')
-    await expect(page.getByRole('dialog', { name: 'Download “Colour roles” page' })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('dialog', { name: 'Download tints page' })).toBeVisible({ timeout: 10000 })
     await expect(page.getByRole('radio', { name: 'Code' })).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: /^Export/ })).toHaveCount(0)
     await expect(page.locator('#ui-login-title')).toHaveCount(0)

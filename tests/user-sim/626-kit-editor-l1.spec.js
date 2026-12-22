@@ -77,7 +77,7 @@ async function setup(page, { colors = FIVE, kit = 'Toolbook', a4 = false, label 
 
 const frame = (page) => page.frameLocator('.xk-ef-box iframe:not(.is-pending)')
 const drawn = (page) => expect(frame(page).locator('[data-slot]').first()).toBeAttached({ timeout: 20_000 })
-const shown = (page) => frame(page).locator('[data-slot="palette.text-b"]').first()
+const shown = (page) => frame(page).locator('[data-slot="palette.name"]').first()
 /** The "n / total" the page on screen draws, as "n/total"; '' while there is none. */
 const drawnNumber = (page) => frame(page).locator('body').evaluate((body) => {
   const m = /(\d+)\s*\/\s*(\d+)/.exec(body.innerText)
@@ -357,7 +357,7 @@ for (const a4 of [false, true]) {
   })
 }
 
-for (const slot of ['palette.text-b2', 'palette.text-b6']) {
+for (const slot of ['palette.name2', 'palette.name6']) {
   test(`a 20-letter single word on Toolbook ${slot} does not touch other text`, async ({ page }) => {
     test.setTimeout(90_000)
     const { panel, previews } = await setup(page, { colors: SEVEN })
@@ -394,7 +394,7 @@ test('messages from another window, of an unknown type or the wrong shape are ig
   await title.focus()
   const send = (where, message) => where.evaluate(([m, inFrame]) => (inFrame ? window.parent : window).postMessage(m, '*'), [message, where !== page])
   const inner = await (await panel.locator('.xk-ef-box iframe:not(.is-pending)').elementHandle()).contentFrame()
-  const click = { tag: 'uil4b-kit-stage', t: 'click', id: 'palette.text-b' }
+  const click = { tag: 'uil4b-kit-stage', t: 'click', id: 'palette.name' }
   // One task later than a message posted before it, so "nothing happened" is read after delivery.
   const settle = () => page.evaluate(() => new Promise((done) => { window.addEventListener('message', function on() { window.removeEventListener('message', on); setTimeout(done, 50) }); window.postMessage('settle', '*') }))
 
@@ -402,7 +402,7 @@ test('messages from another window, of an unknown type or the wrong shape are ig
   for (const bad of [
     { ...click, t: 'open' }, // unknown type
     { ...click, tag: 'other' },
-    { ...click, id: ['palette.text-b'] }, // wrong shape
+    { ...click, id: ['palette.name'] }, // wrong shape
     { ...click, id: 'palette.nothing' },
     { tag: 'uil4b-kit-stage', t: 'swatches', list: 'all' },
   ]) await send(inner, bad)

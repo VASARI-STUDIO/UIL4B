@@ -416,7 +416,7 @@ test('13b. a colour name cannot rebuild a comment mark or the credit from what i
 
 test('14. a 20-letter word steps down to stay in its swatch', async () => {
   const word = 'Antidisestablishment'
-  const id = palette('45-uil4b', 'colour')[2]
+  const id = 'palette.name2' // a narrow column
   const { html } = await book('45-uil4b', { v: 1, kit: '45-uil4b', text: { [id]: word } })
   const own = new RegExp(`data-slot="${id}" style="[^"]*font-size:(\\d+)px`)
   const was = own.exec((await book('45-uil4b', undefined)).html)[1]

@@ -60,10 +60,10 @@ test('shared words write to all four kits at once, and undo is one step', async 
 
 test('a word that is not shared stays in its kit; resetText removes it', async () => {
   const { store } = await made()
-  assert.ok(store.setText(KIT, 'palette.text-b', 'Sandbar'))
-  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Sandbar')
+  assert.ok(store.setText(KIT, 'palette.name', 'Sandbar'))
+  assert.equal(store.editsFor(KIT).text['palette.name'], 'Sandbar')
   for (const k of KITS.filter((x) => x !== KIT)) assert.deepEqual(store.editsFor(k).text, {})
-  assert.ok(store.resetText(KIT, 'palette.text-b'))
+  assert.ok(store.resetText(KIT, 'palette.name'))
   assert.equal(store.editsToSend(KIT), undefined)
 })
 
@@ -71,13 +71,13 @@ test('an id that is not in the registry is refused, and a repeat of the same wor
   const { store } = await made()
   assert.equal(store.setText(KIT, '__proto__', 'x'), false)
   assert.equal(store.setText(KIT, 'nope', 'x'), false)
-  store.setText(KIT, 'palette.text-b', 'A')
-  assert.equal(store.setText(KIT, 'palette.text-b', 'A'), false)
+  store.setText(KIT, 'palette.name', 'A')
+  assert.equal(store.setText(KIT, 'palette.name', 'A'), false)
 })
 
 test('undo is bounded at 100 steps', async () => {
   const { store } = await made({ limit: 100 })
-  for (let i = 0; i < 130; i += 1) store.setText(KIT, 'palette.text-b', `w${i}`)
+  for (let i = 0; i < 130; i += 1) store.setText(KIT, 'palette.name', `w${i}`)
   let n = 0
   while (store.undo()) n += 1
   assert.equal(n, 100)
@@ -100,7 +100,7 @@ test('pages: off, move and reset; the cover cannot move or switch off', async ()
 test('what is sent survives the server normaliseEdits unchanged', async () => {
   const { store } = await made()
   store.setText(KIT, 'all.name', 'Lumen Studio')
-  store.setText(KIT, 'palette.text-b', 'Sandbar')
+  store.setText(KIT, 'palette.name', 'Sandbar')
   store.setPageOn(KIT, 'misuse', false)
   store.movePage(KIT, 'palette', 2)
   for (const k of KITS) {
@@ -111,13 +111,13 @@ test('what is sent survives the server normaliseEdits unchanged', async () => {
 
 test('saved edits come back after a reload, and bad storage is dropped, never thrown', async () => {
   const a = await made()
-  a.store.setText(KIT, 'palette.text-b', 'Sandbar')
+  a.store.setText(KIT, 'palette.name', 'Sandbar')
   a.store.setPageOn(KIT, 'misuse', false)
   const b = await made({ storage: a.storage })
-  assert.equal(b.store.editsFor(KIT).text['palette.text-b'], 'Sandbar')
+  assert.equal(b.store.editsFor(KIT).text['palette.name'], 'Sandbar')
   assert.deepEqual(b.store.editsFor(KIT).pages.off, ['misuse'])
   const key = storageKey('u1', 'p1', KIT)
-  for (const bad of ['{not json', '[]', 'null', '"x"', JSON.stringify({ v: 2, kit: KIT }), JSON.stringify({ v: 1, kit: '38-foundry', text: { 'palette.text-b': 'x' } }), 'x'.repeat(MAX_EDITS_CHARS + 1)]) {
+  for (const bad of ['{not json', '[]', 'null', '"x"', JSON.stringify({ v: 2, kit: KIT }), JSON.stringify({ v: 1, kit: '38-foundry', text: { 'palette.name': 'x' } }), 'x'.repeat(MAX_EDITS_CHARS + 1)]) {
     a.storage.setItem(key, bad)
     const c = await made({ storage: a.storage })
     assert.equal(c.store.editsToSend(KIT), undefined, bad.slice(0, 20))
@@ -126,17 +126,17 @@ test('saved edits come back after a reload, and bad storage is dropped, never th
 
 test('read-back keeps only registry slots and pages, cuts to limits, and copies named fields only', () => {
   const huge = {}
-  for (let i = 0; i < 600; i += 1) huge[`palette.text-b${i}`] = 'x'
+  for (let i = 0; i < 600; i += 1) huge[`palette.name${i}`] = 'x'
   const raw = JSON.stringify({
     v: 1, kit: KIT,
-    text: { 'palette.text-b': 'a'.repeat(1500), 'all.name': 'Name\u0000\u202E', __proto__: 'x', constructor: 'x', 'not.a.slot': 'x', 'about.text-d': 7 },
+    text: { 'palette.name': 'a'.repeat(1500), 'all.name': 'Name\u0000\u202E', __proto__: 'x', constructor: 'x', 'not.a.slot': 'x', 'about.text-d': 7 },
     pages: { order: ['palette', 'palette', 'nope', 'cover'], off: ['cover', 'misuse', 'misuse'] },
     assets: { logo: { x: 'y' } }, layout: { a: 1 }, extra: 1,
   })
   const r = readStored(KIT, raw, regs[KIT])
-  assert.deepEqual(Object.keys(r.text).sort(), ['all.name', 'palette.text-b'])
+  assert.deepEqual(Object.keys(r.text).sort(), ['all.name', 'palette.name'])
   assert.equal(r.text['all.name'], 'Name')
-  assert.equal(r.text['palette.text-b'].length, regs[KIT].slots['palette.text-b'].limit)
+  assert.equal(r.text['palette.name'].length, regs[KIT].slots['palette.name'].limit)
   assert.deepEqual(r.pages.order, ['palette', 'cover'])
   assert.deepEqual(r.pages.off, ['misuse'])
   assert.deepEqual(r.assets, { logo: {}, images: {} })
@@ -146,48 +146,48 @@ test('read-back keeps only registry slots and pages, cuts to limits, and copies 
 
 test('a change in another tab is offered, not applied', async () => {
   const { store, storage } = await made()
-  store.setText(KIT, 'palette.text-b', 'Mine')
+  store.setText(KIT, 'palette.name', 'Mine')
   const key = storageKey('u1', 'p1', KIT)
-  const other = JSON.stringify({ v: 1, kit: KIT, text: { 'palette.text-b': 'Theirs' }, pages: { order: [], off: [] }, assets: {} })
+  const other = JSON.stringify({ v: 1, kit: KIT, text: { 'palette.name': 'Theirs' }, pages: { order: [], off: [] }, assets: {} })
   assert.equal(store.onStorage({ key, newValue: other }), true)
   assert.equal(store.conflictFor(KIT), true)
-  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Mine')
+  assert.equal(store.editsFor(KIT).text['palette.name'], 'Mine')
   assert.equal(store.onStorage({ key: storageKey('u2', 'p1', KIT), newValue: other }), false)
   store.resolve(KIT, 'theirs')
-  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Theirs')
+  assert.equal(store.editsFor(KIT).text['palette.name'], 'Theirs')
   assert.ok(storage.getItem(key).includes('Theirs'))
 })
 
 test('signed-out edits move to the account that signs in, once, and never over its own', async () => {
   const guest = async (storage, words, projectId = null) => {
     const { store } = await made({ storage, uid: null, projectId })
-    store.setText(KIT, 'palette.text-b', words)
+    store.setText(KIT, 'palette.name', words)
   }
   const storage = fakeStorage()
   await guest(storage, 'Kept')
   assert.ok(storage.getItem(storageKey(null, null, KIT)))
   const { store } = await made({ storage })
-  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Kept')
+  assert.equal(store.editsFor(KIT).text['palette.name'], 'Kept')
   assert.equal(storage.getItem(storageKey(null, null, KIT)), null)
   assert.ok(storage.getItem(storageKey('u1', 'p1', KIT)))
   await guest(storage, 'Later')
-  assert.equal((await made({ storage })).store.editsFor(KIT).text['palette.text-b'], 'Kept')
+  assert.equal((await made({ storage })).store.editsFor(KIT).text['palette.name'], 'Kept')
   // a project kept in this browser before login moves with its own edits
   const two = fakeStorage()
   await guest(two, 'Of p1', 'p1')
-  assert.equal((await made({ storage: two })).store.editsFor(KIT).text['palette.text-b'], 'Of p1')
+  assert.equal((await made({ storage: two })).store.editsFor(KIT).text['palette.name'], 'Of p1')
 })
 
 test('the next person is never shown the last one\'s words, on any project', async () => {
   const storage = fakeStorage()
   for (const projectId of ['p1', null]) {
     const a = await made({ storage, uid: 'u1', projectId })
-    a.store.setText(KIT, 'palette.text-b', 'Private to u1')
+    a.store.setText(KIT, 'palette.name', 'Private to u1')
     for (const uid of ['u2', null, '../u1', 'u1:p1']) {
       const b = await made({ storage, uid, projectId })
       assert.equal(b.store.editsToSend(KIT), undefined, `${uid} on ${projectId}`)
     }
-    assert.equal((await made({ storage, uid: 'u1', projectId })).store.editsFor(KIT).text['palette.text-b'], 'Private to u1')
+    assert.equal((await made({ storage, uid: 'u1', projectId })).store.editsFor(KIT).text['palette.name'], 'Private to u1')
   }
 })
 
@@ -243,23 +243,23 @@ test('the account path (flag on, tested here, dead today): rev goes up by one, a
     doc: (...p) => p.slice(1).join('/'),
     serverTimestamp: () => 'TS',
     setDoc: async (ref, data) => { if (refuse) throw Object.assign(new Error('no'), { code: 'permission-denied' }); writes.push([ref, data]) },
-    getDoc: async () => ({ exists: () => true, data: () => ({ v: 1, kit: KIT, rev: 7, text: { 'palette.text-b': 'Theirs' }, pages: { order: [], off: [] }, assets: {} }) }),
+    getDoc: async () => ({ exists: () => true, data: () => ({ v: 1, kit: KIT, rev: 7, text: { 'palette.name': 'Theirs' }, pages: { order: [], off: [] }, assets: {} }) }),
   }
   const remote = createFirestoreRemote({ fs: fs2, db: {}, uid: 'u1', projectId: 'p1' })
   const { store } = await made({ remote })
-  store.setText(KIT, 'palette.text-b', 'One')
+  store.setText(KIT, 'palette.name', 'One')
   await new Promise((r) => setTimeout(r, 5))
-  store.setText(KIT, 'palette.text-b', 'Two')
+  store.setText(KIT, 'palette.name', 'Two')
   await new Promise((r) => setTimeout(r, 5))
   const mine = writes.filter((w) => w[0].endsWith(KIT))
   assert.deepEqual(mine.map((w) => w[1].rev), [1, 2])
   assert.equal(mine[0][0], `users/u1/projects/p1/kitEdits/${KIT}`)
   assert.equal(mine[1][1].updatedAt, 'TS')
   refuse = true
-  store.setText(KIT, 'palette.text-b', 'Three')
+  store.setText(KIT, 'palette.name', 'Three')
   await new Promise((r) => setTimeout(r, 5))
   assert.equal(store.conflictFor(KIT), true)
-  assert.equal(store.editsFor(KIT).text['palette.text-b'], 'Three')
+  assert.equal(store.editsFor(KIT).text['palette.name'], 'Three')
 })
 
 test('the three requests carry kitEdits when there are any and nothing otherwise', async () => {
