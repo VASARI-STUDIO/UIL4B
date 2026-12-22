@@ -285,3 +285,49 @@ test('"Secondary" stays on one line among the palette colours, at 320 and 1440',
     await ctx.close()
   }
 })
+
+for (const width of [320, 360, 390]) {
+  test(`${width}x740: Details and Copy have at least 8px between them`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height: 740 }, 'light', false)
+    const details = await page.locator('.cc .cc-details').boundingBox()
+    const copy = await page.locator('.cc .tl-export-btn:visible').boundingBox()
+    expect(copy.x - (details.x + details.width)).toBeGreaterThanOrEqual(7.5)
+    await ctx.close()
+  })
+}
+
+test('390x664: the compact sample fades while there is more below, and not at its end', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 390, height: 664 }, 'light', false)
+  const stage = page.locator('.cc .cc-stage .tp-stage')
+  await expect(stage).toHaveCSS('mask-image', /linear-gradient/)
+  await stage.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+  await expect(stage).toHaveCSS('mask-image', 'none')
+  await ctx.close()
+})
+
+// 720 is the tallest the closed-up chrome runs to.
+for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 664 }, { width: 360, height: 701 }]) {
+  for (const scene of ['Text', 'Form']) {
+    test(`${vp.width}x${vp.height} ${scene}: at least 180px of sample on arrival, no page scroll`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, vp, 'light', false)
+      if (scene === 'Form') await pickScene(page, scene)
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await expect.poll(async () => (await arrival(page)).sample).toBeGreaterThanOrEqual(180)
+      const m = await measure(page)
+      expect(m.sh).toBeLessThanOrEqual(m.ih + 1)
+      // Text shows its 16px line, Form its first field: each whole, above the foot of the sample.
+      const cut = await page.evaluate((form) => {
+        const foot = document.querySelector('.cc .cc-stage .tp-stage').getBoundingClientRect().bottom
+        const el = form
+          ? document.querySelector('.cc .cc-stage .cs-in')
+          : document.querySelector('.cc .cc-stage .cs-t--body')
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const first = form ? el.getBoundingClientRect() : range.getClientRects()[0]
+        return first.bottom - foot
+      }, scene === 'Form')
+      expect(cut).toBeLessThanOrEqual(0.5)
+      await ctx.close()
+    })
+  }
+}
