@@ -139,6 +139,8 @@
   .ps.ps--phone .ps-dock .ps-quiet{padding-inline:6px}
   .ps.ps--phone .ps-dock .ps-tog{padding-right:var(--s-2)}
   .ps.ps--phone .ps-dock{gap:var(--s-1);padding-inline:var(--s-2)}
+  /* The legend button shows its icon alone, so the scene button beside it can show the scene's name. Its word stays as the button's name. */
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock>.ps-quiet{width:44px;padding-inline:0;gap:0;font-size:0;justify-content:center}
 }
 .ps-dock .ps-tog{flex:none;height:48px}
 .ps-dock-act{flex:none;display:flex;align-items:center}

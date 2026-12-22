@@ -15,6 +15,7 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
+import { DEFAULT_DESIGN } from '../data/designDefaults'
 import useToolSheet from '../hooks/useToolSheet'
 import { trackFontCopy } from '../utils/analytics'
 import {
@@ -257,13 +258,15 @@ export default function FontMatcher({ onCopy, toast }) {
   // "Inter + Inter" under a lede that says "Two families". The one thing this
   // tool exists to demonstrate was the one thing its first paint did not show.
   //
-  // Keyed on the two being EQUAL rather than on either matching the default:
-  // a heading that equals the body is a non-pairing however it got there, and
-  // comparing against the default cannot tell "never chose" from "chose Inter".
-  // A real choice carried in from another tool still wins, because the only
-  // case this rejects is the one with nothing to show; both slots then open on
-  // the sample brand's pair.
-  const seedPairs = Boolean(seedHeading?.family) && seedHeading.family !== seedBody?.family
+  // Only that untouched default is replaced. Any other saved pair is someone's choice, one family at
+  // two weights included (the page itself opens on one), so it comes back as it was left.
+  // (The same two Inters picked by hand look untouched too, and open on the kit's pair.)
+  const untouched = ['heading', 'body'].every((side) => {
+    const at = side === 'heading' ? seedHeading : seedBody
+    const first = DEFAULT_DESIGN.fonts[side]
+    return at?.family === first.family && (at.weight || first.weight) === first.weight
+  })
+  const seedPairs = Boolean(seedHeading?.family) && Boolean(seedBody?.family) && !untouched
   const seed = seedPairs ? { heading: seedHeading, body: seedBody } : PAIR_FALLBACK
   // The pair the page opened on, kept for Reset; `seed` follows the project's
   // fonts and moves with every change.
