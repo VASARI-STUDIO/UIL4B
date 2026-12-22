@@ -47,7 +47,7 @@
 }
 /* 13 steps in one row leave 40px cells here: less padding keeps the word inside. */
 @media (min-width: 901px) and (max-width: 1023px) {
-  .tt .tt-cell { padding-inline: 4px; }
+  .tt .tt-cell { padding-inline: 1px; }
 }
 .tt .tt-cell-step {
   font-family: var(--font);
@@ -62,6 +62,7 @@
   font-family: var(--font);
   font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   letter-spacing: normal;
   color: var(--tt-ink, currentColor);
 }
