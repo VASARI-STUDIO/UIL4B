@@ -36,6 +36,19 @@
   font-family: var(--font);
 }
 .tt .tt-cell:focus-visible { outline-offset: -3px; }
+/* The person's colour: a word over the step number and a rule along the foot,
+   both in the step's own ink, inside the cell. */
+.tt .tt-cell[data-yours] { box-shadow: inset 0 -4px 0 var(--tt-ink, currentColor); }
+.tt .tt-cell-yours {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tt-ink, currentColor);
+}
+/* 13 steps in one row leave 40px cells here: less padding keeps the word inside. */
+@media (min-width: 901px) and (max-width: 1023px) {
+  .tt .tt-cell { padding-inline: 1px; }
+}
 .tt .tt-cell-step {
   font-family: var(--font);
   font-size: var(--fs-caption);
@@ -47,8 +60,9 @@
 .tt .tt-cell-l {
   display: none;
   font-family: var(--font);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   letter-spacing: normal;
   color: var(--tt-ink, currentColor);
 }
@@ -62,17 +76,21 @@
   border: 1px solid var(--tl-line);
   background: var(--tl-card);
 }
-.tt .tt-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-.tt .tt-where { margin: 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--t1); }
 .tt .tt-bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 74px; }
-/* The typed colour's lightness: a 2px line across the bars, labelled. */
-.tt .tt-base { position: absolute; left: 0; right: 0; bottom: var(--tt-b); border-top: 2px solid var(--t0); pointer-events: none; }
-.tt .tt-base > span { position: absolute; right: 0; top: -18px; padding: 0 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--t0); background: var(--tl-card); }
 .tt .tt-bar-slot { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .tt .tt-bar { display: block; height: var(--tt-h, 0); border-radius: 6px 6px 0 0; background: var(--tt-c, transparent); }
+/* The bar of the person's colour. */
+.tt .tt-bar--yours { outline: 2px solid var(--t0); outline-offset: -2px; }
 
 /* ── Sources: the multi-scale fold (ours) ───────────────────────────────── */
 .tt .tt-srcs { display: grid; gap: 4px; }
+/* Which step the typed colour sits on, in the Source heading row. The negative
+   margin keeps the control from making the row, and so the panel, any taller. */
+.tt .tl-sec-head .tt-yours-select { width: auto; height: 24px; min-height: 24px; margin-block: -5px; }
+/* Touch: a 44px target drawn as plain text and a caret, level with the label. */
+@media (pointer: coarse) {
+  .tt .tl-sec-head .tt-yours-select { height: 44px; min-height: 44px; margin-block: -10px; margin-right: -10px; border-color: transparent; background: transparent; }
+}
 .tt .tt-src {
   display: flex;
   align-items: center;
@@ -670,6 +688,14 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
    (it must not size itself from the scene, which would grow without end). */
 .tt .tt-stage { position: relative; }
 .tt .tt-stage > .ps { position: absolute; inset: 0; height: auto; min-height: 0; }
+
+/* Save is waiting for the account to load. */
+.tt .tl-btn.tl-export-btn[aria-busy="true"] { cursor: progress; }
+
+/* 13 steps leave 40px cells here: "L 100%" stays on one line at 12px. */
+@media (min-width: 901px) and (max-width: 959px) and (max-height: 640px) {
+  .tt .tt-cols[data-steps="13"] .tt-cell-l { font-size: 0.75rem; }
+}
 
 /* The shared stage's viewport has a min-height and no height, so `.tt-pv`'s `height: 100%` needs a grid row, at every width:
    without it the preview was 0px tall from 768, and on phones ended short of its frame, leaving blank white. Tint only. */

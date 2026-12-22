@@ -3,9 +3,9 @@
 // DOM-free and React-free so a unit test can call the real functions. The screen
 // (src/pages/Onboarding.jsx) only renders what these return.
 
-import { autoTonalFromSeed, contrastRatio, generateTintScale } from './colors'
+import { autoTonalFromSeed, contrastRatio } from './colors'
 import { colorName } from './paletteNames'
-import { DEFAULT_DESIGN, tintConfigFor } from '../data/designDefaults'
+import { tintsFor } from './projectTints'
 import { BRAND, BLUE, BLUE_700, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../components/home/uil4bKit'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
 
@@ -125,7 +125,7 @@ const stripCache = new Map()
 export function shadeStrip(hex) {
   let strip = stripCache.get(hex)
   if (!strip) {
-    const tints = generateTintScale({ ...tintConfigFor(DEFAULT_DESIGN), hex })
+    const tints = tintsFor(hex).scale
     strip = [2, 3, 4, 5, 7, 9].map((i) => tints[i])
     stripCache.set(hex, strip)
   }

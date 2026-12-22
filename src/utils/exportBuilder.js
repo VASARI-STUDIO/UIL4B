@@ -7,6 +7,7 @@
 import { hexToRgb, contrastRatio } from './colors.js'
 import { logoSvg, SYMBOL_WIDTH, LOGO_HEIGHT } from '../config/brandLogo.js'
 import { tintLabelsFor } from './tintLabels.js'
+import { keptRamps } from './projectTints.js'
 import { PALETTE_LABELS } from './paletteRoles.js'
 import { initialOf } from './initials.js'
 import { systemSentence, glyphStrip } from './exportTemplates/shared.js'
@@ -49,7 +50,7 @@ const ROUNDING_MAP = {
   pronounced: { radius: '20px', radiusS: '14px', radiusL: '28px', radiusXl: '40px' },
 }
 
-export function buildCSSVars({ palette, tints, fonts, typeScale, stateShades, appearance }) {
+export function buildCSSVars({ palette, tints, keptTints, fonts, typeScale, stateShades, appearance }) {
   const lines = [':root {']
 
   // Palette colours
@@ -64,6 +65,11 @@ export function buildCSSVars({ palette, tints, fonts, typeScale, stateShades, ap
   const tintNames = tintLabelsFor(tintScale.length)
   tintScale.forEach((c, i) => {
     lines.push(`  --tint-${tintNames[i]}: ${c};`)
+  })
+  // Tints kept for other colours, named by the colour.
+  keptRamps({ keptTints }).forEach(({ from, scale }) => {
+    const names = tintLabelsFor(scale.length)
+    scale.forEach((c, i) => lines.push(`  --tint-${from.slice(1).toLowerCase()}-${names[i]}: ${c};`))
   })
 
   // State colours
@@ -124,6 +130,7 @@ export function buildStyleGuideHTML({ design, stateShades, theme = 'light', proj
   const cssVars = buildCSSVars({
     palette: design.palette,
     tints: design.tints,
+    keptTints: design.keptTints,
     states: design.states,
     fonts: design.fonts,
     typeScale: ts,

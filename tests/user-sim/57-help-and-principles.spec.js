@@ -18,8 +18,9 @@ import { expectRendered, go, signIn, watch } from './helpers.js'
 import { CREATE_GROUPS, isListedTool } from '../../src/data/toolTree.js'
 import { EXPORT_FORMATS, documentFormats, freeFormats } from '../../src/config/exportFormats.js'
 import { OFFERED_THEMES, FREE_KIT } from '../../src/data/exportThemes.js'
-import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
-import { contrastRatio, generateTintScale, mixHex, T_LABELS } from '../../src/utils/colors.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
+import { contrastRatio, mixHex, T_LABELS } from '../../src/utils/colors.js'
+import { tintsFor } from '../../src/utils/projectTints.js'
 import { stepPx } from '../../src/utils/fluidType.js'
 import { SURFACE_LINE, line } from '../../src/data/positioning.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
@@ -101,7 +102,7 @@ test.describe('Help & Getting Started', () => {
     await expectRendered(page, '/learn/help')
 
     // The first job is open on load, so its strip is on screen with no click.
-    const ramp = generateTintScale(tintConfigFor(DEFAULT_DESIGN))
+    const ramp = tintsFor(DEFAULT_DESIGN.palette.base).scale
     const bars = page.locator('.hlr-stop-sw')
     await expect(bars).toHaveCount(T_LABELS.length)
 
