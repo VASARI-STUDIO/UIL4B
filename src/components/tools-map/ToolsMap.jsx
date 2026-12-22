@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
-import { CREATE_TOOL_SEARCH, matchRank } from '../../data/toolIndex'
+import { CREATE_TOOL_SEARCH, matchRank, matchesQuery } from '../../data/toolIndex'
 import { TOOLS_LEAD } from '../../data/toolsLead'
 import { route } from '../spectrum/spectrumFacts'
 import { useLiftSearch } from '../../hooks/useLiftSearch'
@@ -27,15 +27,15 @@ const slug = (label) => label.toLowerCase()
 const CHIPS = GROUPS.filter((g) => !g.beta).map((g) => ({ id: slug(g.label), label: g.label }))
 const CATEGORY_IDS = new Set(GROUPS.map((g) => slug(g.label)))
 
-const matches = (tool, q) => {
-  if (!q) return true
-  const hay = `${tool.label} ${describeTool(tool.id)}`.toLowerCase()
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
-}
+// The words, spellings and ranking are the home search's own (data/toolIndex.js), so both find the
+// same tools for the same query.
+const searchItem = (tool) => ({ label: tool.label, description: describeTool(tool.id), keywords: CREATE_TOOL_SEARCH[tool.id]?.keywords })
+const normalise = (q) => q.trim().toLowerCase().replace(/\s+/g, ' ')
+const matches = (tool, q) => !q || matchesQuery(searchItem(tool), q)
 
 // While searching, the closest match comes first: the tool whose name was typed, not one that only
 // mentions the word. Sorting is stable, so equal matches keep the menu's order.
-const rankOf = (tool, q) => matchRank({ label: tool.label, description: describeTool(tool.id), keywords: CREATE_TOOL_SEARCH[tool.id]?.keywords }, q)
+const rankOf = (tool, q) => matchRank(searchItem(tool), q)
 
 function ranked(groups, q) {
   if (!q) return groups
@@ -112,10 +112,10 @@ export default function ToolsMap() {
 
   const shownGroups = useMemo(() => ranked(GROUPS
     .filter((g) => !category || slug(g.label) === category)
-    .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, q.trim())) }))
-    .filter((g) => g.tools.length), q.trim().toLowerCase()), [category, q])
+    .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, normalise(q))) }))
+    .filter((g) => g.tools.length), normalise(q)), [category, q])
   const all = shownGroups.flatMap((g) => g.tools)
-  const [shown, intent] = useIntent(all[0]?.id, q.trim().toLowerCase())
+  const [shown, intent] = useIntent(all[0]?.id, normalise(q))
   const focused = all.find((t) => t.id === shown) || all[0]
 
   // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
