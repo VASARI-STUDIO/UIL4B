@@ -122,14 +122,14 @@ test('the API share route survives, and client-only routes still reach the SPA',
   assert.equal(rewrites[0].source, '/p/:code', 'the share shortlink must stay first')
   assert.equal(rewrites[0].destination, '/api/share?c=:code')
   // Client-only routes that are deliberately NOT prerendered (they are
-  // noindexed, gated or redirect-only) are rewritten, by exact path, to the
-  // noindex 404 shell. It is the same SPA shell, so React still boots and
+  // noindexed, gated or redirect-only) are rewritten, by exact path, to their
+  // own noindex shell. It is the same SPA shell, so React still boots and
   // renders the real page; the difference is the head it arrives with.
   for (const clientOnly of ['/settings', '/projects', '/checkout', '/login']) {
     const hit = rewrites.find(r => r.source === clientOnly)
     assert.ok(hit, `${clientOnly} has no rewrite — it would answer 404`)
-    assert.equal(hit.destination, '/404.html',
-      `${clientOnly} must boot the SPA from the noindex shell, not be prerendered`)
+    assert.equal(hit.destination, `${clientOnly}/index.html`,
+      `${clientOnly} must boot the SPA from its own noindex shell`)
   }
   // /discover moved the other way: it is a real page with real content and is
   // now prerendered and advertised.

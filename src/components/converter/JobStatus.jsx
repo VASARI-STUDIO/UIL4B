@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { formatBytes, formatTime } from '../../utils/mediaEncode'
+import { formatTime } from '../../utils/mediaEncode'
 
 // WHAT AN ENGINE JOB IS DOING, IN ITS OWN UNITS.
 //
@@ -8,8 +8,8 @@ import { formatBytes, formatTime } from '../../utils/mediaEncode'
 // stage therefore reports a count it actually has rather than a spinner:
 //
 //   prepare  frames drawn and written to the engine, "Preparing frame 3 of 12"
-//   engine   bytes of the 9 MB core received, against the CDN's stated total
-//            when that total can be trusted
+//   engine   the share of the core received. A percentage, not bytes: the
+//            browser counts 32 MB unpacked while about 9 MB is downloaded
 //   encode   the frame (or the second of video) ffmpeg's own status line says
 //            it has finished — parsed from its log, not estimated
 //
@@ -73,9 +73,9 @@ export default function JobStatus({ job, engineFailed, onCancel }) {
       <div className="fc-status">
         <span className="fc-spinner" aria-hidden="true" />
         <span>{text}</span>
-        {job.stage === 'engine' && job.received != null && (
+        {job.stage === 'engine' && bar && (
           <span className="fc-status-bytes">
-            {formatBytes(job.received)}{job.bytesTotal ? ` of ${formatBytes(job.bytesTotal)}` : ''}
+            {pct}%
           </span>
         )}
       </div>

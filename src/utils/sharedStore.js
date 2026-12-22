@@ -15,6 +15,9 @@ export const notSavedError = () => Object.assign(new Error(NOT_SAVED_MESSAGE), {
 /** For a surface that only holds the message. */
 export const isNotSavedMessage = (message) => message === NOT_SAVED_MESSAGE
 export const isNotSavedError = (error) => error?.code === 'project-not-saved'
+/** The project was saved somewhere else after the working design was opened from it. */
+export const changedElsewhereError = () => Object.assign(new Error('This project was changed somewhere else since you opened it'), { code: 'project-changed-elsewhere' })
+export const isChangedElsewhereError = (error) => error?.code === 'project-changed-elsewhere'
 
 // An account's entry is a list of records with ids, or a map of id to value.
 const byId = (value) => (Array.isArray(value)

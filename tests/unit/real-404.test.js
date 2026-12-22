@@ -116,10 +116,11 @@ test('every route the app renders is still served a shell', () => {
   }
   // The private and flow pages by name, so this cannot pass by agreeing with a
   // broken enumeration of itself.
-  for (const route of [
-    '/settings', '/projects', '/login', '/checkout', '/checkout/return',
-    '/admin', '/onboarding', '/style-guide', '/create/box-shadow', '/create/typography',
-  ]) {
+  for (const route of ['/settings', '/projects', '/login', '/checkout', '/checkout/return', '/onboarding']) {
+    assert.deepEqual(resolve(route), { status: 200, file: `${route}/index.html` },
+      `${route} must boot the SPA from its own noindex shell`)
+  }
+  for (const route of ['/admin', '/style-guide', '/create/box-shadow', '/create/typography']) {
     assert.deepEqual(resolve(route), { status: 200, file: '/404.html' },
       `${route} must boot the SPA from the noindex shell`)
   }

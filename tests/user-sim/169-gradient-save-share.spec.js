@@ -232,7 +232,7 @@ test.describe('saving a gradient to the account', () => {
     expect(before).toHaveLength(1)
     await menuOf(page).locator('.plb-scrolllist .plb-menu-item').first().click()
 
-    await expect(toastOf(page)).toContainText('Updated: Seeded Project 1')
+    await expect(toastOf(page)).toContainText('Saved over “Seeded Project 1”')
     await expect(menuOf(page)).toHaveCount(0)
     const after = await storedProjects(page)
     expect(after, 'overwriting must not add a project').toHaveLength(1)

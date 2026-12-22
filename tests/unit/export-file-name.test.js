@@ -107,7 +107,7 @@ test('the export runner names every file through the helper', () => {
 })
 
 test("a kit page PNG is named for the project, the page and the kit, and an unnamed project's page is not said twice", () => {
-  assert.equal(kitPageFileName({ projectName: 'Crème & Söhne Café', pageId: 'palette', theme: '05-uil4b' }), 'creme-sohne-cafe-palette-uil4b.png')
-  assert.equal(kitPageFileName({ projectName: '', pageId: 'palette', theme: '05-uil4b' }), 'untitled-palette-uil4b.png')
+  assert.equal(kitPageFileName({ projectName: 'Crème & Söhne Café', pageId: 'palette', theme: '05-uil4b' }), 'creme-sohne-cafe-palette-toolbook.png')
+  assert.equal(kitPageFileName({ projectName: '', pageId: 'palette', theme: '05-uil4b' }), 'untitled-palette-toolbook.png')
   assert.equal(kitPageFileName({ projectName: '', pageId: 'colour-roles', theme: '38-foundry' }), 'untitled-colour-roles-foundry.png')
 })
