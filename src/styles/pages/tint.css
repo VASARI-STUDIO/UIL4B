@@ -687,3 +687,11 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
    (it must not size itself from the scene, which would grow without end). */
 .tt .tt-stage { position: relative; }
 .tt .tt-stage > .ps { position: absolute; inset: 0; height: auto; min-height: 0; }
+
+/* Save is waiting for the account to load. */
+.tt .tl-btn.tl-export-btn[aria-busy="true"] { cursor: progress; }
+
+/* 13 steps leave 40px cells here: "L 100%" stays on one line at 12px. */
+@media (min-width: 901px) and (max-width: 959px) and (max-height: 640px) {
+  .tt .tt-cols[data-steps="13"] .tt-cell-l { font-size: 0.75rem; }
+}

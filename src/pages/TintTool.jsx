@@ -20,6 +20,7 @@ import {
 import MenuSelect from '../components/tool/MenuSelect'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
+import { useAuth } from '../contexts/AuthContext'
 import { fileName } from '../utils/exportFileName'
 import { textColorForBg } from '../utils/colors'
 import { bestPole, contrastNotes, GRADE_WORDS, GRADE_MARKS } from '../utils/tintContrast'
@@ -75,6 +76,8 @@ const CURVE_ICONS = CURVES.map((_, i) => curveIconPath(i))
 // The preview is one scene on the shared frame, so the frame hides its tabs and scene list.
 const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
+// The longest Save waits for the account to load before asking for one.
+const ACCOUNT_WAIT_MS = 8000
 // The page lays out at the stage's own width: 1046 at 1440 (smaller screens scale it down by width) and 360 on a phone. The height is
 // a floor: the stage grows it to fill, so the scene and stage are one block and the label reads "actual size".
 const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
@@ -210,6 +213,7 @@ function isEditingField(el) {
 export default function TintTool({ onCopy, toast }) {
   const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
   const { requireLogin } = useLoginPrompt()
+  const { loading: authLoading } = useAuth()
   const gatedDownload = useGatedDownload()
   // The project's own ramp as last opened or saved: typing another colour writes over the working copy.
   const ownTintsRef = useRef(design?.tints)
@@ -294,6 +298,7 @@ export default function TintTool({ onCopy, toast }) {
   const listRef = useRef(null)
   const [copiedHex, setCopiedHex] = useState('')
   const [saveOpen, setSaveOpen] = useState(false)
+  const [saveWaiting, setSaveWaiting] = useState(false)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName }
 
   // Commit the Palette Builder hand-off exactly once (effects only run for a
@@ -681,19 +686,33 @@ export default function TintTool({ onCopy, toast }) {
     const stem = `tint-${selected.hex.replace('#', '').toLowerCase()}${multi ? `-plus-${sources.length - 1}` : ''}`
     return gatedDownload(new Blob([`${allCss}\n`], { type: 'text/css' }), fileName(design?.name, stem, 'css'), 'download these tints')
   }
-  const startSave = async () => {
+  const askToSave = async () => {
     if (!canSaveProjects) {
       const user = await requireLogin('save these tints', { free: true, signup: true })
       if (!user) return
     }
     setSaveOpen(true)
   }
+  // Pressed before the account has loaded, Save waits for the answer: someone signed in is not asked to sign up.
+  const startSave = () => {
+    if (!canSaveProjects && authLoading) setSaveWaiting(true)
+    else askToSave()
+  }
+  useEffect(() => {
+    if (!saveWaiting) return undefined
+    const go = () => { setSaveWaiting(false); askToSave() }
+    if (!authLoading) { go(); return undefined }
+    const t = setTimeout(go, ACCOUNT_WAIT_MS)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveWaiting, authLoading])
   // The selected source's ramp AS DRAWN (its steps, curve, hue and chroma) is
   // saved, so the project keeps exactly what is on screen and copied. Where it
   // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
     const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints: ownTintsRef.current })
     saveProject(name, { patch })
+    ownTintsRef.current = patch.tints
     setSaveOpen(false)
     toast?.({
       first: `Saved to ${name}. ${selected.hex} is its first colour, with these tints.`,
@@ -712,7 +731,6 @@ export default function TintTool({ onCopy, toast }) {
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`
-    ownTintsRef.current = patch.tints
   const trackChroma = Math.min(0.12, scale.chroma)
   const lightnessTrack = `linear-gradient(90deg,${oklchToHex(0.3, trackChroma, scale.hue)},${oklchToHex(0.93, trackChroma, scale.hue)})`
   const saturationTrack = `linear-gradient(90deg,${oklchToHex(0.62, 0, scale.hue)},${oklchToHex(0.62, Math.max(0.04, scale.chroma * 1.5), scale.hue)})`
@@ -994,7 +1012,7 @@ export default function TintTool({ onCopy, toast }) {
         menu: (close) => viewPills((v) => { pickView(v); close() }),
         priority: 10,
       }]}
-      primary={sheetPill ? <>{sheetPill}<ExportMenu items={exportItems} /></> : <ExportMenu items={exportItems} />}
+      primary={sheetPill ? <>{sheetPill}<ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account…' : undefined} /></> : <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account…' : undefined} />}
     >
       {saveOpen && (
         <SaveToProjectDialog
