@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react'
 import { previewColours, ratioSpoken, ratioText } from '../../utils/tintPreview'
 
 // The Tint Generator's Preview view: one small page (UI L4B's own Learn article
@@ -9,6 +10,25 @@ import { previewColours, ratioSpoken, ratioText } from '../../utils/tintPreview'
 function Tag({ className, children, on }) {
   if (!on) return null
   return <span className={`tt-pv-tag ${className}`} aria-hidden="true">{children}</span>
+}
+
+// On a tablet the frame is far narrower than the 1046px page, and scaling it down left text at 5px.
+// So from 768 to 1024 the page's logical width is the frame's own width. Null anywhere else.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useTabletPageSize(ref, view) {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const query = window.matchMedia('(min-width: 768px) and (max-width: 1024px)')
+    const run = () => setWidth(query.matches ? el.clientWidth : 0)
+    run()
+    const observer = new ResizeObserver(run)
+    observer.observe(el)
+    query.addEventListener('change', run)
+    return () => { observer.disconnect(); query.removeEventListener('change', run) }
+  }, [ref, view])
+  return width ? { width, height: 200 } : null
 }
 
 export default function TintPreview({ ramp, count, source, sourceCount, sourceHex, dark = false, showSteps = true }) {
