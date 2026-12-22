@@ -60,7 +60,7 @@ test.describe('Gradient copy on a phone', () => {
   })
 })
 
-for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568]]) {
+for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568], [568, 320], [667, 375]]) {
   test.describe(`Gradient text check at ${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
 
