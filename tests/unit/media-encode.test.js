@@ -12,10 +12,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ANIMATION_FORMATS, PLAY_OPTIONS, FPS_MAX, MAX_ANIMATION_SIDE, clampFps, loopArgs,
-  framesToAnimationArgs, videoToAnimationArgs, parseFrame, parseTime, moveItem,
+  framesToAnimationArgs, webmBitRate, videoToAnimationArgs, parseFrame, parseTime, moveItem,
   animationSize, fitContain, describeTiming, frameName, FRAME_PATTERN, findFormat,
   cropRect, turnFilters, directionFilter, outputSize, outputFrames, reverseFits, commitNumber,
-  REVERSE_MAX_PIXELS, animatedImageSeconds,
+  REVERSE_MAX_PIXELS, animatedImageSeconds, ratePlan, widthPlan, keptFrames, fileFrameRate,
   scaleFilter, clampBox, freeCrop, padRect, cropPlan, resolveFill, padFilters, cutoutFilter,
   loopSeconds, previewSourceTime, spriteLayout, splitPngStream, findVideoFormat, TRANSPARENT,
   dragBox, spriteFits, VIDEO_FORMATS, atempoFilter, soundState, soundInHeader,
@@ -781,4 +781,94 @@ test('colour key: it runs after the colour adjustments and before the cut-out, a
   assert.notEqual(gifKeyed, gifPlain)
   assert.match(gifKeyed, /reserve_transparent=1|transparency_index|alpha_threshold/)
   assert.doesNotMatch(gifPlain, /reserve_transparent=1|alpha_threshold/)
+})
+
+// BREAK: return false from keepsSource() and the video rows go red; drop the
+// Math.min in widthPlan() and the small-source rows do.
+test('an untyped width and rate follow the clip for a video file and stay small for the rest', () => {
+  const frame = { w: 1920, h: 1080 }
+  for (const id of ['mp4', 'webm', 'mov', 'mkv']) {
+    const fmt = findVideoFormat(id)
+    assert.deepEqual(widthPlan(fmt, { frame }), { width: 1920, within: false }, id)
+    assert.deepEqual(widthPlan(fmt, { frame, turn: 90 }), { width: 1080, within: false }, id)
+    assert.deepEqual(widthPlan(fmt, { frame: { w: 320, h: 240 } }), { width: 320, within: false }, id)
+    assert.deepEqual(ratePlan(fmt, { source: 60 }), { fps: null, rate: 60 }, id)
+    assert.deepEqual(ratePlan(fmt), { fps: null, rate: null }, id)
+    assert.deepEqual(ratePlan(fmt, { source: 60, direction: 'reverse' }), { fps: 30, rate: 30 }, id)
+  }
+  for (const id of ['gif', 'webp', 'apng', 'frames', 'sprite']) {
+    const fmt = findVideoFormat(id)
+    assert.deepEqual(widthPlan(fmt, { frame }), { width: 480, within: false }, id)
+    assert.deepEqual(widthPlan(fmt, { frame: { w: 120, h: 80 } }), { width: 120, within: false }, id)
+    assert.deepEqual(ratePlan(fmt, { source: 60 }), { fps: 10, rate: 10 }, id)
+  }
+  for (const f of VIDEO_FORMATS) {
+    assert.deepEqual(widthPlan(f, { typed: 800, frame: { w: 120, h: 80 } }), { width: 800, within: false }, f.id)
+    assert.deepEqual(ratePlan(f, { typed: 12, source: 60, direction: 'reverse' }), { fps: 12, rate: 12 }, f.id)
+  }
+  // A file whose size is not known is held to its own width by the filter.
+  assert.deepEqual(widthPlan(findVideoFormat('mp4')), { width: 1920, within: true })
+  assert.match(scaleFilter(1920, true), /min\(min\(1920,iw\*sar\),/)
+  assert.equal(keptFrames(2, 1, 30), 60)
+  assert.equal(keptFrames(2, 2, 30), 30)
+  assert.equal(keptFrames(2, 0.5, 30), 60)
+})
+
+test('keeping the clip\'s own rate adds no fps filter and never fills with copies', () => {
+  for (const id of ['mp4', 'webm', 'mov', 'mkv']) {
+    const args = videoToAnimationArgs({ format: id, input: 'in.webm', fps: null, width: 640 })
+    assert.equal(after(args, '-vf'), scaleFilter(640), id)
+    assert.equal(after(args, '-fps_mode'), 'vfr', id)
+    assert.ok(!videoToAnimationArgs({ format: id, input: 'in.webm', fps: 30, width: 640 }).includes('-fps_mode'), id)
+  }
+})
+
+const mp4Box = (name, ...body) => {
+  const b = Buffer.concat(body)
+  const head = Buffer.alloc(8)
+  head.writeUInt32BE(b.length + 8)
+  head.write(name, 4, 'latin1')
+  return Buffer.concat([head, b])
+}
+const be32 = (...n) => { const b = Buffer.alloc(n.length * 4); n.forEach((v, i) => b.writeUInt32BE(v, i * 4)); return b }
+
+test('the frame rate is read from the file, or is 0 when the file gives none', async () => {
+  const mp4 = Buffer.concat([
+    mp4Box('ftyp', Buffer.from('isom'), be32(0)), mp4Box('mdat', Buffer.alloc(40)),
+    mp4Box('moov', mp4Box('trak', mp4Box('mdia',
+      mp4Box('mdhd', be32(0, 0, 0, 30000, 30030, 0)), mp4Box('hdlr', be32(0, 0), Buffer.from('vide'), be32(0, 0, 0)),
+      mp4Box('minf', mp4Box('stbl', mp4Box('stts', be32(0, 1, 30, 1001))))))),
+  ])
+  assert.equal(await fileFrameRate(new Blob([mp4])), 29.97)
+
+  const webm = (duration) => Buffer.concat([
+    Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x84, 0x42, 0x86, 0x81, 0x01]),
+    // An eight-byte size past what a double holds exactly once its marker bit is counted.
+    Buffer.from([0x18, 0x53, 0x80, 0x67, 0x01, 0, 0, 0, 0, 0, 0, 10 + duration.length]),
+    Buffer.from([0x16, 0x54, 0xae, 0x6b, 0x80 + 5 + duration.length, 0xae, 0x80 + 3 + duration.length, 0x83, 0x81, 0x01]), duration,
+  ])
+  const every = (ns) => Buffer.concat([Buffer.from([0x23, 0xe3, 0x83, 0x84]), be32(ns)])
+  assert.equal(await fileFrameRate(new Blob([webm(every(40_000_000))])), 25)
+  assert.equal(await fileFrameRate(new Blob([webm(every(1_000_000))])), 0, 'a millisecond clock is not a frame rate')
+  assert.equal(await fileFrameRate(new Blob([webm(Buffer.alloc(0))])), 0)
+  assert.equal(await fileFrameRate(new Blob([Buffer.alloc(100, 1)])), 0)
+})
+
+test('WebM asks for a bit rate that grows with the picture, the rate and the quality', () => {
+  const full = videoToAnimationArgs({ format: 'webm', input: 'in.mp4', fps: null, width: 1920, height: 1080, sourceRate: 30 })
+  assert.deepEqual(full.slice(full.indexOf('-c:v')), [
+    '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '5', '-b:v', '6221k', '-crf', '24',
+    '-auto-alt-ref', '0', '-pix_fmt', 'yuva420p', '-an', 'output.webm',
+  ])
+  const size = { width: 1920, height: 1080, rate: 30 }
+  assert.equal(webmBitRate({ ...size, quality: 'low' }), '3110k')
+  assert.equal(webmBitRate({ ...size, quality: 'high' }), '12442k')
+  assert.equal(webmBitRate({ ...size, rate: 60 }), '12442k')
+  // A small clip keeps about the old default rather than less.
+  assert.equal(webmBitRate({ width: 480, height: 270, rate: 10 }), '256k')
+  // Unknown height and rate are taken as 16:9 and 30 fps.
+  assert.equal(webmBitRate({ width: 1920 }), '6221k')
+  // Twice the speed puts twice the frames into each second when the clip keeps its own.
+  assert.equal(after(videoToAnimationArgs({ format: 'webm', input: 'in.mp4', fps: null, width: 1920, height: 1080, sourceRate: 30, speed: 2 }), '-b:v'), '12442k')
+  assert.equal(after(framesToAnimationArgs({ format: 'webm', fps: 10, width: 1920, height: 1080 }), '-b:v'), '2074k')
 })

@@ -73,7 +73,7 @@ test.describe('Palette: the sheet', () => {
   test('a signed-out visitor downloads the Toolbook PNG at 2560 by 1440, no sign-in', async ({ page }) => {
     const sheet = await openSheet(page, tool)
     const out = await downloadToolbook(page, sheet)
-    expect(out.name, 'no project name: the page is said once').toBe('untitled-palette-uil4b.png')
+    expect(out.name, 'no project name: the page is said once').toBe('untitled-palette-toolbook.png')
     expect(out.size, 'the file is a PNG').not.toBeNull()
     expect(out.size).toEqual({ width: 2560, height: 1440 })
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
