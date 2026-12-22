@@ -16,6 +16,11 @@
 //   color.<role>.<step>     that colour's tint scale: the project's saved ramp
 //                           (design.tints.scale) for the active colour while it
 //                           is current, else `tintsFor`'s (projectTints.js)
+//   color.tinted-neutral.<step>
+//                           the near-neutral ends of the primary's page scale
+//                           (systemRoles.js pageScale), where the page and text
+//                           colours come from; only the steps a role uses, and
+//                           only where no other token holds the value
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
 //                           steps 50–900, resolved from design.states; color.<state>
 //                           itself is the Base step (design.states.baseStep, 500 by default)
@@ -67,6 +72,9 @@ export const CREDIT = `Made with UI L4B: ${SITE_ORIGIN}`
 export const HEADING_LINE_HEIGHT = 1.1
 
 export { paletteRole }
+
+// Not `neutral`: Tailwind has a palette of that name.
+const PAGE_NEUTRAL = 'tinted-neutral'
 
 /** A token path → its CSS custom property name. */
 export function cssVarName(path) {
@@ -124,13 +132,14 @@ export function designTokens(design, { scope = 'system' } = {}) {
   // Interface roles. Each takes the path of an identical palette, semantic or
   // tint token when there is one: palette colours first, then semantic, then tints.
   if (d.palette.length) {
+    const palette = kitPalette(design)
+    const roles = interfaceRoles(palette, kitSemantic(design))
+    const darkRoles = darkInterfaceRoles(palette, design?.states)
+    addPageNeutrals(tokens, palette, [...Object.values(roles), ...ROLE_TOKENS.map(([key]) => darkRoles[key]), darkRoles.primary])
     const named = tokens.filter((t) => t.type === 'color')
     const rank = (t) => (SEMANTIC_ROLES.includes(t.path[1]) ? 1 : t.path[t.path.length - 1] === '$root' ? 0 : 2)
     const source = new Map()
     for (const t of [...named].sort((a, b) => rank(a) - rank(b))) if (!source.has(t.value)) source.set(t.value, t.path)
-    const palette = kitPalette(design)
-    const roles = interfaceRoles(palette, kitSemantic(design))
-    const darkRoles = darkInterfaceRoles(palette, design?.states)
     // A dark value points at the same kind of source as a light one, but never at
     // the token it belongs to (that would be a reference to itself).
     const darkOf = (hex, path) => {
@@ -208,6 +217,22 @@ export function designTokens(design, { scope = 'system' } = {}) {
     })
   }
   return scope === 'semantic' ? semanticOnly(tokens) : tokens
+}
+
+/**
+ * Adds color.tinted-neutral.<step> for each step of the primary's page scale that
+ * a role uses and no other colour token holds, so the roles can point at it.
+ * White and black are left out: they are not tinted.
+ */
+function addPageNeutrals(tokens, palette, used) {
+  const have = new Set(tokens.filter((t) => t.type === 'color').map((t) => t.value))
+  const wanted = new Set(used.map(lower).filter((hex) => !have.has(hex) && hex !== '#ffffff' && hex !== '#000000'))
+  const scale = palette.find((p) => p.id === 'pine').pageScale
+  for (const [step, hex] of Object.entries(scale).sort(([a], [b]) => a - b)) {
+    const value = lower(hex)
+    if (!wanted.delete(value)) continue
+    tokens.push({ path: ['color', PAGE_NEUTRAL, step], type: 'color', value })
+  }
 }
 
 // What each state token reads from stateTokens(), in file order.
@@ -361,6 +386,10 @@ export function buildTokensCss(design, { projectName = 'Design System', watermar
     ' *   --color-<role>               palette colour; roles: primary, secondary,',
     ' *                                accent, subtle, deep, alternative-<n>',
     ' *   --color-<role>-<step>        its tint scale, steps 50–950',
+    ...(tokens.some((t) => t.path[1] === PAGE_NEUTRAL) ? [
+    ' *   --color-tinted-neutral-<step>',
+    ' *                                near-neutral tints of primary, for the page and text',
+    ] : []),
     ' *   --color-<state>-<step>       semantic colour, steps 50–900; states:',
     ` *                                ${semantic}`,
     ' *                                (e.g. --color-success-500)',
