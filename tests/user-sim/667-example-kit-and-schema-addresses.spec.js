@@ -1,8 +1,9 @@
 // The example kit shows nothing as done; a bad structured data address is flagged and left out.
 import { test, expect } from './base.js'
+import { go } from './helpers.js'
 
 test('the signed-out example kit has no tick and no circle', async ({ page }) => {
-  await page.goto('/projects')
+  await go(page, '/projects')
   const kit = page.getByRole('region', { name: 'Example brand kit' })
   await expect(kit.locator('.db-part')).toHaveCount(4)
   // Mutation: remove `example: true` from exampleKit().
@@ -10,7 +11,7 @@ test('the signed-out example kit has no tick and no circle', async ({ page }) =>
 })
 
 test('a bad address is flagged beside its field and left out of the code', async ({ page }) => {
-  await page.goto('/seo')
+  await go(page, '/seo')
   await page.getByRole('tab', { name: /schema|structured/i }).or(page.getByRole('button', { name: /schema|structured/i })).first().click()
   const url = page.getByRole('textbox', { name: 'URL', exact: true })
   const code = page.locator('.seo-tags-code').filter({ hasText: 'ld+json' })
