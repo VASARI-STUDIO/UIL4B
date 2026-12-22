@@ -3,7 +3,7 @@ import { peekKitSlots } from '../../../utils/kitEdits/slots.js'
 import { cleanSlotText } from '../../../utils/kitEdits/clean.js'
 import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
 import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
-import { BRAND_NAME_HELP, fieldsFor, filterBrandName, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
+import { BRAND_NAME_HELP, drawnColours, fieldsFor, filterBrandName, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
@@ -47,7 +47,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const current = known(pageId) && pageId ? pageId : counts.ids.includes(home) ? home : counts.ids[0] || home
   const setPageId = useCallback((id) => setPage(id), [])
 
-  const fields = useMemo(() => fieldsFor(kit, reg, current, shape), [kit, reg, current, shape])
+  const allFields = useMemo(() => fieldsFor(kit, reg, current, shape), [kit, reg, current, shape])
   const edited = useMemo(() => pageEdited(reg, edits, current), [reg, edits, current])
   const changedPages = useMemo(() => (reg ? counts.all.filter((id) => pageEdited(reg, edits, id)).length : 0), [reg, counts, edits])
   const kitName = kit.name
@@ -55,7 +55,12 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const offNow = edits.pages.off.includes(current)
   const inBook = counts.ids.includes(current)
 
-  const valueOf = useCallback((id) => (Object.hasOwn(edits.text, id) ? edits.text[id] : ''), [edits])
+  // a colour's field also shows words saved under its A4 slot
+  const valueOf = useCallback((id) => {
+    const twin = reg?.slots[id]?.twin
+    if (Object.hasOwn(edits.text, id)) return edits.text[id]
+    return twin && Object.hasOwn(edits.text, twin) ? edits.text[twin] : ''
+  }, [edits, reg])
 
   const setFocus = useCallback((f) => {
     setFocusState(f)
@@ -83,8 +88,10 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     if (Array.from(next).length === field.limit && prev < field.limit) setSay(`${field.label} is full: ${field.limit} of ${field.limit}.`)
     setDrafts((d) => ({ ...d, [field.id]: next }))
     store.setText(kit.id, field.id, next, `${kit.id}:${field.id}:${session.current.n}`)
+    // one value per colour: words left in its A4 slot would come back when this field is emptied
+    if (field.twin && Object.hasOwn(edits.text, field.twin)) store.setText(kit.id, field.twin, '', `${kit.id}:${field.id}:${session.current.n}`)
     return next
-  }, [drafts, kit.id, store, valueOf])
+  }, [drafts, edits, kit.id, store, valueOf])
 
   const shown = useCallback((field) => {
     const d = drafts[field.id]
@@ -134,6 +141,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     return { key: defKey, map }
   }), [defKey])
   const liveWords = defs.key === defKey ? defs.map : null
+  const fields = useMemo(() => ({ ...allFields, colours: drawnColours(allFields.colours, liveWords, edits.text) }), [allFields, liveWords, edits])
 
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])

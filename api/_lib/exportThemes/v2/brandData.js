@@ -200,7 +200,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
   const seen = new Set()
   const colours = (raw.length ? raw : DEFAULT_COLOURS).slice(0, 9).map((c) => {
-    let n = cleanText(se.colours && Object.hasOwn(se.colours, c.name) ? se.colours[c.name] : c.name, 60) || 'Colour', k = n.toLowerCase(), i = 1
+    let n = cleanText(c.name, 60) || 'Colour', k = n.toLowerCase(), i = 1
     while (seen.has(k)) { i += 1; k = `${n.toLowerCase()} ${i}` }
     if (i > 1) n = `${n} ${i}`
     seen.add(k)

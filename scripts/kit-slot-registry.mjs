@@ -61,11 +61,13 @@ function capacity(e) {
 
 // A slot the server turns into brand data (so one edit reaches the book, the title, the website and the page PNG):
 //   brand: 'name'      the brand name, set on the brand before the kit reads it (every output)
-//   brand: 'colour'    a palette-page colour name: the server reads which colour the page draws there for this project, then renames it on the website
+//   brand: 'colour'    a palette-page colour name: the server reads which colour the page draws there for this project, then renames that
+//                      colour on the brand. `twin` is the slot the A4 page draws the same name in, where it is not the same slot.
+//   brand: 'colour-alias'  that A4 slot
 //   brand: 'line' | 'about'  the website's line and about text
 // The name is fixed here; the others are found by drawing a project whose colours, line and about carry marker words and keeping the
 // palette (or any) slot whose words are exactly that marker, so only a one-to-one slot is ever linked. Two probes (3 and 5 colours)
-// must both draw the slot as a colour name.
+// of each must both draw the slot as a colour name. A nine-colour project has name slots no smaller palette draws.
 const BRAND_NAME_SLOT = 'all.name'
 const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry's cover)
 // The longest colour name each palette swatch draws cleanly (two lines at most, no split word, clear of the words and swatches beside
@@ -73,36 +75,47 @@ const NAME_LIMIT = 19 // the tightest limit the kits' own name slot has (Foundry
 // general capacity() sum is far too small here: a swatch wraps a name, and the server already draws project names this long.
 // Fieldwork's A4 names were tried up to 40 letters, the longest words tried. A palette-page slot with no entry keeps the capacity() number.
 export const COLOUR_NAME_LIMITS = {
-  '38-foundry': { 'palette.text': 27, 'palette.text-b': 37, 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text2': 37 },
-  '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24, 'palette.text-i7': 24, 'palette.text-i8': 24, 'palette.text-f': 40, 'palette.text-f2': 40, 'palette.text-f3': 40, 'palette.text-f4': 40, 'palette.text-f5': 40, 'palette.text-f6': 40, 'palette.text-f7': 40, 'palette.text-f8': 40 },
-  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-b': 24, 'palette.text-b2': 24, 'palette.text-b3': 24, 'palette.text-b4': 24, 'palette.text-b5': 24, 'palette.text-b6': 24 },
-  '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20, 'palette.text-b7': 23 },
+  '38-foundry': { 'palette.text-b5': 19, 'palette.text-b6': 19, 'palette.text-b7': 19, 'palette.text-b8': 19, 'palette.text': 27, 'palette.text-b': 37, 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text2': 37 },
+  '42-fieldwork': { 'palette.text-i': 24, 'palette.text-i2': 24, 'palette.text-i3': 24, 'palette.text-i4': 24, 'palette.text-i5': 24, 'palette.text-i6': 24, 'palette.text-i7': 24, 'palette.text-i8': 24, 'palette.text-i9': 24, 'palette.text-f9': 40, 'palette.text-f': 40, 'palette.text-f2': 40, 'palette.text-f3': 40, 'palette.text-f4': 40, 'palette.text-f5': 40, 'palette.text-f6': 40, 'palette.text-f7': 40, 'palette.text-f8': 40 },
+  '43-daybook': { 'palette.text-d': 40, 'palette.text-d2': 26, 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-d7': 16, 'palette.text-d8': 16, 'palette.text-d9': 16, 'palette.text-b7': 24, 'palette.text-b8': 24, 'palette.text-b9': 24, 'palette.text-b': 24, 'palette.text-b2': 24, 'palette.text-b3': 24, 'palette.text-b4': 24, 'palette.text-b5': 24, 'palette.text-b6': 24 },
+  '45-uil4b': { 'palette.text-b': 32, 'palette.text-b2': 20, 'palette.text-b3': 17, 'palette.text-b4': 17, 'palette.text-b5': 18, 'palette.text-b6': 20, 'palette.text-b7': 23, 'palette.text-b8': 17, 'palette.text-b9': 17 },
 }
 const KIT_DIRS = { '38-foundry': '38_foundry', '42-fieldwork': '42_fieldwork', '43-daybook': '43_daybook', '45-uil4b': '45_uil4b' }
 const FIVE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: ['#2F6B4F', '#1B1F1C', '#E9C46A', '#F4F1EA', '#C8553D'] }, fonts: DESIGN.fonts }
+export const NINE = { palette: { base: '#2F6B4F', harmony: 'auto', colors: [...FIVE.palette.colors, '#3A5BA0', '#8E5A9B', '#D98E04', '#777F7A'] }, fonts: DESIGN.fonts }
 async function brandSlots(kit) {
   const found = [] // one map per probe: slot id -> brand field
-  for (const design of [DESIGN, FIVE]) {
-    const events = [], map = {}
-    slotProbe.log = (e) => events.push(e)
-    let drawn
-    try { drawn = await renderKitPages(kit, 'project', 'wide', { design, line: 'Zqline', about: 'Zqabout', colourNames: (k) => `Zq${k}` }) } finally { slotProbe.log = null }
-    const names = drawn.theme.colours.map((c) => c.name)
-    for (const e of events) {
-      if (e.type !== 'text') continue
-      const text = plain(e.o.html ?? e.o.h ?? e.o.label ?? '')
-      const page = e.P.ctx.id
-      const m = /^Zq(\d+)$/.exec(text)
-      if (m && page === 'palette' && e.id.startsWith('palette.')) { if (names.includes(text)) map[e.id] = 'colour' }
-      else if (text === 'Zqline') map[e.id] = 'line'
-      else if (text === 'Zqabout') map[e.id] = 'about'
+  const twins = {}, drawnAs = {} // main colour slot -> the A4 slot of the same colour; colour slot -> the event that drew it
+  for (const design of [DESIGN, FIVE, NINE]) {
+    const map = {}, at = {}
+    for (const size of SIZES) {
+      const events = [], colours = (at[size] = new Map()) // colour name -> the palette slot that draws it
+      slotProbe.log = (e) => events.push(e)
+      let drawn
+      try { drawn = await renderKitPages(kit, 'project', size, { design, line: 'Zqline', about: 'Zqabout', colourNames: (k) => `Zq${k}` }) } finally { slotProbe.log = null }
+      const names = drawn.theme.colours.map((c) => c.name)
+      for (const e of events) {
+        if (e.type !== 'text') continue
+        const text = plain(e.o.html ?? e.o.h ?? e.o.label ?? '')
+        const page = e.P.ctx.id
+        const m = /^Zq(\d+)$/.exec(text)
+        if (m && page === 'palette' && e.id.startsWith('palette.')) {
+          if (!names.includes(text)) continue
+          colours.set(text, e.id)
+          drawnAs[e.id] = drawnAs[e.id] || e
+          if (size === 'wide') map[e.id] = 'colour'
+          else map[e.id] = map[e.id] || 'colour-alias'
+        } else if (size === 'wide' && text === 'Zqline') map[e.id] = 'line'
+        else if (size === 'wide' && text === 'Zqabout') map[e.id] = 'about'
+      }
     }
+    for (const [name, id] of at.wide) { const a4 = at.a4.get(name); if (a4 && a4 !== id) twins[id] = a4 }
     found.push(map)
   }
-  const out = {}
-  for (const id of Object.keys(found[0])) if (found[1][id] === undefined || found[1][id] === found[0][id]) out[id] = found[0][id]
-  for (const id of Object.keys(found[1])) if (found[0][id] === undefined) out[id] = found[1][id]
-  return out
+  // the first probe to draw a slot names it; a later one that draws it as something else (a ratio where a name was) says nothing
+  const fields = {}
+  for (const map of found) for (const [id, field] of Object.entries(map)) fields[id] = fields[id] || field
+  return { fields, twins, drawnAs }
 }
 
 /** The registry of one kit: { kit, pages, slots }. */
@@ -134,7 +147,10 @@ export async function buildRegistry(kit) {
     if (best !== cur.default) { cur.default = best; cur.limit = Math.max(cur.limit, [...best].length) }
   }
   const linked = await brandSlots(kit)
-  for (const [id, field] of Object.entries(linked)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  // the name slots only a larger palette draws
+  for (const [id, e] of Object.entries(linked.drawnAs)) if (!slots[id]) slots[id] = { type: 'text', default: 'Colour name', ...capacity({ ...e, text: 'Colour name' }), pages: ['palette'], shapes: ['project'] }
+  for (const [id, field] of Object.entries(linked.fields)) if (slots[id]) { slots[id].brand = field; if (!slots[id].shapes.includes('project')) slots[id].shapes.push('project') }
+  for (const [id, twin] of Object.entries(linked.twins)) if (slots[id]?.brand === 'colour' && slots[twin]?.brand === 'colour-alias') slots[id].twin = twin
   // the palette's name slots hold what their swatch was measured to draw (the A4 page's names are slots of their own, not linked)
   for (const [id, n] of Object.entries(COLOUR_NAME_LIMITS[kit])) if (slots[id]) slots[id].limit = Math.max(n, [...slots[id].default].length)
   // a kit that never draws the bare name as words (Fieldwork) still has the name slot: the editor lists it, the server sets it on the brand

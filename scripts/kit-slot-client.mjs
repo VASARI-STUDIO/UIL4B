@@ -25,6 +25,7 @@ export function clientCopy(reg) {
       pages: s.pages.map((p) => reg.pages.indexOf(p)).filter((i) => i >= 0),
       shapes: (s.shapes.includes('sample') ? 1 : 0) + (s.shapes.includes('project') ? 2 : 0),
       ...(s.brand ? { brand: s.brand } : {}),
+      ...(s.twin ? { twin: s.twin } : {}),
       ...(s.fixed ? { fixed: true } : {}),
     }
   }

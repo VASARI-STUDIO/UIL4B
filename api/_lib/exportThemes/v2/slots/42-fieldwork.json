@@ -5165,7 +5165,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f2": {
    "type": "text",
@@ -5180,7 +5181,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f3": {
    "type": "text",
@@ -5195,7 +5197,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f4": {
    "type": "text",
@@ -5210,7 +5213,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f5": {
    "type": "text",
@@ -5225,7 +5229,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f6": {
    "type": "text",
@@ -5238,8 +5243,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f7": {
    "type": "text",
@@ -5252,8 +5259,10 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f8": {
    "type": "text",
@@ -5266,8 +5275,25 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
+  },
+  "palette.text-f9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 15,
+   "lines": 1,
+   "width": 670,
+   "limit": 40,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-g": {
    "type": "text",
@@ -5517,7 +5543,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f"
   },
   "palette.text-i2": {
    "type": "text",
@@ -5533,7 +5560,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f2"
   },
   "palette.text-i3": {
    "type": "text",
@@ -5549,7 +5577,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f3"
   },
   "palette.text-i4": {
    "type": "text",
@@ -5565,7 +5594,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f4"
   },
   "palette.text-i5": {
    "type": "text",
@@ -5581,7 +5611,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f5"
   },
   "palette.text-i6": {
    "type": "text",
@@ -5597,7 +5628,8 @@
     "sample",
     "project"
    ],
-   "brand": "colour"
+   "brand": "colour",
+   "twin": "palette.text-f6"
   },
   "palette.text-i7": {
    "type": "text",
@@ -5610,8 +5642,11 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour",
+   "twin": "palette.text-f7"
   },
   "palette.text-i8": {
    "type": "text",
@@ -5624,8 +5659,27 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour",
+   "twin": "palette.text-f8"
+  },
+  "palette.text-i9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 240,
+   "limit": 24,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour",
+   "twin": "palette.text-f9"
   },
   "palette.text-j": {
    "type": "text",

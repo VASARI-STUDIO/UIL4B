@@ -3090,8 +3090,40 @@
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b8": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 15,
+   "lines": 1,
+   "width": 160,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 15,
+   "lines": 1,
+   "width": 160,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-c": {
    "type": "text",

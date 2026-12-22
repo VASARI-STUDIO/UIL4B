@@ -82,9 +82,13 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
   const colourIds = []
   for (const [id, s] of Object.entries(reg.slots)) {
     if (s.fixed || !onShape(s, shape)) continue
-    if (s.brand === 'colour' || (kitId === '45-uil4b' && own(TOOLBOOK_COLOURS, id))) colourIds.push(id)
+    if (s.brand === 'colour') colourIds.push(id)
   }
-  colourIds.forEach((id, i) => out.colours.push(describe(reg, id, colourLabel(kitId, reg, id, i + 1), { group: 'colour' })))
+  // one field per colour: the slot the A4 page draws the same name in (`twin`) is read with it, never listed
+  colourIds.forEach((id, i) => {
+    const twin = reg.slots[id].twin
+    out.colours.push(describe(reg, id, colourLabel(kitId, reg, id, i + 1), { group: 'colour', ...(twin ? { twin, ids: [id, twin] } : {}) }))
+  })
   for (const field of SHARED_FIELDS) {
     const caps = brandSlots[kitId]?.[field]
     if (!caps) continue
@@ -97,11 +101,27 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
     else out.rest.push(f)
   }
   for (const [id, s] of Object.entries(reg.slots)) {
-    if (s.fixed || !onShape(s, shape) || SHARED_FIELDS.includes(s.brand) || s.brand === 'colour') continue
-    if (kitId === '45-uil4b' && own(TOOLBOOK_COLOURS, id)) continue
+    if (s.fixed || !onShape(s, shape) || SHARED_FIELDS.includes(s.brand) || s.brand === 'colour' || s.brand === 'colour-alias') continue
     if (pageIdx >= 0 && s.pages.includes(pageIdx)) out.onPage.push(describe(reg, id, labelFor(s, id), { group: 'page' }))
   }
   return out
+}
+
+/**
+ * The colour fields this project has: the ones whose name the page reported drawing (`live`), or that already hold an edit. All of
+ * them while no colour name has been reported (no live page yet).
+ */
+export function drawnColours(colours, live, text = {}) {
+  const has = (map, f) => (f.ids || [f.id]).some((id) => Object.hasOwn(map, id))
+  if (!live || !colours.some((f) => has(live, f))) return colours
+  // a name two slots report (one page size drawing it in the other's slot) is one field: the first
+  const seen = new Set()
+  return colours.filter((f) => {
+    const word = liveDefault(f, live)
+    const again = word && seen.has(word)
+    if (word) seen.add(word)
+    return has(text, f) || (has(live, f) && !again)
+  })
 }
 
 /**

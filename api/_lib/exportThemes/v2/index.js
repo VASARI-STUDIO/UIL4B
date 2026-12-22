@@ -15,6 +15,7 @@ import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
+import { faceFor, measure } from '../fonts/v2/08_v2_book/lib/brand/fit.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
 import { buildKitSite, buildKitSitePreview, hasKitSite } from './brandData.js'
@@ -25,7 +26,7 @@ import { statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
-import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
+import { applyTextEdits, brandEdits, colourSlotIds, hasEdits, normaliseEdits, renameColours, sameName, slotWords, unmarkOtherSlots } from './kitEdits.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -209,9 +210,35 @@ function withHeadingSpacing(html, family, em) {
   return html.replace(new RegExp(`(font-family:${fam}[^"]*?letter-spacing:)-?[\\d.]+em`, 'g'), `$1${em}em`)
 }
 
+// A renamed colour's longest word, where it is wider than the box the page sets it in: the type steps down until the word fits,
+// and at the smallest size the word may break, so it never leaves its swatch. Names nobody renamed are drawn as the kit has them.
+const SMALLEST = 12
+const BOXED = /<(div|span)\b([^>]*?\sstyle="([^"]*)"[^>]*)>((?:(?!<\1\b)[\s\S])*?)<\/\1>/g
+export function fitNames(html, theme, names) {
+  if (!names?.length) return html
+  return html.replace(BOXED, (all, tag, attrs, style, inner) => {
+    const width = Number(/(?:^|;)width:([\d.]+)px/.exec(style)?.[1]), size = Number(/(?:^|;)font-size:([\d.]+)px/.exec(style)?.[1])
+    if (!width || !size) return all
+    const text = inner.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'")
+    const words = names.filter((n) => text.includes(n)).flatMap((n) => n.split(' '))
+    if (!words.length) return all
+    const role = /font-family:([^;]*)/.exec(style)?.[1] === theme.fonts.display ? 'display' : 'body'
+    const face = faceFor(theme, role, Number(/(?:^|;)font-weight:(\d+)/.exec(style)?.[1]) || undefined)
+    const track = Number(/(?:^|;)letter-spacing:(-?[\d.]+)em/.exec(style)?.[1]) || 0
+    const widest = (z) => Math.max(...words.map((w) => measure(w, face, z, track)))
+    if (widest(size) <= width) return all
+    const fitted = Math.max(Math.min(SMALLEST, size), Math.floor((size * width) / widest(size)))
+    const next = style.replace(/(^|;)font-size:[\d.]+px/, `$1font-size:${fitted}px`) + (widest(fitted) > width ? ';white-space:normal;overflow-wrap:anywhere' : '')
+    return `<${tag}${attrs.replace(`style="${style}"`, () => `style="${next}"`)}>${inner}</${tag}>`
+  })
+}
+
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
-function guardPages(theme, free, edits, single) {
+function guardPages(theme, themeId, free, edits, single) {
   const pages = {}
+  const colourIds = colourSlotIds(themeId), names = theme.colours.map((c) => c.name)
+  // a colour name is brand data (see v2Theme), so its slot is never written over here
+  const text = edits?.text && Object.fromEntries(Object.entries(edits.text).filter(([id]) => !colourIds.has(id)))
   for (const id of pageList(theme).PRO) {
     const own = pageFn(theme, id)
     const plain = id.startsWith('open-') ? defaults.divider : defaults[id]
@@ -231,10 +258,11 @@ function guardPages(theme, free, edits, single) {
           html = titlePage(th, size, ctx)
         }
       }
-      html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
+      html = unmarkOtherSlots(withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing), colourIds, names)
+      html = fitNames(html, th, th.renamed)
       if (free) html = withCredit(html, th.brand?.name)
       // the person's words go in after the credit is drawn, so no edit can take it out
-      return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
+      return text ? applyTextEdits(html, text, { free }) : html
     }
   }
   return { ...theme, hooks: { ...theme.hooks, pages } }
@@ -249,6 +277,20 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
   // through the same allowlist as a project name, so the name is safe in every file it lands in (CSS comments, JSON, file text)
   if (be?.name) { const w = wordmarkOf(be.name); if (w !== 'Your brand') b.name = w }
+  // a renamed colour is renamed on the brand, before any page is laid out
+  let renamed = []
+  if (be?.colours.length) {
+    // which colour each edited slot draws for this project: read from the palette page as drawn without the edits, at both sizes
+    const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
+    const ids = be.colours.map(([id]) => id)
+    // the 16:9 page's words win, unless only the A4 page draws a colour's name in that slot
+    const [wide, a4] = ['wide', 'a4'].map((size) => slotWords(buildDoc(probe, { size, edition: 'pro' }).html, ids))
+    const drawn = { ...wide }
+    for (const id of ids) if (!b.colours.some((c) => sameName(c.name, wide[id])) && a4[id]) drawn[id] = a4[id]
+    const was = b.colours
+    b.colours = renameColours(was, be.colours, drawn)
+    renamed = b.colours.filter((c, i) => c.name !== was[i].name).map((c) => c.name)
+  }
   const t = applyBrand(base, b)
   const theme = {
     ...t,
@@ -260,6 +302,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     faceInfo: threeFaces(t.faceInfo, base),
   }
   theme.colours = keyColours(theme)
+  if (renamed.length) theme.renamed = renamed
   // the status colours the project set replace the kit's own on every page that draws them
   const status = statusTones(cleanPageStates(design?.states), theme.roles)
   if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
@@ -276,22 +319,14 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   }
   // the pages the person turned off or moved (read by the book library's pages(); a book with no page edits is drawn as the kit has it)
   if (edits && (edits.pages.off.length || edits.pages.order.length)) theme.pageEdit = { order: edits.pages.order, off: edits.pages.off }
-  // the website's own copy of the edits that are brand data (its line, its about text, its colour names)
-  if (be && (be.line || be.about || be.colours.length)) {
+  // the website's own copy of the edits that are brand data (its line and its about text)
+  if (be && (be.line || be.about)) {
     const siteEdit = {}
     if (be.line) siteEdit.line = be.line
     if (be.about) siteEdit.about = be.about
-    if (be.colours.length && !single) {
-      // which colour each palette name slot draws for this project: read from the palette page as drawn without the edits
-      const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
-      const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
-      const names = {}
-      for (const [id, words] of be.colours) if (drawn[id]) names[drawn[id]] = words
-      if (Object.keys(names).length) siteEdit.colours = names
-    }
     theme.siteEdit = siteEdit
   }
-  return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
+  return guardPages(theme, themeId, free, edits && hasEdits(edits) ? edits : null, single)
 }
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
