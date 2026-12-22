@@ -109,7 +109,7 @@ const USER = { uid: 'u', email: 'u@example.com' }
 /** A fresh browser holding `projects`, as { id: design }. */
 export function openApp(projects, { signedIn = true, phone = false } = {}) {
   store.clear()
-  store.set('vs-projects', JSON.stringify({ [USER.email]: Object.entries(projects).map(([id, design]) => ({ id, name: id, design })) }))
+  store.set('vs-projects', JSON.stringify({ [USER.email]: Object.entries(projects).map(([id, design]) => ({ id, name: id, design, updatedAt: '2026-09-01T09:00:00.000Z' })) }))
   globalThis.typeTools.user = signedIn ? USER : null
   globalThis.typeTools.phone = phone
   const app = { slots: [] }

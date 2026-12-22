@@ -7,7 +7,7 @@ import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
 import { isCountUnknownError } from '../utils/projectCount'
 import { newProjectPatch, planTypeOverwrite } from '../utils/typeSave'
-import { isNotSavedError } from '../utils/sharedStore'
+import { isChangedElsewhereError, isNotSavedError } from '../utils/sharedStore'
 
 // The connected half of components/SaveTypeSystem.jsx: the store, the
 // entitlement and every refusal, with no markup. That file's header explains
@@ -117,18 +117,33 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }
   const overwrite = useCallback((project) => {
     const picks = Object.fromEntries(Object.keys(picked || {}).filter((k) => picked[k]).map((k) => [k, shown[k]]))
     const plan = planTypeOverwrite(project, { board: design, picks })
+    const unchanged = `Nothing changed here yet, so ${project.name} stays as it is`
+    // Writes the picked fields into the project as it is stored now. False when there are none.
+    const writePicks = (changedElsewhere) => {
+      const planned = (saved) => planTypeOverwrite({ ...project, design: saved }, { board: design, picks, changedElsewhere })
+      if (!planned(project.design)) return false
+      changeProjectDesign(project.id, (saved) => planned(saved).design)
+      return true
+    }
     // Nothing was chosen, so nothing is written, and the menu stays open: the same
     // screen can still be saved as a new project.
-    if (!plan) { toast?.(`Nothing changed here yet, so ${project.name} stays as it is`); return }
+    if (!plan) { toast?.(unchanged); return }
     // Only the project the working design came from becomes that design. Any other keeps its own
     // work, read again at the moment of writing in case another tab has changed it.
     // A refusal leaves the menu open, where the same work can be saved as a new project.
+    let said = `Updated: ${project.name}`
     try {
-      if (plan.patch) overwriteProject(project.id, { patch: plan.patch })
-      else changeProjectDesign(project.id, (saved) => planTypeOverwrite({ ...project, design: saved }, { board: design, picks }).design)
+      if (!plan.patch) writePicks(false)
+      else {
+        try { overwriteProject(project.id, { patch: plan.patch, ifCurrent: true }) } catch (err) {
+          if (!isChangedElsewhereError(err)) throw err
+          if (!writePicks(true)) { toast?.(unchanged); return }
+          said = `Updated: ${project.name}. It was changed elsewhere, so only your type changes went in`
+        }
+      }
     } catch (err) { toast?.(err.message, 'error'); return }
     setOpen(false)
-    sayProjectKept(toast, `Updated: ${project.name}`)
+    sayProjectKept(toast, said)
   }, [changeProjectDesign, design, overwriteProject, picked, sayProjectKept, setOpen, shown, toast])
 
   return {
