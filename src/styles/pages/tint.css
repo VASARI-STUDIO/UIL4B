@@ -36,6 +36,15 @@
   font-family: var(--font);
 }
 .tt .tt-cell:focus-visible { outline-offset: -3px; }
+/* The person's colour: a word over the step number and a rule along the foot,
+   both in the step's own ink, inside the cell. */
+.tt .tt-cell[data-yours] { box-shadow: inset 0 -4px 0 var(--tt-ink, currentColor); }
+.tt .tt-cell-yours {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tt-ink, currentColor);
+}
 .tt .tt-cell-step {
   font-family: var(--font);
   font-size: var(--fs-caption);
@@ -62,17 +71,19 @@
   border: 1px solid var(--tl-line);
   background: var(--tl-card);
 }
-.tt .tt-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
-.tt .tt-where { margin: 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--t1); }
 .tt .tt-bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 74px; }
-/* The typed colour's lightness: a 2px line across the bars, labelled. */
-.tt .tt-base { position: absolute; left: 0; right: 0; bottom: var(--tt-b); border-top: 2px solid var(--t0); pointer-events: none; }
-.tt .tt-base > span { position: absolute; right: 0; top: -18px; padding: 0 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--t0); background: var(--tl-card); }
 .tt .tt-bar-slot { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .tt .tt-bar { display: block; height: var(--tt-h, 0); border-radius: 6px 6px 0 0; background: var(--tt-c, transparent); }
+/* The bar of the person's colour. */
+.tt .tt-bar--yours { outline: 2px solid var(--t0); outline-offset: -2px; }
 
 /* ── Sources: the multi-scale fold (ours) ───────────────────────────────── */
 .tt .tt-srcs { display: grid; gap: 4px; }
+/* Which step the typed colour sits on, under its source row. */
+.tt .tt-yours { display: grid; gap: 4px; }
+.tt .tt-yours-select { justify-content: space-between; width: 100%; min-height: 36px; }
+.tt .tt-yours p { margin: 0; }
+@media (pointer: coarse) { .tt .tt-yours-select { min-height: 44px; } }
 .tt .tt-src {
   display: flex;
   align-items: center;

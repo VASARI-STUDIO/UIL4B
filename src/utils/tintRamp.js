@@ -2,24 +2,32 @@
 // Builder shows it under each swatch (the five-bar strip and the Tints
 // popover), so a hex reads the same in both tools and the two cannot drift.
 //
-// The ramp is an OKLCH lightness curve from 0.97 down, one hue, and a chroma
-// that peaks mid-scale and tapers to about 55% at the ends, so the light end is
-// a soft tint instead of an sRGB-clamped neon. A step that still falls outside
+// The ramp is anchored to the source colour: one step (500 unless the caller
+// names another) is the source hex exactly, and the other steps are spread from
+// it to the two ends of an OKLCH lightness curve (0.97 down to 0.19, or 0.14 on
+// High contrast). One hue, and a chroma that tapers away from mid-scale to about
+// 55% at the ends, so the light end is a soft tint instead of an sRGB-clamped
+// neon. A step that still falls outside
 // sRGB has its chroma reduced (lightness and hue kept) until it fits, rather
 // than having channels clipped, which would drift its hue. A near-grey source
 // (chroma under NEUTRAL_CHROMA) gives a pure grey ramp: the hue of a grey is
 // numerical noise, and scaling its chroma up would tint the ramp yellow-green.
-// It is NOT anchored to the source colour: step 500 is the middle of the
-// scale, not the source itself.
+//
+// A source lighter or darker than the normal end of its side moves that end
+// further out (to white or black at most), keeping about MIN_GAP of lightness
+// per step where there is room and the steps distinct where there is not. Pure
+// white and pure black have nothing beyond them, so the steps on that side
+// repeat the source.
 //
 // buildRamp's optional settings are the Tint Generator's Lightness and
-// Saturation sliders and its Perceived / Linear switch. All three default to
-// the ramp described above, so a caller that passes none (the Palette Builder)
-// gets the same hexes as before.
+// Saturation sliders, its Perceived / Linear switch, and the source hex with the
+// step it sits on. The sliders and switch shape every step except the source's.
+// Without a source there is nothing to anchor to and the ramp is the bare curve.
 //
 // projectTints.js keeps its own HSL ramp for the tints a project saves. That is
 // a separate output (it feeds exports) and is left alone here.
 import { hexToOklchRaw, oklchInGamut, oklchToHex } from '../components/tool/oklch.js'
+import { contrastRatio } from './colors.js'
 
 import { TINT_LABELS as ALL_TINT_LABELS } from './tintLabels.js'
 
@@ -120,30 +128,127 @@ export function curveIconPath(curve, points = 11) {
   }).join('')
 }
 
+/** The step the source colour sits on unless another is chosen. */
+export const SOURCE_STEP = '500'
+
+/** The label the source takes: `at` when this ramp has it, else 500. */
+export function sourceStep(steps, at) {
+  return TINT_LABELS[steps].includes(at) ? at : SOURCE_STEP
+}
+
+// The lightness each step aims to keep from its neighbour when an end has to
+// move for a very light or very dark source, and the darkest the dark end goes
+// for that reason alone.
+const MIN_GAP = 0.025
+const DARK_FLOOR = 0.07
+const NUDGE = 0.001
+
+// The lightness `count` further steps need past a step so each can still be its
+// own 8-bit colour: a level is far wider in OKLCH next to black than next to white.
+const roomBeyondLight = (count) => count * 0.0036
+const roomBeyondDark = (count) => (count ? 0.067 + (count - 1) * 0.016 : 0)
+
+const HEX_INPUT = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
+function fullHex(raw) {
+  const m = HEX_INPUT.exec(String(raw ?? '').trim())
+  if (!m) return null
+  const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]
+  return `#${h.toUpperCase()}`
+}
+
+// How much of the chroma step `t` carries: all of it mid-scale, 55% at the ends.
+const taper = (t) => 1 - Math.abs(t - 0.5) * 0.9
+
+const relativeHeight = (hex) => contrastRatio(hex, '#000000')
+
+// The ramp through a source colour held at step `k`. Each side runs from the
+// source to its end with the same spacing the bare curve has there, so a source
+// that already lies on the curve gives the bare curve back.
+function anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness) {
+  const n = steps - 1
+  const [Ls] = hexToOklchRaw(source)
+  const g = lightnessGamma(lightness)
+  const progress = (i) => Math.pow(curveProgress(i / n, curve).u, g)
+  const linear = spacing === 'linear'
+  const into = (L) => (linear ? L ** 3 : L)
+  const out = (v) => (linear ? Math.cbrt(v) : v)
+
+  const above = k
+  const below = n - k
+  const ceiling = Math.max(0.99, Math.min(1, Ls + above * 0.004))
+  const top = Math.max(L_TOP, Math.min(ceiling, Ls + above * MIN_GAP))
+  const bottom = Math.min(
+    L_TOP - curveProgress(1, curve).drop,
+    Math.max(Math.min(DARK_FLOOR, Ls / 2), Ls - below * MIN_GAP),
+  )
+  const uk = progress(k)
+  const lightnessAt = (i) => {
+    if (i < k) return out(into(Ls) + ((uk - progress(i)) / uk) * (into(top) - into(Ls)))
+    return out(into(Ls) - ((progress(i) - uk) / (1 - uk)) * (into(Ls) - into(bottom)))
+  }
+  const hexAt = (L, i) => oklchToHex(L, fitChroma(L, chroma * (taper(i / n) / taper(k / n)), hue), hue)
+
+  const ramp = new Array(steps)
+  ramp[k] = { L: Ls, hex: source }
+  // Walk away from the source on each side. Where rounding to 8 bits would give
+  // a step its neighbour's colour (or pass it), move it on until it differs.
+  for (const dir of [-1, 1]) {
+    for (let i = k + dir; i >= 0 && i <= n; i += dir) {
+      const prev = ramp[i - dir]
+      const beyond = dir < 0 ? Math.max : Math.min
+      const limit = dir < 0 ? 1 : 0
+      // A curve that reaches its end early would leave the steps after it
+      // nothing to differ by, so hold back the room they need.
+      const held = dir < 0
+        ? Math.min(lightnessAt(i), 1 - roomBeyondLight(i))
+        : Math.max(lightnessAt(i), roomBeyondDark(n - i))
+      let L = beyond(held, prev.L)
+      let hex = hexAt(L, i)
+      while (L !== limit && (relativeHeight(hex) - relativeHeight(prev.hex)) * dir >= 0) {
+        L = dir < 0 ? Math.min(1, L + NUDGE) : Math.max(0, L - NUDGE)
+        hex = hexAt(L, i)
+      }
+      ramp[i] = { L, hex }
+    }
+  }
+  return ramp
+}
+
 // The design's lightness and chroma curves (App.dc.html D:1436-1442), with the
 // gamut fit above. `curve` is 0 Even, 1 Soft ends, 2 High contrast. `opts` is
-// { spacing, lightness, saturation }; left out, the ramp is the original one.
+// { spacing, lightness, saturation, source, at }: `source` is the hex to hold
+// exactly and `at` the step label it sits on (500 when left out or absent).
 export function buildRamp(hue, chroma, steps, curve, opts = {}) {
   const { spacing = 'perceived', lightness = 0, saturation = 100 } = opts
   const labels = TINT_LABELS[steps]
   if (chroma < NEUTRAL_CHROMA) chroma = 0
   chroma *= saturationScale(saturation)
+  const source = fullHex(opts.source)
+  if (source) {
+    const k = labels.indexOf(sourceStep(steps, opts.at))
+    return anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness)
+      .map((step, i) => ({ label: labels[i], ...step }))
+  }
   return labels.map((label, i) => {
     const t = i / (steps - 1)
     const L = stepLightness(t, curve, spacing, lightness)
-    const c = fitChroma(L, chroma * (1 - Math.abs(t - 0.5) * 0.9), hue)
+    const c = fitChroma(L, chroma * taper(t), hue)
     return { label, L, hex: oklchToHex(L, c, hue) }
   })
 }
 
-/** The ramp of a hex at the Tint Generator's defaults (11 steps, Even). */
-export function tintRampForHex(hex, steps = 11, curve = 0) {
-  const [, C, H] = hexToOklchRaw(hex)
-  if (![C, H].every(Number.isFinite)) {
-    // Not a six-digit hex: show the input in every slot rather than "#NaN".
+/**
+ * The ramp of a hex: the hex itself at step 500 (or `opts.at`), the rest around
+ * it. `opts` takes buildRamp's spacing, lightness, saturation and at.
+ */
+export function tintRampForHex(hex, steps = 11, curve = 0, opts = {}) {
+  const source = fullHex(hex)
+  if (!source) {
+    // Not a hex: show the input in every slot rather than "#NaN".
     return TINT_LABELS[steps].map((label) => ({ label, L: NaN, hex }))
   }
-  return buildRamp(H, C, steps, curve)
+  const [, C, H] = hexToOklchRaw(source)
+  return buildRamp(H, C, steps, curve, { ...opts, source })
 }
 
 // The swatch strip shows five of the eleven steps: 100, 300, 500, 700, 900.

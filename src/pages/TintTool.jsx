@@ -17,6 +17,7 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon,
 } from '../components/tool/ToolLayout'
+import MenuSelect from '../components/tool/MenuSelect'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
 import { fileName } from '../utils/exportFileName'
@@ -28,7 +29,7 @@ import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
 import { activeColour, tintsFor, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
-import { buildRamp, curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX } from '../utils/tintRamp'
+import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
 import '../styles/pages/tint.css'
 
@@ -103,35 +104,8 @@ const TIP_GAP = 8
 const TIP_HOLD_MS = 300
 
 let seq = 0
-const mkSource = (hex) => ({ id: ++seq, hex, input: hex })
-
-// Where the typed colour sits on the ramp, in words. Steps run light to dark.
-// A step counts as the colour when it is the same hex or within ΔE 1 (OKLab
-// distance x 100); otherwise it falls between two steps, or past either end.
-function oklabOf([L, C, H]) {
-  const r = (H * Math.PI) / 180
-  return [L, C * Math.cos(r), C * Math.sin(r)]
-}
-function describeWhere(ramp, hex) {
-  if (!ramp?.length || !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test((hex || '').trim())) return null
-  const lch = hexToOklchRaw(hex)
-  const baseL = lch[0]
-  const a = oklabOf(lch)
-  for (const t of ramp) {
-    const b = oklabOf(hexToOklchRaw(t.hex))
-    const dE = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 100
-    if (t.hex.toLowerCase() === hex.toLowerCase() || dE < 1) return { baseL, text: `Your colour is step ${t.label}.` }
-  }
-  if (baseL > ramp[0].L) return { baseL, text: `Your colour is lighter than ${ramp[0].label}.` }
-  const last = ramp[ramp.length - 1]
-  if (baseL < last.L) return { baseL, text: `Your colour is darker than ${last.label}.` }
-  for (let i = 0; i < ramp.length - 1; i++) {
-    if (ramp[i].L >= baseL && baseL >= ramp[i + 1].L) {
-      return { baseL, text: `Your colour sits between ${ramp[i].label} and ${ramp[i + 1].label}.` }
-    }
-  }
-  return null
-}
+// `at` is the step the person's colour sits on.
+const mkSource = (hex) => ({ id: ++seq, hex, input: hex, at: SOURCE_STEP })
 
 function cellRef(color) {
   return (el) => {
@@ -338,10 +312,14 @@ export default function TintTool({ onCopy, toast }) {
 
   const scales = useMemo(() => sources.map((s) => {
     const [, C, H] = hexToOklchRaw(s.hex)
-    return { id: s.id, hue: H, chroma: C, steps: buildRamp(H, C, steps, curve, { spacing, lightness, saturation }) }
+    return { id: s.id, hue: H, chroma: C, steps: tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at }) }
   }), [sources, steps, curve, spacing, lightness, saturation])
   const scale = scales[selIndex] || scales[0]
-  const where = useMemo(() => describeWhere(scale.steps, selected.hex), [scale, selected.hex])
+  const at = sourceStep(steps, selected.at)
+  // Pure white and pure black (and colours a shade off them) leave no room on
+  // one side, so neighbouring steps come out the same. Say so.
+  const sameAt = scale.steps.findIndex((t, i) => i > 0 && t.hex === scale.steps[i - 1].hex)
+  const cramped = sameAt < 0 ? null : (sameAt <= scale.steps.findIndex((t) => t.label === at) ? 'light' : 'dark')
 
   // THE PROJECT'S TINTS PART. The ramp the project keeps is eleven stops (the
   // shape every reader of design.tints.scale labels by index) of the selected
@@ -357,8 +335,10 @@ export default function TintTool({ onCopy, toast }) {
   // A project with no colours of its own writes nothing at all: the blue it
   // opens on is an example, and a ramp kept from it would mark Tints done for a
   // project that has not chosen a colour yet.
+  // Its 500 is the typed colour itself, as it is on screen.
   const keptRamp = useMemo(
-    () => tintsFor(selected.hex, { lumBias, satDecay, oled }).scale,
+    () => tintsFor(selected.hex, { lumBias, satDecay, oled }).scale
+      .map((hex, i) => (i === TINT_LABELS[11].indexOf(SOURCE_STEP) ? selected.hex.toLowerCase() : hex)),
     [selected.hex, lumBias, satDecay, oled],
   )
   const keptKey = `${selected.hex}|${keptRamp.join(',')}`
@@ -647,6 +627,13 @@ export default function TintTool({ onCopy, toast }) {
     }
   }
 
+  const setSourceStep = (at) => setSources((prev) => prev.map((s) => (s.id === selected.id ? { ...s, at } : s)))
+  // A step the new count does not have goes back to 500.
+  const pickSteps = (n) => {
+    setSteps(n)
+    setSources((prev) => prev.map((s) => ({ ...s, at: sourceStep(n, s.at) })))
+  }
+
   const addSource = () => {
     if (sources.length >= MAX_SOURCES) return
     const last = sources[sources.length - 1]?.hex || '#2563EB'
@@ -721,25 +708,17 @@ export default function TintTool({ onCopy, toast }) {
 
   const chartEl = (
           <div className="tt-chart">
-            <div className="tt-chart-head">
-              <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
-              <p className="tt-where" aria-live="polite">{where ? where.text : ''}</p>
-            </div>
+            <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
             <div className="tt-bars" role="img" aria-labelledby="tt-chart-label" aria-describedby="tt-chart-desc">
               {scale.steps.map((t) => (
                 <span key={t.label} className="tt-bar-slot">
-                  <span className="tt-bar" ref={barRef(t.hex, `${Math.round(t.L * 100)}%`)} />
+                  <span className={t.label === at ? 'tt-bar tt-bar--yours' : 'tt-bar'} ref={barRef(t.hex, `${Math.round(t.L * 100)}%`)} />
                 </span>
               ))}
-              {where && (
-                <span className="tt-base" style={{ '--tt-b': `${Math.round(where.baseL * 100)}%` }} aria-hidden="true">
-                  <span>Yours</span>
-                </span>
-              )}
             </div>
             <span id="tt-chart-desc" className="sr-only">
               {scale.steps.map((t) => `${t.label} ${Math.round(t.L * 100)}%`).join(', ')}
-              {where ? `. Your colour: ${Math.round(where.baseL * 100)}%` : ''}
+              . Your colour: {at}
             </span>
           </div>
   )
@@ -882,6 +861,24 @@ export default function TintTool({ onCopy, toast }) {
                 )
               })}
             </div>
+            <div className="tt-yours">
+              <MenuSelect
+                className="tt-yours-select"
+                ariaLabel="Your colour"
+                triggerLabel={`Your colour: ${at}`}
+                value={at}
+                options={scale.steps.map((t) => ({ value: t.label, label: t.label }))}
+                onChange={setSourceStep}
+              />
+              <span className="sr-only" role="status">{`Your colour: ${at}`}</span>
+              {cramped && (
+                <p className="tt-spacing-note">
+                  {cramped === 'light'
+                    ? 'Too light for every step to differ. Put your colour on a lighter step.'
+                    : 'Too dark for every step to differ. Put your colour on a darker step.'}
+                </p>
+              )}
+            </div>
             {sources.some(s => normaliseHex(s.input) == null) && (
               <p className="tt-hex-msg" role="alert">Enter a hex colour, such as #3366FF or 36F.</p>
             )}
@@ -928,7 +925,7 @@ export default function TintTool({ onCopy, toast }) {
               label="Steps"
               options={[9, 11, 13].map((n) => ({ value: n, label: `${n} steps` }))}
               value={steps}
-              onChange={setSteps}
+              onChange={pickSteps}
             />
             <span className="tl-sec-label" id="tt-curve-label">Curve</span>
             <ToolPills
@@ -1040,8 +1037,10 @@ export default function TintTool({ onCopy, toast }) {
                     ref={cellRef(t.hex)}
                     onClick={() => copyHex(t.hex)}
                     title={`${t.label} · ${t.hex}`}
-                    aria-label={`Copy ${t.label} swatch ${t.hex}`}
+                    aria-label={`Copy ${t.label} swatch ${t.hex}${t.label === at ? ', your colour' : ''}`}
+                    data-yours={t.label === at ? 'true' : undefined}
                   >
+                    {t.label === at && <span className="tt-cell-yours" aria-hidden="true">Yours</span>}
                     <span className="tt-cell-step">{t.label}</span>
                     <span className="tt-cell-l" aria-hidden="true">L {Math.round(t.L * 100)}%</span>
                   </button>
