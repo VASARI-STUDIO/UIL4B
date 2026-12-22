@@ -77,7 +77,7 @@
 }
 
 .lart .lart-head{max-width:var(--lart-measure)}
-.lart .lart-head h1{font-family:var(--display);font-size:clamp(34px,5vw,calc(48px * var(--ws-t,1)));font-weight:600;letter-spacing:-.035em;line-height:1.05;color:var(--la-ink);text-wrap:balance;max-width:20ch}
+.lart .lart-head h1{font-family:var(--display);font-size:var(--fs-page-title);font-weight:600;letter-spacing:-.035em;line-height:1.05;color:var(--la-ink);text-wrap:balance;max-width:20ch}
 .lart .lart-dek{margin-top:var(--s-5);font-size:calc(18px * var(--ws-t,1));line-height:1.6;color:var(--la-sec);max-width:52ch}
 /* Each item is its own no-wrap span and the dot is drawn on items 2 and 3, so a
    wrapped line can start on a dot but never end on one. */
