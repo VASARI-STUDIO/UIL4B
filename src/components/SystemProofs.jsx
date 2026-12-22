@@ -1,7 +1,7 @@
 // The proofs that sit beside the claims on /learn/help and /learn/principles.
 //
 // EVERY NUMBER ON BOTH PAGES IS PRODUCED HERE, by the same functions the tools
-// themselves run — generateTintScale() from the Colour Studio, contrastRatio()
+// themselves run — tintRampForHex(), the app's tint ramp, contrastRatio()
 // from the contrast checker, stepPx() from the type scale. Nothing is typed.
 // That is the whole reason these are components rather than copy: a sentence
 // claiming "the ramp is generated from one value" is an assertion, and a ramp

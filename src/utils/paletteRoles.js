@@ -42,7 +42,11 @@
 // DOM-free and React-free.
 
 import { TINT_LABELS, tintLabelsFor } from './tintLabels.js'
-import { activeColour, tintsCurrent } from './projectTints.js'
+import { activeColour, tintsCurrent, tintsStale } from './projectTints.js'
+import { tintRampForHex } from './tintRamp.js'
+
+// The kit export reads a project's ramp through these, beside the rest of its palette.
+export { activeColour, tintsStale, tintLabelsFor, tintRampForHex }
 
 // The tonal engine's five outputs, which the original array was written for and
 // which are accurate for it.
