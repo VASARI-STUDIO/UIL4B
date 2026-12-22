@@ -160,7 +160,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const fullTitle = one || view === 'all' ? `${kit.name}${pages ? `, ${pages} pages` : ''}` : 'Edit content'
   const editing = view === 'edit'
 
-  // The stage comes last in the page for a keyboard (after the choices and the Export button) and first for a phone's eye.
+  // The stage comes last: after the Export button on a computer, and under the choices on a phone, where the kit, shape and file have to show
+  // the moment the menu opens.
   const stageEl = phoneEdit ? null : (
       <KitStage
         kit={kit}
@@ -204,6 +205,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             <button type="button" className="xk-ib" aria-label="Back" onClick={() => (one ? setOne(0) : setView(''))}><Icon d={ICON.l} /></button>
           )}
           <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+          {phone && !sub && !checking && (
+            <button type="button" className="xk-edit" aria-label="Edit content" disabled={busy} onClick={() => openView('edit')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit</button>
+          )}
           {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
           {!phone && !editing && !checking && (
             <button type="button" className="xk-edit" onClick={() => openView('edit')}>
@@ -212,7 +216,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           )}
         </header>
         <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
-          {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
               <KitRail
@@ -225,7 +228,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 web={web}
                 file={file}
                 setFile={pickFile}
-                onEdit={() => openView('edit')}
                 phone={phone}
                 edit={editing}
                 onBack={() => setView('')}
@@ -235,6 +237,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
               />
             </section>
           )}
+          {phone && stageEl}
         </div>
         {!full && (
           <footer className="xk-ft">
