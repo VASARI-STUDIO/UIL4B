@@ -215,6 +215,20 @@ export default function Onboarding() {
     if (stepInHistory > 1) navigate(1 - stepInHistory)
   }, [stepInHistory, navigate])
 
+  // Back pressed after finishing, before the tool had loaded: this page never left, and the router sees
+  // no change of address, so it would sit on "Saving". Finish the leave the same way as a later Back.
+  useEffect(() => {
+    if (!leaving) return undefined
+    const onPop = () => {
+      const step = window.history.state?.usr?.beat || 1
+      setLeaving(false)
+      setStatus('')
+      if (step > 1) navigate(1 - step)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [leaving, navigate])
+
   useEffect(() => {
     // A phone starts each step at the top, where its main button is in view.
     if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0)

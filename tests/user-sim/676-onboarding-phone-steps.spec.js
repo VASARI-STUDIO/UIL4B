@@ -85,6 +85,25 @@ test('after saving, one Back does not walk through the old steps', async ({ page
   await expect(page).not.toHaveURL(/create\/palette/)
 })
 
+test('Back pressed before the tool has loaded does not leave the page on Saving', async ({ page }) => {
+  await open(page, 664)
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Name your kit')
+  await page.locator('[data-go]').evaluate((button) => {
+    const push = window.history.pushState
+    window.history.pushState = function pushState(...args) {
+      push.apply(this, args)
+      window.history.pushState = push
+      window.history.back()
+    }
+    button.click()
+  })
+  await expect(page).toHaveURL(/\/projects$/)
+  await expect(page.getByText('Saving your kit')).toHaveCount(0)
+})
+
 for (const plan of ['free', 'pro']) {
   test(`the save step ${plan === 'free' ? 'names the free project limit' : 'says nothing about a limit to Pro'}`, async ({ page }) => {
     await open(page, 664, plan)
