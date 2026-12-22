@@ -324,7 +324,8 @@ export default function FontMatcher({ onCopy, toast }) {
   }
   const sheetShown = phone && (sheet !== null || moreOpen)
   // On a phone the toast sits just above whatever is at the foot: the open sheet, or the preview's controls and its
-  // "More below" button. Measured again after each change here, and once more when the layout has settled.
+  // "More below" button. Measured again whenever either changes size or a part opens inside them (the weight list,
+  // Show faces), and once more when the layout has settled.
   useEffect(() => {
     if (!phone) return undefined
     const html = document.documentElement
@@ -335,11 +336,20 @@ export default function FontMatcher({ onCopy, toast }) {
       const foot = open ? open.offsetHeight : tops.length ? window.innerHeight - Math.min(...tops) : 0
       if (foot > 0) html.style.setProperty('--fpr-toast-bottom', `${Math.min(foot, window.innerHeight - 130) + 8}px`)
     }
-    const frame = requestAnimationFrame(place)
-    const settled = setTimeout(place, 350)
-    window.addEventListener('resize', place)
-    return () => { cancelAnimationFrame(frame); clearTimeout(settled); window.removeEventListener('resize', place) }
-  })
+    let frame = 0
+    let settled = 0
+    const soon = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(settled)
+      frame = requestAnimationFrame(place)
+      settled = setTimeout(place, 350)
+    }
+    soon()
+    const watching = new MutationObserver(() => { if (document.querySelector('.toast.show')) soon() })
+    watching.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-pressed'] })
+    window.addEventListener('resize', soon)
+    return () => { cancelAnimationFrame(frame); clearTimeout(settled); watching.disconnect(); window.removeEventListener('resize', soon) }
+  }, [phone, sheetShown])
   useEffect(() => () => document.documentElement.style.removeProperty('--fpr-toast-bottom'), [])
   useEffect(() => { if (phone && moreOpen) revealHeadline() }, [phone, moreOpen]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

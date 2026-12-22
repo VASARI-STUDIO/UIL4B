@@ -803,3 +803,31 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 664], [390, 844]]) 
     await expect(sheet).toBeHidden()
   })
 }
+
+// BREAK: measure only when the page itself redraws, and the open weight list pushes Close up under the message.
+for (const [width, height] of [[320, 568], [360, 640], [390, 664], [390, 844]]) {
+  test(`at ${width}x${height} the message moves up with the heading sheet when its weight list opens`, async ({ page }) => {
+    watch(page, `someone picking a heading font and weight on a ${width}px phone`)
+    await page.setViewportSize({ width, height })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    const openHeading = page.locator('.fpr-dock button').filter({ hasText: 'Heading' })
+    await openHeading.click()
+    const sheet = page.getByRole('dialog', { name: 'Heading family' })
+    await page.getByRole('button', { name: /shuffle/i }).last().click()
+    if (!(await sheet.isVisible())) await openHeading.click()
+    const toast = page.locator('.toast.show')
+    await expect(toast).toContainText('Using')
+    await sheet.getByRole('button', { name: /^Heading weight/ }).click()
+    await page.waitForTimeout(600)
+    const t = await toast.boundingBox()
+    expect(t.y + t.height, 'the message ends above the taller sheet').toBeLessThanOrEqual((await sheet.boundingBox()).y)
+    expect(t.y, 'and stays on the screen').toBeGreaterThan(0)
+    await sheet.getByRole('button', { name: 'Close heading family' }).click()
+    await expect(sheet).toBeHidden()
+
+    // The scene picker opens over the preview, and nothing sits on its rows.
+    await root.locator('.ps-dock button').first().click()
+    await expect(root.locator('.ps-sheet')).toBeVisible()
+    await expect(toast).toBeHidden()
+  })
+}
