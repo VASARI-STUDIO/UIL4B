@@ -6850,8 +6850,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
                 body={teaseBand === 'anon'
-                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
-                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)}
+                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, new Set(icons.map((i) => i.pack)).size, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
+                  : ICON_GATE_COPY.end.anon.body(icons.length, new Set(icons.map((i) => i.pack)).size, freeSetCount)}
                 names={anonPackNames.join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
                 onAction={() => openGate('free')}
