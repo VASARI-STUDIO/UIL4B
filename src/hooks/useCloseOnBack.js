@@ -30,7 +30,8 @@ import { useEffect, useRef } from 'react'
 // CHANGING PAGE OR ADDRESS FROM AN OVERLAY. A push made while an overlay's
 // entry is on top takes that entry's place, so no spare copy of the page is
 // left behind. A replace keeps the overlay's marker, and the newer address is
-// carried down to the entry underneath when the overlay's entry is left.
+// carried down to the entry underneath when the overlay's entry is left, through
+// every overlay below it.
 //
 // CHANGING PAGE WHILE A STEP BACK IS PENDING. A push or replace made then
 // (close the sheet, await something, navigate) is written over the current
@@ -156,11 +157,16 @@ function install() {
       pendingBacks -= 1
       event.__overlaySelf = true
     }
-    if (carried && stackOf(event.state).length < carried.depth) {
+    const under = stackOf(event.state)
+    if (carried && under.length < carried.depth) {
       const { state, url } = carried
       carried = null
       // The same router index means the entry directly under the overlay.
-      if (state.idx === event.state?.idx) original.replace.call(history, state, '', url)
+      if (state.idx === event.state?.idx) {
+        original.replace.call(history, under.length ? { ...event.state, ...state, __overlays: under } : state, '', url)
+        // Another overlay's entry keeps its marker and hands the address on in turn.
+        if (under.length) carried = { state, url, depth: under.length }
+      }
     }
     if (!ours) return
     if (held.length) {

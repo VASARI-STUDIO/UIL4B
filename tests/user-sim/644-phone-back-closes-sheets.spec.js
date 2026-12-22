@@ -5,6 +5,8 @@
 //   - the useBackOnPhone call in useModalDialog.js or usePopover.js: Back leaves the page
 //   - the replaceState wrapper in useCloseOnBack.js: an address written while a sheet is open is lost
 //     from the address on Back
+//   - the overlay marker kept in the popstate listener there: an address written from a menu inside a
+//     sheet takes the sheet's entry away
 //   - the pushState wrapper there: the jump from /info or a navigation leaves a spare entry
 //   - `hold` there: a page change made just after a sheet closes is undone
 //   - `back: false` in LoginPopup.jsx: the popup takes its own entry, and the first Back
@@ -148,6 +150,91 @@ test('nested overlays close one for each Back', async ({ page }) => {
   await expect(page.locator(SHEETS[2].sheet)).toBeHidden()
   expect(path(page)).toBe('/create/type-scale')
 })
+
+for (const how of ['Back', 'Escape']) {
+  test(`an address written from a menu inside a sheet survives closing both by ${how}`, async ({ page }) => {
+    watch(page, 'someone changing a setting in a menu inside a sheet')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openNested(page)
+    const { idx } = await entry(page)
+    await page.evaluate(() => {
+      const state = { ...history.state }
+      delete state.__overlays
+      history.replaceState(state, '', '?written=1')
+    })
+    const shut = () => (how === 'Back' ? page.goBack() : page.evaluate(pressEscape))
+    await shut()
+    await expect.poll(async () => (await entry(page)).overlays, 'the sheet under the menu keeps its entry').toBe(1)
+    await expect(page.locator(SHEETS[2].sheet)).toBeVisible()
+    expect(new URL(page.url()).search).toBe('?written=1')
+    await shut()
+    await expect(page.locator(SHEETS[2].sheet)).toBeHidden()
+    await overlaysSettled(page, 'the sheet')
+    await expect.poll(() => new URL(page.url()).search).toBe('?written=1')
+    expect(path(page)).toBe('/create/type-scale')
+    expect((await entry(page)).idx).toBe(idx)
+  })
+}
+
+// Both tools fit a 390x844 phone without scrolling, so these use a phone on its side.
+// The browser saves a scroll position when an overlay's entry is added and puts it back when
+// the entry goes; the page has to end where it was before the sheet opened.
+const scrollTop = (page) => page.evaluate(() => Math.round(window.scrollY))
+const scrollPage = async (page, top) => {
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top)
+  await expect.poll(() => scrollTop(page), 'the page is tall enough to scroll').toBe(top)
+}
+// Not a tap: Playwright scrolls the page to a control before tapping it.
+const press = (page, selector) => page.locator(selector).first().evaluate((el) => el.click())
+
+for (const s of [
+  { name: 'font family', path: '/create/font-pair', size: [664, 390], y: 200, opener: '.fpr-pill', sheet: '[role="dialog"]:has([aria-label="Close heading family"])', close: '[aria-label="Close heading family"]' },
+  { name: 'type scale settings', path: '/create/type-scale', size: [664, 390], y: 40, opener: '.tsc-dock-ratio', sheet: '#tsc-sheet[role="dialog"]', close: '.tsc-sheet-done' },
+  // The page moves up when this one opens, and nothing in the app moves it back.
+  { name: 'gradient colour', path: '/create/gradient', size: [390, 664], y: 170, opener: '.grd-stop-swatch', moves: true },
+]) {
+  for (const how of s.close ? ['the close button', 'Back'] : ['Escape', 'Back']) {
+    test(`the ${s.name} sheet closed by ${how} leaves the page where it was`, async ({ page }) => {
+      watch(page, 'someone opening and closing a sheet part way down a page')
+      await page.setViewportSize({ width: s.size[0], height: s.size[1] })
+      await go(page, s.path)
+      await scrollPage(page, s.y)
+      await press(page, s.opener)
+      if (s.sheet) await expect(page.locator(s.sheet)).toBeVisible()
+      await expect.poll(async () => (await entry(page)).overlays).toBe(1)
+      if (s.moves) await expect.poll(() => scrollTop(page), 'the page moves to keep the swatch in view').toBeGreaterThan(s.y)
+      if (how === 'Back') await page.goBack()
+      else if (how === 'Escape') await page.keyboard.press('Escape')
+      else await press(page, s.close)
+      await overlaysSettled(page, s.name)
+      await expect.poll(() => scrollTop(page)).toBe(s.y)
+      // Long enough for a late restore to show.
+      await page.waitForTimeout(400)
+      expect(await scrollTop(page)).toBe(s.y)
+      expect(path(page)).toBe(s.path)
+      expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto')
+    })
+  }
+}
+
+for (const delay of [0, 400]) {
+  test(`a page opened ${delay}ms after a sheet closes starts at the top, and Back returns to the place left`, async ({ page }) => {
+    watch(page, 'someone closing a sheet part way down a page and moving on')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await go(page, '/discover/gradients')
+    await scrollPage(page, 1500)
+    await press(page, SHEETS[0].opener)
+    await expect.poll(async () => (await entry(page)).overlays).toBe(1)
+    await page.evaluate(`{ ${pressEscape}; setTimeout(() => ${clickTools}, ${delay}) }`)
+    await expect.poll(() => path(page)).toBe('/tools')
+    await overlaysSettled(page, 'the gradient filters')
+    await page.waitForTimeout(400)
+    expect(await scrollTop(page)).toBe(0)
+    await page.goBack()
+    await expect.poll(() => path(page)).toBe('/discover/gradients')
+    await expect.poll(() => scrollTop(page)).toBe(1500)
+  })
+}
 
 test('a page change from stacked overlays leaves no spare entry', async ({ page }) => {
   watch(page, 'someone following a link from a menu inside a sheet')
