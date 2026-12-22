@@ -133,7 +133,7 @@ test('Retry brings a failed family back and keeps keyboard focus on its card', a
 })
 
 test('a phone on its side can still choose a category in the font browser', async ({ page }) => {
-  await page.setViewportSize({ width: 667, height: 320 })
+  await page.setViewportSize({ width: 568, height: 320 })
   await openHeading(page)
   await page.getByRole('button', { name: /browse heading/i }).click()
   await expect(page.locator('.fbd-toolbar .lbry-toolbar-quick button').first()).toBeVisible()
