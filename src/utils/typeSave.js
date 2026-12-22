@@ -93,6 +93,9 @@ export function openingPicks(design, carried) {
   return picks
 }
 
+/** The record of picks a new one is added to. A board made before it was kept starts from what it holds. */
+const recordOf = (design) => ({ ...(design?.source?.picked || typeChanges(design)) })
+
 /**
  * The patch a tool writes to the working design.
  *   set     fields that changed on screen
@@ -103,7 +106,7 @@ export function openingPicks(design, carried) {
 export function boardPatch(design, { set, picked = {}, shown }) {
   const parts = new Set(Object.keys(set).map(partOf))
   const fields = {}
-  const record = { ...design?.source?.picked }
+  const record = recordOf(design)
   const chosen = {}
   for (const field of FIELDS) {
     if (!parts.has(partOf(field))) continue
@@ -120,7 +123,7 @@ export function boardPatch(design, { set, picked = {}, shown }) {
 }
 
 /** The patch for faces picked outside the two type tools, where nothing else is on screen. */
-export const pickFonts = (design, faces) => ({ fonts: faces, source: { picked: { ...design?.source?.picked, ...faces } } })
+export const pickFonts = (design, faces) => ({ fonts: faces, source: { picked: { ...recordOf(design), ...faces } } })
 
 /** The patch for a new project: the whole screen, marked as chosen so a value equal to the seed counts. */
 export const newProjectPatch = (shown) => ({ ...asPatch(shown), chosen: { fonts: true, 'type-scale': true } })

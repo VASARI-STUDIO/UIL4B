@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { applyDesignPatch, projectSnapshot } from '../../src/utils/designPatch.js'
 import { buildPairDraft, ownFont, ownTypeScale } from '../../src/utils/typeHandoff.js'
-import { boardPatch, newProjectPatch, openingPair, openingPicks, planTypeOverwrite, typeChanges } from '../../src/utils/typeSave.js'
+import { boardPatch, newProjectPatch, pickFonts, openingPair, openingPicks, planTypeOverwrite, typeChanges } from '../../src/utils/typeSave.js'
 import { projectDigest } from '../../src/utils/userHome.js'
 
 const face = (family, weight, category = 'sans-serif') => ({ family, weight, category })
@@ -175,4 +175,17 @@ test('a board made before picks were recorded keeps the parts it holds', () => {
   assert.equal(design.typeScale.ratio, 1.5)
   assert.deepEqual(design.fonts, OTHER.design.fonts)
   assert.equal(planTypeOverwrite(OTHER, { board: { ...board, source: { picked: {} } } }), null, 'an emptied record means nothing was picked')
+})
+
+test('the first change on a board made before picks were recorded keeps its other choices', () => {
+  const board = make(face('Lora', 700, 'serif'), face('Lora', 400, 'serif'), { base: 22 })
+  const scaled = change(board, typeScale(board), { base: 23 })
+  const { design } = planTypeOverwrite(OTHER, { board: scaled })
+  assert.equal(design.fonts.heading.family, 'Lora')
+  assert.equal(design.typeScale.base, 23)
+  const refonted = applyDesignPatch(board, pickFonts(board, { body: face('Karla', 400) }))
+  const again = planTypeOverwrite(OTHER, { board: refonted }).design
+  assert.equal(again.fonts.heading.family, 'Lora')
+  assert.equal(again.fonts.body.family, 'Karla')
+  assert.equal(again.typeScale.base, 22)
 })
