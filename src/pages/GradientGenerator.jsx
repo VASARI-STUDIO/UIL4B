@@ -1577,7 +1577,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // Copy CSS and Copy Tailwind class go through onExport so the activation count
   // is unchanged; it writes the clipboard and toasts.
   // The one export call: every copy and download path runs through it.
-  const sendExport = useCallback(value => onExport?.(value), [onExport])
+  const sendExport = useCallback((value, options) => onExport?.(value, options), [onExport])
   const copyExport = useCallback((value) => {
     closeSave('item')
     return sendExport(value)
@@ -1587,9 +1587,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // path as the menu rows, so activation counting is unchanged. It does not go
   // through copyExport: that hands focus back to the Save button, which would
   // pull a keyboard user out of the well. Only a refused clipboard (false) skips
-  // the "Copied" swap; the toast carries that error.
+  // the "Copied" swap; the toast carries that error. `quiet`: the button says
+  // "Copied", so no success toast repeats it; `copiedNote` speaks it instead.
   const copyCode = useCallback(async () => {
-    const ok = await sendExport(exportCode)
+    const ok = await sendExport(exportCode, { quiet: true })
     if (ok === false) return
     clearTimeout(copiedTimer.current)
     setCopied(true)
@@ -2146,9 +2147,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     }
   }
 
+  // What a screen reader hears on a copy. The code well carries it; with the well not mounted (a
+  // phone with the sheet closed) the page does, so it is always one region and never outside the modal.
+  const copiedNote = <span className="sr-only grd-copy-note" role="status">{copied ? 'Copied' : ''}</span>
+
   // The code well sits under the rail; on a phone it moves into the sheet (the dock still copies it).
   const codeEl = (
           <div className="grd-code" onKeyDown={onCodeKeyDown}>
+            {copiedNote}
             <div className="grd-fmt">
               <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
                 {EXPORT_FORMATS.filter(f => caps.exports.includes(f.id)).map(f => (
@@ -2515,9 +2521,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           >
             {phoneBar ? null : 'Save or share'}
           </ToolButton>
+          {/* With the sheet open its own button says "Copied"; the dock behind does not repeat it. */}
           {phoneBar && (
-            <ToolButton variant="accent" icon={copied ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
-              {copied ? 'Copied' : `Copy ${fmtLabel}`}
+            <ToolButton variant="accent" icon={copied && !sheetOpen ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
+              {copied && !sheetOpen ? 'Copied' : `Copy ${fmtLabel}`}
             </ToolButton>
           )}
         </>
@@ -2770,6 +2777,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
           onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
           onBlur={() => setInField(false)}
+      {phoneBar && !sheetOpen && copiedNote}
+      {phoneBar && sheetOpen && (
+        <div className="tl-sheet-scrim grd-scrim" aria-hidden="true" />
+      )}
           onInput={() => setEscArmed(false)}
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
