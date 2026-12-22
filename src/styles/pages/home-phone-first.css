@@ -63,6 +63,7 @@
   .mh .mh-mix:disabled { opacity: .45; transform: none; cursor: default; }
   .mh .mh-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 20px 0 22px; border-radius: var(--btn-radius); background: var(--hm-ink); color: var(--hm-ground); font-size: 1rem; font-weight: 500; text-decoration: none; transition: transform 150ms ease-out; }
   .mh-go svg { width: 20px; height: 20px; }
+  .mh .mh-start { margin-top: 10px; font-size: .875rem; line-height: 1.43; text-align: center; color: var(--hm-ink-2); }
   .mh .mh-go:active { transform: scale(.97); }
 
   /* The colours section. Its heading shows under the first screen on a tall phone. */

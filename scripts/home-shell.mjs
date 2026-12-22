@@ -96,7 +96,7 @@ import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../sr
 import { NAV_DESTINATIONS } from '../src/data/navigation.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import {
-  BAND_NAMES, COLOURS_HEADING, COLOURS_LEDE, COLOURS_LINK, NOTE_START, OPENING_PALETTE, PATH_ARROW, PATH_OPEN_LOCK, PATH_SHUFFLE, PHONE_HEADLINE, PHONE_LEDE,
+  BAND_NAMES, COLOURS_HEADING, FREE_LINE, COLOURS_LEDE, COLOURS_LINK, NOTE_START, OPENING_PALETTE, PATH_ARROW, PATH_OPEN_LOCK, PATH_SHUFFLE, PHONE_HEADLINE, PHONE_LEDE,
 } from '../src/components/home/phone/phoneCopy.js'
 
 /** Escape for text between tags. Same contract as prerender.mjs's `text()`. */
@@ -277,6 +277,7 @@ function shellPhone() {
             <div class="mh-pad">
               <div class="mh-act"><button class="mh-mix" type="button" tabindex="-1">${line(PATH_SHUFFLE)}Randomise</button><p>${text(NOTE_START)}</p></div>
               <a class="mh-go" href="/projects">Open the toolkit${line(PATH_ARROW)}</a>
+              <p class="mh-start">${text(FREE_LINE)}</p>
             </div>
           </section>
           <section class="mh-poster mh-b1">

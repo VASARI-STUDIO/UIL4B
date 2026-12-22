@@ -9,7 +9,7 @@ import Line from './Line'
 import { PHONE_ICONS } from './phoneIcons'
 import { markOn, mixPalette, onColour, randomPalette } from './phoneColour'
 import {
-  BAND_NAMES, COLOURS_HEADING, COLOURS_LEDE, COLOURS_LINK, NOTE_ALL_KEPT, NOTE_KEEP, NOTE_START, OPENING_PALETTE, PATH_ARROW,
+  BAND_NAMES, COLOURS_HEADING, FREE_LINE, COLOURS_LEDE, COLOURS_LINK, NOTE_ALL_KEPT, NOTE_KEEP, NOTE_START, OPENING_PALETTE, PATH_ARROW,
   PATH_OPEN_LOCK, PATH_SHUFFLE, PATH_SHUT_LOCK, PHONE_HEADLINE, PHONE_LEDE,
 } from './phoneCopy'
 import '../../../styles/pages/home-phone.css'
@@ -140,6 +140,7 @@ export default function PhoneHome() {
         <div className="mh-pad">
           <div className="mh-act">{randomise}<p>{note}</p></div>
           <Link className="mh-go" to="/projects">Open the toolkit<Line d={PATH_ARROW} /></Link>
+          <p className="mh-start">{FREE_LINE}</p>
         </div>
         <div className="sr-only" role="status" aria-live="polite">{said}</div>
       </section>
@@ -215,7 +216,7 @@ export default function PhoneHome() {
         lead={null}
         actions={<>
           <Link className="mh-go" to="/projects">Open the toolkit<Line d={PATH_ARROW} /></Link>
-          <p>Free to start. No account needed.</p>
+          <p>{FREE_LINE}</p>
         </>}
       />
     </div>
