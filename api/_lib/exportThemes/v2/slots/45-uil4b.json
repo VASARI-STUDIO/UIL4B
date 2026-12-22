@@ -2913,193 +2913,13 @@
     "project"
    ]
   },
-  "palette.mark": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark4": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark5": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text": {
-   "type": "text",
-   "default": "Suggested share",
-   "size": 12,
-   "lines": 1,
-   "width": 560,
-   "limit": 31,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-b": {
-   "type": "text",
-   "default": "Bone",
-   "size": 15,
-   "lines": 1,
-   "width": 560,
-   "limit": 30,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b2": {
-   "type": "text",
-   "default": "White",
-   "size": 15,
-   "lines": 1,
-   "width": 160,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b3": {
-   "type": "text",
-   "default": "Ink",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b4": {
-   "type": "text",
-   "default": "Night",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b5": {
-   "type": "text",
-   "default": "Accent",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b6": {
-   "type": "text",
-   "default": "Text 3",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b7": {
-   "type": "text",
-   "default": "Hi",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text-c": {
+  "palette.job": {
    "type": "text",
    "default": "The page",
-   "size": 12,
+   "size": 15,
    "lines": 1,
-   "width": 560,
-   "limit": 31,
+   "width": 288,
+   "limit": 29,
    "pages": [
     "palette"
    ],
@@ -3108,13 +2928,13 @@
     "project"
    ]
   },
-  "palette.text-c2": {
+  "palette.job2": {
    "type": "text",
    "default": "Panels",
-   "size": 12,
+   "size": 15,
    "lines": 1,
-   "width": 160,
-   "limit": 8,
+   "width": 128,
+   "limit": 13,
    "pages": [
     "palette"
    ],
@@ -3123,13 +2943,13 @@
     "project"
    ]
   },
-  "palette.text-c3": {
+  "palette.job3": {
    "type": "text",
    "default": "Text",
-   "size": 12,
+   "size": 15,
    "lines": 1,
-   "width": 80,
-   "limit": 8,
+   "width": 128,
+   "limit": 13,
    "pages": [
     "palette"
    ],
@@ -3138,13 +2958,13 @@
     "project"
    ]
   },
-  "palette.text-c4": {
+  "palette.job4": {
    "type": "text",
    "default": "The dark page",
-   "size": 12,
-   "lines": 2,
-   "width": 80,
-   "limit": 16,
+   "size": 15,
+   "lines": 1,
+   "width": 128,
+   "limit": 13,
    "pages": [
     "palette"
    ],
@@ -3153,12 +2973,12 @@
     "project"
    ]
   },
-  "palette.text-c5": {
+  "palette.job5": {
    "type": "text",
    "default": "The brand blue. Fills, the mark, selected things",
-   "size": 12,
-   "lines": 4,
-   "width": 80,
+   "size": 16,
+   "lines": 1,
+   "width": 412,
    "limit": 48,
    "pages": [
     "palette"
@@ -3168,13 +2988,13 @@
     "project"
    ]
   },
-  "palette.text-c6": {
+  "palette.job6": {
    "type": "text",
    "default": "The quietest text",
-   "size": 12,
-   "lines": 2,
-   "width": 80,
-   "limit": 17,
+   "size": 16,
+   "lines": 1,
+   "width": 412,
+   "limit": 42,
    "pages": [
     "palette"
    ],
@@ -3182,12 +3002,12 @@
     "sample"
    ]
   },
-  "palette.text-c7": {
+  "palette.job7": {
    "type": "text",
    "default": "The highlight. Once a page, behind dark text",
-   "size": 12,
-   "lines": 4,
-   "width": 80,
+   "size": 16,
+   "lines": 1,
+   "width": 412,
    "limit": 44,
    "pages": [
     "palette"
@@ -3196,12 +3016,56 @@
     "sample"
    ]
   },
-  "palette.text2": {
+  "palette.mark-b": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark-b2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark-b3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.mark-b4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.name": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "Bone",
+   "size": 22,
    "lines": 1,
-   "width": 160,
+   "width": 288,
    "limit": 15,
    "pages": [
     "palette"
@@ -3209,29 +3073,15 @@
    "shapes": [
     "sample",
     "project"
-   ]
-  },
-  "palette.text3": {
-   "type": "text",
-   "default": "Share",
-   "size": 12,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
    ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
+   "brand": "colour"
   },
-  "palette.text4": {
+  "palette.name2": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "White",
+   "size": 22,
    "lines": 1,
-   "width": 80,
+   "width": 128,
    "limit": 8,
    "pages": [
     "palette"
@@ -3239,15 +3089,94 @@
    "shapes": [
     "sample",
     "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name3": {
+   "type": "text",
+   "default": "Ink",
+   "size": 22,
+   "lines": 1,
+   "width": 128,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name4": {
+   "type": "text",
+   "default": "Night",
+   "size": 22,
+   "lines": 1,
+   "width": 128,
+   "limit": 8,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name5": {
+   "type": "text",
+   "default": "Accent",
+   "size": 24,
+   "lines": 1,
+   "width": 412,
+   "limit": 26,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name6": {
+   "type": "text",
+   "default": "Text 3",
+   "size": 24,
+   "lines": 1,
+   "width": 412,
+   "limit": 27,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name7": {
+   "type": "text",
+   "default": "Hi",
+   "size": 24,
+   "lines": 1,
+   "width": 412,
+   "limit": 27,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
    ]
   },
-  "palette.text5": {
+  "palette.reads": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "Dark text 16.8:1",
+   "size": 15,
    "lines": 1,
-   "width": 80,
-   "limit": 8,
+   "width": 1212,
+   "limit": 73,
    "pages": [
     "palette"
    ],
@@ -3256,12 +3185,100 @@
     "project"
    ]
   },
-  "palette.text6": {
+  "palette.reads2": {
+   "type": "text",
+   "default": "Dark text 18.4:1",
+   "size": 15,
+   "lines": 1,
+   "width": 892,
+   "limit": 43,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.reads3": {
+   "type": "text",
+   "default": "Light text 16.8:1",
+   "size": 15,
+   "lines": 1,
+   "width": 732,
+   "limit": 26,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.reads4": {
+   "type": "text",
+   "default": "Light text 17.9:1",
+   "size": 15,
+   "lines": 1,
+   "width": 572,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.reads5": {
+   "type": "text",
+   "default": "Light text 4.88:1",
+   "size": 16,
+   "lines": 1,
+   "width": 412,
+   "limit": 22,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ]
+  },
+  "palette.reads6": {
+   "type": "text",
+   "default": "Light text 5.29:1",
+   "size": 16,
+   "lines": 1,
+   "width": 412,
+   "limit": 23,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.reads7": {
+   "type": "text",
+   "default": "Dark text 16.6:1",
+   "size": 16,
+   "lines": 1,
+   "width": 412,
+   "limit": 23,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.text": {
    "type": "text",
    "default": "The colours, by how much they are used",
-   "size": 12,
+   "size": 44,
    "lines": 1,
-   "width": 80,
+   "width": 1120,
    "limit": 38,
    "pages": [
     "palette"
@@ -3269,34 +3286,6 @@
    "shapes": [
     "sample",
     "project"
-   ]
-  },
-  "palette.text7": {
-   "type": "text",
-   "default": "Share",
-   "size": 12,
-   "lines": 1,
-   "width": 80,
-   "limit": 8,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text8": {
-   "type": "text",
-   "default": "The colours, by how much they are used",
-   "size": 44,
-   "lines": 1,
-   "width": 1120,
-   "limit": 43,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
    ]
   },
   "slides.box": {
