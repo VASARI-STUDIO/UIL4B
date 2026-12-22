@@ -1,13 +1,14 @@
 // The small working pictures inside the Help page's answers (/learn/help).
 //
 // Each one is drawn by the function the tool itself runs, so the picture is the
-// claim: the tint strip is generateTintScale(), the contrast reading is
+// claim: the tint strip is tintsFor(), the contrast reading is
 // contrastRatio(), the type ladder is stepPx(), the allowance bars are
 // AI_LIMITS, the counts are the tool lists. Nothing here is a typed number.
 import { useId, useMemo, useRef, useState } from 'react'
-import { contrastRatio, generateTintScale, T_LABELS } from '../utils/colors'
+import { contrastRatio, T_LABELS } from '../utils/colors'
 import { stepName, stepPx } from '../utils/fluidType'
 import { DEFAULT_DESIGN, tintConfigFor } from '../data/designDefaults'
+import { tintsFor } from '../utils/projectTints'
 import { freeFormats } from '../config/exportFormats'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../config/plans'
 import { SOON_TOOLS } from '../data/helpStart'
@@ -41,7 +42,7 @@ export function ColourDemo() {
   const [draft, setDraft] = useState(base.hex.toUpperCase())
   const [pick, setPick] = useState(base.anchor)
 
-  const ramp = useMemo(() => generateTintScale({ ...base, hex }), [base, hex])
+  const ramp = useMemo(() => tintsFor(hex).scale, [hex])
   const files = useMemo(() => freeFormats(), [])
   if (ramp.length !== T_LABELS.length) return null
 

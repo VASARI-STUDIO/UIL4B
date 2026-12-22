@@ -86,7 +86,7 @@ test('primitives: tints nest as role/step, the brand colour is role/base, and wh
   }
   for (const state of ['success', 'warning', 'error', 'info']) assert.ok(names.has(`${state}/500`), `${state}/500`)
   assert.equal(hexOf(prim.primary.base), '#1f4b8e', 'base is the exact brand colour')
-  assert.notEqual(hexOf(prim.primary.base), hexOf(prim.primary['500']), 'the brand colour is not the 500 stop')
+  assert.equal(hexOf(prim.primary['500']), '#1f4b8e', 'the brand colour is the 500 stop')
   assert.equal(hexOf(prim.base.white), '#ffffff')
   assert.equal(hexOf(prim.base.black), '#000000')
 })
