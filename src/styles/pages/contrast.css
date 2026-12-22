@@ -599,7 +599,7 @@
   .cc .cc-frame[data-compact] .cs--phone .cs-tag { padding-block: var(--s-1); }
   .cc .cc-frame[data-compact] .cs-form.cs--phone .cs-row:first-child .cs-cell { min-height: 88px; align-content: center; }
   /* With the band hidden, a fade says there is more: the band holds its button only while there is. */
-  .cc .cc-frame[data-compact] .tp-frame:has(.tp-more-band > .tp-more) .tp-stage:not(:focus-visible) { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+  .cc .cc-frame[data-compact] .tp-frame:has(.tp-more-band > .tp-more) .tp-stage:not(:focus-visible) { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 }
 
 /* While the Details sheet is open everything behind it is inert, the Details and Copy bar included
