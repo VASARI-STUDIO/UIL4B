@@ -4,9 +4,12 @@
 //    toast. A refused clipboard still toasts.
 // 2. In the full preview on a narrow phone, the scene picker shows the scene's name.
 // 3. Opening "Random settings" on a short phone does not scroll the page.
+// 4. In the phone preview, the text check's panel leaves "More below" free to tap.
+// 5. A stop added with + takes its place in the list, and Start and End name the outer stops.
 //
 // BREAK: pass no `quiet` from copyCode (test 1 sees a toast); drop the narrow-dock rule in
-// gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3).
+// gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3); set MORE_ROOM to 12
+// in GradientPreviewDialog.jsx (test 4); append the new stop in addStopAt (test 5).
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
 import { openRandomSettings } from './gradient-controls.js'
@@ -47,6 +50,41 @@ test.describe('Gradient copy on a phone', () => {
     })
     await page.locator('.grd-dock-copy').click()
     await expect(page.locator('.toast').filter({ hasText: 'Failed to copy' })).toBeVisible()
+  })
+})
+
+for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568]]) {
+  test.describe(`Gradient text check at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
+
+    test('its panel does not cover More below', async ({ page }) => {
+      await arrive(page, 'a designer scrolling the hero preview')
+      await page.getByRole('button', { name: /^Preview/ }).first().click()
+      await expect(page.locator('.gpv-tag')).toBeVisible()
+      const more = page.locator('.gpv').getByRole('button', { name: 'Scroll the preview down' })
+      await expect(more).toBeVisible()
+      const free = () => more.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return [.1, .5, .9].every((x) => [.1, .5, .9].every((y) => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y))))
+      })
+      await expect.poll(free, { message: 'the whole button takes a tap' }).toBe(true)
+    })
+  })
+}
+
+test.describe('Gradient stop list', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('a new stop is listed where it sits, between Start and End', async ({ page }) => {
+    await arrive(page, 'a designer adding a stop')
+    const at = () => page.locator('.grd-stop-pos').allTextContents().then((all) => all.map(parseFloat))
+    const before = await at()
+    await page.locator('.grd-panel').getByRole('button', { name: /^Add/ }).first().click()
+    await expect.poll(async () => (await at()).length).toBe(before.length + 1)
+    const now = await at()
+    expect(now).toEqual([...now].sort((a, b) => a - b))
+    const names = await page.locator('.grd-stop-role').allTextContents()
+    expect(names.indexOf('End') === -1 || names.indexOf('End') === names.length - 1, `End is last: ${names}`).toBe(true)
   })
 })
 

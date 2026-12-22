@@ -1268,16 +1268,21 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       toast?.(`A gradient can contain up to ${MAX_STOPS} stops`)
       return null
     }
-    const idx = stops.length // appended below, so this is the new stop's index
+    // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
+    // have been dragged past each other there is no such place, and it goes last.
+    const at = Math.round(pct)
+    const inOrder = stops.every((s, i) => !i || stops[i - 1].position <= s.position)
+    const after = stops.findIndex(s => s.position > at)
+    const idx = inOrder && after >= 0 ? after : stops.length
     // The rail draws in the space the canvas really uses, so the new stop is
     // sampled in that one and the gradient looks the same after the add.
     const railSpace = supportsOklchGradients ? space : 'srgb'
     beginEdit(false)
-    setStops(prev => [...prev, { color: newStopColour(prev, pct, railSpace), position: Math.round(pct) }])
+    setStops(prev => [...prev.slice(0, idx), { color: newStopColour(prev, pct, railSpace), position: at }, ...prev.slice(idx)])
     selectOnly(idx)
     focusStopRef.current = idx
     return idx
-  }, [stops.length, space, guardEdit, toast, selectOnly, beginEdit])
+  }, [stops, space, guardEdit, toast, selectOnly, beginEdit])
 
   const addStop = useCallback(() => {
     const sorted = [...stops].sort((a, b) => a.position - b.position)
@@ -2291,7 +2296,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   {/* The role and shade ("Primary 500"), or "Custom" when the
                       colour is not one of the palette's. The accessible name
                       stays "Select stop N, #HEX"; this is its description. */}
-                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === 0 ? 'Start' : i === stops.length - 1 ? 'End' : 'Mid') : role.label}</span>
+                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === sortedForBar[0].i ? 'Start' : i === sortedForBar.at(-1).i ? 'End' : 'Mid') : role.label}</span>
                   <span className="grd-stop-hex">{s.color.toUpperCase()}</span>
                   <span className="grd-stop-pos">{Math.round(s.position)}%</span>
                 </button>
