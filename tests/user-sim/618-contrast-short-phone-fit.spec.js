@@ -31,7 +31,7 @@ const open = async (browser, { width, height }, theme, saved) => {
   watch(page, `a ${width}x${height} phone, ${theme}, ${saved ? 'saved palette' : 'no palette'}`)
   await go(page, saved ? URL : '/create/contrast?fg=0B0C0E&bg=F59E0B')
   await page.evaluate(() => document.fonts.ready)
-  await expect(page.locator('.cc .ps-dock')).toBeVisible()
+  if (width < 768) await expect(page.locator('.cc .ps-dock')).toBeVisible() // the picker row is phone only
   await expect(page.locator('html'), 'the theme under test is applied').toHaveAttribute('data-theme', theme)
   await page.waitForTimeout(150) // frame height is set in a layout effect plus one resize pass
   return { ctx, page }
