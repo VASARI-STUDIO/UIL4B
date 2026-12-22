@@ -65,7 +65,8 @@ for (const [width, height] of [[320, 568], [390, 600]]) {
             stage.scrollTop = stage.scrollHeight
             // The States root pads its own foot, so read its last child.
             const foot = el.matches('.sc-states') ? Math.max(...[...el.querySelectorAll('*')].map((c) => c.getBoundingClientRect().bottom)) : el.getBoundingClientRect().bottom
-            return stage.getBoundingClientRect().bottom - foot
+            // To the footer line, so an empty "More below" band counts as blank.
+            return el.closest('.ps').querySelector('.ps-info').getBoundingClientRect().top - foot
           })
           expect(blank, `${name}: blank under the content`).toBeLessThanOrEqual(17)
         }).toPass()

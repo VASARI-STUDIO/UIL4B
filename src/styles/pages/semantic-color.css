@@ -697,6 +697,8 @@
 @media (max-width: 767px) {
   .stc .stc-frame-box { border-radius: 14px; }
   .stc .ps--phone .ps-head { height: 52px; }
+  /* At the end of a scroll the "More below" band has nothing in it: give its 44px back, so no blank is left. */
+  .stc .ps--phone .tp-more-band:empty { display: none; }
   .stc .ps--phone .ps-dock { padding: 6px 12px; }
   .stc .ps--phone .ps-pick { white-space: nowrap; padding: 0 12px; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
