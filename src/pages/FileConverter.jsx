@@ -1691,6 +1691,7 @@ function VideoConvert({ toast, visible, onHold }) {
         inputs: [{ name: inName, data: file }],
         args: videoToAnimationArgs({
           format: target.id, input: inName, fps: timing.fps, width: wide.width, within: wide.within, plays, quality,
+          height: outSize?.h, sourceRate: timing.rate,
           start, length: trimmed ? clipLen : 0,
           crop, pad, turn, flipH, flipV, speed, direction: dir, colours, dither, sound: soundOn, adjust: adj, seconds: outSeconds, censor: cen, key: keyOn,
           fill: outside.transparent ? TRANSPARENT : outside.colour, cut, radius, sheet, maxFrames: ENGINE_MAX_FRAMES,
@@ -1728,7 +1729,7 @@ function VideoConvert({ toast, visible, onHold }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, wide.width, wide.within, timing.fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
+  }, [file, working, fmt, wide.width, wide.within, timing.fps, timing.rate, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
 
   const cancel = () => {
     runRef.current++

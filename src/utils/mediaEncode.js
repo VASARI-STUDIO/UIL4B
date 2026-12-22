@@ -541,6 +541,23 @@ const X264_CRF = { low: 30, medium: 23, high: 18 }
 const VP8_CRF = { low: 40, medium: 24, high: 10 }
 // Sound bit rates by Quality: AAC (MP4, MOV, MKV), Opus (WebM), and MP3's VBR
 // quality scale, where a lower number is better.
+// VP8 has no constant-quality mode of its own: with no target libvpx falls back
+// to 256 kb/s, far too little for a large picture. So the target grows with the
+// pixels per second, in bits per pixel, and never drops below the minimum that
+// keeps a small clip at about that old default. VP8_CRF stays as the floor on
+// the quantiser. The realtime deadline at cpu-used 5 (VP8 takes -16 to 16)
+// encodes a 1080p clip many times faster than the default good deadline.
+const VP8_BITS_PER_PIXEL = { low: 0.05, medium: 0.1, high: 0.2 }
+const VP8_MIN_RATE = { low: 192_000, medium: 256_000, high: 384_000 }
+const VP8_SPEED = ['-deadline', 'realtime', '-cpu-used', '5']
+
+/** The VP8 target bit rate. A side or rate that is not known is assumed: 16:9, 30 fps. */
+export function webmBitRate({ width, height, rate, quality = 'medium' } = {}) {
+  const w = width > 0 ? width : SMALL_WIDTH
+  const h = height > 0 ? height : (w * 9) / 16
+  const perSecond = w * h * (rate > 0 ? rate : FALLBACK_FPS)
+  return `${Math.round(Math.max(VP8_MIN_RATE[quality], perSecond * VP8_BITS_PER_PIXEL[quality]) / 1000)}k`
+}
 const AAC_RATE = { low: '96k', medium: '128k', high: '192k' }
 const OPUS_RATE = { low: '64k', medium: '96k', high: '128k' }
 const MP3_VBR = { low: '6', medium: '4', high: '2' }
@@ -760,7 +777,7 @@ export function soundState(fmt, { hasSound = null, direction = 'forward' } = {})
  * then the output name. `palette` is the GIF palette chain appended to any
  * filter that came before it.
  */
-function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null, ownRate = false }) {
+function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null, ownRate = false, size = {} }) {
   const q = QUALITY_LEVELS.some((l) => l.id === quality) ? quality : 'medium'
   const out = `output.${fmt.engineExt || fmt.ext}`
   // `audio` is null (no sound) or { filter }: the tempo filter that matches the
@@ -814,17 +831,17 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
   // WebM / VP8. yuva420p carries the alpha channel; alt-ref frames must be off
   // for VP8 to encode alpha at all.
   const sound = audio ? [...af, '-c:a', 'libopus', '-b:a', OPUS_RATE[q]] : ['-an']
-  return [...vf, '-c:v', 'libvpx', '-b:v', '0', '-crf', String(VP8_CRF[q]), '-auto-alt-ref', '0', '-pix_fmt', 'yuva420p', ...sound, out]
+  return [...vf, '-c:v', 'libvpx', ...VP8_SPEED, '-b:v', webmBitRate({ ...size, quality: q }), '-crf', String(VP8_CRF[q]), '-auto-alt-ref', '0', '-pix_fmt', 'yuva420p', ...sound, out]
 }
 
 /**
  * The whole argument list for an image sequence already written to the
  * engine's filesystem as f0001.png… at the final size.
  */
-export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium' }) {
+export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium', width, height }) {
   const fmt = findFormat(format)
   return ['-framerate', String(clampFps(fps)), '-i', FRAME_PATTERN,
-    ...encoderArgs(fmt, { quality, plays, transparentGif: true })]
+    ...encoderArgs(fmt, { quality, plays, transparentGif: true, size: { width, height, rate: clampFps(fps) } })]
 }
 
 // ── Adjust: brightness, contrast, saturation, hue, blur, fades ───────────────
@@ -986,6 +1003,7 @@ export function videoToAnimationArgs({
   colours = GIF_COLOURS_MAX, dither = 'pattern',
   fill = TRANSPARENT, cut = 'none', radius = CORNER_DEFAULT, sheet = null, maxFrames = MAX_FRAMES,
   sound = false, adjust = null, seconds = 0, censor = null, key = null, within = false,
+  height, sourceRate = null,
 }) {
   const fmt = findVideoFormat(format)
   const w = Math.max(2, Math.min(MAX_ANIMATION_SIDE, Math.round(Number(width) || SMALL_WIDTH)))
@@ -1027,7 +1045,9 @@ export function videoToAnimationArgs({
   // Transparency in a GIF is one palette slot, reserved only when something
   // in the picture is actually transparent.
   const transparentGif = outside.transparent && (!!pad || cut !== 'none' || keyed.length > 0)
-  return [...args, ...encoderArgs(fmt, { quality, plays, filters, transparentGif, maxFrames, audio, ownRate: fps == null, gif: fmt.id === 'gif' ? { colours, dither } : null })]
+  // Frames a second in the saved file: the fixed rate, else the clip's own at this speed.
+  const size = { width: w, height, rate: fps != null ? clampFps(fps) : sourceRate * (speed || 1) }
+  return [...args, ...encoderArgs(fmt, { quality, plays, filters, transparentGif, maxFrames, audio, size, ownRate: fps == null, gif: fmt.id === 'gif' ? { colours, dither } : null })]
 }
 
 /**

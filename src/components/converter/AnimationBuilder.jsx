@@ -356,7 +356,7 @@ export default function AnimationBuilder({ toast, onHold }) {
     try {
       bytes = await runJob(ffmpeg, {
         inputs,
-        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality }),
+        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality, width: w, height: h }),
         output: `output.${target.ext}`,
         onFrame: (f) => { if (!stale()) setJob({ stage: 'encode', done: f, total, unit: 'frames' }) },
       })
