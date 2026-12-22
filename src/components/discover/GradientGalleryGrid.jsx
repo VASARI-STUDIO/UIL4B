@@ -4,35 +4,26 @@ import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { gradientItemCss } from '../../data/gradientGallery'
 import { gradientMeta } from '../../utils/galleryMeta'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
+import useLikes from '../../hooks/useLikes'
+import { GRADIENT_LIKES_KEY, flipLike } from '../../utils/likes'
 
 // The browse grid on /discover/gradients. The rows come from the page that
-// renders it: swatches are plain CSS backgrounds, likes live in localStorage.
+// renders it: swatches are plain CSS backgrounds, likes are account data.
 // A tile opens the preview dialog, which holds the stops, the text contrast and
 // the hand-off to the Gradient Generator (the ?gs= URL scheme).
 
-const LIKES_KEY = 'vs-gradient-likes'
-
-function loadLikes() {
-  try { return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) || '[]')) } catch { return new Set() }
-}
-
 export default function GradientGalleryGrid({ toast, gradients = [], labelledBy }) {
-  const [likes, setLikes] = useState(loadLikes)
+  const likes = useLikes(GRADIENT_LIKES_KEY)
   const [previewAt, setPreviewAt] = useState(null)
   const closePreview = useCallback(() => setPreviewAt(null), [])
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and
-  // the like lands once it succeeds. The stored set is read again after the
-  // wait, because signing in may have merged the account's likes into it, and
-  // written before the state, because a popup grid can close during sign-in.
+  // the like lands once it succeeds. flipLike reads the stored set again after
+  // the wait, because signing in may have merged the account's likes into it.
   const toggleLike = useCallback(async (id) => {
     if (!await requireLogin('like gradients', { free: true, signup: true })) return
-    const next = loadLikes()
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    try { localStorage.setItem(LIKES_KEY, JSON.stringify([...next])) } catch { /* quota / disabled */ }
-    setLikes(next)
+    flipLike(GRADIENT_LIKES_KEY, id)
   }, [requireLogin])
 
   const copyCss = useCallback(async (g) => {
