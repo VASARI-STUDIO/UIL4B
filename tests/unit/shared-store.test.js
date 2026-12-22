@@ -101,3 +101,50 @@ test('updating a project another tab deleted is a failure', () => {
   assert.equal(changeExisting(a, 'me', 'one', (p) => ({ ...p, name: 'x' })), null)
   assert.deepEqual(ids(a), [])
 })
+
+// Changes storage refused are laid over newer copies by the rules two devices are merged by.
+const at = (day) => `2026-09-0${day}T00:00:00.000Z`
+/** Tab `a` holds `change` (refused); tab `b` then makes `other`. */
+const clash = (start, change, other) => {
+  const [a, b, storage] = twoTabs()
+  a.update('me', () => start)
+  storage.full = true
+  a.update('me', change)
+  storage.full = false
+  b.update('me', other)
+  return a.read().me
+}
+const edit = (patch) => (list) => list.map((p) => ({ ...p, ...patch }))
+const one = { id: 'one', name: 'One', updatedAt: at(1) }
+
+test('held saved colours are combined with the other tab’s, by hex', () => {
+  const [p] = clash([one],
+    edit({ savedColors: [{ hex: '#aa0000' }], colorsAt: at(2) }),
+    edit({ savedColors: [{ hex: '#AA0000' }, { hex: '#00BB00' }], colorsAt: at(3) }))
+  assert.deepEqual(p.savedColors.map((c) => c.hex.toUpperCase()), ['#AA0000', '#00BB00'])
+  assert.equal(p.colorsAt, at(3))
+})
+
+test('a held icon does not replace one chosen later, and a later one survives a newer edit', () => {
+  const [older] = clash([one], edit({ icon: 'mine', iconAt: at(2) }), edit({ icon: 'theirs', iconAt: at(3) }))
+  assert.equal(older.icon, 'theirs')
+  const [newer] = clash([one], edit({ icon: 'mine', iconAt: at(4) }), edit({ name: 'Edited', updatedAt: at(3) }))
+  assert.deepEqual([newer.icon, newer.name], ['mine', 'Edited'])
+})
+
+test('a held new project does not replace a newer copy of itself', () => {
+  const held = { id: 'two', name: 'Mine', updatedAt: at(2) }
+  const list = clash([], () => [held], () => [{ ...held, name: 'Newer', updatedAt: at(3) }])
+  assert.deepEqual(list.map((p) => p.name), ['Newer'])
+})
+
+test('a held record with a newer delete noted against it is dropped', () => {
+  const storage = memory()
+  const notes = sharedStore('notes', () => storage)
+  const list = sharedStore('list', () => storage, { tombstones: (account) => notes.read()[account] })
+  storage.full = true
+  list.update('me', () => [{ id: 'gone', updatedAt: at(1) }, { id: 'edited', updatedAt: at(5) }])
+  storage.full = false
+  notes.update('me', () => ({ gone: at(3), edited: at(3) }))
+  assert.deepEqual(list.read().me.map((p) => p.id), ['edited'])
+})

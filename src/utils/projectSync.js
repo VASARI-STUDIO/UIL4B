@@ -293,10 +293,13 @@ export function payloadBytes(payload) {
  * that names its cause is the whole point of the fix, and a component that
  * mapped error codes to prose would put that mapping out of reach of a unit
  * test. Every branch says the same two things first — your work is safe, and
- * this device is still the copy that has it.
+ * this device is still the copy that has it, unless `held`: the browser
+ * refused a write, so those changes live only in the open tab.
  */
-export function syncFailureMessage(reason, detail) {
-  const safe = 'Everything is still saved on this device.'
+export function syncFailureMessage(reason, detail, { held = false } = {}) {
+  const safe = held
+    ? 'Some changes couldn’t be saved in this browser. Keep this tab open until they reach your account.'
+    : 'Everything is still saved on this device.'
   if (reason === 'too-large') {
     return `Your projects are too large to sync to your account (${detail || 'over the size limit'}). ${safe} Deleting or archiving a project with a large logo will let syncing resume.`
   }

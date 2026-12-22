@@ -7,10 +7,13 @@
 // blocked) is held in this tab, laid over every fresh read, and written again
 // with the next save. DOM-free so a unit test can pin it.
 
+import { mergeProjects, newerSide } from './projectSync.js'
+
+const NOT_SAVED_MESSAGE = 'That project could not be saved. Your work is kept here. Try again.'
 /** The error a save throws when nothing was stored; the code tells it from the project cap. */
-export const notSavedError = () => Object.assign(
-  new Error('That project could not be saved. Your work is kept here. Try again.'), { code: 'project-not-saved' },
-)
+export const notSavedError = () => Object.assign(new Error(NOT_SAVED_MESSAGE), { code: 'project-not-saved' })
+/** For a surface that only holds the message. */
+export const isNotSavedMessage = (message) => message === NOT_SAVED_MESSAGE
 export const isNotSavedError = (error) => error?.code === 'project-not-saved'
 
 // An account's entry is a list of records with ids, or a map of id to value.
@@ -39,24 +42,37 @@ function note(changes, before, after) {
   for (const id of was.keys()) if (!now.has(id)) changes.set(id, { gone: true })
 }
 
+/**
+ * A held record against the fresh copy, by the rules two devices are merged by
+ * (projectSync). Undefined when a delete noted since removes it.
+ */
+function settle(mine, fresh, tombstones) {
+  const [record] = mergeProjects([mine], fresh ? [fresh] : [], { localTombstones: tombstones }).list
+  // An icon choice has its own stamp, so the later one stays whichever copy won.
+  const icon = [mine, fresh].find((copy) => copy && newerSide(record?.iconAt, copy.iconAt) === 'remote')
+  return record && icon ? { ...record, icon: icon.icon, iconAt: icon.iconAt } : record
+}
+
 /** Lay the held changes over a fresh copy of the entry. */
-function lay(entry, { list, changes }) {
+function lay(entry, { list, changes }, tombstones) {
   const out = byId(entry)
   for (const [id, { value, fields, gone }] of changes) {
     const fresh = out.get(id)
     if (gone) out.delete(id)
-    else if (!fields) out.set(id, value)
+    else if (!list) out.set(id, value)
     // An edit to a record another tab has since deleted leaves it deleted.
-    else if (fresh) {
-      const mine = Object.fromEntries(fields.map((key) => [key, value[key]]))
-      const theirsIsNewer = fresh.updatedAt > value.updatedAt
-      out.set(id, theirsIsNewer ? { ...mine, ...fresh } : { ...fresh, ...mine })
+    else if (!fields || fresh) {
+      const mine = fields ? { ...fresh, ...Object.fromEntries(fields.map((key) => [key, value[key]])) } : value
+      const record = settle(mine, fresh, tombstones)
+      if (record) out.set(id, record)
+      else out.delete(id)
     }
   }
   return list ? [...out.values()] : Object.fromEntries(out)
 }
 
-export function sharedStore(key, storage = () => globalThis.localStorage) {
+/** `tombstones(account)` gives the noted deletes, so a held record cannot outlive one. */
+export function sharedStore(key, storage = () => globalThis.localStorage, { tombstones } = {}) {
   // What storage refused, by account.
   const held = new Map()
 
@@ -65,7 +81,7 @@ export function sharedStore(key, storage = () => globalThis.localStorage) {
   }
   const read = () => {
     const all = stored()
-    for (const [account, pending] of held) all[account] = lay(all[account], pending)
+    for (const [account, pending] of held) all[account] = lay(all[account], pending, tombstones?.(account))
     return all
   }
   const write = (all) => {
@@ -99,7 +115,9 @@ export function sharedStore(key, storage = () => globalThis.localStorage) {
     },
     /** Try again to write what storage refused. */
     flush() { if (held.size) write(read()) },
-    /** The account's data was cleared from this browser: drop what was held for it. */
+    /** True while this tab holds changes storage refused. */
+    holding: () => held.size > 0,
+    /** The account signed out or its data was cleared here: drop what was held. */
     forget() { held.clear() },
   }
 }
