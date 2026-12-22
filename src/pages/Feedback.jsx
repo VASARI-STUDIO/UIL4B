@@ -141,6 +141,8 @@ export default function Feedback({ toast }) {
   useEffect(() => {
     if (delivery.status === 'sent') return
     const typed = (message !== seedMessage || subject !== seedSubject || contact !== '') && !!(message || subject || contact)
+    // Arriving from a link that seeds its own message leaves an earlier draft alone.
+    if (!typed && seedMessage + seedSubject && readKept(DRAFT_KEYS.feedback, { session: true })?.from !== window.location.search) return
     writeKept(DRAFT_KEYS.feedback, typed ? { type, subject, message, contact, from: window.location.search } : undefined, { session: true })
   }, [type, subject, message, contact, seedMessage, seedSubject, delivery.status])
   useEffect(() => onDraftsDropped(() => {
