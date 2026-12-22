@@ -59,7 +59,7 @@ const CASES = [
     },
     sels: ['.ui-login-x'],
   },
-  { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
+  { route: '/projects', signin: true, sels: ['.ws-go', '.ws-more'] },
   // The sales page's Try-the-tools palette (its tool tabs, lock buttons and Randomise) and the sales footer's link rows.
   {
     route: '/',
