@@ -455,6 +455,8 @@
 /* ── Phone: intro moves to More, Start from and Base share one row ──────── */
 @media (max-width: 767px) {
   .stc .stc-page { --stc-gap: 12px; }
+  /* No rail on a phone: its empty row left 24px of scroll under the preview. */
+  .stc .stc-main { grid-template-areas: "stage"; }
   .stc .stc-lead { display: none; }
   .stc .stc-controls { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 8px; }
   .stc .stc-controls .stc-menu { display: flex; }
