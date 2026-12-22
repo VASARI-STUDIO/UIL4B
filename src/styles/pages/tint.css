@@ -670,3 +670,10 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
    (it must not size itself from the scene, which would grow without end). */
 .tt .tt-stage { position: relative; }
 .tt .tt-stage > .ps { position: absolute; inset: 0; height: auto; min-height: 0; }
+
+/* The shared stage scrolls, so its viewport has a min-height and no height, and `.tt-pv`'s
+   `height: 100%` resolved to nothing: with the page size-contained from 768, the preview was 0px
+   tall. A grid row does resolve it. Tint only: other scenes are drawn around the auto height. */
+@media (min-width: 768px) {
+  .tt .tp-viewport:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
