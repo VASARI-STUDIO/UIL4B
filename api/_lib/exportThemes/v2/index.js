@@ -11,9 +11,10 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
-import { plainLetters } from '../../../../src/config/kitLetters.js'
+import { fileWord } from '../../../../src/config/kitLetters.js'
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
+import { faceFor, measure } from '../fonts/v2/08_v2_book/lib/brand/fit.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
@@ -215,6 +216,29 @@ function withHeadingSpacing(html, family, em) {
   return html.replace(new RegExp(`(font-family:${fam}[^"]*?letter-spacing:)-?[\\d.]+em`, 'g'), `$1${em}em`)
 }
 
+// A name's longest word (the brand's, or a renamed colour's), where it is wider than the box the page sets it in: the type steps down
+// until the word fits, and at the smallest size the word may break, so it never leaves its box.
+const SMALLEST = 12
+const BOXED = /<(div|span)\b([^>]*?\sstyle="([^"]*)"[^>]*)>((?:(?!<\1\b)[\s\S])*?)<\/\1>/g
+export function fitNames(html, theme, names) {
+  if (!names?.length) return html
+  return html.replace(BOXED, (all, tag, attrs, style, inner) => {
+    const width = Number(/(?:^|;)width:([\d.]+)px/.exec(style)?.[1]), size = Number(/(?:^|;)font-size:([\d.]+)px/.exec(style)?.[1])
+    if (!width || !size) return all
+    const text = inner.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'")
+    const words = names.filter((n) => text.includes(n)).flatMap((n) => n.split(' '))
+    if (!words.length) return all
+    const role = /font-family:([^;]*)/.exec(style)?.[1] === theme.fonts.display ? 'display' : 'body'
+    const face = faceFor(theme, role, Number(/(?:^|;)font-weight:(\d+)/.exec(style)?.[1]) || undefined)
+    const track = Number(/(?:^|;)letter-spacing:(-?[\d.]+)em/.exec(style)?.[1]) || 0
+    const widest = (z) => Math.max(...words.map((w) => measure(w, face, z, track)))
+    if (widest(size) <= width) return all
+    const fitted = Math.max(Math.min(SMALLEST, size), Math.floor((size * width) / widest(size)))
+    const next = style.replace(/(^|;)font-size:[\d.]+px/, `$1font-size:${fitted}px`).replace(/(^|;)line-height:([\d.]+)px/, (_, a, l) => `${a}line-height:${Math.ceil((l * fitted) / size)}px`) + (widest(fitted) > width ? ';white-space:normal;overflow-wrap:anywhere' : '')
+    return `<${tag}${attrs.replace(`style="${style}"`, () => `style="${next}"`)}>${inner}</${tag}>`
+  })
+}
+
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
 function guardPages(theme, free, edits, single) {
   const pages = {}
@@ -238,6 +262,7 @@ function guardPages(theme, free, edits, single) {
         }
       }
       html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
+      html = fitNames(html, th, [th.brand.name])
       if (free) html = withCredit(html, th.brand?.name)
       // the person's words go in after the credit is drawn, so no edit can take it out
       return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
@@ -321,7 +346,7 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
       // the book's file list names its own PDF only when this run prints one (opt-in, see bookPdf.js); the print is the only use of this document
       const doc = buildDoc(bookPdfOn() ? { ...theme, bookPdf: true } : theme, { size: 'wide', edition })
       const pdf = await bookPdf(noScript(free ? addCreditCss(doc.html) : doc.html))
-      if (pdf) extra[`book/${theme.brand?.name ? plainLetters(theme.brand.name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
+      if (pdf) extra[`book/${theme.brand?.name ? fileWord(theme.brand.name) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
       const site = buildKitSite({ themeId, theme, brand, design, free, extra })
       return { files: { 'index.html': site.html, ...site.files } }
     }

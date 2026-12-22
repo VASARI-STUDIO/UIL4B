@@ -76,7 +76,7 @@ const value = (P, x, y, c, text) => t(P, { id: 'text', f: 'm', x, y, size: 12, l
 // the chrome every page carries: running head (name and section), folio, and the Free credit. Each takes the colour of the ground it sits on.
 function chrome(P, th, ctx, G, c) {   // c: { head, folio, credit }
   const cy = G === GRID.wide ? 672 : 1123 - 90.8 / 2 - 8;
-  return runHead(P, th, G, { part: c.part !== undefined ? c.part : ctx.secName, c: c.head, c2: c.head }) + folio(P, ctx, G, c.folio) + credit(P, ctx, c.creditX !== undefined ? c.creditX : G.m, cy, c.credit);
+  return runHead(P, th, G, { w: c.headW, part: c.part !== undefined ? c.part : ctx.secName, c: c.head, c2: c.head }) + folio(P, ctx, G, c.folio) + credit(P, ctx, c.creditX !== undefined ? c.creditX : G.m, cy, c.credit);
 }
 
 // the anchor for a Field at x = nx modules: the first of the nine candidates whose crop inks 35 to 65% of the field, else the nearest
@@ -234,7 +234,7 @@ PAGES.construction = page((P, g, ctx, th) => {
   const my16 = a4 ? ly + rows.length * rh + 16 : 608, m16 = pm(P, th, 16, cl.mark, 'cq16');
   s += place(P, lx, my16, m16) + t(P, { id: 'never-smaller-than', x: lx + m16.w + 12, y: my16, size: 12, line: 16, wt: 400, c: cl.text, h: 'Never smaller than 16 px high.' });
   s += art + L.join('');
-  s += chrome(P, th, ctx, G, { head: cl.text, part: !a4 && headBox(th, G, ctx.secName).w > 5 * G.m ? "" : undefined, folio: quiet, credit: a4 ? quiet : cl.text });
+  s += chrome(P, th, ctx, G, { head: cl.text, headW: a4 ? undefined : 4 * G.m - 16, part: !a4 && headBox(th, G, ctx.secName).w > 5 * G.m ? "" : undefined, folio: quiet, credit: a4 ? quiet : cl.text });
   s = s.replace(/$/, '') + ti.html + bd.html;
   return section(P, ctx, g, C.bone, C.ink, s);
 });

@@ -134,10 +134,10 @@ export const cover = page((P, g, ctx, th) => {
   const inFoot = !a4 && ctx.free;
   if (!inFoot && !ctx.single) s += lab(P, { fixed: true, f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
   // A4 cover: the 3D tag starts at x 218, so the Pro foot is the name alone (the full line ended 6 px short of the bevel)
-  // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and drops to the first words of the name if it would not fit
+  // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and says Visual guidelines alone if the name would not fit (the headline above carries the whole name)
   const room = ox - d - 32 - m, fits = (str) => str.length * 6.8 <= room;
   let foot = a4 ? name : `${name} Visual guidelines`;
-  if (!fits(foot)) { const w = name.split(' '); let k = w.length; while (k > 1 && !fits(w.slice(0, k).join(' '))) k--; foot = w.slice(0, k).join(' '); }
+  if (!fits(foot)) foot = fits(name) ? name : 'Visual guidelines';
   return frame(P, s, { head: false, tag: false, folio: inFoot ? 'left' : false, foot });
 });
 

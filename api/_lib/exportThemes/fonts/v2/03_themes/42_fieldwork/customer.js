@@ -3,6 +3,7 @@
 // Panels run edge to edge between the head rule and the foot rule, so the running head and foot stay readable on the paper page behind them.
 import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, secondColour, chapterColours } from './tokens.js';
 import { bigLine } from './pages.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -148,12 +149,15 @@ function ramps(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), cs = own(theme).slice(0, 8), rh = Math.floor(h / cs.length), cw = g.w / 10;
   let s = '';
   cs.forEach((c, r) => {
+    // a name too long for the first step's cell takes its own line, over the steps
+    const px = a4 ? 40 : 48, long = measure(`${c.name}  50`, faceFor(theme, 'mono', 400), 12) > cw - px - 4;
     // the colour the Tints tool scales shows the person's own ten steps
     ownRamp(c.hex, theme.source?.tintScale).steps.forEach((st, i) => {
       const tt = T(st.hex).ink, y = y0 + r * rh;
       s += rect(P, { x: i * cw, y, w: Math.ceil(cw), h: rh, bg: st.hex });
-      s += t(P, { id: 'text', f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });
-      if (st.base) s += t(P, { fixed: true, f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
+      s += t(P, { id: 'text', f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : long ? c.name : `${c.name}  ${st.step}`, ...(i || !long ? {} : { y: y + 24, st: 'white-space:nowrap;z-index:1;' }) });
+      if (long && !i) s += t(P, { fixed: true, f: 'm', x: px, y: y + 8, size: 12, c: tt, h: String(st.step) });
+      if (st.base) s += t(P, { fixed: true, f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), st: 'white-space:nowrap;z-index:1;', y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
     });
   });
   return fwFrame(P, s);
@@ -197,7 +201,7 @@ function scale(theme, size, ctx) {
   const name = theme.brand.name, first = name.split(' ')[0];
   let y = g.liveTop - 8, s = '';
   sizes.forEach((sz) => {
-    const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? first : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
+    const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? (measure(first, faceFor(theme, 'display'), sz) > g.inner - 72 ? 'Aa Bb Cc' : first) : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
     s += t(P, { id: 'text', f: 'm', x: g.col(0), y: y + Math.round(line / 2) - 8, size: 12, c: tt, h: String(sz) });
     s += t(P, { id: 'text-b', f: 'd', x: g.col(0) + 72, y, w: g.inner - 72, size: sz, line, c: tt, h: txt });
     y += line + (a4 ? 88 : sz > 48 ? 8 : 12);

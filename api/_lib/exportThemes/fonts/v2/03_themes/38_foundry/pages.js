@@ -791,12 +791,17 @@ const weights = page((P, B, a4, ctx, theme) => {
   return s;
 }, { panel: false });
 
+// A type step is shown at its true size, so a brand name too long for the line gives way to its first word, then to the alphabet
+const specimen = (theme, u, w) => {
+  const fits = (x) => measure(x, faceFor(theme, u.f === 'd' ? 'display' : 'body', u.weight), u.draw ?? u.size, u.ls ?? 0) <= w;
+  return !theme.source || u.f !== 'd' ? u.sample : [u.sample, theme.brand.name.split(' ')[0]].find(fits) || 'Aa Bb Cc Dd';
+};
 const scale = page((P, B, a4, ctx, theme) => {
   const U = theme.uiType, X = B.x + 32, W = B.w - 64, pitch = a4 ? 128 : 72; let s = '';
   U.forEach((u, i) => {
     const y = B.y + (a4 ? 16 : 12) + i * pitch;
     if (i) s += hr(P, X, y, W, C.line);
-    s += t(P, { id: 'sample', f: u.f || 'b', x: X, y: y + (a4 ? 16 : Math.round((pitch - (u.drawLine ?? u.line)) / 2)), size: u.draw ?? u.size, line: u.drawLine ?? u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', h: u.sample });
+    s += t(P, { id: 'sample', f: u.f || 'b', x: X, y: y + (a4 ? 16 : Math.round((pitch - (u.drawLine ?? u.line)) / 2)), size: u.draw ?? u.size, line: u.drawLine ?? u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', h: specimen(theme, u, (a4 ? W : 580)) });
     const sx = a4 ? X : X + 596, sy = a4 ? y + 84 : y + 24;
     s += t(P, { fixed: true, f: 'm', x: sx, y: sy, size: 12, h: `${u.name}   ${u.size} / ${u.line} / ${u.weight}` });
     s += t(P, { id: 'text', x: sx, y: sy + 20, w: a4 ? W : 224, size: 12, c: 'quiet', ...(u.use === theme.rules.say.mono ? { html: rule(theme, 'mono') } : { h: u.use }) });
@@ -1288,6 +1293,9 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     if (f.kind === 'hide') { const faint = ensureContrast(K.line, theme.ground, 3); inner = lock(faint, faint, [0]); }  // faint, but still 3:1: a demo of a weak ground is not allowed to be unreadable
     if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink};text-wrap:balance">${esc(theme.brand.name)}</span></span>`;
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
+    // a long name is scaled into its tile here too, for a view that runs no script
+    const wide = theme.source && f.kind !== 'serif' ? (61 + measure(theme.brand.name, faceFor(theme, 'display', theme.type.displayWeight), 30, theme.type.track(30))) * (wrap ? 1.55 : 1) : 0;
+    if (wide > tw - 48) wrap = `transform:scale(${((tw - 48) / wide).toFixed(3)})${wrap ? ' scaleX(1.55)' : ''}`;
     s += rect(P, { id: 'all.logo', shared: true, kind: 'logo', x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });
     s += t(P, { id: 'text', x, y: y + th + 8, w: tw, size: 12, c: 'ink', ...(f.kind === 'tint' ? { html: rule(theme, 'markTint') } : { h: f.cap }) });
   });
@@ -1337,7 +1345,8 @@ const versionsNew = page((P, B, a4, ctx, theme) => {
     s += t(P, { fixed: true, f: 'm', x: B.x + 20, y: ty + 48, size: 12, c: fg, h: `--${c.name.toLowerCase()}` });
     // left-aligned to their column heads; each is centred on the band's middle line by its own height (wordmark type is 0.78 of its h)
     const mid = y + h / 2;
-    s += logo(P, 'lockup', { x: R, y: Math.round(mid - lh / 2), h: lh, fg, id: `vb${i}l`, ground: c.hex });
+    const own = theme.source && brandLayout(P, 'lockup', { h: lh, fg, id: `vb${i}l`, ground: c.hex, maxW: cw[0] + cw[1] - 24 });   // a long name shrinks, then wraps, before it can reach the symbol
+    s += own ? `<div class="a lg"${logoSlot(P)} style="left:${R}px;top:${Math.round(mid - Math.max(lh, own.h) / 2)}px;">${own.html}</div>` : logo(P, 'lockup', { x: R, y: Math.round(mid - lh / 2), h: lh, fg, id: `vb${i}l`, ground: c.hex });
     if (!theme.source) s += logo(P, 'wordmark', { x: R + cw[0], y: Math.round(mid - (wh * 0.78) / 2), h: wh, fg, id: `vb${i}w`, ground: c.hex });
     s += logo(P, 'symbol', { x: R + cw[0] + cw[1], y: Math.round(mid - sh / 2), h: sh, fg, id: `vb${i}s`, ground: c.hex });
   });

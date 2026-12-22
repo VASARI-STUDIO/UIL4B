@@ -30,6 +30,11 @@ const clampLines = (face, text, size, w, max, ls = 0) => {   // at most `max` li
 };
 const fitLines = (face, text, sizes, w, max, tr = () => 0) => {   // the largest size that holds the text in `max` lines; clamped only if the smallest still does not
   const r = fitName(text, face, w / padOf(face), sizes, { track: tr, maxLines: max });
+  if (!r.fits) {   // a long name steps down further, to six tenths, before anything is cut
+    const low = []; for (let z = Math.min(...sizes) - 1; z >= Math.min(...sizes) * 0.6; z--) low.push(z);
+    const small = fitName(text, face, w / padOf(face), low, { track: tr, maxLines: max });
+    if (small.fits) return { size: small.size, lines: small.lines };
+  }
   return r.fits ? { size: r.size, lines: r.lines } : { size: r.size, lines: clampLines(face, text, r.size, w, max, tr(r.size)) };
 };
 // a two-line set breaks after its comma when both halves hold at the size fitLines chose (so "brand kit," is never split)
@@ -293,7 +298,7 @@ function slideArt(th, kind, id, k = 1) {   // k: the page scale this art is draw
     let h = abs(0, 0, W, H, `background:${C.bone};`) + hd.html;
     const wd = [1, 0.94, 0.98, 0.58, 1, 0.9], by = M + 40 + hd.f.lines.length * hd.lh + 56;
     wd.forEach((q, i) => { h += bar(M, by + i * 40, Math.round(960 * q), 16, C.sand); });
-    return { w: W, h: H, html: h + abs(M, 600, W - 2 * M, 2, `background:${C.hair};`) + block(M, 640 - 4, fitLines(fb, name, [24, 22, 20], 800, 1).lines, 24, 32, bf, 600, C.ink) + markAt(th, W - M - markW(th, 40), 640 - 10, 40, C.ink, id) };
+    return { w: W, h: H, html: h + abs(M, 600, W - 2 * M, 2, `background:${C.hair};`) + ((n) => block(M, 640 - 4, n.lines, n.size, 32, bf, 600, C.ink))(fitLines(fb, name, [24, 22, 20], 800, 1)) + markAt(th, W - M - markW(th, 40), 640 - 10, 40, C.ink, id) };
   }
   const hs = [...STRIP_H].reverse();   // the close: the cover reversed, the contact fields over the two quiet cells on the right
   let h = stripArt(th, 0, 0, 320, 720, hs, cl, `${id}s`, so), tb;   // tb: the text block's right edge and top, for the hairlines

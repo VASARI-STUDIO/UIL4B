@@ -199,7 +199,7 @@ export const windowPage = page((P0, g, ctx, th) => {
   const dw = a4 ? 200 : 292, gap = a4 ? 24 : 40, pw = g.w - 2 * m - dw - gap;
   let s = rect(P, { x: 0, y: 0, w: g.w, h: fh, bg: fas });
   s += t(P, { fixed: true, x: m, y: 20, size: 13, line: 17, wt: 600, c: gk, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
-  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: a4 ? 40 : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
+  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: br ? fitName(th.brand.name, faceFor(th, 'display'), g.inner, [40, 36, 32, 28, 24, 20, 18, 16], { maxLines: 1 }).size : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
   s += rect(P, { x: m, y: top, w: pw, h: bot - top, bg: glass }) + rect(P, { x: g.w - m - dw, y: top, w: dw, h: bot - top, bg: glass });
   s += rect(P, { x: g.w - m - dw + dw - 44, y: top + (bot - top) * 0.42, w: 10, h: 110, bg: C.chalk });
   const mh = br ? Math.min(Math.round(g.w * 0.35), bot - top - 120, pw - 100) : Math.round(g.w * 0.35 / 3), mw = markW(th, mh);

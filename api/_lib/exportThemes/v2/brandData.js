@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
 import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
-import { drawable, plainLetters } from '../../../../src/config/kitLetters.js'
+import { drawable, fileWord } from '../../../../src/config/kitLetters.js'
 import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data
@@ -65,7 +65,7 @@ const NO_LINE = /^(?:Your main line goes here\.?|Write this in your own words\.)
 // The example copy of a brand that has not written its voice; a website never prints it.
 const FILLER = /^(?:Write this in your own words\.|Writing rule \d+|Write this \d+|Not this \d+|Trait \d+|A (?:second|third) line\.)$/i
 const PLACEHOLDER = /^(?:Your name|Your title|Your phone number|Write this in your own words\.)$|\.example$/i
-const slugOf = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand'
+const slugOf = (s) => fileWord(s) || 'brand'
 const WNAME = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' }
 const JOBS = { ground: 'The page.', text: 'Text and the mark.', action: 'Actions and links.', highlight: 'The highlight. One thing a page.', panel: 'Panels and dark grounds.', support: 'A supporting colour.' }
 
@@ -298,10 +298,28 @@ export function withDisplayFace(template, data) {
   return css + rule + template.slice(end)
 }
 
+// A long brand name on the page, at any width: text that holds the name and is wider than its box steps down until it fits, and may break
+// at the smallest size, so it never runs off the page. Drawn text is measured after the fonts load, on a resize and when a section opens.
+const FIT_NAME = `;(()=>{const words=JSON.parse(document.getElementById('brand').textContent).name.split(' ').filter(w=>w.length>3),done=new Map();let q=0;
+const fit=()=>{q=0;for(const [e,f] of done){e.style.fontSize=f;e.style.overflowWrap=e.style.whiteSpace=''}done.clear();
+const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),els=new Set();while(w.nextNode()){const e=w.currentNode.parentElement;if(e&&!e.closest('script,style,svg')&&words.some(x=>w.currentNode.data.includes(x)))els.add(e)}
+const room=e=>{let end=innerWidth-8;for(let b=e;b&&b!==document.body;b=b.parentElement){const c=getComputedStyle(b);if(b!==e&&/auto|scroll/.test(c.overflowX))return Math.min(end,b.getBoundingClientRect().left+b.scrollWidth);if(/^(inline|contents)/.test(c.display))continue;const r=b.getBoundingClientRect();if(!r.width||!b.offsetWidth)return 0;end=Math.min(end,r.right-(parseFloat(c.paddingRight)+parseFloat(c.borderRightWidth))*r.width/b.offsetWidth)}return end};
+for(const e of els){const g=document.createRange();g.selectNodeContents(e);let a=g.getBoundingClientRect(),end=room(e);if(!end||a.width<1||a.right<=end+1)continue;
+done.set(e,e.style.fontSize);let s=parseFloat(getComputedStyle(e).fontSize);const low=Math.min(s,s<14?7:12);for(let i=0;i<6&&a.right>end+1&&s>low;i++){s=Math.max(low,Math.floor(s*Math.min(.97,Math.max(.2,(end-a.left)/a.width))*10)/10);e.style.fontSize=s+'px';a=g.getBoundingClientRect();end=room(e)}
+if(a.right>end+1){e.style.whiteSpace='normal';e.style.overflowWrap='anywhere'}
+for(const o of e.parentElement.children)if(o!==e&&els.has(o)&&o.tagName===e.tagName&&parseFloat(getComputedStyle(o).fontSize)>s){if(!done.has(o))done.set(o,o.style.fontSize);o.style.fontSize=s+'px'}}};
+const ask=()=>{q=q||requestAnimationFrame(fit)};document.fonts.ready.then(ask);addEventListener('resize',ask);new MutationObserver(ask).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']})})();`
+const isLongName = (name) => String(name || '').length > 24 || String(name || '').split(' ').some((w) => w.length > 13)
+const withFittedName = (template, data) => {
+  const end = template.lastIndexOf('</script>')
+  return end < 0 || !isLongName(data?.name) ? template : template.slice(0, end) + FIT_NAME + template.slice(end)
+}
+
 /** The template with this data in it and its CSP meta set to the hash of the page's own script. */
 export function assemble(template, data) {
   template = withHeadingSpacing(template, data?.font?.spacing)
   template = withDisplayFace(template, data)
+  template = withFittedName(template, data)
   const hash = scriptHash(template)
   return template
     .replace('<!--CSP-->', () => `<meta http-equiv="Content-Security-Policy" content="${csp(hash)}">`)

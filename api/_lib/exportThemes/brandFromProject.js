@@ -2,7 +2,7 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
-import { brandLetters, plainLetters } from '../../../src/config/kitLetters.js';
+import { brandLetters, fileWord } from '../../../src/config/kitLetters.js';
 import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
@@ -134,14 +134,16 @@ function fontFace(role, family, wantWeight, category) {
 }
 
 // ---- text ----
+// The longest name the kit library draws; the app itself takes 60 letters.
+const NAME_MAX = 80;
 export const wordmarkOf = (name) => {
   const all = brandLetters(String(name ?? '').slice(0, 400)).text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').trim();  // no leading punctuation: "../x" is "x"
-  const cut = all.slice(0, 41).lastIndexOf(' ');
-  const out = all.length <= 40 ? all : all.slice(0, cut >= 12 ? cut : 40).replace(/[ .,&'-]+$/, '');  // a long name ends after a whole word
+  const cut = all.slice(0, NAME_MAX + 1).lastIndexOf(' ');
+  const out = all.length <= NAME_MAX ? all : all.slice(0, cut >= 12 ? cut : NAME_MAX).replace(/[ .,&'-]+$/, '');  // a longer name ends after a whole word
   return /[\p{L}\p{N}]/u.test(out) ? out : 'Your brand';
 };
 const slugOf = (word) => {
-  const s = plainLetters(word).split('').map((ch) => (/[a-z0-9]/.test(ch) ? ch : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 38).replace(/-$/, '');
+  const s = fileWord(word, 38);
   return `p-${s || 'brand'}`;
 };
 
@@ -277,7 +279,7 @@ const cleanStates = (v) => {
   for (const r of STATE_ROLES) {
     const x = s[r];
     if (Number.isInteger(x) && x >= 0 && x <= 9) out[r] = x;
-    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: clamp(x.custom, 0, 360) };
+    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: ((x.custom % 360) + 360) % 360 };
   }
   if (s.infoHue === 'purple' || s.infoHue === 'blue') out.infoHue = s.infoHue;
   return out;

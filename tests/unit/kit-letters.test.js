@@ -5,16 +5,18 @@
 //   2. brandLetters() drops the NFC step                                         -> "accents survive however they are typed"
 //   3. brandLetters() keeps "<" or a direction mark                             -> "markup, control, direction..."
 //   4. projectSlug / slugOf without plainLetters                                -> "file names use plain letters"
+//      or fileWord cuts at the letter                                          -> "a file name ends after a whole word"
 //   5. brandFromProject names a repeated colour "Alternative n"                  -> "a repeated colour name is numbered"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { brotliDecompressSync } from 'node:zlib'
-import { brandLetters, drawable, plainLetters } from '../../src/config/kitLetters.js'
+import { brandLetters, drawable, fileWord, plainLetters } from '../../src/config/kitLetters.js'
 import { projectSlug } from '../../src/utils/exportFileName.js'
 import { projectToBrand, wordmarkOf } from '../../api/_lib/exportThemes/brandFromProject.js'
-import { loadEngine } from '../../api/_lib/exportThemeRoute.js'
+import { loadEngine, renderThemeExport } from '../../api/_lib/exportThemeRoute.js'
+import { IDENTITY_NAME_MAX } from '../../src/utils/kitIdentity.js'
 
 const FONTS = 'api/_lib/exportThemes/fonts'
 const KEPT = [...Array(0x250 - 0xC0)].map((_, i) => String.fromCodePoint(0xC0 + i)).filter((c) => brandLetters(c).text === c)
@@ -41,7 +43,7 @@ test('markup, control, direction and invisible characters are never kept', () =>
   assert.equal(brandLetters(bad).text, '')
   assert.equal(wordmarkOf('\u202eAc<b>me</b>'), 'Acbmeb')
   assert.equal(wordmarkOf('../Émile'), 'Émile')
-  assert.ok(wordmarkOf('É'.repeat(5000)).length <= 40)
+  assert.ok(wordmarkOf('É'.repeat(5000)).length <= 80)
 })
 
 // The characters a .woff2 file can draw: its cmap table, read after undoing the file's one brotli stream (the cmap is stored as it is).
@@ -108,11 +110,21 @@ test('a repeated colour name is numbered, never "Alternative"', () => {
   assert.ok(names.some((n) => / 2$/.test(n)), names.join(', '))
 })
 
-test('a long name ends after a whole word', () => {
-  assert.equal(wordmarkOf('The Northern Rivers Community Garden and Kitchen'), 'The Northern Rivers Community Garden and')
-  assert.equal(wordmarkOf('Harbour & Hinterland Furniture Restoration, Ballina'), 'Harbour & Hinterland Furniture')
-  assert.equal(wordmarkOf('A'.repeat(60)), 'A'.repeat(40))
-  assert.equal(wordmarkOf('Exactly Forty Letters Long Brand Name Ok'), 'Exactly Forty Letters Long Brand Name Ok')
+test('a name of up to 80 letters is whole; a longer one ends after a whole word', () => {
+  for (const name of ['The Northern Rivers Community Garden and Kitchen', 'Brûlée & Crème Étoilée Pâtisserie Française de Montréal Ltée', 'Donaudampfschifffahrtsgesellschaft Wien']) assert.equal(wordmarkOf(name), name)
+  assert.equal(wordmarkOf('Word '.repeat(30)), 'Word '.repeat(16).trim())
+  assert.equal(wordmarkOf('A'.repeat(100)), 'A'.repeat(80))
+  assert.ok(IDENTITY_NAME_MAX <= 80, 'the name field stops where the kits do, so nothing typed is cut later')
+})
+
+test('a file name ends after a whole word, the same in the zip, its folders and the app', async () => {
+  const name = 'Brûlée & Crème Étoilée Pâtisserie Française de Montréal Ltée'
+  assert.equal(fileWord(name), 'brulee-creme-etoilee-patisserie')
+  assert.equal(projectSlug(name), fileWord(name))
+  assert.equal(fileWord('A'.repeat(60)), 'a'.repeat(40))
+  assert.equal(fileWord('珈琲'), '')
+  const { name: zip } = await renderThemeExport({ theme: '45-uil4b', row: 'slides', format: 'html', design: { palette: { colors: ['#2F6B4F'] } }, projectName: name })
+  assert.match(zip, /^brulee-creme-etoilee-patisserie-brand-guidelines-/)
 })
 
 test('every file in a kit is named with the plain letters of the brand name', async () => {

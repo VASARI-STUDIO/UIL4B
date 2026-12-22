@@ -9,13 +9,13 @@
 //
 // Plain functions with no React or DOM, so the kit renderer and node tests read it.
 
-import { plainLetters } from '../config/kitLetters.js'
+import { FILE_WORD_MAX, fileWord } from '../config/kitLetters.js'
 
 /** What a file is called when its project has no name. */
 export const UNTITLED = 'untitled'
 
 /** The longest project part of a name, in characters. */
-export const PROJECT_SLUG_MAX = 52
+export const PROJECT_SLUG_MAX = FILE_WORD_MAX
 
 const ARTEFACT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const EXTENSION = /^[a-z0-9]+$/
@@ -27,11 +27,7 @@ const COMPOUND_EXTENSIONS = new Set(['config.js'])
 
 /** A project name as the part of a file name: lowercase letters, digits and single hyphens. An accented letter keeps its base letter (Café is cafe). */
 export function projectSlug(project) {
-  const slug = plainLetters(project)
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, PROJECT_SLUG_MAX)
-    .replace(/^-+|-+$/g, '')
-  return slug || UNTITLED
+  return fileWord(project) || UNTITLED
 }
 
 /**
