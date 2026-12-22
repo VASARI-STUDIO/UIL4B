@@ -25,6 +25,7 @@ import { isTokenRefusal, planOf } from './exportDocument.js'
 import { isV2ExportTheme, themeHasPage } from '../../src/data/exportThemes.js'
 import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 import { MAX_THEME_BODY_CHARS, renderKitWhole, renderThemePage } from './exportThemeRoute.js'
+import { failureFields } from './errorSite.js'
 
 // One account's previews in a window. Pages already drawn are kept by the browser, so honest use stays well under this.
 export const PREVIEW_LIMIT = Object.freeze({ bucket: 'export-preview', limit: 120, windowMs: 10 * 60 * 1000 })
@@ -141,7 +142,7 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
       if (e && e.name === 'BrandInputError' && e.code === 'brand_input') {
         return res.status(400).json({ error: 'That project could not be previewed', code: 'invalid_project' })
       }
-      console.error('export preview: build failed', { theme: body.theme, page: body.page, name: e?.name })
+      console.error('export preview: build failed', { theme: body.theme, page: body.page, ...failureFields(e) })
       return res.status(500).json({ error: 'The preview could not be created', code: 'build_failed' })
     }
   }
@@ -156,8 +157,8 @@ export async function serveExportLivePreview(req, res, { verifyIdToken, readUser
     if (e && e.name === 'BrandInputError' && e.code === 'brand_input') {
       return res.status(400).json({ error: 'That project could not be previewed', code: 'invalid_project' })
     }
-    // Logged by error name only: the message and stack can quote the project's own text.
-    console.error('export preview: build failed', { theme: body.theme, page: body.page, name: e?.name })
+    // Never the message or the stack text: they can quote the project's own text.
+    console.error('export preview: build failed', { theme: body.theme, page: body.page, ...failureFields(e) })
     return res.status(500).json({ error: 'The preview could not be created', code: 'build_failed' })
   }
 }

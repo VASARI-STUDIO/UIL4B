@@ -258,11 +258,13 @@ test('the api functions import exactly the two internal boards and the Pro expor
   // The Pro code files and the semantic sheet add their builders (Tailwind v3, SCSS, Tokens Studio, Swift, Android XML, the sheet
   // layout); the shared token helper they all import (utils/tokenColors.js) is reached through them, not from api/. The semantic
   // page's config (components/semantic/config.js) is client code and is not imported from api/.
+  // The kits' letters (config/kitLetters.js) decide which characters of a brand name a page keeps; file names in the browser use them too.
   // Prices, refunds and the billing emails convert Stripe minor units with each currency's own
   // exponent (utils/currencyUnits.js), shared with the client.
   assert.ok(IMPORTED.every((file) => [
     'config/exportFormats.js',
     'config/exportPreviews.js',
+    'config/kitLetters.js',
     'config/exportTemplates.js',
     'config/kitToolPages.js',
     'data/exportThemes.js',

@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileName, projectSlug, UNTITLED, PROJECT_SLUG_MAX } from '../../src/utils/exportFileName.js'
+import { fileName, kitPageFileName, projectSlug, UNTITLED, PROJECT_SLUG_MAX } from '../../src/utils/exportFileName.js'
 import { CODE_FILES } from '../../src/utils/codeFiles.js'
 import { EXPORT_FORMATS } from '../../src/config/exportFormats.js'
 
@@ -104,4 +104,10 @@ test('the export runner names every file through the helper', () => {
   assert.doesNotMatch(runner, /\$\{slug\}/)
   assert.match(runner, /formatFileName\(fileProject, format, \{ saved: true \}\)/)
   assert.match(runner, /themedZipName\(fileProject, format, theme\)/, 'the themed zip is not named from the project name')
+})
+
+test("a kit page PNG is named for the project, the page and the kit, and an unnamed project's page is not said twice", () => {
+  assert.equal(kitPageFileName({ projectName: 'Crème & Söhne Café', pageId: 'palette', theme: '05-uil4b' }), 'creme-sohne-cafe-palette-uil4b.png')
+  assert.equal(kitPageFileName({ projectName: '', pageId: 'palette', theme: '05-uil4b' }), 'untitled-palette-uil4b.png')
+  assert.equal(kitPageFileName({ projectName: '', pageId: 'colour-roles', theme: '38-foundry' }), 'untitled-colour-roles-foundry.png')
 })
