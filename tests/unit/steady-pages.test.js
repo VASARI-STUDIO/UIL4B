@@ -52,9 +52,9 @@ test('a preview sheet shows after the time limit when a font never answers', (t)
 })
 
 test('preview fonts are not fetched when the scene chunk loads', () => {
-  for (const f of ['margins/MarginsPost.jsx', 'lowtide/LowTidePoster.jsx']) {
+  for (const f of ['margins/MarginsPost.jsx', 'lowtide/LowTidePoster.jsx', 'tidemark/TidemarkHotel.jsx']) {
     const src = read(`src/components/tool-previews/palette/${f}`)
-    assert.doesNotMatch(src, /^preloadFonts\(/m)
+    assert.doesNotMatch(src, /preloadFonts\(|rel = 'preload'/)
     assert.match(src, /useSheetFonts\(ref, FONT_FILES, FONTS\)/)
   }
 })
