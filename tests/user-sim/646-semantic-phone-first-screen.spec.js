@@ -1,10 +1,12 @@
 // Semantic Colour on a phone: the preview's first screen shows all four statuses in words, an open
-// menu sheet holds Tab, and at 320 the Start from chevron stays inside its pill.
+// menu sheet holds Tab, and at 320 the Start from chevron stays inside its pill. A scrolled scene ends
+// with its content, and a tablet draws the preview's text at a readable size.
 //
 // Seam: /create/semantic-color in a real browser at phone sizes, read by element boxes and the keyboard.
 //
 // Seen to fail: on the code before this spec, the amber and blue badges sit below the preview's
 // visible box, Tab past a sheet's last item closes it, and at 320 the chevron is outside the pill.
+// At 390x750 amber and blue are hidden, Form and States scroll into blank space, and tablet text is 8px.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -13,7 +15,8 @@ const WORDS = { success: 'Ready', error: 'Text not sent', warning: 'Part on orde
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height } })
 const startPill = (page) => page.locator('.stc-start')
 
-for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) {
+// 700 to 800 high is where the full layout once hid amber and blue; 560 has the least room of all.
+for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664], [430, 560], [360, 720], [390, 750], [320, 780], [390, 800], [430, 850]]) {
   test.describe(`${width}x${height} · Semantic Colour on arrival`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
@@ -40,6 +43,56 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) 
         }
       }).toPass()
       expect((await box(page.locator('.stc-frame-box .ps-pick'))).height, 'the scene picker is a full touch target').toBeGreaterThanOrEqual(44)
+    })
+  })
+}
+
+for (const [width, height] of [[320, 568], [390, 600]]) {
+  test.describe(`${width}x${height} · the end of a preview scroll`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+    test('Form and States stop where their content stops', async ({ page }) => {
+      watch(page, 'designer scrolling a scene to its end on a short phone')
+      await go(page, PATH)
+      for (const [name, last] of [['Form', '.ss-btns'], ['States', '.sc-states']]) {
+        await page.locator('.stc-frame-box .ps-pick').click()
+        await page.getByRole('dialog').getByText(name, { exact: true }).click()
+        const end = page.locator(`.stc-frame-box ${last}`)
+        await expect(end).toBeVisible()
+        await expect(async () => {
+          const blank = await end.evaluate((el) => {
+            const stage = el.closest('.tp-stage')
+            stage.scrollTop = stage.scrollHeight
+            // The States root pads its own foot, so read its last child.
+            const foot = el.matches('.sc-states') ? Math.max(...[...el.querySelectorAll('*')].map((c) => c.getBoundingClientRect().bottom)) : el.getBoundingClientRect().bottom
+            return stage.getBoundingClientRect().bottom - foot
+          })
+          expect(blank, `${name}: blank under the content`).toBeLessThanOrEqual(17)
+        }).toPass()
+      }
+    })
+  })
+}
+
+for (const [width, height] of [[768, 1024], [820, 1180], [1024, 768]]) {
+  test.describe(`${width}x${height} · Semantic Colour on a tablet`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+    test('every scene draws its text at 11px or more', async ({ page }) => {
+      watch(page, 'designer reading the preview on a tablet')
+      await go(page, PATH)
+      for (const name of ['App screen', 'Form', 'States']) {
+        await page.getByRole('tab', { name }).click()
+        const viewport = page.locator('.stc-frame-box .tp-viewport')
+        await expect(async () => {
+          const smallest = await viewport.evaluate((vp) => {
+            const texts = [...vp.querySelectorAll('*')].filter((el) => !el.closest('.ss-sr') && el.getBoundingClientRect().height > 1 &&
+              [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+            return Math.min(...texts.map((el) => parseFloat(getComputedStyle(el).fontSize))) * Number(vp.dataset.fitScale)
+          })
+          expect(smallest, `${name}: smallest text as drawn`).toBeGreaterThanOrEqual(11)
+        }).toPass()
+      }
     })
   })
 }
