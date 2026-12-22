@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { MoreButton, Picture, PieceGrid } from '../components/community/pieceUi'
 import { usePageTitle, usePieceActions, useTileMenu } from '../components/community/pieceActions'
 import { isInspiration, makerByHandle, moreFor, pieceById } from '../data/communityShowcase'
+import { paletteBuilderUrl } from '../data/paletteGallery'
 import { PAGE_TITLES } from '../data/routeMetaMap'
 import '../styles/pages/community.css'
 
@@ -49,10 +50,12 @@ function Piece({ piece, toast }) {
   // The same title the served head carries.
   usePageTitle(PAGE_TITLES[`/community/${piece.id}`])
 
-  const primary = inspiration ? (
+  // The builder opens a random palette unless the link carries at least two colours.
+  const opensPalette = !inspiration && piece.colours?.length > 1
+  const primary = !opensPalette ? (
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>
   ) : (
-    <Link to="/create/palette" className="cm-btn cm-btn-ink">Open in Palette Builder</Link>
+    <Link to={paletteBuilderUrl(piece.colours)} className="cm-btn cm-btn-ink">Open in Palette Builder</Link>
   )
 
   return (
@@ -91,7 +94,7 @@ function Piece({ piece, toast }) {
           </dl>
           <div className="cm-d-actions">{primary}</div>
           <div className="cm-d-secondary">
-            {!inspiration && <button type="button" className="cm-btn cm-btn-text" aria-pressed={saved} onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>}
+            {opensPalette && <button type="button" className="cm-btn cm-btn-text" aria-pressed={saved} onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>}
             <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.copyLink(piece)}>Copy link</button>
             <button type="button" className="cm-btn cm-btn-text" onClick={() => actions.report(piece)}>{actions.wasReported(piece) ? 'Report again' : 'Report'}</button>
           </div>

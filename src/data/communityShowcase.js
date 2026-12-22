@@ -47,7 +47,8 @@ const KIT_HEXES = Object.freeze(KIT_COLOURS.map((c) => c.hex))
 function piece(id, title, look, image, kind, topic, madeIn, alt) {
   return {
     id, title, maker: 'uil4b', kind, topic, madeIn, alt,
-    colours: kind === 'Palette' ? KIT_HEXES : null,
+    // Every sample is drawn in the kit's own colours. The icon set is one-colour drawings, not a palette.
+    colours: kind === 'Icon' ? null : KIT_HEXES,
     look: look ? LOOKS[look] : null,
     image,
     credit: null,
