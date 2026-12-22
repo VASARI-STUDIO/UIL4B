@@ -124,11 +124,12 @@
 .ps-pick{min-width:44px}
 .ps-pick .ps-pick-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-pick>svg{flex:none}
-/* Below 430 the buttons beside the scene name left it too little to read: trim the dock's own space, not the targets. */
+/* Font Pair and Semantic Colour only: below 430 their buttons leave the scene name too little to read. Trim the
+   dock's own space, not the targets; Font Pair needs the picker's too to fit at 360. */
 @media (max-width:429.98px){
-  .ps.ps--phone .ps-dock:has(>.ps-pick){gap:var(--s-1);padding-inline:var(--s-2)}
-  .ps.ps--phone .ps-dock>:is(.ps-pick,.ps-quiet,.ps-tog):not(:only-child){padding-inline:var(--s-2)}
-  .ps.ps--phone .ps-dock>.ps-pick{gap:var(--s-1)}
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock{gap:var(--s-1);padding-inline:var(--s-2)}
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock>.ps-quiet{padding-inline:var(--s-1)}
+  [data-tool="font-pair"] .ps.ps--phone .ps-dock>.ps-pick{gap:var(--s-1);padding-inline:var(--s-2)}
 }
 /* At 320 the three dock buttons share 294px: trim padding and gaps so the scene button keeps its 44px touch target (name ellipsised) and nothing overlaps. */
 @media (max-width:359.98px){
