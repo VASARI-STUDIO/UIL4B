@@ -12,6 +12,8 @@ export function pageText(html) {
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(DROP_WHOLE, ' ')
     .replace(/(?:—\s*)?Checking the live price…/g, ' ')
+    // The build has no visitor, so it cannot know which currency symbol is theirs.
+    .replace(/\b(?:A|US)\$0(?![\d.,]*\d)/g, '$0')
     .replace(/<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*\/?>/g, (_, close, name, attrs) => {
       const tag = name.toLowerCase()
       if (!KEEP.has(tag)) return ' '

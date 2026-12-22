@@ -10,6 +10,10 @@ import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { cardFor, DEFAULT_CARD, HOME_CARD } from '../../scripts/share-cards.mjs'
 import { toolCardFor } from '../../scripts/shell-copy.mjs'
+import { HOME_SHELL_ROUTES } from '../../scripts/home-shell.mjs'
+import { guideFor, shellContentFor } from '../../scripts/page-shell.mjs'
+import { privateShellMeta } from '../../scripts/private-shells.mjs'
+import { PLAN_LADDER } from '../../src/config/planLadder.js'
 import { compareCardFor } from '../../scripts/compare-copy.mjs'
 import { renderGuideBodies } from '../../scripts/guide-html.mjs'
 
@@ -20,6 +24,15 @@ const rewrites = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8')
 // the build's own list fails this file.
 const PRIVATE = ['/checkout', '/checkout/return', '/login', '/onboarding', '/projects', '/reset-password', '/settings']
 const ROUTES = [...prerenderRoutes(), ...PRIVATE]
+const PRIVATE_TITLES = {
+  '/checkout': 'Checkout | UI L4B',
+  '/checkout/return': 'Confirming your checkout | UI L4B',
+  '/login': 'Log in | UI L4B',
+  '/onboarding': 'Start with your brand colour | UI L4B',
+  '/projects': 'Projects | UI L4B',
+  '/reset-password': 'Reset password | UI L4B',
+  '/settings': 'Settings | UI L4B',
+}
 
 /** Width and height from a PNG or JPEG header. */
 function sizeOf(file) {
@@ -78,6 +91,36 @@ test('the word pages send their own text before the app loads', async () => {
   }
 })
 
+test('each private page is sent with its own title', () => {
+  for (const route of PRIVATE) assert.equal(privateShellMeta(route).title, PRIVATE_TITLES[route], route)
+})
+
+// The text in a page before the app loads is the same for everyone and is read
+// by crawlers: no personal detail, and no price that could be wrong.
+const CONTACT = 'support@uil4b.com' // the product's public mailbox, printed on the legal and help pages
+function assertSafeEarlyText(route, html) {
+  const text = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x40;|&#64;/g, '@')
+  const emails = `${text} ${(html.match(/mailto:[^"]*/g) || []).join(' ')}`.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || []
+  assert.deepEqual(emails.filter((e) => e !== CONTACT), [], `${route}: email addresses`)
+  assert.doesNotMatch(text, /\b(?:signed in as|welcome back)\b/i, `${route}: account text`)
+  // A guide quotes other people's figures as its evidence; those are not our prices.
+  if (guideFor(route)) return
+  const money = [...text.matchAll(/(?:\b[A-Z]{1,3})?[$£€¥]\s?\d+(?:[.,]\d+)*/g)].map((m) => m[0])
+  // Terms prints the plan prices in US dollars, so they must be the ladder's.
+  const allowed = route === '/terms'
+    ? PLAN_LADDER.flatMap((p) => [`$${p.approvedTotal}`, `US$${p.approvedTotal}`])
+    : ['$0']
+  assert.deepEqual(money.filter((m) => !allowed.includes(m)), [], `${route}: prices`)
+}
+
+test('no prerendered page sends an email address, account text or a doubtful price early', async () => {
+  const bodies = await renderGuideBodies()
+  for (const route of prerenderRoutes().filter((r) => !HOME_SHELL_ROUTES.has(r))) {
+    const { h1, intro, prose } = shellContentFor(route, bodies)
+    assertSafeEarlyText(route, `${h1} ${intro} ${prose}`)
+  }
+})
+
 const dist = path.join(root, 'dist')
 test('the built shells carry one title, one description and one card each', { skip: !existsSync(path.join(dist, '404.html')) && 'no build' }, () => {
   for (const route of ['', ...ROUTES]) {
@@ -92,6 +135,11 @@ test('the built shells carry one title, one description and one card each', { sk
     assert.ok(descriptions[0].replace(/&[a-z]+;/g, '_').length < 160, `${route}: description length`)
     assert.equal(cards.length, 1, `${route}: cards`)
     assert.ok(existsSync(path.join(dist, cards[0])), `${route}: ${cards[0]}`)
-    if (PRIVATE.includes(route)) assert.match(html, /<meta name="robots" content="noindex,follow"/, route)
+    // The written file too: this covers the home shell, which only a build has.
+    assertSafeEarlyText(route || '/', html.slice(html.indexOf('<div id="root">'), html.indexOf('<noscript>')))
+    if (PRIVATE.includes(route)) {
+      assert.match(html, /<meta name="robots" content="noindex,follow"/, route)
+      assert.equal(titles[0], PRIVATE_TITLES[route], route)
+    }
   }
 })
