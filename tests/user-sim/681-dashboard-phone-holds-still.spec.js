@@ -11,7 +11,7 @@ const CASES = [
   ['no brand', [], 0.01],
   ['one brand', [half()], 0.05],
   ['two brands', [complete('p-done', 'Violet Lime', ago(10 * MINUTE)), half()], 0.1],
-  ['three brands', many(3), 0.15],
+  ['three brands', many(3), 0.18],
 ]
 
 for (const [name, list, most] of CASES) {

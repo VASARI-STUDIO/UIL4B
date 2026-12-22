@@ -856,7 +856,8 @@ a.bn:focus-visible { outline: 0; }
   #dc-lists { display: flex; flex-direction: column; }
   .dc-brands.empty { order: -1; }
   .dc-bsk.one { min-height: 144px; }
-  .dc-brands:has(.dc-bsk.one) .hd .db-newwrap { display: none; }
+  /* its button takes no height here: the block that follows has it lower down */
+  .dc-brands:has(.dc-bsk.one) .hd .db-newwrap { margin-block: -10px; }
   .dc-bsk.one :is(.dc-b:nth-child(n + 2), .sw) { display: none; }
   .dc-b { grid-template-columns: 44px minmax(0, 1fr); padding: 16px 0; }
   .dc-b .dc-btn2 { grid-column: 2; justify-self: start; margin-top: 8px; }
