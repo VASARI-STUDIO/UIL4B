@@ -65,6 +65,9 @@ test('a field whose name matches nothing never takes a colour another field has'
   const jobs = kitJobs(designOf(FIVE)), page = '#F4F1EA'
   const two = matchFields(jobs, [{ id: 'a', word: '', paint: page }, { id: 'b', word: '', paint: page }, { id: 'c', word: jobs[3].name, paint: page }], FIVE)
   assert.deepEqual([...two.keys()], ['c'])
+  // two fields painted alike are not told apart, and a lone one never takes a colour already given out
+  assert.equal(matchFields(jobs, [{ id: 'a', word: '', paint: page }, { id: 'b', word: '', paint: page }], FIVE).size, 0)
+  assert.deepEqual([...matchFields(jobs, [{ id: 'a', word: '', paint: page }, { id: 'c', word: jobs[3].name, paint: page }], FIVE.slice(0, 4)).keys()], ['c'])
   // the job it had before stands while its name is being redrawn
   assert.equal(matchFields(jobs, [{ id: 'a', word: 'Old name', paint: page, last: 'action' }], FIVE).get('a').hex, FIVE[0])
   // two jobs of one name: the painted colour chooses, and a colour that is neither chooses nothing
