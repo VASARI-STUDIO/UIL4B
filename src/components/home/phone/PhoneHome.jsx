@@ -117,7 +117,7 @@ export default function PhoneHome() {
   )
   const paletteHref = `${route('palette')}?c=${pal.map((c) => c.slice(1)).join(',')}`
   const sample = (
-    <Photo base="/home-phone/export-colour" widths={[560, 780]} sizes="calc(100vw - 32px)" width="780" height="1328" alt="The Colour page of a Toolbook website on a phone. L4B Blue is open, with its HEX, RGB and HSL values and a Copy link beside each." />
+    <Photo base="/home-phone/export-colour" widths={[560, 780]} sizes="calc(100vw - 32px)" width="780" height="1212" alt="The Colour page of a Toolbook website on a phone. L4B Blue is open, with its HEX, RGB and HSL values and a Copy link beside each." />
   )
 
   return (

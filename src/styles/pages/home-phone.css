@@ -7,8 +7,6 @@
   .mh-kit { font-family: 'Instrument Sans', var(--hm-font), sans-serif; }
   .mh img, .mh picture { display: block; max-width: 100%; }
   .mh img { width: 100%; height: auto; }
-  /* The picture stops above the website's own tab bar. */
-  .mh .mh-see img { aspect-ratio: 780 / 1190; object-fit: cover; object-position: top; }
   .mh img:not([src]) { visibility: hidden; }
   .mh .mh-lede2 { margin-top: 12px; font-size: 1rem; line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
 
