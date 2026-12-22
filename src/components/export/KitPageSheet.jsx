@@ -32,7 +32,7 @@ const PAGE = Object.freeze({ width: 1280, height: 720 })
 const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
 // A page that is not the tool's usual one is named for what it draws.
-const PAGE_TITLE = Object.freeze({ 'status-colours': 'status page', 'tint-steps': 'tints page' })
+const PAGE_TITLE = Object.freeze({ 'status-colours': 'status colours page', 'tint-steps': 'tints page' })
 const GATE = 'kit-page-png'
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.

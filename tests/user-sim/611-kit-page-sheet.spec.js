@@ -1,4 +1,4 @@
-// The kit page sheet: "Download colour page" (Palette), "Download tints page" (Tints) and "Download colour roles
+// The kit page sheet: "Download colour page" (Palette), "Download tints page" (Tints) and "Download status colours
 // page" (Semantic Colour) open one sheet that downloads the tool as one 2560 x 1440 PNG page of a guideline kit.
 //
 // Signed out the visitor gets the Toolbook page with no account. A Pro look shows a sample page and the Pro line,
@@ -17,12 +17,12 @@ const TOOLS = [
     await page.getByRole('button', { name: 'Save or share' }).click()
     await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: /Download colour page/ }).click()
   } },
-  { name: 'Tints', route: '/create/tint', title: 'Download “Colour roles” page', open: async (page) => {
+  { name: 'Tints', route: '/create/tint', title: 'Download tints page', open: async (page) => {
     await page.getByRole('button', { name: 'Copy or save' }).click()
     await page.getByRole('menuitem', { name: 'Download tints page', exact: true }).click()
   } },
-  { name: 'Semantic', route: '/create/semantic-color', title: 'Download colour roles page', open: async (page) => {
-    await page.getByRole('button', { name: /^Download (colour roles page|page, colour roles)$/ }).first().click()
+  { name: 'Semantic', route: '/create/semantic-color', title: 'Download status colours page', open: async (page) => {
+    await page.getByRole('button', { name: /^Download (status colours page|page, status colours)$/ }).first().click()
   } },
 ]
 
