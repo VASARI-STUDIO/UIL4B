@@ -341,7 +341,6 @@
 
 /* ── One column (under 900px) ────────────────────────────────────────────── */
 @media (max-width: 899px) {
-  .fb-page { max-width: 640px; }
   .fb-page .fb-lead { font-size: 17px; }
   .fb-page .fb-cols { display: block; margin-top: 32px; }
 
