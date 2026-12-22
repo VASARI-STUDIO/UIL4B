@@ -1,6 +1,7 @@
 // Daybook, new pages for any business: labels, stationery, event. Flat objects drawn from the block helpers, one ink in print, square corners.
 // Each page branches on theme.source: Marlow Studio's sample prints its own words and its Iron ground; a customer's book prints its own mark and colour with neutral slots.
 // Wide (1280 x 720): objects in columns from y 168, live area to y 600 (the stamp owns the foot at the right). A4: objects in rows from y 200, to y 1000.
+import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { t, frame, page, C, rect, num, lab, firstColour, onGround, inkOn } from './tokens.js';
 import { cpMark } from './pages3.js';
 
@@ -126,10 +127,12 @@ export const event = page((P, g, ctx, th) => {
   const ban = { x: m, y: floor - (a4 ? 440 : 392), w: a4 ? 170 : 160, h: a4 ? 440 : 392 };
   const tb = { x: a4 ? 280 : 360, w: a4 ? 466 : 640, h: a4 ? 200 : 180 };
   s += hl(P, m, floor, g.inner, C.iron);
+  // a long name steps down until it stops above the line at the foot of the banner
+  const [ns, nl] = [[24, 32], [18, 24], [16, 20]].find(([z, l]) => !br || wrap(th.brand.name, faceFor(th, 'body', 600), z, ban.w - 32).length * l <= 112) || [13, 17];
   // pull-up banner: panel, mark, a line, a base bar
   s += rect(P, { x: ban.x, y: ban.y, w: ban.w, h: ban.h, bg: gc });
   s += mk(P, th, ban.x + (ban.w - markW(th, 36)) / 2, ban.y + 40, 36, ink, 'ev1');
-  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? th.brand.name : 'Labels, cards and packaging' });
+  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: ns, line: nl, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? th.brand.name : 'Labels, cards and packaging' });
   s += t(P, { id: 'text-b', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? th.brand.site || 'Come and say hello' : 'North Hobart' });
   s += rect(P, { x: ban.x - 8, y: floor - 12, w: ban.w + 16, h: 12, bg: C.iron6 });
   // table: top, cloth with the mark, goods on the top
