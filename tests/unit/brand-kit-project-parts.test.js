@@ -15,7 +15,7 @@ import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { exportRampOf, activeColour, deriveTints, tintScaleOf, tintsCurrent, tintsFor, tintsNeedWrite, tintsStale } from '../../src/utils/projectTints.js'
 import { reconcileStudioPalette, sameColours, studioBaseColours } from '../../src/utils/studioPalette.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
-import { generateHarmony, generateTintScale, applyAdjust } from '../../src/utils/colors.js'
+import { generateHarmony, applyAdjust } from '../../src/utils/colors.js'
 
 const FIVE = ['#1D3557', '#E63946', '#F1FAEE', '#A8DADC', '#457B9D']
 const ALL = BRAND_KIT_STEPS.map((s) => s.id)
