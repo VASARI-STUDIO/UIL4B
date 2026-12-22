@@ -31,6 +31,7 @@ const PUT_ASIDE = 'Started a new brand kit. Your last one is in Your workspace.'
 const PUT_ASIDE_OPENED = 'Your unsaved brand kit is in Your workspace.'
 // A save that reached neither this browser's storage nor the account, and one with no project left to update.
 const UNDO_LATE = 'That project has changed since, so it was left as it is now.'
+const NOTHING_TO_SAVE = 'Your current design is empty, so nothing was saved.'
 const UPDATE_GONE = 'That project was deleted, so it wasn’t updated. Your work is kept here. Save it as a new project.'
 
 // Offline, a change storage refuses would live only until the tab closes, so a
@@ -406,7 +407,7 @@ export function ProjectProvider({ children }) {
       try { trackActivation('project', 'save') } catch { /* never break a save */ }
       // The working design now IS this project: it carries the same changes the
       // saved copy was given, and remembers where it came from.
-      if (!opts.from) setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id } }))
+      if (!opts.from) setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id, at: project.updatedAt } }))
     }
     return id
   }, [design, userKey, latestProjects, writeProjects, projectLimit, projectCountKnown, projectsLoading])
@@ -492,8 +493,9 @@ export function ProjectProvider({ children }) {
 
   // `opts` folds a caller's same-event changes into the saved copy, as saveProject does.
   // A part the working design does not hold keeps its saved version. The exception is a design
-  // opened from this same project: it began with every part, so one that is back on its default
-  // was put there. `opts.keepMissing` is for a control that cannot show the difference.
+  // opened from this same project, which has not been saved since (`source.at`): it began with
+  // every part, so one that is back on its default was put there. `opts.keepMissing` is for a
+  // control that cannot show the difference.
   // Throws when there is no such project any more, so no caller can report an update that did not happen.
   // Returns an undo, which throws in words when it can no longer put the project back.
   const overwriteProject = useCallback((id, opts = {}) => {
@@ -502,24 +504,32 @@ export function ProjectProvider({ children }) {
       reloadProjects()
       throw new Error(UPDATE_GONE)
     }
-    const whole = design.source?.projectId === id && !opts.keepMissing
     const board = projectSnapshot(design, opts)
+    const at = new Date().toISOString()
+    let plan = null
     let before = null
     let after = null
     const next = changeExisting(projectStore, userKey, id, (p) => {
+      const { projectId, at: openedAt } = design.source || {}
+      const whole = !opts.keepMissing && projectId === id && !!openedAt && openedAt === p.updatedAt
+      plan = whole ? null : planOverwrite(p.design, board)
+      if (plan?.empty) throw new Error(NOTHING_TO_SAVE)
       before = p.design
-      after = JSON.parse(JSON.stringify(whole ? board : planOverwrite(p.design, board).design))
-      return { ...p, design: after, updatedAt: new Date().toISOString() }
+      after = JSON.parse(JSON.stringify(plan ? plan.design : board))
+      return { ...p, design: after, updatedAt: at }
     }, holdRefused())
     if (!next) throw notSavedError()
     setAllProjects(next)
+    // The board becomes the project, unless it holds something the project did not take: then it
+    // is left as it is. `at` is only for a board that held every part, so a tool still showing a
+    // default can never write that default over a part the project kept.
     const boardBefore = design
-    if (whole) setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id } }))
-    else {
-      const now = { ...DEFAULT_DESIGN, ...after, source: { projectId: id } }
-      designRef.current = now
-      setDesign(now)
+    const boardNow = {
+      ...(plan?.left ? board : { ...DEFAULT_DESIGN, ...after }),
+      source: !plan || (!plan.left && !plan.kept.length) ? { projectId: id, at } : { projectId: id },
     }
+    designRef.current = boardNow
+    setDesign(boardNow)
 
     return () => {
       if (uidRef.current !== uid) throw new Error(UNDO_LATE)
@@ -531,7 +541,7 @@ export function ProjectProvider({ children }) {
       if (!undone) throw notSavedError()
       setAllProjects(undone)
       // The board goes back too, unless it has been worked on since.
-      if (designsMatch(designRef.current, after)) {
+      if (designsMatch(designRef.current, boardNow)) {
         designRef.current = boardBefore
         setDesign(boardBefore)
         remountTool()
@@ -550,7 +560,7 @@ export function ProjectProvider({ children }) {
     const project = list.find(p => p.id === id)
     if (!project) return null
     const parked = parkWorkingDesign({ message: `Opened ${project.name}. ${PUT_ASIDE_OPENED}` }, list)
-    const next = { ...DEFAULT_DESIGN, ...project.design, source: { projectId: id } }
+    const next = { ...DEFAULT_DESIGN, ...project.design, source: { projectId: id, at: project.updatedAt } }
     designRef.current = next
     setDesign(next)
     // Opening a project answers the brand kit question, and counts as an edit

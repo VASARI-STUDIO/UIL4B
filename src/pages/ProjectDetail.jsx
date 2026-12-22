@@ -249,9 +249,10 @@ function ProjectDetail({ id, toast }) {
   const onReplace = () => {
     // Another tab may have saved while this was open: ask again if the answer would now differ.
     const plan = overwritePlan(project.id)
-    if (plan && !plan.unchanged && listNames(plan.replaced) !== listNames(replacing.replaced)) { setReplacing(plan); return }
+    if (plan?.replaced.length && listNames(plan.replaced) !== listNames(replacing.replaced)) { setReplacing(plan); return }
     setReplacing(null)
-    commitSave(plan?.kept || [])
+    if (plan?.replaced.length) commitSave(plan.kept)
+    else onSave()
   }
 
   const onCopy = (bandId) => {
@@ -645,8 +646,9 @@ function ProjectDetail({ id, toast }) {
         onClose={() => setReplacing(null)}
         title={`Save over ${project.name}?`}
         initialFocus=".ov-dialog-foot button"
+        describedBy="save-over-text"
       >
-        <p className="ov-dialog-text">
+        <p id="save-over-text" className="ov-dialog-text">
           Your current design will replace the saved <strong>{listNames(replacing?.replaced || [])}</strong>.
           {replacing?.kept.length ? ` The ${listNames(replacing.kept)} will stay as saved.` : ''}
         </p>

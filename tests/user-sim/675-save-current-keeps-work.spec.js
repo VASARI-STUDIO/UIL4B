@@ -44,6 +44,9 @@ const question = (page) => page.getByRole('dialog', { name: 'Save over Harbour?'
 const answered = (page) => expect(page.locator('.toast.show')).toBeVisible()
 const toast = (page, text) => page.locator('.toast').filter({ hasText: text })
 
+// A hidden toast is only faded out, which still counts as visible, so ask for the shown one.
+const shown = (page, text) => page.locator('.toast.show').filter({ hasText: text })
+
 const WAS = { colours: ['#0F5C5B', '#F2A65A', '#14211F'], heading: 'Manrope', ratio: 1.25 }
 const PIER_WAS = { colours: ['#2F5D3A', '#C96F3B'], heading: 'Inter', ratio: 1.25 }
 const NEW_COLOURS = design(palette('#7A1FA2', '#FFC107'))
@@ -104,7 +107,7 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
     await go(page, '/projects/p1')
     await save(page)
     const ask = question(page)
-    await expect(ask).toContainText('will replace the saved palette.')
+    await expect(ask).toHaveAccessibleDescription(/will replace the saved palette\./)
     await expect(ask).toContainText('The font pair will stay as saved.')
     await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused()
     for (const button of await ask.getByRole('button').all()) {
@@ -133,7 +136,7 @@ test('Undo after moving to another page puts the project back, and it stays afte
   await page.getByRole('link', { name: 'All projects' }).click()
   await expect(page).toHaveURL(/\/projects$/)
   await toast(page, 'Saved over “Harbour”').getByRole('button', { name: 'Undo' }).click()
-  await expect(toast(page, '“Harbour” is back as it was')).toBeVisible()
+  await expect(shown(page, '“Harbour” is back as it was')).toBeVisible()
   expect(await saved(page)).toEqual(WAS)
   const board = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).palette.colors)
   expect(board, 'the unsaved palette is back on the board').toEqual(['#7A1FA2', '#FFC107'])
@@ -181,7 +184,7 @@ test('a newer change from a second tab is neither emptied by a save nor lost to 
     localStorage.setItem('vs-projects', JSON.stringify(all))
   }, EMAIL)
   await toast(a, 'Saved over “Harbour”').getByRole('button', { name: 'Undo' }).click()
-  await expect(toast(a, 'has changed since, so it was left as it is now')).toBeVisible()
+  await expect(shown(a, 'has changed since, so it was left as it is now')).toBeVisible()
   expect(await saved(a)).toEqual({ colours: ['#7A1FA2', '#FFC107'], heading: 'Manrope', ratio: 1.618 })
   await ctx.close()
 })
@@ -196,4 +199,57 @@ test('Overwrite existing in a tool keeps the parts the tool does not hold', asyn
   expect(await saved(page)).toEqual({ ...WAS, ratio: 1.5 })
   await visit(page, '/projects/p1')
   await shows(page, 'Harbour')
+})
+
+test('a part the project gained after it was opened survives Overwrite existing', async ({ page }) => {
+  watch(page, 'a designer whose other tab added a scale to the open project')
+  await start(page)
+  await go(page, '/projects/p2')
+  await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').source?.projectId)).toBe('p2')
+  await page.evaluate((email) => {
+    const all = JSON.parse(localStorage.getItem('vs-projects'))
+    const p = all[email].find((x) => x.id === 'p2')
+    p.design.fonts.heading.family = 'Sora'
+    p.updatedAt = new Date().toISOString()
+    localStorage.setItem('vs-projects', JSON.stringify(all))
+  }, EMAIL)
+  await visit(page, '/create/type-scale')
+  await page.getByRole('button', { name: 'Save to a project' }).first().click()
+  await page.getByRole('button', { name: 'Pier', exact: true }).click()
+  await expect(toast(page, 'Updated: Pier')).toBeVisible()
+  expect(await saved(page, 'p2')).toEqual({ ...PIER_WAS, heading: 'Sora' })
+})
+
+test('a board value the project did not take stays on the board', async ({ page }) => {
+  watch(page, 'a designer with heavier Inter weights and a new scale')
+  const heavy = { heading: { ...DEFAULT_DESIGN.fonts.heading, weight: 900 }, body: DEFAULT_DESIGN.fonts.body }
+  await start(page, { board: { ...NEW_SCALE, fonts: heavy } })
+  await go(page, '/projects/p1')
+  await save(page)
+  await answered(page)
+  expect(await saved(page)).toEqual({ ...WAS, ratio: 1.5 })
+  const weight = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).fonts.heading.weight)
+  expect(await weight()).toBe(900)
+  await page.reload()
+  await shows(page, 'Harbour')
+  expect(await weight()).toBe(900)
+})
+
+test('a long name with no spaces leaves Undo and the question on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  watch(page, 'a designer who names projects like files')
+  const name = 'harbour_street_dental_rebrand_final_v2_approved_2026_print'
+  await signIn(page, { plan: 'free', projects: [{ ...HARBOUR, name }] })
+  await page.addInitScript((value) => localStorage.setItem('vs-current-design', JSON.stringify(value)), NEW_COLOURS)
+  await go(page, '/projects/p1')
+  await save(page)
+  const title = page.getByRole('dialog').getByRole('heading')
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the whole title shows').toBe(true)
+  await page.getByRole('button', { name: 'Replace and save' }).click()
+  const undo = shown(page, 'Saved over').getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeInViewport({ ratio: 1 })
+  await undo.click()
+  await expect(shown(page, 'is back as it was')).toBeVisible()
+  expect(await saved(page)).toEqual(WAS)
 })

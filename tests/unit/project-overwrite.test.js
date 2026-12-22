@@ -84,6 +84,24 @@ test('a default kept on purpose is a part, on either side', () => {
   assert.equal(plan.design.fonts.heading.family, 'Inter')
 })
 
+test('a smaller saved value is named when it would change', () => {
+  const heavy = { heading: { family: 'Inter', weight: 900 }, body: { family: 'Inter', weight: 300 } }
+  const saved = make({ fonts: heavy, typeScale: { ...DEFAULT_DESIGN.typeScale, lineHeight: 1.8 }, states: { ...DEFAULT_DESIGN.states, baseStep: 700 } })
+  const plan = planOverwrite(saved, make({ chosen: { fonts: true, 'type-scale': true, semantic: true } }))
+  assert.deepEqual(plan.replaced, ['type scale', 'font pair', 'semantic colours'])
+  const added = make({ palette: { ...palette('#0F5C5B', '#F2A65A'), extraColors: ['#FF0000'] } })
+  assert.deepEqual(planOverwrite(added, make({ palette: palette('#0F5C5B', '#F2A65A') })).replaced, ['palette'])
+})
+
+test('a board value the project did not take is reported', () => {
+  const heavy = { heading: { family: 'Inter', weight: 900 }, body: { family: 'Inter', weight: 300 } }
+  const plan = planOverwrite(FULL, make({ fonts: heavy, typeScale: scale(16, 1.5) }))
+  assert.deepEqual(plan.design.fonts, FULL.fonts)
+  assert.equal(plan.left, true)
+  assert.equal(planOverwrite(FULL, make({ typeScale: scale(16, 1.5) })).left, false)
+  assert.equal(planOverwrite(FULL, FULL).left, false)
+})
+
 test('names read as a sentence', () => {
   assert.equal(listNames([]), '')
   assert.equal(listNames(['palette']), 'palette')

@@ -27,13 +27,19 @@ const isBlank = (v) => v === null || v === undefined || v === ''
 const holds = (key, design) => !isBlank(design?.[key])
   && !designsMatch({ [key]: design[key] }, { [key]: DEFAULT_DESIGN[key] })
 const sameAt = (key, a, b) => designsMatch({ [key]: a?.[key] }, { [key]: b?.[key] })
-const colours = (design) => (design?.palette?.colors || []).join().toLowerCase()
+const colours = (design) => [].concat(design?.palette?.colors || design?.palette?.base || []).join().toLowerCase()
+// Is there a saved palette the new one would lose something from: its colours, or the ones added by hand?
+const losesPalette = (mine, theirs, had) => (
+  (had || colours(mine) !== colours(DEFAULT_DESIGN)) && colours(mine) !== colours(theirs))
+  || ['extraColors', 'overrides'].some((k) => !isBlank(mine.palette?.[k])
+    && JSON.stringify(mine.palette[k]) !== JSON.stringify(theirs.palette?.[k]))
 
 /**
  * What saving `board` over `saved` would do.
  *   design    the design to store
  *   replaced  names of saved parts that would change to the board's
  *   kept      names of saved parts the board has nothing for
+ *   left      the board holds something the project did not take
  *   empty     the board holds nothing at all
  *   unchanged storing it would change nothing
  */
@@ -65,9 +71,9 @@ export function planOverwrite(saved, board) {
       design.tints = theirs.tints
       // A ramp drawn by hand for this same colour is still its ramp.
       if (!hasTints(theirs) && tintsCurrent({ ...theirs, tints: mine.tints })) design.tints = mine.tints
-      if (had.palette && colours(mine) !== colours(theirs)) replaced.push(name)
+      if (losesPalette(mine, theirs, had.palette)) replaced.push(name)
       else if (hasTints(mine) && tintScaleOf(mine).join() !== tintScaleOf(design).join()) replaced.push('tints')
-    } else if (had[id] && !sameAt(key, mine, theirs)) replaced.push(name)
+    } else if ((had[id] || holds(key, mine)) && !sameAt(key, mine, theirs)) replaced.push(name)
   }
   if (Object.keys(chosen).length) design.chosen = chosen
   else delete design.chosen
@@ -91,10 +97,13 @@ export function planOverwrite(saved, board) {
   }
   if (holds('gradient', mine) && !holds('gradient', theirs)) kept.push(EXTRAS.gradient)
 
+  const left = [...PARTS.map((p) => p.key), 'tints'].some((key) => holds(key, theirs) && !sameAt(key, design, theirs))
+
   return {
     design: found ? design : mine,
     replaced: [...new Set(replaced)],
     kept,
+    left,
     empty: !found,
     unchanged: !found || designsMatch(design, mine),
   }
