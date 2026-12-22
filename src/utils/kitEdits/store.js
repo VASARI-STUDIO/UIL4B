@@ -84,7 +84,7 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
     if (!after.size) return false
     apply(after)
     const top = undoStack[undoStack.length - 1]
-    if (group && top && top.group === group) {
+    if (group && top && top.group === group && top.before) {
       for (const [kit, r] of before) if (!top.before.has(kit)) top.before.set(kit, r)
       for (const [kit, r] of after) top.after.set(kit, r)
       redoStack = []
@@ -100,15 +100,28 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
   function apply(map) {
     for (const [kit, r] of map) { records.set(kit, r); write(kit); push(kit) }
   }
+  /** A change kept outside this store (a colour) joins the same history. A step with the last one's group joins it. */
+  function record({ undo: back, redo: again }, group) {
+    const top = undoStack[undoStack.length - 1]
+    if (group && top && top.group === group && top.redo) top.redo = again
+    else {
+      undoStack.push({ undo: back, redo: again, group })
+      if (undoStack.length > limit) undoStack.shift()
+    }
+    redoStack = []
+    emit()
+  }
   function undo() {
     const step = undoStack.pop()
     if (!step) return false
-    apply(step.before); redoStack.push(step); emit(); return true
+    if (step.undo) step.undo(); else apply(step.before)
+    redoStack.push(step); emit(); return true
   }
   function redo() {
     const step = redoStack.pop()
     if (!step) return false
-    apply(step.after); undoStack.push(step); emit(); return true
+    if (step.redo) step.redo(); else apply(step.after)
+    undoStack.push(step); emit(); return true
   }
 
   // ---- words ------------------------------------------------------------------------------------------------------------------
@@ -244,7 +257,7 @@ export function createKitEditStore({ projectId = null, storage = null, getSlots,
   }
 
   return {
-    prepare, setText, resetText, setPageOn, movePage, resetPage, resetAll, undo, redo, editsFor, editsToSend,
+    prepare, setText, resetText, setPageOn, movePage, resetPage, resetAll, record, undo, redo, editsFor, editsToSend,
     adoptSignedOut, onStorage, resolve,
     setRemote: (r) => { remote = r },
     canUndo: () => undoStack.length > 0, canRedo: () => redoStack.length > 0,
