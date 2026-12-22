@@ -82,8 +82,7 @@ test.describe('4: a refused projects read on a phone moves nothing', () => {
   test('a delete that has not reached the account keeps the notice, even with nothing left to list', async ({ page }) => {
     watch(page, 'a designer who deleted their only brand')
     await page.setViewportSize(PHONE)
-    await page.addInitScript(([uid, at]) => localStorage.setItem('vs-project-tombstones', JSON.stringify({ [uid]: { 'p-gone': at } })), [UID, new Date().toISOString()])
-    await signIn(page, { plan: 'free', projects: [], deny: ['sync/projects'] })
+    await signIn(page, { plan: 'free', projects: [], projectTombstones: { 'p-gone': new Date().toISOString() }, deny: ['sync/projects'] })
     await go(page, '/projects')
     await page.waitForTimeout(2000)
     await expect(notice(page)).toBeVisible()
