@@ -1323,3 +1323,22 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
    (as on Font Pair), so it reads as a control rather than a bare glyph. */
 .fg-page .tl-toolbar .tl-more-btn { background: var(--fg-fill); }
 .fg-page .tl-toolbar .tl-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--fg-fill-sel); }
+
+/* A face still on its way pulses; one that did not load holds still and says so,
+   with its own Retry. */
+.fg-page .fg-card-preview--pending:not(.fg-card-preview--failed) .fg-card-name--pending { animation: fg-face-wait 1.2s ease-in-out infinite alternate; }
+@keyframes fg-face-wait { to { opacity: .45; } }
+html[data-reduced-motion="true"] .fg-page .fg-card-preview--pending .fg-card-name--pending { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .fg-page .fg-card-preview--pending .fg-card-name--pending { animation: none; }
+}
+.fg-page .fg-card-fail { position: relative; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 4px var(--fg-pad) 8px; font-size: 13px; color: var(--err-ink, var(--err)); }
+.fg-page .fg-card-fail button { min-height: 32px; padding: 0 14px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-page); color: var(--tl-ink); font: inherit; font-weight: 560; cursor: pointer; }
+.fg-page .fg-card-fail button:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+@media (pointer: coarse) { .fg-page .fg-card-fail button { min-height: 44px; } }
+.fg-page .fg-grid--tiles .fg-card-fail { padding-inline: 8px; }
+
+/* On a phone the search stays under the toolbar while the list scrolls. */
+@media (max-width: 767px) {
+  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 63px); z-index: 25; padding-block: 8px; background: var(--tl-page); }
+}

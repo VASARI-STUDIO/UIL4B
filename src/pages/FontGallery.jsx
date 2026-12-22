@@ -16,8 +16,8 @@ import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont,
-  verifyFontLoaded,
 } from '../utils/googleFonts'
+import useFaceStatus from '../hooks/useFaceStatus'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
@@ -284,59 +284,29 @@ function useFontReady(font, weight, { defer = true, extraWeights } = {}) {
   // render, so the weights travel as a stable string and are parsed back inside.
   const extraKey = extraWeights ? extraWeights.join(',') : ''
 
-  // WHAT IS READY IS A REQUEST, NOT A BOOLEAN.
-  // This was `useState(false)` plus `setReady(false)` as the first statement of
-  // the effect — a setState synchronous with an effect body, which is one of
-  // the three `react-hooks/set-state-in-effect` warnings this file carried, and
-  // a cascading render on every specimen the grid mounts. Recording WHICH
-  // request succeeded instead means a changed family is not-ready by
-  // derivation, in the same render that changed it, with no second commit.
-  //
-  // It is also a frame more honest than the reset was: the old shape kept the
-  // previous family's `true` for one commit after `font` changed, so the
-  // specimen painted the OUTGOING family in the incoming family's row before
-  // the placeholder came back. That is the precise failure the hook's own
-  // comment calls "the fallback masquerading as the family".
-  const key = font ? `${font.family}|${weight}|${defer ? 1 : 0}|${extraKey}` : ''
-  const [readyKey, setReadyKey] = useState(null)
-  const ready = !!key && readyKey === key
+  // A deferred specimen asks for its face only once it is near the viewport.
+  const [near, setNear] = useState(false)
+  const extra = extraKey ? extraKey.split(',').map(Number) : []
+  const [status, retry] = useFaceStatus(
+    font?.family || '',
+    font ? [bodyWeight(font), weight, ...extra] : [weight],
+    !!font && (!defer || near),
+  )
 
   useEffect(() => {
-    if (!font) return undefined
-    let cancelled = false
-
-    const start = () => {
-      const extra = extraKey ? extraKey.split(',').map(Number) : []
-      loadFont(font.family, [weight, bodyWeight(font), ...extra])
-      verifyFontLoaded(font.family, bodyWeight(font))
-        .then(async status => {
-          // The name paints in `weight`, a separate file that only starts
-          // downloading once text is drawn in it. Wait for that cut too, so the
-          // first fit is measured in the real face. Its result is ignored: a
-          // heading cut that fails must not hold the band at a skeleton.
-          if (status === 'ok' && weight !== bodyWeight(font)) await verifyFontLoaded(font.family, weight)
-          return status
-        })
-        .then(status => {
-          if (!cancelled && status === 'ok') setReadyKey(key)
-        })
-    }
-
-    if (!defer) { start(); return () => { cancelled = true } }
-
+    if (!font || !defer) return undefined
     const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') { start(); return () => { cancelled = true } }
-
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined }
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       obs.disconnect()
-      start()
+      setNear(true)
     }, { rootMargin: '200px' })
     obs.observe(el)
-    return () => { cancelled = true; obs.disconnect() }
-  }, [font, weight, defer, extraKey, key])
+    return () => obs.disconnect()
+  }, [font, defer])
 
-  return [ready, ref]
+  return [status === 'ready', ref, status === 'failed', retry]
 }
 
 // This tool's dialog plumbing — focus trap, Escape, background scroll lock and
@@ -454,7 +424,7 @@ function GalleryCard({
   }, [open, backdropIn])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
-  const [ready, ref] = useFontReady(font, heading, { extraWeights: ladder })
+  const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
   const weights = font.variants.length
   const typed = previewText.trim()
   const nameRef = useFitName(
@@ -514,7 +484,7 @@ function GalleryCard({
         {/* The band is decorative to assistive tech: the button's own label
             already names the family, its category and its weight count, so the
             name, pangram and weights would only say them again. */}
-        <span className={ready ? 'fg-card-preview' : 'fg-card-preview fg-card-preview--pending'} aria-hidden="true">
+        <span className={ready ? 'fg-card-preview' : `fg-card-preview fg-card-preview--pending${failed ? ' fg-card-preview--failed' : ''}`} aria-hidden="true">
           {ready
             ? <span className="fg-card-name fg-card-sample" ref={nameRef}>{typed || font.family}</span>
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
@@ -522,6 +492,12 @@ function GalleryCard({
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
         <span className="fg-card-meta" aria-hidden="true">{meta}</span>
       </button>
+      {failed && (
+        <p className="fg-card-fail">
+          <span role="status">Font didn&rsquo;t load.</span>
+          <button type="button" onClick={retry} aria-label={`Retry loading ${font.family}`}>Retry</button>
+        </p>
+      )}
       {!tiles && (
         <button
           type="button"

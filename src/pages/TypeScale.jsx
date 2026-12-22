@@ -486,6 +486,15 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (v) persistScale({ ratio: v })
   }
   const changeCustomRatio = (v) => { setCustomRatio(v); if (ratioId === 'custom') persistScale({ ratio: v }) }
+  // The main Ratio control works on the end of the scale the preview is showing.
+  // Only the desktop ratio is part of the saved scale.
+  const mobileShown = fluid ? width === 'mobile' : previewVw <= 768
+  const shownRatioId = mobileShown ? mobileRatioId : ratioId
+  const shownRatio = mobileShown ? mobileRatio : ratio
+  const shownCustom = mobileShown ? mobileCustomRatio : customRatio
+  const changeShownRatioId = mobileShown ? setMobileRatioId : changeRatioId
+  const changeShownCustom = mobileShown ? setMobileCustomRatio : changeCustomRatio
+  const ratioName = mobileShown ? 'Mobile ratio' : width === 'full' ? 'Ratio' : 'Desktop ratio'
   const changeLineHeight = (v) => { setLineHeight(v); persistScale({ lineHeight: v }) }
   const changeHeadingTrack = (v) => { setHeadingTrack(v); persistScale({ headingSpacing: v }) }
   const changeBodyTrack = (v) => { setBodyTrack(v); persistScale({ bodySpacing: v }) }
@@ -515,6 +524,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     setBase(DEFAULTS.base)
     setRatioId(String(DEFAULTS.ratio))
     setCustomRatio(DEFAULTS.custom)
+    setMobileBase(DEFAULTS.mobileBase)
+    setMobileRatioId('1.2')
+    setMobileCustomRatio(DEFAULTS.custom)
     setUp(DEFAULTS.up)
     setDown(DEFAULTS.down)
     setLineHeight(DEFAULTS.lineHeight)
@@ -821,7 +833,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     </ToolButton>
   )
   // The phone dock: the scale trigger that opens the settings sheet, then Save, then Copy.
-  const ratioRec = RATIOS.find(r => r.id === ratioId)
+  const ratioRec = RATIOS.find(r => r.id === shownRatioId)
   const ratioShort = ratioRec?.label?.replace(/ ratio$/i, '') || 'Custom'
   const dockRatio = (
     <button
@@ -831,11 +843,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       aria-haspopup="dialog"
       aria-expanded={sheetOpen}
       aria-controls="tsc-sheet"
-      aria-label={`${ratioRec?.label || 'Custom ratio'} ${ratio}. Scale, families and fine tuning`}
+      aria-label={`${mobileShown ? 'Mobile: ' : ''}${ratioRec?.label || 'Custom ratio'} ${shownRatio}. Scale, families and fine tuning`}
       onClick={() => (sheetOpen ? closeSheet() : openSheet(dockRatioRef.current))}
     >
       <b>{ratioShort}</b>
-      <span className="tsc-dock-ratio-v">{ratio}</span>
+      <span className="tsc-dock-ratio-v">{shownRatio}</span>
       <ToolIcon name="caret-down" size={14} />
     </button>
   )
@@ -869,14 +881,17 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const widthNote = stackedView
     ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. The screen keeps this phone’s width.` : '')
     : `Sizes as on a ${activeWidth.px}px screen.`
-  const ratioHint = RATIOS.find(r => r.id === ratioId)?.hint
+  // A phone step is never larger than its desktop step, so say why a steeper ratio stops moving.
+  const ratioHint = mobileShown && shownRatio > ratio
+    ? 'Mobile sizes stop at the desktop sizes.'
+    : RATIOS.find(r => r.id === shownRatioId)?.hint
   // The chevrons walk the named ratios; each row of the list says what the top step would be.
   const namedRatios = RATIOS.filter(r => r.value)
-  const ratioAt = namedRatios.findIndex(r => r.id === ratioId)
+  const ratioAt = namedRatios.findIndex(r => r.id === shownRatioId)
   const ratioOptions = RATIOS.map(r => ({
     value: r.id,
     label: `${r.label}${r.value ? ` ${r.value}` : ''}`,
-    note: r.value ? `${trim(stepPx(base, r.value, up, rounding))}px top step` : undefined,
+    note: r.value ? `${trim(stepPx(mobileShown ? mobileBase : base, r.value, up, rounding))}px top step` : undefined,
   }))
 
   // One menu per family. Only the weights the family has are listed.
@@ -1042,37 +1057,37 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           />
         </div>
         <div className="tsc-scale-term tsc-scale-term--ratio">
-          <label className="tsc-k" htmlFor="tsc-ratio">Ratio</label>
+          <label className="tsc-k" htmlFor="tsc-ratio">{ratioName}</label>
           <div className="tsc-ratio-row">
             <button
               type="button"
               className="tsc-ratio-step"
               aria-label="Previous ratio"
               disabled={ratioAt <= 0}
-              onClick={() => changeRatioId(namedRatios[ratioAt - 1].id)}
+              onClick={() => changeShownRatioId(namedRatios[ratioAt - 1].id)}
             >
               <ToolIcon name="arrow-left" size={16} />
             </button>
-            <MenuSelect label="Scale ratio"
+            <MenuSelect label={mobileShown || width !== 'full' ? ratioName : 'Scale ratio'}
               id="tsc-ratio"
               className="tsc-select tsc-scale-select"
-              value={ratioId}
+              value={shownRatioId}
               options={ratioOptions}
-              triggerLabel={phone ? <span className="tsc-ratio-t"><b>{ratioShort}</b><span className="tsc-ratio-v">{ratio}</span></span> : undefined}
-              onChange={nextValue => changeRatioId(nextValue)}
+              triggerLabel={phone ? <span className="tsc-ratio-t"><b>{ratioShort}</b><span className="tsc-ratio-v">{shownRatio}</span></span> : undefined}
+              onChange={nextValue => changeShownRatioId(nextValue)}
             />
             <button
               type="button"
               className="tsc-ratio-step"
               aria-label="Next ratio"
               disabled={ratioAt < 0 || ratioAt >= namedRatios.length - 1}
-              onClick={() => changeRatioId(namedRatios[ratioAt + 1].id)}
+              onClick={() => changeShownRatioId(namedRatios[ratioAt + 1].id)}
             >
               <ToolIcon name="arrow-right" size={16} />
             </button>
           </div>
         </div>
-        {ratioId === 'custom' && (
+        {shownRatioId === 'custom' && (
           <div className="tsc-scale-term tsc-scale-custom">
             <label className="tsc-k" htmlFor="tsc-custom">Custom ratio</label>
             <SnapSlider
@@ -1082,13 +1097,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
               max={2}
               step={0.001}
               decimals={3}
-              value={customRatio}
+              value={shownCustom}
               defaultValue={DEFAULTS.custom}
               snaps={[1.1, 1.125, 1.2, 1.25, 1.333, 1.5, 1.618, 2]}
               snapRadius={0.012}
               inputMin={1.01}
               inputMax={3}
-              onChange={changeCustomRatio}
+              onChange={changeShownCustom}
               ariaLabel="Custom scale ratio"
             />
           </div>
