@@ -138,7 +138,7 @@ PAGES.palette = page((P, g, ctx, th) => {
         body += hexAt(RX + 20, y); y += 24 + jl;
         if (job && linesOf(th, job, zj, width, 400) === 1 && y + jl <= y0 + h) body += txt(P, { id: 'job', x: RX + 20, y, size: zj, line: jl, c: ink, h: job, st: nowrap });
       } else {
-        const nx = RX + (narrow ? 20 : big ? 130 : 108), hx = RX + (a4 ? 530 : narrow ? RW - 150 : 380), width = hx - 16 - nx - (c.added ? 122 : 0);
+        const nx = RX + (narrow ? 20 : big ? 130 : 108), hx = RX + (a4 ? 530 : narrow ? RW - 150 : RW > 1000 ? 560 : 406), width = hx - 16 - nx - (c.added ? 122 : 0);
         const f = fit(width);
         const jobFits = job && linesOf(th, job, zj, hx - 16 - nx, 400) === 1 && f.n * f.l + jl <= h - 4;
         const y = y0 + (h - f.n * f.l - (jobFits ? jl : 0)) / 2;
