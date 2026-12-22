@@ -513,6 +513,7 @@
   cursor: pointer;
 }
 .cc .cc-details[aria-expanded="true"] { background: var(--tl-line); }
+.cc .tl-dock { gap: 8px; }
 .cc .cc-sheet {
   --cc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
   position: fixed;
