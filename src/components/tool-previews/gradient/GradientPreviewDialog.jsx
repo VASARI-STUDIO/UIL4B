@@ -40,6 +40,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const [moved, setMoved] = useState(false)
   const [scrimOn, setScrimOn] = useState(false)
   const [top, setTop] = useState(null)
+  const [fixing, setFixing] = useState(false)
   const [geom, setGeom] = useState(null)
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
@@ -115,9 +116,14 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
       <ToolIcon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Copied' : hero && scrim ? 'Copy CSS with scrim' : 'Copy CSS'}
     </button>
   )
+  // A phone has no room beside the hero: the result is in the footer line, and the fixes open from the dock.
+  const fixButton = phone && showFixes ? (
+    <button type="button" className="gpv-copy gpv-fix" aria-expanded={fixing} onClick={() => setFixing((v) => !v)}>{fixing ? 'Done' : 'Fix text'}</button>
+  ) : null
   const overlay = hero && check && ring ? (
     <div className="gpv-layer" style={phone ? { bottom: MORE_BAND, overflow: 'hidden' } : undefined}>
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
+      {phone && !(fixing && showFixes) ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
       <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: phone ? 4 : 12 }) }}>
         {result && <p role="status">{checkMessage(result, g.type)}<span className={phone ? 'sr-only' : undefined}>{checkMethod(result)}</span></p>}
         {showFixes && (
@@ -127,6 +133,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
           </div>
         )}
       </div>
+      )}
     </div>
   ) : null
 
@@ -151,7 +158,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
           check={check}
           onCheckChange={setCheck}
           flag={flag}
-          footerActions={copyButton}
+          footerActions={fixButton ? <>{copyButton}{fixButton}</> : copyButton}
           overlay={overlay}
         />
     </div>

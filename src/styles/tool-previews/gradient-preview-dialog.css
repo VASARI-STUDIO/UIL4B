@@ -38,4 +38,7 @@
   .gpv .ps-dock:has(.ps-tog) .ps-pick{flex:1 0 100%}
   .gpv .ps-dock:has(.ps-tog) .ps-dock-act{flex:1 0 auto}
   .gpv .ps-dock:has(.ps-tog) .gpv-copy{flex:1;justify-content:center;height:48px}
+  /* Three controls on the row: the copy button's icon and some padding give way first. */
+  .gpv .ps-dock:has(.gpv-fix) .gpv-copy{padding:0 var(--s-2);white-space:nowrap}
+  .gpv .ps-dock:has(.gpv-fix) .gpv-copy svg{display:none}
 }

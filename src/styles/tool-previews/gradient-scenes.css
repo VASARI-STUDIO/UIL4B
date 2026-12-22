@@ -7,7 +7,10 @@
 .gp-hero :where(h1,h2,h3,p,figure,pre),.gp-social :where(h1),.gp-icons :where(h2,p,figure),.gp-spec :where(h3,p,pre,table){margin:0}
 
 /* Hero */
-.gp-hero{position:relative;min-height:100%;display:flex;flex-direction:column;color:#FFFFFF;isolation:isolate}
+/* The stage gives a scene a least height, which a percentage cannot read: as a flex item the scene fills it,
+   so the gradient is seen whole and not squeezed behind the text. */
+:is(.tp-viewport,.tp-scene):has(> .gp-hero){display:flex;flex-direction:column}
+.gp-hero{flex:1 0 auto;position:relative;min-height:100%;display:flex;flex-direction:column;color:#FFFFFF;isolation:isolate}
 .gp-hero nav{height:76px;flex:none;display:flex;align-items:center;gap:30px;padding:0 72px;font-size:16px}
 .gp-hero nav b{margin-right:auto;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1}
 .gp-hc{padding:96px 72px 0;max-width:972px}

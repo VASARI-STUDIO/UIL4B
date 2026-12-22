@@ -7,12 +7,19 @@
 // 4. In the phone preview, the text check's panel leaves "More below" free to tap.
 // 5. A stop added with + takes its place in the list, and Start and End name the outer stops.
 //
+// 6. The page's own gradient passes the text check, seen whole, with nothing drawn over the headline.
+// 7. The stop rail stays above the dock, and Random settings and Controls carry different icons.
+//
 // BREAK: pass no `quiet` from copyCode (test 1 sees a toast); drop the narrow-dock rule in
 // gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3); set MORE_BAND to 0
-// in GradientPreviewDialog.jsx (test 4); append the new stop in addStopAt (test 5).
+// in GradientPreviewDialog.jsx (test 4); append the new stop in addStopAt (test 5);
+// drop `flex: 1 0 auto` from .gp-hero (test 6); put the phone stage's floor back to 160 (test 7).
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
 import { openRandomSettings } from './gradient-controls.js'
+
+// White text cannot read anywhere on this one.
+const PALE = { type: 'Linear', angle: 120, space: 'oklch', source: 'own', stops: [{ color: '#FFD9A0', position: 0 }, { color: '#FFF3C4', position: 100 }] }
 
 const arrive = async (page, who) => {
   watch(page, who)
@@ -58,8 +65,14 @@ for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568]]) {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
 
     test('its panel does not cover More below', async ({ page }) => {
+      await page.addInitScript((g) => localStorage.setItem('vs-current-design', JSON.stringify({ gradient: g })), PALE)
       await arrive(page, 'a designer scrolling the hero preview')
       await page.getByRole('button', { name: /^Preview/ }).first().click()
+      // The default passes, so load one that fails: only then is there a panel to open.
+      const fix = page.locator('.gpv').getByRole('button', { name: 'Fix text' })
+      await expect(fix).toBeVisible()
+      await expect(page.locator('.gpv-tag')).toHaveCount(0)
+      await fix.click()
       await expect(page.locator('.gpv-tag')).toBeVisible()
       const more = page.locator('.gpv').getByRole('button', { name: 'Scroll the preview down' })
       await expect(more).toBeVisible()
@@ -113,5 +126,54 @@ test.describe('Gradient Random settings at 390x560', () => {
     await openRandomSettings(page)
     await expect(page.locator('.grd-tune-tray')).toBeFocused()
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+})
+
+for (const [w, h, touch] of [[320, 568, true], [360, 640, true], [390, 664, true], [1440, 900, false]]) {
+  test.describe(`Gradient default preview at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch })
+
+    test('the default passes its own text check and fills the stage', async ({ page }) => {
+      await arrive(page, 'a designer opening the preview for the first time')
+      await page.getByRole('button', { name: /^Preview/ }).first().click()
+      const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
+      await expect(dialog.locator('.ps-flag.is-ok').first()).toContainText('Hero text')
+      await expect(dialog.getByRole('button', { name: 'Fix text' })).toHaveCount(0)
+      const left = await dialog.evaluate((el) => {
+        const hero = el.querySelector('.gp-hero').getBoundingClientRect()
+        const stage = el.querySelector('.tp-fitted').getBoundingClientRect()
+        const h1 = el.querySelector('.gp-hero h1').getBoundingClientRect()
+        const tag = el.querySelector('.gpv-tag')?.getBoundingClientRect()
+        return { gap: stage.bottom - hero.bottom, covered: Boolean(tag && tag.top < h1.bottom && tag.bottom > h1.top) }
+      })
+      expect(left.gap, 'blank space under the hero').toBeLessThan(2)
+      expect(left.covered, 'the result covers the headline').toBe(false)
+    })
+  })
+}
+
+for (const [w, h] of [[320, 568], [360, 560], [390, 600]]) {
+  test.describe(`Gradient first view at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
+
+    test('the stop rail is clear of the dock and the page does not scroll', async ({ page }) => {
+      await arrive(page, 'a designer on a short phone')
+      const gap = () => page.evaluate(() => {
+        const rail = [...document.querySelectorAll('.grd-stage ~ *')].map((n) => n.getBoundingClientRect()).filter((r) => r.height)
+        return document.querySelector('.tl-dock').getBoundingClientRect().top - Math.max(...rail.map((r) => r.bottom))
+      })
+      await expect.poll(gap, { message: 'room between the rail and the dock' }).toBeGreaterThanOrEqual(0)
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1)
+    })
+  })
+}
+
+test.describe('Gradient toolbar icons on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+
+  test('Random settings and Controls do not share an icon', async ({ page }) => {
+    await arrive(page, 'a designer telling two buttons apart')
+    const art = (name) => page.getByRole('button', { name, exact: true }).first().locator('svg').first().innerHTML()
+    expect(await art('Random settings')).not.toBe(await art('Controls'))
   })
 })
