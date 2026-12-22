@@ -180,7 +180,7 @@ test.describe('Video tab: what the engine writes', () => {
     await convert(page, 'Convert to GIF')
     const bytes = await bytesOf(page, await resultUrl(page, 'img[alt="GIF result"]'))
     if (process.env.CONVERTER_DUMP_DIR) fs.writeFileSync(path.join(process.env.CONVERTER_DUMP_DIR, 'default.gif'), bytes)
-    const g = await inspectImage(page, bytes, 'image/gif', [['left', 40, 150], ['right', 440, 150]])
+    const g = await inspectImage(page, bytes, 'image/gif', [['left', 40, 50], ['right', 120, 50]])
     // The default Width is 480, never wider than the clip, so 160 x 100 stays as it is.
     expect([g.w, g.h], 'the default GIF is the wrong size').toEqual([160, 100])
     expect(g.frames, 'the default GIF lost frames').toBeGreaterThanOrEqual(8)
