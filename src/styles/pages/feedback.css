@@ -24,7 +24,6 @@
 
 .fb-page {
   width: 100%;
-  max-width: 1064px;
   color: var(--v3-ink);
   font-family: var(--font);
   font-size: 15px;
@@ -62,7 +61,7 @@
 /* ── Columns ─────────────────────────────────────────────────────────────── */
 .fb-page .fb-cols {
   display: grid;
-  grid-template-columns: 360px minmax(0, 640px);
+  grid-template-columns: 360px minmax(0, 1fr);
   column-gap: 64px;
   align-items: start;
   margin-top: 48px;
@@ -210,6 +209,13 @@
 }
 .fb-page .fb-input[aria-invalid="true"]:not(:focus-visible),
 .fb-page .fb-textarea[aria-invalid="true"]:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(--danger); }
+
+/* From 900 up the card fills the frame and the fields and sentences inside it keep
+   a readable line length. Below that there is no card to hold the edge, so they
+   run the width of the page. */
+@media (min-width: 900px) {
+  .fb-page :is(.fb-input, .fb-textarea, .fb-hint, .fb-error, .fb-offline, .fb-done-sub, .fb-done-reply, .fb-fail-line) { max-width: 75ch; }
+}
 
 /* Helper, error and offline lines. `.fb-panel` in the selector outranks the
    global `.fb-form .fb-error` and `.fb-form .fb-hint`. */

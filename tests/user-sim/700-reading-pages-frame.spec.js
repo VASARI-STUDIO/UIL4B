@@ -70,15 +70,17 @@ for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1163]]) {
   })
 }
 
-// [width, height, the frame's right edge]
-for (const [width, height, edge] of [[768, 1024, 745], [899, 1024, 872]]) {
+// [width, height, the frame's right edge]. The panel is the form's card from 900
+// up and has no card below it.
+// MUTATION: give `.fb-page` a max-width of 1064px and 1199 and 1440 stop short.
+for (const [width, height, edge] of [[768, 1024, 745], [899, 1024, 872], [1199, 800, 1163], [1440, 900, 1304]]) {
   test(`${width}: the Feedback form reaches the right edge of the frame`, async ({ page }) => {
     watch(page, 'someone sending feedback on a tablet')
     await page.setViewportSize({ width, height })
     await go(page, '/feedback')
-    const form = page.locator('.fb-page .fb-form')
-    await expect(form).toBeVisible()
-    const box = await form.boundingBox()
+    const panel = page.locator('.fb-page .fb-panel')
+    await expect(panel).toBeVisible()
+    const box = await panel.boundingBox()
     expect(Math.abs(box.x + box.width - edge), `the form ends at ${box.x + box.width}px`).toBeLessThanOrEqual(2)
   })
 }
