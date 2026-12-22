@@ -40,10 +40,14 @@
    both in the step's own ink, inside the cell. */
 .tt .tt-cell[data-yours] { box-shadow: inset 0 -4px 0 var(--tt-ink, currentColor); }
 .tt .tt-cell-yours {
-  font-size: var(--fs-micro);
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--tt-ink, currentColor);
+}
+/* 13 steps in one row leave 40px cells here: less padding keeps the word inside. */
+@media (min-width: 901px) and (max-width: 1023px) {
+  .tt .tt-cell { padding-inline: 4px; }
 }
 .tt .tt-cell-step {
   font-family: var(--font);
