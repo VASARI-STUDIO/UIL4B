@@ -151,6 +151,23 @@ test.describe('search, chips and the empty state', () => {
     await expect(page.locator('[data-tool-row="contrast"]')).toHaveCount(1)
   })
 
+  // Home is the reference: the same words must find the same tools on both. The guide rows Home
+  // also lists are not tools, so only rows named like a tool are compared.
+  for (const word of ['color', 'colour', 'tint']) {
+    // Mutation: match /tools on the label and description only, as before: "color" loses tools.
+    test(`"${word}" finds on /tools the tools it finds on Home`, async ({ page }) => {
+      await go(page, '/')
+      await page.locator('input.hcmd-input').fill(word)
+      await expect(page.locator('.hcmd-row').first()).toBeVisible()
+      const names = new Set(LIVE.map((t) => t.label))
+      const onHome = (await page.locator('.hcmd-row').allInnerTexts())
+        .map((s) => s.split('\n')[0].trim()).filter((s) => names.has(s)).sort()
+      expect(onHome.length).toBeGreaterThan(1)
+      await go(page, `/tools?q=${word}`)
+      await expect.poll(async () => (await texts(page.locator('.tm-row .tm-name'))).sort()).toEqual(onHome)
+    })
+  }
+
   test('a link with ?q= opens already filtered, with the field filled', async ({ page }) => {
     await go(page, '/tools?q=contrast')
     await expect(page.getByRole('searchbox', { name: 'Find a tool' })).toHaveValue('contrast')
@@ -256,6 +273,41 @@ test.describe('the preview', () => {
       await last.hover()
       await expect(page.locator('.tm-cap b')).toHaveText(await last.locator('.tm-name').innerText())
       await expect(page.locator('.tm-plate[data-on="true"]')).toHaveCount(1)
+    })
+
+    // Palette says "tints", so it stays in a "tint" search below Tint. Mutation: keep the first
+    // tool as the pick for good in useIntent (ignore its key) and the frame shows Palette.
+    test('the frame follows the first search result', async ({ page }) => {
+      await go(page, '/tools')
+      await expect(page.locator('.tm-cap b')).toHaveText('Palette')
+      await page.locator('#tm-q').fill('tint')
+      await expect(page.locator('.tm-row .tm-name')).toHaveText(['Tint', 'Palette'])
+      await expect(page.locator('.tm-cap b')).toHaveText('Tint')
+    })
+
+    // Mutation: always show the first result and the hover no longer wins; keep the pick across
+    // searches and the frame stays on Palette after the second search.
+    test('a hovered row wins over the first result, until the search changes', async ({ page }) => {
+      await go(page, '/tools')
+      await page.locator('#tm-q').fill('tint')
+      await page.locator('[data-tool-row="palette"]').hover()
+      await expect(page.locator('.tm-cap b')).toHaveText('Palette')
+      await page.locator('#tm-q').fill('tints')
+      await page.mouse.move(2, 2)
+      await expect(page.locator('.tm-row .tm-name').first()).toHaveText('Tint')
+      await expect(page.locator('.tm-cap b')).toHaveText('Tint')
+    })
+
+    // Palette is first before the search and Tint takes its place in it.
+    // Mutation: keep the pick across searches in useIntent: the frame stays on Palette.
+    test('a mouse resting on the first row follows the new first result', async ({ page }) => {
+      await go(page, '/tools')
+      await page.locator(ROWS).first().hover()
+      await expect(page.locator('.tm-cap b')).toHaveText('Palette')
+      await page.locator('#tm-q').focus()
+      await page.keyboard.type('tint')
+      await expect(page.locator('.tm-row .tm-name')).toHaveText(['Tint', 'Palette'])
+      await expect(page.locator('.tm-cap b')).toHaveText('Tint')
     })
   })
 
