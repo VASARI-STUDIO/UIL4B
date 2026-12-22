@@ -187,10 +187,13 @@
 }
 .cm-d-render::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--v3-outl); }
 @keyframes cm-open { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
-.cm-d-render img { display: block; }
-.cm-d-render[data-fit="cover"] img { width: 100%; height: auto; max-height: 720px; object-fit: cover; }
+/* The box is sized from the img's width and height attributes, so it is held before the file arrives.
+   No CSS width on the img: a picture narrower than the column is not scaled up. */
+.cm-d-render picture { display: block; width: 100%; min-width: 0; }
+.cm-d-render img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.cm-d-render[data-fit="cover"] img { max-height: 720px; object-fit: cover; }
 .cm-d-render[data-fit="contain"] { padding: 16px; box-sizing: border-box; }
-.cm-d-render[data-fit="contain"] img { width: auto; max-width: 100%; height: auto; max-height: 688px; }
+.cm-d-render[data-fit="contain"] img { max-height: 688px; object-fit: contain; }
 .cm-d-rail { position: sticky; top: 96px; display: flex; flex-direction: column; }
 .cm-d-h1 { font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
 .cm-d-maker { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
