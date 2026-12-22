@@ -1,6 +1,7 @@
 // Title and description for each built-in showcase piece's own page,
-// /community/<id>. routeMetaMap.js spreads these in, which is what gives each
-// piece a prerendered shell, a rewrite and a sitemap entry. Kept as plain data
+// /community/<id>, and each built-in maker's profile, /u/<handle>.
+// routeMetaMap.js spreads these in, which is what gives each page a
+// prerendered shell, a rewrite and a sitemap entry. Kept as plain data
 // so the entry bundle does not pull in the showcase's images;
 // tests/unit/community-piece-routes.test.js holds it to communityShowcase.js.
 const PIECES = [
@@ -16,10 +17,16 @@ const PIECES = [
   ['uil4b-foundry-device', 'Device page (Foundry)', 'UI L4B device page in the Foundry kit'],
 ]
 
-export const COMMUNITY_PIECE_TITLES = Object.fromEntries(
-  PIECES.map(([id, name]) => [`/community/${id}`, `${name} | UI L4B`]),
-)
+const MAKERS = [
+  ['uil4b', 'UI L4B', 'Sample brand guides, UI kit screens, icons and palettes by UI L4B, a workspace for brand and UI kits.'],
+]
 
-export const COMMUNITY_PIECE_DESCRIPTIONS = Object.fromEntries(
-  PIECES.map(([id, , what]) => [`/community/${id}`, `${what}. A sample piece in the UI L4B community showcase.`]),
-)
+export const COMMUNITY_PIECE_TITLES = Object.fromEntries([
+  ...PIECES.map(([id, name]) => [`/community/${id}`, `${name} | UI L4B`]),
+  ...MAKERS.map(([handle, name]) => [`/u/${handle}`, `${name} community profile | UI L4B`]),
+])
+
+export const COMMUNITY_PIECE_DESCRIPTIONS = Object.fromEntries([
+  ...PIECES.map(([id, , what]) => [`/community/${id}`, `${what}. A sample piece in the UI L4B community showcase.`]),
+  ...MAKERS.map(([handle, , about]) => [`/u/${handle}`, about]),
+])

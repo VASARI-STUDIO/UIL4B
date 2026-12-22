@@ -553,6 +553,10 @@
       "destination": "/tools/index.html"
     },
     {
+      "source": "/u/uil4b",
+      "destination": "/u/uil4b/index.html"
+    },
+    {
       "source": "/admin",
       "destination": "/404.html"
     },

@@ -9,6 +9,7 @@ import { usePageTitle, usePieceActions, useTileMenu } from '../components/commun
 import { MakerMark } from './CommunityPiece'
 import { isInspiration, makerByHandle, piecesBy } from '../data/communityShowcase'
 import { gradientCss } from '../data/gradientGallery'
+import { PAGE_TITLES } from '../data/routeMetaMap'
 import '../styles/pages/community.css'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -198,7 +199,8 @@ function Profile({ hub, person, own, toast }) {
   const actions = usePieceActions(toast)
   const tileMenu = useTileMenu(actions)
   const [tab, setTab] = useState('made')
-  usePageTitle(`${person.name} | UI L4B`)
+  // A built-in maker's page is served with its own head; keep that title.
+  usePageTitle((!own && PAGE_TITLES[`/u/${person.handle}`]) || `${person.name} | UI L4B`)
   const all = own ? [] : piecesBy(person.handle)
   const shown = all.filter((p) => (tab === 'inspiration') === isInspiration(p))
   const counts = { made: all.filter((p) => !isInspiration(p)).length, inspiration: all.filter(isInspiration).length }
