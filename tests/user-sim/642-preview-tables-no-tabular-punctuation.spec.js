@@ -179,8 +179,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
           }
           await expect(host.locator('table').first()).toBeVisible()
           // The face has to be the one on screen, or a narrow fallback would pass for the wrong reason.
-          await page.evaluate(() => document.fonts.ready)
-          expect(await page.evaluate((f) => document.fonts.check(`16px "${f}"`), FAMILY), `${FAMILY} is loaded`).toBe(true)
+          // fonts.ready can resolve before the table has asked for the face, so wait for the face itself.
+          await expect.poll(() => page.evaluate((f) => document.fonts.check(`16px "${f}"`), FAMILY), { message: `${FAMILY} is loaded` }).toBe(true)
 
           const cells = await page.evaluate(measureTables, '.tpv-host')
           expect(cells.length, `the ${scene} table has cells with a "." or ","`).toBeGreaterThan(2)
@@ -210,8 +210,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         await page.getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
         await expect(dialog.getByRole('tabpanel', { name: scene })).toBeVisible()
         // The face has to be the one on screen, or a narrow fallback would pass for the wrong reason.
-        await page.evaluate(() => document.fonts.ready)
-        expect(await page.evaluate((f) => document.fonts.check(`16px "${f}"`), FAMILY), `${FAMILY} is loaded`).toBe(true)
+        // fonts.ready can resolve before the table has asked for the face, so wait for the face itself.
+        await expect.poll(() => page.evaluate((f) => document.fonts.check(`16px "${f}"`), FAMILY), { message: `${FAMILY} is loaded` }).toBe(true)
 
         const figures = await page.evaluate(measureFigures)
         expect(figures.length, `the ${scene} scene has figures with a ".", "," or ":"`).toBeGreaterThanOrEqual(min)
