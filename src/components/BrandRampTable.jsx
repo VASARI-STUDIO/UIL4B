@@ -3,9 +3,8 @@
 // The section around this table says that one brand value cannot do every job
 // a brand colour is asked to do, and that the ramp is what resolves it. That is
 // a claim about specific numbers, so none of them is typed: the eleven stops
-// come from generateTintScale() in src/utils/colors.js — the function the Tint
-// Scale Generator at /create/tint runs, called with the same defaults
-// src/data/designDefaults.js gives it — and every ratio comes from
+// come from tintsFor() in src/utils/projectTints.js — the ramp the Tint Scale
+// Generator at /create/tint opens with — and every ratio comes from
 // contrastRatio(), the function /create/contrast runs.
 //
 // ── Why the two grounds are constants here ─────────────────────────────────
@@ -18,22 +17,18 @@
 // them back out of src/styles/global.css and fails if either theme's --bg-0
 // moves. The check is the reason the constants are allowed to exist.
 //
-// The seed is the colour the Tint tool opens on in a new project. The Tint tool
-// draws its own OKLCH-based ramp, so its swatches will not match this table
-// digit for digit; the article says so.
+// The seed is the colour the Tint tool opens on in a new project.
 
 import { useMemo } from 'react'
-import { contrastRatio, generateTintScale, T_LABELS } from '../utils/colors'
+import { contrastRatio, T_LABELS } from '../utils/colors'
+import { tintsFor } from '../utils/projectTints'
 
 /** The two --bg-0 values in src/styles/global.css, light theme then dark. */
 const LIGHT_GROUND = '#EFEEE9'
 const DARK_GROUND = '#060607'
 
-/** ColorStudio.jsx's default base colour and its default tint configuration. */
+/** The default base colour. */
 const SEED = '#2563EB'
-const TINT_CONFIG = Object.freeze({
-  hex: SEED, anchor: 5, hueShift: 0, satMin: -12, satMax: 6, lMin: 3, lMax: 82, mode: 'perceived',
-})
 
 // WCAG 2.2: 4.5:1 for normal-size text (SC 1.4.3), 3:1 for the visual
 // information required to identify a component or its state (SC 1.4.11).
@@ -56,7 +51,7 @@ function jobsFor(onLight, onDark) {
 
 export default function BrandRampTable() {
   const rows = useMemo(() => {
-    const ramp = generateTintScale(TINT_CONFIG)
+    const ramp = tintsFor(SEED).scale
     if (ramp.length !== T_LABELS.length) return null
     return ramp.map((hex, i) => {
       const onLight = contrastRatio(hex, LIGHT_GROUND)
@@ -102,10 +97,10 @@ export default function BrandRampTable() {
         </table>
       </div>
       <figcaption className="lart-table-cap">
-        <code>generateTintScale()</code> on <code>{SEED}</code>, measured against{' '}
+        <code>tintsFor()</code> on <code>{SEED}</code>, measured against{' '}
         <code>#EFEEE9</code> (the light background this guide was measured on) and{' '}
         <code>#060607</code> (the dark theme&rsquo;s <code>--bg-0</code>), at the Tint tool&rsquo;s
-        defaults for a new project. The last column is derived from the two ratios beside it: 4.5:1 for
+        default settings. The last column is derived from the two ratios beside it: 4.5:1 for
         text (SC 1.4.3), 3:1 for a border or an icon that identifies a control (SC 1.4.11).
       </figcaption>
     </figure>

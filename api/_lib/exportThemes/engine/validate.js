@@ -31,7 +31,7 @@ const LEAF = {
   slug: (v) => SLUG.test(v), edition: oneOf('slot', 'showcase'), theme: (v) => /^[0-9]{2}-[a-z]{3,20}$/.test(v),
   'version.number': (v) => /^[0-9]{1,3}([.][0-9]{1,3}){0,2}$/.test(v), 'version.date': date,
   'colours[].id': id, 'tones[].id': id, 'colours[].hex': hex, 'tones[].hex': hex, 'colours[].role': (v) => /^[a-z][a-z -]{0,31}$/.test(v), 'tones[].role': (v) => /^[a-z][a-z -]{0,31}$/.test(v),
-  'tintScale.five[]': hex, 'tintScale.nine[]': hex, 'tintScale.ten[]': hex,
+  'tintScale.five[]': hex, 'tintScale.nine[]': hex, 'tintScale.ten[]': hex, 'tintScale.of': hex,
   'colours[].share': num(0, 1), 'tones[].share': num(0, 1), 'pairs[].fg': id, 'pairs[].bg': id, 'pairs[].minSize': num(6, 200),
   'fonts.display.family': isKnownFamily, 'fonts.body.family': isKnownFamily, 'fonts.mono.family': isKnownFamily,
   'fonts.display.file': (v) => FILE.test(v), 'fonts.body.file': (v) => FILE.test(v), 'fonts.mono.file': (v) => FILE.test(v),
@@ -58,7 +58,7 @@ const CLOSED = {
   '': TOP, version: ['number', 'date'], fonts: ['display', 'body', 'mono'], layout: ['page', 'margin', 'columns', 'gutter', 'base'], 'layout.page': ['w', 'h'],
   'colours[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'tones[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'pairs[]': ['fg', 'bg', 'use', 'minSize'],
   'fonts.display': ['family', 'weights', 'file', 'css', 'axes', 'stretch', 'italics', 'italicCss', 'labelWeight', 'strongWeight', 'logoWeight', 'headingWeight', 'standIn'],
-  'ui.radius': ['control', 'card', 'button', 'input', 'chip'], tintScale: ['five', 'nine', 'ten'],
+  'ui.radius': ['control', 'card', 'button', 'input', 'chip'], tintScale: ['five', 'nine', 'ten', 'of'],
 };
 CLOSED['fonts.body'] = CLOSED['fonts.display']; CLOSED['fonts.mono'] = CLOSED['fonts.display'];
 const BOOL = new Set(['fonts.display.standIn', 'fonts.body.standIn', 'fonts.mono.standIn', 'ui.infoOwn']);

@@ -7,6 +7,7 @@ import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
+import { activeColour, tintsStale, tintLabelsFor, tintRampForHex } from '../../../src/utils/paletteRoles.js';
 import { toOklch, fromOklch, ratio, luminance } from './engine/color.js';
 import { loadBrand } from './engine/brand.js';
 import { BrandInputError } from './engine/validate.js';
@@ -290,7 +291,24 @@ const cleanTintScale = (tints) => {
   return hexes.every((h) => HEX.test(h)) ? hexes : null;
 };
 const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
-const tintScaleBlock = (scale) => (scale ? { five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) } : null);
+const TEN = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
+const FIVE = ['50', '300', '500', '800', '950'];
+// The scale sent, unless it records a colour other than the active one; with none to send, the active colour's own ramp. On a ramp with step
+// names, `ten` and `five` are picked by name, never by position, and a step it lacks is built from its darkest named step, so it stays darker
+// than that one. A ramp without names is resampled. `of` names the colour the scale belongs to; a scale sent with no record of one has no `of`.
+const tintScaleBlock = (design) => {
+  const hex = activeColour(design), sent = tintsStale(design.tints, hex) ? null : cleanTintScale(design.tints);
+  const scale = sent || (hex && cleanTintScale({ scale: tintRampForHex(hex).map((s) => s.hex) }));
+  if (!scale) return null;
+  const of = hex && (!sent || HEX.test(String(design.tints.from))) ? { of: up(hex) } : null;
+  const labels = tintLabelsFor(scale.length);
+  if (labels[0] === '1') return { ...of, five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) };
+  const named = new Map(labels.map((label, i) => [label, scale[i]]));
+  const last = ['950', '900', '800'].find((l) => named.has(l));
+  const fill = new Map(tintRampForHex(named.get(last), 11, 0, { at: last }).map((s) => [s.label, up(s.hex)]));
+  const at = (label) => named.get(label) || fill.get(label);
+  return { ...of, five: FIVE.map(at), nine: resample(scale, 9), ten: TEN.map(at) };
+};
 // The same choices for the kit pages' status colours, which also read the shade step the roles sit on. Nothing else passes.
 export const cleanPageStates = (v) => { const out = cleanStates(v), b = plain(v).baseStep; return BASE_STEPS.includes(b) ? { ...out, baseStep: b } : out; };
 const cleanDesign = (design) => { const d = plain(design), p = plain(d.palette); return { ...d, palette: { ...p, colors: Array.isArray(p.colors) ? p.colors : [] }, fonts: plain(d.fonts), states: d.states === undefined ? undefined : cleanStates(d.states) }; };
@@ -339,8 +357,9 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const onGround = (g) => [ink, canvas, '#000000', '#FFFFFF'].find((c) => ratio(c, g) >= 4.5) || '#000000';
   const a = actionStates(prim, [canvas, ink, '#FFFFFF', '#000000']);
   const cw = (name, ground, mark = name) => ({ name, ground, ...Object.fromEntries(DETAIL_KEYS.map((k) => [k, name])), sign: mark, tile: mark, tileInk: onGround(mark) });
+  const tints = tintScaleBlock(design);
   const brand = {
-    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tintScaleBlock(cleanTintScale(design.tints)) ? { tintScale: tintScaleBlock(cleanTintScale(design.tints)) } : null),
+    ...skeleton(word, date), ...(own.description ? { description: own.description, product: own.description } : null), ...(own.line ? { lines: { ...skeleton(word, date).lines, primary: own.line } } : null), slug: slugOf(word), colours, tones: [], pairs, ...(tints ? { tintScale: tints } : null),
     fonts: faces, type: typeBlock(d, faces),
     logo: {
       idea: 'Write this in your own words.',

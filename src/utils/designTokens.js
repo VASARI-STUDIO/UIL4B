@@ -13,9 +13,14 @@
 //                           deep, then alternative-1, -2 … — the same names the
 //                           Palette Builder's Copy CSS uses, so they do not change
 //                           when the colour system does
-//   color.<role>.<step>     that colour's tint scale, steps 50–950, built with the
-//                           project's saved tint settings (design.tints) by the
-//                           same generator that writes design.tints.scale
+//   color.<role>.<step>     that colour's tint scale: the project's saved ramp
+//                           (design.tints.scale) for the active colour while it
+//                           is current, else `tintsFor`'s (projectTints.js)
+//   color.tinted-neutral.<step>
+//                           the near-neutral ends of the primary's page scale
+//                           (systemRoles.js pageScale), where the page and text
+//                           colours come from; only the steps a role uses, and
+//                           only where no other token holds the value
 //   color.<state>.<step>    semantic colours — success, warning, error, info —
 //                           steps 50–900, resolved from design.states; color.<state>
 //                           itself is the Base step (design.states.baseStep, 500 by default)
@@ -51,14 +56,14 @@
 //
 // Pure functions over a plain design object — no React, no DOM.
 
-import { generateTintScale } from './colors.js'
+import { exportRampOf, extraRamps } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { readBook } from './bookModel.js'
 import { typeLadder } from './styleGuideExport.js'
 import { SITE_ORIGIN } from './routeMeta.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
 import { darkInterfaceRoles } from './semanticModes.js'
-import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
+import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 import { semanticShades, readSemanticStates, SEMANTIC_ROLES, SEMANTIC_STEPS, SEMANTIC_LABELS } from '../data/semanticPresets.js'
 import { stateTokens } from './semanticRoleModel.js'
 import { gradientCss } from '../data/gradientGallery.js'
@@ -67,6 +72,9 @@ export const CREDIT = `Made with UI L4B: ${SITE_ORIGIN}`
 export const HEADING_LINE_HEIGHT = 1.1
 
 export { paletteRole }
+
+// Not `neutral`: Tailwind has a palette of that name.
+const PAGE_NEUTRAL = 'tinted-neutral'
 
 /** A token path → its CSS custom property name. */
 export function cssVarName(path) {
@@ -80,17 +88,6 @@ const round4 = (n) => Math.round(n * 10000) / 10000
 
 /** A size in px as rem against a 16px root, as the CSS and Tailwind files write it. */
 export const remOf = (px) => `${Number((px / 16).toFixed(5))}rem`
-
-/** The project's tint settings, each field checked, defaults filled in. */
-function tintSettings(design) {
-  const saved = design?.tints || {}
-  const d = DEFAULT_DESIGN.tints
-  return {
-    lumBias: num(saved.lumBias, d.lumBias),
-    satDecay: num(saved.satDecay, d.satDecay),
-    oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
-  }
-}
 
 /** A font stack: the family, then the generic fallback for its category. */
 function fontStack(family, category) {
@@ -115,12 +112,10 @@ export function designTokens(design, { scope = 'system' } = {}) {
   const add = (path, type, value, extra = {}) => tokens.push({ path, type, value, ...extra })
 
   // Palette, each colour followed by its tint scale.
-  const tint = tintSettings(design)
-  const tintBase = tintConfigFor({ tints: tint, palette: { base: d.palette[0] || '#000000' } })
   d.palette.forEach((hex, i) => {
     const role = paletteRole(i)
     add(['color', role, '$root'], 'color', lower(hex))
-    const ramp = generateTintScale({ ...tintBase, hex })
+    const ramp = exportRampOf(design, hex)
     const steps = tintLabelsFor(ramp.length)
     ramp.forEach((stop, k) => add(['color', role, steps[k]], 'color', lower(stop)))
   })
@@ -137,13 +132,14 @@ export function designTokens(design, { scope = 'system' } = {}) {
   // Interface roles. Each takes the path of an identical palette, semantic or
   // tint token when there is one: palette colours first, then semantic, then tints.
   if (d.palette.length) {
+    const palette = kitPalette(design)
+    const roles = interfaceRoles(palette, kitSemantic(design))
+    const darkRoles = darkInterfaceRoles(palette, design?.states)
+    addPageNeutrals(tokens, palette, [...Object.values(roles), ...ROLE_TOKENS.map(([key]) => darkRoles[key]), darkRoles.primary])
     const named = tokens.filter((t) => t.type === 'color')
     const rank = (t) => (SEMANTIC_ROLES.includes(t.path[1]) ? 1 : t.path[t.path.length - 1] === '$root' ? 0 : 2)
     const source = new Map()
     for (const t of [...named].sort((a, b) => rank(a) - rank(b))) if (!source.has(t.value)) source.set(t.value, t.path)
-    const palette = kitPalette(design)
-    const roles = interfaceRoles(palette, kitSemantic(design))
-    const darkRoles = darkInterfaceRoles(palette, design?.states)
     // A dark value points at the same kind of source as a light one, but never at
     // the token it belongs to (that would be a reference to itself).
     const darkOf = (hex, path) => {
@@ -165,6 +161,14 @@ export function designTokens(design, { scope = 'system' } = {}) {
   // The states of each semantic colour, light and dark. They come after the interface
   // roles so those still point at the palette, ramp and tint tokens as before.
   addStateTokens(design, tokens)
+
+  // Tints kept for colours outside the palette, last so no role points at them.
+  for (const { from, scale: ramp } of extraRamps(design)) {
+    const role = `tint-${from.slice(1).toLowerCase()}`
+    add(['color', role, '$root'], 'color', lower(from))
+    const steps = tintLabelsFor(ramp.length)
+    ramp.forEach((stop, k) => add(['color', role, steps[k]], 'color', lower(stop)))
+  }
 
   // Type.
   const fonts = design?.fonts || {}
@@ -221,6 +225,22 @@ export function designTokens(design, { scope = 'system' } = {}) {
     })
   }
   return scope === 'semantic' ? semanticOnly(tokens) : tokens
+}
+
+/**
+ * Adds color.tinted-neutral.<step> for each step of the primary's page scale that
+ * a role uses and no other colour token holds, so the roles can point at it.
+ * White and black are left out: they are not tinted.
+ */
+function addPageNeutrals(tokens, palette, used) {
+  const have = new Set(tokens.filter((t) => t.type === 'color').map((t) => t.value))
+  const wanted = new Set(used.map(lower).filter((hex) => !have.has(hex) && hex !== '#ffffff' && hex !== '#000000'))
+  const scale = palette.find((p) => p.id === 'pine').pageScale
+  for (const [step, hex] of Object.entries(scale).sort(([a], [b]) => a - b)) {
+    const value = lower(hex)
+    if (!wanted.delete(value)) continue
+    tokens.push({ path: ['color', PAGE_NEUTRAL, step], type: 'color', value })
+  }
 }
 
 // What each state token reads from stateTokens(), in file order.
@@ -374,6 +394,10 @@ export function buildTokensCss(design, { projectName = 'Design System', watermar
     ' *   --color-<role>               palette colour; roles: primary, secondary,',
     ' *                                accent, subtle, deep, alternative-<n>',
     ' *   --color-<role>-<step>        its tint scale, steps 50–950',
+    ...(tokens.some((t) => t.path[1] === PAGE_NEUTRAL) ? [
+    ' *   --color-tinted-neutral-<step>',
+    ' *                                near-neutral tints of primary, for the page and text',
+    ] : []),
     ' *   --color-<state>-<step>       semantic colour, steps 50–900; states:',
     ` *                                ${semantic}`,
     ' *                                (e.g. --color-success-500)',

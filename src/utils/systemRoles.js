@@ -13,8 +13,8 @@
 //   Canvas            ← subtle (position 4), only when it is light enough to read
 //                       as a page (relative luminance at least CANVAS_MIN_LUM)
 //   Text and detail   ← deep (position 5), only when it clears 4.5:1 on the canvas
-// A slot the palette cannot fill takes a stop from the primary's own tint
-// scale (100 for supporting, 300 for accent, 50 for canvas, or the primary blended
+// A slot the palette cannot fill takes a stop from the primary's page scale
+// (`pageScale`: 100 for supporting, 300 for accent, 50 for canvas, or the primary blended
 // 95% toward white when that stop is too dark, 950 or 900 for text) and says so
 // (DERIVED_NOTE). Text falls back to black or white only when no stop clears
 // 4.5:1, and then the swatch says that instead (CONTRAST_NOTE).
@@ -39,6 +39,8 @@
 import { luminance } from './styleGuideExport.js'
 import { readBook } from './bookModel.js'
 import { generateTintScale, mixHex, T_LABELS } from './colors.js'
+import { exportRampOf, tintsFor } from './projectTints.js'
+import { tintLabelsFor } from './tintLabels.js'
 import { colorName } from './paletteNames.js'
 import { roleLabels } from './paletteRoles.js'
 import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
@@ -112,29 +114,38 @@ export function paletteRole(i) {
   return i < SLOTS.length ? SLOTS[i] : `alternative-${i - SLOTS.length + 1}`
 }
 
-/** The project's tint settings, as the tint generator takes them. */
-function tintBase(design) {
-  const saved = design?.tints || {}
-  const d = DEFAULT_DESIGN.tints
-  const num = (v, f) => (Number.isFinite(Number(v)) ? Number(v) : f)
-  return {
-    tints: {
-      lumBias: num(saved.lumBias, d.lumBias),
-      satDecay: num(saved.satDecay, d.satDecay),
-      oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
-    },
-  }
+/**
+ * The eleven named stops for `hex`: the project's saved ramp where it is current
+ * for this colour, else the app's own (`exportRampOf`). A saved ramp of nine or
+ * thirteen stops is read by label, and a label it lacks comes from the app's.
+ */
+export function kitScale(design, hex) {
+  const out = {}
+  tintsFor(hex).scale.forEach((stop, i) => { out[T_LABELS[i]] = up(stop) })
+  const ramp = exportRampOf(design, hex)
+  tintLabelsFor(ramp.length).forEach((label, i) => { if (label in out) out[label] = up(ramp[i]) })
+  return out
 }
 
 /**
- * The eleven-stop scale for `hex`, from the app's own tint generator and the
- * project's saved tint settings. The 500 stop is the colour itself.
+ * The stops that fill an empty palette slot and give the automatic page and text
+ * colours, keyed by step: the tint generator with the project's saved tint
+ * settings. Its ends are close to neutral, which a page and its text need, and
+ * which keeps the other slots from being read as the page or the text. The ramp
+ * `kitScale` returns is tinted to the ends and is what a tint list shows.
  */
-export function kitScale(design, hex) {
-  const cfg = tintConfigFor({ ...tintBase(design), palette: { base: hex } })
-  const ramp = generateTintScale({ ...cfg, hex })
+export function pageScale(design, hex) {
+  const saved = design?.tints || {}
+  const d = DEFAULT_DESIGN.tints
+  const num = (v, f) => (Number.isFinite(Number(v)) ? Number(v) : f)
+  const tints = {
+    lumBias: num(saved.lumBias, d.lumBias),
+    satDecay: num(saved.satDecay, d.satDecay),
+    oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
+  }
+  const ramp = generateTintScale({ ...tintConfigFor({ tints, palette: { base: hex } }), hex })
   const out = {}
-  T_LABELS.forEach((stop, i) => { out[stop] = stop === '500' ? up(hex) : up(ramp[i]) })
+  T_LABELS.forEach((stop, i) => { out[stop] = up(ramp[i]) })
   return out
 }
 
@@ -144,6 +155,43 @@ export function makeOn(ink) {
     const picked = contrast(value, ink) >= contrast(value, '#FFFFFF') ? ink : '#FFFFFF'
     return contrast(value, picked) >= 4.5 ? picked : '#000000'
   }
+}
+
+// The least contrast between a hover and its resting fill that reads as a change.
+const HOVER_VISIBLE = 1.1
+
+/**
+ * The hover colour for `fill`, from `scale` (keyed by step name). The `usual`
+ * step is kept when `ink` reads 4.5:1 on it and it differs visibly from the
+ * fill. Otherwise: the nearest step that does both; else, of the steps that
+ * read, the one most different from the fill; else the step `ink` reads best on.
+ */
+function hoverStep(scale, usual, fill, ink) {
+  const reads = (hex) => contrast(hex, ink) >= 4.5
+  const shows = (hex) => reads(hex) && contrast(hex, fill) >= HOVER_VISIBLE
+  if (shows(scale[usual])) return scale[usual]
+  const at = T_LABELS.indexOf(usual)
+  const near = T_LABELS
+    .map((step, i) => ({ hex: scale[step], distance: Math.abs(i - at) }))
+    .sort((a, b) => a.distance - b.distance)
+    .map((s) => s.hex)
+  const furthest = near.filter((hex) => reads(hex) && up(hex) !== up(fill))
+    .sort((a, b) => contrast(b, fill) - contrast(a, fill))[0]
+  return near.find(shows)
+    || furthest
+    || near.reduce((a, b) => (contrast(b, ink) > contrast(a, ink) ? b : a))
+}
+
+/**
+ * The primary action's label and hover fill. The hover is the 600 stop while the
+ * label reads on it. When it does not, white is used if it reads on both the fill
+ * and that stop; else the label stays and the hover moves to a step it reads on.
+ */
+function actionPair(text, fill, scale) {
+  let onPrimary = makeOn(text)(fill)
+  const usual = scale['600']
+  if (contrast(usual, onPrimary) < 4.5 && contrast(fill, '#FFFFFF') >= 4.5 && contrast(usual, '#FFFFFF') >= 4.5) onPrimary = '#FFFFFF'
+  return { onPrimary, primaryHover: hoverStep(scale, '600', fill, onPrimary) }
 }
 
 /** The quietest mix of `ink` toward `toward` that still clears 4.5:1 on every ground. */
@@ -164,7 +212,7 @@ export function quietInk(ink, toward, grounds) {
 export function kitInk(colors, primaryScale, canvas) {
   if (colors[4] && contrast(colors[4], canvas) >= 4.5) return { hex: colors[4], source: 'Selected scale', index: 4 }
   const stop = ['950', '900'].find((s) => contrast(primaryScale[s], canvas) >= 4.5)
-  if (stop) return { hex: primaryScale[stop], source: `Primary ${stop} · generated scale`, index: null }
+  if (stop) return { hex: primaryScale[stop], source: 'Made from Primary', index: null }
   const black = contrast('#000000', canvas) >= contrast('#FFFFFF', canvas)
   return { hex: black ? '#000000' : '#FFFFFF', source: 'Set for contrast · generated scale', index: null, plain: true }
 }
@@ -177,15 +225,15 @@ export function derivedNoteFor(picked) {
 
 /**
  * The five palette slots, from the design. See the note at the top of the file.
- * Each slot: { id, name, hex, role, lands, scale, source, token, derived, derivedNote }.
+ * Each slot: { id, name, hex, role, lands, scale, pageScale, source, token, derived, derivedNote }.
  */
 export function kitPalette(design) {
   const book = readBook(design)
   const colors = book.palette.length ? book.palette : [up(DEFAULT_DESIGN.palette.base)]
   const primary = colors[0]
-  const primaryScale = kitScale(design, primary)
   const fromPalette = (i) => ({ hex: colors[i], source: 'Selected scale', index: i })
-  const fromPrimary = (stop) => ({ hex: primaryScale[stop], source: `Primary ${stop} · generated scale`, index: null })
+  const page = pageScale(design, primary)
+  const fromPrimary = (stop) => ({ hex: page[stop], source: 'Made from Primary', index: null })
 
   const pine = { hex: primary, source: 'Selected scale', index: 0 }
   const lilac = colors[1] ? fromPalette(1) : fromPrimary('100')
@@ -195,10 +243,10 @@ export function kitPalette(design) {
   // 95% toward white, the template's own generated 50 stop.
   const chalk = colors[3] && lum(colors[3]) >= CANVAS_MIN_LUM
     ? fromPalette(3)
-    : lum(primaryScale['50']) >= CANVAS_MIN_LUM
+    : lum(page['50']) >= CANVAS_MIN_LUM
       ? fromPrimary('50')
       : { hex: up(mixHex(primary, '#FFFFFF', 0.95)), source: 'Primary blended with white · generated scale', index: null }
-  const ink = kitInk(colors, primaryScale, chalk.hex)
+  const ink = kitInk(colors, page, chalk.hex)
 
   const picked = { citron, pine, lilac, chalk, ink }
   return SLOT_ORDER.map((id) => {
@@ -209,6 +257,7 @@ export function kitPalette(design) {
       hex: up(p.hex),
       ...SLOT_COPY[id],
       scale: kitScale(design, p.hex),
+      pageScale: pageScale(design, p.hex),
       source: p.source,
       token: p.index === null ? null : `--color-${paletteRole(p.index)}`,
       // Not one of the palette's own colours (the book and the deck show only those).
@@ -248,8 +297,7 @@ export function interfaceRoles(palette, semantic) {
     onSurface: text,
     onSurfaceMuted: quietInk(text, canvas, [canvas, surface]),
     border: up(mixHex(text, canvas, 0.86)),
-    primaryHover: slot.pine.scale['600'],
-    onPrimary: makeOn(text)(slot.pine.hex),
+    ...actionPair(text, slot.pine.hex, slot.pine.scale),
     focus: semantic.find((s) => s.id === 'info').hex,
     disabled,
     onDisabled: quietInk(text, disabled, [disabled]),
