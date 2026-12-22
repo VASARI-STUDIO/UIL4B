@@ -38,6 +38,7 @@ import ReadingNext from '../components/ReadingNext'
 import ReadingEnd from '../components/ReadingEnd'
 import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
+import { useLiftSearch } from '../hooks/useLiftSearch'
 import '../styles/pages/content.css'
 import '../styles/pages/help.css'
 import '../styles/pages/help-router.css'
@@ -136,6 +137,8 @@ export default function HelpCentre() {
   const [q, setQ] = useState('')
   const focusJob = useRef(null)
   const query = q.trim().toLowerCase()
+  const inputRef = useRef(null)
+  useLiftSearch(inputRef, Boolean(query))
   const hits = useMemo(() => {
     if (!query) return null
     const jobHits = jobs.flatMap((j) => {
@@ -194,6 +197,7 @@ export default function HelpCentre() {
         <div className="hlf-in">
           <svg className="hlf-glass" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input
+            ref={inputRef}
             id="hlf-q"
             className="hlf-input"
             placeholder="Search help, e.g. export"
@@ -212,7 +216,7 @@ export default function HelpCentre() {
       </div>
 
       {hits ? (
-        <section className="hlr" id="faq" aria-labelledby="hlr-q">
+        <section className="hlr hlr-found" id="faq" aria-labelledby="hlr-q">
           <p className="hlr-rc" id="hlr-q" role="status">
             {hits.jobHits.length + hits.guideHits.length > 0
               ? `${hits.jobHits.length + hits.guideHits.length} results for \u201c${q.trim()}\u201d`
