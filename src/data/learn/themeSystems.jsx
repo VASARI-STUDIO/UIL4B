@@ -135,8 +135,8 @@ lin(191/255)  = 0.5210      <- the inverted channel
           not constants. A shadow tuned for a light theme is invisible on a dark
           one and has to be redefined with the rest. Second, a border token earns
           its place in the dark theme even where the light theme managed without
-          one. The surface step that separated two panels in the light theme is
-          an order of magnitude smaller here.
+          one. A surface step alone
+          is hard to see here, so a border does the work.
         </p>
       </section>
 

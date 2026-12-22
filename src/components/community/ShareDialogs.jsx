@@ -324,6 +324,12 @@ function UploadStep({ hub, onSent }) {
 
   return (
     <>
+      {/* Said first, so nobody fills the form thinking it will be sent. */}
+      <p className="cm-note cm-note-lead">
+        Image uploads are not open yet. Your image is checked here and kept in this tab only. It is never sent or stored.{' '}
+        <button type="button" className="cm-link" aria-expanded={rules} onClick={() => setRules((v) => !v)}>What can I upload?</button>
+      </p>
+      {rules && <ul className="cm-rules">{RULES.map((r) => <li key={r}>{r}</li>)}</ul>}
       <div className="cm-field">
         <div
           className="cm-drop"
@@ -372,11 +378,6 @@ function UploadStep({ hub, onSent }) {
         </label>
         {errors.rights && <p className="cm-error" id={`${uid}-r-e`}><ErrorIcon /><span>{errors.rights}</span></p>}
       </div>
-      <p className="cm-note">
-        Image uploads are not open yet. Your image is checked here and kept in this tab only. It is never sent or stored.{' '}
-        <button type="button" className="cm-link" aria-expanded={rules} onClick={() => setRules((v) => !v)}>What can I upload?</button>
-      </p>
-      {rules && <ul className="cm-rules">{RULES.map((r) => <li key={r}>{r}</li>)}</ul>}
       <Footer>
         <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.setOpen(null)}>Cancel</button>
         <button type="button" className="cm-btn cm-btn-ink" onClick={send}>Upload for review</button>

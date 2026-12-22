@@ -30,10 +30,11 @@
 import { classifyPalette } from './paletteMood.js'
 
 /** Public-facet matcher for a gradient row (a stub or a full record). */
-export function gradientPublicMatch({ tag = 'all', types = ['all'], query = '' } = {}) {
+export function gradientPublicMatch({ tag = 'all', types = ['all'], query = '', ids = null } = {}) {
   const needTag = tag !== 'all'
   const needType = !types.includes('all')
   return (row) => {
+    if (ids && !ids.has(row.id)) return false
     if (query && !String(row.name || '').toLowerCase().includes(query)) return false
     let unknown = false
     if (needTag) {
@@ -47,8 +48,9 @@ export function gradientPublicMatch({ tag = 'all', types = ['all'], query = '' }
 }
 
 /** Public-facet matcher for a palette row (a stub or a full record). */
-export function palettePublicMatch({ group = 'all', mood = 'all', query = '' } = {}) {
+export function palettePublicMatch({ group = 'all', mood = 'all', query = '', ids = null } = {}) {
   return (row) => {
+    if (ids && !ids.has(row.id)) return false
     if (query && !String(row.name || '').toLowerCase().includes(query)) return false
     if (group !== 'all' && row.kind !== group) return false
     if (mood === 'all') return true

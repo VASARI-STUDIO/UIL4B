@@ -7,7 +7,7 @@
 //
 // A recolourable image is a neutral render with a mask beside it: the mask is a
 // greyscale-and-alpha PNG that is opaque where the palette's colour goes, and
-// the example tints it at render time (src/components/palette/Recolour.jsx), so
+// it is tinted at render time, so
 // one file serves every palette. A fixed image has no mask and is never tinted.
 //
 // A vector asset (a map) is a set of monochrome SVG layers that share one viewBox,
