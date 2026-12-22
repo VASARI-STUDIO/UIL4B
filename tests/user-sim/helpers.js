@@ -642,6 +642,7 @@ export async function go(page, url) {
 
 /** The homepage sections that load after the first screen, by id. */
 export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'plans']
+export const HOME_PHONE_SECTIONS = ['colours', 'try', 'exports', 'examples', 'plans', 'start']
 
 /**
  * Wait until every homepage section below the first screen has arrived.
@@ -657,6 +658,14 @@ export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'p
  * only the real section renders.
  */
 export async function homeSectionsLoaded(page) {
+  // Under 768px the home page is the phone sales page: it has its own sections and no
+  // deferred stand-ins. The served shell carries `.mh-shell`, so it does not count.
+  if (page.viewportSize().width < 768) {
+    for (const id of HOME_PHONE_SECTIONS) {
+      await expect(page.locator(`.mh:not(.mh-shell) #${id} h2`), `the ${id} section never loaded`).toBeAttached({ timeout: 20000 })
+    }
+    return
+  }
   await expect.poll(async () => {
     // A key is intent to the page (useBelowFoldReady) but scrolls nothing. A wheel would
     // also start the smooth scroll, which keeps writing its own position for a second and

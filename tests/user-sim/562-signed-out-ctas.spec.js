@@ -28,19 +28,26 @@ const LOGIN_DIALOG = /log in|sign in|create (your|an?) (free )?account|sign up/i
 
 // kind: 'free' acts or navigates with no sign-in; 'upgrade' must land on /plans.
 // at: which widths the family exists at ('both' when omitted).
+// size: 'phone' is the sales page under 768px, 'wide' the one from 768.
 const GROUPS = [
   {
     route: '/',
     ready: homeSectionsLoaded,
     families: [
-      { id: 'hero: Open the toolkit', sel: 'section#top a.hh-go', kind: 'free' },
-      { id: 'hero: View plans', sel: 'section#top a.hh-ghost', kind: 'upgrade' },
-      { id: 'tool sections: Open in <tool>', sel: 'a.ht-go', kind: 'free' },
-      { id: 'tool sections: Build a font pair', sel: 'a.ht-fn-fp', kind: 'free', at: 'desktop' },
-      { id: 'tool sections: buttons (Randomise, Side by side, ...)', sel: 'button.ht-btn', kind: 'free' },
-      { id: 'tool index: See all tools', sel: '#try-index a.hti-all', kind: 'free' },
-      { id: 'export strip: Copy file', sel: 'button.hx-pill', kind: 'free', at: 'desktop' },
-      { id: 'community: Share your work', sel: 'a.hp-pill', kind: 'free', at: 'desktop' },
+      { id: 'hero: Open the toolkit', sel: 'section#top a.hh-go', kind: 'free', size: 'wide' },
+      { id: 'hero: View plans', sel: 'section#top a.hh-ghost', kind: 'upgrade', size: 'wide' },
+      { id: 'tool sections: Open in <tool>', sel: 'a.ht-go', kind: 'free', size: 'wide' },
+      { id: 'tool sections: Build a font pair', sel: 'a.ht-fn-fp', kind: 'free', size: 'wide', at: 'desktop' },
+      { id: 'tool sections: buttons (Randomise, Side by side, ...)', sel: 'button.ht-btn', kind: 'free', size: 'wide' },
+      { id: 'tool index: See all tools', sel: '#try-index a.hti-all', kind: 'free', size: 'wide' },
+      { id: 'export strip: Copy file', sel: 'button.hx-pill', kind: 'free', size: 'wide', at: 'desktop' },
+      { id: 'community: Share your work', sel: 'a.hp-pill', kind: 'free', size: 'wide', at: 'desktop' },
+      // The phone sales page, under 768px.
+      { id: 'phone hero: Open the toolkit', sel: 'section#top a.mh-go', kind: 'free', size: 'phone' },
+      { id: 'phone colour rows: keep', sel: 'button.mh-band', kind: 'free', size: 'phone' },
+      { id: 'phone colour rows: Randomise', sel: 'button.mh-mix', kind: 'free', size: 'phone' },
+      { id: 'phone tools: each tool and the full list', sel: '#try a.mh-tool, #try .mh-all a', kind: 'free', size: 'phone' },
+      { id: 'phone plans: Start Pro', sel: '#plans a.mh-pill', kind: 'upgrade', size: 'phone' },
       { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, a.hpl-ghost', kind: 'free' },
     ],
   },
@@ -101,7 +108,7 @@ const GROUPS = [
 const EXCEPTIONS = [
   // A trial is a Pro account from its first day, so the trial CTA opens the Pro sign-up layer
   // (HomePlans' onGo) rather than the plans page.
-  { route: '/', ready: homeSectionsLoaded, sel: 'a.hpl-go', name: /trial/i, reason: 'starting a trial creates a Pro account' },
+  { route: '/', ready: homeSectionsLoaded, sel: 'a.hpl-go, a.mh-pill', name: /trial/i, reason: 'starting a trial creates a Pro account' },
   { route: '/create/palette', sel: 'button.plb-save', name: /^Save or share$/, reason: 'saving a project and sharing it need an account' },
   { route: '/create/type-scale', sel: 'button.tsc-save', name: /^Save to a project$/, reason: 'saving to a project needs an account' },
 ]
@@ -165,11 +172,14 @@ for (const [label, viewport, touch] of [
 
     for (const group of GROUPS) {
       for (const fam of group.families) {
-        const live = !fam.at || fam.at === 'both' || (fam.at === 'touch') === touch
+        const sized = !fam.size || (fam.size === 'phone') === (viewport.width < 768)
+        const live = sized && (!fam.at || fam.at === 'both' || (fam.at === 'touch') === touch)
         if (!live) continue
         test(`${group.route}: ${fam.id}`, async ({ page }) => {
           test.setTimeout(120000)
           watch(page, 'a signed-out visitor trying the free buttons')
+          // Kept colour rows are remembered for the tab; each press starts from a fresh visit.
+          await page.addInitScript(() => sessionStorage.removeItem('vs-home-phone'))
           const open = async () => {
             await go(page, group.route)
             await group.ready?.(page)

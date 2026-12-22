@@ -1,5 +1,9 @@
 // THE HOMEPAGE'S MOTION, MEASURED IN A BROWSER.
 //
+// Under 768px the home page is the phone sales page (`.mh`). It has no entrance, loop
+// panel, bookmarks tour or community band: those checks run from 768 up, and the phone
+// page is held to no animation, its own transitions, LCP, shifts and scroll listeners.
+//
 // The homepage has one entrance: the loop panel (`.hh-fig`) rises 12px and fades in
 // over 300ms after 80ms (a 200ms fade under reduced motion). The headline, the
 // section headings, the figures and the sticky things do not move on arrival. Each
@@ -158,7 +162,7 @@ const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
 
-for (const view of [1440, 768, 390]) {
+for (const view of [1440, 768]) {
   test.describe(`T1 the cold-load hero at ${view}px`, () => {
     test('only the loop panel enters, and it rests at its real values', async ({ browser }) => {
       const { ctx, page } = await open(browser, view)
@@ -211,6 +215,22 @@ for (const view of [1440, 768, 390]) {
   })
 }
 
+for (const view of [320, 390]) {
+  test(`T1 nothing animates on the phone page's first screen and its headline is plain at ${view}px`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, view)
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await page.waitForTimeout(1000)
+    expect((await hm(page, () => window.__hm.anims)).map((a) => `${a.name} on ${a.tag}.${a.cls}`), 'something animated on a cold load').toEqual([])
+    const h1 = await page.locator('.mh:not(.mh-shell) h1.mh-h1').evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { opacity: cs.opacity, transform: cs.transform }
+    })
+    expect(h1, 'the headline is not plain at rest').toEqual({ opacity: '1', transform: 'none' })
+    await ctx.close()
+  })
+}
+
 test('T1 arriving in-session, the panel enters and the headline stays plain', async ({ browser }) => {
   const { ctx, page } = await open(browser, 1440)
   await go(page, '/plans')
@@ -240,13 +260,15 @@ for (const view of [320, 390, 768, 1440]) {
       () => hm(page, () => window.__hm.lcp.length),
       { message: 'the served shell never produced a largest-contentful-paint entry', timeout: 15000 },
     ).toBeGreaterThan(0))
-    await settled(page)
+    if (view < 768) await homeSectionsLoaded(page)
+    else await settled(page)
     // Past the loop's first beats, so a late candidate would have been recorded.
     await page.waitForTimeout(2500)
     const lcp = await hm(page, () => window.__hm.lcp)
     expect(lcp.length, 'no largest-contentful-paint entry was recorded').toBeGreaterThan(0)
-    expect(lcp.at(-1).el, `the last LCP candidate is ${JSON.stringify(lcp)}, not the headline`).toBe('H1.hh-h1')
-    for (const e of lcp) expect(e.el, `a later paint (${e.el}) became a candidate: ${JSON.stringify(lcp)}`).toBe('H1.hh-h1')
+    const headline = view < 768 ? expect.stringMatching(/^(H1|DIV)\.mh-h1$/) : 'H1.hh-h1'
+    expect(lcp.at(-1).el, `the last LCP candidate is ${JSON.stringify(lcp)}, not the headline`).toEqual(headline)
+    for (const e of lcp) expect(e.el, `a later paint (${e.el}) became a candidate: ${JSON.stringify(lcp)}`).toEqual(headline)
     await ctx.close()
   })
 }
@@ -269,7 +291,7 @@ const REDUCED = {
   'the OS preference alone': { media: 'reduce', settings: undefined },
 }
 for (const [label, opts] of Object.entries(REDUCED)) {
-  for (const view of [1440, 390]) {
+  for (const view of [1440]) {
     test(`T3 ${label} swaps the entrance for a fade and stops the bookmark motion at ${view}px, and the community band prints no figure and stays still`, async ({ browser }) => {
       const { ctx, page } = await open(browser, view, opts)
       await exercise(page)
@@ -297,8 +319,31 @@ for (const [label, opts] of Object.entries(REDUCED)) {
   }
 }
 
+/** The transition time of each control on the phone page that moves or changes colour. */
+const phoneTransitions = (page) => page.evaluate(() => Object.fromEntries(['mh-band', 'mh-mix', 'mh-go', 'mh-pill'].map((c) => {
+  const el = document.querySelector(`.mh:not(.mh-shell) .${c}`)
+  return [c, el ? getComputedStyle(el).transitionDuration.split(',').some((d) => parseFloat(d) > 0.001) : 'missing']
+})))
+// Stopped is nothing a person can see: 0s, or the site-wide reduced-motion 0.00001s.
+const stopped = { 'mh-band': false, 'mh-mix': false, 'mh-go': false, 'mh-pill': false }
+const moving = { 'mh-band': true, 'mh-mix': true, 'mh-go': true, 'mh-pill': true }
+
+for (const [label, opts, want] of [
+  ...Object.entries(REDUCED).map(([l, o]) => [`${l} stops the phone page's transitions`, o, stopped]),
+  ['with motion on the phone page has its transitions', { media: 'no-preference' }, moving],
+  ['an explicit Settings opt-in to motion keeps them under the OS preference', { media: 'reduce', settings: false }, moving],
+]) {
+  test(`T3 ${label} at 390px`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 390, opts)
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    expect(await phoneTransitions(page)).toEqual(want)
+    await ctx.close()
+  })
+}
+
 test('T3 an explicit Settings opt-in to motion wins over the OS preference (the rise runs)', async ({ browser }) => {
-  const { ctx, page } = await open(browser, 390, { media: 'reduce', settings: false })
+  const { ctx, page } = await open(browser, 768, { media: 'reduce', settings: false })
   await go(page, '/')
   await settled(page)
   expect((await ran(page, 'hh-panel-in')).length).toBeGreaterThan(0)
@@ -336,7 +381,7 @@ for (const view of [1440, 390]) {
 }
 
 // The bookmarks tour: it runs while its stage is on screen, Pause holds it, and a folder click stops it for good.
-for (const view of [1440, 390]) {
+for (const view of [1440]) {
   test(`T3 the bookmarks tour runs in view, Pause holds it and Play resumes it (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -445,7 +490,8 @@ for (const view of [1440, 768, 390]) {
     await ctx.close()
   })
 
-  test(`T4 a full scroll and folder switches shift nothing outside the Try section at ${view}px`, async ({ browser }) => {
+  const what = view < 768 ? 'a full scroll of the phone page shifts nothing' : 'a full scroll and folder switches shift nothing outside the Try section'
+  test(`T4 ${what} at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await page.waitForTimeout(1800)
@@ -453,10 +499,14 @@ for (const view of [1440, 768, 390]) {
     // Shifts from here on only: the cold load has its own test.
     const since = await page.evaluate(() => performance.now())
     await scrollThrough(page)
-    await page.locator('#bookmarks').scrollIntoViewIfNeeded()
-    await switchTools(page)
+    if (view >= 768) {
+      await page.locator('#bookmarks').scrollIntoViewIfNeeded()
+      await switchTools(page)
+    }
     await page.waitForTimeout(600)
     const s = await shifts(page, { from: since })
+    // The phone page has no tool list that follows the scroll, so nothing in #try is excused.
+    if (view < 768) expect(s.tryTools, 'a layout shift inside the tools section').toBe(0)
     expect(s.other, 'a layout shift from the page itself').toEqual([])
     await ctx.close()
   })
@@ -464,7 +514,7 @@ for (const view of [1440, 768, 390]) {
 
 // ── T5: content changes do not move what is below ───────────────────────────
 
-for (const view of [1440, 768, 390]) {
+for (const view of [1440, 768]) {
   test(`T5 a folder pick leaves the Exports heading where it was at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -481,7 +531,7 @@ for (const view of [1440, 768, 390]) {
   })
 }
 
-for (const view of [1440, 390]) {
+for (const view of [1440]) {
   test(`T5 the community band prints no figure, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')

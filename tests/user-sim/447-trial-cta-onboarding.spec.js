@@ -17,7 +17,8 @@ test.use({ locale: 'en-US' })
 const LIVE = withAvailability({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } })
 const layerOf = (page) => page.locator('[data-pro-layer]')
 const stubPrices = (page) => page.route('**/api/get-prices*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(LIVE) }))
-const homeCta = (page) => page.locator('.hpl-go')
+// The wide page's button, or the phone page's: only one of the two is ever on the page.
+const homeCta = (page) => page.locator('.hpl-go, .mh-pill')
 const billing = (layer) => layer.getByRole('radiogroup', { name: 'Billing' })
 
 // A signed-in account is sent from `/` to its dashboard; `/home` renders the sales page for it.

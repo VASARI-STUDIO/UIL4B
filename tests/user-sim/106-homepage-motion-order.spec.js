@@ -23,16 +23,19 @@ async function open(browser, { width, height, theme = 'dark', reducedMotion = 'n
 // The page's sections, top to bottom. `start` (the final call) sits in <main> or just after it.
 const SECTION_ORDER = ['top', 'bookmarks', 'try', 'exports', 'examples', 'proof', 'plans', 'start']
 
-for (const width of [390, 1440]) {
-  test(`the sections run top, bookmarks, try, exports, examples, proof, plans, start (${width})`, async ({ browser }) => {
+// Under 768px the phone sales page has its own set: no bookmarks tour and no community band.
+const PHONE_ORDER = ['top', 'colours', 'try', 'exports', 'examples', 'plans', 'start']
+
+for (const [width, order] of [[390, PHONE_ORDER], [1440, SECTION_ORDER]]) {
+  test(`the sections run ${order.join(', ')} (${width})`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 900 })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    const ids = await page.locator('section[id]').evaluateAll((els, wanted) => els.map((el) => el.id).filter((id) => wanted.includes(id)), SECTION_ORDER)
-    expect(ids, `section order in the DOM is ${ids.join(', ')}`).toEqual(SECTION_ORDER)
+    const ids = await page.locator('section[id]').evaluateAll((els, wanted) => els.map((el) => el.id).filter((id) => wanted.includes(id)), order)
+    expect(ids, `section order in the DOM is ${ids.join(', ')}`).toEqual(order)
     // Drawn in the same order: each section starts below the one before it.
-    const tops = await page.evaluate((order) => order.map((id) => document.getElementById(id).getBoundingClientRect().top + window.scrollY), SECTION_ORDER)
-    tops.forEach((t, i) => { if (i) expect(t, `#${SECTION_ORDER[i]} is drawn above #${SECTION_ORDER[i - 1]}`).toBeGreaterThan(tops[i - 1]) })
+    const tops = await page.evaluate((order) => order.map((id) => document.getElementById(id).getBoundingClientRect().top + window.scrollY), order)
+    tops.forEach((t, i) => { if (i) expect(t, `#${order[i]} is drawn above #${order[i - 1]}`).toBeGreaterThan(tops[i - 1]) })
     await ctx.close()
   })
 }

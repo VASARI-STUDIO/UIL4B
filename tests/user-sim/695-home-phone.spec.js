@@ -1,7 +1,7 @@
 // The sales page on a phone: the first screen, the colour rows, the hand-off to
 // Palette and Back, no sideways scroll, and the wide page unchanged from 768.
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, goHoldingApp } from './helpers.js'
 
 const rows = (page) => page.locator('.mh-first .mh-band')
 const hexes = (page) => rows(page).locator('.mh-hex').allTextContents()
@@ -77,4 +77,33 @@ test('every link to a part of this page in the footer has somewhere to go', asyn
   const hrefs = await page.locator('footer a[href*="#"]').evaluateAll(els => els.map(a => a.hash.slice(1)))
   expect(hrefs.length).toBeGreaterThan(0)
   for (const id of hrefs) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1)
+})
+
+test('the served first screen and React\u2019s put the headline and the main button on the same pixels at 390', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const geometry = (scope) => page.evaluate((sel) => Object.fromEntries(['.mh-h1', '.mh-go'].map((c) => {
+    const el = document.querySelector(`${sel} ${c}`)
+    const b = el.getBoundingClientRect()
+    return [c, { text: el.textContent, x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }]
+  })), scope)
+  let shell
+  await goHoldingApp(page, '/', async () => {
+    await page.waitForSelector('#boot-shell .mh-go')
+    await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => !!l.sheet)
+      && document.fonts.check('600 40px Geist', document.querySelector('#boot-shell .mh-h1').textContent))
+    shell = await geometry('#boot-shell')
+  })
+  await expect(page.locator('#boot-shell')).toHaveCount(0)
+  await expect(page.locator('.mh #examples h2')).toBeAttached()
+  expect(await geometry('.mh:not(.mh-shell)')).toEqual(shell)
+})
+
+test('/#plans opens the phone page at its plans, under the header', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/#plans')
+  await expect(page.locator('.mh:not(.mh-shell) #plans h2')).toBeAttached()
+  // Its distance below the header's bottom edge: not under it, and not far down the screen.
+  const gap = () => page.evaluate(() => Math.round(document.querySelector('#plans').getBoundingClientRect().top - document.querySelector('nav.pnav').getBoundingClientRect().bottom))
+  await expect.poll(gap).toBeGreaterThanOrEqual(-1)
+  expect(await gap()).toBeLessThanOrEqual(60)
 })

@@ -29,7 +29,7 @@ for (const width of [390, 1440]) {
     const page = await ctx.newPage()
     watch(page, 'a visitor looking at the top of the homepage')
     await go(page, '/')
-    const hero = page.locator('#top .hh-go')
+    const hero = page.locator(width < 768 ? '#top .mh-go' : '#top .hh-go')
     await expect(hero, 'the hero call to action is not on the first screen').toBeInViewport()
     await expect(hero).toHaveText('Open the toolkit')
     await expect(hero).toHaveAttribute('href', '/projects')

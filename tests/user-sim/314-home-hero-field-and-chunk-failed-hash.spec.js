@@ -86,7 +86,7 @@ async function expectHolds(page) {
 
 const VIEWPORTS = [
   { name: '1440', use: { viewport: { width: 1440, height: 900 } } },
-  { name: '390', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+  { name: '768', use: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true } },
 ]
 
 for (const vp of VIEWPORTS) {
@@ -132,7 +132,7 @@ for (const vp of VIEWPORTS) {
 
 // The hero search field. 49px at 390 and 320, 57px at 1440: the bar keeps its
 // height, and the field fills what the bar's padding used to leave empty.
-for (const width of [390, 320]) {
+for (const width of [768]) {
   test.describe(`the hero search field on a coarse pointer, ${width}`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true })
 

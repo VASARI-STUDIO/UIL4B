@@ -75,8 +75,8 @@ test.describe('home tool index on a desktop with a mouse', () => {
   })
 })
 
-test.describe('home tool index on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+test.describe('home tool index on a touch tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true })
 
   test('every row carries its thumb and there is no preview frame', async ({ page }) => {
     watch(page, 'visitor')

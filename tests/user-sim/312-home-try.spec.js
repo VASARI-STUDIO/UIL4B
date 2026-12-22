@@ -199,43 +199,6 @@ for (const [how, media] of [['the OS preference', 'reduce'], ['the Settings choi
   })
 }
 
-test.describe('home Try the tools on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  test('Icons, Fonts and Converter keep one control under a three-way choice', async ({ page }) => {
-    watch(page, 'visitor')
-    await go(page, '/')
-
-    await openTool(page, 1)
-    const icons = page.locator('#ht-s-1')
-    await expect(icons.locator('.ht-ab').getByRole('radio')).toHaveText(['Search', 'Weight', 'Colour'])
-    await expect(icons.locator('.ht-ctl .ht-pin')).toBeVisible()
-    await expect(icons.locator('.ht-ic-cols')).toBeHidden()
-    await icons.locator('.ht-ab').getByRole('radio', { name: 'Weight' }).click()
-    await expect(icons.locator('.ht-ctl .ht-pin')).toHaveCount(0)
-    await icons.locator('.ht-ctl').getByRole('radio', { name: 'Bold' }).click()
-    // Mutation: render every control at once in the well and the search field is still there above.
-    await expect(icons.locator('.ht-ic-meta')).toHaveText('Phosphor · Bold')
-
-    await openTool(page, 2)
-    const fonts = page.locator('#ht-s-2')
-    await expect(fonts.locator('.ht-ab').getByRole('radio')).toHaveText(['Words', 'Size', 'Side by side'])
-    await fonts.locator('.ht-ctl .ht-pin').fill('Hello there')
-    await expect(fonts.locator('.ht-fn-spec').first()).toHaveText('Hello there')
-    await fonts.locator('.ht-ab').getByRole('radio', { name: 'Side by side' }).click()
-    await fonts.locator('.ht-ctl .ht-chip').click()
-    await expect(fonts.locator('.ht-fn-cmp')).toBeVisible()
-
-    await openTool(page, 3)
-    const conv = page.locator('#ht-s-3')
-    await expect(conv.locator('.ht-ab').getByRole('radio')).toHaveText(['Format', 'Quality', 'Size'])
-    await expect(conv.locator('.ht-cv-set')).toBeHidden()
-    await conv.locator('.ht-ctl').getByRole('radio', { name: 'PNG' }).click()
-    await conv.locator('.ht-ab').getByRole('radio', { name: 'Quality' }).click()
-    await expect(conv.locator('.ht-ctl').getByRole('radio', { name: '25' })).toBeDisabled()
-  })
-})
-
 test.describe('home Try the tools range sliders', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 

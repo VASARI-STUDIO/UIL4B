@@ -72,7 +72,7 @@ test.describe('premium homepage', () => {
    * report the UA defaults and compare equal in a state the browser never
    * paints. Asserted below rather than assumed.
    *
-   * Two widths: one phone, one desktop.
+   * The wide page; the phone page has its own version in 695-home-phone.
    */
   const HERO_GEOMETRY = () => {
     const round = (n) => Math.round(n * 100) / 100
@@ -109,7 +109,8 @@ test.describe('premium homepage', () => {
     }
   }
 
-  for (const width of [390, 1440]) {
+  // The phone page's pre-painted first screen is held in 695-home-phone.
+  for (const width of [1440]) {
     test(`the pre-painted headline occupies the pixels React gives it, at ${width}px`, async ({ page }) => {
       test.setTimeout(60000)
       await page.setViewportSize({ width, height: 900 })
@@ -236,13 +237,20 @@ test.describe('premium homepage', () => {
     // The hero's own call to action is a real link straight into the app, with
     // no sign-up gate, so it survives middle-click, "open in new tab" and a JS
     // failure.
-    const cta = page.locator('#top .hh-go')
+    const cta = page.locator('#top .mh-go')
     await expect(cta).toBeVisible()
     await expect(cta).toHaveAttribute('href', '/projects')
-    // The hero's second link goes to the plans page, not to a section.
-    await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
-    // Every bookmark row is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(BOOKMARK_ROWS.length)
+    // The plans button goes to the plans page, not to a section.
+    await expect(page.locator('#plans .mh-pill')).toHaveAttribute('href', '/plans')
+    // The tools named on a phone are real links, with one to the full list.
+    for (const [name, href] of [
+      [/Font Gallery/, '/create/font-gallery'],
+      [/Icon Library/, '/create/icons'],
+      [/File Converter/, '/create/file-converter'],
+      [/^See all \d+ tools$/, '/tools'],
+    ]) {
+      await expect(page.locator('#try').getByRole('link', { name })).toHaveAttribute('href', href)
+    }
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

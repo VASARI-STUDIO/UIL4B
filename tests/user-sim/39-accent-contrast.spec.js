@@ -246,6 +246,13 @@ test.describe('accent-family text clears its AA floor', () => {
       measured += res.measured
       if (res.bad.length) failures.push(report(route, '390', res.bad))
     }
+    // The phone sales page has no accent text, so the wide home page's is measured at 768.
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await go(page, '/')
+    await page.waitForTimeout(150)
+    const home = await page.evaluate(INK_WALK)
+    measured += home.measured
+    if (home.bad.length) failures.push(report('/', '768', home.bad))
     await ctx.close()
     expect(measured, 'no accent-family text was found to measure at 390px').toBeGreaterThan(10)
     expect(failures.join('\n'), 'accent text under AA at 390px').toBe('')

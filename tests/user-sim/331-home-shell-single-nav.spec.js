@@ -28,6 +28,8 @@ const EXPOSED_NAVS = `() => [...document.querySelectorAll('nav.pnav')]
   .filter((n) => !n.closest('[inert], [aria-hidden="true"]')).length`
 
 for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  // Under 768px the home page is the phone sales page: one hero link, and no search once it is up.
+  const phone = vp.width < 768
   test.describe(`the home shell at ${vp.width}`, () => {
     test.use({ viewport: vp })
 
@@ -50,12 +52,12 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         expect(tree, 'no navigation landmark before the real nav exists').not.toMatch(/- navigation/)
         expect(tree, 'no textbox from the inert search frame').not.toMatch(/- textbox/)
         await expect(page.getByRole('link', { name: /Open the toolkit/ })).toHaveAttribute('href', '/projects')
-        await expect(page.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
+        if (!phone) await expect(page.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
 
         // The keyboard: walk the whole tab order. Focus must never land inside
         // the inert copies, and must reach both hero links.
         const visited = []
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < (phone ? 12 : 8); i++) {
           await page.keyboard.press('Tab')
           visited.push(await page.evaluate(() => {
             const a = document.activeElement
@@ -69,8 +71,11 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         }
         expect(visited.filter((v) => v.inInert), 'focus landed in a hidden shell copy').toEqual([])
         const classes = visited.map((v) => v.cls).join(' ')
-        expect(classes).toContain('hh-go')
-        expect(classes).toContain('hh-ghost')
+        if (phone) expect(classes).toContain('mh-go')
+        else {
+          expect(classes).toContain('hh-go')
+          expect(classes).toContain('hh-ghost')
+        }
       })
     })
 
@@ -86,12 +91,17 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       // Nothing from the shell is left to double up the page, and the shell's
       // own copy of the header is gone.
       await expect(page.locator('#boot-shell')).toHaveCount(0)
-      await expect(page.locator('h1.hh-h1')).toHaveCount(1)
-      await expect(page.locator('a.hh-go')).toHaveCount(1)
-      await expect(page.locator('a.hh-ghost')).toHaveCount(1)
-      await expect(page.locator('.hh-search')).toHaveCount(1)
-      expect(await page.locator('.hh-search').evaluate((n) => n.hasAttribute('inert') || n.closest('[inert]') !== null),
-        'the live search is not inert').toBe(false)
+      if (phone) {
+        await expect(page.locator('h1.mh-h1')).toHaveCount(1)
+        await expect(page.locator('a.mh-go')).toHaveCount(1)
+      } else {
+        await expect(page.locator('h1.hh-h1')).toHaveCount(1)
+        await expect(page.locator('a.hh-go')).toHaveCount(1)
+        await expect(page.locator('a.hh-ghost')).toHaveCount(1)
+        await expect(page.locator('.hh-search')).toHaveCount(1)
+        expect(await page.locator('.hh-search').evaluate((n) => n.hasAttribute('inert') || n.closest('[inert]') !== null),
+          'the live search is not inert').toBe(false)
+      }
 
       const tree = await page.locator('body').ariaSnapshot()
       // One navigation landmark for the top bar (footer navs have their own names).
