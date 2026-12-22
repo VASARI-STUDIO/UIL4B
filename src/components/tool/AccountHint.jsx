@@ -8,5 +8,5 @@ import { useAuth } from '../../contexts/AuthContext'
 export default function AccountHint() {
   const { user, loading } = useAuth()
   if (user || loading) return null
-  return <><span className="acct-hint" aria-hidden="true"> · Free account</span><span className="sr-only">, needs a free account</span></>
+  return <><span className="acct-hint" aria-hidden="true"><span className="acct-hint-dot"> · </span>Free account</span><span className="sr-only">, needs a free account</span></>
 }

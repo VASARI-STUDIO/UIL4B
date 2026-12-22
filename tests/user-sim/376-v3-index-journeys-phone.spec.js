@@ -88,14 +88,17 @@ test.describe('Discover on a phone', () => {
       const strip = await link.boundingBox()
       const whole = await door.boundingBox()
       expect(whole.height, `${d.title}: the door is much taller than its title`).toBeGreaterThan(strip.height * 4)
+      await door.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const left = await restingScrollY(page, `Discover before opening ${d.title}`)
       await tapAt(page, door, 0.5, 0.35)
       // MUTATION: delete `.srf-door-t::after` and a tap on the plate opens nothing.
       await expect(page).toHaveURL((u) => u.pathname === d.path)
       await page.goBack()
       await expect(page).toHaveURL((u) => u.pathname === '/discover')
+      // The address changes first; the page returns to where it was a moment later. Moving it before then gets undone.
+      await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - left), `Back from ${d.title} returns to the same place`).toBeLessThanOrEqual(2)
     }
     const community = page.locator('.srf-also a', { hasText: 'Community' })
-    // The last Back is still restoring its scroll position for a while; centre the link only after that.
     await restingScrollY(page, 'Discover after the last Back')
     await community.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await restingScrollY(page, 'Discover after centring Community')

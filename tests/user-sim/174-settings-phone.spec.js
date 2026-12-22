@@ -203,15 +203,20 @@ test.describe('settings on a phone: history and focus', () => {
     await page.locator('#pnav-account-pop').getByRole('link', { name: 'Account and settings', exact: true }).click()
     await expect(page).toHaveURL(SETTINGS)
     await expect(page.locator('.settings-nav')).toBeVisible()
+    // The position in the history, not history.length: on a phone the menu has an
+    // entry of its own, and once it closes that entry stays ahead, still counted.
+    const position = () => page.evaluate(() => `${history.state?.idx} with ${history.state?.__overlays?.length || 0} open`)
+    await expect.poll(position).toMatch(/^\d+ with 0 open$/)
+    const inList = parseInt(await position(), 10)
 
     await page.locator('#settab-privacy').click()
     await expect(page.locator('#set-privacy')).toBeVisible()
-    const lengthInSection = await page.evaluate(() => history.length)
+    expect(await position(), 'opening a section adds one entry').toBe(`${inList + 1} with 0 open`)
 
     await page.getByRole('button', { name: 'Account and settings' }).click()
     await page.locator('#pnav-account-pop').getByRole('link', { name: 'Manage plan' }).click()
     await expect(page.locator('#set-support'), 'the menu link did not open Plan and billing').toBeVisible()
-    expect(await page.evaluate(() => history.length), 'the deep link stacked another entry').toBe(lengthInSection)
+    await expect.poll(position, 'the deep link stacked another entry').toBe(`${inList + 1} with 0 open`)
 
     await page.getByRole('button', { name: 'All settings' }).click()
     await expect(page.locator('.settings-nav')).toBeVisible()
