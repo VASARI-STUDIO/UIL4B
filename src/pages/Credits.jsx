@@ -279,7 +279,7 @@ export default function Credits() {
     + shownAssets.length
 
   return (
-    <div className="pv3 crd">
+    <div className={`pv3 crd${searching ? ' is-searching' : ''}`}>
       <header className="pv-head">
         <h1 className="pv-h1">Credits &amp; licences.</h1>
         <p className="crd-tally">
