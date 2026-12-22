@@ -15,6 +15,7 @@ import useToolSheet from '../hooks/useToolSheet'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
 import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft } from '../utils/typeHandoff'
+import { boardPatch, openingPicks } from '../utils/typeSave'
 import { lockScroll } from '../utils/scrollLock'
 import { fitTypePreviewSize, typePreviewNeedsFitting, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../utils/typeScalePreview'
 import { FLUID_VIEWPORTS, fluidClamp, sizeAtViewport, stepName, stepPx } from '../utils/fluidType'
@@ -80,6 +81,7 @@ const RATIOS = [
   { id: '2', label: 'Octave', value: 2, hint: 'Poster scale: two or three steps only' },
   { id: 'custom', label: 'Custom ratio', value: 0, hint: 'Set your own' },
 ]
+const ratioOf = (id, custom) => (id === 'custom' ? custom : (RATIOS.find(o => o.id === id)?.value || DEFAULTS.ratio))
 
 const ROUNDING = [
   { id: 'none', label: 'Exact (2 decimals)' },
@@ -224,7 +226,7 @@ function varsRef(vars) {
 // Google Fonts import URL stays on `onCopy`: those are lookups, not a finished
 // type scale. See src/config/activationExports.js.
 export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
-  const { design, projects, setFonts, setTypeScale } = useProject()
+  const { design, projects, updateDesign } = useProject()
   const { user } = useAuth()
   // The step whose Copy label reads Copied, for a moment after it is pressed.
   const [copiedStep, setCopiedStep] = useState('')
@@ -259,6 +261,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [headingTrack, setHeadingTrack] = useState(() => savedScale?.headingSpacing ?? DEFAULTS.headingTrack)
   const [bodyTrack, setBodyTrack] = useState(() => savedScale?.bodySpacing ?? DEFAULTS.bodyTrack)
   const [rounding, setRounding] = useState(DEFAULTS.rounding)
+  // The scale the page opened on, for Reset.
+  const [opening] = useState(() => ({ base, ratioId, customRatio, lineHeight, headingTrack, bodyTrack }))
   // The MOBILE end of the scale. `base`/`ratio` above are the desktop end.
   //
   // These exist because the tool used to generate one ladder and only narrow
@@ -332,6 +336,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [bodyName, setBodyName] = useState(() => seedBody?.family || TYPE.family)
   const [headingW, setHeadingW] = useState(() => seedHeading?.weight || TYPE.headingWeight)
   const [bodyW, setBodyW] = useState(() => seedBody?.weight || 400)
+
+  // What the person chose here, as { base: true }. The rest of the screen is the
+  // project's own or the tool's opening value (see utils/typeSave.js).
+  const [openingPicked] = useState(() => openingPicks(design, carried))
+  const [picked, setPicked] = useState(openingPicked)
 
   // Commit the hand-off. Effects only run for a committed tree, so the slot
   // empties exactly once — a remount or a second visit inherits nothing.
@@ -417,7 +426,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const failedNames = [headingFailed && headingName, bodyFailed && bodyName].filter(Boolean)
   const failedLine = failedNames.length ? `${[...new Set(failedNames)].join(' and ')} didn’t load.` : ''
 
-  const ratio = ratioId === 'custom' ? customRatio : (RATIOS.find(o => o.id === ratioId)?.value || DEFAULTS.ratio)
+  const ratio = ratioOf(ratioId, customRatio)
 
   const mobileRatio = mobileRatioId === 'custom'
     ? mobileCustomRatio
@@ -475,17 +484,23 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // Persist from the handlers rather than an effect: an effect that writes on
   // every slider tick both fights the context's own debounce and trips the
   // set-state-in-effect lint rule.
-  const persistScale = (patch) => setTypeScale({
-    base, ratio, lineHeight, headingSpacing: headingTrack, bodySpacing: bodyTrack, ...patch,
-  })
+  const shown = {
+    base, ratio, lineHeight, headingSpacing: headingTrack, bodySpacing: bodyTrack,
+    heading: { family: headingName, weight: headingW, category: headingFont?.category || seedHeading?.category || 'sans-serif' },
+    body: { family: bodyName, weight: bodyW, category: bodyFont?.category || seedBody?.category || 'sans-serif' },
+  }
+  const persistType = (set, picks = Object.fromEntries(Object.keys(set).map(k => [k, true]))) => {
+    setPicked(p => ({ ...p, ...picks }))
+    updateDesign(boardPatch(design, { set, picked: { ...picked, ...picks }, shown }))
+  }
 
-  const changeBase = (v) => { setBase(v); persistScale({ base: v }) }
+  const changeBase = (v) => { setBase(v); persistType({ base: v }) }
   const changeRatioId = (id) => {
     setRatioId(id)
     const v = id === 'custom' ? customRatio : RATIOS.find(o => o.id === id)?.value
-    if (v) persistScale({ ratio: v })
+    if (v) persistType({ ratio: v })
   }
-  const changeCustomRatio = (v) => { setCustomRatio(v); if (ratioId === 'custom') persistScale({ ratio: v }) }
+  const changeCustomRatio = (v) => { setCustomRatio(v); if (ratioId === 'custom') persistType({ ratio: v }) }
   // Below 1024 the main Base and Ratio controls work on the end of the scale the
   // preview is showing; wider, the mobile pair sits beside them in Fine tuning.
   // Only the desktop pair is part of the saved scale.
@@ -498,54 +513,60 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const baseControl = mobileShown
     ? { min: 12, max: 22, inputMin: 12, inputMax: 22, step: 0.5, decimals: 1, value: mobileBase, defaultValue: DEFAULTS.mobileBase, snaps: [14, 15, 16, 18], snapRadius: 0.6, onChange: setMobileBase, ariaLabel: 'Mobile base font size in pixels' }
     : { min: 10, max: 28, inputMin: 8, inputMax: 40, value: base, defaultValue: DEFAULTS.base, snaps: [14, 16, 18, 20], onChange: changeBase, ariaLabel: 'Base font size in pixels' }
-  const changeLineHeight = (v) => { setLineHeight(v); persistScale({ lineHeight: v }) }
-  const changeHeadingTrack = (v) => { setHeadingTrack(v); persistScale({ headingSpacing: v }) }
-  const changeBodyTrack = (v) => { setBodyTrack(v); persistScale({ bodySpacing: v }) }
+  const changeLineHeight = (v) => { setLineHeight(v); persistType({ lineHeight: v }) }
+  const changeHeadingTrack = (v) => { setHeadingTrack(v); persistType({ headingSpacing: v }) }
+  const changeBodyTrack = (v) => { setBodyTrack(v); persistType({ bodySpacing: v }) }
 
   const chooseHeading = (font) => {
     const w = font.variants.includes(headingW) ? headingW : headingWeight(font)
     setHeadingName(font.family)
     setHeadingW(w)
-    setFonts({ heading: { family: font.family, weight: w, category: font.category } })
+    persistType({ heading: { family: font.family, weight: w, category: font.category } })
   }
   const chooseBody = (font) => {
     const w = font.variants.includes(bodyW) ? bodyW : bodyWeight(font)
     setBodyName(font.family)
     setBodyW(w)
-    setFonts({ body: { family: font.family, weight: w, category: font.category } })
+    persistType({ body: { family: font.family, weight: w, category: font.category } })
   }
   const chooseHeadingWeight = (w) => {
     setHeadingW(w)
-    if (headingFont) setFonts({ heading: { family: headingFont.family, weight: w, category: headingFont.category } })
+    persistType({ heading: { ...shown.heading, weight: w } })
   }
   const chooseBodyWeight = (w) => {
     setBodyW(w)
-    if (bodyFont) setFonts({ body: { family: bodyFont.family, weight: w, category: bodyFont.category } })
+    persistType({ body: { ...shown.body, weight: w } })
   }
 
+  // Back to the scale the page opened on, so a project's own scale is never replaced
+  // by the tool's. It undoes picks and is not one itself.
   const reset = () => {
-    setBase(DEFAULTS.base)
-    setRatioId(String(DEFAULTS.ratio))
-    setCustomRatio(DEFAULTS.custom)
+    const openingRatio = ratioOf(opening.ratioId, opening.customRatio)
+    setBase(opening.base)
+    setRatioId(opening.ratioId)
+    setCustomRatio(opening.customRatio)
     setMobileBase(DEFAULTS.mobileBase)
     setMobileRatioId('1.2')
     setMobileCustomRatio(DEFAULTS.custom)
     setUp(DEFAULTS.up)
     setDown(DEFAULTS.down)
-    setLineHeight(DEFAULTS.lineHeight)
-    setHeadingTrack(DEFAULTS.headingTrack)
-    setBodyTrack(DEFAULTS.bodyTrack)
+    setLineHeight(opening.lineHeight)
+    setHeadingTrack(opening.headingTrack)
+    setBodyTrack(opening.bodyTrack)
     setRounding(DEFAULTS.rounding)
     setSample('')
-    persistScale({
-      base: DEFAULTS.base,
-      ratio: DEFAULTS.ratio,
-      lineHeight: DEFAULTS.lineHeight,
-      headingSpacing: DEFAULTS.headingTrack,
-      bodySpacing: DEFAULTS.bodyTrack,
-    })
+    const back = {
+      base: opening.base,
+      ratio: openingRatio,
+      lineHeight: opening.lineHeight,
+      headingSpacing: opening.headingTrack,
+      bodySpacing: opening.bodyTrack,
+    }
+    persistType(back, Object.fromEntries(Object.keys(back).map(k => [k, Boolean(openingPicked[k])])))
     setTight(true)
-    toast?.('Scale reset to a 15px golden ratio')
+    toast?.(opening.base === DEFAULTS.base && openingRatio === DEFAULTS.ratio
+      ? 'Scale reset to a 15px golden ratio'
+      : `Scale back to ${trim(opening.base)}px on a ${trim(openingRatio, 3)} ratio`)
   }
 
   // While the catalogue is still loading the chosen family is already known by
@@ -664,13 +685,10 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const stagePair = (event) => {
     if (!event.target.closest?.('a[href="/create/font-pair"]')) return
     setPairDraft({
-      heading: headingFont
-        ? { family: headingFont.family, weight: headingW, category: headingFont.category }
-        : null,
-      body: bodyFont
-        ? { family: bodyFont.family, weight: bodyW, category: bodyFont.category }
-        : null,
+      heading: shown.heading,
+      body: shown.body,
       scale: { base, ratio },
+      picked,
     })
   }
 
@@ -755,6 +773,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     label: 'this type scale',
     summary: `${trim(base)}px base on a ${trim(ratio, 3)} ratio, ${headingName} and ${bodyName}. Kept with the project’s palette and tokens.`,
     toast,
+    shown,
+    picked,
   }
   const { triggerRef: saveTriggerRef, popRef: savePopRef, ...save } = useSaveTypeSystemToolbar(saveOptions)
 
