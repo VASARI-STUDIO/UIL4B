@@ -2,6 +2,17 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
+test('the /tools filter leads to a page that is not a tool, and lists no tool by mistake', async ({ page }) => {
+  watch(page, 'a designer looking for prices from the tools page')
+  await go(page, '/tools')
+  for (const [typed, label, path] of [['pricing', 'Plans and pricing', '/plans'], ['login', 'Log in', '/login']]) {
+    await page.getByRole('searchbox', { name: 'Find a tool' }).fill(typed)
+    await expect(page.locator('.tm-empty')).toContainText(`No tool matches "${typed}".`)
+    await expect(page.locator('[data-tool-row]')).toHaveCount(0)
+    await expect(page.locator('.tm-empty').getByRole('link', { name: label })).toHaveAttribute('href', path)
+  }
+})
+
 test('the /tools filter finds tools for jpg and colors', async ({ page }) => {
   watch(page, 'filtering the tool map')
   await go(page, '/tools')
