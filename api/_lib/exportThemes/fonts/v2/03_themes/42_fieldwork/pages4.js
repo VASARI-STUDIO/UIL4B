@@ -277,11 +277,14 @@ export function palette(theme, size, ctx) {
     const rows = wrap(mat, body, 12, w);
     return t(P, { id: 'text-g', x: g.col(3), y: y + Math.round((kp - rows.length * 16) / 2), w, size: 12, line: 16, html: rows.map(esc).join('<br>') });
   };
+  // a long name is set smaller so it stops short of its hex
+  const top = tight ? 14 : 16, room = kw - 44 - measure('#000000', faceFor(theme, 'mono', 400), 12) - 10, nameFace = faceFor(theme, 'body', 500);
+  const nameSize = (n) => (br ? [16, 15, 14, 13, 12, 11].find((z) => z <= top && measure(n, nameFace, z) <= room) ?? 11 : top);
   key.forEach((k, i) => {
     const y = ky + 25 + i * kp, T = tn(k.hex), o = oklch(k.hex), hc = `H ${Math.round(o.h)}  C ${o.c.toFixed(3)}  Text ${contrast(T.ink, k.hex).toFixed(1)}:1`;
     s += rect(P, { x: kx, y: y + (kp - 32) / 2, w: 32, h: 32, bg: k.hex, bd: k.hex === C.paper ? 'ink' : 'hair' }) + t(P, { id: 'text-e', f: 'm', x: kx, y: y + (kp - 32) / 2 + 8, w: 32, ta: 'center', size: 12, c: T.ink, h: k.n });
     if (a4) s += t(P, { id: 'text-f', x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + jobText(k.mat, y) + t(P, { fixed: true, f: 'm', right: kx + kw, base: y + kp / 2 + 4 - up4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { id: 'text-h', f: 'm', right: kx + kw, base: y + kp / 2 + 20 - up4, size: 12, c: 'quiet', h: hc });
-    else s += t(P, { id: 'text-i', x: kx + 44, y: y + (tight ? 0 : 4), size: tight ? 14 : 16, wt: 500, h: k.name }) + t(P, { id: 'text-j', x: kx + 44, y: y + (tight ? 16 : 28), size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + (tight ? 2 : 10), size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'text-k', f: 'm', x: kx + 44, y: y + (tight ? 29 : 44), size: 12, c: 'quiet', h: hc });
+    else s += t(P, { id: 'text-i', x: kx + 44, y: y + (tight ? 0 : 4), size: nameSize(k.name), ...(nameSize(k.name) < top ? { line: Math.round(top * 1.5) } : {}), wt: 500, h: k.name }) + t(P, { id: 'text-j', x: kx + 44, y: y + (tight ? 16 : 28), size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + (tight ? 2 : 10), size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'text-k', f: 'm', x: kx + 44, y: y + (tight ? 29 : 44), size: 12, c: 'quiet', h: hc });
     s += hr(P, kx, y + kp - 1, kw, 'hair');
   });
   return fwFrame(P, s, { sz: g.body.size });
