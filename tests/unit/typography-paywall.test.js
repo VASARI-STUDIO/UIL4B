@@ -76,6 +76,7 @@ import { projectSnapshot } from '../../src/utils/designPatch.js'
 import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
 import { countUnknownError } from '../../src/utils/projectCount.js'
+import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../../src/utils/sharedStore.js'
 import { stripCss } from '../helpers/strip-comments.js'
 // Reads the WHOLE app stylesheet, not global.css alone. The rules this file
 // asserts on were split out of global.css into src/styles/deferred/*.css; a test that keeps reading one file after a lift like that does
@@ -264,6 +265,9 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     // The real tracker (DOM-free); the provider makes one on its first render.
     createUnsentTracker,
     countUnknownError,
+    // The real store (DOM-free), reading this harness's storage.
+    sharedStore: (key) => sharedStore(key, () => sandbox.localStorage),
+    deleteWithTombstone, changeExisting, notSavedError,
   }
   if (live) {
     Object.assign(sandbox, {
@@ -281,6 +285,7 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
       onAccountApplied: () => () => {},
+      window: { addEventListener() {}, removeEventListener() {} },
       registerAccountFlush: () => () => {},
       registerUnsentCheck: () => () => {},
       editKey: (design) => JSON.stringify(design),
