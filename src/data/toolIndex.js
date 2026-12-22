@@ -219,7 +219,7 @@ export const CREATE_TOOL_SEARCH = {
   },
   contrast: {
     description: 'A WCAG checker: test any two colours for AA and AAA.',
-    keywords: ['contrast', 'contrast checker', 'checker', 'wcag', 'aa', 'aaa', 'accessibility', 'a11y', 'ratio', 'legibility', 'readable'],
+    keywords: ['contrast', 'contrast checker', 'checker', 'colour', 'color', 'wcag', 'aa', 'aaa', 'accessibility', 'a11y', 'ratio', 'legibility', 'readable'],
   },
   icons: {
     description: 'Search icons from the open-source packs, then copy SVG or JSX.',

@@ -23,6 +23,7 @@
 const row = (h1, size, w, intro) => ({ h1, size, w, ...(intro ? { intro } : {}) })
 
 import { comparesForTool } from './compare-copy.mjs'
+import { TOOLS_LEAD } from '../src/data/toolsLead.js'
 
 export const SHELL_COPY = {
   '/community': row('Community Hub', 'display', 1336, 'Brand kits, exports and inspiration made with UI L4B.'),
@@ -40,7 +41,7 @@ export const SHELL_COPY = {
   '/plans': row('Improve your design systems for less than 1 coffee per month.', 'display', 1240),
   '/privacy': row('Privacy & data.', 'display', 720),
   '/terms': row('Terms of Service', 'display', 720),
-  '/tools': row('Thirteen tools, one tab.', 'display', 1336, 'Each one opens without an account. Start with the six below, or jump to the one you came for.'),
+  '/tools': row('Tools', 'display', 1336, TOOLS_LEAD),
   '/seo': row('Meta & SERP Inspector', 'label', 1312),
   '/create/3d-converter': row('3D Model Converter', 'label', 1312),
   '/create/alt-text': row('Alt Text Generator', 'label', 1312),
