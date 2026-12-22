@@ -442,8 +442,11 @@ button.plb-varrow:hover{background:var(--v3-rowh)}
 .grg-queue-status{flex:0 0 auto;padding:4px 9px;border-radius:999px;background:var(--warn);color:var(--warn-fg);font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal}
 @media(max-width:640px){
   .grg-queue-item{flex-wrap:wrap}
-  .grg-queue-id{flex:1 1 100%;order:2}
-  .grg-queue-status{order:1}
+  /* Source order is the reading order: swatch and name, the status, then the two actions. */
+  .grg-queue-id{flex:1 1 calc(100% - 68px)}
+  .grg-queue-id strong{white-space:normal;overflow-wrap:anywhere}
+  .grg-queue-status{margin-right:auto}
+  .grg-queue-item .btn{min-height:44px;min-width:44px}
 }
 /* The "keep these gradients with this account?" question, in the gallery and on
    the generator. Text first, the two answers beside it, wrapping on a narrow screen. */
