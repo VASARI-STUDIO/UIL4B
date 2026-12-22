@@ -3,6 +3,7 @@
 // The document route is answered here: silent for the cancel tests, 429 or 500 for the others. A kit's preview pages come from another request.
 //
 // Seen to fail: make requestClose return while busy without cancelling (Escape and Back); drop `=== false` from useCloseOnBack (Back twice);
+// put Cancel back beside the main button (the double-click);
 // set retryIn to 0 in useExportRunner or useKitPageExport `reset` (the countdowns); drop toPrimary (focus); use `disabled` on Download PNG (the sheet).
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
@@ -69,6 +70,31 @@ for (const [width, height] of [[390, 664], [1440, 900]]) {
     }
   })
 }
+
+for (const [width, height] of [[390, 600], [360, 640], [820, 1100], [1440, 900]]) test(`a double-click exports once and cancels once, and the button never moves, at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  const { panel, asked } = await openWindow(page, silent)
+  const at = await primaryButton(panel).boundingBox()
+  await primaryButton(panel).dblclick()
+  await expect(primaryButton(panel)).toHaveText('Exporting')
+  expect(Math.round((await primaryButton(panel).boundingBox()).y)).toBe(Math.round(at.y))
+  await page.waitForTimeout(300)
+  expect(asked).toHaveLength(1)
+  const cancel = await panel.getByRole('button', { name: 'Cancel', exact: true }).boundingBox()
+  await page.mouse.dblclick(cancel.x + cancel.width / 2, cancel.y + cancel.height / 2, { delay: 20 })
+  await expect(dockStatus(panel)).toContainText('Export cancelled')
+  await page.waitForTimeout(300)
+  expect(asked, 'no second export').toHaveLength(1)
+})
+
+test('a press on the veil during an export keeps the keyboard in the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const { panel } = await openWindow(page, silent)
+  await primaryButton(panel).click()
+  await page.mouse.click(6, 450)
+  await expect(primaryButton(panel)).toHaveText('Exporting')
+  expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true)
+})
 
 test('a long export says it is still working', async ({ page }) => {
   await page.clock.install()

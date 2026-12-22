@@ -178,6 +178,7 @@ export default function ExportDialog({ onClose, projectId }) {
     onFocus,
     onBlur,
     onPointerDown: (e) => { veilDown.current = e.target === e.currentTarget },
+    onMouseDown: (e) => { if (e.target === e.currentTarget) e.preventDefault() },   // a press on the veil never takes the focus out of the window
     onClick: (e) => { if (veilDown.current && e.target === e.currentTarget && !busy) requestClose(); veilDown.current = false },
   }
   return (
