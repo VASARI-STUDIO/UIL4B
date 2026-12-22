@@ -135,6 +135,7 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
   // and in switch mode the email is already filled, so it is the password. The
   // reset form has no Google button, so it starts at the email.
   const dialogRef = useModalDialog(requestDismiss, {
+    back: false,
     initialFocus: passwordOnly ? '#ui-login-password' : openAsReset ? '#ui-login-email' : '.auth-google-btn',
   })
 

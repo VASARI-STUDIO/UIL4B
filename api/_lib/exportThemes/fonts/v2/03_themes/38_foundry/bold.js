@@ -25,10 +25,11 @@ const clip = (P, x, y, w, h, html) => rect(P, { id: 'box', x, y, w, h, st: 'over
 const inkOn = (theme, hex) => tones(hex, theme.inkDark, theme.inkLight);
 
 // ---- B1 mark: the first colour, the mark about 900 high, cut by the right and bottom edges
-export const mark = page(firstColour, (P, g, theme, K) => {
+export const mark = page(firstColour, (P, g, theme, K, ctx) => {
   const a4 = g.a4, ink = P.T.ink, S = 900, m = g.margin;
   const mx = a4 ? g.w - 520 : g.w - 640, my = a4 ? 380 : 96;
   let s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
+  if (!ctx.single) s += rect(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, r: 999, bg: P.ground });
   s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
   s += rect(P, { x: m, y: ry, w: 280, h: 1, bg: P.T.hair });

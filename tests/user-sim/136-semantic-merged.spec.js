@@ -379,7 +379,7 @@ test.describe('Semantic Colour, rebuilt', () => {
       // (the tabs are one tab stop), Light, Dark, Show roles, then the legend chips that fit on one row
       // (hand-checked ratios at Balanced, Base 500) and the "+2 more" button that holds the other two.
       // See as and Both themes are in the page toolbar, above Start from.
-      'App screenBrand kits', 'Light', 'Dark', 'Show roles', 'Success6.3:1', 'Warning4.5:1', '+2 more',
+      'App screenBike repairs', 'Light', 'Dark', 'Show roles', 'Success6.3:1', 'Warning4.5:1', '+2 more',
       'Base step 500. Change it',
       'Pick Success colour', 'Success hex', 'More options for Success', 'Green', 'Teal', 'Emerald',
     ]
