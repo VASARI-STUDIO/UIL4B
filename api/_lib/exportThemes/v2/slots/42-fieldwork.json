@@ -10538,7 +10538,7 @@
   },
   "tints.text11": {
    "type": "text",
-   "default": "Muted Patina 50",
+   "default": "Raw Graphite 50",
    "size": 12,
    "lines": 1,
    "width": 1184,
@@ -10566,7 +10566,7 @@
   },
   "tints.text31": {
    "type": "text",
-   "default": "Deco Sage 50",
+   "default": "Warm Alabaster 50",
    "size": 12,
    "lines": 1,
    "width": 1184,

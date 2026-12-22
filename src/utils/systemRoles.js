@@ -13,8 +13,8 @@
 //   Canvas            ← subtle (position 4), only when it is light enough to read
 //                       as a page (relative luminance at least CANVAS_MIN_LUM)
 //   Text and detail   ← deep (position 5), only when it clears 4.5:1 on the canvas
-// A slot the palette cannot fill takes a stop from the primary's own tint
-// scale (100 for supporting, 300 for accent, 50 for canvas, or the primary blended
+// A slot the palette cannot fill takes a stop from the primary's page scale
+// (`pageScale`: 100 for supporting, 300 for accent, 50 for canvas, or the primary blended
 // 95% toward white when that stop is too dark, 950 or 900 for text) and says so
 // (DERIVED_NOTE). Text falls back to black or white only when no stop clears
 // 4.5:1, and then the swatch says that instead (CONTRAST_NOTE).
@@ -38,12 +38,12 @@
 
 import { luminance } from './styleGuideExport.js'
 import { readBook } from './bookModel.js'
-import { mixHex, T_LABELS } from './colors.js'
+import { generateTintScale, mixHex, T_LABELS } from './colors.js'
 import { exportRampOf, tintsFor } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { colorName } from './paletteNames.js'
 import { roleLabels } from './paletteRoles.js'
-import { DEFAULT_DESIGN } from '../data/designDefaults.js'
+import { tintConfigFor, DEFAULT_DESIGN } from '../data/designDefaults.js'
 import { semanticShades, SEMANTIC_STEPS } from '../data/semanticPresets.js'
 
 /** A palette colour this light or lighter can be the canvas. */
@@ -127,6 +127,28 @@ export function kitScale(design, hex) {
   return out
 }
 
+/**
+ * The stops that fill an empty palette slot and give the automatic page and text
+ * colours, keyed by step: the tint generator with the project's saved tint
+ * settings. Its ends are close to neutral, which a page and its text need, and
+ * which keeps the other slots from being read as the page or the text. The ramp
+ * `kitScale` returns is tinted to the ends and is what a tint list shows.
+ */
+export function pageScale(design, hex) {
+  const saved = design?.tints || {}
+  const d = DEFAULT_DESIGN.tints
+  const num = (v, f) => (Number.isFinite(Number(v)) ? Number(v) : f)
+  const tints = {
+    lumBias: num(saved.lumBias, d.lumBias),
+    satDecay: num(saved.satDecay, d.satDecay),
+    oled: typeof saved.oled === 'boolean' ? saved.oled : d.oled,
+  }
+  const ramp = generateTintScale({ ...tintConfigFor({ tints, palette: { base: hex } }), hex })
+  const out = {}
+  T_LABELS.forEach((stop, i) => { out[stop] = up(ramp[i]) })
+  return out
+}
+
 /** The ink the template sets on a fill: the kit's text colour or white, else black. */
 export function makeOn(ink) {
   return (value) => {
@@ -200,15 +222,15 @@ export function derivedNoteFor(picked) {
 
 /**
  * The five palette slots, from the design. See the note at the top of the file.
- * Each slot: { id, name, hex, role, lands, scale, source, token, derived, derivedNote }.
+ * Each slot: { id, name, hex, role, lands, scale, pageScale, source, token, derived, derivedNote }.
  */
 export function kitPalette(design) {
   const book = readBook(design)
   const colors = book.palette.length ? book.palette : [up(DEFAULT_DESIGN.palette.base)]
   const primary = colors[0]
-  const primaryScale = kitScale(design, primary)
   const fromPalette = (i) => ({ hex: colors[i], source: 'Selected scale', index: i })
-  const fromPrimary = (stop) => ({ hex: primaryScale[stop], source: `Primary ${stop} · generated scale`, index: null })
+  const page = pageScale(design, primary)
+  const fromPrimary = (stop) => ({ hex: page[stop], source: `Primary ${stop} · generated scale`, index: null })
 
   const pine = { hex: primary, source: 'Selected scale', index: 0 }
   const lilac = colors[1] ? fromPalette(1) : fromPrimary('100')
@@ -218,10 +240,10 @@ export function kitPalette(design) {
   // 95% toward white, the template's own generated 50 stop.
   const chalk = colors[3] && lum(colors[3]) >= CANVAS_MIN_LUM
     ? fromPalette(3)
-    : lum(primaryScale['50']) >= CANVAS_MIN_LUM
+    : lum(page['50']) >= CANVAS_MIN_LUM
       ? fromPrimary('50')
       : { hex: up(mixHex(primary, '#FFFFFF', 0.95)), source: 'Primary blended with white · generated scale', index: null }
-  const ink = kitInk(colors, primaryScale, chalk.hex)
+  const ink = kitInk(colors, page, chalk.hex)
 
   const picked = { citron, pine, lilac, chalk, ink }
   return SLOT_ORDER.map((id) => {
@@ -232,6 +254,7 @@ export function kitPalette(design) {
       hex: up(p.hex),
       ...SLOT_COPY[id],
       scale: kitScale(design, p.hex),
+      pageScale: pageScale(design, p.hex),
       source: p.source,
       token: p.index === null ? null : `--color-${paletteRole(p.index)}`,
       // Not one of the palette's own colours (the book and the deck show only those).
