@@ -3,7 +3,7 @@ import useMediaQuery from '../../../hooks/useMediaQuery'
 import ColorPickerPop from '../../ColorPickerPop'
 import { pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
-import { coarse, focusAfter } from './focusAfter'
+import { coarse, fieldDomId, focusAfter } from './focusAfter'
 
 // The Edit mode's left column: the header (back, title, undo, redo), the Words and Pages tabs, and the Words fields.
 // Fields are real labels over real inputs; the limit, where the words reach, and "Edited" are text, never colour alone.
@@ -14,8 +14,6 @@ const Svg = ({ d }) => (
 
 // "Website" as a place the words show carries its globe.
 const Website = () => <span className="xk-web"><Svg d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />Website</span>
-
-export const fieldDomId = (id) => `xk-f-${String(id).replace(/[^a-zA-Z0-9-]/g, '_')}`
 
 export function EditHeader({ titleId, kitName, onBack, ed }) {
   return (
@@ -96,9 +94,9 @@ function Field({ f, ed, kit, edits, colours, phone }) {
     </>
   )
   const shows = reachPages(f, ed.counts, ed.reg)
-  const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
+  const reach = !f.brand ? 'Book and PNG only' : shows.length === 0 ? <>Shows on: <Website /></> : shows.length === 1
     ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · <Website /></>
-    : <>Shows on: <button type="button" className="xk-link" onClick={(e) => { focusAfter(e.currentTarget.closest('.xk'), (root) => root.querySelector('.xk-pr[data-marked] .xk-pn')); ed.showPages(shows) }}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · <Website /></>
+    : <>Shows on: <button type="button" className="xk-link" onClick={(e) => { focusAfter(e.currentTarget.closest('.xk'), (root) => root.querySelector('.xk-pr[data-marked] .xk-pn')); ed.showPages(shows) }}>{shows.length} pages</button> · <Website /></>
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
   const showEmpty = isFocus && !value && Boolean(f.word)

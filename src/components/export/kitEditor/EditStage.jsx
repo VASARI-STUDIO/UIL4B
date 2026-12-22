@@ -6,9 +6,8 @@ import { echoText, stageHeading } from '../../../utils/kitEdits/editorModel.js'
 import { kitJobs } from '../../../utils/kitEdits/kitJobs.js'
 import { useBox } from '../KitStage'
 import { zoomShift } from '../../../utils/kitEdits/pagesModel.js'
-import { fieldDomId } from './EditRail'
 import EditStrip from './EditStrip'
-import { focusAfter } from './focusAfter'
+import { fieldDomId, focusAfter } from './focusAfter'
 
 // The Edit mode's stage: one page of the person's book in a sandboxed frame, double-buffered. A new document is loaded out of sight and
 // shown only after its `ready` message, and the last good page stays until then. Words typed show at once (echoText); the server's

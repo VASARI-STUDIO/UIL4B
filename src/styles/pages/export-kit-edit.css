@@ -257,7 +257,7 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-cs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .xk-cs p{margin:0}
 .xk-cs .xk-cs-save{display:inline-flex;align-items:center;min-height:32px}
-@media (pointer:coarse){.xk-cs .xk-cs-save{min-height:44px}}
+@media (pointer:coarse){.xk-cs{margin-bottom:4px}.xk-cs .xk-cs-save{min-height:44px}}
 
 /* the strip scrolls between the two arrows' own bands, so no page sits under an arrow */
 @media (min-width:768px){

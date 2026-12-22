@@ -2,7 +2,13 @@ import { useRef, useState } from 'react'
 import { pageName, pageEdited } from '../../../utils/kitEdits/editorModel.js'
 import { keyTarget, moveTarget, rowState } from '../../../utils/kitEdits/pagesModel.js'
 import KitThumb from './KitThumb'
-import { coarse, focusAfter } from './focusAfter'
+import { coarse, fieldDomId, focusAfter } from './focusAfter'
+
+// The field that brings a left-out page back: a shared word printed on it, else the About words, which is what these pages wait for.
+const fillId = ({ fields, reg }, id) => {
+  const f = fields.rest.find((x) => x.ids?.some((slot) => reg.slots[slot].pages.some((i) => reg.pages[i] === id))) || fields.rest.find((x) => x.shared === 'about')
+  return f ? fieldDomId(f.id) : ''
+}
 
 // The Pages tab: one row per page of the book, in the book's order. Drag the grip (pointer events) or press Alt+Up/Down on it to move a
 // page; the switch puts it in or out of the book; the cover is always first and has no switch. A page the book leaves out until it has
@@ -108,7 +114,7 @@ export default function PagesTab({ kit, ed, shape }) {
               {thumb(id)}
               <span className="xk-pn"><span className="xk-pnm">{name}</span><span className="xk-ps">Needs words</span></span>
               <button type="button" className="xk-add" onClick={(e) => {
-                focusAfter(e.currentTarget.closest('.xk'), (root) => (coarse() ? null : root.querySelector('[data-onpage] .xk-fi')) || root.querySelector('[data-onpage] h3'))
+                focusAfter(e.currentTarget.closest('.xk'), (root) => (coarse() ? null : root.querySelector('[data-onpage] .xk-fi') || document.getElementById(fillId(ed, id))) || root.querySelector('[data-onpage] h3'))
                 ed.addWords(id)
               }}>Add words</button>
             </li>
