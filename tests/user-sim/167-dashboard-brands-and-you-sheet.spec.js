@@ -126,7 +126,12 @@ test.describe('/projects: the header', () => {
       await expectRendered(page, '/projects')
       const lum = (s) => { const m = s.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 }
       const pnav = await page.locator('.pnav').first().evaluate((el) => getComputedStyle(el).backgroundColor)
-      const page0 = await page.locator('.app-page').first().evaluate((el) => getComputedStyle(el).backgroundColor)
+      // The ground is the first painted background at or above the page.
+      const page0 = await page.locator('.app-page').first().evaluate((el) => {
+        let node = el
+        while (node.parentElement && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(node).backgroundColor)) node = node.parentElement
+        return getComputedStyle(node).backgroundColor
+      })
       if (theme === 'light') expect(lum(pnav), `header ${pnav} is light`).toBeGreaterThan(0.7)
       else expect(lum(pnav), `header ${pnav} is dark`).toBeLessThan(0.15)
       expect(Math.abs(lum(pnav) - lum(page0)), `header ${pnav} matches the page ${page0}`).toBeLessThan(0.1)

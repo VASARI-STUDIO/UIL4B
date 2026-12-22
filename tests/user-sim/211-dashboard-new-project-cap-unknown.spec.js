@@ -97,7 +97,7 @@ async function stalledThenFailed(page) {
 
 /** A failed list with nothing held on the device offers Try again and no way to start a project. */
 async function onlyTryAgain(page) {
-  await expect(page.getByRole('alert').getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(page.locator('.ws-fail').getByRole('button', { name: 'Try again' })).toBeVisible()
   await expect(page.locator('.ws [data-new]'), 'nothing on the page starts a project').toHaveCount(0)
   await expect(page.getByRole('button', { name: /new project/i })).toHaveCount(0)
 }
@@ -196,7 +196,7 @@ test.describe('New project while the allowance is not known', () => {
     })
     await fullAccountOnAFreshDevice(page, { deny: [{ path: 'sync/projects', ops: ['get'] }] })
     await go(page, '/projects')
-    const failed = page.getByRole('alert').filter({ hasText: /Your projects didn.t load\./ })
+    const failed = page.getByRole('alert').filter({ hasText: /Your projects didn.t load/ })
     await expect(failed).toBeVisible({ timeout: 10_000 })
     await expect.poll(() => page.evaluate(() => window.__sawSyncNotice), { message: 'the read failure reached the sync notice' }).toBe(true)
     // The push after the failed read is not denied, so it succeeds and the notice goes.
@@ -286,7 +286,8 @@ test.describe('New project while the allowance is not known', () => {
       watch(page, 'a Free designer whose device holds one of the account’s three projects, the pull slow')
       await fullAccountOnAFreshDevice(page, { projects: ACCOUNT.slice(0, 1), slowReads: SLOW })
       await go(page, '/projects')
-      await expect(newInTitleRow(page)).toBeEnabled()
+      // Under the cap the New project is the tile beside the covers.
+      await expect(page.locator('.ws [data-new]')).toBeEnabled()
       await go(page, '/create/palette')
       await nameAndSaveFromPalette(page, 'Fourth palette')
       await expect(page.locator('.toast.show').first()).toBeVisible()

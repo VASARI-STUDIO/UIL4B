@@ -201,15 +201,17 @@ test.describe('pinning, renaming, archiving and covers', () => {
     await open(page)
     const dialog = page.locator('dialog.ws-kindly')
     await menuItem(page, 'p-done', 'Change cover')
-    const next = dialog.locator('button[aria-pressed="false"]').first()
-    const name = (await next.innerText()).trim()
-    await next.click()
+    const kinds = dialog.locator('.ws-kinds button')
+    await expect(kinds.first()).toBeVisible()
+    const chosen = await kinds.evaluateAll((els) => els.findIndex((el) => el.getAttribute('aria-pressed') !== 'true'))
+    await kinds.nth(chosen).click()
     await dialog.getByRole('button', { name: 'Done' }).click()
     await expect(dialog).toHaveCount(0)
     await page.reload()
     await expectRendered(page, '/projects')
     await menuItem(page, 'p-done', 'Change cover')
-    await expect(dialog.locator('button[aria-pressed="true"]')).toHaveText(name)
+    await expect(kinds.nth(chosen)).toHaveAttribute('aria-pressed', 'true')
+    await expect(dialog.locator('button[aria-pressed="true"]')).toHaveCount(1)
   })
 })
 
@@ -249,7 +251,7 @@ test.describe('recent exports, samples and the first project', () => {
     const rows = page.locator('.ws-files li')
     await expect(rows).toHaveCount(2)
     for (const [i, [, , format]] of EXPORTS.entries()) {
-      await expect(rows.nth(i).getByText(format, { exact: true })).toBeVisible()
+      await expect.poll(() => rows.nth(i).locator('.ws-type').innerText(), { message: 'the type, as it reads' }).toBe(format)
       await expect(rows.nth(i).locator('a > .ws-pic svg'), 'no tool picture').toHaveCount(0)
     }
     await expect(rows.nth(0)).toContainText('2 KB')
@@ -336,7 +338,7 @@ test.describe('what the page shows', () => {
           const el = document.querySelector(sel)
           const r = el.getBoundingClientRect()
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-          if (!el.contains(hit)) bad.push(`${sel} is under ${hit?.className || hit?.tagName}`)
+          if (!el.contains(hit)) bad.push(`${sel} at ${Math.round(r.top)} of ${innerHeight} is under ${hit?.outerHTML.slice(0, 120)}`)
         }
         for (const el of document.querySelectorAll('.ws, .ws > *')) {
           const { position } = getComputedStyle(el)

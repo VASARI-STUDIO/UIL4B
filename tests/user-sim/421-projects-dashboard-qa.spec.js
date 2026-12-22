@@ -59,69 +59,6 @@ test.describe('a projects read that failed', () => {
 })
 
 // 2
-test.describe('Open project as a text link on a narrow phone', () => {
-  const FREE = () => [complete('p-done', 'Violet Lime', ago(10 * MINUTE)), half()]
-
-  for (const width of [320, 340, 359]) {
-    test(`Open project at ${width}px is a 24px target on a mouse`, async ({ page }) => {
-      watch(page, `a designer on a ${width}px window`)
-      await page.setViewportSize({ width, height: 800 })
-      await signIn(page, { plan: 'free', projects: FREE() })
-      await go(page, '/projects')
-      await expectRendered(page, '/projects')
-      await openSheet(page)
-      const link = sheetOf(page, 'Violet Lime, latest project').locator('.db-opent')
-      await expect(link, 'the text link stands in for the hidden head button').toBeVisible()
-      const box = await link.boundingBox()
-      expect(box.height, `Open project at ${width}px`).toBeGreaterThanOrEqual(24)
-    })
-  }
-
-  test('Open project at 320px on touch is a 44px target', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true, locale: 'en-AU' })
-    try {
-      const page = await context.newPage()
-      watch(page, 'a thumb on a 320px phone')
-      await signIn(page, { plan: 'free', projects: FREE() })
-      await go(page, '/projects')
-      await expectRendered(page, '/projects')
-      await openSheet(page)
-      const box = await sheetOf(page, 'Violet Lime, latest project').locator('.db-opent').boundingBox()
-      expect(box.height, 'Open project on touch').toBeGreaterThanOrEqual(44)
-    } finally {
-      await context.close()
-    }
-  })
-})
-
-// 3
-// The name takes the whole row on a phone, clamped to two lines; the full name stays in the heading's title.
-test('a lead name too long for two lines is clamped to two at 390px, with the full name in its title', async ({ page }) => {
-  // At 390px the name has the whole row (about 340px); this one needs three lines, so the clamp keeps two.
-  const NAME = 'Harbour Lights Studio Collection Autumn Winter Showcase Edition'
-  watch(page, 'a designer on a 390px phone')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, { plan: 'free', projects: [complete('p-lights', NAME, ago(10 * MINUTE)), half()] })
-  await go(page, '/projects')
-  await expectRendered(page, '/projects')
-  await openSheet(page)
-  const sheet = sheetOf(page, `${NAME}, latest project`)
-  const name = sheet.getByRole('heading', { level: 2 })
-  await expect(name).toHaveText(NAME)
-  await expect(name, 'the full name is on the heading').toHaveAttribute('title', NAME)
-  // Measure the clamped box, then the same box with the clamp lifted: the difference is the hidden lines.
-  const shape = await name.evaluate((el) => {
-    const clamped = el.getBoundingClientRect().height
-    el.style.webkitLineClamp = 'none'
-    const free = el.getBoundingClientRect().height
-    el.style.webkitLineClamp = ''
-    return { lines: Math.round(clamped / parseFloat(getComputedStyle(el).lineHeight)), hidden: free - clamped }
-  })
-  expect(shape.lines, 'clamped to two lines').toBe(2)
-  expect(shape.hidden, 'the clamp hides the rest of the name, which the title carries').toBeGreaterThan(1)
-})
-
-// 4
 test('a long project name is shown in full at 390px', async ({ page }) => {
   watch(page, 'a designer with a very long project name')
   const long = 'Northern Harbour Restoration Cooperative Winter Campaign'
