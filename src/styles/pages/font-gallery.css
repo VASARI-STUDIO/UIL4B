@@ -1349,6 +1349,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-preview--pending .fg-card-nam
 .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 72px); }
 /* On a phone the search stays under the toolbar while the list scrolls. */
 @media (max-width: 767px) {
-  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; margin: -4px calc(-1 * var(--fg-pad)) 0; padding: 4px var(--fg-padr) 8px var(--fg-padl); background: var(--tl-page); }
+  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; padding-block: 0 8px; background: var(--tl-page); }
+  /* Its ground runs edge to edge, with room above the field for the focus ring. */
+  .fg-page .fg-bar2--phone::before { content: ""; position: absolute; inset: -4px calc(-1 * var(--fg-pad)) 0; z-index: -1; background: var(--tl-page); }
+  .fg-page .fg-bar2--phone:focus-within { z-index: 30; }
   .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 112px); }
 }

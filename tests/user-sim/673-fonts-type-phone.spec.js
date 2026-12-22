@@ -200,6 +200,13 @@ test('the pinned gallery search stays under every sheet and menu', async ({ page
 for (const [what, act] of [
   ['a search', (page) => page.locator('.fg-search input').locator('visible=true').first().fill('a')],
   ['a category', (page) => page.locator('.fg-chip').nth(1).click()],
+  // BREAK: drop `sheetOpen` from that effect.
+  ['a sort in the Filters sheet', async (page) => {
+    await page.locator('.fg-filt').locator('visible=true').first().click()
+    await page.locator('.fg-sheet').getByRole('button', { name: 'A to Z' }).click()
+    await page.locator('.fg-sheet-x').click()
+    await expect(page.locator('.fg-sheet')).toHaveCount(0)
+  }],
 ]) {
   test(`${what} made far down the gallery starts at its first result`, async ({ page }) => {
     await go(page, '/create/font-gallery')

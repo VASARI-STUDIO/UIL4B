@@ -860,18 +860,20 @@ export default function FontGallery({ onCopy, toast }) {
   const ready = status !== 'loading'
 
   // A new search or filter starts from its first result: further down the page,
-  // the best matches would sit above the screen, behind the pinned search.
+  // the best matches would sit above the screen, behind the pinned search. The
+  // Filters sheet pins the page while it is open, so its choices wait for it to
+  // close; a passive effect here runs after the sheet has let go.
   const resultsRef = useRef(null)
   const listKey = `${query.trim()}|${category}|${style}|${sort}`
   const shownKey = useRef(listKey)
-  useLayoutEffect(() => {
-    if (shownKey.current === listKey) return
+  useEffect(() => {
+    if (sheetOpen || shownKey.current === listKey) return
     shownKey.current = listKey
     const el = resultsRef.current
     if (!el) return
     const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
     if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [listKey])
+  }, [listKey, sheetOpen])
 
   // The switcher's two answers: the project's own faces, or the sample pair the
   // other two tools open on. The faces are loaded so the switcher paints in them.
