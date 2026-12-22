@@ -36,6 +36,8 @@ const COMPACT_PEEK = 100
 const SHORT_PEEK = 182
 const SHORT_FROM = 565
 const SHORT_TO = 600
+// contrast.css closes up the page above the frame to this height; the sample closes up with it.
+const CLOSED_TO = 720
 const DOCK_FALLBACK = 61
 const FRAME_BORDER = 2
 
@@ -60,7 +62,7 @@ function useFitFrame(ref, phone) {
       const peek = svh >= SHORT_FROM && svh <= SHORT_TO ? SHORT_PEEK : COMPACT_PEEK
       const smallRoom = svh - top - Math.round(window.scrollY) - below
       // With the keyboard up the dock steps aside and the body's padding goes: keep the last answer.
-      if (!el.closest('.tl--kb')) el.toggleAttribute('data-compact', phone && smallRoom < FULL_PEEK + chrome)
+      if (!el.closest('.tl--kb')) el.toggleAttribute('data-compact', phone && (svh <= CLOSED_TO || smallRoom < FULL_PEEK + chrome))
       el.style.setProperty('--cc-frame-h', `${Math.max(phone ? peek + chrome : FRAME_MIN, room)}px`)
     }
     run()

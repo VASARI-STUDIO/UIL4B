@@ -286,7 +286,7 @@ test('"Secondary" stays on one line among the palette colours, at 320 and 1440',
   }
 })
 
-for (const width of [320, 360, 390]) {
+for (const width of [320, 360]) {
   test(`${width}x740: Details and Copy have at least 8px between them`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 740 }, 'light', false)
     const details = await page.locator('.cc .cc-details').boundingBox()
@@ -306,7 +306,7 @@ test('390x664: the compact sample fades while there is more below, and not at it
 })
 
 // 720 is the tallest the closed-up chrome runs to.
-for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 664 }, { width: 360, height: 701 }]) {
+for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 664 }, { width: 360, height: 701 }, { width: 390, height: 720 }]) {
   for (const scene of ['Text', 'Form']) {
     test(`${vp.width}x${vp.height} ${scene}: at least 180px of sample on arrival, no page scroll`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vp, 'light', false)

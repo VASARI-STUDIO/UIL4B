@@ -466,6 +466,7 @@ test.describe('Contrast Checker · the "How contrast is measured" link', () => {
     await go(page, '/create/contrast?fg=1F2937&bg=F8FAFC')
     await expect(page.locator('.cc-ratio-num')).toHaveText('14.02:1')
     await fgInput(page).fill('#374151')
+    await expect(page, 'the address keeps up with the pair').toHaveURL(/fg=374151&bg=F8FAFC$/)
     const before = page.url()
     const colours = [await fgInput(page).inputValue(), await bgInput(page).inputValue()]
     expect(colours).toEqual(['#374151', '#F8FAFC'])
