@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -7,7 +7,6 @@ import { readSessionHint } from '../utils/sessionHint'
 import { NEW_PROJECT_STATE, guideEntry, startGuide } from '../utils/brandKitGuide'
 import { getSyncState, subscribeSync } from '../utils/syncStatus'
 import { projectDigest } from '../utils/userHome'
-import { COUNT_FAILED_NEW_MESSAGE } from '../utils/projectCount'
 import useProjectIcons from '../hooks/useProjectIcons'
 import useRecentExports from '../hooks/useRecentExports'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
@@ -78,25 +77,13 @@ export default function Projects({ toast }) {
   const [doomed, setDoomed] = useState(null)
   const [archivedOpen, setArchivedOpen] = useState(false)
   const [byName, setByName] = useState(false)
-  const [refusal, setRefusal] = useState(false)
-  const newButton = useRef(null)
   useCloseOnBack(!!doomed && !wide, () => setDoomed(null))
 
   const colour = query.trim() ? readColour(query, projects) : null
 
-  // The "could not check" message goes once the list has loaded.
-  if (refusal && !unchecked) setRefusal(false)
-  useEffect(() => {
-    if (!refusal) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') { setRefusal(false); newButton.current?.focus() } }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [refusal])
-
   // A new blank project: the cap first, then the default design and the walkthrough's first step.
   const startNew = () => {
-    if (checking) return
-    if (unchecked) { setRefusal((v) => !v); return }
+    if (checking || unchecked) return
     if (canSaveProjects && atProjectLimit) { setLimitOpen(true); return }
     resetDesign()
     startGuide()
@@ -186,9 +173,8 @@ export default function Projects({ toast }) {
   const note = offline && <span className="ws-off">Offline. Changes are kept on this device.</span>
 
   // New project stands beside the heading once there is work and no empty tile to say it, and while
-  // the count is being checked or could not be, so that press can still explain itself. With no list
-  // at all, Try again is the only thing to do.
-  const showNew = !resolving && !signedOut && !failed && (checking || unchecked || (ready && live.length > 0 && !room))
+  // the count is being checked. When the list could not be read, Try again is the only thing to do.
+  const showNew = !resolving && !signedOut && !failed && (checking || (ready && live.length > 0 && !room))
 
   let head
   if (signedOut) {
@@ -240,24 +226,17 @@ export default function Projects({ toast }) {
       {showNew && (
         <div className="ws-newwrap">
           <button
-            ref={newButton}
             type="button"
             className={`ws-btn${full || !ready ? '' : ' ws-solid'}`}
             data-new=""
             disabled={checking}
             aria-busy={checking || undefined}
             aria-label={full ? `New project. All ${projectLimit} free projects are used` : 'New project'}
-            aria-haspopup={full || unchecked ? 'dialog' : undefined}
+            aria-haspopup={full ? 'dialog' : undefined}
             onClick={startNew}
           >
             <Icon name="plus" /><span>New<span className="ws-w"> project</span></span>
           </button>
-          {refusal && (
-            <div className="ws-refusal" role="dialog" aria-labelledby="ws-refusal-t" data-testid="project-create-refusal">
-              <p id="ws-refusal-t">{COUNT_FAILED_NEW_MESSAGE}</p>
-              <button type="button" className="ws-txt" onClick={retryList}>Try again</button>
-            </div>
-          )}
         </div>
       )}
       <section className="ws-work" aria-labelledby="ws-h2" aria-busy={waiting}>
