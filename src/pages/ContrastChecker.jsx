@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import {
@@ -19,6 +19,7 @@ import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-p
 import { slotColours, tokens as paletteRoleTokens } from '../components/tool-previews/palette/tokens.js'
 import { applyFixToPalette, columnOfColour, pushPaletteHistory, tintFix, undoFixOnPalette } from '../utils/contrastFixes'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
+import { readTypedColour, stillTyping } from '../utils/typedColour'
 // The page's own sheet; every rule is scoped under `.cc`, the page root.
 import '../styles/pages/contrast.css'
 
@@ -85,7 +86,6 @@ function useAddressPair(fg, bg, seed, always) {
   useEffect(() => {
     const st = s.current
     if (fg !== seed.fg || bg !== seed.bg) st.touched = true
-    if (!st.touched) return undefined
     const path = window.location.pathname
     st.write = () => {
       clearTimeout(st.timer)
@@ -100,11 +100,22 @@ function useAddressPair(fg, bg, seed, always) {
       st.idx = window.history.state?.idx
       if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
     }
+    if (!st.touched) return undefined
     const wait = st.at + ADDRESS_MS - Date.now()
     if (wait <= 0) st.write()
     else st.timer = setTimeout(st.write, wait)
     return () => clearTimeout(st.timer)
   }, [fg, bg, seed])
+  // Choosing this tool again (the Tools menu, search) opens its bare address while the pair stays on
+  // screen: the pair goes back into it. An address that never held one is left alone.
+  const { key } = useLocation()
+  const [hadPair] = useState(() => /[?&](fg|bg)=/.test(window.location.search))
+  const firstKey = useRef(key)
+  useEffect(() => {
+    if (key === firstKey.current) return
+    firstKey.current = null
+    if ((s.current.touched || hadPair) && !/[?&](fg|bg)=/.test(window.location.search)) s.current.write()
+  }, [key, hadPair])
   useEffect(() => {
     const st = s.current
     // A reload inside the wait still keeps the last pair.
@@ -194,7 +205,7 @@ const toneOf = (r) => (r >= 4.5 ? 'ok' : r >= 3 ? 'warn' : 'err')
 // A field shows its hint only once the raw value is invalid AND long enough to
 // be a finished attempt, so "#6B" mid-typing stays quiet. Leaving the field
 // with a value that cannot be read is always a finished attempt: see HexField.
-const showsHint = (raw, valid) => !valid && (raw || '').trim().length >= 4
+const showsHint = (raw, valid) => !valid && (raw || '').trim().length >= 4 && !stillTyping(raw) && !readTypedColour(raw).hex
 
 // The kit: the person's palette, named by its role. Falls back to the colours
 // the saved base + system generate, which is what the Palette Builder would
@@ -272,14 +283,24 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
   // stays until the next value that reads, or until the colour changes some
   // other way (a swap, the picker, a palette swatch).
   const [rejectedAt, setRejectedAt] = useState(null)
+  const [solidOnly, setSolidOnly] = useState(false)
+  // The colour before typing began. A half-typed word or hex can pass through a real one ("dee" in
+  // "deeppurple"), so a refused value goes back to this and not to whatever was last read on the way.
+  const before = useRef(committed)
   const refused = rejectedAt === committed
   const setRaw = (value) => {
     if (normaliseHex(value)) setRejectedAt(null)
+    setSolidOnly(false)
     onRaw(value)
   }
+  // rgb(), hsl(), oklch() and names are read once the person is done with the field, and become a hex.
   const leave = () => {
-    if (!valid && (raw || '').trim()) setRejectedAt(committed)
-    onBlur()
+    if (valid || !(raw || '').trim()) { onBlur(); return }
+    const read = readTypedColour(raw)
+    if (read.hex) { setRaw(read.hex); return }
+    setSolidOnly(read.reason === 'transparent')
+    setRejectedAt(before.current)
+    onRaw(before.current)
   }
   return (
     <div className="cc-field" onFocus={onTouch}>
@@ -301,6 +322,7 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
           className={bad ? 'cc-hex-input cc-hex-input--bad' : 'cc-hex-input'}
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
+          onFocus={() => { before.current = committed }}
           onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
           inputMode="text"
@@ -316,7 +338,7 @@ function HexField({ id, label, short, roleText, raw, valid, committed, onRaw, on
         {(bad || refused) && (
           <>
             <ToolIcon name="warning" size={14} className="cc-hint-ico" />
-            <span>Use a hex like #1A2B3C. Still checking {committed}.</span>
+            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? 'Use a solid colour.' : 'Try #1A2B3C, rgb() or a name.'} Still checking {committed}.</span>
           </>
         )}
       </p>

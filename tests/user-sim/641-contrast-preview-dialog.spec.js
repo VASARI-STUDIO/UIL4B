@@ -35,7 +35,15 @@ async function open(browser, { width, height, query = FAIL, theme = 'light' }) {
 }
 const dialog = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
 async function openDialog(page) {
-  await page.locator('.cc-preview-btn:visible').first().click()
+  // The narrowest phones keep Preview in the toolbar's More menu.
+  const button = page.locator('.cc-preview-btn:visible').first()
+  const more = page.locator('.tl-toolbar').getByRole('button', { name: /^More/ })
+  await expect(button.or(more).first()).toBeVisible()
+  if (await button.count()) await button.click()
+  else {
+    await more.click()
+    await page.getByRole('button', { name: /^Preview/ }).locator('visible=true').first().click()
+  }
   await expect(dialog(page)).toBeVisible()
   await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
 }
@@ -195,7 +203,7 @@ test('P3 Show parts is off at rest and a failing pair outlines one group at a ti
   await ctx.close()
 })
 
-test('P3 a passing pair outlines no group in any scene with Show parts on', async ({ browser }) => {
+test('P3 with a passing pair Show parts outlines the parts and marks none as failing', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
   await openDialog(page)
   await showParts(page).click()
@@ -204,7 +212,9 @@ test('P3 a passing pair outlines no group in any scene with Show parts on', asyn
     await pickScene(page, scene)
     await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
     await expect(dialog(page).locator('[data-role]').first(), `${scene} has parts that could be marked`).toBeAttached()
-    await expect(groups(page), `${scene}: a passing pair is not outlined`).toHaveCount(0)
+    await expect(groups(page), `${scene}: nothing is marked as failing`).toHaveCount(0)
+    const outlined = () => dialog(page).locator('[data-group]:visible').evaluateAll((els) => els.filter((el) => getComputedStyle(el).outlineStyle === 'solid').length)
+    expect(await outlined(), `${scene}: the switch still shows where the parts are`).toBeGreaterThan(0)
     await expect(dialog(page).locator('[data-fail="on"]'), `${scene}: no part is marked`).toHaveCount(0)
   }
   await ctx.close()
@@ -393,4 +403,26 @@ for (const theme of ['light', 'dark']) {
       await ctx.close()
     })
   }
+}
+
+// BREAK: give the toast back its 200px width on a phone and it covers the card's button.
+for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) {
+  test(`at ${width}x${height} the Alert scene's toast leaves the card's button clear`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height, query: PASS })
+    await openDialog(page)
+    await dialog(page).locator('.ps-dock button').first().click()
+    await dialog(page).locator('.ps-sheet button').filter({ hasText: 'Alert' }).first().click()
+    await expect(dialog(page).locator('.al-toast')).toBeVisible()
+    await page.waitForTimeout(400)
+    const toast = await dialog(page).locator('.al-toast').boundingBox()
+    const button = await dialog(page).locator('.al-act').boundingBox()
+    expect(button.y + button.height).toBeLessThanOrEqual(toast.y)
+    // Scrolled to the end, it leaves the total clear too.
+    await dialog(page).locator('.tp-stage').first().evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await page.waitForTimeout(200)
+    const end = await dialog(page).locator('.al-toast').boundingBox()
+    const total = await dialog(page).locator('.al-sum .is-tot').boundingBox()
+    expect(total.y + total.height).toBeLessThanOrEqual(end.y)
+    await ctx.close()
+  })
 }

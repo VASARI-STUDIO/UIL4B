@@ -480,7 +480,7 @@ export default {
       pagelist: ((pl) => (k.voice || k.words ? pl : { ...pl, SECTIONS: pl.SECTIONS.map((s) => (s.key === 'parts' ? { ...s, name: 'Components' } : s)) }))(trimList((() => {
         const keep = (l) => l.filter((x) => !CUSTOMER_DROP.includes(x));
         return { ...t.pagelist, PRO: keep(t.pagelist.PRO), FREE: keep(t.pagelist.FREE), SECTIONS: t.pagelist.SECTIONS.map((s) => ({ ...s, ids: keep(s.ids) })),
-          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Pictures' } };
+          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', tints: 'Scales, light to dark', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Pictures' } };
       })(), omit)),
       // every row of the type scale shows something in its own style: the name, then letters and figures (none of Quarterday's sentences)
       uiType: t.uiType.map((u, i) => ({ ...u, sample: [b.name, b.name, 'Aa Bb Cc Dd Ee Ff Gg', 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Aa Bb Cc', u.sample][i] })),

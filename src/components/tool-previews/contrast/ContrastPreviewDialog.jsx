@@ -1,7 +1,7 @@
 // The Contrast checker's preview dialog, on the shared PreviewStage frame (index layout from 768px,
 // the phone layout below). The pair is painted exactly as the page has it and never corrected;
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, each
-// part that fails its threshold; the legend gives the pair's ratio, then pass or fail per job, and
+// part that fails its threshold, or every group of parts when they all pass; the legend gives the pair's ratio, then pass or fail per job, and
 // pinning a chip outlines every element doing that job.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
@@ -116,7 +116,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-parts={check && flagFull.tone === 'ok' ? 'pass' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage

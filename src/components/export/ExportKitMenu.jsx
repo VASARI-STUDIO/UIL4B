@@ -37,7 +37,7 @@ const useOnline = () => {
   return on
 }
 
-export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
+export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, askToSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
@@ -122,6 +122,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
   const pickFile = (id) => { runner.reset(); setFile(id) }
   const pickOwn = (v) => {
+    // Signed out there is no brand to show, so asking for it opens the log-in.
+    if (v && canLive && !user) { if (!runner.busy && !signingIn) askToSignIn(); return }
     setOwn(v)
     if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
@@ -258,7 +260,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                     </dl>
                   </section>
                 ) : (
-                  <div className="xk-tx">
+                  // Cancel sits up here, not beside the main button: that button must stay where it is, or the second click of a double-click
+                  // lands on Cancel, and a double-click on Cancel starts another export.
+                  <div className="xk-tx" data-busy={busy ? '' : undefined}>
+                    {busy && <button type="button" className="xk-quiet" onClick={() => { runner.cancel(); toPrimary() }}>Cancel</button>}
                     <p className="xk-fileline"><b>{kit.name}</b>, {what}</p>
                     {msg && <p className={`xk-msg ${tone}`} role={tone === 'err' ? 'alert' : 'status'} aria-live="polite">{tone === 'ok' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>}<span>{msg}</span></p>}
                   </div>
@@ -267,7 +272,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                   {showGate && kit.id !== FREE_KIT && <button type="button" className="xk-quiet" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook instead</button>}
                   {!showGate && error && !web && !busy && <button type="button" className="xk-quiet" onClick={() => { pickShape('web'); toPrimary() }}>Export the website instead</button>}
                   {!showGate && done && !busy && <button type="button" className="xk-quiet" onClick={() => { runner.reset(); toPrimary() }}>Export another file</button>}
-                  {busy && <button type="button" className="xk-quiet" onClick={runner.cancel}>Cancel</button>}
                   {showGate
                     ? <button type="button" className="xk-primary" ref={primaryRef} onClick={go}>Upgrade to Pro</button>
                     : <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} aria-busy={busy || undefined} onClick={go}>{label}</button>}
