@@ -122,7 +122,8 @@ export default function ExportDialog({ onClose, projectId }) {
   useEffect(() => {
     if (busy) {
       wasBusy.current = true
-      dialogRef.current?.focus({ preventScroll: true })
+      // The kits' button stays focusable while it works, so it keeps the focus.
+      if (primaryRef.current?.disabled !== false) dialogRef.current?.focus({ preventScroll: true })
     } else if (wasBusy.current) {
       wasBusy.current = false
       // A 429 leaves the button counting down and disabled; the dialog keeps focus until it is live again.
@@ -194,6 +195,7 @@ export default function ExportDialog({ onClose, projectId }) {
           onKit={onKitPick}
           signingIn={signingIn}
           onSignIn={finishSignIn}
+          askToSignIn={askToSignIn}
           primaryRef={primaryRef}
           onRun={onKitRun}
           onClose={requestClose}

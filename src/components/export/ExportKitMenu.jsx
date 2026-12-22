@@ -37,7 +37,7 @@ const useOnline = () => {
   return on
 }
 
-export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
+export default function ExportKitMenu({ dialogRef, titleId, runner, design, name, project, kitId, onKit, signingIn, onSignIn, askToSignIn, primaryRef, onRun, onClose, onStop, onRenameState }) {
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
@@ -122,6 +122,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
   const pickFile = (id) => { runner.reset(); setFile(id) }
   const pickOwn = (v) => {
+    // Signed out there is no brand to show, so asking for it opens the log-in.
+    if (v && canLive && !user) { if (!runner.busy && !signingIn) askToSignIn(); return }
     setOwn(v)
     if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
