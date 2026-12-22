@@ -2,7 +2,7 @@
 // Each is PAGES[id] = fn; pages.js spreads PAGES over the placeholders, so this file is the only one the Files batch owns.
 // files lists what the download really holds. It mirrors the manifest in 08_v2_book/lib/site/downloads.js (buildDownloads): same names, same editions, same ground dedupe.
 // A customer's book gets their own name in the file names (slug of th.brand.name) and prints no sizes and no invented files.
-import { plainLetters } from '../../../../../../../src/config/kitLetters.js';
+import { fileWord } from '../../../../../../../src/config/kitLetters.js';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tx, t, rect, esc, sc, frame, page, CONTENT_TOP, C, DEVICE } from './tokens.js';
@@ -12,21 +12,23 @@ export const PAGES = {};
 const geo = (g) => { const k = g.a4 ? 'a4' : 'wide'; return { a4: g.a4, M: g.margin, top: DEVICE.top[k], y0: CONTENT_TOP(g), yEnd: DEVICE.liveBottom[k] }; };
 
 // ---- the manifest: the folders the kit's zip opens to. The zip name and the file names carry the brand's slug. Pro holds every file below; the Free edition leaves out figma/ and adobe/ (app-ready files, Pro only, see the edition gate in v2/brandData.js). The book's PDF is listed only when th.bookPdf is set, which the export does when it prints that PDF into the zip.
-const slugOf = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export function exportManifest(th, free = false) {
-  const s = slugOf(th.brand.name), groups = [];
+export function exportManifest(th, freeCopy = false) {
+  // a project's page lists what its own download holds; the sample's page lists the sample's
+  const s = fileWord(th.brand.name), groups = [], zip = th.deliver?.(), free = zip ? zip.free : freeCopy;
   groups.push({ dir: 'logos', note: 'Outlined, so they open without the font installed', files: [
     { name: `svg/${s}-{symbol,wordmark,lockup}-{light,dark,brand}.svg`, use: 'Vector logos for each ground' },
     { name: `png/${s}-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png`, use: 'Pictures at three sizes' },
     { name: `pdf/${s}-{symbol,wordmark,lockup}-{light,dark,brand}.pdf`, use: 'Vector PDFs for print' }] });
-  const fonts = (th.fonts.files || []).map((f) => ({ name: f.file.split('/').pop(), use: 'Web font file for embedding' }));
-  fonts.push({ name: 'desktop/*.ttf', use: 'The same fonts to install on a computer' }, { name: 'FONTS.txt', use: 'Each font and its licence' });
+  const fonts = (zip ? zip.fonts.web : (th.fonts.files || []).map((f) => f.file.split('/').pop())).map((name) => ({ name, use: 'Web font file for embedding' }));
+  if (!zip || zip.fonts.desktop.length) fonts.push({ name: 'desktop/*.ttf', use: 'The same fonts to install on a computer' });
+  fonts.push({ name: 'FONTS.txt', use: 'Each font and its licence' });
   let ofl = false;
   try {
     const fdir = fileURLToPath(th.dir) + th.fonts.files[0].file.split('/').slice(0, -1).join('/') + '/';
     ofl = readdirSync(fdir).some((x) => /OFL.*\.txt$/i.test(x));
   } catch { /* no licence file beside the fonts */ }
-  if (ofl) fonts.push({ name: 'OFL.txt', use: 'The open font licence for these files' });
+  if (zip) for (const name of zip.fonts.text.filter((x) => x !== 'FONTS.txt')) fonts.push({ name, use: 'The font licence for these files' });
+  else if (ofl) fonts.push({ name: 'OFL.txt', use: 'The open font licence for these files' });
   groups.push({ dir: 'fonts', note: 'Web fonts, desktop fonts and their licences', files: fonts });
   if (!free) groups.push({ dir: 'figma', note: 'Variables and tokens for Figma', files: [
     { name: '{primitives,light,dark}.tokens.json', use: 'Variables for Figma\'s own import' },
@@ -35,7 +37,7 @@ export function exportManifest(th, free = false) {
   if (!free) groups.push({ dir: 'adobe', note: 'Swatches for Adobe apps', files: [
     { name: `${s}-palette.ase`, use: 'Swatches in groups, for Adobe apps and Affinity' },
     { name: `${s}-palette.aco`, use: 'Swatches for Photoshop, with names' }] });
-  groups.push({ dir: 'code', note: 'For the build', files: [{ name: 'tokens.json', use: 'Every colour role, light and dark, as data' }] });
+  groups.push({ dir: 'code', note: 'For the build', files: [{ name: 'tokens.json', use: 'Every colour, tint and role, as data' }] });
   if (th.bookPdf) groups.push({ dir: 'book', note: 'The whole book in one file', files: [{ name: `${s}-brand-book.pdf`, use: 'Every page, fonts embedded' }] });
   return { slug: s, zip: `${s}-brand-guidelines-45-uil4b.zip`, groups, pdf: !!th.bookPdf };
 }

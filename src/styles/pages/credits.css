@@ -352,3 +352,6 @@ a.crd-row-link .crd-row-name {
 
 /* The lede stays body size on a short wide screen, where .sec-h p shrinks to 13px. */
 .crd .sec-h p { font-size: var(--fs-body); line-height: 1.65; }
+
+/* While searching, the intro and section text step aside so matches sit under the box. */
+.crd.is-searching :is(.pv-lede, .crd-tally, .crd-sec-note, .crd-asks) { display: none; }

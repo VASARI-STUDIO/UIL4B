@@ -25,7 +25,7 @@
   --hx-line: rgba(var(--hm-ink-rgb), .1);
   --hx-line-soft: rgba(var(--hm-ink-rgb), .06);
   --hx-text: rgba(var(--hm-ink-rgb), .68);
-  --hx-quiet: rgba(var(--hm-ink-rgb), .56);
+  --hx-quiet: rgba(var(--hm-ink-rgb), .6);
   --hx-gap: 48px;
   --hx-edge: 12px;
   /* Room the specimen lines draw in: the art column's width, less its padding. */

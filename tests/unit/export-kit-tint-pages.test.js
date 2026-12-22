@@ -8,7 +8,6 @@ import { tintsFor } from '../../src/utils/projectTints.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { tintLabelsFor } from '../../src/utils/tintLabels.js'
 
-const TEN = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900']
 const BRANDS = { light: ['#2F6B4F', '#1B1F1C', '#F4F1EA'], dark: ['#C8F169', '#0B0D10', '#1A1D22'] }
 
 // `steps` 0 is a project that has saved no ramp.
@@ -37,21 +36,23 @@ function labelled(html) {
 const HEX = /^#[0-9A-F]{6}$/i
 
 function checkFieldwork(html, named) {
+  const names = [...named.keys()]
   const texts = labelled(html).filter((t) => t.on)
   for (const t of texts.filter((x) => HEX.test(x.words))) assert.equal(t.on.fill, t.words.toLowerCase(), `${t.words} is printed on its own colour`)
   // the first row is the person's colour
-  const steps = texts.map((t) => ({ ...t, step: t.words.match(/(?:^|\s)(\d{2,3})$/)?.[1] })).filter((t) => TEN.includes(t.step))
+  const steps = texts.map((t) => ({ ...t, step: t.words.match(/(?:^|\s)(\d{2,3})$/)?.[1] })).filter((t) => names.includes(t.step))
   const top = Math.min(...steps.map((t) => t.on.y))
   const row = steps.filter((t) => t.on.y === top)
-  assert.deepEqual(row.map((t) => t.step), TEN, 'the row prints the ten step names')
+  assert.deepEqual(row.map((t) => t.step), names, 'the row prints the name of every step')
   for (const t of row) if (named.has(t.step)) assert.equal(t.on.fill, named.get(t.step), `step ${t.step}`)
 }
 
 function checkFoundry(html, named) {
+  const names = [...named.keys()]
   const row = html.slice(html.indexOf('>Accent<'))
-  const swatches = fills(row).slice(0, 10)
-  TEN.forEach((step, i) => { if (named.has(step)) assert.equal(swatches[i], named.get(step), `step ${step}`) })
-  const printed = [...row.matchAll(/>(#[0-9A-F]{6})</g)].slice(0, 10).map((m) => m[1].toLowerCase())
+  const swatches = fills(row).slice(0, names.length)
+  names.forEach((step, i) => { assert.equal(swatches[i], named.get(step), `step ${step}`) })
+  const printed = [...row.matchAll(/>(#[0-9A-F]{6})</g)].slice(0, names.length).map((m) => m[1].toLowerCase())
   assert.deepEqual(printed, swatches, 'each printed hex is its swatch')
 }
 

@@ -481,17 +481,18 @@ const tints = page((P, B, a4, ctx, theme) => {
   const TOK = { textSoft: 'text-soft', actionLabel: 'action-label' }, toks = {};
   // every role token carries its theme: L (light) or D (dark), because most tokens are a different step in each theme
   const seen = {};
-  ['light', 'dark'].forEach((m) => Object.entries(RS.roles[m]).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
+  const at = (m) => (theme.status ? { ...RS.roles[m], success: `Fern ${theme.status[m].success.step}`, danger: `Clay ${theme.status[m].danger.step}` } : RS.roles[m]);
+  ['light', 'dark'].forEach((m) => Object.entries(at(m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
   Object.entries(seen).forEach(([step, ns]) => { toks[step] = ns; });
   theme.colours.filter((c) => c.token).forEach((c) => { toks[c.name] = [`--${c.token}`]; });
   // wide: ten steps in one row under a header of step numbers. A4: five a row, the step number inside the swatch (the pitch is too short for ten)
-  const lab = a4 ? 72 : 56, X = B.x + (a4 ? 24 : 20), per = a4 ? 5 : 10, gx = X + lab, pitch = (B.w - (a4 ? 48 : 40) - lab) / per, cw = pitch - (a4 ? 8 : 6), sh = 32;
+  const lab = a4 ? 72 : 56, X = B.x + (a4 ? 24 : 20), stepNo = (c) => c.name.split(' ').pop(), head = scales.map((c) => of(c.name).map(stepNo)).reduce((a, b) => (b.length > a.length ? b : a)), per = a4 ? 5 : head.length, gx = X + lab, pitch = (B.w - (a4 ? 48 : 40) - lab) / per, cw = pitch - (a4 ? 8 : 6), sh = 32;
   let s = '', y = B.y + (a4 ? 24 : 44);
-  if (!a4) of(scales[0].name).forEach((c, i) => { s += t(P, { id: 'text', f: 'm', x: gx + i * pitch, y: B.y + 16, size: 12, c: 'quiet', h: c.name.split(' ').pop() }); });
+  if (!a4) head.forEach((n, i) => { s += t(P, { fixed: true, f: 'm', x: gx + i * pitch, y: B.y + 16, size: 12, c: 'quiet', h: n }); });
   const swatch = (c, x, yy, num) => {
     const tc = textOn(c.hex, theme.inkDark, theme.inkLight);
     let r = rect(P, { x, y: yy, w: cw, h: sh, bg: c.hex, bd: edge(c.hex), r: 8 });
-    if (num) r += t(P, { id: 'text-b', f: 'm', x: x + 10, y: yy + 8, size: 12, c: tc, h: num }) + t(P, { fixed: true, f: 'm', right: x + cw - 10, y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
+    if (num) r += t(P, { fixed: true, f: 'm', x: x + 10, y: yy + 8, size: 12, c: tc, h: num }) + t(P, { fixed: true, f: 'm', right: x + cw - 10, y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
     else r += t(P, { fixed: true, f: 'm', x: a4 ? x + 10 : x, w: a4 ? undefined : cw, ta: a4 ? undefined : 'center', y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
     return r;
   };
@@ -499,11 +500,11 @@ const tints = page((P, B, a4, ctx, theme) => {
     let h0 = 0;
     for (let k = 0; k < steps.length; k += per) {
       const ch = steps.slice(k, k + per), n = Math.max(0, ...ch.map((c) => (toks[c.name] || []).length)), yy = y + h0;
-      if (k === 0) s += t(P, { id: 'text-c', x: X, y: yy + 8, size: 12, wt: 500, h: name });
+      if (k === 0) s += t(P, { id: 'text-c', x: X, y: yy + 8, size: 12, wt: 500, h: (name === RS.accentKey && RS.accentRow) || name });
       ch.forEach((c, i) => {
-        const x = gx + i * pitch;
+        const x = gx + (a4 || !numbers ? i : head.indexOf(stepNo(c))) * pitch;   // wide: each step under its own number
         s += swatch(c, x, yy, numbers && a4 ? c.name.split(' ').pop() : null);
-        (toks[c.name] || []).forEach((tn, j) => { s += t(P, a4 ? { id: 'token', f: 'm', x, y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn } : { id: 'token', f: 'm', x: x + cw / 2 - 60, w: 120, ta: 'center', y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn }); }); // wide: centred under the swatch, so two long names side by side keep clear of each other
+        (toks[c.name] || []).forEach((tn, j) => { s += t(P, a4 ? { id: 'token', f: 'm', x, y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn } : { id: 'token', f: 'm', x: x + cw / 2 - 60, w: 120, ta: 'center', y: yy + sh + 6 + j * 16, size: per > 11 ? 11 : 12, c: 'quiet', h: tn }); }); // wide: centred under the swatch, so two long names side by side keep clear of each other
       });
       h0 += sh + (n ? 6 + 16 * n : 0) + 10;
     }
@@ -791,12 +792,17 @@ const weights = page((P, B, a4, ctx, theme) => {
   return s;
 }, { panel: false });
 
+// A type step is shown at its true size, so a brand name too long for the line gives way to its first word, then to the alphabet
+const specimen = (theme, u, w) => {
+  const fits = (x) => measure(x, faceFor(theme, u.f === 'd' ? 'display' : 'body', u.weight), u.draw ?? u.size, u.ls ?? 0) <= w;
+  return !theme.source || u.f !== 'd' ? u.sample : [u.sample, theme.brand.name.split(' ')[0]].find(fits) || 'Aa Bb Cc Dd';
+};
 const scale = page((P, B, a4, ctx, theme) => {
   const U = theme.uiType, X = B.x + 32, W = B.w - 64, pitch = a4 ? 128 : 72; let s = '';
   U.forEach((u, i) => {
     const y = B.y + (a4 ? 16 : 12) + i * pitch;
     if (i) s += hr(P, X, y, W, C.line);
-    s += t(P, { id: 'sample', f: u.f || 'b', x: X, y: y + (a4 ? 16 : Math.round((pitch - (u.drawLine ?? u.line)) / 2)), size: u.draw ?? u.size, line: u.drawLine ?? u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', h: u.sample });
+    s += t(P, { id: 'sample', f: u.f || 'b', x: X, y: y + (a4 ? 16 : Math.round((pitch - (u.drawLine ?? u.line)) / 2)), size: u.draw ?? u.size, line: u.drawLine ?? u.line, wt: u.weight, ls: u.ls ?? 0, cls: 'ladder', h: specimen(theme, u, (a4 ? W : 580)) });
     const sx = a4 ? X : X + 596, sy = a4 ? y + 84 : y + 24;
     s += t(P, { fixed: true, f: 'm', x: sx, y: sy, size: 12, h: `${u.name}   ${u.size} / ${u.line} / ${u.weight}` });
     s += t(P, { id: 'text', x: sx, y: sy + 20, w: a4 ? W : 224, size: 12, c: 'quiet', ...(u.use === theme.rules.say.mono ? { html: rule(theme, 'mono') } : { h: u.use }) });
@@ -1288,6 +1294,11 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     if (f.kind === 'hide') { const faint = ensureContrast(K.line, theme.ground, 3); inner = lock(faint, faint, [0]); }  // faint, but still 3:1: a demo of a weak ground is not allowed to be unreadable
     if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink};text-wrap:balance">${esc(theme.brand.name)}</span></span>`;
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
+    // a long name is scaled into its tile here too, for a view that runs no script
+    const wide = theme.source && f.kind !== 'serif' ? (61 + measure(theme.brand.name, faceFor(theme, 'display', theme.type.displayWeight), 30, theme.type.track(30))) * (wrap ? 1.55 : 1) : 0;
+    const set = f.kind === 'serif' && theme.source ? 61 + 16 * Math.max(...theme.brand.name.split(/\s+/).map((w) => w.length)) : 0;   // the serif example wraps at its spaces, so only its longest word can be too wide
+    if (set > tw - 48) wrap = `transform:scale(${((tw - 48) / set).toFixed(3)})`;
+    if (wide > tw - 48) wrap = `transform:scale(${((tw - 48) / wide).toFixed(3)})${wrap ? ' scaleX(1.55)' : ''}`;
     s += rect(P, { id: 'all.logo', shared: true, kind: 'logo', x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });
     s += t(P, { id: 'text', x, y: y + th + 8, w: tw, size: 12, c: 'ink', ...(f.kind === 'tint' ? { html: rule(theme, 'markTint') } : { h: f.cap }) });
   });
@@ -1337,7 +1348,8 @@ const versionsNew = page((P, B, a4, ctx, theme) => {
     s += t(P, { fixed: true, f: 'm', x: B.x + 20, y: ty + 48, size: 12, c: fg, h: `--${c.name.toLowerCase()}` });
     // left-aligned to their column heads; each is centred on the band's middle line by its own height (wordmark type is 0.78 of its h)
     const mid = y + h / 2;
-    s += logo(P, 'lockup', { x: R, y: Math.round(mid - lh / 2), h: lh, fg, id: `vb${i}l`, ground: c.hex });
+    const own = theme.source && brandLayout(P, 'lockup', { h: lh, fg, id: `vb${i}l`, ground: c.hex, maxW: cw[0] + cw[1] - 24 });   // a long name shrinks, then wraps, before it can reach the symbol
+    s += own ? `<div class="a lg"${logoSlot(P)} style="left:${R}px;top:${Math.round(mid - Math.max(lh, own.h) / 2)}px;">${own.html}</div>` : logo(P, 'lockup', { x: R, y: Math.round(mid - lh / 2), h: lh, fg, id: `vb${i}l`, ground: c.hex });
     if (!theme.source) s += logo(P, 'wordmark', { x: R + cw[0], y: Math.round(mid - (wh * 0.78) / 2), h: wh, fg, id: `vb${i}w`, ground: c.hex });
     s += logo(P, 'symbol', { x: R + cw[0] + cw[1], y: Math.round(mid - sh / 2), h: sh, fg, id: `vb${i}s`, ground: c.hex });
   });
