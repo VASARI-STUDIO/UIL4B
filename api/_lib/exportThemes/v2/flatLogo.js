@@ -6,13 +6,14 @@ const SKIP = new Set(['title', 'desc', 'metadata'])
 const REFUSED = /^(?:stroke(?!-)|clip-path|mask|filter|style|class|opacity|fill-opacity|href|xlink:href|on.*)$/i
 const COLOUR = /^(?:#[0-9a-f]{3}|#[0-9a-f]{6}|currentcolor|black|white)$/
 const LENGTH = 20000
+const MAX_SVG = 60000   // a longer drawing is shown as the picture it is
 const ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 }
 const n3 = (n) => String(Math.round(n * 1000) / 1000)
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/iy
 
 function attrsOf(tag) {
   const out = {}
-  for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) out[m[1].toLowerCase()] = (m[2] ?? m[3]).trim()
+  for (const m of tag.matchAll(/(?<![\w:-])([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) out[m[1].toLowerCase()] = (m[2] ?? m[3]).trim()
   return out
 }
 
@@ -27,7 +28,7 @@ const colourOf = (v) => {
 // translate and an even, positive scale, in the order written; null for anything else
 function moveOf(text, from) {
   let { s, x, y } = from, rest = String(text)
-  for (const m of rest.matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
+  for (const m of rest.matchAll(/(?<!\w)(\w+)\s*\(([^)]*)\)/g)) {
     const v = m[2].trim().split(/[\s,]+/).map(Number)
     if (v.some((n) => !Number.isFinite(n))) return null
     if (m[1] === 'translate') { x += s * v[0]; y += s * (v[1] || 0) }
@@ -35,7 +36,7 @@ function moveOf(text, from) {
     else if (m[1] === 'matrix' && v.length === 6 && v[0] > 0 && v[0] === v[3] && !v[1] && !v[2]) { x += s * v[4]; y += s * v[5]; s *= v[0] }
     else return null
   }
-  return rest.replace(/(\w+)\s*\(([^)]*)\)/g, '').replace(/[\s,]/g, '') ? null : { s, x, y }
+  return rest.replace(/(?<!\w)(\w+)\s*\(([^)]*)\)/g, '').replace(/[\s,]/g, '') ? null : { s, x, y }
 }
 
 // Path data as [letter, numbers] rows, arc flags read one digit at a time ("a1 1 0 01.5.5"); null when it is not path data.
@@ -107,6 +108,7 @@ function outline(name, a) {
 
 /** The logo as { d, nz } (nz: filled by the non-zero rule, as SVG does unless told otherwise), or null when it must stay a picture. */
 export function flatLogo(svg) {
+  if (String(svg).length > MAX_SVG) return null
   const text = String(svg).replace(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->/g, '')
   if (/<!|<\?/.test(text)) return null
   const stack = [{ fill: '#000000', rule: 'nonzero', s: 1, x: 0, y: 0 }], parts = []

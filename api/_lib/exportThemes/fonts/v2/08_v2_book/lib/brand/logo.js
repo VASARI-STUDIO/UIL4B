@@ -73,7 +73,8 @@ export function paintCount(svg) {
 // its group's, black when none is given; a shape with no fill is read by its stroke.
 export function allWhite(svg) {
   const text = String(svg), rules = {};
-  for (const css of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) for (const r of css[1].matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const c of r[1].matchAll(/\.([\w-]+)/g)) rules[c[1]] = `${rules[c[1]] || ''};${r[2]}`;
+  if (text.length > 60000) return false;   // too long to read shape by shape
+  for (const css of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) for (const r of css[1].matchAll(/(?<![^{}])([^{}]+)\{([^{}]*)\}/g)) for (const c of r[1].matchAll(/\.([\w-]+)/g)) rules[c[1]] = `${rules[c[1]] || ''};${r[2]}`;
   const body = text.replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<(defs|clipPath|mask|symbol)\b[\s\S]*?<\/\1>/gi, '');
   const stack = [{ fill: '#000000', stroke: 'none' }];
   let shapes = 0;

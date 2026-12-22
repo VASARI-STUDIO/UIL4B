@@ -138,9 +138,10 @@ export function adobeFiles(model, name) {
 }
 
 // ---- the old code-friendly tokens.json, kept for code users -------------------------------------------------------------------
-export function codeTokensJson(theme, model = appModel(theme)) {
+// `full` adds the groups the app files hold (brand colours, tint ramps, status colours) to the roles, fonts and type.
+export function codeTokensJson(theme, model = appModel(theme), full = true) {
   const flat = (list) => Object.fromEntries(list.map((c) => [c.key, c.hex]));
-  return JSON.stringify({ colour: { brand: flat(model.brand), ...(model.ramps.length ? { tint: Object.fromEntries(model.ramps.map((r) => [r.key, Object.fromEntries(r.steps.map((s) => [s.step, s.hex]))])) } : {}), ...(model.status.length ? { status: flat(model.status) } : {}), light: theme.roles.light, dark: theme.roles.dark }, font: theme.fonts.display === theme.fonts.body ? { body: theme.fonts.body, mono: theme.fonts.mono } : { display: theme.fonts.display, body: theme.fonts.body, mono: theme.fonts.mono }, radius: theme.radius, type: (theme.uiType || []).map(({ name, size, line, weight }) => ({ name, size, line, weight })) }, null, 2) + '\n';
+  return JSON.stringify({ colour: { ...(full ? { brand: flat(model.brand) } : {}), ...(full && model.ramps.length ? { tint: Object.fromEntries(model.ramps.map((r) => [r.key, Object.fromEntries(r.steps.map((s) => [s.step, s.hex]))])) } : {}), ...(full && model.status.length ? { status: flat(model.status) } : {}), light: theme.roles.light, dark: theme.roles.dark }, font: theme.fonts.display === theme.fonts.body ? { body: theme.fonts.body, mono: theme.fonts.mono } : { display: theme.fonts.display, body: theme.fonts.body, mono: theme.fonts.mono }, radius: theme.radius, type: (theme.uiType || []).map(({ name, size, line, weight }) => ({ name, size, line, weight })) }, null, 2) + '\n';
 }
 
 // ---- words ------------------------------------------------------------------------------------------------------------------
@@ -204,7 +205,7 @@ export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '
   Object.assign(out, figmaFiles(model, name), adobeFiles(model, name));
   out['figma/tokens-studio.json'] = tokensStudioFile(model, name);
   out['figma/HOW-TO-figma.txt'] = howToFigma(name);
-  out['code/tokens.json'] = codeTokensJson(theme, model);
+  out['code/tokens.json'] = codeTokensJson(theme, model, appReady);
   for (const f of ttf) out[`fonts/desktop/${f.file}`] = f.bytes;
   out['INSTALL FONTS FIRST.txt'] = installFonts({ name, ttf, notShipped, notes });
   out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped, logos, book, appReady });
