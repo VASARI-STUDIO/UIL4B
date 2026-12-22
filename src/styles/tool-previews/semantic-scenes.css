@@ -29,7 +29,7 @@
 .stc .ss-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px 32px; }
 .stc .ss-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .stc .ss-h { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; color: var(--t0); }
-.stc .ss-gl { display: inline-flex; flex: none; color: var(--c-i); }
+.stc .ss-gl { display: inline-flex; flex: none; color: var(--c-i); font-weight: 400; }
 
 .stc .ss-btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .stc .ss-btn--out { border: 1px solid var(--bh); color: var(--t0); }
@@ -94,6 +94,12 @@
   .stc .ss--phone.ss--app .ss-tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kit" "st"; align-content: center; gap: 2px; min-height: 52px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 12px; line-height: 18px; }
   .stc .ss--phone.ss--app .ss-st { justify-self: start; }
   .stc .ss--phone.ss--app .ss-bdg { height: 24px; gap: 4px; padding: 0 8px; font-size: 13px; }
+}
+
+/* The narrowest phones: every pixel of the box goes to the four statuses. */
+@media (max-width: 359px) and (max-height: 699px) {
+  .stc .ss--phone.ss--app .ss-main { padding-top: 4px; }
+  .stc .ss--phone.ss--app .ss-tbl { gap: 4px; }
 }
 
 @media (forced-colors: active) { .stc .stc-frame.ss { forced-color-adjust: none; } }
