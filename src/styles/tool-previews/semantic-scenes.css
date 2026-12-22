@@ -85,21 +85,33 @@
 .stc .ss--phone .ss-rad { padding: 0 12px; flex: 0 1 auto; white-space: nowrap; }
 .stc .ss--phone .ss-btn { flex: 1; padding: 0 12px; }
 
-/* A short phone has room for little more than the four statuses: the bikes go two by two, and the
-   app's own bar and heading give way to them. */
-@media (max-width: 767px) and (max-height: 699px) {
-  .stc .ss--phone.ss--app :is(.ss-top, .ss-head, .ss-parts, .ss-act) { display: none; }
-  .stc .ss--phone.ss--app .ss-main { padding: 6px 8px 76px; gap: 8px; }
-  .stc .ss--phone.ss--app .ss-tbl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-top: 0; }
-  .stc .ss--phone.ss--app .ss-tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kit" "st"; align-content: center; gap: 2px; min-height: 52px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 12px; line-height: 18px; }
-  .stc .ss--phone.ss--app .ss-st { justify-self: start; }
-  .stc .ss--phone.ss--app .ss-bdg { height: 24px; gap: 4px; padding: 0 8px; font-size: 13px; }
+/* The full layout's rows and spacing, tight enough to fit the tallest phones' preview. */
+.stc .ss--phone.ss--app .ss-main { padding-top: 10px; gap: 10px; }
+.stc .ss--phone.ss--app .ss-tr { min-height: 56px; padding-block: 6px; }
+
+/* A preview too short for that (data-compact, set from its measured height) has room for little more
+   than the four statuses: the bikes go two by two, and the app's own bar and heading give way to them. */
+@media (max-width: 767px) {
+  .stc [data-compact] .ss--phone.ss--app :is(.ss-top, .ss-head, .ss-parts, .ss-act) { display: none; }
+  .stc [data-compact] .ss--phone.ss--app .ss-main { padding: 6px 8px 76px; gap: 8px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-tbl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-top: 0; }
+  .stc [data-compact] .ss--phone.ss--app .ss-tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kit" "st"; align-content: center; gap: 2px; min-height: 52px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 12px; line-height: 18px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-st { justify-self: start; }
+  .stc [data-compact] .ss--phone.ss--app .ss-bdg { height: 24px; gap: 4px; padding: 0 8px; font-size: 13px; }
+}
+
+/* The shortest phones: the two rows close up so the second still ends inside the preview. */
+@media (max-width: 767px) and (max-height: 599px) {
+  .stc [data-compact] .ss--phone.ss--app .ss-main { padding-top: 2px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-tbl { gap: 4px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-tr { gap: 0; min-height: 42px; padding-block: 1px; line-height: 16px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-bdg { height: 22px; }
 }
 
 /* The narrowest phones: every pixel of the box goes to the four statuses. */
 @media (max-width: 359px) and (max-height: 699px) {
-  .stc .ss--phone.ss--app .ss-main { padding-top: 4px; }
-  .stc .ss--phone.ss--app .ss-tbl { gap: 4px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-main { padding-top: 2px; }
+  .stc [data-compact] .ss--phone.ss--app .ss-tbl { gap: 4px; }
 }
 
 @media (forced-colors: active) { .stc .stc-frame.ss { forced-color-adjust: none; } }

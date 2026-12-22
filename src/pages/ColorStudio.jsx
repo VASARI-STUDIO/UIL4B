@@ -41,6 +41,10 @@ const FRAME_GAP = 48
 const FRAME_MIN = 360
 // A short phone has less than FRAME_MIN above the dock; this still holds the four statuses.
 const PHONE_FRAME_MIN = 236
+// The phone App screen shows all four statuses in its full layout only when the box holds this much:
+// the stage's own bars and footer, plus the scene down to the last badge at its drawn scale (360 wide).
+const FULL_CHROME = 164
+const FULL_SCENE = 324
 
 // Sizes the preview to the room under its top, so the page never scrolls: the viewport's bottom,
 // less the body's own bottom padding.
@@ -55,7 +59,10 @@ function useFitFrame(ref) {
       // A phone on its side is shorter still; it keeps the full height and scrolls.
       const min = window.innerWidth < 768 && window.innerHeight >= 520 ? PHONE_FRAME_MIN : FRAME_MIN
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--stc-frame-h', `${Math.max(min, room)}px`)
+      const height = Math.max(min, room)
+      el.style.setProperty('--stc-frame-h', `${height}px`)
+      // Too little for the full layout: the scene goes two by two (semantic-scenes.css).
+      el.toggleAttribute('data-compact', height < FULL_CHROME + FULL_SCENE * Math.min(1, el.clientWidth / PHONE_VIEWPORT.width))
     }
     run()
     window.addEventListener('resize', run)
