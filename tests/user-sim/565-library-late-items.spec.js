@@ -64,6 +64,15 @@ test.describe('a list that cannot be read says so', () => {
       await go(page, `/discover/${library}`)
       const line = page.getByRole('alert').filter({ hasText: `Community ${library} didn’t load.` })
       await expect(line).toBeVisible()
+      for (const [size, gap] of [[{ width: 390, height: 664 }, 12], [{ width: 768, height: 900 }, 16], [{ width: 1440, height: 900 }, 16]]) {
+        await page.setViewportSize(size)
+        await expect.poll(() => line.evaluate((el) => {
+          const cards = el.parentElement.querySelectorAll('.vpt')
+          const above = el.getBoundingClientRect().top - cards[cards.length - 1].getBoundingClientRect().bottom
+          const [text, button] = [el.querySelector('p'), el.querySelector('button')].map((node) => node.getBoundingClientRect())
+          return [Math.round(above), getComputedStyle(el).marginBottom, button.left > text.right]
+        })).toEqual([gap, `${gap}px`, true])
+      }
       await page.unroute(QUEUE_CHUNK)
       await line.getByRole('button', { name: 'Try again' }).click()
       await expect(page.locator('.vpt', { hasText: library === 'gradients' ? 'Harbour Dusk' : 'Tidepool Set' })).toBeAttached()
@@ -127,7 +136,10 @@ test.describe('palette filters on touch', () => {
     expect(new Set(tops).size).toBe(1)
     const filters = page.locator('.lbry-filtersbtn')
     await filters.click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Community' }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByRole('group', { name: 'Show' }).getByRole('button')).toHaveText(['Community'])
+    await expect(sheet.getByRole('group', { name: 'Mood' }).getByRole('button', { name: 'All', exact: true })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Community' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
     await expect(filters).toHaveAttribute('data-active', 'true')
     await expect(page.locator('.vpt')).toHaveCount(1)

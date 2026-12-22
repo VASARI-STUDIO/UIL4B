@@ -223,6 +223,7 @@ export default function PaletteGallery({ toast }) {
       value={group}
       onChange={() => setGroup(group === 'community' ? 'all' : 'community')}
       options={[COMMUNITY_FILTER]}
+      heading={phone ? 'Show' : undefined}
     />
   )
   // The Community option leaves the menu when its rows go (a sign-out, a refresh);
@@ -437,6 +438,7 @@ export default function PaletteGallery({ toast }) {
           onChange={setMood}
           options={MOOD_FILTERS}
           alwaysCollapsed
+          heading={phone && hasCommunity ? 'Mood' : undefined}
         />
         {!phone && communitySwitch}
       </LibraryToolbar>

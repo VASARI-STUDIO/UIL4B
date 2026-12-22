@@ -278,6 +278,13 @@
 .lib-surface.lib-v3[class] .lockt-status .ui-pill-out:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media(pointer:coarse){.lib-surface.lib-v3[class] .lockt-status .ui-pill-out{height:44px;min-height:44px}}
 
+/* A failed read under the cards: the grid's own gap above and below, and the
+   sentence and its button stay on one line. */
+.lib-surface.lib-v3[class] .lib-results>.lockt-status--row[role="alert"]{flex-wrap:nowrap;margin:12px 0}
+.lib-surface.lib-v3[class] .lib-results>.lockt-status--row[role="alert"] .lockt-cta-copy{min-width:0}
+.lib-surface.lib-v3[class] .lib-results>.lockt-status--row[role="alert"] .ui-pill-out{flex:none}
+@media(min-width:600px){.lib-surface.lib-v3[class] .lib-results>.lockt-status--row[role="alert"]{margin:16px 0}}
+
 /* A locked block in the button dialog: the heading, then the sentence and the
    one link on a single line (stacked when the dialog is narrow). No box. */
 .lib-surface.lib-v3[class] .blib-lock{
@@ -465,6 +472,7 @@
   position:relative;display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;
   height:48px;min-height:48px;padding:0 12px 0 34px;border-radius:8px;font-size:calc(15px * var(--ws-t,1));color:var(--v3-ink);
 }
+.lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filters-head{padding:4px 12px 6px;font-size:calc(13px * var(--ws-t,1));line-height:1.3;color:var(--v3-sec)}
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter-dot{position:absolute;left:12px;top:50%;margin-top:-4px;width:8px;height:8px}
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter[data-active="true"]{background:rgba(var(--v3-ink-rgb),.12);font-weight:600}
 .lib-surface.lib-v3[class] .lbry-sheet-body .lbry-filter[data-active="true"]::after{
