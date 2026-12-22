@@ -25,16 +25,61 @@ export function kitJobs(design) {
   const five = FIVE.map(([id, job]) => ({ key: job, job, hex: slot[id].hex.toUpperCase(), name: slot[id].name, label: JOB_LABELS[job] }))
   const seen = new Set(five.map((j) => j.hex))
   const extra = readBook(design || {}).palette.map((h) => h.toUpperCase()).filter((h) => !seen.has(h) && seen.add(h)).slice(0, 6)
-  return [...five, ...extra.map((hex, i) => ({
-    key: `alternative-${i}`, job: 'alternative', hex, name: colorName(hex),
+  // An extra carries its colour's name, or a numbered one when that name is already on the page (the kit's own rule).
+  const taken = new Set([...five.map((j) => j.name), 'Label'])
+  const names = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name })
+  return numbered([...five, ...extra.map((hex, i) => ({
+    key: `alternative-${i}`, job: 'alternative', hex, name: names[i],
     label: extra.length > 1 ? `${JOB_LABELS.alternative} ${i + 1}` : JOB_LABELS.alternative,
-  }))]
+  }))])
 }
 
-/** The job a field's colour does: by the colour painted behind the name, else by the name the page draws. */
-export function jobOfField(jobs, hex, word) {
-  const h = String(hex || '').toUpperCase()
-  return (h && jobs.find((j) => j.hex === h)) || (word && jobs.find((j) => j.name === word)) || null
+// The kit's pages number a name another colour already has ("Name 2"), in this order.
+function numbered(jobs) {
+  const seen = new Set()
+  return jobs.map((job) => {
+    let name = job.name
+    for (let k = 2; seen.has(name.toLowerCase()); k++) name = `${job.name} ${k}`
+    seen.add(name.toLowerCase())
+    return name === job.name ? job : { ...job, name }
+  })
+}
+
+/**
+ * Which job each colour field names, field id -> job (a field that can't be matched is left out, and gets no picker).
+ * `rows` are `{ id, word, paint, last }`: the name the page draws for the field, the colour painted behind it, and the job
+ * it was last matched to. `own` are the project's colours.
+ *
+ * The name decides. The painted colour only chooses between jobs of the same name, or stands in when no name matches: some
+ * pages list their names on the bare page, so what is painted behind a name is not proof of its colour.
+ */
+export function matchFields(jobs, rows, own = []) {
+  const out = new Map(), used = new Set(), left = []
+  const take = (row, job) => { out.set(row.id, job); used.add(job.key) }
+  const painted = (row) => String(row.paint || '').toUpperCase()
+  for (const row of rows) {
+    const named = row.word ? jobs.filter((j) => j.name === row.word) : []
+    if (!named.length) { left.push(row); continue }
+    const job = named.length === 1 ? named[0] : named.find((j) => j.hex === painted(row)) || named.find((j) => j.key === row.last)
+    if (job) take(row, job)
+  }
+  const rest = left.filter((row) => {
+    const job = jobs.find((j) => j.key === row.last && !used.has(j.key))
+    if (job) take(row, job)
+    return !job
+  })
+  const mine = new Set(own.map((c) => String(c).toUpperCase()))
+  const owned = jobs.filter((j) => mine.has(j.hex))
+  const free = owned.filter((j) => !used.has(j.key))
+  // one field and one of the project's colours left over, with a field for every colour: they belong together
+  if (rest.length === 1 && free.length === 1 && rows.length === owned.length) take(rest[0], free[0])
+  else {
+    for (const row of rest) {
+      const job = jobs.find((j) => j.hex === painted(row) && !used.has(j.key))
+      if (job && rest.filter((r) => painted(r) === painted(row)).length === 1) take(row, job)
+    }
+  }
+  return out
 }
 
 /**

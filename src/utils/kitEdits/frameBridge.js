@@ -211,6 +211,20 @@ export const BRIDGE_SOURCE = `(function () {
       drawMark(); drawHover();
       return;
     }
+    if (d.t === 'recolour') {
+      // until the redrawn page arrives: the old hex for the new one wherever the page sets it
+      var to = {}, n = 0;
+      if (!Array.isArray(d.list)) return;
+      d.list.slice(0, 20).forEach(function (p) { if (p && /^#[0-9a-f]{6}$/i.test(p[0]) && /^#[0-9a-f]{6}$/i.test(p[1])) { to[p[0].toLowerCase()] = p[1]; n++; } });
+      if (!n) return;
+      document.querySelectorAll('[style],[fill],[stroke]').forEach(function (el) {
+        ['style', 'fill', 'stroke'].forEach(function (a) {
+          var v = el.getAttribute(a);
+          if (v && v.indexOf('#') >= 0) el.setAttribute(a, v.replace(/#[0-9a-f]{6}(?![0-9a-f])/gi, function (h) { return to[h.toLowerCase()] || h; }));
+        });
+      });
+      return;
+    }
     if (d.t === 'mark') {
       markId = typeof d.id === 'string' && slots.has(d.id) ? d.id : '';
       label = typeof d.label === 'string' ? d.label.slice(0, 80) : '';
@@ -289,6 +303,7 @@ export function readFrameMessage(event, frameWindow, isSlot) {
 export const textMessage = (id, text) => ({ tag: FRAME_TAG, t: 'text', id: String(id), text: String(text) })
 export const markMessage = (id, label) => ({ tag: FRAME_TAG, t: 'mark', id: id ? String(id) : '', label: String(label || '') })
 export const unitMessage = (unit) => ({ tag: FRAME_TAG, t: 'unit', unit })
+export const recolourMessage = (list) => ({ tag: FRAME_TAG, t: 'recolour', list })
 export const hoverClear = () => ({ tag: FRAME_TAG, t: 'hover-clear' })
 
 /** Send to the frame; the frame has an opaque origin, so the target origin can only be '*'. Nothing else about the frame is trusted. */

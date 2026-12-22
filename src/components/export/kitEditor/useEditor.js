@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { peekKitSlots } from '../../../utils/kitEdits/slots.js'
 import { nextBook } from '../../../utils/kitEdits/thumbs.js'
-import { jobOfField, kitJobs } from '../../../utils/kitEdits/kitJobs.js'
+import { kitJobs, matchFields } from '../../../utils/kitEdits/kitJobs.js'
 import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
 import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
 import { BRAND_NAME_HELP, drawnColours, editFor, fieldValue, fieldsFor, filterBrandName, liveDefault, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
@@ -16,6 +16,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const [focus, setFocusState] = useState(null) // { id, label, reach }
   const [drafts, setDrafts] = useState({})
   const [say, setSay] = useState('')
+  const [badName, setBadName] = useState(false) // the last typing in the brand name had a character it can't hold
   const [marked, setMarked] = useState([]) // pages a "Shows on" link asked the Pages tab to mark
   const [swatches, setSwatches] = useState({}) // slot id -> hex, as the page draws it (reported by the frame)
   const [defs, setDefs] = useState({ key: '', map: {} }) // slot id -> the words the page drew before any edit (first seen, per kit and shape)
@@ -81,6 +82,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     if (field.shared === 'name') {
       const f = filterBrandName(raw)
       next = f.text
+      setBadName(f.dropped.length > 0)
       if (f.dropped.length) setSay(`“${f.dropped[0]}” can’t be used in a brand name.`)
     }
     const cps = Array.from(next)
@@ -161,15 +163,20 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const liveWords = defs.key === defKey ? defs.map : null
   // Each field carries the kit's own word for it (`word`), and each colour the job it does, which names the field.
   const jobs = useMemo(() => kitJobs(design), [design])
+  const [lastJob] = useState(() => new Map()) // field -> the job it was last matched to, for while its name is edited or being redrawn
   const fields = useMemo(() => {
     const word = (f, other) => liveDefault(f, liveWords) || other || (shape === 'sample' ? f.fallback : '')
     const plain = (f) => ({ ...f, word: word(f) })
-    const colours = drawnColours(allFields.colours, liveWords, edits.text).map((f) => {
-      const job = jobOfField(jobs, swatches[f.id], liveDefault(f, liveWords))
-      return { ...f, job: job?.job || '', label: job?.label || f.label, word: word(f, job?.name) }
+    const drawn = drawnColours(allFields.colours, liveWords, edits.text)
+    const memo = (f) => `${defKey}|${f.id}`
+    const matched = matchFields(jobs, drawn.map((f) => ({ id: f.id, word: liveDefault(f, liveWords), paint: swatches[f.id], last: lastJob.get(memo(f)) })), design?.palette?.colors)
+    const colours = drawn.map((f) => {
+      const job = matched.get(f.id)
+      if (job) lastJob.set(memo(f), job.key)
+      return { ...f, job: job?.job || '', jobKey: job?.key || '', jobHex: job?.hex || '', label: job?.label || f.label, word: word(f, job?.name) }
     })
     return { name: allFields.name && plain(allFields.name), colours, rest: allFields.rest.map(plain), onPage: allFields.onPage.map(plain) }
-  }, [allFields, liveWords, edits, jobs, swatches, shape])
+  }, [allFields, liveWords, edits, jobs, swatches, shape, defKey, design])
 
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
@@ -196,7 +203,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     forgetColourNames, reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
-    focus, setFocus, type, shown, leave, putBackName, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
+    badName, focus, setFocus, type, shown, leave, putBackName, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }
 }

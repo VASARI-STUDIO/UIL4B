@@ -1,13 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { slotWords } from '../../api/_lib/exportThemes/v2/kitEdits.js'
 import { loadEngine, renderKitWhole } from '../../api/_lib/exportThemeRoute.js'
 import { KITS } from '../../src/utils/kitEdits/slots.js'
 import { jobOfRole } from '../../api/_lib/exportThemes/v2/colourJobs.js'
 import { projectToBrand } from '../../api/_lib/exportThemes/brandFromProject.js'
 import { v2Theme, V2_THEME_IDS } from '../../api/_lib/exportThemes/v2/index.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { JOB_LABELS, jobOfField, kitJobs, nearestShade, readsEasily, turnedDown } from '../../src/utils/kitEdits/kitJobs.js'
+import { JOB_LABELS, kitJobs, matchFields, nearestShade, readsEasily, turnedDown } from '../../src/utils/kitEdits/kitJobs.js'
 import { editFor, fieldsFor, fieldValue, fileLine } from '../../src/utils/kitEdits/editorModel.js'
 import { keepsOpenDesign, noteChange, replaceColour } from '../../src/utils/kitEdits/colourChange.js'
 
@@ -21,7 +22,7 @@ test('every field label matches the job line the kit page prints, in all four ki
     for (const id of V2_THEME_IDS) {
       const theme = await v2Theme(id, projectToBrand({ design, projectName: 'Kerbside', date: '2027-01-01', fit: true }), design)
       for (const c of theme.colours) {
-        const job = jobOfField(jobs, c.hex, c.name)
+        const job = matchFields(jobs, [{ id: 'x', word: c.name, paint: c.hex }]).get('x')
         assert.ok(job, `${id} ${colors.length}: no job for ${c.hex}`)
         assert.equal(jobOfRole(job.job), c.role, `${id} ${colors.length}: ${c.hex} is labelled ${job.label}`)
       }
@@ -29,6 +30,55 @@ test('every field label matches the job line the kit page prints, in all four ki
   }
   assert.deepEqual(kitJobs(designOf(FIVE)).map((j) => j.label), ['Buttons and links', 'Text', 'Panels', 'The page', 'Highlight'])
   assert.equal(JOB_LABELS.label, 'Label')
+})
+
+// Every kit and page size: the name a kit draws for each colour field must lead to that very colour, whatever is painted behind it.
+const SAME_NAME = ['#2F6F5E', '#F2C14E', '#2A6B52', '#F4F1EA', '#1D2B27'] // the first and third carry one name
+test('each colour field is matched to the colour the kit draws it for, in all four kits, or to none', async () => {
+  const engine = await loadEngine()
+  for (const theme of KITS) {
+    const reg = JSON.parse(readFileSync(new URL(`../../src/data/kitSlots/${theme}.json`, import.meta.url), 'utf8'))
+    const listed = fieldsFor(theme, reg, '', 'project').colours.map((f) => f.id)
+    for (const colors of [...PALETTES, SAME_NAME]) for (const size of ['16x9', 'a4']) {
+      const design = designOf(colors), jobs = kitJobs(design), at = `${theme} ${size} ${colors.length}`
+      const brand = await v2Theme(theme, projectToBrand({ design, projectName: 'Kerbside', date: '2027-01-01', fit: true }), design)
+      const r = await renderKitWhole({ theme, what: 'book', design, projectName: 'Kerbside', size, free: false, plan: { id: 'pro' } }, engine)
+      const words = slotWords(r.html, listed)
+      const drawn = listed.filter((id) => words[id])
+      // painted: the page's own colour behind every name, the worst a page can report
+      const page = jobs.find((j) => j.job === 'ground').hex
+      const matched = matchFields(jobs, drawn.map((id) => ({ id, word: words[id], paint: page })), colors)
+      for (const id of drawn) {
+        const truth = brand.colours.filter((c) => c.name === words[id]).map((c) => c.hex)
+        const job = matched.get(id)
+        assert.equal(truth.length, 1, `${at}: ${words[id]} names one colour`)
+        assert.equal(job?.hex, truth[0], `${at}: ${words[id]}`)
+      }
+      // one name edited: it takes the one colour left over, never another field's
+      const edited = matchFields(jobs, drawn.map((id, i) => ({ id, word: i ? words[id] : '', paint: page })), colors)
+      if (drawn.length === colors.length) assert.equal(edited.get(drawn[0])?.hex, matched.get(drawn[0])?.hex, `${at}: edited`)
+    }
+  }
+})
+
+test('a field whose name matches nothing never takes a colour another field has', () => {
+  const jobs = kitJobs(designOf(FIVE)), page = '#F4F1EA'
+  const two = matchFields(jobs, [{ id: 'a', word: '', paint: page }, { id: 'b', word: '', paint: page }, { id: 'c', word: jobs[3].name, paint: page }], FIVE)
+  assert.deepEqual([...two.keys()], ['c'])
+  // the job it had before stands while its name is being redrawn
+  assert.equal(matchFields(jobs, [{ id: 'a', word: 'Old name', paint: page, last: 'action' }], FIVE).get('a').hex, FIVE[0])
+  // two jobs of one name: the painted colour chooses, and a colour that is neither chooses nothing
+  const twins = [{ key: 'action', hex: '#111111', name: 'Same' }, { key: 'panel', hex: '#222222', name: 'Same' }]
+  assert.equal(matchFields(twins, [{ id: 'a', word: 'Same', paint: '#222222' }]).get('a').key, 'panel')
+  assert.equal(matchFields(twins, [{ id: 'a', word: 'Same', paint: '#FFFFFF' }]).size, 0)
+})
+
+test('a picked colour the kit cannot use for the page or the text is known before it is written', () => {
+  const design = designOf(FIVE), put = (from, to) => ({ ...design, palette: replaceColour(design.palette, from, to) })
+  assert.equal(turnedDown(put('#F4F1EA', '#7C3AED'), 'ground')?.shade, 'light')
+  assert.equal(turnedDown(put('#1D2B27', '#F2F2F2'), 'text')?.shade, 'dark')
+  assert.equal(turnedDown(put('#F4F1EA', '#E2D4FB'), 'ground'), null)
+  assert.equal(turnedDown(put('#2F6F5E', '#FFFFFF'), 'action'), null)
 })
 
 test('the nearest shade passes the kit rule, keeps the hue and goes no further', () => {
@@ -57,8 +107,8 @@ test('a field holds the kit word until the person differs from it', () => {
 test('the file line says what differs', () => {
   assert.equal(fileLine(0, false), 'No changes yet')
   assert.equal(fileLine(0, true), 'Colours changed')
-  assert.equal(fileLine(1, true), '1 page and colours changed')
-  assert.equal(fileLine(2, false), '2 pages changed')
+  assert.equal(fileLine(1, true), '1 changed, with colours')
+  assert.equal(fileLine(2, false), '2 changed')
   assert.equal(fileLine(0, false, true), 'Words changed')
 })
 

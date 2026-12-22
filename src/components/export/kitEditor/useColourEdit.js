@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useExport } from '../../../contexts/ExportContext.jsx'
 import { useProject } from '../../../contexts/ProjectContext.jsx'
 import { normaliseHex, readSavedPalette } from '../../../utils/paletteAdjust.js'
-import { jobOfField, kitJobs, nearestShade, readsEasily, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
+import { kitJobs, nearestShade, readsEasily, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
 import { colourIndex, noteChange, pendingChanges, replaceColour, savePlan } from '../../../utils/kitEdits/colourChange.js'
 
 const sameList = (a, b) => (a?.colors || []).join().toUpperCase() === (b?.colors || []).join().toUpperCase()
@@ -13,6 +13,7 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const { projects, setPalette, updateProject, saveProject } = useProject()
   const { takePalette } = useExport()
   const [open, setOpen] = useState(null) // the field whose picker is changing a colour, and that colour's place
+  const [turned, setTurned] = useState(null) // a picked colour the kit can't use for that field's job: shown, never applied
   const [note, setNote] = useState('')
   const [seed, setSeed] = useState(0) // bumped when a colour is set from inside an open picker, so the picker shows it
   const step = useRef(null) // the change the open picker is making
@@ -26,17 +27,16 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const otherOpen = Boolean(project) && String(sourceId) !== String(project.id)
   const target = project || projects.find((p) => String(p.id) === String(sourceId)) || null
 
-  // A field names the project colour its swatch is drawn in; where the kit turned the person's colour down for that job, the field
-  // still names theirs. A colour the project doesn't own gets no picker. While a picker is changing one, the field keeps that place.
-  const placeOf = (field) => (open?.fieldId === field.id ? open.index : turnedDown(design, field.job)?.index ?? colourIndex(palette, ed.swatches[field.id]))
+  // A field names the project colour that does its matched job; a colour the project doesn't own gets no picker. While a
+  // picker is changing one, the field keeps that place.
+  const placeOf = (field) => (open?.fieldId === field.id ? open.index : colourIndex(palette, field.jobHex))
 
   const write = useCallback((next) => {
     // The swatches follow at once, job for job; the page reports what it really drew when it redraws.
-    const was = kitJobs({ ...design, palette: latest.current }), now = kitJobs({ ...design, palette: next })
-    ed.takeSwatches(Object.entries(ed.swatches).flatMap(([id, hex]) => {
-      const job = jobOfField(was, hex)
-      const to = job && now.find((j) => j.key === job.key)
-      return to && to.hex !== job.hex ? [[id, to.hex.toLowerCase()]] : []
+    const now = kitJobs({ ...design, palette: next })
+    ed.takeSwatches(ed.fields.colours.flatMap((f) => {
+      const to = now.find((j) => j.key === f.jobKey)
+      return to && to.hex !== f.jobHex ? [[f.id, to.hex.toLowerCase()]] : []
     }))
     latest.current = next
     setPalette(next)
@@ -68,13 +68,15 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const change = useCallback((field, hex) => {
     const fieldId = field.id
     const before = latest.current
-    const index = step.current?.fieldId === fieldId ? step.current.index
-      : turnedDown({ ...design, palette: before }, field.job)?.index ?? colourIndex(before, ed.swatches[fieldId])
+    const index = step.current?.fieldId === fieldId ? step.current.index : colourIndex(before, field.jobHex)
     if (!before || index < 0) return
     const from = before.colors[index]
-    if (normaliseHex(from) === normaliseHex(hex)) return
+    if (normaliseHex(from) === normaliseHex(hex)) { setTurned(null); return }
     const next = replaceColour(before, from, hex, index)
     if (!next) return
+    const out = turnedDown({ ...design, palette: next }, field.job)
+    if (out) { setTurned({ fieldId, hex: normaliseHex(hex), shade: out.shade, palette: next }); return }
+    setTurned(null)
     next.colourChanges = noteChange(before.colourChanges, from, hex)
     if (step.current?.fieldId !== fieldId) step.current = { fieldId, n: ++count.current, index, before, after: next }
     setOpen({ fieldId, index })
@@ -82,8 +84,8 @@ export default function useColourEdit({ design, name, project, ed, store, runner
     s.after = next
     write(next)
     store.record({ undo: () => restore(s.before, s.after, s.index), redo: () => restore(s.after, s.before, s.index) }, `colour:${s.n}`)
-  }, [design, ed.swatches, write, restore, store])
-  const endChange = useCallback(() => { step.current = null; setOpen(null) }, [])
+  }, [design, write, restore, store])
+  const endChange = useCallback(() => { step.current = null; setOpen(null); setTurned(null) }, [])
 
   const pending = pendingChanges(palette, target?.design?.palette)
 
@@ -108,13 +110,14 @@ export default function useColourEdit({ design, name, project, ed, store, runner
     colourOf, oldOf, pending, seed,
     // Its own undo step, never part of the change an open picker is making.
     putBack: (field) => { const from = oldOf(field); if (!from) return; endChange(); change(field, from); endChange() },
-    // The colour the kit is drawing for this field's job.
-    kitColourOf: (field) => kitJobs(design).find((j) => j.key === field.job)?.hex || '',
     // 'Easy to read' / 'Hard to read' for the colour in this field, or '' when there is nothing to say.
     readingOf: (field) => (field.job && colourOf(field) ? (readsEasily(design, field.job, colourOf(field)) ? 'Easy to read' : 'Hard to read') : ''),
-    // '' or 'light' / 'dark': the kit used its own colour for this job, and the shade of the person's it would take.
-    refusedFor: (field) => (otherOpen ? '' : turnedDown(design, field.job)?.shade || ''),
-    useShade: (field) => { const hex = nearestShade(design, field.job); if (hex) { endChange(); change(field, hex); endChange(); setSeed((n) => n + 1) } },
+    // The colour picked for this field that the kit can't use, `{ hex, shade }` ('light' or 'dark'), or null.
+    turnedFor: (field) => (turned?.fieldId === field.id ? turned : null),
+    useShade: (field) => {
+      const hex = turned && nearestShade({ ...design, palette: turned.palette }, field.job)
+      if (hex) { endChange(); change(field, hex); endChange(); setSeed((n) => n + 1) }
+    },
     savedName: target?.name || '',
     blocked: otherOpen ? 'Open this project to change its colours.' : '',
     change, endChange, save, note,

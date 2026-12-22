@@ -613,11 +613,14 @@ test('a page colour that is too dark is explained in the picker, and the nearest
   const value = box.getByLabel('Colour value')
   await value.fill('#7C3AED')
   await value.press('Enter')
-  await expect(box).toContainText('The page needs a light colour, so the kit used its own.')
+  await expect(box).toContainText('The page needs a light colour, so this one can’t be used.')
+  // the refused colour is shown in the picker and never applied
+  expect(await openColours(page)).toEqual(FIVE)
+  await expect(panel.getByText('Colour not saved yet')).toHaveCount(0)
   await box.getByRole('button', { name: 'Use the nearest light shade', exact: true }).click()
   // Hand-checked: the lightest-necessary tint of #7C3AED the kit accepts as a page.
   await expect(value).toHaveValue(/^#?E2D4FB$/i)
-  await expect(box).not.toContainText('so the kit used its own')
+  await expect(box).not.toContainText('so this one can’t be used')
   await expect(box.locator('.xk-read')).toHaveText('Easy to read')
   await expect.poll(async () => (await openColours(page))[3]).toBe('#E2D4FB')
 })
@@ -636,7 +639,7 @@ test('the unsaved line shows the old and new colour, and counts the others', asy
   await box.getByLabel('Colour value').fill('#C2410C')
   await box.getByLabel('Colour value').press('Enter')
   await page.keyboard.press('Escape')
-  await expect(panel.getByRole('img', { name: `${FIVE[0]} is now ${NEW}, and 1 more`, exact: true }).locator('b')).toHaveText('+1')
+  await expect(panel.getByRole('img', { name: `${FIVE[0]} is now ${NEW}, and 1 more`, exact: true }).locator('b')).toHaveText('+1 more')
 })
 
 test('after Escape closes a picker, one click on a colour square further down opens its picker', async ({ page }) => {

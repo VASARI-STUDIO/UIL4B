@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import useMediaQuery from '../../../hooks/useMediaQuery'
 import ColorPickerPop from '../../ColorPickerPop'
 import { pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
@@ -28,7 +29,7 @@ export function EditHeader({ titleId, kitName, onBack, ed }) {
   )
 }
 
-function Field({ f, ed, kit, edits, colours }) {
+function Field({ f, ed, kit, edits, colours, phone }) {
   const uid = useId()
   const value = ed.shown(f)
   const len = Array.from(value).length
@@ -36,20 +37,22 @@ function Field({ f, ed, kit, edits, colours }) {
   const isFocus = ed.focus?.id === f.id
   const stored = Object.hasOwn(edits.text, f.id)
   const short = f.limit <= 12 && f.group === 'colour'
-  const help = f.shared === 'name' ? ed.nameHelp : short && (isFocus || full) ? `Short word: ${f.limit} letters fit.` : ''
+  // on a phone the brand name's notes wait for the field, so the fields under it stay on screen
+  const quiet = phone && f.shared === 'name' && !isFocus
+  const rule = f.shared === 'name' && ed.badName
+  const help = f.shared === 'name' ? (quiet && !rule ? '' : ed.nameHelp) : short && (isFocus || full) ? `Short word: ${f.limit} letters fit.` : ''
   const colour = f.group === 'colour'
   const label = colour ? `Colour name · ${f.label}` : f.label
   const owned = colour ? colours.colourOf(f) : ''
-  const turned = colour ? colours.refusedFor(f) : ''
+  const turned = colour ? colours.turnedFor(f) : null
   const jobWords = f.label.replace(/^The /, '').toLowerCase()
-  const chip = colour ? owned || ed.swatches[f.id] : ''
-  const kitColour = turned ? colours.kitColourOf(f) : ''
+  const chip = turned?.hex || owned || f.jobHex || ''
   const reading = owned && !turned ? colours.readingOf(f) : ''
   const oldColour = owned ? colours.oldOf(f) : ''
   const refusal = turned && (
     <>
-      <p className="xk-hp">{turned === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so the kit used its own.</p>
-      <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned} shade</button>
+      <p className="xk-hp">{turned.shade === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so this one can’t be used.</p>
+      <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned.shade} shade</button>
     </>
   )
   const shows = reachPages(f, ed.counts, ed.reg)
@@ -59,7 +62,7 @@ function Field({ f, ed, kit, edits, colours }) {
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
   const showEmpty = isFocus && !value && Boolean(f.word)
-  const ids = [help && `${uid}-h`, !colour && `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
+  const ids = [help && `${uid}-h`, !colour && !quiet && `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
   return (
     <div className="xk-fd" data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
@@ -71,7 +74,7 @@ function Field({ f, ed, kit, edits, colours }) {
       {colour && (owned ? (
         <ColorPickerPop
           portal
-          value={owned}
+          value={chip}
           onChange={(hex) => colours.change(f, hex)}
           onClose={() => {
             colours.endChange()
@@ -81,15 +84,14 @@ function Field({ f, ed, kit, edits, colours }) {
           ariaLabel={`${f.label} colour`}
           triggerClassName="xk-chip-b"
           triggerProps={{ 'aria-label': `Change the ${jobWords} colour` }}
-          triggerChildren={<><span className="xk-chip" aria-hidden="true" style={{ background: owned }} /><Svg d="m6 9 6 6 6-6" /></>}
+          triggerChildren={<><span className="xk-chip" aria-hidden="true" style={{ background: chip }} /><Svg d="m6 9 6 6 6-6" /></>}
           popClassName="xk-cpk"
           scrimClassName="xk-cpk-scrim"
           closeLabel="Done"
           seedKey={colours.seed}
-          note={refusal ? <div className="xk-turned">{refusal}</div> : reading && <p className="xk-read">{reading}</p>}
+          note={refusal ? <div className="xk-turned" role="status">{refusal}</div> : reading && <p className="xk-read">{reading}</p>}
         />
       ) : <span className="xk-chip-n" aria-hidden="true"><span className="xk-chip" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} /></span>)}
-      {kitColour && <span className="xk-own" aria-hidden="true" style={{ background: kitColour }} />}
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
@@ -104,7 +106,6 @@ function Field({ f, ed, kit, edits, colours }) {
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
       </div>
-      {refusal && <div className="xk-turned" role="status">{refusal}</div>}
       {colour && (stored || oldColour) && (
         <div className="xk-back">
           {stored && f.word && <button type="button" className="xk-quiet" onClick={() => ed.putBackName(f)}>Put back {f.word}</button>}
@@ -114,25 +115,29 @@ function Field({ f, ed, kit, edits, colours }) {
       {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
       {f.shared === 'name' && isFocus && <p className="xk-hp">Changes all four kits.</p>}
-      {!colour && <p id={`${uid}-r`} className="xk-hp">{reach}</p>}
+      {!colour && !quiet && <p id={`${uid}-r`} className="xk-hp">{reach}</p>}
       {showEmpty && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {f.word}</p>}
     </div>
   )
 }
 
 export default function EditRail({ kit, ed, shape, colours }) {
+  const phone = useMediaQuery('(max-width: 767px)')
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
   const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   const first = fields.colours[0]
   const colourPage = first ? ed.reg.pages[ed.reg.slots[first.id].pages[0]] : ''
-  const group = (title, list, sub) => list.length > 0 && (
+  const group = (title, list, sub, after) => list.length > 0 && (
     <section className="xk-eg" aria-label={title}>
       <h3>{title}</h3>
       {typeof sub === 'string' ? <p className="xk-hp">{sub}</p> : sub}
-      {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} />)}
+      {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone={phone} />)}
+      {after}
     </section>
   )
+  const square = `${touch ? 'Tap' : 'Press'} a ${phone ? 'square to change a colour.' : 'colour square to change it. Type in the box to rename it.'}`
+  const namesOn = colourPage && <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
   return (
     <div className="xk-opt xk-ed">
       <div className="xk-seg xk-tabs" role="tablist" aria-label="Edit">
@@ -142,14 +147,14 @@ export default function EditRail({ kit, ed, shape, colours }) {
       <div id="xk-tp" role="tabpanel" aria-labelledby={`xk-tab-${ed.tab}`} className="xk-fields xk-ef">
         {ed.tab === 'words' ? (
           <>
-            <p className="xk-hp">What your pages say. Only the name, colour names, brand line and about text also change your website.</p>
+            {!phone && <p className="xk-hp">What your pages say. Only the name, colour names, brand line and about text also change your website.</p>}
             {colours.blocked && <p className="xk-hp">{colours.blocked}</p>}
-            {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest], colourPage && (
-              <>
-                <p className="xk-hp">{touch ? 'Tap' : 'Press'} a colour square to change it. Type in the box to rename it.</p>
-                <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
-              </>
-            ))}
+            {phone ? (
+              <div className="xk-eg xk-eg-main">
+                {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours], colourPage && <p className="xk-hp xk-tap">{square}</p>, namesOn)}
+                {fields.rest.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone />)}
+              </div>
+            ) : group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest], colourPage && <><p className="xk-hp">{square}</p>{namesOn}</>)}
             {group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
             {fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
           </>

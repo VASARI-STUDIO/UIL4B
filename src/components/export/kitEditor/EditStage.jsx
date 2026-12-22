@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { wallLayout } from '../../../utils/exportWall'
 import { KIT_SHAPES, samplePageUrl } from '../../../config/exportKitMenu'
-import { EDITOR_FRAME_SANDBOX, editorDoc, markMessage, newNonce, postToFrame, readFrameMessage, unitMessage } from '../../../utils/kitEdits/frameBridge.js'
+import { EDITOR_FRAME_SANDBOX, editorDoc, markMessage, newNonce, postToFrame, readFrameMessage, recolourMessage, unitMessage } from '../../../utils/kitEdits/frameBridge.js'
 import { echoText, stageHeading } from '../../../utils/kitEdits/editorModel.js'
+import { kitJobs } from '../../../utils/kitEdits/kitJobs.js'
 import { useBox } from '../KitStage'
 import { zoomShift } from '../../../utils/kitEdits/pagesModel.js'
 import { fieldDomId } from './EditRail'
@@ -14,7 +15,7 @@ import EditStrip from './EditStrip'
 
 const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.reducedMotion === 'true' || (document.documentElement.dataset.reducedMotion !== 'false' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
 
-export default function EditStage({ kit, ed, live, liveOk, shape, locked, signedIn, offline, phone, onClose, stale }) {
+export default function EditStage({ kit, ed, live, liveOk, shape, locked, signedIn, offline, phone, onClose, stale, design }) {
   const svRef = useRef(null)
   const { w, h } = useBox(svRef)
   const size = KIT_SHAPES[shape]
@@ -96,6 +97,16 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     const win = shownKey ? wins.current[shownKey] : null
     if (win) for (const [id, text] of Object.entries(latest.current.edits.text)) echoText(win, id, text)
   }, [typed, shownKey])
+
+  // A changed colour shows on the page at once; the server's redraw replaces it.
+  const drawnJobs = useRef(null)
+  useEffect(() => {
+    const now = kitJobs(design), was = drawnJobs.current || now
+    drawnJobs.current = now
+    const win = shownKey ? wins.current[shownKey] : null
+    const list = was.flatMap((j) => { const to = now.find((n) => n.key === j.key); return to && to.hex !== j.hex ? [[j.hex, to.hex]] : [] })
+    if (win && list.length) postToFrame(win, recolourMessage(list))
+  }, [design]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setWhole(false); if (!ed.focus) setRect(null) }, [ed.focus?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Phone: while a field is focused the page is drawn about 2x on the word. The marks are sent at half size so they stay true size.

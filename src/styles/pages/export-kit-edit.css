@@ -165,9 +165,22 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk-ib:disabled{opacity:.3}
 }
 
+/* phones: the fields come first */
+@media (max-width:767px){
+  .xk[data-kit-editing] .xk-ef{gap:16px}
+  .xk[data-kit-editing] .xk-ed .xk-tabs{margin-bottom:-8px}
+  .xk-eg-main{gap:16px}
+}
+@media (max-width:767px) and (max-height:620px){
+  .xk[data-kit-editing] .xk-eg-main h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .xk[data-kit-editing] .xk-tap{display:none}
+}
+
 /* a short phone screen: the page picture gives up height first, so the fields keep room to scroll */
 @media (max-width:767px) and (max-height:640px){
   .xk[data-kit-editing] .xk-ev{height:157px}
+  /* with the keyboard up there is no room for both: the page steps aside so the field being typed in is whole */
+  .xk[data-kit-editing][data-kb] .xk-st{display:none}
 }
 
 /* the sticky tabs hide what scrolls under them: the wash sits on a pseudo layer above an opaque one */
@@ -189,12 +202,12 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-chip{display:block;width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--v3-hl20,rgba(18,20,24,.2))}
 .xk-chip[data-none]{background:var(--v3-hair);box-shadow:none}
 @media (hover:hover){.xk-chip-b:hover{background:var(--v3-hair)}}
-.xk-onpick{display:none}
+.xk-fd{position:relative}
+/* laid over what follows, so showing it moves nothing and a press below it still lands */
+.xk-onpick{display:none;position:absolute;left:0;right:0;top:100%;z-index:1;padding:4px 8px;border-radius:8px;background:var(--v3-raised);box-shadow:var(--xk-ring);pointer-events:none}
 .xk-fd:has(.xk-chip-b:focus-visible,.xk-chip-b[aria-expanded="true"]) .xk-onpick{display:block}
 .xk-turned{display:grid;justify-items:start;gap:4px}
 .xk-turned .xk-quiet{min-height:32px;font-size:13px}
-.xk-own{flex:none;align-self:center;width:16px;height:16px;margin-left:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--v3-hl20,rgba(18,20,24,.2))}
-.xk-fiw[data-chip] .xk-own+.xk-fi{padding-left:8px}
 .xk-back{display:flex;flex-wrap:wrap;gap:0 16px}
 .xk-back .xk-quiet{min-height:32px;font-size:13px}
 .xk-cpk .xk-read{margin:0;font-size:13px;line-height:18px}
@@ -218,8 +231,8 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-cs .xk-cs-save{display:inline-flex;align-items:center;min-height:32px}
 @media (pointer:coarse){.xk-cs .xk-cs-save{min-height:44px}}
 
-/* wide: the strip scrolls between the two arrows' own bands, so no page sits under an arrow */
-@media (min-width:1024px){
+/* the strip scrolls between the two arrows' own bands, so no page sits under an arrow */
+@media (min-width:768px){
   .xk-sl{position:relative;margin:0 56px;padding:0}
   .xk-strip[data-more-l] .xk-sl{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32px);mask-image:linear-gradient(90deg,transparent 0,#000 32px)}
   .xk-strip[data-more-r] .xk-sl{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 32px);mask-image:linear-gradient(270deg,transparent 0,#000 32px)}

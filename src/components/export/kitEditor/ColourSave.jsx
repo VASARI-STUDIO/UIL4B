@@ -20,7 +20,7 @@ export default function ColourSave({ colours }) {
               <span style={{ background: first.from }} />
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
               <span style={{ background: first.to }} />
-              {pending.length > 1 && <b>+{pending.length - 1}</b>}
+              {pending.length > 1 && <b>+{pending.length - 1} more</b>}
             </span>
           )}
           <button type="button" className="xk-quiet xk-cs-save" onClick={colours.save}>{colours.saveLabel}</button>
