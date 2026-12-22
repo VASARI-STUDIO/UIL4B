@@ -144,7 +144,7 @@ export const cover = page((P, g, ctx, th) => {
 // ================================================================== palette
 export const palette = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, list = br ? normalise(th.colours).all.slice().sort((a, b) => b.share - a.share) : th.colours;
-  const y0 = a4 ? 176 : 144, y1 = a4 ? 1000 : 600, total = a4 ? y1 - y0 : g.inner, floor = a4 ? 80 : 96;
+  const y0 = a4 ? 176 : 144, y1 = a4 ? 1000 : 600, total = a4 ? y1 - y0 : g.inner, floor = Math.min(a4 ? 80 : 96, Math.floor(total / (list.length + 2)));   // more colours, lower floor: the largest band always keeps room for its own text
   const { out, fixed } = sizes(list.map((c) => c.share), total, floor);
   const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk';
   let s = head(P, th, 'palette', a4), at = a4 ? y0 : m;
@@ -165,7 +165,7 @@ export const palette = page((P, g, ctx, th) => {
       b += lab(P, { id: 'label-b', x: x + pad, y: y + 56, w: w - 2 * pad, c: ink, h: br ? c.role || '' : c.role });
       const fy = y1 - 16 - (br ? 126 : 146), ln = (yy, r, n) => rl(P, { x: x + pad, y: yy, c: ink, wt: 400 }, n, r) + lab(P, { id: 'label-c', x: x + pad, y: yy + 17, c: ink, h: vw(r) });
       // A thin band cannot hold its name on one line: past what fits, the name drops to 14 px and wraps (a long word breaks), up to three lines, rising off the hex below it.
-      const inner = w - 2 * pad, fit16 = nm.length * 8.8 <= inner, ns = fit16 ? 16 : 14, per = fit16 ? 8.8 : 7.7;
+      const inner = w - 2 * pad, fit16 = nm.length * 8.8 <= inner, long = Math.max(...String(nm).split(' ').map((wd) => wd.length)) * 7.7 > inner, ns = fit16 ? 16 : long ? 12 : 14, per = fit16 ? 8.8 : long ? 6.6 : 7.7;
       let nl = 1, cur = 0;
       if (!fit16) { nl = 0; for (const wd of String(nm).split(' ')) { const wl = Math.ceil(wd.length * per / inner), add = (cur ? cur + per : 0) + wd.length * per; if (cur && add <= inner) cur = add; else { nl += wl; cur = (wd.length * per) % inner || inner; if (wl > 1) cur = (wd.length * per) % inner; } } nl = Math.min(3, Math.max(1, nl)); }
       const rise = nl > 1 ? nl * 18 - 22 : 0;

@@ -18,6 +18,7 @@ import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont,
   verifyFontLoaded,
 } from '../utils/googleFonts'
+import { fontImportLine } from '../utils/fontImport'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
@@ -678,7 +679,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
                   className="fg-compare-copy"
                   onClick={() => {
                     trackFontCopy(font.family)
-                    onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
+                    onCopy?.(fontImportLine(getFontImportUrl([{ family: font.family, weights: importWeights(font) }])))
                   }}
                 >
                   Copy import

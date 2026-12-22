@@ -324,7 +324,8 @@ const ownName = (projectName, own) => { const w = wordmarkOf(projectName); retur
 function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
-  if (fit) {
+  // A text colour the person chose is drawn and listed as chosen: the pages find their own readable ink on a mid colour. Only one made here is darkened.
+  if (fit && slot.ink.derived) {
     const hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
     if (hex !== up(slot.ink.hex)) {
       // the darkened ink is a new colour with its own name; the colour the person chose keeps the name the app shows for it
@@ -343,7 +344,7 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
   // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
-  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
+  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 10);
   // an extra carries its colour's name, as the five slots do; a second colour of the same name is numbered, "Moss 2"
   const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex) => { const n = colorName(hex); let name = n || 'Colour', k = 2; while (taken.has(name)) name = `${n || 'Colour'} ${k++}`; taken.add(name); return name; });
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);

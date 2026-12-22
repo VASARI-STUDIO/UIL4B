@@ -14,6 +14,7 @@ import { useFontCatalog } from '../hooks/useFontCatalog'
 import useToolSheet from '../hooks/useToolSheet'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
+import { fontImportLine } from '../utils/fontImport'
 import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft } from '../utils/typeHandoff'
 import { lockScroll } from '../utils/scrollLock'
 import { fitTypePreviewSize, typePreviewNeedsFitting, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../utils/typeScalePreview'
@@ -788,9 +789,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     id: 'import',
     priority: 2,
     render: () => (
-      <ToolButton className="tsc-copy-all" onClick={() => importUrl && onCopy?.(importUrl)} disabled={!importUrl}>Copy font import</ToolButton>
+      <ToolButton className="tsc-copy-all" onClick={() => importUrl && onCopy?.(fontImportLine(importUrl))} disabled={!importUrl}>Copy font import</ToolButton>
     ),
-    menu: { label: 'Copy font import', icon: 'copy', onSelect: () => importUrl && onCopy?.(importUrl), disabled: !importUrl },
+    menu: { label: 'Copy font import', icon: 'copy', onSelect: () => importUrl && onCopy?.(fontImportLine(importUrl)), disabled: !importUrl },
   }
   const openPreview = (e) => { previewOpener.current = e?.currentTarget || previewBtnRef.current; setPreviewOpen(true) }
   const previewItem = {

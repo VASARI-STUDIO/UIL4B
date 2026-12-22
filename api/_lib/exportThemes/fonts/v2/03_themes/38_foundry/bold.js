@@ -60,7 +60,8 @@ export const palette = page((theme) => theme.ground, (P, g, theme, K) => {
       s += t(P, { fixed: true, f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
     } else {
       const ty = y + Math.round((h - 24) / 2);
-      s += t(P, { id: 'text-b', x: m, y: ty, w: a4 ? 150 : 200, size: 16, line: 24, wt: 500, c: T.ink, h: c.name });
+      const nw = a4 ? 150 : 200, face = faceFor(theme, 'body', 500), ns = h >= 56 ? 16 : [16, 15, 14, 13, 12].find((z) => measure(c.name, face, z) <= nw) ?? 12;   // a band too short for two lines sets a long name smaller, on one
+      s += t(P, { id: 'text-b', x: m, y: ty, w: nw, size: ns, line: 24, wt: 500, c: T.ink, h: c.name });
       s += t(P, { id: 'job-b', x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
       s += t(P, { fixed: true, f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
     }

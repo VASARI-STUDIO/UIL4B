@@ -84,7 +84,7 @@ export const cover = page((P, g, ctx, th) => {
 const bestInk = (hex) => {
   const base = contrast(hex, C.ink) >= contrast(hex, C.accentInk) ? C.ink : C.accentInk;
   if (contrast(hex, base) >= 4.5) return base;
-  return [C.ink, C.accentInk, C.white, C.darkText, C.night, mix(C.ink, '#000000', 0.7)].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
+  return [C.ink, C.accentInk, C.white, C.darkText, C.night, mix(C.ink, '#000000', 0.7), '#000000', '#FFFFFF'].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
 };
 const sameHex = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 const edgeOf = (hex) => (contrast(hex, C.white) < 3 ? C.edge : hex);          // a pale swatch needs an outline on White; a dark one is its own edge

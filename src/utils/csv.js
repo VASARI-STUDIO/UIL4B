@@ -39,6 +39,12 @@ export function csvCell(value) {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
+// Rows for the clipboard: one line each, tabs between cells. A line break or tab
+// inside a cell would start a new row or column in a sheet, so it becomes a space.
+export const tabRows = (rows) => rows
+  .map(cells => cells.map(c => String(c ?? '').replace(/\s*[\t\r\n\u2028\u2029]+\s*/g, ' ').trim()).join('\t'))
+  .join('\n')
+
 // Build a whole document. `columns` are written as the header row verbatim —
 // they are ours, not user input — and every body cell goes through csvCell.
 export function toCsv(columns, rows, cell = (row, column) => row[column]) {

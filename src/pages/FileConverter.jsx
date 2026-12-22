@@ -33,7 +33,7 @@ import {
 } from '../utils/imageResize'
 import {
   RADIUS_MAX, STILL_DEFAULTS, STILL_FITS, STILL_SPEC, STILL_TURNS,
-  cleanSide, clampRadius, cropRect, drawStill, orientedSize, planStill, reorientBox, scalePlan,
+  cleanSide, clampRadius, cropRect, drawStill, orientedSize, planStill, reorientBox, scalePlan, sizeWarning,
 } from '../utils/stillEdit'
 import { COLOURS_MAX, COLOURS_MIN, encodeIndexedPng, quantise } from '../utils/pngQuantise'
 import { KB_MAX, KB_MIN, fitSummary, fitUnderBytes, targetBytes } from '../utils/fitUnderBytes'
@@ -759,6 +759,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   const roundedHeld = sized.length && edit.radius > 0 ? clampRadius(edit.radius, sized[0].out.w, sized[0].out.h) : 0
   const widestOut = sized.length ? Math.max(...sized.map(it => Math.max(it.out.w, it.out.h))) : 0
   const anyCapped = sized.some(it => it.out.capped)
+  const sizeNote = sizeWarning(edit, sized.map(it => it.out))
 
   // What a homepage output draft actually became here. Stated explicitly rather
   // than applied silently — including the part this converter cannot honour, so
@@ -1066,6 +1067,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                       />
                     </div>
                   </div>
+                  {sizeNote && <p className="fc-note" role="status">{sizeNote}</p>}
                   <p className="fc-note">Leave a side blank to keep the proportions. A size here replaces the size limit and scale.</p>
                   <Segmented id="fc-img-fit" label="Fit to size" options={STILL_FITS} value={edit.fit} onChange={fit => patch({ fit })} disabled={busy || !bothSides} />
                   <p className="fc-note">

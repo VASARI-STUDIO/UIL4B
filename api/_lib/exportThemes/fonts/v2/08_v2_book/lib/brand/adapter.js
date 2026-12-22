@@ -38,7 +38,7 @@ export function validate(b) {
     need(Array.isArray(b.words) && b.words.length >= 3 && b.words.every((w) => w.write && w.not && w.why), 'words: at least 3 entries of { write, not, why }');
     need(c.name && c.role && c.email && c.phone && c.site, 'contact: name, role, email, phone and site are required');
   }
-  need(Array.isArray(b.colours) && b.colours.length >= 3 && b.colours.length <= 9, `colours: 3 to 9, got ${b.colours?.length}`);
+  need(Array.isArray(b.colours) && b.colours.length >= 3 && b.colours.length <= 12, `colours: 3 to 12, got ${b.colours?.length}`);
   const names = new Set();
   (b.colours || []).forEach((k, i) => {
     need(/^#[0-9a-f]{6}$/i.test(k.hex || ''), `colours[${i}].hex must be #RRGGBB`);
