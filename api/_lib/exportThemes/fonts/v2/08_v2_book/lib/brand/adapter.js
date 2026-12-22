@@ -125,7 +125,7 @@ export function themeBrand(b, pal, lp, markerStyle) {
   const c = b.copy || {}, name = b.name, hex = pal.all.map((k) => k.hex);
   const first = sentence(b.description);
   const hue = pal.all.filter((k) => k.o.c >= 0.045).length, neu = pal.all.length - hue;
-  const num = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], num = (n) => NUM[n] || String(n);
   const when = new Date();
   return {
     name, line: b.lines.primary, lineHtml: lp.html(markerStyle), description: b.description, audience: b.audience,
@@ -134,7 +134,7 @@ export function themeBrand(b, pal, lp, markerStyle) {
     voice: b.voice.map((v) => ({ t: v.title, ex: v.example })),
     words: b.words,
     markNote: c.markNote || (b.logo ? `The ${name} ${b.logo.image ? "logo, drawn as supplied" : (b.logo.mono !== false && paintCount(b.logo.svg) < 2 ? "mark, drawn as supplied and shown in one colour" : "mark, drawn as supplied in its own colours")}.` : `A monogram: the first letter of ${name}.${b.sparse ? '' : ' It stands in until a mark is supplied.'}`),
-    harmony: c.harmony || `${num[pal.all.length]} colours: ${neu ? `${num[neu].toLowerCase()} ${neu === 1 ? 'neutral' : 'neutrals'}` : 'no neutrals'} and ${hue ? `${num[hue].toLowerCase()} ${hue === 1 ? 'hue' : 'hues'}` : 'no hues'}.`,
+    harmony: c.harmony || `${num(pal.all.length)} colours: ${neu ? `${num(neu).toLowerCase()} ${neu === 1 ? 'neutral' : 'neutrals'}` : 'no neutrals'} and ${hue ? `${num(hue).toLowerCase()} ${hue === 1 ? 'hue' : 'hues'}` : 'no hues'}.`,
     faceSample: c.faceSample || b.lines.primary,
     typeUse: c.typeUse || { heading: name, standfirst: first, body: b.description, caption: 'Figures are tabular, so columns line up.' },
     deviceNote: c.deviceNote || { what: `The parts ${name} builds its screens from: buttons, ruled rows and one highlight.`, where: 'On covers, in screens and on every page that needs an action or a list.', dos: ['Keep actions to one colour.', 'Use rules, not boxes, for lists.', 'Make the result the biggest thing on the page.'] },

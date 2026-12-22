@@ -122,10 +122,7 @@ export default function SchemaGenerator({ onCopy, toast }) {
     return `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n</script>`
   }, [type, f, faqs])
 
-  const missing = schemaMissing(type, { ...f, url: canonicalUrl(f.url).url }, faqs)
-
   const copy = async () => {
-    if (missing) return
     if (onCopy) return onCopy(json)
     try {
       await navigator.clipboard.writeText(json)
@@ -134,6 +131,8 @@ export default function SchemaGenerator({ onCopy, toast }) {
       toast?.('Failed to copy')
     }
   }
+
+  const missing = schemaMissing(type, { ...f, url: canonicalUrl(f.url).url }, faqs)
 
   return (
     <div className="seo-grid">
