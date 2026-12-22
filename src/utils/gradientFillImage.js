@@ -1,5 +1,6 @@
 import fillCss from '../styles/pages/gradient-fill.css?inline'
-import { saveBlobAs, PNG_MAX_PX } from './iconDownload'
+import { saveBlobAs } from './iconDownload'
+import { fillPngSize } from './gradientFillShapes'
 
 const material = {
   satin: '/previews/gradient-satin.webp',
@@ -19,16 +20,14 @@ async function embeddedMaterial(path) {
   })
 }
 
-// Lay out the same art at its preview dimensions before scaling it. This keeps
-// the pitch of a flute and the crop of a texture in proportion at export size.
-export async function saveFillPng(artwork, style, filename) {
-  const width = artwork.clientWidth
-  const height = artwork.clientHeight
-  if (!width || !height) throw new Error('Empty fill')
-  const scale = PNG_MAX_PX / Math.max(width, height)
+// Lay out the same art at the shape's own size before scaling it. This keeps the
+// pitch of a flute and the crop of a texture in proportion at export size.
+export async function saveFillPng(artwork, style, filename, shape) {
+  const size = fillPngSize(shape)
+  const [width, height] = size.layout
   const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(width * scale))
-  canvas.height = Math.max(1, Math.round(height * scale))
+  canvas.width = size.width
+  canvas.height = size.height
 
   const frame = document.createElement('div')
   frame.className = 'grd'
@@ -39,10 +38,10 @@ export async function saveFillPng(artwork, style, filename) {
   layer.querySelector('.grd-fx-cap')?.remove()
   layer.style.cssText += ';position:absolute;inset:0;border:0;border-radius:0'
   // Media queries in an SVG image see the image viewport, not the editor.
-  const computed = getComputedStyle(artwork)
-  for (const key of ['--fx-grain', '--fx-pitch', '--fx-slice']) {
-    layer.style.setProperty(key, computed.getPropertyValue(key))
-  }
+  // Flutes keep their full-size pitch, not the finer one a phone's preview uses.
+  layer.style.setProperty('--fx-grain', getComputedStyle(artwork).getPropertyValue('--fx-grain'))
+  layer.style.setProperty('--fx-pitch', '24px')
+  layer.style.setProperty('--fx-slice', '4px')
   rules.textContent = path ? fillCss.replaceAll(path, await embeddedMaterial(path)) : fillCss
   frame.append(rules, layer)
   const content = new XMLSerializer().serializeToString(frame)
