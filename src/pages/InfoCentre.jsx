@@ -449,7 +449,11 @@ export default function InfoCentre() {
   const jumpTo = (id) => {
     flushSync(() => openSection(id))
     // Assigning the fragment (as a link would) keeps the router's history in step.
-    if (window.location.hash !== `#${id}`) window.location.hash = id
+    if (window.location.hash !== `#${id}`) {
+      // From the phone's jump sheet the new entry takes the sheet's place.
+      if (window.history.state?.__overlays?.length) window.location.replace(`#${id}`)
+      else window.location.hash = id
+    }
     const target = document.getElementById(id)
     if (!target) return
     target.scrollIntoView({ block: 'start' })
