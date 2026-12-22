@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
+import { PAGE_HEADINGS } from '../../src/data/pageHeadings.js'
 import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js'
 import { pageName } from '../../src/data/routeMetaMap.js'
@@ -112,7 +113,8 @@ test('non-guide routes take their words from the route table', () => {
       continue
     }
     const own = SHELL_COPY[route]
-    assert.equal(h1, own ? own.h1 : pageName(PAGE_TITLES[route]), `${route} h1`)
+    // A community piece or maker page is headed by its name (tests/unit/early-heading.test.js).
+    if (!/^\/(community|u)\//.test(route)) assert.equal(h1, own ? own.h1 : pageName(PAGE_TITLES[route]), `${route} h1`)
     assert.ok(PAGE_DESCRIPTIONS[route], `${route} has a description of its own`)
     assert.equal(intro, own?.intro ?? PAGE_DESCRIPTIONS[route], `${route} intro`)
     // A tool route's shell carries its About and Facts text but no Questions: the page
@@ -144,7 +146,7 @@ for (const article of LEARN_ARTICLES) {
     const body = rootOf(html)
 
     // The two things LearnArticle.jsx renders under its own <h1>.
-    assert.equal(content.h1, article.title)
+    assert.equal(content.h1, PAGE_HEADINGS[route] || article.title)
     assert.equal(content.intro, article.dek)
 
     // The text: every section heading, and most of the measured word count.

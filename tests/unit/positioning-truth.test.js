@@ -202,9 +202,12 @@ test('/help and the llms.txt generator derive their line from the module', () =>
 })
 
 test('/plans does not type a positioning line as a literal', () => {
-  const src = read('src/pages/Pricing.jsx')
-  assert.ok(src.includes('Start free. Upgrade to Pro'),
+  // The h1 lives in pageHeadings.js, shared with the first HTML; the page reads it from there.
+  const page = read('src/pages/Pricing.jsx')
+  const headings = read('src/data/pageHeadings.js')
+  assert.ok(page.includes("PAGE_HEADINGS['/plans']") && headings.includes('Start free. Upgrade to Pro'),
     'Pricing.jsx no longer carries the design’s pricing h1 — this check is reading the wrong file')
+  const src = page + headings
   for (const [id, text] of Object.entries(PINNED)) {
     assert.ok(!src.includes(text),
       `src/pages/Pricing.jsx types the positioning line "${id}" as a literal. Read it from positioning.js by id.`)

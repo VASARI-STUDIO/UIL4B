@@ -9,6 +9,7 @@ import { CREATE_GROUPS, DISCOVER_GROUPS, LEARN_ROADMAP, listedTools } from '../d
 import { CREATE_TOOL_SEARCH } from '../data/toolIndex'
 import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_VOTES_ON } from '../data/toolVotes'
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 import { COMPARE } from '../../scripts/compare-copy.mjs'
 import '../styles/pages/home-tokens.css'
 import '../styles/pages/spectrum-tools.css'
@@ -166,7 +167,7 @@ export default function SiteMap() {
         <section className="mk-intro mk-intro--solo mk-wrap" aria-labelledby="smap-h1">
           <div className="mk-intro-copy">
             {/* No taxonomy eyebrow above the h1, and no count in it: a count is a number that can be wrong. */}
-            <h1 className="mk-h1" id="smap-h1">The whole map.</h1>
+            <h1 className="mk-h1" id="smap-h1">{PAGE_HEADINGS['/sitemap']}</h1>
             <p className="mk-lead">
               {isAdmin ? (
                 <>
