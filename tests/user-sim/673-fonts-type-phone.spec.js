@@ -1,10 +1,11 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './base.js'
+import { go } from './helpers.js'
 
 // Fonts and type on a phone: each test is one job a thumb has to finish.
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, serviceWorkers: 'block' })
 
 async function openHeading(page) {
-  await page.goto('/create/font-pair')
+  await go(page, '/create/font-pair')
   await page.getByRole('button', { name: /heading/i }).locator('visible=true').first().click()
   await page.locator('.fpr-sheet').waitFor()
   await page.waitForTimeout(400)
@@ -31,7 +32,7 @@ test('the font list still shows results with the keyboard up', async ({ page }) 
 
 // BREAK: in TypeScale.jsx set `mobileShown` to false.
 test('the ratio control changes the width being shown, and leaves desktop alone', async ({ page }) => {
-  await page.goto('/create/type-scale')
+  await go(page, '/create/type-scale')
   const trigger = page.locator('.tsc-dock-ratio:visible').first()
   await trigger.click()
   await expect(page.locator('label[for="tsc-ratio"]')).toHaveText(/mobile ratio/i)
@@ -40,9 +41,18 @@ test('the ratio control changes the width being shown, and leaves desktop alone'
   await page.getByRole('button', { name: 'Next ratio' }).click()
   await expect(trigger).toContainText('1.25')
   await expect.poll(() => view.innerText()).not.toBe(before)
+  // Base works on the same width. BREAK: give the Base slider `base` and `changeBase` whatever is shown.
+  await expect(page.locator('label[for="tsc-base"]')).toHaveText(/mobile base/i)
+  const smaller = await view.innerText()
+  await page.locator('#tsc-base + .snapv-value').click()
+  await page.locator('.tsc-scale-term--base .snapv-input').fill('12')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => view.innerText()).not.toBe(smaller)
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: /^Desktop/ }).click()
   await expect(trigger).toContainText('1.618')
+  await trigger.click()
+  await expect(page.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
 })
 
 // BREAK: remove the `.fpr-sheet-layer` toast rule in font-pair.css.
@@ -85,16 +95,76 @@ test('dragging the grip down closes the sheet; a short drag does not', async ({ 
 // BREAK: in useFaceStatus.js settle every specimen as 'ready'.
 test('a family whose file is blocked says so and offers Retry', async ({ page, context }) => {
   await context.route(/fonts\.gstatic\.com/, (route) => route.abort())
-  await page.goto('/create/font-gallery')
+  await go(page, '/create/font-gallery')
   const fail = page.locator('.fg-card-fail').first()
   await expect(fail).toBeVisible({ timeout: 30000 })
-  await expect(fail.getByRole('button', { name: /retry/i })).toBeVisible()
+  const retry = fail.getByRole('button', { name: /retry/i })
+  await expect(retry).toBeVisible()
+  // BREAK: give `.fg-card-fail` `top: 4px` instead of a bottom.
+  const clear = await fail.evaluate((el) => {
+    const card = el.closest('.fg-card')
+    const a = el.getBoundingClientRect()
+    return ['.fg-card-name', '.fg-card-copy', '.fg-card-compare'].filter((q) => {
+      const b = card.querySelector(q)?.getBoundingClientRect()
+      return b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    })
+  })
+  expect(clear, 'the message covers nothing else on the card').toEqual([])
 })
 
 // BREAK: remove `position: sticky` from `.fg-bar2--phone`.
 test('the gallery search is still in reach after a long scroll', async ({ page }) => {
-  await page.goto('/create/font-gallery')
+  await go(page, '/create/font-gallery')
   await page.locator('.fg-card').nth(10).waitFor()
   await page.evaluate(() => window.scrollTo(0, 2000))
   await expect(page.locator('.fg-search input').locator('visible=true').first()).toBeInViewport()
+})
+
+for (const width of [360, 375, 390]) {
+  // BREAK: put `.tsc-ratio-t` back on one line with its value.
+  test(`every ratio name is whole at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 664 })
+    await go(page, '/create/type-scale')
+    await page.locator('.tsc-dock-ratio:visible').first().click()
+    const cut = new Set()
+    for (let i = 0; i < 12; i++) {
+      for (const q of ['.tsc-ratio-t b', '.tsc-dock-ratio b']) {
+        const name = await page.locator(`${q}:visible`).first().evaluate((el) => (el.scrollWidth > el.clientWidth ? el.textContent : ''))
+        if (name) cut.add(`${q} ${name}`)
+      }
+      const next = page.getByRole('button', { name: 'Next ratio' })
+      if (!(await next.isEnabled())) break
+      await next.click()
+    }
+    expect([...cut]).toEqual([])
+  })
+}
+
+// BREAK: give `.fg-bar2--phone` `z-index: 200`.
+test('the pinned gallery search stays under every sheet and menu', async ({ page }) => {
+  await go(page, '/create/font-gallery')
+  await page.locator('.fg-card').nth(10).waitFor()
+  await page.evaluate(() => window.scrollTo(0, 600))
+  const openers = page.locator('.fg-page  [aria-haspopup]:not([aria-disabled="true"]):visible, .pnav [aria-haspopup]:not([aria-disabled="true"]):visible, .pnav-tabs [aria-haspopup]:not([aria-disabled="true"]):visible')
+  const count = await openers.count()
+  expect(count).toBeGreaterThan(0)
+  for (let i = 0; i < count; i++) {
+    const opener = openers.nth(i)
+    const name = await opener.evaluate((el) => el.getAttribute('aria-label') || el.textContent.trim())
+    await opener.click()
+    const panel = page.locator('[role="dialog"]:visible, [role="menu"]:visible, [role="listbox"]:visible').last()
+    await expect(panel, name).toBeVisible()
+    await page.waitForTimeout(400)
+    const covered = await panel.evaluate((el) => {
+      const a = document.querySelector('.fg-bar2').getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      const x0 = Math.max(a.left, b.left, 0), x1 = Math.min(a.right, b.right, innerWidth)
+      const y0 = Math.max(a.top, b.top, 0), y1 = Math.min(a.bottom, b.bottom, innerHeight)
+      if (x1 - x0 < 2 || y1 - y0 < 2) return false
+      return !!document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2)?.closest('.fg-bar2')
+    })
+    expect(covered, `${name} opens above the search bar`).toBe(false)
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+  }
 })

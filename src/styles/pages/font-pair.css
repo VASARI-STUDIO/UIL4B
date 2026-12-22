@@ -421,4 +421,4 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
 
 /* With a family sheet open the toast sits at the top, over the scrim, so it never
    covers the sheet's heading or Close. */
-html:has(.fpr-sheet-layer) body .toast { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto !important; }
+html:has(.fpr-sheet-layer) body .toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; }

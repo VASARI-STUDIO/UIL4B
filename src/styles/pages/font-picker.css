@@ -184,6 +184,8 @@
 }
 
 .fbd-overlay .lbry-search input { font-size: 14px; }
+/* The pill around it draws the focus ring; one ring, not two. */
+:root .fbd-overlay .lbry-search input:focus-visible { outline: none; }
 
 /* ── S4, restated from library.css under this root ───────────────────────── */
 

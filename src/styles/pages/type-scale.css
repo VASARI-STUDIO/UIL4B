@@ -556,7 +556,10 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
     transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
   }
   .tsc-page .tl-dock .tsc-dock-ratio:active { transform: scale(.97); }
-  .tsc-page .tsc-dock-ratio b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  /* One line high: a value that doesn't fit after the name wraps out of sight
+     instead of cutting the name. */
+  .tsc-page .tsc-dock-ratio-t { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; height: 20px; overflow: hidden; }
+  .tsc-page .tsc-dock-ratio b { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .tsc-page .tsc-dock-ratio-v { flex: none; font-family: var(--mono); font-size: 13px; color: var(--tl-dim); }
   .tsc-page .tsc-dock-ratio svg { flex: none; margin-left: auto; transition: transform 150ms var(--tl-ease); }
   .tsc-page .tsc-dock-ratio[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -593,13 +596,20 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   .tl.tl--docked.tsc-page .tl-body { padding-top: 8px; }
 
   /* The sheet's ratio trigger reads like the dock's: the short name, then the value. */
-  .tsc-page .tsc-ratio-t { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-  .tsc-page .tsc-ratio-t b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; }
+  /* Name over value: side by side, the longer names lost their ends. */
+  .tsc-page .tsc-ratio-t { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.2; }
+  .tsc-page .tsc-ratio-t b { max-width: 100%; overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; }
   .tsc-page .tsc-ratio-v { flex: none; font-family: var(--mono); font-size: 13px; color: var(--tl-dim); }
 }
 @media (max-width: 359px) {
   /* The three width buttons share a 320px row: the label alone fits. */
   .tsc-page .tsc-width-btn .tsc-width-px { display: none; }
+}
+/* From 360 the two share a row, but only just: the base gives up what it can so
+   "Perfect fourth" is whole. */
+@media (min-width: 360px) and (max-width: 389px) {
+  .tsc-page .tsc-scale-bar { grid-template-columns: 76px minmax(0, 1fr); }
+  .tsc-page .tsc-ratio-row { gap: 4px; }
 }
 @media (max-width: 359px) {
   /* Base size and Ratio take a row each, so the ratio's name has room. */

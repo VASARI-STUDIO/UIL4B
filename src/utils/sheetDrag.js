@@ -36,6 +36,8 @@ function start(e) {
     const close = ev.type === 'pointerup' && (dy > CLOSE_PX || (dy > FLICK_PX && speed > FLICK_SPEED))
     if (close) {
       sheet.querySelector('.tl-sheet-x')?.click()
+      // A sheet that stays mounted, or that would not close, must not be left part way down.
+      setTimeout(() => { sheet.style.transition = ''; sheet.style.transform = '' }, 400)
       return
     }
     sheet.style.transition = still() ? '' : 'transform var(--dur-2, 180ms) var(--ease-out, ease-out)'
