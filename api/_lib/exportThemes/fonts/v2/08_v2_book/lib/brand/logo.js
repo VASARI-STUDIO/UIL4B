@@ -37,7 +37,7 @@ function placeSvg(svg, { w, h, fg, mono = true, uid = 'l', fit = 'meet' }) {
   if (mono) {
     const paint = (_, a, v) => (/^(none|currentColor|url\(|transparent)/i.test(v) ? _ : `${a}="currentColor"`);
     const flat = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, paint).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|currentColor|url\()/i.test(v) ? m : `${a}:currentColor`));
-    if (hasWhite(body)) {
+    if (hasWhite(body) && !allWhite(svg)) {
       // a near-white part is a hole, not a colour: one fill, cut by a mask in which those paints are black and every other paint white
       const mid = `${uid}-cut`, dye = (b) => b.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => (/^(none|url\(|transparent)/i.test(v) ? m : `${a}="${nearWhite(v) ? '#000' : '#fff'}"`))
         .replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => (/^\s*(none|url\()/i.test(v) ? m : `${a}:${nearWhite(v) ? '#000' : '#fff'}`));
@@ -69,6 +69,31 @@ export function paintCount(svg) {
   }
   return set.size;
 }
+// Whether every shape of the logo is near-white: then white is its colour, not a hole in it. Each shape's paint is its own, its class's or
+// its group's, black when none is given; a shape with no fill is read by its stroke.
+export function allWhite(svg) {
+  const text = String(svg), rules = {};
+  if (text.length > 60000) return false;   // too long to read shape by shape
+  for (const css of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) for (const r of css[1].matchAll(/(?<![^{}])([^{}]+)\{([^{}]*)\}/g)) for (const c of r[1].matchAll(/\.([\w-]+)/g)) rules[c[1]] = `${rules[c[1]] || ''};${r[2]}`;
+  const body = text.replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<(defs|clipPath|mask|symbol)\b[\s\S]*?<\/\1>/gi, '');
+  const stack = [{ fill: '#000000', stroke: 'none' }];
+  let shapes = 0;
+  for (const [, close, tag, attrs, self] of body.matchAll(/<(\/?)([a-z]+)\b((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/gi)) {
+    const group = /^(?:svg|g|a|text)$/i.test(tag);
+    if (close) { if (group && stack.length > 1) stack.pop(); continue; }
+    if (!group && !/^(?:path|rect|circle|ellipse|polygon|polyline|line|use)$/i.test(tag)) continue;
+    const css = `${((/\bclass\s*=\s*["']([^"']*)/i.exec(attrs) || [])[1] || '').split(/\s+/).map((c) => rules[c] || '').join(';')};${(/\bstyle\s*=\s*["']([^"']*)/i.exec(attrs) || [])[1] || ''}`;
+    const top = stack[stack.length - 1], read = (k) => ([...css.matchAll(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([^;]+)`, 'gi'))].pop() || [])[1]?.trim() || (new RegExp(`\\s${k}\\s*=\\s*["']([^"']*)`, 'i').exec(attrs) || [])[1] || top[k];
+    const paint = { fill: read('fill'), stroke: read('stroke') };
+    if (group && !self) stack.push(paint);
+    if (/^(?:svg|g|a)$/i.test(tag)) continue;
+    const used = [paint.fill, paint.stroke].filter((v) => !/^(?:none|transparent)$/i.test(v));
+    if (!used.length) continue;
+    if (!used.every(nearWhite)) return false;
+    shapes += 1;
+  }
+  return shapes > 0;
+}
 const hasWhite = (body) => [...body.matchAll(/\b(?:fill|stroke)\s*(?:=\s*"([^"]*)"|:\s*([^;"']+))/g)].some((m) => nearWhite(m[1] ?? m[2]));
 const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0.5; const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const hexOf = (v) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v).trim()); return m ? '#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1]) : null; };
@@ -80,7 +105,10 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
   const colours = (th.colours || []).map((c) => hexOf(c.hex)).filter(Boolean);
   const paper = colours.reduce((a, c) => (lum(c) > lum(a) ? c : a), colours[0] || '#FFFFFF');
   // drawn in a box 100 units high (a width of 100 x w / h) whatever the size on the page, so a page that re-boxes the mark by its outline reads one unit
-  const U = 100 / h, W = w * U, g = hexOf(ground || ''), plate = g ? lum(paper) - lum(g) > 0.08 : lum(hexOf(fg) || '#000000') > 0.45, pad = plate ? 14 : 0;
+  const U = 100 / h, W = w * U, g = hexOf(ground || ''), onDark = g ? lum(g) < 0.45 : lum(hexOf(fg) || '#000000') > 0.45;
+  // a see-through picture that is all near-white (`image.pale`) is the other way round: it reads on a dark ground, and takes the brand's darkest colour as its plate elsewhere
+  const pale = !!L.image?.pale, dark = colours.reduce((a, c) => (lum(c) < lum(a) ? c : a), colours[0] || '#111111');
+  const plate = pale ? !onDark : g ? lum(paper) - lum(g) > 0.08 : onDark, pad = plate ? 14 : 0;
   const bw = Math.max(1, W - 2 * pad), bh = 100 - 2 * pad;
   let inner;
   if (L.image) inner = `<image href="${L.image.src}" x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" preserveAspectRatio="xMidYMid meet"/>`;
@@ -89,7 +117,7 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
     const body = placeSvg(L.svg, { w: bw, h: bh, fg, mono: false, uid, fit: 'meet' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     inner = `<svg x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid meet"${rf ? ` fill="${rf[1]}"` : ''}>${body}</svg>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${paper}"/>` : ''}${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${pale ? (lum(dark) < 0.45 ? dark : '#111111') : paper}"/>` : ''}${inner}</svg>`;
 }
 export const aspectOf = (L) => (L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect);
 const hasLogo = (L) => !!(L && (L.svg || L.image));
@@ -107,7 +135,8 @@ function wordmark(P, size, maxW, fg) {
   const face = faceFor(th, 'display');
   const w1 = measure(name, face, size, track);
   if (!maxW || w1 <= maxW) return { html: `<span style="${style(size)}white-space:nowrap">${esc(name)}</span>`, w: w1, h: size };
-  const sizes = []; for (let s = size; s >= Math.max(12, Math.ceil(size * 0.75)); s--) sizes.push(s);
+  const least = /\s/.test(name.trim()) ? 0.75 : 0.4;   // a name of one word has no space to wrap at, so it steps down further
+  const sizes = []; for (let s = size; s >= Math.max(12, Math.ceil(size * least)); s--) sizes.push(s);
   const r = fitName(name, face, maxW, sizes, { track: (s) => th.type.track(s), maxLines: 2 });
   if (r.lines.length === 1) return { html: `<span style="${style(r.size)}white-space:nowrap">${esc(name)}</span>`, w: r.width, h: r.size };
   const html = `<span style="${style(r.size, 'display:block;line-height:1.08;')}white-space:nowrap">${r.lines.map(esc).join('<br>')}</span>`;
