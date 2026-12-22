@@ -135,7 +135,9 @@ function checkAdobe(files, slug, tok, label) {
   ok(by.Brand.length === tok.brand.length && by.Brand.every((c, i) => c.hex === tok.brand[i]), `${label}: ASE Brand colours match the Figma primitives (${by.Brand.length})`)
   ok(by['Roles light'].length === tok.light.length && by['Roles light'].every((c, i) => c.hex === tok.light[i][1] && c.name.toLowerCase() === human(tok.light[i][0]).toLowerCase()), `${label}: ASE light roles match the Figma light file (${by['Roles light'].length})`)
   ok(by['Roles dark'].length === tok.dark.length && by['Roles dark'].every((c, i) => c.hex === tok.dark[i][1]), `${label}: ASE dark roles match the Figma dark file`)
-  ok(by.Tints.length === tok.brand.length * 4 && by.Tints.every((c) => /^#[0-9A-F]{6}$/.test(c.hex)), `${label}: ASE has four tints for each brand colour (${by.Tints.length})`)
+  // a project's colours each carry a ramp of 9, 11 or 13 steps; a kit's sample brand has four mixes with white
+  const each = by.Tints.length / tok.brand.length
+  ok((each === 4 || each >= 9) && by.Tints.every((c) => /^#[0-9A-F]{6}$/.test(c.hex)), `${label}: ASE has every brand colour's tints (${by.Tints.length})`)
   const flat = ase.filter((g) => g.name !== 'CMYK').flatMap((g) => g.colours.map((c) => ({ ...c, group: g.name })))
   const aco = parseAco(files[`adobe/${slug}-palette.aco`])
   ok(aco.length === 2 && aco[0].v === 1 && aco[1].v === 2, `${label}: ACO has a v1 and a v2 section`)

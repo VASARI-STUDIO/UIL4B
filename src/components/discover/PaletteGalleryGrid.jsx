@@ -10,11 +10,13 @@ import { paletteBuilderUrl } from '../../data/paletteGallery'
 import { setGradientDraft, resetGradientDraft } from '../../utils/colorHandoff'
 import { useProject } from '../../contexts/ProjectContext'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
+import useLikes from '../../hooks/useLikes'
+import { PALETTE_LIKES_KEY, flipLike } from '../../utils/likes'
 
 // Colorhunt-style palette gallery — shared by the Discover palettes view and
 // the Palette Builder's colour-gallery popup. The rows come from the page that
-// renders it: stripes are plain CSS backgrounds, likes live
-// in localStorage, and "use" either navigates to the Palette Builder with a
+// renders it: stripes are plain CSS backgrounds, likes are
+// account data, and "use" either navigates to the Palette Builder with a
 // ?c= hand-off or (when `onPick` is provided, e.g. inside the builder popup)
 // applies the colours directly via the callback.
 //
@@ -23,12 +25,6 @@ import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 // one of our invented palettes. Brands the Palette Builder gates behind Pro
 // (`pro: true`) keep that gate here: the card links to the builder, where the
 // existing upgrade path lives, instead of handing the colours straight over.
-
-const LIKES_KEY = 'vs-palette-likes'
-
-function loadLikes() {
-  try { return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) || '[]')) } catch { return new Set() }
-}
 
 function HeartGlyph({ filled }) {
   return (
@@ -176,28 +172,29 @@ function PaletteActionSheet({ palette, onClose, onSave, onGradient, onCss, onHex
 // metaOf and hexChips are the Palette Library card foot as the app file draws
 // it ("Warm, 5 colours" beside the name, the hexes as mono chips under it).
 // Opt-in, so the Palette Builder gallery popup keeps its compact card.
-export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false }) {
-  const [likes, setLikes] = useState(loadLikes)
+export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false, onPreview }) {
+  const likes = useLikes(PALETTE_LIKES_KEY)
   const [sheetFor, setSheetFor] = useState(null)
   // The tile whose preview dialog is open, by position in `palettes`.
   const [previewAt, setPreviewAt] = useState(null)
   const closePreview = useCallback(() => setPreviewAt(null), [])
+  const previewOpen = previewAt != null
+  useEffect(() => {
+    if (!previewOpen) return undefined
+    onPreview?.(true)
+    return () => onPreview?.(false)
+  }, [previewOpen, onPreview])
   const closeSheet = useCallback(() => setSheetFor(null), [])
   const navigate = useNavigate()
   const { saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and
-  // the like lands once it succeeds. The stored set is read again after the
-  // wait, because signing in may have merged the account's likes into it, and
-  // written before the state, because a popup grid can close during sign-in.
+  // the like lands once it succeeds. flipLike reads the stored set again after
+  // the wait, because signing in may have merged the account's likes into it.
   const toggleLike = useCallback(async (id) => {
     if (!await requireLogin('like palettes', { free: true, signup: true })) return
-    const next = loadLikes()
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    try { localStorage.setItem(LIKES_KEY, JSON.stringify([...next])) } catch { /* quota / disabled */ }
-    setLikes(next)
+    flipLike(PALETTE_LIKES_KEY, id)
   }, [requireLogin])
 
   const copyHex = useCallback(async (hex) => {

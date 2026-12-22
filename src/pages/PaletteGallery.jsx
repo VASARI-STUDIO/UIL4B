@@ -25,6 +25,9 @@ import { LIBRARY_RULES } from '../utils/libraryRules'
 import { countGallery, gateFor, palettePublicMatch } from '../utils/galleryCounts'
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
+import { useHeldLikes } from '../hooks/useLikes'
+import { HeartGlyph } from '../components/library/VerticalPanelTile'
+import { PALETTE_LIKES_KEY } from '../utils/likes'
 import { communityBy, paletteMeta } from '../utils/galleryMeta'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -82,9 +85,10 @@ import '../styles/pages/library-v3.css'
 // giving the other three a dot would be, because the dot would be decoration
 // pretending to be a legend.
 const GROUP_FILTERS = [
-  { id: 'all', label: 'All palettes' },
+  { id: 'all', label: 'All palettes', short: 'All' },
   { id: 'curated', label: 'Curated' },
   { id: 'brand', label: 'Brand' },
+  { id: 'liked', label: 'Liked', glyph: <HeartGlyph /> },
 ]
 
 // The dots the shared tray already knows how to draw. Anything not named here
@@ -195,7 +199,10 @@ export default function PaletteGallery({ toast }) {
   const approved = useApprovedSubmissions('palette')
   const communityRows = useMemo(() => newCommunityRows(rows, communityPaletteRows(approved)), [rows, approved])
   const groupOptions = useMemo(
-    () => (communityRows.length ? [...GROUP_FILTERS, { id: 'community', label: 'Community' }] : GROUP_FILTERS),
+    () => (communityRows.length
+      // Community joins the collections, ahead of the personal one.
+      ? [...GROUP_FILTERS.slice(0, -1), { id: 'community', label: 'Community' }, ...GROUP_FILTERS.slice(-1)]
+      : GROUP_FILTERS),
     [communityRows.length],
   )
   // The Community option leaves the menu when its rows go (a sign-out, a refresh);
@@ -252,17 +259,26 @@ export default function PaletteGallery({ toast }) {
   // every match in the library, and the gate speaks for the difference. A row the
   // viewer cannot open is matched on public facets only (never its colours, never
   // a typed query against its hexes), so no count here is an oracle.
-  const counts = useMemo(() => countGallery(rows, split, {
-    matchOpen: (palette) => {
-      if (group !== 'all' && palette.kind !== group) return false
-      // One line for all eight moods, because there is no per-mood branching
-      // left to get wrong: the classifier answers, the id indexes the answer.
-      if (mood !== 'all' && !moodsById.get(palette.id)[mood]) return false
-      if (q && !haystacks.get(palette.id).includes(q)) return false
-      return true
-    },
-    matchPublic: palettePublicMatch({ group, mood, query: q }),
-  }), [rows, split, group, mood, q, moodsById, haystacks])
+  // "Liked" is this person's own cut across every collection, locked rows
+  // included, so the counts and the gate stay honest.
+  // Held while a preview is open: unliking there must not swap the item on show.
+  const [likes, holdLikes] = useHeldLikes(PALETTE_LIKES_KEY)
+  const liked = group === 'liked'
+  const collection = liked ? 'all' : group
+  const counts = useMemo(() => {
+    return countGallery(rows, split, {
+      matchOpen: (palette) => {
+        if (liked && !likes.has(palette.id)) return false
+        if (collection !== 'all' && palette.kind !== collection) return false
+        // One line for all eight moods, because there is no per-mood branching
+        // left to get wrong: the classifier answers, the id indexes the answer.
+        if (mood !== 'all' && !moodsById.get(palette.id)[mood]) return false
+        if (q && !haystacks.get(palette.id).includes(q)) return false
+        return true
+      },
+      matchPublic: palettePublicMatch({ group: collection, mood, query: q, ids: liked ? likes : null }),
+    })
+  }, [rows, split, collection, mood, q, moodsById, haystacks, liked, likes])
   const visible = counts.open
 
   const brandCount = useMemo(() => visible.filter((p) => p.kind === 'brand').length, [visible])
@@ -314,6 +330,7 @@ export default function PaletteGallery({ toast }) {
   const heading = group === 'brand' ? 'Brand palettes'
     : group === 'curated' ? 'Curated collection'
       : group === 'community' ? 'Community palettes'
+        : liked ? 'Liked palettes'
         : 'Colours worth building with'
 
   // The gate (components/library/LibraryGate) shows whenever the viewer is withheld
@@ -469,6 +486,7 @@ export default function PaletteGallery({ toast }) {
                       toast={toast}
                       metaOf={cardMeta}
                       hexChips
+                      onPreview={holdLikes}
                       palettes={section.palettes}
                       labelledBy={`pgl-section-${section.id}`}
                     />
@@ -484,7 +502,7 @@ export default function PaletteGallery({ toast }) {
                     {brandCount === 1 ? ' system' : ' systems'}, badged <strong>Brand</strong> on the card.
                   </p>
                 )}
-                <PaletteGalleryGrid toast={toast} palettes={visible} metaOf={cardMeta} hexChips />
+                <PaletteGalleryGrid toast={toast} palettes={visible} metaOf={cardMeta} hexChips onPreview={holdLikes} />
                 <div id="pgl-after-grid" className="pgl-after" tabIndex={-1} />
               </>
             )}
@@ -497,6 +515,11 @@ export default function PaletteGallery({ toast }) {
             title="No palettes match that combination."
             detail="Try a broader search, or reset the mood and collection filters."
             onClear={clear}
+            {...(liked && {
+              title: likes.size ? 'None of your liked palettes match.' : 'No liked palettes yet.',
+              detail: 'Press the heart on a palette and it shows up here.',
+              clearLabel: 'Show all palettes',
+            })}
           />
         )}
       </section>

@@ -2,6 +2,7 @@
 import { t as blockT, rect, esc, kit } from '../../08_v2_book/lib/blocks.js';
 import { mix, contrast, textOn as textOnBase, oklch, tones } from '../../08_v2_book/lib/tones.js';
 import { normalise, ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 
 // Marlow Studio's six colours and their steps. Every page reads colour through C, so a customer brand can refill it.
 const BASE = { iron: '#2A2019', chalk: '#F6F4EE', fog: '#DDE3DA', straw: '#CBB28A', rust: '#7A4A2B', flare: '#BE2F4A', straw100: '#E5DAC6', straw200: '#D8C6A8', rust400: '#AB8864', iron6: '#5A4F46', fog4: '#B0B2AA', fresh: '#3C6E3B', low: '#8A5A00', sold: '#6B625A' };
@@ -102,7 +103,10 @@ export function frame(P, body, o = {}) {
   if (o.strip) { s += rect(P, { x: 0, y: g.h - 88, w: g.w, h: 88, bg: C.chalk }); tp.y = g.footBase - 48; }
   if (o.tag !== false) s += tag(o.strip ? { ...P, ground: C.chalk } : P, { x: tp.x, y: tp.y + 48 - tagH(stampOf(P.theme, P.ctx.secN)) });   // bottom on the foot line, whatever the height
   const fi = o.strip ? C.iron6 : ink;
-  s += t(P, { id: 'all.footer', x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || `${theme.brand.name} Visual guidelines` });
+  // a long name keeps its whole line in the foot: the words after it go before it can reach the folio
+  const whole = `${theme.brand.name} Visual guidelines`, room = (o.tag !== false ? tp.folioRight : g.right) - m - 76;
+  const line = !theme.source || measure(whole, faceFor(theme, 'body', 600), 13) <= room ? whole : theme.brand.name;
+  s += t(P, { id: 'all.footer', x: m, base: g.footBase, size: 13, line: 17, wt: 600, c: fi, h: ctx.free ? 'Made with UI L4B' : o.foot || line });
   const fol = `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}`;
   if (ctx.single) { /* one page on its own has no folio */ }
   else if (o.folio === 'left') s += t(P, { fixed: true, f: 'm', x: m + (ctx.free ? 144 : 280), base: g.footBase, size: 13, line: 17, c: fi, wt: 400, h: fol, cls: 'folio' });
