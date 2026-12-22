@@ -44,6 +44,19 @@ html[data-reduced-motion="true"] .gpg-icon,html[data-reduced-motion="true"] .gpg
 .gpg[data-layout="strip"] .gpg-action{flex:0 1 auto;min-width:0;padding:0 var(--s-3)}
 .gpg[data-layout="strip"] .gpg-foot--many .gpg-primary{flex:1 0 100%}
 
+/* A phone on its side has width to spare and no height: the bar and the actions move into a
+   side column, so the frame gets the full height. */
+@media (orientation:landscape) and (max-height:499.98px){
+  .gpg[data-layout="strip"] .gpg-card{display:grid;grid-template-columns:minmax(0,1fr) 208px;grid-template-rows:auto minmax(0,1fr)}
+  .gpg[data-layout="strip"] .gpg-card > :not(.gpg-bar,.gpg-foot,.gpg-sheet){grid-column:1;grid-row:1 / -1;min-width:0;min-height:0}
+  .gpg[data-layout="strip"] .gpg-bar{grid-column:2;grid-row:1;flex-wrap:wrap;row-gap:0;border-left:1px solid var(--v3-hair)}
+  .gpg[data-layout="strip"] .gpg-meta{flex:1 0 100%;padding:var(--s-2) 0 var(--s-1)}
+  .gpg[data-layout="strip"] .gpg-count{margin-right:auto}
+  .gpg[data-layout="strip"] .gpg-foot{grid-column:2;grid-row:2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:0;border-left:1px solid var(--v3-hair)}
+  .gpg[data-layout="strip"] .gpg-foot .gpg-actions{flex:none;flex-direction:column;overflow:visible}
+  .gpg[data-layout="strip"] .gpg-foot .gpg-action,.gpg[data-layout="strip"] .gpg-foot .gpg-primary{flex:none}
+}
+
 .gpg-sheet{z-index:8}
 .gpg-sheet-list{display:flex;flex-direction:column}
 .gpg-sheet-item{height:48px;display:flex;align-items:center;padding:0 var(--s-3);border:0;border-radius:12px;background:transparent;color:var(--v3-ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;touch-action:manipulation}
