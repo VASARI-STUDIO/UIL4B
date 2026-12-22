@@ -738,14 +738,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const saveOptions = {
     gate: 'type-save-type-scale',
     label: 'this type scale',
-    part: 'type-scale',
     summary: `${trim(base)}px base on a ${trim(ratio, 3)} ratio, ${headingName} and ${bodyName}. Kept with the project’s palette and tokens.`,
     toast,
-    shown: {
-      base, ratio, lineHeight, headingSpacing: headingTrack, bodySpacing: bodyTrack,
-      heading: { family: headingName, weight: headingW, category: headingFont?.category },
-      body: { family: bodyName, weight: bodyW, category: bodyFont?.category },
-    },
   }
   const { triggerRef: saveTriggerRef, popRef: savePopRef, ...save } = useSaveTypeSystemToolbar(saveOptions)
 

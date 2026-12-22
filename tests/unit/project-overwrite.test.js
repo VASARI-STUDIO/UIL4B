@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { fillGaps, listNames, planOverwrite } from '../../src/utils/projectOverwrite.js'
+import { listNames, planOverwrite } from '../../src/utils/projectOverwrite.js'
 import { tintsFor } from '../../src/utils/projectTints.js'
 
 const make = (patch) => ({ ...structuredClone(DEFAULT_DESIGN), ...patch })
@@ -100,16 +100,6 @@ test('a board value the project did not take is reported', () => {
   assert.equal(plan.left, true)
   assert.equal(planOverwrite(FULL, make({ typeScale: scale(16, 1.5) })).left, false)
   assert.equal(planOverwrite(FULL, FULL).left, false)
-})
-
-test('a tool’s starting value fills a gap but never replaces a saved part', () => {
-  const board = make({ typeScale: scale(16, 1.5) })
-  const shown = { ...board, fonts: fonts('Instrument Sans', 'Inter'), chosen: { fonts: true, 'type-scale': true } }
-  const over = (saved, own = board) => planOverwrite(saved, fillGaps(saved, own, shown, ['fonts'])).design
-  assert.equal(over(FULL).fonts.heading.family, 'Manrope')
-  assert.equal(over(FULL).typeScale.ratio, 1.5)
-  assert.equal(over(make({ palette: FULL.palette })).fonts.heading.family, 'Instrument Sans')
-  assert.equal(over(FULL, make({ fonts: shown.fonts })).fonts.heading.family, 'Instrument Sans', 'picked on the board')
 })
 
 test('names read as a sentence', () => {

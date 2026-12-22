@@ -109,24 +109,6 @@ export function planOverwrite(saved, board) {
   }
 }
 
-/**
- * `shown` is the board plus what a tool has on screen, starting values included.
- * For the parts in `ids`, which that tool only shows, what is on screen fills a
- * part the project has none of; it never stands in for a saved one. A part that is
- * on the board itself was picked, so it stays.
- */
-export function fillGaps(saved, board, shown, ids = []) {
-  const had = partsPresent({ ...DEFAULT_DESIGN, ...saved })
-  const has = partsPresent({ ...DEFAULT_DESIGN, ...board })
-  const out = { ...shown, chosen: { ...shown.chosen } }
-  for (const { id, key } of PARTS) {
-    if (!ids.includes(id) || has[id] || !(had[id] || holds(key, saved))) continue
-    out[key] = board[key]
-    delete out.chosen[id]
-  }
-  return out
-}
-
 /** "palette", "palette and logo", "palette, type scale and logo" */
 export const listNames = (names) => (names.length < 2
   ? names.join('')

@@ -21,20 +21,17 @@ export const TYPE_HANDOFF_VERSION = 1
 
 // A design's type scale or family as the user's own choice, or null. A design
 // with nothing saved carries the blank project's seed (Inter, 16px, 1.25), and
-// that seed is not a choice, so it must not outrank a tool's own defaults. A
-// part saved or kept on purpose (`design.chosen`) is a choice at any value.
+// that seed is not a choice, so it must not outrank a tool's own defaults.
 export function ownTypeScale(design) {
   const seed = DEFAULT_DESIGN.typeScale
   const own = design?.typeScale
   if (!own) return null
-  if (design.chosen?.['type-scale'] === true) return own
   return Object.keys({ ...seed, ...own }).some(k => own[k] !== seed[k]) ? own : null
 }
 
 export function ownFont(design, slot) {
   const seed = DEFAULT_DESIGN.fonts[slot]
   const own = design?.fonts?.[slot]
-  if (own?.family && design.chosen?.fonts === true) return own
   return own?.family && (own.family !== seed.family || own.weight !== seed.weight) ? own : null
 }
 

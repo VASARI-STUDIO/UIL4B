@@ -777,14 +777,8 @@ export default function FontMatcher({ onCopy, toast }) {
       <SaveTypeSystem
         gate="type-save-font-pair"
         label="this pairing"
-        part="fonts"
         summary={`${headingFont.family} ${headingW} for headings, ${bodyFont.family} ${bodyW} for body.`}
         toast={toast}
-        shown={{
-          base: ownTypeScale(design)?.base || 15, ratio: ownTypeScale(design)?.ratio || 1.618,
-          heading: { family: headingFont.family, weight: headingW, category: headingFont.category },
-          body: { family: bodyFont.family, weight: bodyW, category: bodyFont.category },
-        }}
       />
     </div>
   )
