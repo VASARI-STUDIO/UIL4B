@@ -37,8 +37,6 @@ html[data-theme="light"] .stg.stg {
 .stg.stg .settings-section-h { margin: 0 0 32px; }
 .stg.stg .settings-section-h h2 { font-family: inherit; font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; color: var(--ink); outline: 0; margin: 0; }
 .stg.stg .settings-section-h p { margin: 16px 0 0; max-width: 52ch; font-size: 18px; line-height: 1.6; color: var(--sec); text-wrap: pretty; }
-.stg.stg .settings-section { max-width: 760px; }
-.stg.stg #set-support { max-width: none; }
 .stg.stg .settings-cards { display: flex; flex-direction: column; gap: 32px; }
 .stg.stg .settings-card { background: var(--surface); border: 0; border-radius: 16px; padding: 8px 24px; box-shadow: none; }
 .stg.stg .settings-card-h { display: block; padding: 16px 0 8px; border: 0; }
@@ -137,7 +135,6 @@ html[data-reduced-motion="true"] .stg.stg .btn:active, html[data-reduced-motion=
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .stg.stg .btn:active, html:not([data-reduced-motion="false"]) .stg.stg .settings-nav-item:active { transform: none; } }
 
 /* account: Public profile left, Sign-in and security and Delete account right */
-.stg.stg #set-account { max-width: none; }
 @media (min-width: 1024px) {
   .stg.stg #set-account .settings-cards { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr; gap: 32px 24px; align-items: start; }
   .stg.stg #set-account .settings-cards > :nth-child(1) { grid-row: 1 / span 2; }
@@ -391,16 +388,10 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
   .stg.stg .settings-linkbtn { min-height: 44px; }
 }
 
-/* Desktop: one centred column so the title, tabs and panels share an edge
-   instead of hugging the left with the right half empty. The page title is the
-   largest heading; the section title sits below it. */
-@media (min-width: 1024px) {
-  .stg.stg .settings-section { max-width: 760px; margin-inline: 0; }
-}
 /* Wide screens: the page fills its frame. Each plain section sets its heading
    beside its cards, so rows do not stretch and no side is left empty. */
 @media (min-width: 1200px) {
-  .stg.stg .settings-section:not(#set-account, #set-support, [hidden]) { max-width: none; display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 48px; align-content: start; }
+  .stg.stg .settings-section:not(#set-account, #set-support, [hidden]) { display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 48px; align-content: start; }
   .stg.stg .settings-section:not(#set-account, #set-support) > * { grid-column: 2; min-width: 0; }
   .stg.stg .settings-section:not(#set-account, #set-support) > .settings-section-h { grid-column: 1; grid-row: 1 / span 20; }
 }

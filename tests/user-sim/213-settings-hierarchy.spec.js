@@ -14,7 +14,8 @@
 //   7. Bio is a textarea with a live count, Enter adds a line, Ctrl or Cmd
 //      plus Enter saves;
 //   8. on a wide screen the page column fills the 1168px frame, the sections are a pill bar above it,
-//      and the single-column sections stop at 760px;
+//      and the single-column sections stop at 760px; from 768 to 1199 every
+//      section's cards reach the frame's right edge;
 //   9. at 390 and 360 no section scrolls sideways and its controls are 44px;
 //  10. the fact labels and values read at 4.5:1 or better, light and dark;
 //  11. labels use the UI sans, in sentence case; settings.css holds no raw
@@ -475,6 +476,24 @@ test.describe('settings hierarchy: type', () => {
 })
 
 test.describe('settings hierarchy: measure', () => {
+  test('from 768 to 1199 the cards reach the right edge of the frame', async ({ page }) => {
+    watch(page, 'a person on a tablet or a small laptop')
+    await stubPrices(page)
+    await signIn(page, { plan: 'pro', subscription: proSub() })
+    await go(page, '/settings')
+    for (const width of [768, 1024, 1199]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const id of ['accessibility', 'language', 'data', 'privacy']) {
+        await openSection(page, id)
+        const gap = await page.locator(`#set-${id}`).evaluate((el) => {
+          const edge = document.querySelector('.settings-content').getBoundingClientRect().right
+          return edge - Math.max(...[...el.querySelectorAll('.settings-card')].map((c) => c.getBoundingClientRect().right))
+        })
+        expect(Math.abs(gap), `${id} at ${width}: the cards stop ${gap}px short of the frame`).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+
   test('at 1440 the page column fills the frame, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
     watch(page, 'a person on a wide screen')
     await stubPrices(page)
