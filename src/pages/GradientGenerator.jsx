@@ -2513,7 +2513,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             variant={phoneBar ? 'square' : 'accent'}
             className={phoneBar ? 'grd-dock-save' : undefined}
             icon="bookmark-simple"
-            iconSize={14}
+            iconSize={phoneBar ? 20 : 14}
             aria-haspopup="dialog"
             aria-expanded={saveOpen}
             aria-label={phoneBar ? 'Save or share' : undefined}
@@ -2623,7 +2623,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             </div>
             <button type="button" className="grd-geom-more" aria-expanded={geometryOpen}
               aria-label="Angle and interpolation" onClick={() => setGeometryOpen(open => !open)}>
-              <ToolIcon name="sliders-horizontal" size={16} />
+              {/* An angle mark, so it never reads as a second Controls button. */}
+              <svg className="tl-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M17 4.5 4.5 19.5h15" />
+                <path d="M11.5 11.1c2.3 1.9 3.6 5 3.6 8.4" />
+              </svg>
             </button>
             {angleActive && (
               <div className={`grd-row grd-row--angle${shapeMoot ? ' is-moot' : ''}`} role={shapeMoot ? 'group' : undefined} aria-label={shapeMoot ? 'Angle' : undefined} aria-describedby={shapeMoot ? 'grd-geo-why' : undefined}>
@@ -2773,14 +2777,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </ToolMain>
         {!phoneBar && panelEl}
       </ToolGrid>
-      {phoneBar && sheetOpen && (
-        <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
-          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
-          onBlur={() => setInField(false)}
       {phoneBar && !sheetOpen && copiedNote}
       {phoneBar && sheetOpen && (
         <div className="tl-sheet-scrim grd-scrim" aria-hidden="true" />
       )}
+      {phoneBar && sheetOpen && (
+        <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
+          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
+          onBlur={() => setInField(false)}
           onInput={() => setEscArmed(false)}
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
