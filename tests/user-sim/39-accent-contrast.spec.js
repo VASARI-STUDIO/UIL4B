@@ -42,7 +42,7 @@
 // inherited a 24px colour at 16px; and `var(--hue,var(--accent))` fell back to
 // the unreadable token whenever no category was in scope.
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, openGradientControls } from './helpers.js'
 
 // Shared page-side helpers. Both walks need the same two things: the true
 // composited ground behind an element, and the WCAG ratio.
@@ -239,6 +239,8 @@ test.describe('accent-family text clears its AA floor', () => {
     let measured = 0
     for (const route of ['/', '/plans', '/create/gradient', '/sitemap']) {
       await go(page, route)
+      // Gradient's controls sit in the Controls sheet on a phone: measure them open too.
+      if (route === '/create/gradient') await openGradientControls(page)
       await page.waitForTimeout(150)
       const res = await page.evaluate(INK_WALK)
       measured += res.measured
