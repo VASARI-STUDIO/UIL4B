@@ -4,6 +4,7 @@ import { ToolLayout, ToolButton } from '../components/tool/ToolLayout'
 import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
+import useTabletPageSize from '../hooks/useTabletPageSize'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
@@ -34,11 +35,18 @@ import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
 
 
-// The stage's logical size per scene, and the phone's actual-size column.
+// The stage's logical size per scene, and the phone's actual-size column, whose height is only a
+// floor: the scene's own content sets it, so a scroll ends where the content does.
 const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
-const PHONE_VIEWPORT = { width: 360, height: 720 }
+const PHONE_VIEWPORT = { width: 360, height: 200 }
 const FRAME_GAP = 48
 const FRAME_MIN = 360
+// A short phone has less than FRAME_MIN above the dock; this still holds the four statuses.
+const PHONE_FRAME_MIN = 236
+// The phone App screen shows all four statuses in its full layout only when the box holds this much:
+// the stage's own bars and footer, plus the scene down to the last badge at its drawn scale (360 wide).
+const FULL_CHROME = 164
+const FULL_SCENE = 324
 
 // Sizes the preview to the room under its top, so the page never scrolls: the viewport's bottom,
 // less the body's own bottom padding.
@@ -48,9 +56,15 @@ function useFitFrame(ref) {
     if (!el) return undefined
     const run = () => {
       const body = el.closest('.tl-body')
-      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0) + (window.innerWidth < 768 ? 24 : 0)
+      // Under 768 the body's bottom padding is the dock and tab bar, so the preview stops right there.
+      const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
+      // A phone on its side is shorter still; it keeps the full height and scrolls.
+      const min = window.innerWidth < 768 && window.innerHeight >= 520 ? PHONE_FRAME_MIN : FRAME_MIN
       const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--stc-frame-h', `${Math.max(FRAME_MIN, room)}px`)
+      const height = Math.max(min, room)
+      el.style.setProperty('--stc-frame-h', `${height}px`)
+      // Too little for the full layout: the scene goes two by two (semantic-scenes.css).
+      el.toggleAttribute('data-compact', height < FULL_CHROME + FULL_SCENE * Math.min(1, el.clientWidth / PHONE_VIEWPORT.width))
     }
     run()
     window.addEventListener('resize', run)
@@ -86,6 +100,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const [rolesFocus, setRolesFocus] = useState(null)
   const frameRef = useRef(null)
   useFitFrame(frameRef)
+  const tabletPage = useTabletPageSize(frameRef, showPairs)
   // Both modes are measured once; the rail chips read the stage's mode from the same
   // result the pairs table prints, so the two cannot disagree.
   const both = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
@@ -203,7 +218,7 @@ export default function ColorStudio({ onCopy, toast }) {
     // `.stc` is the root every selector in semantic-color.css is scoped under.
     <ToolLayout className="stc" title="Semantic Colour" titleId="stc-title" items={items} primary={primary}>
       {panel && <ProjectPanel mode={panel} toast={toast} onClose={() => setPanel(null)} />}
-      {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={documentProjectName(exportProjectName({ projects, design }))} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={exportProjectName({ projects, design })} onClose={() => setExportOpen(false)} />}
       <div className="stc-page">
         <div className="stc-controls">
           <StartFromMenu activeBundle={api.activeBundle} infoHue={api.infoHue} baseIdx={api.baseIdx} onPick={api.pickBundle} />
@@ -248,7 +263,7 @@ export default function ColorStudio({ onCopy, toast }) {
                   flag={flag}
                   footerActions={footerActions}
                   panes={panes}
-                  viewport={narrow ? PHONE_VIEWPORT : VIEWPORTS[sceneId]}
+                  viewport={narrow ? PHONE_VIEWPORT : tabletPage || VIEWPORTS[sceneId]}
                 />
               )}
               {popup}

@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { applySlotIds, TABLE_FILE } from './kit-slot-ids.mjs'
 import { SLOT_PATCHES } from './kit-slot-patches.mjs'
 import { EDIT_PATCHES } from './kit-edit-patches.mjs'
+import { FIX_PATCHES } from './kit-fix-patches.mjs'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
@@ -382,7 +383,7 @@ export const LAYER_PATCHES = [
   ["03_themes/42_fieldwork/pages5.js", "const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = i === 0 && theme.source?.tintScale ? ((r) => ({ ...r, steps: r.steps.map((x, k) => ({ ...x, hex: theme.source.tintScale.ten[k] })) }))(ramp(field)) : ramp(field), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();", "const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = ownRamp(field, theme.source?.tintScale), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();"],
   ["03_themes/42_fieldwork/customer.js", "    // the first colour is the one the Tints tool scales: its row is the person's own ten steps\n    ramp(c.hex).steps.map((st, i) => (r === 0 && theme.source?.tintScale ? { ...st, hex: theme.source.tintScale.ten[i] } : st)).forEach((st, i) => {", "    // the colour the Tints tool scales shows the person's own ten steps\n    ownRamp(c.hex, theme.source?.tintScale).steps.forEach((st, i) => {"],
 ]
-LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES)
+LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES, ...FIX_PATCHES)
 export const PATCHES = [...BASE_PATCHES, ...LAYER_PATCHES]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]

@@ -308,6 +308,7 @@ const loadHook = (dom) => {
   rewrite(/import \{ lockScroll \} from '\.\.\/utils\/scrollLock\.js'/, '', 'the scrollLock import')
   rewrite(/import \{ markScrollContainers \} from '\.\.\/utils\/scrollContainment\.js'/, '',
     'the scrollContainment import')
+  rewrite(/import \{ useBackOnPhone \} from '\.\/useCloseOnBack\.js'/, '', 'the Back import')
   rewrite(/^export default function useModalDialog/m, 'function useModalDialog',
     'the hook export')
 
@@ -351,6 +352,8 @@ const loadHook = (dom) => {
       slot.deps = deps || null
     },
     getLenis: () => (dom.lenisPresent ? dom.lenis : null),
+    // Back needs a real history; 644-phone-back-closes-sheets.spec.js covers it in a browser.
+    useBackOnPhone: () => {},
     markScrollContainers: () => { dom.marked += 1; return () => { dom.unmarked += 1 } },
     requestAnimationFrame: (fn) => { const id = ++dom.frameSeq; dom.frames.push({ id, fn }); return id },
     cancelAnimationFrame: (id) => { dom.frames = dom.frames.filter((f) => f.id !== id) },
