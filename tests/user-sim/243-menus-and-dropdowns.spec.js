@@ -137,7 +137,8 @@ test.describe('Dropdown phone sheet at 390px', () => {
 async function openRatio(page) {
   await page.getByRole('button', { name: 'Fine tuning' }).click()
   await page.locator('#tsc-ratio').first().click()
-  const list = page.getByRole('listbox', { name: 'Scale ratio' })
+  // A phone shows the mobile end of the scale, so its list is named Mobile ratio.
+  const list = page.getByRole('listbox', { name: /^(Scale|Mobile) ratio$/ })
   await expect(list).toBeVisible()
   const bottom = () => list.evaluate((el) => el.getBoundingClientRect().bottom)
   await expect.poll(async () => { const first = await bottom(); await page.waitForTimeout(120); return first === await bottom() }, { message: 'the list has settled' }).toBe(true)

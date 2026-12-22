@@ -36,7 +36,6 @@ import path from 'node:path'
 import {
   APPROVED_CURRENCY,
   PLAN_LADDER,
-  cheapestPerMonth,
   formatMoney,
   purchasablePlans,
   resolvePlanLadder,
@@ -173,13 +172,13 @@ test('no tier that cannot reach checkout is advertised as an Offer', () => {
 test('the noscript sentence quotes the ladder and the real AI allowances', () => {
   const sentence = pricingSentence()
 
-  // "from $X" is cheapestPerMonth() over the purchasable tiers — the same
-  // arithmetic ProUpgradeModal's headline uses, so the static shell and the
-  // rendered app cannot lead with different prices.
-  const lead = cheapestPerMonth(resolvePlanLadder())
-  assert.ok(lead, 'the ladder produced no lead price')
-  assert.ok(sentence.includes(`from ${formatMoney(lead.perMonth, lead.currency)} ${CURRENCY_CODE}`),
-    `the sentence does not quote the ladder's lead price:\n${sentence}`)
+  // What each cadence charges, in the ladder's currency: a yearly price spread over
+  // twelve months is never quoted as the monthly one.
+  for (const plan of resolvePlanLadder().filter((p) => p.checkoutPlan)) {
+    const period = plan.months === 12 ? 'a year' : 'a month'
+    const amount = `${formatMoney(plan.total, plan.currency, { qualify: true })} ${period}`
+    assert.ok(sentence.includes(amount), `the sentence does not quote ${amount}:\n${sentence}`)
+  }
 
   // Every price-shaped string in it has to be an amount the ladder can produce.
   const allowed = new Set(resolvePlanLadder().flatMap((p) => [p.totalLabel, p.perMonthLabel]))
