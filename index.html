@@ -132,7 +132,7 @@ html[data-theme="dark"] .boot-line,html[data-theme="dark"] .boot-action,html[dat
    inert together and a signed-in visitor is painted the sales headline before
    the redirect. 47-lazy-route-readiness and 57-signed-in-session bind it.
    Inert on the other shells, which carry no hero at all. */
-html:not([data-hero-prepainted]) #boot-shell .hh-hero{display:none}
+html:not([data-hero-prepainted]) #boot-shell .hh-hero,html:not([data-hero-prepainted]) #boot-shell .mh-shell{display:none}
 .boot-shell-home .boot-nav{position:fixed;top:0;left:0;right:0;z-index:1;max-width:none;height:var(--nav-h,60px);margin:0;border-width:0 0 1px;border-radius:0;padding:0 clamp(18px,4vw,48px)}
 .boot-shell-home .boot-below{padding:0 clamp(18px,4vw,48px)}
 /* THE PAGE VARIANT. scripts/prerender.mjs writes `.boot-shell-page` for every

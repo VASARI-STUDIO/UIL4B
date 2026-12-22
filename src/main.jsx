@@ -25,6 +25,8 @@ import './styles/v3-overlays.css'
 import './styles/v3-marketing.css'
 import './styles/v3-edge.css'
 import { installDownloadObserver } from './utils/downloadObserver'
+import { PHONE_QUERY } from './components/home/phone/phoneCopy'
+import { loadPhoneHome } from './components/home/phone/loadPhoneHome'
 
 // Recent exports: every tool download is recorded where
 // they all pass — an <a download> being clicked. See utils/downloadObserver.js.
@@ -92,4 +94,11 @@ const mount = () => createRoot(document.getElementById('root')).render(
   </StrictMode>
 )
 
-awaitRouteChunks(window.location.pathname).then(mount, mount)
+// The sales page on a phone is one more chunk to wait for, so the shell's first
+// screen is replaced by the finished one.
+const salesOnPhone = /^\/(home\/?)?$/.test(window.location.pathname) && window.matchMedia?.(PHONE_QUERY).matches
+const phoneHome = salesOnPhone
+  ? Promise.race([loadPhoneHome().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 2000))])
+  : null
+
+Promise.all([awaitRouteChunks(window.location.pathname), phoneHome]).then(mount, mount)

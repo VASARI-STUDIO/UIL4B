@@ -1,0 +1,93 @@
+/* The phone sales page below its first screen. Loaded with that page's chunk,
+   which only a phone asks for. */
+
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/instrument-sans-latin.woff2') format('woff2'); }
+
+@media (max-width: 767px) {
+  .mh-kit { font-family: 'Instrument Sans', var(--hm-font), sans-serif; }
+  .mh .mh-h2 { font-size: 2.5rem; line-height: 1.02; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+  .mh img, .mh picture { display: block; max-width: 100%; }
+  .mh img { width: 100%; height: auto; }
+  .mh .mh-lede2 { margin-top: 12px; font-size: 1rem; line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
+  .mh .mh-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: 1rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+
+  .mh .mh-poster { margin-top: 28px; padding: 44px var(--g) 32px; }
+  /* Both headings share one cell, so the swap after the first Randomise moves nothing. */
+  .mh-swap .mh-h2, .mh .mh-poster-lede { display: grid; }
+  .mh-swap .mh-before, .mh-swap .mh-after { grid-area: 1 / 1; }
+  .mh-swap .mh-after, .mh-swap.mh-mixed .mh-before { visibility: hidden; }
+  .mh-swap.mh-mixed .mh-after { visibility: visible; }
+  .mh .mh-poster-lede { margin-top: 12px; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+  .mh .mh-poster .mh-mix { width: 100%; margin: 24px 0 8px; }
+  .spectrum.spectrum-home .mh .mh-poster :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .mh-big { display: block; margin-top: 32px; color: var(--m1); }
+  .mh .mh-big svg { width: 100%; height: auto; }
+
+  .mh-tools { padding-top: 64px; }
+  .mh .mh-tools .mh-h2 { padding-bottom: 28px; }
+  .mh .mh-tool { display: block; text-decoration: none; }
+  .spectrum.spectrum-home .mh .mh-tool:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  .mh-n { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 56px; padding: 0 var(--g); font-size: 1rem; font-weight: 500; }
+  .mh-n svg { width: 20px; height: 20px; }
+  .mh-face { display: block; padding: 26px var(--g) 14px; font-size: 17vw; line-height: .94; letter-spacing: -.05em; font-weight: 600; }
+  .mh-set { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .mh-set > span { aspect-ratio: 1; display: grid; place-items: center; }
+  .mh .mh-set svg { width: 44px; height: 44px; }
+  .mh-set > .mh-one { grid-area: 1 / 1 / 3 / 3; }
+  .mh .mh-set .mh-one svg { width: 62%; height: auto; }
+  .mh .mh-photo { height: 260px; object-fit: cover; object-position: 78% 50%; }
+  .mh-less { display: block; padding: 22px var(--g) 6px; font-size: 1rem; }
+  .mh-less b { display: block; font-size: 14.4vw; line-height: 1; letter-spacing: -.05em; font-weight: 600; }
+  .mh-less > span { display: block; margin-top: 8px; }
+  .mh .mh-all { padding-top: 16px; }
+
+  .mh-out { padding-top: 64px; }
+  .mh .mh-file { margin-top: 28px; padding: 0 var(--g); }
+  .mh-name { display: flex; align-items: center; gap: 10px; min-height: 56px; font: 400 .875rem/1.5 'Geist Mono', monospace; overflow-wrap: anywhere; }
+  .mh .mh-name svg { width: 22px; height: 22px; }
+  .mh .mh-see { display: block; font-weight: 500; text-decoration: none; }
+  .mh a.mh-see > span { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+  .mh-see > span svg { width: 20px; height: 20px; }
+  .spectrum.spectrum-home .mh a.mh-see:focus-visible { outline: 2px solid currentColor; }
+  .mh .mh-file figcaption { padding: 12px 0 18px; font-size: .875rem; line-height: 1.43; }
+  .mh .mh-file a.mh-see + figcaption { padding-top: 0; }
+
+  .mh-kits { padding-top: 64px; }
+  .mh-ad { position: relative; margin-top: 28px; color: #FFFFFF; background: #2B2A2C; }
+  .mh .mh-ad img { aspect-ratio: 390 / 440; object-fit: cover; }
+  .mh .mh-ad p { position: absolute; left: var(--g); top: 22px; font-size: 11.8vw; line-height: .98; letter-spacing: -.05em; font-weight: 600; }
+  .mh-sig { display: block; width: 96px; margin-top: 20px; }
+  .mh .mh-sig svg { width: 100%; height: auto; }
+  .mh .mh-four { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; padding: 0 0 1px; list-style: none; background: var(--hm-line); }
+  .mh-four li { background: var(--hm-ground); }
+  .mh .mh-four img { aspect-ratio: 16 / 9; }
+  .mh-four li > span { display: flex; align-items: center; min-height: 40px; padding: 0 var(--g); font-size: .875rem; border-top: 1px solid var(--hm-line); }
+
+  .mh-plans { padding-block: 72px 48px; }
+  .mh-plans .mh-h2 > span { display: block; }
+  .mh .mh-pro { margin: 28px var(--g) 0; padding: 22px 20px 20px; border: 1.5px solid transparent; border-radius: 24px; background: linear-gradient(var(--hm-ground), var(--hm-ground)) padding-box, conic-gradient(from 210deg, #C9503F, #D9A23B, #4C9A5F, #3E6FD1, #8A56B8, #C9503F) border-box; }
+  .mh .mh-plans h3 { font-size: 1rem; font-weight: 700; }
+  .mh-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1rem; }
+  .mh .mh-amount { margin-top: 12px; }
+  .mh-price { font-size: 3.25rem; line-height: 1; letter-spacing: -.045em; font-weight: 500; }
+  .mh-save { color: #1B6B3A; border: 1px solid currentColor; border-radius: 14px; padding: 3px 10px; font-size: .875rem; line-height: 1.43; font-weight: 500; }
+  [data-theme="dark"] .mh-save { color: #7FD6A0; }
+  .mh .mh-sm { margin-top: 8px; font-size: .875rem; line-height: 1.43; color: var(--hm-ink-2); }
+  .mh .mh-plans ul { list-style: none; padding: 0; margin: 16px 0 8px; }
+  .mh-plans li { padding: 10px 0; border-top: 1px solid var(--hm-line); font-size: 1rem; line-height: 1.5; }
+  .mh .mh-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; margin-top: 12px; padding: 0 20px 0 22px; border: 2px solid var(--hm-ink); border-radius: 26px; color: var(--hm-ink); font-size: 1rem; font-weight: 600; text-decoration: none; transition: transform 150ms ease-out; }
+  .mh-pill svg { width: 18px; height: 18px; }
+  .mh .mh-pill:active { transform: scale(.97); }
+  .mh .mh-cancel { margin-top: 12px; }
+  .mh .mh-free { padding: 48px var(--g) 0; }
+  .mh .mh-free .mh-link { margin-top: 12px; }
+}
+
+@media (max-width: 339px) {
+  .mh .mh-h2 { font-size: 2.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mh .mh-pill { transition: none; }
+  .mh .mh-pill:active { transform: none; }
+}

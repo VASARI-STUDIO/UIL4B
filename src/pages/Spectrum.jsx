@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import useMediaQuery from '../hooks/useMediaQuery'
+import { PHONE_QUERY } from '../components/home/phone/phoneCopy'
+import { loadPhoneHome, loadedPhoneHome } from '../components/home/phone/loadPhoneHome'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeHero from '../components/home/HomeHero'
@@ -18,11 +21,15 @@ import { usePageAnchors } from '../components/spectrum/usePageAnchors'
 import '../styles/pages/spectrum.css'
 import '../styles/pages/home-tokens.css'
 import '../styles/pages/home-hero.css'
+import '../styles/pages/home-phone-first.css'
 
 // The sales page: hero, bookmarks, try the tools, exports, examples, proof,
 // plans and the final call, then the footer. Every section is a landmark target
 // with an id (#top #bookmarks #try #exports #examples #proof #plans #start) and
 // an h2 that takes focus when a link jumps to it.
+//
+// A phone gets its own page in place of these sections (components/home/phone),
+// chosen on the first render, so neither width downloads the other's.
 //
 // Pricing detail lives at /plans; the Pro calls to action and "View plans" go
 // there. "Open the toolkit" goes straight to /projects for everyone, signed out
@@ -46,7 +53,13 @@ const HomePlans = lazy(loadPlans)
 export default function Spectrum() {
   usePageAnchors()
   const below = useBelowFoldReady()
-  useEffect(() => prefetchBelowFold(), [])
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [Phone, setPhone] = useState(loadedPhoneHome)
+  useEffect(() => (phone ? undefined : prefetchBelowFold()), [phone])
+  // Already loaded when the page was opened here; fetched on an in-app visit.
+  useEffect(() => {
+    if (phone && !Phone) loadPhoneHome().then((C) => setPhone(() => C), () => {})
+  }, [phone, Phone])
 
   return (
     <div className="spectrum spectrum-home">
@@ -57,33 +70,37 @@ export default function Spectrum() {
       <AutoplayOwner>
       <main id="main" tabIndex={-1}>
 
-        <HomeHero />
+        {phone ? (Phone ? <Phone /> : <div style={{ minHeight: '100vh' }} />) : (
+          <>
+          <HomeHero />
 
-        {/* ── Bookmarks ───────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={loadBookmarks}><HomeBookmarks /></DeferredSection>
+          {/* ── Bookmarks ───────────────────────────────────────────────────── */}
+          <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={loadBookmarks}><HomeBookmarks /></DeferredSection>
 
-        {/* ── Try the tools (slot) ────────────────────────────────────────── */}
-        <section id="try" aria-labelledby="try-h">
-          <DeferredSection ready={below} size="try" load={loadTry}><HomeTry /></DeferredSection>
-        </section>
+          {/* ── Try the tools (slot) ────────────────────────────────────────── */}
+          <section id="try" aria-labelledby="try-h">
+            <DeferredSection ready={below} size="try" load={loadTry}><HomeTry /></DeferredSection>
+          </section>
 
-        {/* ── Exports: renders its own <section id="exports"> ─────────────── */}
-        <DeferredSection ready={below} holdId="exports" size="exports" load={loadExports}><HomeExports /></DeferredSection>
+          {/* ── Exports: renders its own <section id="exports"> ─────────────── */}
+          <DeferredSection ready={below} holdId="exports" size="exports" load={loadExports}><HomeExports /></DeferredSection>
 
-        {/* ── Examples (slot) ─────────────────────────────────────────────── */}
-        <section id="examples" aria-labelledby="examples-h" data-slot="examples">
-          <DeferredSection ready={below} size="examples" load={loadShowcase}><HomeShowcase /></DeferredSection>
-        </section>
+          {/* ── Examples (slot) ─────────────────────────────────────────────── */}
+          <section id="examples" aria-labelledby="examples-h" data-slot="examples">
+            <DeferredSection ready={below} size="examples" load={loadShowcase}><HomeShowcase /></DeferredSection>
+          </section>
 
-        {/* ── Proof ───────────────────────────────────────────────────────── */}
-        <HomeProof />
+          {/* ── Proof ───────────────────────────────────────────────────────── */}
+          <HomeProof />
 
-        {/* ── Plans (slot) ────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="plans" size="plans" load={loadPlans}><HomePlans /></DeferredSection>
+          {/* ── Plans (slot) ────────────────────────────────────────────────── */}
+          <DeferredSection ready={below} holdId="plans" size="plans" load={loadPlans}><HomePlans /></DeferredSection>
 
-        {/* ── Final call: last child of main. The light behind it is drawn on
-            the footer's box, so this section paints nothing of its own. ───── */}
-        <HomeFinalCall toolkitTo="/projects" lead={null} />
+          {/* ── Final call: last child of main. The light behind it is drawn on
+              the footer's box, so this section paints nothing of its own. ───── */}
+          <HomeFinalCall toolkitTo="/projects" lead={null} />
+          </>
+        )}
       </main>
       </AutoplayOwner>
 

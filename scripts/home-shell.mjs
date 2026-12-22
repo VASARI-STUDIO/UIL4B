@@ -95,6 +95,9 @@
 import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../src/components/spectrum/spectrumHero.js'
 import { NAV_DESTINATIONS } from '../src/data/navigation.js'
 import { logoSvg } from '../src/config/brandLogo.js'
+import {
+  BAND_NAMES, NOTE_START, OPENING_PALETTE, PATH_ARROW, PATH_OPEN_LOCK, PATH_SHUFFLE, PHONE_HEADLINE, PHONE_LEDE,
+} from '../src/components/home/phone/phoneCopy.js'
 
 /** Escape for text between tags. Same contract as prerender.mjs's `text()`. */
 const text = (s) => String(s)
@@ -256,6 +259,28 @@ const SHELL_SEARCH = `<div class="hh-search" aria-hidden="true" inert>
               <div class="sp-search"><div class="hcmd"><div class="hcmd-bar"><span class="hcmd-prompt">&gt;</span><input class="hcmd-input" type="text" tabindex="-1" readonly value="" placeholder="Search every tool"><span class="hcmd-kbd"><kbd>Ctrl K</kbd></span></div></div><span class="sp-search-ghost">Search for<span class="sp-search-rot">${text(SPECTRUM_SEARCH_PHRASES[0])}</span></span></div>
             </div>`
 
+const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`
+
+/**
+ * A phone's first screen, the same markup as
+ * src/components/home/phone/PhoneHome.jsx draws on a first visit. CSS shows it
+ * under 768px in place of the hero above (home-phone-first.css). Its links work
+ * before React arrives; its buttons start working when it does.
+ */
+function shellPhone() {
+  const bands = BAND_NAMES.map((name, i) => `<button type="button" class="mh-band mh-b${i + 1}" tabindex="-1"><span>${text(name)}</span><span class="mh-hex">${OPENING_PALETTE[i]}</span>${line(PATH_OPEN_LOCK)}</button>`).join('')
+  return `<div class="mh mh-shell">
+          <section class="mh-first">
+            <div class="mh-pad"><h1 class="mh-h1">${text(PHONE_HEADLINE[0])}<br>${text(PHONE_HEADLINE[1])}</h1><p class="mh-lede">${text(PHONE_LEDE)}</p></div>
+            <div>${bands}</div>
+            <div class="mh-pad">
+              <div class="mh-act"><button class="mh-mix" type="button" tabindex="-1">${line(PATH_SHUFFLE)}Randomise</button><p>${text(NOTE_START)}</p></div>
+              <a class="mh-go" href="/projects">Open the toolkit${line(PATH_ARROW)}</a>
+            </div>
+          </section>
+        </div>`
+}
+
 export function homeShellRoot() {
   return `${ROOT_OPEN}
   <div class="boot-shell boot-shell-home" id="boot-shell">
@@ -273,6 +298,7 @@ export function homeShellRoot() {
             ${SHELL_SEARCH}
           </div>
         </section>
+        ${shellPhone()}
       </main>
       <div class="boot-decoration" aria-hidden="true">
         <div class="boot-below">
