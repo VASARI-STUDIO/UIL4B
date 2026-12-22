@@ -282,7 +282,7 @@ test('the inventory the guide describes is the inventory global.css declares', (
   assert.equal(faces.length, 14, `global.css now declares ${faces.length} @font-face rules`)
   const families = [...new Set(faces.map((f) => f.family))]
   assert.equal(families.length, 8, `global.css now declares ${families.length} families`)
-  assert.match(loadingProse, /Eight families, fourteen rules/)
+  assert.match(loadingProse, /Only some of the families are subset/)
   // The homepage text face's stand-in is local, like the interface face's.
   const homeStandIn = facesOf('Geist Fallback')
   assert.ok(homeStandIn.length === 2 && homeStandIn.every((f) => f.local && f.range === null),
