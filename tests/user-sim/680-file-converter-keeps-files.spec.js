@@ -281,6 +281,32 @@ test('leaving mid-batch says on return how many images are left', async ({ page 
   await expect(names(page)).toHaveCount(3)
 })
 
+// BREAK: drop the `tell()` call in useStoppedByLeaving (keptStore.js).
+for (const job of [
+  { tab: 'animation', button: /^Build GIF/, says: /Building stopped when you left/, files: async page => [await photo(page, 'one.png'), await photo(page, 'two.png')] },
+  { tab: 'video', button: /^Convert to GIF/, says: /Converting stopped when you left/, files: clip },
+  { tab: 'frames', button: 'Extract Frames', says: /Extracting stopped when you left/, files: clip },
+]) {
+  test(`leaving the ${job.tab} tab’s job part-way says on return that it stopped, once`, async ({ page }) => {
+    // Neither the encoder nor a frame ever finishes, so the job is still running on leaving.
+    await page.route('**/*.wasm*', () => {})
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.toBlob = function never() {} })
+    await open(page)
+    await page.locator(`#fc-tab-${job.tab}`).tap()
+    await add(page, await job.files(page))
+    await shown(page).getByRole('button', { name: job.button }).first().tap()
+    await expect(shown(page).getByRole('button', { name: /^Cancel/ }).first()).toBeVisible()
+    await leave(page)
+    await comeBack(page)
+    await expect(page.locator('.toast.show')).toContainText(job.says)
+    await expect(page.locator('.toast.show')).toHaveCount(0, { timeout: 15000 })
+    await leave(page)
+    await comeBack(page)
+    await page.waitForTimeout(600)
+    await expect(page.locator('.toast.show')).toHaveCount(0)
+  })
+}
+
 test('more than the limit is dropped on leaving, and the page says so', async ({ page }) => {
   await open(page)
   await shown(page).locator('.fc-drop').first().evaluate((zone) => {

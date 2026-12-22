@@ -5,7 +5,7 @@ import DropZone from './DropZone'
 import JobStatus from './JobStatus'
 import AccountHint from '../tool/AccountHint'
 import { loadImage, prefersReducedMotion, revealResult, useGatedDownload } from './shared'
-import { useKept } from './keptStore'
+import { useKept, useStoppedByLeaving } from './keptStore'
 import {
   ANIMATION_FORMATS, FPS_MAX, FPS_MIN, MAX_ANIMATION_SIDE, MAX_FRAMES, PLAY_OPTIONS, QUALITY_LEVELS,
   animationSize, clampFps, describeTiming, findFormat, fitContain, formatBytes, frameName,
@@ -117,6 +117,7 @@ export default function AnimationBuilder({ toast, onHold }) {
   const effPlays = fmt.loops ? plays : 0
   const fpsVal = clampFps(fps)
   const busy = !!job
+  useStoppedByLeaving('an.running', busy, () => toast('Building stopped when you left. Your frames and settings are still here.', 'info'))
 
   // What a build depends on. A result built from a different signature is
   // labelled out of date rather than silently presented as the current one.
