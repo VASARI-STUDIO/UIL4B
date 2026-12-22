@@ -9,6 +9,13 @@
 //   - store.write: skip storage.setItem                               -> "the edits survive a reload"
 //   - useKitEdits / live-preview body: leave kitEdits out of the document request -> "the zip carries Sandbar"
 //   - CSS: .xk[data-kit-editing] .xk-ft{display:none} on a phone      -> "at 390 the tabs and the foot are reachable"
+//   - readingOf: swap the two readability answers                     -> "the picker says whether the kit's text reads"
+//   - putBackName / putBack: do nothing                              -> "put back returns the name and the old colour"
+//   - useShade: take no shade                                        -> "the nearest shade fixes it"
+//   - ColourSave: count every change in "+n"                         -> "counts the others"
+//   - useColourEdit.write: skip forgetColourNames                    -> "carry the new name"
+//   - kitJobs JOB_LABELS: swap Text and Panels                       -> "label matches the job the page prints"
+//   - CSS: a phone picker sheet 92vh tall                            -> "words, the picker, Pages and the keyboard"
 // Viewport shots only (fullPage turns touch off in mobile contexts).
 import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -22,6 +29,8 @@ import { serveExportRoutes } from './export-live.js'
 const FIVE = ['#2F6F5E', '#F2C14E', '#8FB8A8', '#F4F1EA', '#1D2B27']
 const SEVEN = [...FIVE, '#B4533C', '#3E5C8A']
 const PAGE_COLOUR = 'Colour name · The page'
+// FIVE[0] is the colour every kit uses for buttons and links.
+const ACTION = 'buttons and links'
 
 function savedProject(colors = FIVE) {
   const design = structuredClone(DEFAULT_DESIGN)
@@ -89,9 +98,11 @@ const stored = (page) => page.evaluate(() => ({
 }))
 const upper = (list) => list.map((c) => c.toUpperCase())
 
-async function pickColour(page, panel, name, hex) {
-  await panel.getByRole('button', { name: `${name} colour`, exact: true }).click()
-  const box = page.getByRole('dialog', { name: `${name} colour` })
+const swatchOf = (panel, job) => panel.getByRole('button', { name: `Change the ${job} colour`, exact: true })
+const pickerOf = (page, job) => page.getByRole('dialog', { name: new RegExp(`^(The )?${job.replace(/^the /, '')} colour$`, 'i') })
+async function pickColour(page, panel, job, hex) {
+  await swatchOf(panel, job).click()
+  const box = pickerOf(page, job)
   await box.getByLabel('Colour value').fill(hex)
   await box.getByLabel('Colour value').press('Enter')
   await page.keyboard.press('Escape')
@@ -286,7 +297,7 @@ test('phone keyboard up: the window shrinks to what is left, the foot steps asid
   })
   const { panel } = await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
-  const field = panel.getByLabel('Colour name · Fills')
+  const field = panel.getByLabel('Colour name · Buttons and links')
   await field.focus()
   await page.evaluate(() => window.__keyboard(480))
   const win = panel.locator('xpath=self::*[@data-kit-editing] | .//*[@data-kit-editing]').first()
@@ -326,8 +337,9 @@ for (const a4 of [false, true]) {
   test(`the longest allowed colour name on the narrowest swatch draws whole, on at most two lines (${a4 ? 'A4' : '16:9'})`, async ({ page }) => {
     test.setTimeout(90_000)
     const { panel, previews } = await setup(page, { a4 })
-    // "Text" has the smallest limit of this project's five fields (17).
-    const field = panel.getByLabel('Colour name · Text')
+    const narrowest = panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).filter({ has: page.locator('.xk-ct', { hasText: '/ 17' }) })
+    const field = narrowest.first().locator('input')
+    const slot = (await field.getAttribute('id')).replace('xk-f-', '').replace('_', '.')
     const limits = await panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).locator('.xk-ct').allInnerTexts()
     expect(Math.min(...limits.map((t) => Number(t.split('/')[1])))).toBe(17)
     const name = 'Deep Harbour Mist'
@@ -336,20 +348,20 @@ for (const a4 of [false, true]) {
     // Read the server's redraw, not the echo into the old page.
     await expect.poll(() => previews.at(-1)?.html.includes(name), { timeout: 15_000 }).toBe(true)
     await expect(panel.locator('.xk-ef-box iframe.is-pending')).toHaveCount(0)
-    await expect.poll(async () => (await measureSlot(page, 'palette.text-b3')).text).toBe(name)
+    await expect.poll(async () => (await measureSlot(page, slot)).text).toBe(name)
     await page.screenshot({ path: test.info().outputPath('626-longest-name.png') })
-    const m = await measureSlot(page, 'palette.text-b3')
+    const m = await measureSlot(page, slot)
     expect(m.lines).toBeLessThanOrEqual(2)
     expect(m.hits).toEqual([])
     expect(m.clipped).toBe(false)
   })
 }
 
-for (const [slot, label] of [['palette.text-b2', 'Panels'], ['palette.text-b6', null]]) {
+for (const slot of ['palette.text-b2', 'palette.text-b6']) {
   test(`a 20-letter single word on Toolbook ${slot} does not touch other text`, async ({ page }) => {
     test.setTimeout(90_000)
     const { panel, previews } = await setup(page, { colors: SEVEN })
-    const field = label ? panel.getByLabel(`Colour name · ${label}`) : panel.locator(`#xk-f-${slot.replace(/[^a-zA-Z0-9-]/g, '_')}`)
+    const field = panel.locator(`#xk-f-${slot.replace('.', '_')}`)
     await field.fill('Antidisestablishment')
     await expect(field).toHaveValue('Antidisestablishment')
     await expect.poll(() => previews.at(-1)?.html.includes('Antidisestablishment'), { timeout: 15_000 }).toBe(true)
@@ -447,7 +459,7 @@ for (const route of ['/create/palette', '/create/semantic-color', '/create/tint'
     let panel = await openPopup(page)
     await openEdit(panel)
     await drawn(page)
-    await pickColour(page, panel, 'Panels', NEW)
+    await pickColour(page, panel, ACTION, NEW)
     await expect.poll(async () => upper((await stored(page)).open.palette.colors)).toEqual(WITH_NEW)
 
     await page.keyboard.press('Escape')
@@ -460,7 +472,7 @@ for (const route of ['/create/palette', '/create/semantic-color', '/create/tint'
     panel = await openPopup(page)
     await openEdit(panel)
     await drawn(page)
-    await expect(panel.getByRole('button', { name: 'Panels colour', exact: true }).locator('.xk-chip')).toHaveCSS('background-color', 'rgb(40, 96, 122)')
+    await expect(swatchOf(panel, ACTION).locator('.xk-chip')).toHaveCSS('background-color', 'rgb(40, 96, 122)')
     expect(upper((await stored(page)).open.palette.colors)).toEqual(WITH_NEW)
     expect(upper((await stored(page)).saved.palette.colors)).toEqual(FIVE)
   })
@@ -476,7 +488,7 @@ test('Undo in the Palette tool takes back a colour changed in the editor', async
   const panel = await openPopup(page)
   await openEdit(panel)
   await drawn(page)
-  await pickColour(page, panel, 'Panels', NEW)
+  await pickColour(page, panel, ACTION, NEW)
   // The tool records its history after a quiet spell.
   await page.waitForTimeout(1500)
   await page.keyboard.press('Escape')
@@ -506,8 +518,8 @@ test('Save to the project writes only the changed colour, and the exported file 
   await openEdit(panel)
   await drawn(page)
   const savedBefore = (await stored(page)).saved
-  await pickColour(page, panel, 'Panels', NEW)
-  await expect(panel).toContainText('Unsaved colour change')
+  await pickColour(page, panel, ACTION, NEW)
+  await expect(panel).toContainText('Colour not saved yet')
   expect((await stored(page)).saved).toEqual(savedBefore)
   await panel.getByRole('button', { name: 'Save to Kerbside' }).click()
   await expect(panel).toContainText('Saved to Kerbside.')
@@ -524,8 +536,8 @@ test('Save to the project writes only the changed colour, and the exported file 
 test('a dragged pick is one Undo step, and the swatch works from the keyboard', async ({ page }) => {
   test.setTimeout(90_000)
   const { panel } = await setup(page)
-  const swatch = panel.getByRole('button', { name: 'Panels colour', exact: true })
-  const box = page.getByRole('dialog', { name: 'Panels colour' })
+  const swatch = swatchOf(panel, ACTION)
+  const box = pickerOf(page, ACTION)
 
   await swatch.focus()
   await page.keyboard.press('Enter')
@@ -550,3 +562,248 @@ test('a dragged pick is one Undo step, and the swatch works from the keyboard', 
   expect(upper((await stored(page)).open.palette.colors)).toEqual(FIVE)
   await expect(undo).toHaveAttribute('aria-disabled', 'true')
 })
+
+// ---- putting back, how a colour reads, the refusal, the unsaved line --------------------------------------------------------
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+const fieldOf = (panel, label) => panel.getByLabel(`Colour name · ${label}`, { exact: true })
+const openColours = async (page) => upper((await stored(page)).open.palette.colors)
+
+test('put back returns the name and the old colour, each as one Undo step', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  const undo = panel.getByRole('button', { name: 'Undo', exact: true })
+
+  const name = fieldOf(panel, 'Panels')
+  const kitWord = await name.inputValue()
+  expect(kitWord).not.toBe('')
+  await name.fill('Sandbar')
+  await name.blur()
+  await panel.getByRole('button', { name: `Put back ${kitWord}`, exact: true }).click()
+  await expect(name).toHaveValue(kitWord)
+  await undo.click()
+  await expect(name).toHaveValue('Sandbar')
+
+  await pickColour(page, panel, ACTION, NEW)
+  await panel.getByRole('button', { name: 'Put back the old colour', exact: true }).click()
+  await expect.poll(() => openColours(page)).toEqual(FIVE)
+  await expect(panel.getByRole('button', { name: 'Put back the old colour', exact: true })).toHaveCount(0)
+  await undo.click()
+  await expect.poll(() => openColours(page)).toEqual(WITH_NEW)
+})
+
+test('the picker says whether the kit\'s text reads on the colour', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  await swatchOf(panel, ACTION).click()
+  const box = pickerOf(page, ACTION)
+  const value = box.getByLabel('Colour value')
+  // White on #767676 is 4.54:1; on #777777 it is 4.48:1 and the kit's dark text is lower still.
+  for (const [hex, words] of [['#767676', 'Easy to read'], ['#777777', 'Hard to read'], ['#767676', 'Easy to read']]) {
+    await value.fill(hex)
+    await value.press('Enter')
+    await expect(box.locator('.xk-read')).toHaveText(words)
+  }
+})
+
+test('a page colour that is too dark is explained in the picker, and the nearest shade fixes it', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  await swatchOf(panel, 'page').click()
+  const box = pickerOf(page, 'page')
+  const value = box.getByLabel('Colour value')
+  await value.fill('#7C3AED')
+  await value.press('Enter')
+  await expect(box).toContainText('The page needs a light colour, so the kit used its own.')
+  await box.getByRole('button', { name: 'Use the nearest light shade', exact: true }).click()
+  // Hand-checked: the lightest-necessary tint of #7C3AED the kit accepts as a page.
+  await expect(value).toHaveValue(/^#?E2D4FB$/i)
+  await expect(box).not.toContainText('so the kit used its own')
+  await expect(box.locator('.xk-read')).toHaveText('Easy to read')
+  await expect.poll(async () => (await openColours(page))[3]).toBe('#E2D4FB')
+})
+
+test('the unsaved line shows the old and new colour, and counts the others', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  await pickColour(page, panel, ACTION, NEW)
+  const one = panel.getByRole('img', { name: `${FIVE[0]} is now ${NEW}`, exact: true })
+  await expect(one.locator('span').nth(0)).toHaveCSS('background-color', rgb(FIVE[0]))
+  await expect(one.locator('span').nth(1)).toHaveCSS('background-color', rgb(NEW))
+  await expect(one.locator('b')).toHaveCount(0)
+  // Opened from the keyboard: one click here is lost to the layout fault that has its own test below.
+  await swatchOf(panel, 'panels').press('Enter')
+  const box = pickerOf(page, 'panels')
+  await box.getByLabel('Colour value').fill('#C2410C')
+  await box.getByLabel('Colour value').press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(panel.getByRole('img', { name: `${FIVE[0]} is now ${NEW}, and 1 more`, exact: true }).locator('b')).toHaveText('+1')
+})
+
+test('after Escape closes a picker, one click on a colour square further down opens its picker', async ({ page }) => {
+  test.setTimeout(60_000)
+  const { panel } = await setup(page)
+  await swatchOf(panel, ACTION).click()
+  await expect(pickerOf(page, ACTION)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(swatchOf(panel, ACTION)).toBeFocused()
+  await swatchOf(panel, 'panels').click()
+  await expect(pickerOf(page, 'panels')).toBeVisible()
+})
+
+test('after a colour change the field and the page both carry the new name', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel, previews } = await setup(page)
+  const field = fieldOf(panel, 'Buttons and links')
+  const slot = (await field.getAttribute('id')).replace('xk-f-', '').replace('_', '.')
+  const onPage = () => frame(page).locator(`.pg:visible [data-slot="${slot}"]`).first().innerText().then((t) => t.trim()).catch(() => '')
+  const old = await field.inputValue()
+  await expect.poll(onPage).toBe(old)
+  const drawsBefore = previews.length
+  await pickColour(page, panel, ACTION, '#C2410C')
+  await expect.poll(() => previews.length, { timeout: 15_000 }).toBeGreaterThan(drawsBefore)
+  await expect(panel.locator('.xk-busy')).toHaveCount(0)
+  await expect(panel.locator('.xk-ef-box iframe.is-pending')).toHaveCount(0)
+  await expect.poll(onPage).not.toBe(old)
+  const now = await onPage()
+  await expect(field).toHaveValue(now)
+  // A late report from the replaced page would put the old name back.
+  await page.waitForTimeout(1500)
+  await expect(field).toHaveValue(now)
+})
+
+// Where each kit prints a colour's job sentence, counted from its hex line in the page's own reading order (read off each page).
+const JOB_AT = { Toolbook: 1, Foundry: -1, Fieldwork: -1, Daybook: -2 }
+const SENTENCE = {
+  'The page': 'The ground most pages sit on.',
+  'Buttons and links': 'Buttons, links and the one thing to do next.',
+  Text: 'Text, lines and the mark.',
+  Panels: 'Panels and the second surface.',
+  Highlight: 'The one highlight on a page.',
+}
+for (const kit of Object.keys(JOB_AT)) {
+  test(`${kit}: every colour field's label matches the job the page prints beside its hex`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const { panel } = await setup(page, { kit })
+    await panel.locator('.xk-ed p.xk-hp').filter({ hasText: 'Colour names show on' }).locator('button.xk-link').click()
+    const words = () => frame(page).locator('.pg:visible').first().evaluate((pg) => {
+      const out = [], walk = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT)
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.trim()) out.push(n.nodeValue.trim())
+      return out
+    }).catch(() => [])
+    await expect.poll(async () => (await words()).includes(FIVE[0]), { timeout: 15_000 }).toBe(true)
+    const texts = await words()
+    const fields = await panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).evaluateAll((els) => els.map((el) => {
+      const c = getComputedStyle(el.querySelector('.xk-chip')).backgroundColor.match(/\d+/g).slice(0, 3)
+      return { label: el.querySelector('label').textContent.replace('Colour name · ', ''), hex: `#${c.map((v) => Number(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase() }
+    }))
+    expect(fields.map((f) => f.label).sort()).toEqual(Object.keys(SENTENCE).sort())
+    for (const f of fields) {
+      const at = texts.indexOf(f.hex)
+      expect(at, `${f.hex} is printed on the page`).toBeGreaterThanOrEqual(0)
+      expect(texts[at + JOB_AT[kit]], `${f.label} ${f.hex}`).toBe(SENTENCE[f.label])
+    }
+  })
+}
+
+test('Fieldwork: picking in the field that names the buttons colour changes that colour and no other', async ({ page }) => {
+  test.setTimeout(90_000)
+  // Toolbook's name for FIVE[0], so the same colour is found on Fieldwork by the words in its field.
+  const { panel } = await setup(page, { kit: 'Fieldwork' })
+  const fields = panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' })
+  await expect.poll(() => fields.locator('input').evaluateAll((els) => els.map((el) => el.value))).toContain('Muted Botanica')
+  const at = (await fields.locator('input').evaluateAll((els) => els.map((el) => el.value))).indexOf('Muted Botanica')
+  await fields.nth(at).getByRole('button', { name: /^Change the .+ colour$/ }).click()
+  const box = page.getByRole('dialog', { name: / colour$/ })
+  await box.getByLabel('Colour value').fill(NEW)
+  await box.getByLabel('Colour value').press('Enter')
+  await expect.poll(() => openColours(page)).toEqual(WITH_NEW)
+})
+
+// ---- phones with the browser's bars up -------------------------------------------------------------------------------------
+const stubViewport = (page) => page.addInitScript(() => {
+  const vv = new EventTarget()
+  let height = null
+  Object.defineProperties(vv, {
+    height: { get: () => height ?? window.innerHeight },
+    width: { get: () => window.innerWidth },
+    offsetTop: { get: () => 0 }, offsetLeft: { get: () => 0 }, pageTop: { get: () => 0 }, pageLeft: { get: () => 0 }, scale: { get: () => 1 },
+  })
+  Object.defineProperty(window, 'visualViewport', { get: () => vv })
+  window.__keyboard = (h) => { height = h; vv.dispatchEvent(new Event('resize')) }
+})
+
+/** Whole inside the screen, and the thing a finger at its middle would hit. */
+const reachable = (locator) => locator.evaluate((el) => {
+  const b = el.getBoundingClientRect()
+  const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+  return b.width > 0 && b.top >= -1 && b.bottom <= window.innerHeight + 1 && Boolean(hit) && (el === hit || el.contains(hit))
+})
+// Boxes in the window that cut content off with no way to scroll to it.
+const clippedBoxes = (panel) => panel.locator('.xk-ed, .xk-ed *').evaluateAll((els) => els.filter((el) => {
+  const s = getComputedStyle(el)
+  return el.clientHeight > 1 && el.scrollHeight > el.clientHeight + 2 && s.overflowY === 'hidden'
+}).map((el) => el.className))
+
+for (const height of [844, 664, 600]) {
+  test(`at 390x${height} words, the picker, Pages and the keyboard are all usable`, async ({ page }) => {
+    test.setTimeout(120_000)
+    let crashed = 0
+    page.on('crash', () => { crashed += 1 })
+    await stubViewport(page)
+    const { panel } = await setup(page)
+    await page.setViewportSize({ width: 390, height })
+    const shot = (name) => page.screenshot({ path: test.info().outputPath(`626-${name}-390x${height}.png`) })
+    const pagePicture = panel.locator('.xk-ef-box')
+
+    await expect.poll(() => reachable(primaryButton(page))).toBe(true)
+    await drawn(page)
+    await shot('words')
+    const lastField = panel.locator('.xk-ed .xk-fd input, .xk-ed .xk-fd textarea').last()
+    await lastField.scrollIntoViewIfNeeded()
+    await expect.poll(() => reachable(lastField)).toBe(true)
+    expect(await clippedBoxes(panel)).toEqual([])
+
+    const swatch = swatchOf(panel, ACTION)
+    await swatch.scrollIntoViewIfNeeded()
+    await swatch.click()
+    const box = pickerOf(page, ACTION)
+    await expect(box).toBeVisible()
+    await box.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+    await shot('picker')
+    await expect.poll(() => reachable(box.getByLabel('Colour value'))).toBe(true)
+    await expect.poll(() => reachable(box.getByRole('button', { name: 'Done', exact: true }))).toBe(true)
+    // The page being edited is whole and above the picker.
+    const pic = await pagePicture.boundingBox()
+    const top = (await box.boundingBox()).y
+    test.info().annotations.push({ type: 'page-and-picker', description: `page ${Math.round(pic.y)}-${Math.round(pic.y + pic.height)}, picker from ${Math.round(top)}` })
+    expect(pic.y).toBeGreaterThanOrEqual(0)
+    expect(pic.y + pic.height).toBeLessThanOrEqual(top + 1)
+    await box.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(box).toHaveCount(0)
+    await expect.poll(() => reachable(primaryButton(page))).toBe(true)
+
+    await panel.getByRole('tab', { name: /^Pages/ }).click()
+    await shot('pages')
+    await expect.poll(() => reachable(primaryButton(page))).toBe(true)
+    const lastRow = panel.locator('.xk-pl li').last()
+    await lastRow.scrollIntoViewIfNeeded()
+    await expect(lastRow).toBeInViewport({ ratio: 0.9 })
+    expect(await clippedBoxes(panel)).toEqual([])
+    await noSidewaysScroll(page)
+
+    await panel.getByRole('tab', { name: /^Words/ }).click()
+    const field = fieldOf(panel, 'Buttons and links')
+    await field.focus()
+    const left = height - 300
+    await page.evaluate((h) => window.__keyboard(h), left)
+    const win = panel.locator('xpath=self::*[@data-kit-editing] | .//*[@data-kit-editing]').first()
+    await expect.poll(async () => Math.round((await win.boundingBox()).height)).toBe(left)
+    await field.scrollIntoViewIfNeeded()
+    await expect.poll(async () => { const b = await field.boundingBox(); const w = await win.boundingBox(); return b.y >= w.y - 1 && b.y + b.height <= w.y + w.height + 1 }).toBe(true)
+    await shot('keyboard')
+    await page.evaluate(() => window.__keyboard(null))
+    await expect.poll(() => reachable(primaryButton(page))).toBe(true)
+    await drawn(page)
+    expect(crashed).toBe(0)
+  })
+}

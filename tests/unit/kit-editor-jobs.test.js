@@ -105,3 +105,8 @@ test('putting one colour back leaves the other change alone', () => {
   assert.deepEqual(back.colors, [FIVE[0], FIVE[1], '#C2410C', FIVE[3], FIVE[4]])
   assert.deepEqual(noteChange(palette.colourChanges, '#28607A', FIVE[0]), [{ from: FIVE[2], to: '#C2410C' }])
 })
+
+test('when two places hold one colour, only the place asked for changes', () => {
+  const twice = designOf([FIVE[0], FIVE[1], FIVE[0], FIVE[3], FIVE[4]]).palette
+  assert.deepEqual(replaceColour(twice, FIVE[0], '#28607A', 2).colors, [FIVE[0], FIVE[1], '#28607A', FIVE[3], FIVE[4]])
+})
