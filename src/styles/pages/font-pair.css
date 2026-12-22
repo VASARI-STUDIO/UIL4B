@@ -265,7 +265,7 @@ html.has-tabbar:has(.fpr-page) { scroll-padding-bottom: calc(var(--tabbar-h) + 7
    and lifts whatever else follows the toast. From 768px the toast's own lift already clears the shorter dock. */
 @media (max-width: 767px) {
   html:has(.fpr-page .fpr-dock) { --toast-dock: 188px; }
-  html:has(.fpr-page .fpr-dock) .toast { bottom: var(--fpr-toast-bottom, calc(var(--tabbar-h, 0px) + 204px)); }
+  html:has(.fpr-page .fpr-dock) .toast { bottom: var(--fpr-toast-bottom, calc(var(--tabbar-h, 0px) + 204px + env(safe-area-inset-bottom, 0px))); }
   /* The scene picker and Faces open over the preview: the message waits behind them. */
   html:has(.fpr-page .ps-sheet) .toast { visibility: hidden; }
 }
