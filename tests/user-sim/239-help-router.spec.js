@@ -9,8 +9,9 @@ import { expectRendered, go, signIn, watch } from './helpers.js'
 import { HELP_JOBS, SOON_TOOLS } from '../../src/data/helpStart.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { freeFormats } from '../../src/config/exportFormats.js'
-import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
-import { generateTintScale, T_LABELS } from '../../src/utils/colors.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
+import { T_LABELS } from '../../src/utils/colors.js'
+import { tintsFor } from '../../src/utils/projectTints.js'
 
 const VISITOR_JOBS = HELP_JOBS.filter((j) => !j.adminOnly)
 const FREE_FORMATS = freeFormats()
@@ -196,7 +197,7 @@ test.describe('Help router: today\'s content is still here', () => {
 
     // A new base colour regenerates every stop through the same function.
     await page.locator('.hlr-seed-hex').fill('#FF3366')
-    const ramp = generateTintScale({ ...tintConfigFor(DEFAULT_DESIGN), hex: '#ff3366' })
+    const ramp = tintsFor('#ff3366').scale
     const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})` }
     await expect.poll(() => page.locator('.hlr-stop-sw').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)))
       .toEqual(ramp.map(rgb))
