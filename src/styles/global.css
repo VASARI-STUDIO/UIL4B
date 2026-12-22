@@ -4323,6 +4323,8 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    that is not working. */
 .notice-stack{position:fixed;top:calc(var(--nav-top) + var(--nav-h));left:0;right:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:119;background:var(--card);border-bottom:1px solid var(--bh)}
 .notice-stack:empty{display:none}
+/* An open account menu drops from under the bar into the strip's place; the strip goes beneath the bar's layer so every row stays pressable. */
+body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 /* The app-level offline notice — a row in the strip above, which is where its
    placement and z-index are now argued. */
 .offline-banner{display:flex;align-items:flex-start;gap:10px;width:min(560px,100%);margin:0 auto;padding:11px 16px}
