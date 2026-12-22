@@ -49,6 +49,7 @@ import { compareCardFor } from './compare-copy.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
 import { PRIVATE_SHELL_ROUTES, privateShellMeta } from './private-shells.mjs'
+import { extraPreloads } from './preload-extras.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -385,7 +386,7 @@ async function main() {
       assertPageShellApplied(body, content, `${route}/index.html`)
     }
 
-    const preload = preloadLinks(manifest, routePageFiles(route))
+    const preload = [preloadLinks(manifest, routePageFiles(route)), extraPreloads(route)].filter(Boolean).join('\n')
     if (preload) body = body.replace('</head>', () => `${preload}\n</head>`)
 
     const dir = path.join(dist, route.replace(/^\//, ''))

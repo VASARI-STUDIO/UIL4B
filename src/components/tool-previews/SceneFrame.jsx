@@ -37,11 +37,11 @@ export function sceneScale(fit, viewport, available, fill = false) {
  * `fit="width"` and `fill` (the scene's logical height grows to fill the stage), `bare` (no
  * toolbar or caption: the host prints the scale), and `scroll` (the scene keeps its own height, and the stage scrolls when it is taller), and
  * `moreBand` (the "More below" cue always gets its own band under the stage, as on a phone, never over the scene), and
- * `onScale(scale, size)`.
+ * `onScale(scale, size)`. A new `resetKey` (the scene's id) sends the stage back to the top.
  */
 export default function SceneFrame({
   viewport, children, label = 'Scene preview', caption, loading, error, attribution, overlay,
-  fit = 'contain', fill = false, bare = false, scroll: scrollProp = false, moreBand = false, onScale,
+  fit = 'contain', fill = false, bare = false, scroll: scrollProp = false, moreBand = false, onScale, resetKey,
 }) {
   const { width, height } = validateViewport(viewport)
   // A host-chrome stage fitted to width always scrolls rather than cutting a tall scene off.
@@ -69,6 +69,8 @@ export default function SceneFrame({
     observer.observe(element)
     return () => observer.disconnect()
   }, [scroll])
+  // Another scene opens at its top, before paint. Anything else (theme, width, colours) keeps the place.
+  useLayoutEffect(() => { if (stage.current) stage.current.scrollTop = 0 }, [resetKey])
   // The "More below" cue: shown while the stage scrolls and is not within 8px of its bottom.
   const [moreBelow, setMoreBelow] = useState(false)
   const [scrolls, setScrolls] = useState(false)
