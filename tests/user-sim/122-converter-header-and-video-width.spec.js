@@ -9,7 +9,7 @@
 // 2. THE VIDEO WIDTH FIELD
 // The Width field keeps what is typed (empty allowed) and settles on blur or
 // Enter: over 1920 caps at 1920, under 16 floors to 16, empty goes back to the
-// last real width. The helper line states the 1920 px limit.
+// clip's own width. The helper line states the 1920 px limit.
 //
 // MUTATIONS (each makes a test below go red):
 //   - FileConverter.jsx: put
@@ -74,7 +74,7 @@ test.describe('File converter: the Video width field', () => {
       watch(page, PERSONA)
       await page.setViewportSize({ width, height: width < 700 ? 844 : 900 })
       const field = await openVideoWithClip(page)
-      await expect(field).toHaveValue('480')
+      await expect(field, 'the field does not start at the clip\'s own width').toHaveValue('64')
 
       await field.click()
       await page.keyboard.press('ControlOrMeta+A')
@@ -86,7 +86,7 @@ test.describe('File converter: the Video width field', () => {
     })
   }
 
-  test('a value over 1920 caps and one under 16 floors to 16 on blur, and an empty field returns to the last real width', async ({ page }) => {
+  test('a value over 1920 caps and one under 16 floors to 16 on blur, and an empty field returns to the clip\'s own width', async ({ page }) => {
     watch(page, PERSONA)
     const field = await openVideoWithClip(page)
 
@@ -104,7 +104,7 @@ test.describe('File converter: the Video width field', () => {
     await field.blur()
     await field.fill('')
     await field.blur()
-    await expect(field, 'an empty field did not return to the last real width').toHaveValue('720')
+    await expect(field, 'an empty field did not return to the clip\'s own width').toHaveValue('64')
 
     await field.fill('0')
     await field.blur()

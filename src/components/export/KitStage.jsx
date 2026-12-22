@@ -123,7 +123,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> You can still look through the pages.</>
     if (own && !canLive) return null
-    if (own && canLive && !signedIn) return 'Log in to see your own brand here. These are the sample pages.'
+    if (own && canLive && !signedIn) return 'These are the sample pages. Log in to see your own brand here.'
     if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
     if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
     if (drawing) return 'Drawing your pages…'
@@ -191,7 +191,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     <section className="xk-st" aria-label="Preview" data-full={full ? '' : undefined}>
       {!full && (
         <div className="xk-sbar">
-          <div><Seg label="Whose brand" value={own && canLive ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">Sample: </span>{kit.sampleBrand}</>]]} /></div>
+          <div><Seg label="Whose brand" value={own && canLive && signedIn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">Sample: </span>{kit.sampleBrand}</>]]} /></div>
           {!phone && (web
             ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
             : <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />)}

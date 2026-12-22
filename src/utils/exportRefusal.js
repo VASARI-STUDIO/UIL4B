@@ -7,6 +7,9 @@ export const PLAN_CHECK_LINE = 'We couldn’t check your plan just now. Nothing 
 // A kit page the server will not draw because the project's own colours cannot reach the contrast the page needs (status 422, code
 // 'contrast'). Trying again gives the same answer, so the line says what to change. The server does not say which pair failed.
 export const KIT_PAGE_CONTRAST_LINE = 'Some of your colours are too close on this look’s page. Change a status colour in Semantic Colour or a colour in Palette, or pick another look.'
+// What a long export says once it has run for SLOW_AFTER_MS.
+export const SLOW_LINE = 'Still working. This can take up to two minutes.'
+export const SLOW_AFTER_MS = 15_000
 // Why the button is counting down after a 429.
 export const LIMIT_LINE = 'You’ve made a lot of exports in a short time.'
 

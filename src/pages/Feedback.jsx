@@ -79,7 +79,7 @@ export default function Feedback({ toast }) {
   const brokenPage = reason ? '' : sitePath(params.get('page'))
   const brokenFrom = brokenPage ? sitePath(params.get('referrer')) : ''
   const paymentFailed = PAYMENT_FAILED.has(params.get('reason')) || PAYMENT_FAILED.has(params.get('ref'))
-  const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot)
+  const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot, pageFeedbackSend.getSnapshot)
   const sentHeadingRef = useRef(null)
   const retryRef = useRef(null)
   const visibleRef = useRef(false)

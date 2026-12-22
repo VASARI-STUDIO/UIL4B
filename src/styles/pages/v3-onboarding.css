@@ -490,6 +490,37 @@
   .ob-right--b3 .ob-spec { padding: 16px; }
 }
 
+/* A short phone: the preview gives up height, so each step's main button is on screen on arrival. */
+@media (max-width: 767px) and (max-height: 700px) {
+  .ob { --ob-band: 96px; --ob-xh: 56px; }
+  .ob-right--b1 .ob-col-x,
+  .ob-right--b1 .ob-chip,
+  .ob-right--b1 .ob-shade { display: none; }
+  .ob-right--b2,
+  .ob-right--b3 { --ob-band: 56px; }
+  .ob-right--b2 .ob-spec,
+  .ob-right--b3 .ob-spec { margin-top: 32px; min-height: 0; padding: 12px 16px; }
+  .ob-right--b2 .ob-spec-h,
+  .ob-right--b3 .ob-spec-h { font-size: 28px; }
+  .ob-spec-b { -webkit-line-clamp: 2; }
+  .ob-right--b3 .ob-spec-p { margin: 8px 0 0; }
+  .ob-right--b3 .ob-rail-w { display: none; }
+  .ob-hello { margin-top: 4px; }
+  .ob-h1,
+  .ob-left--b2 .ob-h1,
+  .ob-left--b3 .ob-h1 { margin-top: 8px; }
+  .ob-fld,
+  .ob-left--b3 .ob-fld { margin-top: 12px; }
+  .ob-pairs { margin-top: 12px; }
+  .ob-pair { padding: 6px 12px; }
+}
+@media (max-width: 767px) and (max-height: 620px) {
+  .ob { --ob-band: 56px; }
+  .ob:has(.ob-hex:focus) .ob-right--b1 { --ob-band: 56px; }
+  .ob-right--b2 .ob-spec-b { display: none; }
+  .ob-h1 { font-size: 28px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .ob-pal.is-repaint .ob-col,
   html:not([data-reduced-motion="false"]) .ob-well-sw { transition: none; }

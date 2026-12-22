@@ -9,13 +9,12 @@ import { buildCSSVars } from '../utils/exportBuilder'
 import { activeColour, keptRamps, tintScaleOf } from '../utils/projectTints'
 import { SEMANTIC_LABELS, SEMANTIC_ROLES, semanticShades } from '../data/semanticPresets'
 import { savedColoursOf } from '../utils/savedColours'
-import { listNames } from '../utils/projectOverwrite'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { loadFont } from '../utils/googleFonts'
 import Glyph from '../components/userhome/Glyph'
 import ProjectActions from '../components/userhome/ProjectActions'
 import IconPicker from '../components/userhome/IconPicker'
 import ConfirmDialog from '../components/overlay/ConfirmDialog'
-import Dialog from '../components/overlay/Dialog'
 import ProjectLinkGone from '../components/userhome/ProjectLinkGone'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
 import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus, scaleSteps } from '../components/userhome/workspace'
@@ -119,14 +118,13 @@ function ProjectDetail({ id, toast }) {
   const { isPro, loading: planLoading } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, overwriteProject, overwritePlan, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept, projectsHeld,
+    loadProject, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
   } = useProject()
   const copy = useClipboard()
 
   // What the Save button says after a press, until the page is left or the save undone.
   const [saveNote, setSaveNote] = useState('')
-  // The plan being confirmed: saved parts would be replaced.
-  const [replacing, setReplacing] = useState(null)
+  const saveOver = useSaveOver()
   const [copied, setCopied] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState('')
@@ -224,37 +222,11 @@ function ProjectDetail({ id, toast }) {
       ? 'Complete and ready to export'
       : `${digest.done} of ${digest.total} parts set.${status.edited ? ` Edited ${status.edited}.` : ''}`
 
-  const commitSave = (kept) => {
-    let undo
-    try { undo = overwriteProject(project.id, { keepMissing: true }) } catch (err) { toast(err.message, 'error'); return }
-    // A save this browser refused is held in the open tab only, so it is not called saved.
-    setSaveNote(projectsHeld() ? '' : 'Saved')
-    const onAction = () => {
-      try { undo() } catch (err) { toast(err.message, 'error'); return }
-      setSaveNote('')
-      sayProjectKept(toast, `“${project.name}” is back as it was`)
-    }
-    sayProjectKept(toast, `Saved over “${project.name}”.${kept.length ? ` Its ${listNames(kept)} stayed.` : ''}`, 'success', { action: { label: 'Undo', onAction } })
-  }
-  const onSave = () => {
-    const plan = overwritePlan(project.id)
-    if (plan?.empty) {
-      setSaveNote('Nothing to save')
-      toast(`Your current design is empty, so “${project.name}” hasn’t changed.`, 'info')
-    } else if (plan?.unchanged) {
-      setSaveNote('Saved')
-      toast(`“${project.name}” already matches your current design.`, 'info')
-    } else if (plan?.replaced.length) setReplacing(plan)
-    else commitSave(plan?.kept || [])
-  }
-  const onReplace = () => {
-    // Another tab may have saved while this was open: ask again if the answer would now differ.
-    const plan = overwritePlan(project.id)
-    if (plan?.replaced.length && listNames(plan.replaced) !== listNames(replacing.replaced)) { setReplacing(plan); return }
-    setReplacing(null)
-    if (plan?.replaced.length) commitSave(plan.kept)
-    else onSave()
-  }
+  // This page doesn't show the current design, so nothing it lacks is ever stored from here.
+  const onSave = () => saveOver(project, {
+    keepMissing: true,
+    onDone: (result) => setSaveNote({ empty: 'Nothing to save', same: 'Saved', saved: 'Saved' }[result] || ''),
+  })
 
   const onCopy = (bandId) => {
     const text = bandId === 'palette'
@@ -641,23 +613,6 @@ function ProjectDetail({ id, toast }) {
         fieldLabel={`Type the project name to confirm deleting ${project.name}`}
         strip={savedColours.slice(0, 4).map((c) => c.hex)}
       />
-
-      <Dialog
-        open={!!replacing}
-        onClose={() => setReplacing(null)}
-        title={`Save over ${project.name}?`}
-        initialFocus=".ov-dialog-foot button"
-        describedBy="save-over-text"
-      >
-        <p id="save-over-text" className="ov-dialog-text">
-          Your current design will replace the saved <strong>{listNames(replacing?.replaced || [])}</strong>.
-          {replacing?.kept.length ? ` The ${listNames(replacing.kept)} will stay as saved.` : ''}
-        </p>
-        <div className="ov-dialog-foot">
-          <button type="button" className="ui-pill ui-pill-out" onClick={() => setReplacing(null)}>Cancel</button>
-          <button type="button" className="ui-pill ui-pill-ink" onClick={onReplace}>Replace and save</button>
-        </div>
-      </Dialog>
 
       {exporting && createPortal(
         <Suspense fallback={null}>

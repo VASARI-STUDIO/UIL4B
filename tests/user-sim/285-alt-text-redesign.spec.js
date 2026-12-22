@@ -78,19 +78,24 @@ function gate() {
 }
 
 /** A real PNG made in the page, so the tool has something to decode. */
-async function pngBytes(page) {
-  const b64 = await page.evaluate(() => {
+// `shade` makes each picture its own: the tool lists a second copy of a file once.
+async function pngBytes(page, shade = 0) {
+  const b64 = await page.evaluate((k) => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 200
     const x = c.getContext('2d'); x.fillStyle = '#1c40f2'; x.fillRect(0, 0, 320, 200)
+    const g = c.getContext('2d')
+    g.fillStyle = `rgb(${k * 40}, 0, 0)`
+    g.fillRect(0, 0, 2, 2)
     return c.toDataURL('image/png').split(',')[1]
-  })
+  }, shade)
   return Buffer.from(b64, 'base64')
 }
 
 async function addImages(page, names) {
-  const buffer = await pngBytes(page)
+  const buffers = []
+  for (let k = 0; k < names.length; k += 1) buffers.push(await pngBytes(page, k))
   await page.locator('.alt-dropzone input[type="file"]')
-    .setInputFiles(names.map((name) => ({ name, mimeType: 'image/png', buffer })))
+    .setInputFiles(names.map((name, k) => ({ name, mimeType: 'image/png', buffer: buffers[k] })))
   await expect(page.locator('.alt-row-ready')).toHaveCount(names.length, { timeout: 15000 })
 }
 

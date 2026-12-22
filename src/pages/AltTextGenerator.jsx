@@ -264,15 +264,23 @@ export default function AltTextGenerator({ toast }) {
     }))
     setItems(prev => [...prev, ...next])
 
+    const seen = [...items]
     for (const it of next) {
       try {
         const { base64, mimeType, previewUrl } = await fileToResizedBase64(it.file)
+        const twin = seen.find(p => p.size === it.size && p.base64 === base64)
+        if (twin) {
+          setItems(prev => prev.filter(p => p.id !== it.id))
+          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`)
+          continue
+        }
+        seen.push({ ...it, base64 })
         setItems(prev => prev.map(p => p.id === it.id ? { ...p, base64, mimeType, previewUrl, status: 'ready' } : p))
       } catch (err) {
         setItems(prev => prev.map(p => p.id === it.id ? { ...p, status: 'error', error: err.message } : p))
       }
     }
-  }, [toast])
+  }, [items, toast])
 
   const onInputChange = (e) => {
     handleFiles(e.target.files)

@@ -84,20 +84,25 @@ export default function useSemanticRoles(design, setStates) {
   const sourceOn = (role, sel) => roles[role] === sel
 
   // Custom: a pasted hex keeps its hue, rotated into the role's arc and clamped, so
-  // the role stays legible as itself. Returns false for text that is not a hex.
+  // the role stays legible as itself. Returns the colour the role becomes, or null for
+  // text that is not a hex and for white, greys and black, which have no hue to take.
   const setCustomHue = (role, hue) => setRoles((s) => ({ ...s, [role]: { custom: Math.round(hue) } }))
   const pickCustom = (role) => { if (!isCustom(roles[role])) setCustomHue(role, ROLE_ARCS[role].canonical) }
   const applyHex = (role, raw) => {
     const hex = (raw || '').trim().replace(/^#?/, '#')
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return false
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return null
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    if (Math.max(...rgb) - Math.min(...rgb) < 8) return null
     const arc = ROLE_ARCS[role]
     const mid = (arc.lo + arc.hi) / 2
     let h = hexToHsl(hex)[0]
     while (h - mid > 180) h -= 360
     while (h - mid < -180) h += 360
-    setCustomHue(role, Math.max(arc.lo, Math.min(arc.hi, h)))
-    return true
+    const hue = Math.round(Math.max(arc.lo, Math.min(arc.hi, h)))
+    setCustomHue(role, hue)
+    return resolveStateShades(role, { custom: hue }, infoHue)[baseIdx].toUpperCase()
   }
+  const restoreRole = (role, sel) => setRoles((s) => ({ ...s, [role]: sel }))
   const resetRole = (role) => {
     if (role === 'info') setInfoHue('blue')
     setRoles((s) => ({ ...s, [role]: DEFAULT_SELECTION[role] }))
@@ -111,6 +116,6 @@ export default function useSemanticRoles(design, setStates) {
   return {
     live, roles, infoHue, baseIdx, baseStep: STATE_LABELS[baseIdx], setBaseStep: (step) => setBaseIdx(STATE_LABELS.indexOf(step)),
     shadesOf, baseOf, isCustom: (r) => isCustom(roles[r]),
-    activeBundle, pickBundle, pickChip, chipOn, pickSource, sourceOn, pickCustom, applyHex, resetRole, resetAll, snapshot, restore, rampCss,
+    activeBundle, pickBundle, pickChip, chipOn, pickSource, sourceOn, pickCustom, applyHex, restoreRole, resetRole, resetAll, snapshot, restore, rampCss,
   }
 }

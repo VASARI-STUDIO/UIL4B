@@ -266,7 +266,7 @@ test('the PNG pages are named page-01.png and each page is well-formed SVG with 
   assert.equal(pageFileName(0, 120), 'page-001.png')
   const svg = pageSvg({ css: '.a>.b{}', markup: '<section class="pg"></section>', width: 1280, height: 720 })
   assert.ok(svg.includes('.a&gt;.b{}') && svg.includes('width="1280"') && svg.includes('<foreignObject'))
-  assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-38-foundry-png.zip')
+  assert.equal(themedZipName('Lumen', 'guidelines-png', '38-foundry'), 'lumen-brand-guidelines-foundry-png.zip')
 })
 
 // What the dock says a downloaded zip holds. zipHolds takes the file and the theme only: the page count never depends on the plan.

@@ -58,6 +58,7 @@ import {
 } from './toolTree.js'
 import { LEGACY_REDIRECTS } from './legacyRoutes.js'
 import { INPUT_FORMATS, OUTPUT_FORMATS } from '../utils/meshFormats.js'
+import { searchQueries } from './searchTerms.js'
 
 // ── Retired destinations ────────────────────────────────────────────────────
 //
@@ -251,7 +252,7 @@ export const CREATE_TOOL_SEARCH = {
   },
   'file-converter': {
     description: 'Convert and compress images and video: WebP, MP4, GIF, frames and more.',
-    keywords: ['convert', 'converter', 'file converter', 'file', 'image', 'imagery', 'media', 'compress', 'resize', 'webp', 'gif', 'mp4', 'video', 'frames', 'extract', 'png', 'jpeg', 'avif', 'ezgif'],
+    keywords: ['convert', 'converter', 'file converter', 'file', 'image', 'imagery', 'media', 'compress', 'resize', 'webp', 'gif', 'mp4', 'video', 'frames', 'extract', 'png', 'jpeg', 'avif', 'ezgif', 'svg', 'svg to png'],
   },
   ratio: {
     description: 'Solve any aspect ratio, resolution, PPI or diagonal from a single measurement.',
@@ -487,12 +488,15 @@ export function matchRank(item, q) {
   return tokenMatchRank(item, q)
 }
 
+export const matchesAny = (item, queries) => queries.some(q => matchesQuery(item, q))
+export const bestRank = (item, queries) => Math.min(...queries.map(q => matchRank(item, q)))
+
 // Stable within a rank: the index tie-break is explicit rather than relying on
 // the engine sort being stable.
-function rankedMatches(list, q) {
+function rankedMatches(list, queries) {
   return list
-    .map((item, index) => ({ item, index, rank: matchRank(item, q) }))
-    .filter(entry => matchesQuery(entry.item, q))
+    .map((item, index) => ({ item, index, rank: bestRank(item, queries) }))
+    .filter(entry => matchesAny(entry.item, queries))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(entry => entry.item)
 }
@@ -509,13 +513,15 @@ export function offerableCategories(categories) {
 export function queryCommandIndex(query, { tools = [], categories = [], actions = [] }) {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!q) return { query: '', tools: [], categories: [], actions: [], total: 0 }
-  const hitTools = rankedMatches(tools, q)
+  const offered = offerableCategories(categories)
+  const queries = searchQueries(q, [...tools, ...offered, ...actions], matchesQuery)
+  const hitTools = rankedMatches(tools, queries)
   // A category row is only offered when it is somewhere you can be SENT. The
   // filter lives inside the shared query rather than at each caller, because a
   // caller that forgets it starts navigating visitors to URLs that only bounce
   // — which is what "alt text" did, landing on /create/ai-tools.
-  const hitCats = rankedMatches(offerableCategories(categories), q)
-  const hitActions = rankedMatches(actions, q)
+  const hitCats = rankedMatches(offered, queries)
+  const hitActions = rankedMatches(actions, queries)
   return {
     query: q,
     tools: hitTools,

@@ -2,6 +2,8 @@ import { useState, useEffect, useId, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getCategory, localiseTools, localiseCategories } from '../data/tools'
 import { categoryPillFor, offerableCategories, queryCommandIndex, searchHints } from '../data/toolIndex'
+import { SEARCH_PAGES } from '../data/searchTerms'
+import { useAuth } from '../contexts/AuthContext'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useIsAdmin } from '../hooks/useIsAdmin'
@@ -49,6 +51,7 @@ export default function CommandPalette({ open, onClose }) {
   const { t } = useI18n()
 
   const { isAdmin } = useIsAdmin()
+  const { user } = useAuth()
   // Hide tools still in the workshop from search for everyone but admins.
   // `soon` is toolTree.js's own flag, reaching here through the derived index
   // — the same one the mega-menu dims and CreateTool.jsx renders the 🤫
@@ -83,7 +86,9 @@ export default function CommandPalette({ open, onClose }) {
 
     // One shared query implementation — see queryCommandIndex in data/tools.
     // The homepage command bar calls the same function over the same index.
-    const hit = queryCommandIndex(q, { tools: lTools, categories: lCats, actions: quickActions })
+    // Plans and Log in are found by typing, not listed before anything is typed.
+    const pages = SEARCH_PAGES.filter(p => !(user && p.id === 'go-login'))
+    const hit = queryCommandIndex(q, { tools: lTools, categories: lCats, actions: [...quickActions, ...pages] })
     const tools = hit.tools.filter(tl => !tl.guide).map(tl => ({ kind: 'tool', ...tl }))
     const guides = hit.tools.filter(tl => tl.guide).map(tl => ({ kind: 'tool', ...tl }))
     const cats = hit.categories.map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
@@ -95,9 +100,9 @@ export default function CommandPalette({ open, onClose }) {
     if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
     if (actions.length) out.push({ label: t('cmd.actions'), items: actions })
     // A search that finds nothing still shows where to go next: every tool.
-    if (!out.length) out.push({ label: t('cmd.allTools'), fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
+    if (!out.length) out.push({ label: 'Not a match: browse all tools', fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
     return out
-  }, [query, recentTools, lTools, lCats, quickActions, t])
+  }, [query, recentTools, lTools, lCats, quickActions, user, t])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
   // The same terms the nav search used to type into its field, from the one

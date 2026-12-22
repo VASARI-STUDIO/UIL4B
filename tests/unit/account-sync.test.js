@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  isUntouched,
   ACCOUNT_KEYS, ACCOUNT_KEY_NAMES, STORAGE_INVENTORY, ACCOUNT_MIRROR_KEYS,
   emptyMeta, readLocal, detectLocalChanges, pendingKeys, reconcile, buildDoc,
   applyToStorage, releaseCache, clearMirrors, remoteStamp, unionList, fingerprint, sameValue,
@@ -344,4 +345,10 @@ test('the account echoing a value back with its keys reordered is not a change',
   })
   assert.equal(r.push, false, 'its own write, echoed, sent it round again')
   assert.deepEqual(r.apply, {})
+})
+
+test('a blank board whose only pick was undone still gives way to the account’s design', () => {
+  for (const source of [{ picked: {} }, {}]) assert.ok(isUntouched('vs-current-design', { ...DEFAULT_DESIGN, source }))
+  assert.ok(!isUntouched('vs-current-design', { ...DEFAULT_DESIGN, source: { projectId: 'p1', picked: {} } }))
+  assert.ok(!isUntouched('vs-current-design', { ...DEFAULT_DESIGN, source: { picked: { base: 24 } } }))
 })

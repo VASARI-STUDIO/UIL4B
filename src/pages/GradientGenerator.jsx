@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
@@ -680,7 +681,10 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
+  const { design, setGradient, projects, saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
+  const saveOver = useSaveOver()
+  // The project the design was opened from, offered first when saving.
+  const openProject = (projects || []).find((p) => p.id === design?.source?.projectId) || null
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -937,7 +941,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
       // While the bars are away the stage keeps the height it had, so closing the sheet does not resize it.
-      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The floor is low so the stop rail under it stays above the dock on a short phone. On a phone turned
+      // sideways the dock is in the page's flow and the page scrolls, so the stage keeps a useful height.
+      const least = window.innerHeight < 480 ? 160 : 96
+      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(least, Math.round(room))}px`)
       // The open sheet leaves about 150px of the live stage showing above it. On short phones it shrinks
       // (its body scrolls) so at least stageMin px of stage stay visible, and it keeps a 200px floor where
       // that still fits.
@@ -1709,15 +1716,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       setSaveError(err?.message || 'Couldn’t save')
     }
   }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
-  const overwriteWith = (project) => {
-    try {
-      overwriteProject(project.id)
-      closeSave('item')
-      sayProjectKept(toast, 'Updated: ' + project.name)
-    } catch (err) {
-      toast?.(err?.message || 'Couldn’t save', 'error')
-    }
-  }
+  const overwriteWith = (project) => saveOver(project, { onDone: (result) => { if (result !== 'undone') closeSave('item') } })
 
   // ── Submit to the community ──
   // The one write is the account's review queue (communityQueueApi.publishToQueue,
@@ -2457,9 +2456,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         },
         {
           id: 'tune', priority: 3,
-          render: () => <ToolButton ref={tuneTrigger} icon="sliders-horizontal" collapse aria-label="Random settings" aria-expanded={tuneOpen}
+          render: () => <ToolButton ref={tuneTrigger} icon="dice" collapse aria-label="Random settings" aria-expanded={tuneOpen}
             aria-controls={tuneOpen ? 'grd-random-settings' : undefined} onClick={toggleTune}>Random settings</ToolButton>,
-          menu: { label: 'Random settings', icon: 'sliders-horizontal', pressed: tuneOpen, onSelect: toggleTune },
+          menu: { label: 'Random settings', icon: 'dice', pressed: tuneOpen, onSelect: toggleTune },
         },
         {
           id: 'presets', priority: 3,
@@ -2551,11 +2550,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           saveError={saveError}
           refusalTestId="gradient-save-refusal"
           projects={projects}
+          current={openProject}
           onOverwrite={overwriteWith}
           onClose={closeSave}
           dismiss
           triggerRef={saveTriggerRef}
-          focusOnOpen
+          focusOnOpen={!openProject}
           selectOnFocus
           share={(
             <SaveShareItem onClick={copyLink}>Copy link to this gradient</SaveShareItem>

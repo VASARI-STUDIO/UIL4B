@@ -32,6 +32,7 @@ import { LoginPromptProvider } from './contexts/LoginPromptContext'
 import { TOOL_VOTES_ON } from './data/toolVotes'
 import { ProModalProvider } from './contexts/ProModalContext'
 import { ProLayerProvider } from './contexts/ProLayerContext'
+import { SaveOverProvider } from './contexts/SaveOverContext'
 import { useFirestoreSync } from './hooks/useFirestoreSync'
 import { useSessionHint } from './hooks/useSessionHint'
 import useOnboardingHold from './hooks/useOnboardingHold'
@@ -430,8 +431,11 @@ function AppInner({ toast }) {
   }, [location, navigationType])
 
   useEffect(() => {
-    trackPageView(location.pathname)
-    trackSessionPage(location.pathname)
+    // A later onboarding step is a history entry on the same page, not a new view.
+    if (!(location.state?.beat > 1)) {
+      trackPageView(location.pathname)
+      trackSessionPage(location.pathname)
+    }
     // Titles/descriptions for real destinations only. Legacy redirect-only paths
     // (/dashboard, /resources, /docs-*) are intentionally absent — they render a
     // <Navigate> and inherit their target's metadata, so an entry here would only
@@ -858,7 +862,7 @@ export default function App() {
             a crash is a recovery screen rather than a blank page. The shell
             keeps its own boundary inside <main> so the nav survives there. */}
         <RouteErrorBoundary resetKey={pathname} outer>
-          {maintenanceOn() ? <MaintenanceShell /> : <AppInner toast={toast} />}
+          {maintenanceOn() ? <MaintenanceShell /> : <SaveOverProvider toast={toast}><AppInner toast={toast} /></SaveOverProvider>}
         </RouteErrorBoundary>
         <Toast message={message} visible={visible} type={type} onDismiss={dismiss} action={toastAction} onHold={holdToast} onRelease={releaseToast} />
         {/* Mounted out here rather than inside AppInner's shell: every Create
