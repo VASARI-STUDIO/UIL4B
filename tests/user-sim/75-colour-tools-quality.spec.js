@@ -35,7 +35,7 @@
 // `test` comes from ./base.js, not @playwright/test — that is where Google One
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, openGradientControls } from './helpers.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -424,6 +424,8 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     const { ctx, page } = await at(browser, width)
     watch(page, 'someone typing a hex into a gradient stop on a phone')
     await go(page, '/create/gradient')
+    // The stop editor is in the Controls sheet on a phone (a no-op from 768 up).
+    await openGradientControls(page)
     await settled(page)
 
     // POSITIVE CONTROL: the rebuilt screen edits the SELECTED

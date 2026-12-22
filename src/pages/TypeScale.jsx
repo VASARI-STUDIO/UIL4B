@@ -863,7 +863,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
   const codeTab = stackedView && sheetTab === 'code'
-  const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${steps[steps.length - 1].px}px to ${steps[0].px}px`
+  const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${trim(steps[steps.length - 1].previewPx, 2)}px to ${trim(steps[0].previewPx, 2)}px`
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
   const widthNote = stackedView
@@ -924,9 +924,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         // fit the row's own width.
         const first = !loading && fitted >= 49
         const text = first ? specimen.split(' ')[0] : specimen
-        // A phone prints the scale's own size, the one the code keeps; the
-        // preview beside it may be fitted or shown at the narrower width.
-        const num = stackedView ? `${trim(s.px, 2)}px` : `${trim(s.previewPx, 2)} / ${trim(s.lead, 3)}`
+        // A phone prints the size at the selected width; the preview beside it
+        // may be fitted. The code keeps the whole range.
+        const num = stackedView ? `${trim(s.previewPx, 2)}px` : `${trim(s.previewPx, 2)} / ${trim(s.lead, 3)}`
         // The first heading row gives way to the error when the face failed.
         // A body face that failed on its own takes the first body row instead.
         const errRow = headingFailed

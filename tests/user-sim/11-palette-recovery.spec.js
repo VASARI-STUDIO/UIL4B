@@ -327,7 +327,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     const dialog = page.getByRole('dialog', { name: 'Palette preview' })
     const rail = dialog.getByRole('tablist', { name: 'Previews' })
     const tabs = rail.locator('[data-scene-id]')
-    // One tab per scene in the registry (Website, Hotel site, Orders dashboard, Web page, App screen, Social card), all free.
+    // One tab per scene in the registry (Website, Hotel site, Orders dashboard, Poster, Social post, Web page, App screen, Social card), all free.
     await expect(tabs).toHaveCount(PREVIEW_SCENES.length)
     await expect(tabs.filter({ hasText: /Pro$/ })).toHaveCount(PREVIEW_SCENES.filter((s) => !s.free).length)
     await expect(rail.getByRole('tab', { name: /^Website/ })).toHaveAttribute('aria-selected', 'true')

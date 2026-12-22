@@ -15,22 +15,22 @@
 # repository regardless — this is about deploy weight, not secrecy.
 
 # The test suite. 94 MB on disk, and its report/ artifacts regenerate per run.
-tests/
+/tests/
 
 # Engineering documentation, proposals and QA registers — written for us.
-docs/
+/docs/
 
 # The design archive. Also gitignored; listed here so a local `vercel deploy`
 # from the working directory does not sweep it up.
-screenshots/
-brand/
+/screenshots/
+/brand/
 
 # Agent and editor state.
-.claude/
-.vscode/
-.idea/
+/.claude/
+/.vscode/
+/.idea/
 
 # Anything a previous run left behind.
-tmp/
-.cache/
+/tmp/
+/.cache/
 *.tmp.*

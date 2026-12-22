@@ -59,6 +59,10 @@ const EXPECTED_CRAWLER_ROUTES = [
     ...LEARN_ARTICLE_ROUTES,
     // d6cce201a: the comparison pages are in the crawler sitemap
     '/compare/coolors', '/compare/guideit',
+    // Built-in maker profile and the showcase pieces served as pages.
+    '/u/uil4b',
+    ...['book-screen', 'fieldwork-cover', 'fieldwork-palette', 'foundry-cover', 'foundry-device',
+      'foundry-typefaces', 'icon-set', 'kit-screen', 'palette', 'style-guide'].map((id) => `/community/uil4b-${id}`),
   ]),
 ].sort()
 

@@ -27,7 +27,7 @@
 // changes how the gradient bar is dragged and is a design call rather than a
 // defect fix.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const MIN = 24
 
@@ -209,6 +209,8 @@ test.describe('the small in-page controls that actually do something', () => {
       if (route === '/create/gradient' && selector.startsWith('.grd-') && selector !== '.grd-copy') {
         await page.getByRole('button', { name: 'Angle and interpolation' }).click()
       }
+      // The code well is in the Controls sheet on a phone.
+      if (selector === '.grd-copy') await openGradientControls(page)
       const el = page.locator(selector).first()
       await expect(el).toBeVisible()
       await settle(page)

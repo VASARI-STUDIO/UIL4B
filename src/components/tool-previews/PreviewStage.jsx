@@ -134,10 +134,16 @@ function Legend({ legend, active, onTrace, title, label }) {
     }
     fit()
     el.addEventListener('scroll', edges, { passive: true })
-    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', edges)
+    // The chip face loads late and changes the chip widths: fit again once fonts are ready.
+    let live = true
+    document.fonts?.ready.then(() => { if (live) fit() })
+    const late = () => { if (live) fit() }
+    document.fonts?.addEventListener?.('loadingdone', late)
+    const stopFonts = () => { live = false; document.fonts?.removeEventListener?.('loadingdone', late) }
+    if (typeof ResizeObserver === 'undefined') return () => { stopFonts(); el.removeEventListener('scroll', edges) }
     const ro = new ResizeObserver(fit)
     ro.observe(el.parentElement)
-    return () => { ro.disconnect(); el.removeEventListener('scroll', edges) }
+    return () => { stopFonts(); ro.disconnect(); el.removeEventListener('scroll', edges) }
   }, [legend])
   return (
     <div ref={ref} className="ps-legend" role="group" aria-label={label}>
@@ -331,6 +337,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.legendTitle]
  * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
+ * @param {boolean} [props.scaleShort] under 768px the scale label reads "Shown at 31%", without the dimensions (default off)
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
@@ -358,7 +365,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -524,6 +531,8 @@ export default function PreviewStage({
   }, [coloursOpen])
 
   const label = scaleLabel(measure.scale, measure.size, fill)
+  // `scaleShort`: under 768 px the label drops the dimensions ("Shown at 31%") so the number is never cut off.
+  const labelNode = scaleShort && label ? <><span className="ps-label-full">{label}</span><span className="ps-label-short">{measure.scale >= 0.999 ? "Actual size" : `Shown at ${Math.round(measure.scale * 100)}%`}</span></> : label
   const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
@@ -613,7 +622,7 @@ export default function PreviewStage({
             {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
             {footerNote && <span className="ps-fnote">{footerNote}</span>}
             {flagNode}
-            <span className="ps-label" data-scale-label>{label}</span>
+            <span className="ps-label" data-scale-label>{labelNode}</span>
           </div>
         </div>
         <button type="button" className="ps-x ps-x--head" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
@@ -631,7 +640,7 @@ export default function PreviewStage({
       )}
       {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true)}
       {flagNode}
-      <span className="ps-label" data-scale-label>{label}</span>
+      <span className="ps-label" data-scale-label>{labelNode}</span>
     </div>
   )
 
@@ -662,7 +671,7 @@ export default function PreviewStage({
         )}
         {stage}
         <div className="ps-info" role="status">
-          <span data-scale-label>{label}</span>
+          <span data-scale-label>{labelNode}</span>
           {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
