@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 // Only an error carries an icon (a circle with a cross, in the danger colour).
 // Success, info and warning are the words alone: the status is the sentence.
 const KINDS = ['success', 'error', 'info', 'warning']
@@ -22,10 +24,54 @@ const ERROR_ICON = (
 // `action` ({ label, onAction }) adds one action button, e.g. Undo. Pressing
 // it closes the toast, then runs the action: a toast the action raises stays up. `onHold`/`onRelease` stop and
 // restart the toast's clock while the pointer or focus is on it.
+//
+// The toast is the last thing in the document, so on a long page its action is
+// dozens of tab stops away and gone before a keyboard gets there. While an action
+// toast shows, the next Tab goes to the action; Tab or Shift+Tab out of the toast
+// goes back to where the person was. Offered once a toast, never from a text field
+// or an open dialog.
+function useTabToAction(ref, on, key) {
+  useEffect(() => {
+    if (!on) return undefined
+    let from = null
+    let offered = false
+    const onKeyDown = (e) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      const box = ref.current
+      const at = document.activeElement
+      if (!box) return
+      if (!box.contains(at)) {
+        if (offered || e.shiftKey || document.querySelector('[aria-modal="true"]')) return
+        if (at?.matches?.('input,textarea,select,[contenteditable="true"]')) return
+        offered = true
+        from = at
+        e.preventDefault()
+        box.querySelector('.toast-action')?.focus()
+        return
+      }
+      const stops = [...box.querySelectorAll('button')]
+      if (at !== (e.shiftKey ? stops[0] : stops[stops.length - 1]) || !from?.isConnected) return
+      e.preventDefault()
+      if (from === document.body) at.blur()
+      else from.focus()
+    }
+    // The toast closing with focus inside would drop it to the top of the page.
+    const box = ref.current
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      if (box?.contains(document.activeElement) && from?.isConnected && from !== document.body) from.focus()
+    }
+  }, [ref, on, key])
+}
+
 export default function Toast({ message, visible, type = 'success', onDismiss, action = null, onHold, onRelease }) {
   const kind = KINDS.includes(type) ? type : 'success'
+  const ref = useRef(null)
+  useTabToAction(ref, visible && !!action, action)
   return (
     <div
+      ref={ref}
       className={`toast toast-${kind}${visible ? ' show' : ''}${action ? ' has-action' : ''}`}
       role={kind === 'error' ? 'alert' : 'status'}
       aria-live={kind === 'error' ? 'assertive' : 'polite'}
