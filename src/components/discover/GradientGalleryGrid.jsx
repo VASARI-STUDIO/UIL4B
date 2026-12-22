@@ -39,7 +39,7 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy,
       toast?.(`Copied ${g.name} CSS`)
       return true
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
       return false
     }
   }, [toast])

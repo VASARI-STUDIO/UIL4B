@@ -617,7 +617,7 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
         label="Colours"
         options={sources}
         value={filters.source}
-        onBlocked={(o) => toast?.(o.reason)}
+        onBlocked={(o) => toast?.(o.reason, 'error')}
         onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
       />
       {pickOpen && filters.source === 'picked' && (
@@ -1275,7 +1275,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const addStopAt = useCallback((pct) => {
     if (!guardEdit()) return null
     if (stops.length >= MAX_STOPS) {
-      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`)
+      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`, 'error')
       return null
     }
     // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
@@ -1317,7 +1317,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
-      toast?.('A gradient needs at least two stops')
+      toast?.('A gradient needs at least two stops', 'error')
       say('A gradient needs at least two stops.')
       return
     }
@@ -1419,7 +1419,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // is re-rolled in colour, never turned into a Linear).
   const randomise = useCallback(() => {
     applyRoll(rollGradient(Math.random, rollOptions('random')), 'random')
-    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED)
+    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED, 'info')
   }, [applyRoll, rollOptions, stops, toast])
 
   // ── Palette row colours ──

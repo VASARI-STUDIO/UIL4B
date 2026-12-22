@@ -54,7 +54,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     const putAside = loadProject(p.id)
     if (putAside !== null) remountTool()
     close()
-    if (putAside === null) toast?.(`Couldn't open ${p.name}. It may have been deleted on another device.`)
+    if (putAside === null) toast?.(`Couldn't open ${p.name}. It may have been deleted on another device.`, 'error')
     else if (!putAside) toast?.(`Loaded: ${p.name}`)
   }
 

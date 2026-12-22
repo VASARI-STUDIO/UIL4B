@@ -147,7 +147,7 @@ export default function MetaInspector({ onCopy, toast }) {
       await navigator.clipboard.writeText(tags)
       toast?.('Meta tags copied')
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
     }
   }
 

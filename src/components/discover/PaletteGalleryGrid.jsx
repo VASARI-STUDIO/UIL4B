@@ -202,7 +202,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       await navigator.clipboard.writeText(hex)
       if (toast) toast(`Copied ${hex}`)
     } catch {
-      if (toast) toast('Failed to copy')
+      if (toast) toast('Failed to copy', 'error')
     }
   }, [toast])
 
@@ -211,7 +211,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       await navigator.clipboard.writeText(text)
       toast?.(label)
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
     }
   }, [toast])
 
@@ -221,14 +221,14 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   // failed navigation never leaves a stale draft behind.
   const openInGradient = useCallback((palette) => {
     if (!setGradientDraft(palette.colors)) {
-      toast?.('A gradient needs two different colours')
+      toast?.('A gradient needs two different colours', 'error')
       return
     }
     try {
       navigate('/create/gradient')
     } catch {
       resetGradientDraft()
-      toast?.('Couldn’t open the Gradient Generator. Try again')
+      toast?.('Couldn’t open the Gradient Generator. Try again', 'error')
     }
   }, [navigate, toast])
 

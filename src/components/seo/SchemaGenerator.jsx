@@ -127,7 +127,7 @@ export default function SchemaGenerator({ onCopy, toast }) {
       await navigator.clipboard.writeText(json)
       toast?.('JSON-LD copied')
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
     }
   }
 

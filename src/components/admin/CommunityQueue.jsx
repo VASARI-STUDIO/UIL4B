@@ -133,7 +133,7 @@ export default function CommunityQueue({ toast }) {
       // denied", which sends you to the rules file instead of to a refresh.
       toast?.(/permission|insufficient/i.test(err?.message || '')
         ? 'Firestore refused that. Reload the dashboard to pick up admin permissions, then retry.'
-        : (err?.message || 'That did not save.'))
+        : (err?.message || 'That did not save.'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -146,7 +146,7 @@ export default function CommunityQueue({ toast }) {
       setItems(list => list.filter(i => i.id !== item.id))
       toast?.('Moved back to awaiting review')
     } catch (err) {
-      toast?.(err?.message || 'That did not save.')
+      toast?.(err?.message || 'That did not save.', 'error')
     } finally {
       setBusyId(null)
     }
@@ -160,7 +160,7 @@ export default function CommunityQueue({ toast }) {
       setItems(list => list.filter(i => i.id !== item.id))
       toast?.('Deleted')
     } catch (err) {
-      toast?.(err?.message || 'Could not delete that.')
+      toast?.(err?.message || 'Could not delete that.', 'error')
     } finally {
       setBusyId(null)
     }
