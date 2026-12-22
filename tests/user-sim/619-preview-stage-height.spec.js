@@ -678,6 +678,30 @@ test('at 390x600, with the "bundled list" notice showing, a scroll brings Font P
   await expect.poll(() => page.evaluate(() => document.querySelector('.fpr-dock').getBoundingClientRect().top - document.querySelector('.fpr-stage .ps-dock').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0)
 })
 
+// The poster lost its fixed height, so its paragraph ran into the headline; on a phone the whole sheet
+// was shrunk into half the window. Typed words are the longest headline it gets.
+for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`at ${width}x${height} Font Pair's poster keeps its headline and paragraph apart and fills a phone's width`, async ({ page }) => {
+    watch(page, `a designer looking at a pair on a poster at ${width}px`)
+    await page.setViewportSize({ width, height })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    await pickScene(page, root, 2, 'tab')
+    const poster = root.locator('.tv-pos:visible')
+    await expect(poster).toHaveCount(1)
+    const read = () => poster.evaluate((el) => {
+      const box = (s) => el.querySelector(s).getBoundingClientRect()
+      const words = document.createRange()
+      words.selectNodeContents(el.querySelector('p'))
+      const stage = el.closest('.tp-stage')
+      return { gap: words.getBoundingClientRect().top - box('.tv-h1').bottom, wide: el.getBoundingClientRect().width / stage.clientWidth, side: stage.scrollWidth - stage.clientWidth }
+    })
+    await expect.poll(async () => (await read()).gap, 'the paragraph starts clear of the headline').toBeGreaterThanOrEqual(12)
+    const now = await read()
+    expect(now.side, 'nothing scrolls sideways').toBeLessThanOrEqual(1)
+    if (width < 768) expect(now.wide, 'the poster fills the width of the window').toBeGreaterThan(0.98)
+  })
+}
+
 // BREAK: save only the changed side in FontMatcher's savePair and the body reads Inter after the reload.
 test('a pair with one side changed is the same pair after a reload', async ({ page }) => {
   watch(page, 'a designer who changed only the heading weight, then came back')

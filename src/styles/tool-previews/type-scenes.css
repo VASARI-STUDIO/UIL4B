@@ -78,15 +78,15 @@
 .tv-ui--ph main{grid-template-columns:1fr;padding:24px 18px;gap:24px}
 
 /* Font Pair: poster */
-.tv-pos{height:1191px;padding:72px 64px 56px;display:flex;flex-direction:column}
+.tv-pos{min-height:1191px;padding:72px 64px 56px;display:flex;flex-direction:column}
 .tv-pos .tv-k{font-size:20px;color:var(--p-muted)}
 .tv-pos .tv-h1{font-size:132px;line-height:.94;letter-spacing:-.045em;margin:48px 0 0;overflow-wrap:anywhere}
-.tv-pos p{font-size:24px;line-height:1.5;max-width:30ch;margin-top:auto}
+.tv-pos p{font-size:24px;line-height:1.5;max-width:30ch;margin-top:auto;padding-top:48px}
 .tv-ft{display:flex;justify-content:space-between;margin-top:48px;padding-top:20px;border-top:2px solid var(--p-text);font-size:18px;font-weight:var(--sbs)}
-.tv-pos--ph{height:700px;padding:28px 22px 22px}
+.tv-pos--ph{min-height:700px;padding:28px 22px 22px}
 .tv-pos--ph .tv-k{font-size:15px}
 .tv-pos--ph .tv-h1{font-size:60px;margin-top:22px}
-.tv-pos--ph p{font-size:17px}
+.tv-pos--ph p{font-size:17px;padding-top:28px}
 .tv-pos--ph .tv-ft{font-size:14px;margin-top:22px}
 
 /* Type Scale scenes: every block is set at its step's size, with its margin label. */

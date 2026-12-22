@@ -866,8 +866,7 @@ export default function FontMatcher({ onCopy, toast }) {
           <label className="fpr-label" htmlFor="fpr-text">Preview text</label>
           {previewInput('fpr-text', 'fpr-input')}
           <p className="fpr-hint">
-            Your words go in the headings. The body keeps a real paragraph, so you
-            can judge the face on running text.
+            Your words fill the headings and the body text, repeated to make full paragraphs.
           </p>
         </div>
       )}
