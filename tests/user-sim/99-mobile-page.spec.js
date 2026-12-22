@@ -131,10 +131,10 @@ test.describe('/mobile renders as its own page', () => {
 })
 
 test.describe('the nav reaches /mobile and says where you are', () => {
-  // The header is PillNav, the same bar as every page. Below 1100px "More" holds "On mobile";
+  // The header is PillNav, the same bar as every page. Below 1000px "More" holds "On mobile";
   // the phone sheet has no entry for it (it is reached from the footer and the sales pages).
-  test('On mobile, from the More menu, at 1024', async ({ browser }) => {
-    const { ctx, page } = await ctxAt(browser, 1024)
+  test('On mobile, from the More menu, at 900', async ({ browser }) => {
+    const { ctx, page } = await ctxAt(browser, 900)
     watch(page, PERSONA)
     await go(page, '/home')
     await page.locator('nav.pnav .pnav-dest-link--more').click()

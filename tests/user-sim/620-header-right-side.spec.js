@@ -3,7 +3,7 @@
 // MUTATION: set the fold back to 1100, drop `flex: 0 0 auto` from .pnav-act, or
 // remove the data-page-search watcher: the matching test goes red.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, goRaw, signIn, watch } from './helpers.js'
 
 // What is showing in the bar, left to right.
 const bar = (page) => page.locator('.pnav-inner').evaluate((el) => {
@@ -216,7 +216,7 @@ for (const width of [390, 1440]) {
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/learn')
     await signIn(page, { plan: 'free', projects: 1, authDelay: 2500 })
-    await page.goto('/learn', { waitUntil: 'domcontentloaded' })
+    await goRaw(page, '/learn')
     const at = () => page.evaluate(() => ['.pnav-find', '.pnav-export'].map((s) => document.querySelector(s).getBoundingClientRect().x))
     await expect(page.locator('.pnav-avatar-slot'), 'control: the account is still loading').toBeVisible()
     const waiting = await at()
@@ -231,7 +231,7 @@ for (const width of [390, 1440]) {
     let release
     const gate = new Promise((r) => { release = r })
     await page.route(/\/assets\/.*Palette.*\.js/i, async (route) => { await gate; await route.continue() })
-    await page.goto('/create/palette', { waitUntil: 'domcontentloaded' })
+    await goRaw(page, '/create/palette')
     await page.locator('.pnav-export').click()
     const pop = page.locator('#pnav-export-pop')
     await expect(pop).toBeVisible()
