@@ -1268,16 +1268,21 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       toast?.(`A gradient can contain up to ${MAX_STOPS} stops`)
       return null
     }
-    const idx = stops.length // appended below, so this is the new stop's index
+    // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
+    // have been dragged past each other there is no such place, and it goes last.
+    const at = Math.round(pct)
+    const inOrder = stops.every((s, i) => !i || stops[i - 1].position <= s.position)
+    const after = stops.findIndex(s => s.position > at)
+    const idx = inOrder && after >= 0 ? after : stops.length
     // The rail draws in the space the canvas really uses, so the new stop is
     // sampled in that one and the gradient looks the same after the add.
     const railSpace = supportsOklchGradients ? space : 'srgb'
     beginEdit(false)
-    setStops(prev => [...prev, { color: newStopColour(prev, pct, railSpace), position: Math.round(pct) }])
+    setStops(prev => [...prev.slice(0, idx), { color: newStopColour(prev, pct, railSpace), position: at }, ...prev.slice(idx)])
     selectOnly(idx)
     focusStopRef.current = idx
     return idx
-  }, [stops.length, space, guardEdit, toast, selectOnly, beginEdit])
+  }, [stops, space, guardEdit, toast, selectOnly, beginEdit])
 
   const addStop = useCallback(() => {
     const sorted = [...stops].sort((a, b) => a.position - b.position)
@@ -1577,7 +1582,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // Copy CSS and Copy Tailwind class go through onExport so the activation count
   // is unchanged; it writes the clipboard and toasts.
   // The one export call: every copy and download path runs through it.
-  const sendExport = useCallback(value => onExport?.(value), [onExport])
+  const sendExport = useCallback((value, options) => onExport?.(value, options), [onExport])
   const copyExport = useCallback((value) => {
     closeSave('item')
     return sendExport(value)
@@ -1587,9 +1592,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // path as the menu rows, so activation counting is unchanged. It does not go
   // through copyExport: that hands focus back to the Save button, which would
   // pull a keyboard user out of the well. Only a refused clipboard (false) skips
-  // the "Copied" swap; the toast carries that error.
+  // the "Copied" swap; the toast carries that error. `quiet`: the button says
+  // "Copied", so no success toast repeats it; `copiedNote` speaks it instead.
   const copyCode = useCallback(async () => {
-    const ok = await sendExport(exportCode)
+    const ok = await sendExport(exportCode, { quiet: true })
     if (ok === false) return
     clearTimeout(copiedTimer.current)
     setCopied(true)
@@ -2063,7 +2069,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const tuneRef = useRef(null)
   const tuneTrigger = useRef(null)
   useEffect(() => {
-    if (tuneOpen) tuneRef.current?.focus()
+    // preventScroll: on a short phone, focusing the tray would nudge the page.
+    if (tuneOpen) tuneRef.current?.focus({ preventScroll: true })
   }, [tuneOpen])
   const closeTune = () => {
     writeSession('vs-gradient-tune-open', '0')
@@ -2145,9 +2152,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     }
   }
 
+  // What a screen reader hears on a copy. The code well carries it; with the well not mounted (a
+  // phone with the sheet closed) the page does, so it is always one region and never outside the modal.
+  const copiedNote = <span className="sr-only grd-copy-note" role="status">{copied ? 'Copied' : ''}</span>
+
   // The code well sits under the rail; on a phone it moves into the sheet (the dock still copies it).
   const codeEl = (
           <div className="grd-code" onKeyDown={onCodeKeyDown}>
+            {copiedNote}
             <div className="grd-fmt">
               <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
                 {EXPORT_FORMATS.filter(f => caps.exports.includes(f.id)).map(f => (
@@ -2284,7 +2296,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   {/* The role and shade ("Primary 500"), or "Custom" when the
                       colour is not one of the palette's. The accessible name
                       stays "Select stop N, #HEX"; this is its description. */}
-                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === 0 ? 'Start' : i === stops.length - 1 ? 'End' : 'Mid') : role.label}</span>
+                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === sortedForBar[0].i ? 'Start' : i === sortedForBar.at(-1).i ? 'End' : 'Mid') : role.label}</span>
                   <span className="grd-stop-hex">{s.color.toUpperCase()}</span>
                   <span className="grd-stop-pos">{Math.round(s.position)}%</span>
                 </button>
@@ -2506,7 +2518,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             variant={phoneBar ? 'square' : 'accent'}
             className={phoneBar ? 'grd-dock-save' : undefined}
             icon="bookmark-simple"
-            iconSize={14}
+            iconSize={phoneBar ? 20 : 14}
             aria-haspopup="dialog"
             aria-expanded={saveOpen}
             aria-label={phoneBar ? 'Save or share' : undefined}
@@ -2514,9 +2526,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           >
             {phoneBar ? null : 'Save or share'}
           </ToolButton>
+          {/* With the sheet open its own button says "Copied"; the dock behind does not repeat it. */}
           {phoneBar && (
-            <ToolButton variant="accent" icon={copied ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
-              {copied ? 'Copied' : `Copy ${fmtLabel}`}
+            <ToolButton variant="accent" icon={copied && !sheetOpen ? 'check' : 'copy'} iconSize={14} className="grd-dock-copy" onClick={copyCode}>
+              {copied && !sheetOpen ? 'Copied' : `Copy ${fmtLabel}`}
             </ToolButton>
           )}
         </>
@@ -2615,7 +2628,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             </div>
             <button type="button" className="grd-geom-more" aria-expanded={geometryOpen}
               aria-label="Angle and interpolation" onClick={() => setGeometryOpen(open => !open)}>
-              <ToolIcon name="sliders-horizontal" size={16} />
+              {/* An angle mark, so it never reads as a second Controls button. */}
+              <svg className="tl-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M17 4.5 4.5 19.5h15" />
+                <path d="M11.5 11.1c2.3 1.9 3.6 5 3.6 8.4" />
+              </svg>
             </button>
             {angleActive && (
               <div className={`grd-row grd-row--angle${shapeMoot ? ' is-moot' : ''}`} role={shapeMoot ? 'group' : undefined} aria-label={shapeMoot ? 'Angle' : undefined} aria-describedby={shapeMoot ? 'grd-geo-why' : undefined}>
@@ -2765,6 +2782,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </ToolMain>
         {!phoneBar && panelEl}
       </ToolGrid>
+      {phoneBar && !sheetOpen && copiedNote}
+      {phoneBar && sheetOpen && (
+        <div className="tl-sheet-scrim grd-scrim" aria-hidden="true" />
+      )}
       {phoneBar && sheetOpen && (
         <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
           onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}

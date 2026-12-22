@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useClipboard } from '../hooks/useClipboard'
 import { buildCSSVars } from '../utils/exportBuilder'
-import { activeColour, tintScaleOf } from '../utils/projectTints'
+import { activeColour, keptRamps, tintScaleOf } from '../utils/projectTints'
 import { SEMANTIC_LABELS, SEMANTIC_ROLES, semanticShades } from '../data/semanticPresets'
 import { savedColoursOf } from '../utils/savedColours'
 import { loadFont } from '../utils/googleFonts'
@@ -81,6 +81,26 @@ function ArrowUpRight({ size = 12 }) {
     <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true">
       <path d="M3.5 8.5l5-5M4.5 3.5h4v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  )
+}
+
+// One tint ramp with the colour it was made from, marked where it sits.
+function TintStrip({ from, scale }) {
+  const at = scale.findIndex((c) => c.toLowerCase() === from.toLowerCase())
+  return (
+    <>
+      <p className="pjv-pvl">Tints, made from <span className="pjv-mono">{from.toUpperCase()}</span>.</p>
+      <div className="pjv-tn" role="img" aria-label={`${scale.length} tint steps of ${from.toUpperCase()}`}>
+        {scale.map((c, i) => <span key={`${c}-${i}`} style={{ background: c }} />)}
+      </div>
+      <div className="pjv-tm">
+        {at >= 0 && (
+          <span className="pjv-tmk" style={{ left: `${((at + 0.5) / scale.length) * 100}%` }}>
+            <span>{from.toUpperCase()}</span>
+          </span>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -328,27 +348,17 @@ function ProjectDetail({ id, toast }) {
       // the colours it comes from, with no step of its own to finish.
       const tints = slotById.tints?.ramp || []
       const from = activeColour(design)
-      const at = from ? tints.findIndex((c) => c.toLowerCase() === from.toLowerCase()) : -1
+      // The project's own ramp first, then any kept for another colour.
+      const ramps = [
+        ...(tints.length > 0 && from ? [{ from, scale: tints }] : []),
+        ...keptRamps(design).filter((r) => !from || r.from.toLowerCase() !== from.toLowerCase()),
+      ]
       return (
         <>
           <div className="pjv-pal" role="img" aria-label={`Palette: ${colours.join(', ')}`}>
             {colours.map((c, i) => <span key={`${c}-${i}`} className="pjv-stop" style={{ background: c, color: readableOn(c) }}>{c.toUpperCase()}</span>)}
           </div>
-          {tints.length > 0 && from && (
-            <>
-              <p className="pjv-pvl">Tints, made from <span className="pjv-mono">{from.toUpperCase()}</span>.</p>
-              <div className="pjv-tn" role="img" aria-label={`${tints.length} tint steps`}>
-                {tints.map((c, i) => <span key={`${c}-${i}`} style={{ background: c }} />)}
-              </div>
-              <div className="pjv-tm">
-                {at >= 0 && (
-                  <span className="pjv-tmk" style={{ left: `${((at + 0.5) / tints.length) * 100}%` }}>
-                    <span>{from.toUpperCase()}</span>
-                  </span>
-                )}
-              </div>
-            </>
-          )}
+          {ramps.map((r) => <TintStrip key={r.from} from={r.from} scale={r.scale} />)}
         </>
       )
     }
@@ -468,7 +478,7 @@ function ProjectDetail({ id, toast }) {
                 onOpenIn={(pid, route) => openIn(route)}
                 onDuplicate={onDuplicate}
                 onRename={() => { setName(project.name); setRenameError(''); setRenaming(true) }}
-                onExportCss={() => copy(buildCSSVars({ palette: design.palette, tints: { scale: tintScaleOf(design) }, stateShades: semanticShades(design.states), fonts: design.fonts, typeScale: design.typeScale })).then((ok) => ok && toast('Copied'))}
+                onExportCss={() => copy(buildCSSVars({ palette: design.palette, tints: { scale: tintScaleOf(design) }, keptTints: design.keptTints, stateShades: semanticShades(design.states), fonts: design.fonts, typeScale: design.typeScale })).then((ok) => ok && toast('Copied'))}
                 onOverwrite={onSave}
                 onArchive={onArchive}
                 onDelete={() => setConfirmDelete(true)}

@@ -12,6 +12,8 @@ import { tintsFor } from '../../src/utils/projectTints.js'
 
 const working = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || 'null'))
 const PALETTE = ['#1D3557', '#E63946', '#F1FAEE', '#A8DADC', '#457B9D']
+// The kept ramp is the project's own, with its 500 (the sixth) the source colour.
+const keptRamp = (hex) => tintsFor(hex, DEFAULT_DESIGN.tints).scale.map((h, i) => (i === 5 ? hex.toLowerCase() : h))
 
 test.describe('Tint tool and the project tints part', () => {
   test('a blank project: opening, and changing the example curve and colour, writes no ramp, the palette is untouched', async ({ page }) => {
@@ -58,7 +60,7 @@ test.describe('Tint tool and the project tints part', () => {
     expect(kept.tints.scale.every((h) => /^#[0-9a-f]{6}$/i.test(h))).toBe(true)
     expect(kept.tints.from.toUpperCase()).toBe(PALETTE[1])
     // The project's own ramp (the Colour Studio's), not the page's display curve.
-    expect(kept.tints.scale).toEqual(tintsFor(PALETTE[1], DEFAULT_DESIGN.tints).scale)
+    expect(kept.tints.scale).toEqual(keptRamp(PALETTE[1]))
     // The tool writes only tints: the palette is exactly what was seeded.
     expect(kept.palette).toEqual({ base: PALETTE[0], harmony: 'auto', colors: PALETTE, activeIdx: 1 })
   })
@@ -77,7 +79,7 @@ test.describe('Tint tool and the project tints part', () => {
     await source.fill('#22C55E')
     await expect.poll(async () => (await working(page))?.tints?.from?.toUpperCase()).toBe('#22C55E')
     const kept = await working(page)
-    expect(kept.tints.scale).toEqual(tintsFor('#22C55E', DEFAULT_DESIGN.tints).scale)
+    expect(kept.tints.scale).toEqual(keptRamp('#22C55E'))
     expect(kept.palette.colors).toEqual(PALETTE)
   })
 

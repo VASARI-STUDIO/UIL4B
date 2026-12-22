@@ -20,6 +20,7 @@ import ToolIcon from './ToolIcon'
 //           screen reader user still finds it; choosing it does nothing.
 //   label   the button's text and the menu's accessible name.
 //   icon    the button's leading icon; a trailing caret is always drawn.
+//   busy    what the button is waiting on. While set it is marked busy and the list does not open.
 //   variant 'accent' (default, the toolbar's one primary) or 'quiet' (a hairline
 //           action that sits beside a different primary).
 //
@@ -28,7 +29,7 @@ import ToolIcon from './ToolIcon'
 // Space open it through the button's own click, ArrowDown opens onto the first
 // row and ArrowUp onto the last, the arrows wrap, Home and End jump, a letter
 // jumps, Escape closes and refocuses the button, and Tab closes it and moves on.
-export default function ExportMenu({ items, label = 'Copy or save', icon = 'copy', variant = 'accent' }) {
+export default function ExportMenu({ items, label = 'Copy or save', icon = 'copy', variant = 'accent', busy }) {
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState(null)
   const [how, setHow] = useState({ keyboard: false, at: 'first' })
@@ -48,7 +49,7 @@ export default function ExportMenu({ items, label = 'Copy or save', icon = 'copy
     const at = menuOpenKey(e)
     if (!at) return
     e.preventDefault()
-    if (open) return
+    if (open || busy) return
     setHow({ keyboard: true, at })
     setOpen(true)
   }
@@ -61,7 +62,10 @@ export default function ExportMenu({ items, label = 'Copy or save', icon = 'copy
         className={`tl-btn tl-btn--${variant} tl-export-btn`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={(e) => { setHow({ keyboard: e.detail === 0, at: 'first' }); setOpen((v) => !v) }}
+        aria-busy={busy ? true : undefined}
+        aria-disabled={busy ? true : undefined}
+        title={busy || undefined}
+        onClick={(e) => { if (busy) return; setHow({ keyboard: e.detail === 0, at: 'first' }); setOpen((v) => !v) }}
         onKeyDown={onTriggerKey}
       >
         <ToolIcon name={icon} size={14} className="tl-btn-ico" />
