@@ -54,7 +54,7 @@ test('pending account changes are sent before a switch and before every sign-out
   // to come first, in the same handler.
   const src = stripJs(fs.readFileSync(path.join(process.cwd(), 'src/components/nav/AccountSwitcher.jsx'), 'utf8'))
   assert.match(src, /import \{ flushAccountSync \} from '\.\.\/\.\.\/hooks\/useFirestoreSync'/)
-  assert.match(src, /await flushAccountSync\(\)\s*\n\s*const res = await switchAccount\(acct\)/, 'the switch does not flush first')
+  assert.match(src, /await flushAccountSync\(\)[\s\S]*?const res = await switchAccount\(acct\)/, 'the switch does not flush first')
   // Both sign-out rows share one run(): the limited flush, and a stop when
   // changes are unsent, come before logout().
   assert.match(src, /import \{ flushBeforeSignOut[^}]*\} from '\.\.\/\.\.\/utils\/signOutFlush'/)

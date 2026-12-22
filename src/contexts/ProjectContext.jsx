@@ -13,7 +13,7 @@ import { useAuth } from './AuthContext'
 import { useSubscription } from './SubscriptionContext'
 import { DEFAULT_DESIGN } from '../data/designDefaults'
 import { onAccountApplied } from '../utils/accountEvents'
-import { registerAccountFlush, registerUnsentCheck } from '../hooks/useFirestoreSync'
+import { registerAccountFlush, registerUnsentCheck, registerUnstoredCheck } from '../hooks/useFirestoreSync'
 import { createUnsentTracker } from '../utils/unsentTracker'
 import { projectSnapshot } from '../utils/designPatch'
 import { PARKED_KEY, PARKED_SHELF_KEY, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
@@ -772,6 +772,8 @@ export function ProjectProvider({ children }) {
   // answer stays in the ref after the account is gone; if this provider itself
   // leaves first, the registry keeps it (utils/unsentTracker).
   useEffect(() => registerUnsentCheck(() => unsentRef.current.isUnsent()), [])
+  // What storage refused is dropped at sign-out, so the warning there has to know.
+  useEffect(() => registerUnstoredCheck(() => projectStore.holding() || tombstoneStore.holding()), [projectStore, tombstoneStore])
 
   // A new sign-in starts with nothing marked unsent. Declared before the pull
   // and push effects so an edit they see afterwards is marked on top of it.
