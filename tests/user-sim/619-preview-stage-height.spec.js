@@ -258,3 +258,19 @@ for (const [width, height] of [[768, 1024], [900, 900], [1024, 768]]) {
     await expect.poll(async () => (await read()).off, { message: "footer's distance from the frame's edge, px" }).toBeLessThanOrEqual(2)
   })
 }
+
+// The end of the scroll used to show a screenful of bare page colour above the footer.
+for (const [width, height] of [[390, 664], [390, 600], [360, 640], [375, 629], [430, 839]]) {
+  test(`Tint preview at ${width}x${height}: scrolled to the end, the footer follows the content`, async ({ page }) => {
+    watch(page, 'a visitor previewing Tint on a phone')
+    await openTint(page, width, height)
+    await expect.poll(() => page.locator('.tt .tp-stage').evaluate((stage) => {
+      stage.scrollTop = stage.scrollHeight
+      const foot = stage.querySelector('.tt-pv-foot').getBoundingClientRect()
+      // A page that fits its frame may leave room above the footer: the footer stays at the frame's edge.
+      if (stage.scrollHeight - stage.clientHeight <= 1) return 0
+      const parts = [...stage.querySelectorAll('.tt-pv-intro, .tt-pv-card, .tt-pv-more')].filter((el) => el.getClientRects().length)
+      return Math.round(foot.top - Math.max(...parts.map((el) => el.getBoundingClientRect().bottom)))
+    }), { message: 'px between the last content and the footer' }).toBeLessThanOrEqual(32)
+  })
+}

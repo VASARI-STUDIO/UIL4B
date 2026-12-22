@@ -693,6 +693,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   .tt .tt-pv-tag--page { top: 6px; }
 
   .tt .tt-pv-body { padding: 28px 14px 14px; gap: 8px; }
+  .tt .tt-pv-more { display: block; margin-top: 8px; }
   .tt .tt-pv-intro { gap: 2px; }
   .tt .tt-pv-h { font-size: 1.125rem; line-height: 1.2; }
   .tt .tt-pv-p { line-height: 1.3; }

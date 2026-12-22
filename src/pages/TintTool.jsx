@@ -76,7 +76,7 @@ const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
 // The page lays out at the stage's own width: 1046 at 1440 (smaller screens scale it down by width) and 360 on a phone. The height is
 // a floor: the stage grows it to fill, so the scene and stage are one block and the label reads "actual size".
-const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
+const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 200 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
