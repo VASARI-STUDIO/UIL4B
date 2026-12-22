@@ -1,14 +1,14 @@
 # UI L4B
 
-> Build and export UI and brand design kits and content for website building. Every core tool is free forever, with 5 AI generations a day and 40 a month. Pro is from $4 USD a month and raises that to 30 a day and 300 a month, adds the advanced colour controls, and removes the export watermark. Free and Pro run the same AI model.
+> Build and export UI and brand design kits and content for website building. Every core tool is free forever, with 5 AI generations a day and 40 a month. Pro is US$7 a month, or US$48 a year, and raises that to 30 a day and 300 a month, adds the advanced colour controls, and removes the “Made with UI L4B” line from exports. Free and Pro run the same AI model.
 
 ## Tools
 - [Color Palette Generator with Live UI Preview](https://uil4b.com/create/palette): Generate a professional colour palette from one seed colour. Harmony systems, tonal ramps and accessibility checks.
 - [Semantic Color Generator for Design Tokens](https://uil4b.com/create/semantic-color): Generate semantic UI colours for success, warning, error and info that stay legible and consistent with your palette in light and dark mode.
 - [Tint and Shade Generator for Color Scales](https://uil4b.com/create/tint): Turn any colour into a production-ready 50 to 950 tint scale. Tune the curve, hue drift, and end stops, then copy swatches or CSS variables.
-- [CSS Gradient Generator](https://uil4b.com/create/gradient): Design CSS gradients across your palette. Linear, radial, and conic, with editable stops and angle. Copy production-ready CSS in one click.
+- [CSS Gradient Generator](https://uil4b.com/create/gradient): Design CSS gradients across your palette. Linear, radial, conic and mesh, with editable stops and angle. Copy production-ready CSS in one click.
 - [Color Contrast Checker for WCAG AA and AAA](https://uil4b.com/create/contrast): Free WCAG colour contrast checker. Test text and background pairs against AA and AAA, preview the pair live, and get one-click fixes that pass.
-- [SVG Icon Library: Recolour and Export Icons](https://uil4b.com/create/icons): Search icons from popular packs. Preview, customize colours, and copy SVG or JSX code instantly.
+- [SVG Icon Library: Recolour and Export Icons](https://uil4b.com/create/icons): Search icons from popular packs. Preview, customise colours, and copy SVG or JSX code instantly.
 - [Emoji Library: Copy and Paste Emoji](https://uil4b.com/create/emoji): Browse, search, and copy emojis by category. Preview skin tones and find the perfect emoji for any context.
 - [Google Fonts Gallery for UI Design](https://uil4b.com/create/font-gallery): Browse the Google Fonts catalogue with full specimens, category filters and side-by-side comparison, then carry a family into a pairing or a type scale.
 - [Font Pairing Tool for Google Fonts](https://uil4b.com/create/font-pair): Free font pairing tool. Pick a heading face and see which body faces work under it, with the reasoning, previewed as a real page. Copy the import and CSS.
@@ -45,11 +45,11 @@
 
 ## Plans
 - Free: 5 AI generations a day and 40 a month; every code copy, and one image download from each tool.
-- Pro, from $4 USD a month: 30 AI generations a day and 300 a month; adds Brand guidelines (presentation) and every other export format. Same AI model as Free.
+- Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
 
 ## More
-- [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. The toolkit is free forever: palettes, type scales and exports. Pro adds AI capacity and watermark-free export.
-- [On mobile](https://uil4b.com/mobile): Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.
+- [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. Every tool is free forever. Pro adds all four kits, more AI and removes the “Made with UI L4B” line from exports.
+- [On mobile](https://uil4b.com/mobile): Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.
 - [Tools: Colour, Type, Icons, Media and AI](https://uil4b.com/tools): Every UI L4B tool, grouped by job and searchable: colour, type, icons, media and AI. Most open without an account.
 - [Help & Getting Started](https://uil4b.com/learn/help): Start with most UI L4B tools without an account or setup. What each tool opens with, what the free plan covers, and where your work is stored.
 - [Design Principles](https://uil4b.com/learn/principles): The rules UI L4B holds to when building an interface system, each one shown beside the tool that enforces it and the measurement that proves it.

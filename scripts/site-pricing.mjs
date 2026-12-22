@@ -200,28 +200,31 @@ export function homeGraphJsonLd() {
   })
 }
 
+/** "US$7 a month, or US$48 a year": what each cadence charges, read from the ladder. '' with none on sale. */
+export function priceLine() {
+  const per = { 1: 'a month', 12: 'a year' }
+  return resolvePlanLadder()
+    .filter((p) => p.checkoutPlan && per[p.months])
+    .map((p) => `${formatMoney(p.total, p.currency, { qualify: true })} ${per[p.months]}`)
+    .join(', or ')
+}
+
 /**
  * The <noscript> pricing sentence.
  *
- * "from $X" is the SAME arithmetic the upgrade modal's headline uses —
- * cheapestPerMonth() over the tiers that can actually reach checkout — so the
- * static shell and the rendered app cannot quote different lead prices. Today
- * that is the yearly tier's $48 / 12.
+ * Both prices are quoted, the month's and the year's, so a yearly price spread
+ * over twelve months is never read as the monthly one.
  *
  * The currency is named. On screen the app detects a currency from the
- * visitor's locale; a static shell cannot, so it quotes the approved USD ladder
- * and says so rather than leaving a bare "$4" to be read as local money.
+ * visitor's locale; a static shell cannot, so it quotes the approved USD ladder.
  */
 export function pricingSentence() {
-  const lead = cheapestPerMonth(resolvePlanLadder())
-  const price = lead
-    ? `from ${formatMoney(lead.perMonth, lead.currency)} ${CURRENCY_CODE} a month`
-    : null
+  const price = priceLine()
   return 'Every core tool is free forever, with '
     + `${AI_LIMITS.free.daily} AI generations a day and ${AI_LIMITS.free.monthly} a month. `
-    + (price ? `Pro is ${price}` : 'Pro')
+    + (price ? `Pro is ${price},` : 'Pro')
     + ` and raises that to ${AI_LIMITS.pro.daily} a day and ${AI_LIMITS.pro.monthly} a month, `
-    + 'adds the advanced colour controls, and removes the export watermark. '
+    + 'adds the advanced colour controls, and removes the “Made with UI L4B” line from exports. '
     + 'Free and Pro run the same AI model.'
 }
 
