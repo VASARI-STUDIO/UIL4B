@@ -157,6 +157,7 @@
   .xk-row{display:flex;gap:8px}.xk-row .xk-seg{flex:3}.xk-row .xk-seg+.xk-seg{flex:2}.xk-row .xk-seg button{flex:1 1 auto;padding:0 6px}
   /* the picked shape and file are lifted, not filled, so Export is the only black button on the sheet */
   .xk-row .xk-seg button[aria-pressed="true"]{background:var(--v3-raised);color:var(--v3-ink);box-shadow:var(--xk-ring)}.xk-row .xk-seg button[aria-pressed="true"]:focus-visible{outline-color:var(--v3-ink)}
+  html[data-theme="dark"] .xk-row .xk-seg button[aria-pressed="true"]{background:var(--v3-hl20)}
   .xk-hd .xk-edit{margin-left:auto}
   .xk-sbar{display:flex;height:56px;padding:0 16px}.xk-sbar>div:first-child{flex:1;min-width:0}.xk-sbar>div:first-child .xk-seg{display:flex;width:100%}.xk-sbar .xk-seg{flex:1}.xk-sbar .xk-seg button{flex:1 1 auto;height:44px;padding:0 8px;overflow:hidden;text-overflow:ellipsis}
   .xk-snote{padding:0 16px 10px}.xk-sv{overflow:visible}
@@ -184,7 +185,7 @@
 @media (max-width:767px) and (max-height:900px){.xk-opt,.xk-c2{gap:12px}}
 /* a phone with the browser's bars showing: the preview gets the height back, and the file line goes, as the picked controls above say the same */
 @media (max-width:767px) and (max-height:620px){
-  .xk:not([data-full]) .xk-hd:not(.sub){height:60px}.xk-sbar{height:48px}.xk-opt{gap:8px}.xk-pk{padding-bottom:8px}.xk-ft .xk-fileline{display:none}
+  .xk:not([data-full]) .xk-hd:not(.sub){height:60px}.xk-sbar{height:52px}.xk-opt{gap:8px}.xk-pk{padding-bottom:8px}.xk-ft .xk-fileline{display:none}
 }
 @media (pointer:coarse){.xk button,.xk-link,.xk select{min-height:44px}.xk .xk-ib{width:44px;height:44px}.xk .xk-seg button{min-width:44px}}
 html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{animation:none!important;transition:none!important}html[data-reduced-motion="true"] .xk-bar span{width:100%;opacity:.5}
