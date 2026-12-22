@@ -766,3 +766,9 @@ html[data-reduced-motion="true"] .lib-surface.lib-v3[class] .geg[data-reveal] :i
   border:1px solid var(--v3-hl20);border-radius:999px;background:transparent;
 }
 @media(pointer:coarse){.lib-surface.lib-v3[class] .blib-act--open{height:44px;min-height:44px}}
+
+/* A touch screen between the phone and desktop layouts: the closed filter menus
+   and the create link are full-size targets. A mouse keeps the compact row. */
+@media (min-width:768px) and (max-width:1023px) and (pointer:coarse){
+  .lib-surface.lib-v3.pgl-page .lbry-toolbar[class] :is(.lbry-filtertrig,.pgl-build-link){height:44px;min-height:44px}
+}
