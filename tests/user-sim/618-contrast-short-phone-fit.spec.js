@@ -1,14 +1,16 @@
 // CONTRAST CHECKER, SHORT PHONES (CON-05): the two colours can be seen, and the page barely scrolls.
 //
-// The preview frame's floor is peek + dock height + 2. On a short phone (<=767 wide, <=700 tall) the peek is
-// 100px, the sample drops its header bar and the "More below" band, and the page gaps and ratio card tighten.
-// What is measured is what a person sees: the part of the first colour block, and of its text, that is
-// inside the sample's scroll box, the screen and the space above the preview's dock. The frame's own height
-// proves nothing, because a header bar can fill it. 390x844 keeps the header bar, the band and the old frame
-// (>= 320), and so does the Preview dialog at any size.
+// On a phone (<=767 wide) the preview is full or compact by the room left in the small viewport (100svh),
+// not by a height breakpoint. Without FULL_PEEK plus the dock under the frame's top it is compact: the sample
+// drops its header bar and the "More below" band, and the frame is never shorter than COMPACT_PEEK plus the
+// dock. That covers phones up to roughly 800 to 830px tall, depending on width. The floor is 72px of the
+// chosen background on screen. What is measured is what a person sees: the part of the first colour block,
+// and of its text, that is inside the sample's scroll box, the screen and the space above the preview's dock.
+// The frame's own height proves nothing, because a header bar can fill it. 390x844 keeps the header bar, the
+// band and a frame of 320px or more, and so does the Preview dialog at any size.
 //
-// BREAK: set PEEK_SHORT to 72 in src/pages/ContrastChecker.jsx, or remove the `.cs-top, .tp-more-band`
-// display:none rule from src/styles/pages/contrast.css; the colour-block tests fail.
+// BREAK: set COMPACT_PEEK to 72 in src/pages/ContrastChecker.jsx, or remove the `.cs-top, .tp-more-band`
+// display:none rule from src/styles/pages/contrast.css; colour-block tests fail.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -130,32 +132,40 @@ test.describe('Contrast fits short phones', () => {
     await ctx.close()
   })
 
-  for (const vp of [{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 390, height: 450 }]) {
-    for (const scene of ['Text', 'Form']) {
-      test(`${vp.width}x${vp.height} ${scene}: a block of the two colours and a line of text are on screen, parts shown or not`, async ({ browser }) => {
-        const { ctx, page } = await open(browser, vp, 'light', true)
-        if (scene === 'Form') await pickScene(page, scene)
-        // 450 tall is too short for the whole page, so look once the preview has been scrolled to.
-        if (vp.height < 500) await page.locator('.cc .cc-frame').evaluate((el) => el.scrollIntoView({ block: 'end' }))
+  // `parts` is the dock's toggle: 'true' is on. 390x701 and 320x780 are taller than 700px and still compact.
+  const BOTH = ['true', 'false']
+  const COMPACT = [
+    ...[{ width: 320, height: 568 }, { width: 320, height: 640 }, { width: 390, height: 450 }]
+      .flatMap((vp) => ['Text', 'Form'].map((scene) => ({ vp, scene, parts: BOTH }))),
+    { vp: { width: 390, height: 701 }, scene: 'Form', parts: BOTH },
+    { vp: { width: 320, height: 780 }, scene: 'Form', parts: BOTH },
+    { vp: { width: 390, height: 701 }, scene: 'Text', parts: ['true'] },
+  ]
+  for (const { vp, scene, parts } of COMPACT) {
+    const shown = parts.length > 1 ? 'parts shown or not' : 'parts shown'
+    test(`${vp.width}x${vp.height} ${scene}: a block of the two colours and a line of text are on screen, ${shown}`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, vp, 'light', true)
+      if (scene === 'Form') await pickScene(page, scene)
+      // 450 tall is too short for the whole page, so look once the preview has been scrolled to.
+      if (vp.height < 500) await page.locator('.cc .cc-frame').evaluate((el) => el.scrollIntoView({ block: 'end' }))
 
-        const toggle = page.locator('.cc .ps-dock .ps-tog')
-        for (const pressed of ['true', 'false']) {
-          if ((await toggle.getAttribute('aria-pressed')) !== pressed) await toggle.click()
-          await expect(toggle).toHaveAttribute('aria-pressed', pressed)
-          await expectColourSeen(page, 72, `${scene}, check ${pressed === 'true' ? 'on' : 'off'}`)
-          // The header bar and the band are gone, and the sample is still a named scroll region.
-          await expect(page.locator('.cc .cc-stage .cs-top')).toHaveCSS('display', 'none')
-          await expect(page.locator('.cc .cc-stage .tp-more-band')).toHaveCSS('display', 'none')
-          const stage = page.locator('.cc .cc-stage .tp-stage')
-          await expect(stage).toHaveAttribute('tabindex', '0')
-          await expect(stage).toHaveAttribute('aria-label', /, scrolls$/)
-        }
-        await ctx.close()
-      })
-    }
+      const toggle = page.locator('.cc .ps-dock .ps-tog')
+      for (const pressed of parts) {
+        if ((await toggle.getAttribute('aria-pressed')) !== pressed) await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-pressed', pressed)
+        await expectColourSeen(page, 72, `${scene}, check ${pressed === 'true' ? 'on' : 'off'}`)
+        // The header bar and the band are gone, and the sample is still a named scroll region.
+        await expect(page.locator('.cc .cc-stage .cs-top')).toHaveCSS('display', 'none')
+        await expect(page.locator('.cc .cc-stage .tp-more-band')).toHaveCSS('display', 'none')
+        const stage = page.locator('.cc .cc-stage .tp-stage')
+        await expect(stage).toHaveAttribute('tabindex', '0')
+        await expect(stage).toHaveAttribute('aria-label', /, scrolls$/)
+      }
+      await ctx.close()
+    })
   }
 
-  test('390x844 keeps the header bar, the "More below" band and the old 320px frame floor', async ({ browser }) => {
+  test('390x844 keeps the header bar, the "More below" band and a 320px frame floor', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 390, height: 844 }, 'light', true)
     const m = await measure(page)
     expect(m.frameH, `frame ${m.frameH}`).toBeGreaterThanOrEqual(320)
@@ -164,7 +174,7 @@ test.describe('Contrast fits short phones', () => {
     await ctx.close()
   })
 
-  // The short-phone rules are for the page's own sample only.
+  // The compact rules are for the page's own sample only.
   for (const vp of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
     test(`${vp.width}x${vp.height}: every Preview dialog scene keeps its header bar and "More below"`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vp, 'light', true)
