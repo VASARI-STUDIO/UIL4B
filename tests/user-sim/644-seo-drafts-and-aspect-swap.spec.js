@@ -84,6 +84,27 @@ for (const view of VIEWS) {
       await page.getByRole('tab', { name: 'Content analysis' }).click()
       await expect(page.getByRole('textbox', { name: 'Page content' })).toHaveValue('Words that should still be here. And here.')
       await expect(page.getByRole('tabpanel')).toHaveCount(1)
+
+      // The two hidden panels: nothing in them takes focus or is exposed by
+      // role, and keeping them mounted repeats no id.
+      const state = await page.evaluate(() => {
+        const hidden = [...document.querySelectorAll('.seo-page [role=tabpanel][hidden]')]
+        const controls = hidden.flatMap((panel) => [...panel.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')])
+        const focused = controls.filter((el) => { el.focus(); return document.activeElement === el })
+        const ids = [...document.querySelectorAll('[id]')].map((el) => el.id)
+        return {
+          panels: hidden.length,
+          controls: controls.length,
+          focused: focused.length,
+          duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
+        }
+      })
+      expect(state.panels).toBe(2)
+      expect(state.controls).toBeGreaterThan(0)
+      expect(state.focused).toBe(0)
+      expect(state.duplicates).toEqual([])
+      await expect(page.getByRole('textbox', { name: /^Page title/ })).toHaveCount(0)
+      await expect(page.getByRole('textbox', { name: 'Site name' })).toHaveCount(0)
     })
 
     test('an invalid canonical is explained and left out of the copied tags', async ({ page }) => {
