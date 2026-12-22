@@ -115,7 +115,7 @@ export default function ToolsMap() {
     .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, q.trim())) }))
     .filter((g) => g.tools.length), q.trim().toLowerCase()), [category, q])
   const all = shownGroups.flatMap((g) => g.tools)
-  const [shown, intent] = useIntent(all[0]?.id)
+  const [shown, intent] = useIntent(all[0]?.id, q.trim().toLowerCase())
   const focused = all.find((t) => t.id === shown) || all[0]
 
   // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
