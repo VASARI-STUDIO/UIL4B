@@ -855,6 +855,8 @@ a.bn:focus-visible { outline: 0; }
   /* no brand yet: New brand sits above the tool lists so it is in the first screen, clear of the tab bar */
   #dc-lists { display: flex; flex-direction: column; }
   .dc-brands.empty { order: -1; }
+  .dc-bsk.one { min-height: 135px; }
+  .dc-bsk.one :is(.dc-b:nth-child(n + 2), .sw) { display: none; }
   .dc-b { grid-template-columns: 44px minmax(0, 1fr); padding: 16px 0; }
   .dc-b .dc-btn2 { grid-column: 2; justify-self: start; margin-top: 8px; }
   .dc-b.first { grid-template-columns: minmax(0, 1fr); }
