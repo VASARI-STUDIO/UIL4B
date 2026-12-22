@@ -378,10 +378,8 @@ test.describe('the palette board across the width matrix', () => {
     }
   })
 
-  test('hovering "Add colour" does not resize the swatches', async ({ browser }) => {
-    // `.plb-add` animated `flex-basis` 92px -> 116px and `.plb-col` is
-    // `flex:1 1 0`, so the 24px came out of the board: measured at 1280x900,
-    // every column went 238px -> 233px and slid left under the pointer.
+  test('hovering "Add a colour" does not resize the swatches', async ({ browser }) => {
+    // An Add control that grows on hover would take its width from the swatches.
     // Reduced motion is checked alongside because a viewer who has asked for
     // less motion must not be the only one who gets a still board.
     for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -399,9 +397,9 @@ test.describe('the palette board across the width matrix', () => {
       expect(rest.length, `${reducedMotion}: five columns measured`).toBe(5)
       expect(Math.min(...rest), `${reducedMotion}: the columns have width`).toBeGreaterThan(50)
 
-      await page.locator('.plb-add').hover()
+      await page.locator('.plb-add-btn').hover()
       await settled(page)
-      expect(await widths(), `${reducedMotion}: hovering the add rail moved the board`).toEqual(rest)
+      expect(await widths(), `${reducedMotion}: hovering Add moved the board`).toEqual(rest)
       await ctx.close()
     }
   })

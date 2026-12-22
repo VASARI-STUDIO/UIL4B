@@ -50,7 +50,10 @@ test.describe('palette toolbar pills and anchored gallery', () => {
       await expect(panel.getByText(dialog.replace(/ palettes and brands$/, ''), { exact: true })).toBeVisible()
       const b = await btn.boundingBox()
       // Measured once the opening animation has settled.
-      await expect.poll(async () => Math.round((await panel.boundingBox()).x), { message: 'the panel has not settled at the right of the board' }).toBeGreaterThan(900)
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(wide, 'the page scrolls sideways while the panel slides in').toBeLessThanOrEqual(1440)
+      await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      expect((await panel.boundingBox()).x, 'the panel has not settled at the right of the board').toBeGreaterThan(900)
       const p = await panel.boundingBox()
       expect(p.y, 'the panel starts below the toolbar button, not over it').toBeGreaterThanOrEqual(b.y + b.height)
       expect(p.x + p.width, 'the panel runs off the right edge').toBeLessThanOrEqual(1440 + 1)
