@@ -119,7 +119,7 @@ function ProjectDetail({ id, toast }) {
   const { isPro, loading: planLoading } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, overwriteProject, overwritePlan, renameProject, duplicateProject, archiveProject, deleteProject,
+    loadProject, overwriteProject, overwritePlan, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept, projectsHeld,
   } = useProject()
   const copy = useClipboard()
 
@@ -227,13 +227,14 @@ function ProjectDetail({ id, toast }) {
   const commitSave = (kept) => {
     let undo
     try { undo = overwriteProject(project.id, { keepMissing: true }) } catch (err) { toast(err.message, 'error'); return }
-    setSaveNote('Saved')
+    // A save this browser refused is held in the open tab only, so it is not called saved.
+    setSaveNote(projectsHeld() ? '' : 'Saved')
     const onAction = () => {
       try { undo() } catch (err) { toast(err.message, 'error'); return }
       setSaveNote('')
-      toast(`“${project.name}” is back as it was`)
+      sayProjectKept(toast, `“${project.name}” is back as it was`)
     }
-    toast(`Saved over “${project.name}”.${kept.length ? ` Its ${listNames(kept)} stayed.` : ''}`, 'success', { action: { label: 'Undo', onAction } })
+    sayProjectKept(toast, `Saved over “${project.name}”.${kept.length ? ` Its ${listNames(kept)} stayed.` : ''}`, 'success', { action: { label: 'Undo', onAction } })
   }
   const onSave = () => {
     const plan = overwritePlan(project.id)
@@ -274,7 +275,7 @@ function ProjectDetail({ id, toast }) {
   const onDuplicate = () => {
     try {
       duplicateProject(project.id)
-      toast(`Duplicated "${project.name}"`)
+      sayProjectKept(toast, `Duplicated "${project.name}"`)
     } catch (e) {
       // The cap, in ProjectContext's words, as an ERROR toast: there is no form
       // to hold it, and the success tick must not be drawn over a refusal.
@@ -306,7 +307,7 @@ function ProjectDetail({ id, toast }) {
       return
     }
     renameProject(project.id, name.trim())
-    toast('Renamed')
+    sayProjectKept(toast, 'Renamed')
     closeRename()
   }
 

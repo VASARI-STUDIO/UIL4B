@@ -5,7 +5,8 @@ import { documentProjectName, exportProjectName } from '../utils/projectFileName
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
-import TintPreview, { useTabletPageSize } from '../components/tool/TintPreview'
+import TintPreview from '../components/tool/TintPreview'
+import useTabletPageSize from '../hooks/useTabletPageSize'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
@@ -211,7 +212,7 @@ function isEditingField(el) {
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
 // not call the export hook (tests/unit/activation-exports.test.js).
 export default function TintTool({ onCopy, toast }) {
-  const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
+  const { design, setTints, saveProject, canSaveProjects, projects, sayProjectKept } = useProject()
   const { requireLogin } = useLoginPrompt()
   const { loading: authLoading } = useAuth()
   const gatedDownload = useGatedDownload()
@@ -715,7 +716,7 @@ export default function TintTool({ onCopy, toast }) {
     saveProject(name, { patch })
     ownTintsRef.current = patch.tints
     setSaveOpen(false)
-    toast?.({
+    sayProjectKept(toast, {
       first: `Saved to ${name}. ${selected.hex} is its first colour, with these tints.`,
       own: `Saved to ${name}. Tints included.`,
       kept: `Saved to ${name}. Tints of ${selected.hex} kept; the palette is unchanged.`,

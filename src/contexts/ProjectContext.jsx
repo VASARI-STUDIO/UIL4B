@@ -6,7 +6,7 @@ import { trackActivation } from '../utils/analytics'
 import { loadFirestore } from '../utils/firebaseAccess'
 import {
   mergeProjects, projectListsEqual, mergeTombstones, pruneTombstones,
-  pullRemoteProjects, writeRemoteProjects, syncFailureMessage, classifyError,
+  pullRemoteProjects, writeRemoteProjects, syncFailureMessage, classifyError, sayKept,
 } from '../utils/projectSync'
 import { reportSyncFailure, reportSyncNotice, reportSyncOk } from '../utils/syncStatus'
 import { useAuth } from './AuthContext'
@@ -258,6 +258,12 @@ export function ProjectProvider({ children }) {
     if (!userKey) return {}
     return allTombstones[userKey] || {}
   }, [allTombstones, userKey])
+
+  // A save's success toast. Asked right after the change, so it reads what that write did.
+  const sayProjectKept = useCallback((say, message, ...rest) => (
+    sayKept(say, projectStore.holding(), message, ...rest)
+  ), [projectStore])
+  const projectsHeld = useCallback(() => projectStore.holding(), [projectStore])
 
   // Every change to an account's list goes through here: `change` gets the latest stored list.
   // False when the write was refused and `opts` said not to hold it.
@@ -900,6 +906,8 @@ export function ProjectProvider({ children }) {
     // choosing an icon never changes when a project was last edited.
     updateProject,
     saveColourToProject,
+    sayProjectKept,
+    projectsHeld,
     renameProject,
     loadProject,
     deleteProject,

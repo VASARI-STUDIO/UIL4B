@@ -120,7 +120,7 @@ export function SeeAsControl({ isPro, vision, onPick, onTry }) {
   )
 }
 
-// What the Pro popup shows on the right: the user's Brand kits screen, under the view they tried.
+// What the Pro popup shows on the right: the user's Repairs screen, under the view they tried.
 export function SeeAsThumb({ live, mode, vision }) {
   return (
     <div className="stc-thumb" aria-hidden="true">
