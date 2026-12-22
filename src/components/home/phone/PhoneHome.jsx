@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { route } from '../../spectrum/spectrumFacts'
 import { TOOL_COUNT } from '../../../config/planFacts'
@@ -54,12 +54,25 @@ const Mark = ({ className }) => (
   <span className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: logoSvg({ kind: 'symbol', attrs: 'focusable="false"' }) }} />
 )
 
+// A picture is asked for only as it comes near. The browser's own lazy loading
+// starts thousands of pixels early, which would fetch all of them with the page.
+// Its box is reserved from width and height until then.
 function Photo({ base, widths, sizes, width, height, alt, className }) {
-  const set = (ext) => widths.map((w) => `${base}-${w}.${ext} ${w}w`).join(', ')
+  const ref = useRef(null)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (near) return undefined
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true)
+    }, { rootMargin: '400px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [near])
+  const set = (ext) => (near ? widths.map((w) => `${base}-${w}.${ext} ${w}w`).join(', ') : undefined)
   return (
     <picture>
-      <source type="image/avif" srcSet={set('avif')} sizes={sizes} />
-      <img className={className} src={`${base}-${widths[0]}.webp`} srcSet={set('webp')} sizes={sizes} width={width} height={height} loading="lazy" decoding="async" alt={alt} />
+      {near && <source type="image/avif" srcSet={set('avif')} sizes={sizes} />}
+      <img ref={ref} className={className} src={near ? `${base}-${widths[0]}.webp` : undefined} srcSet={set('webp')} sizes={sizes} width={width} height={height} loading="lazy" decoding="async" alt={alt} />
     </picture>
   )
 }
@@ -152,7 +165,7 @@ export default function PhoneHome() {
         <ToolBand to={route('font-gallery')} band={2} label="Find a typeface in Font Gallery">
           <span className="mh-face mh-kit">Instrument<br />Sans</span>
         </ToolBand>
-        <ToolBand to={route('icon-library')} band={4} label="Match a set in Icon Library">
+        <ToolBand to={route('icons')} band={4} label="Match a set in Icon Library">
           <span className="mh-set" aria-hidden="true">
             {ICONS.map((name, i) => <span key={name} className={i ? undefined : 'mh-one mh-b1'}><Icon name={name} /></span>)}
           </span>

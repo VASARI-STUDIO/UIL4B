@@ -271,7 +271,7 @@ function shellPhone() {
   const bands = BAND_NAMES.map((name, i) => `<button type="button" class="mh-band mh-b${i + 1}" tabindex="-1"><span>${text(name)}</span><span class="mh-hex">${OPENING_PALETTE[i]}</span>${line(PATH_OPEN_LOCK)}</button>`).join('')
   return `<div class="mh mh-shell">
           <section class="mh-first">
-            <div class="mh-pad"><h1 class="mh-h1">${text(PHONE_HEADLINE[0])}<br>${text(PHONE_HEADLINE[1])}</h1><p class="mh-lede">${text(PHONE_LEDE)}</p></div>
+            <div class="mh-pad"><div class="mh-h1" role="heading" aria-level="1">${text(PHONE_HEADLINE[0])}<br>${text(PHONE_HEADLINE[1])}</div><p class="mh-lede">${text(PHONE_LEDE)}</p></div>
             <div>${bands}</div>
             <div class="mh-pad">
               <div class="mh-act"><button class="mh-mix" type="button" tabindex="-1">${line(PATH_SHUFFLE)}Randomise</button><p>${text(NOTE_START)}</p></div>
