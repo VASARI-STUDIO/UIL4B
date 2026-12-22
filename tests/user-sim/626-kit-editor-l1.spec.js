@@ -34,7 +34,8 @@ function savedProject(colors = FIVE) {
 async function openPopup(page) {
   await page.getByRole('button', { name: /^Export/ }).first().click()
   const panel = exportPanel(page)
-  await expect(panel).toBeVisible()
+  // The popup is a lazy chunk: under several workers it can take longer than the default wait.
+  await expect(panel).toBeVisible({ timeout: 20_000 })
   await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
   return panel
 }
