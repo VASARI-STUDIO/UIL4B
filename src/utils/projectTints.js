@@ -74,6 +74,9 @@ const sameHex = (a, b) => String(a).toUpperCase() === String(b).toUpperCase()
 
 const savedShape = (scale) => Array.isArray(scale) && [9, 11, 13].includes(scale.length) && scale.every((c) => HEX_RE.test(String(c)))
 
+// The most ramps a project keeps beside its own.
+const MAX_KEPT = 24
+
 /** The ramps kept beside the project's own, one per colour. */
 export const keptRamps = (design) => (Array.isArray(design?.keptTints?.ramps) ? design.keptTints.ramps : [])
   .filter((r) => HEX_RE.test(String(r?.from)) && savedShape(r.scale))
@@ -95,7 +98,7 @@ export function extraRamps(design) {
 export function tintSavePatch(design, { hex, scale, curve = 0, hasPalette, ownTints }) {
   const ramp = { ...tintsFor(hex, design?.tints), scale, curve }
   const others = keptRamps(design).filter((r) => !sameHex(r.from, hex))
-  const cleared = design?.keptTints ? { keptTints: { ramps: others, open: null } } : null
+  const cleared = design?.keptTints ? { keptTints: { ramps: others.slice(-MAX_KEPT), open: null } } : null
   if (!hasPalette) {
     return { kind: 'first', patch: { palette: { base: hex, colors: [hex], extraColors: [], activeIdx: 0 }, tints: ramp, ...cleared } }
   }

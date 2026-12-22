@@ -105,3 +105,24 @@ test('a kept colour made active shows the same ramp on the page as in the downlo
   assert.deepEqual(exportRampOf(swapped, ORANGE), scale)
   assert.deepEqual(tintScaleOf(swapped), scale)
 })
+
+test('a kept colour made active stays on its saved ramp through later saves', () => {
+  const two = blueProject()
+  two.palette = { ...two.palette, colors: [BLUE, ORANGE] }
+  const scale = ramp(ORANGE, 13, 2)
+  const swapped = { ...save(two, { scale, curve: 2 }).saved }
+  swapped.palette = { ...swapped.palette, activeIdx: 1 }
+  assert.equal(deriveTints(swapped).curve, 2)
+  const other = save(swapped, { hex: '#16A34A', scale: ramp('#16A34A', 9) }).saved
+  assert.deepEqual(tintScaleOf(other), scale)
+  assert.deepEqual(exportRampOf(other, ORANGE), scale)
+})
+
+test('kept ramps stop at 24, the oldest dropped and the open one kept', () => {
+  let design = blueProject()
+  const hexes = Array.from({ length: 26 }, (_, i) => `#F9${(16 + i).toString(16)}16`)
+  for (const hex of hexes) design = save(design, { hex, scale: ramp(hex, 9) }).saved
+  assert.deepEqual(keptRamps(design).map((r) => r.from), hexes.slice(2))
+  assert.equal(design.keptTints.open, hexes[25])
+})
+
