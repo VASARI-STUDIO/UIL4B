@@ -584,4 +584,10 @@
   .cc .cc-pairbar { gap: var(--s-1); }
   .cc .cc-ratio--strip { height: 64px; column-gap: var(--s-3); }
   .cc .cc-ratio--strip .cc-ratio-note { display: none; }
+  /* The peek into the sample is all colour: its header bar and the "More below" band go (the cut-off
+     content is the scroll cue, and the stage stays a named, focusable scroll region), the size line
+     is tighter, and Form's heading block still shows 72px of colour when the sample is scaled down to 320. */
+  .cc .cc-stage .cs-top, .cc .cc-stage .tp-more-band { display: none; }
+  .cc .cc-stage .cs--phone .cs-tag { padding-block: var(--s-1); }
+  .cc .cc-stage .cs-form.cs--phone .cs-row:first-child .cs-cell { min-height: 88px; align-content: center; }
 }
