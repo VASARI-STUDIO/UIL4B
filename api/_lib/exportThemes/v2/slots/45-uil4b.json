@@ -3056,8 +3056,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.name": {
@@ -3066,7 +3065,7 @@
    "size": 22,
    "lines": 1,
    "width": 288,
-   "limit": 15,
+   "limit": 20,
    "pages": [
     "palette"
    ],
@@ -3130,7 +3129,7 @@
    "size": 24,
    "lines": 1,
    "width": 412,
-   "limit": 26,
+   "limit": 22,
    "pages": [
     "palette"
    ],
@@ -3191,7 +3190,7 @@
    "size": 15,
    "lines": 1,
    "width": 892,
-   "limit": 43,
+   "limit": 25,
    "pages": [
     "palette"
    ],
@@ -3206,7 +3205,7 @@
    "size": 15,
    "lines": 1,
    "width": 732,
-   "limit": 26,
+   "limit": 17,
    "pages": [
     "palette"
    ],

@@ -326,7 +326,7 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const kit = [['primary', slot.pine, 'action', 0.08], ['ink', slot.ink, 'text', 0.1], ['support', slot.lilac, 'panel', 0.1], ['canvas', slot.chalk, 'ground', 0.55], ['accent', slot.citron, 'highlight', 0.07]];
   const seen = new Set(kit.map(([, s]) => s.hex));
   // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
-  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
+  const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 10);
   // an extra carries its colour's name, as the five slots do; the numbered name only when that name is empty or already on the page
   const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name; });
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);

@@ -17,7 +17,6 @@ import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
-import { colorName } from '../../../../src/utils/paletteNames.js'
 import { buildKitSite, buildKitSitePreview, hasKitSite } from './brandData.js'
 import { logoPackFiles } from './logoPack.js'
 import { bookPdf, bookPdfOn } from './bookPdf.js'
@@ -304,23 +303,24 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
 const HEX6 = /^#[0-9A-F]{6}$/
 const hexOf = (v) => (typeof v === 'string' && HEX6.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null)
 
-// Every colour the person chose, then the ones the kit added (marked `added`). The book lists nine colours at most, so a chosen
-// colour past that is put back here for the palette page, with the smallest share of those listed.
+// Every colour of the project for the palette page, those past the nine the book lists included. The person's own share 100 between
+// them; a colour the kit added is marked `added` and holds no share. A spare colour has no job of its own, so its job is left empty.
 function allColours(listed, brand, design) {
   const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
-  const chosen = [...new Set(list.map(hexOf).filter(Boolean))].slice(0, 24)
-  if (!chosen.length) return listed
-  const out = listed.map((c) => (chosen.includes(c.hex.toUpperCase()) ? c : { ...c, added: true }))
-  const have = new Set(out.map((c) => c.hex.toUpperCase()))
-  const missing = chosen.filter((h) => !have.has(h))
-  if (!missing.length) return out
-  const least = Math.min(...listed.map((c) => c.share).filter((v) => v > 0), 10)
-  const more = [...out, ...missing.map((hex) => ({ name: colorName(hex) || hex, hex, role: jobOfRole('alternative'), share: least }))]
-  const total = more.reduce((a, c) => a + c.share, 0)
-  const shares = wholePercents(more.map((c) => c.share / total))
-  return uniqueNames(more.map((c, i) => ({ ...c, share: shares[i] })))
+  const chosen = new Set(list.map(hexOf).filter(Boolean))
+  if (!chosen.size) return listed
+  const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
+  const byHex = new Map()
+  for (const c of brand.colours) {
+    const hex = String(c.hex).toUpperCase()
+    if (c.role === 'label' || byHex.has(hex)) continue
+    byHex.set(hex, { name: known.get(hex)?.name ?? c.name, hex, role: c.role === 'alternative' ? '' : jobOfRole(c.role), share: c.share, ...(chosen.has(hex) ? {} : { added: true }) })
+  }
+  const all = [...byHex.values()], own = all.filter((c) => !c.added)
+  const total = own.reduce((a, c) => a + c.share, 0)
+  const shares = wholePercents(own.map((c) => (total ? c.share / total : 1 / own.length)))
+  return uniqueNames(all.map((c) => ({ ...c, share: c.added ? 0 : shares[own.indexOf(c)] })))
 }
-
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
 // The print and picture documents hold no script (the print window allows none). The library's one script scales an oversize
