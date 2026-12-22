@@ -19,6 +19,7 @@ import { EVENTS, sendOnce } from '../utils/productEvents'
 // download waits for the recovery reload instead of crashing the route.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import RouteLoading from '../components/RouteLoading'
+import { brokenShareLink } from './brokenShareLink'
 
 // The in-tool shell for every Create route. Navigation now lives entirely in the
 // top PillNav (the mega-menus own the tool tree), so this shell is a single,
@@ -92,6 +93,7 @@ const AltTextGenerator = lazy(() => import('./AltTextGenerator'))
 // dormant alpha already held, so no URL changed and no redirect was needed --
 // and calls /api/ai as a task rather than as a thirteenth function.
 const BrandStarter = lazy(() => import('./BrandStarter'))
+const BrokenShareLink = lazy(() => import('../components/BrokenShareLink'))
 
 // Route → the component that is actually built. A Create route absent from this
 // map still renders the 🤫 state even if its group is flagged live — a safe
@@ -229,7 +231,8 @@ export default function CreateTool({ toast }) {
 
   // One count per open of a live tool. Keyed on the slug, so a re-render never
   // counts again and a move to another tool does.
-  const opened = !!LiveTool
+  const broken = brokenShareLink(location.pathname, location.search)
+  const opened = !!LiveTool && !broken
   useEffect(() => {
     usedSlug.current = null
     if (!opened) return
@@ -273,7 +276,11 @@ export default function CreateTool({ toast }) {
           onPointerDownCapture={LiveTool ? markToolUsed : undefined}
           onKeyDownCapture={LiveTool ? markToolUsed : undefined}
         >
-          {LiveTool ? (
+          {broken ? (
+            <Suspense fallback={<RouteLoading />}>
+              <BrokenShareLink kind={broken} />
+            </Suspense>
+          ) : LiveTool ? (
             <Suspense fallback={<RouteLoading onPending={setToolPending} />}>
               <LiveTool key={restoredCount} onCopy={copy} onExport={exportCopy} toast={toast} onCredits={carriesCredits ? reportCredits : undefined} />
               <ToolReadyMark pathname={location.pathname} />
