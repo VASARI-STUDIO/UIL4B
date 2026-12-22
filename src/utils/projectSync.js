@@ -141,6 +141,7 @@ export function projectListsEqual(a, b) {
     if (!other) return false
     if ((other.updatedAt || '') !== (p.updatedAt || '')) return false
     if ((other.iconAt || '') !== (p.iconAt || '')) return false
+    if ((other.coverAt || '') !== (p.coverAt || '')) return false
     if ((other.colorsAt || '') !== (p.colorsAt || '')) return false
     if ((other.savedColors?.length || 0) !== (p.savedColors?.length || 0)) return false
   }
@@ -215,6 +216,12 @@ export function mergeProjects(localList, remoteList, opts = {}) {
       // Same edit time, but the icon was chosen later on the other device. An icon choice does
       // not move `updatedAt`, so it carries its own stamp.
       winner = r
+    }
+    // A cover choice does not move `updatedAt` either, and it is judged on its own stamp: the later
+    // choice stays with whichever copy wins, without carrying that copy's other fields with it.
+    const coverFrom = newerSide(existing.coverAt, r.coverAt) === 'remote' ? r : existing
+    if (coverFrom.coverAt && winner.coverAt !== coverFrom.coverAt) {
+      winner = { ...winner, cover: coverFrom.cover ?? null, coverAt: coverFrom.coverAt }
     }
     if (existing.savedColors?.length || r.savedColors?.length) {
       const savedColors = unionSavedColours(existing, r)
@@ -371,6 +378,7 @@ export async function readRemoteProjects(fs, uid, opts = {}) {
     stored.set(d.id, {
       updatedAt: data.project?.updatedAt ?? data.updatedAt ?? null,
       iconAt: data.project?.iconAt ?? null,
+      coverAt: data.project?.coverAt ?? null,
       colorsAt: data.project?.colorsAt ?? null,
       deletedAt: data.deletedAt || null,
     })
@@ -452,15 +460,17 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
       const there = stored.get(project.id)
       const updatedAt = project.updatedAt || null
       const iconAt = project.iconAt || null
+      const coverAt = project.coverAt || null
       const colorsAt = project.colorsAt || null
       if (there && !there.deletedAt && there.updatedAt === updatedAt && (there.iconAt || null) === iconAt
+        && (there.coverAt || null) === coverAt
         && (there.colorsAt || null) === colorsAt) continue
       await fs.setDoc(
         projectRef(fs, uid, project.id),
         { project, updatedAt, deletedAt: null, _updatedAt: now },
         { merge: false },
       )
-      stored.set(project.id, { updatedAt, iconAt, colorsAt, deletedAt: null })
+      stored.set(project.id, { updatedAt, iconAt, coverAt, colorsAt, deletedAt: null })
       written += 1
     }
     for (const [id, deletedAt] of Object.entries(tombstones)) {

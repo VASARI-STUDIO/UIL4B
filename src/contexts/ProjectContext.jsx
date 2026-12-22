@@ -21,6 +21,7 @@ import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stamp
 import { editKey } from '../utils/brandKitChooser'
 import { addSavedColour } from '../utils/savedColours'
 import { countUnknownError } from '../utils/projectCount'
+import { coverChoice } from '../components/workspace/coverKinds'
 
 const ProjectContext = createContext()
 
@@ -407,6 +408,7 @@ export function ProjectProvider({ children }) {
       name: `${source.name} copy`,
       design: JSON.parse(JSON.stringify(source.design)),
       ...(source.savedColors ? { savedColors: JSON.parse(JSON.stringify(source.savedColors)) } : null),
+      ...(source.coverAt ? { cover: source.cover ?? null, coverAt: source.coverAt } : null),
       createdAt: now,
       updatedAt: now,
     }
@@ -434,6 +436,12 @@ export function ProjectProvider({ children }) {
       return updated
     })
   }, [userKey])
+
+  // The cover a person picked for a project, or null for the automatic one. Like the icon it is not
+  // an edit of the design, so it carries its own stamp and leaves `updatedAt` alone.
+  const setProjectCover = useCallback((id, cover) => {
+    updateProject(id, { cover: coverChoice(cover), coverAt: new Date().toISOString() }, { touch: false })
+  }, [updateProject])
 
   // Keep one colour on an existing project (see utils/savedColours.js). It adds
   // to a project that is already there, so it never takes a project slot and
@@ -826,6 +834,7 @@ export function ProjectProvider({ children }) {
     // it. An icon write passes { touch: false } and stamps `iconAt` instead of `updatedAt`, so
     // choosing an icon never changes when a project was last edited.
     updateProject,
+    setProjectCover,
     saveColourToProject,
     renameProject,
     loadProject,
