@@ -22,3 +22,9 @@ test('Info troubleshooting gives a phone step', async ({ page }) => {
   // Mutation: restore the keyboard-only hard refresh line.
   await expect(page.locator('main')).toContainText('On a phone, tap your browser')
 })
+
+test('Help says which tool needs sign-in', async ({ page }) => {
+  await page.goto('/learn/help#help-save')
+  // Mutation: restore "No. Every tool opens signed out." as the account answer.
+  await expect(page.locator('#help-save')).toContainText('Alt Text asks you to sign in because it uses AI.')
+})
