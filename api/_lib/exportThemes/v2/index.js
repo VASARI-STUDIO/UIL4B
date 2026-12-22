@@ -11,6 +11,7 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
+import { plainLetters } from '../../../../src/config/kitLetters.js'
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
@@ -363,7 +364,7 @@ export async function renderV2Export({ theme: themeId, format, brand, design, pa
       // the book's file list names its own PDF only when this run prints one (opt-in, see bookPdf.js); the print is the only use of this document
       const doc = buildDoc(bookPdfOn() ? { ...theme, bookPdf: true } : theme, { size: 'wide', edition })
       const pdf = await bookPdf(noScript(free ? addCreditCss(doc.html) : doc.html))
-      if (pdf) extra[`book/${theme.brand?.name ? String(theme.brand.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
+      if (pdf) extra[`book/${theme.brand?.name ? plainLetters(theme.brand.name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand' : 'brand'}-brand-book.pdf`] = pdf
       const site = buildKitSite({ themeId, theme, brand, design, free, extra })
       return { files: { 'index.html': site.html, ...site.files } }
     }
