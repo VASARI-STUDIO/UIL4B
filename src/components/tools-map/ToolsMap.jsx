@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
-import { TOOL_COUNT, numberWord } from '../spectrum/spectrumFacts'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
+import { CREATE_TOOL_SEARCH, matchRank, matchesQuery } from '../../data/toolIndex'
+import { TOOLS_LEAD } from '../../data/toolsLead'
+import { route } from '../spectrum/spectrumFacts'
+import { useLiftSearch } from '../../hooks/useLiftSearch'
 import { toolGroups } from '../../data/toolGroups'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import WhatsNext from '../spectrum/WhatsNext'
@@ -24,10 +27,22 @@ const slug = (label) => label.toLowerCase()
 const CHIPS = GROUPS.filter((g) => !g.beta).map((g) => ({ id: slug(g.label), label: g.label }))
 const CATEGORY_IDS = new Set(GROUPS.map((g) => slug(g.label)))
 
-const matches = (tool, q) => {
-  if (!q) return true
-  const hay = `${tool.label} ${describeTool(tool.id)}`.toLowerCase()
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
+// The words, spellings and ranking are the home search's own (data/toolIndex.js), so both find the
+// same tools for the same query.
+const searchItem = (tool) => ({ label: tool.label, description: describeTool(tool.id), keywords: CREATE_TOOL_SEARCH[tool.id]?.keywords })
+const normalise = (q) => q.trim().toLowerCase().replace(/\s+/g, ' ')
+const matches = (tool, q) => !q || matchesQuery(searchItem(tool), q)
+
+// While searching, the closest match comes first: the tool whose name was typed, not one that only
+// mentions the word. Sorting is stable, so equal matches keep the menu's order.
+const rankOf = (tool, q) => matchRank(searchItem(tool), q)
+
+function ranked(groups, q) {
+  if (!q) return groups
+  const byRank = (a, b) => rankOf(a, q) - rankOf(b, q)
+  return groups
+    .map((g) => ({ ...g, tools: [...g.tools].sort(byRank) }))
+    .sort((a, b) => byRank(a.tools[0], b.tools[0]))
 }
 
 // The part of the window a visitor can see: below the fixed header (--chrome-h) and, on a phone with
@@ -95,12 +110,12 @@ export default function ToolsMap() {
     }, { replace: true })
   }
 
-  const shownGroups = useMemo(() => GROUPS
+  const shownGroups = useMemo(() => ranked(GROUPS
     .filter((g) => !category || slug(g.label) === category)
-    .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, q.trim())) }))
-    .filter((g) => g.tools.length), [category, q])
+    .map((g) => ({ ...g, tools: g.tools.filter((t) => matches(t, normalise(q))) }))
+    .filter((g) => g.tools.length), normalise(q)), [category, q])
   const all = shownGroups.flatMap((g) => g.tools)
-  const [shown, intent] = useIntent(all[0]?.id)
+  const [shown, intent] = useIntent(all[0]?.id, normalise(q))
   const focused = all.find((t) => t.id === shown) || all[0]
 
   // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
@@ -181,19 +196,32 @@ export default function ToolsMap() {
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ search: window.location.search, id })) } catch { /* private mode */ }
   }
 
+  const inputRef = useRef(null)
+  useLiftSearch(inputRef, Boolean(draft.trim()))
+
+  // Enter opens the first match, as the home search does.
+  const navigate = useNavigate()
+  const onSearchKeyDown = (e) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !q.trim() || !all.length) return
+    e.preventDefault()
+    onOpen(all[0].id)
+    navigate(route(all[0].id))
+  }
+
   const clear = () => { setDraft(''); setParams(new URLSearchParams(), { replace: true }) }
 
   return (
     <section className="tm" aria-labelledby="tm-h1" data-preview={preview ? 'true' : 'false'}>
       <header className="tm-head">
         <h1 className="tm-h1" id="tm-h1">Tools</h1>
-        <p className="tm-lead">{`${numberWord(TOOL_COUNT, { capital: true })} tools for colour, type, icons and images. Most open without an account. Alt Text asks you to sign in because it uses AI.`}</p>
+        <p className="tm-lead">{TOOLS_LEAD}</p>
       </header>
 
       <div className="tm-find">
         <div className="tm-search">
           <label className="tm-label" htmlFor="tm-q">Find a tool</label>
           <input
+            ref={inputRef}
             id="tm-q"
             className="tm-input"
             type="search"
@@ -203,6 +231,7 @@ export default function ToolsMap() {
             autoComplete="off"
             spellCheck="false"
             onChange={(e) => { setDraft(e.target.value); setView({ q: e.target.value }) }}
+            onKeyDown={onSearchKeyDown}
           />
         </div>
         <div className="tm-chips rail-overflow" role="group" aria-label="Category">

@@ -30,3 +30,12 @@
   .gpv-layer{animation:none}
   .gpv-fixes button{transition:none}
 }
+
+/* A narrow phone cannot fit the scene picker beside Copy CSS and Check text: the picker takes its
+   own row, so the scene's name is always readable. */
+@media (max-width:429.98px){
+  .gpv .ps-dock:has(.ps-tog){flex-wrap:wrap}
+  .gpv .ps-dock:has(.ps-tog) .ps-pick{flex:1 0 100%}
+  .gpv .ps-dock:has(.ps-tog) .ps-dock-act{flex:1 0 auto}
+  .gpv .ps-dock:has(.ps-tog) .gpv-copy{flex:1;justify-content:center;height:48px}
+}

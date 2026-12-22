@@ -1,5 +1,6 @@
 import MenuSelect from '../tool/MenuSelect'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useId } from 'react'
+import { canonicalUrl } from '../../utils/canonicalUrl'
 
 // Structured-data (JSON-LD) generator. Pick a schema type, fill the fields, and
 // get copy-ready <script type="application/ld+json"> markup. Client-side only.
@@ -84,6 +85,24 @@ function Field({ label, value, onChange, placeholder, inputType = 'text' }) {
   )
 }
 
+// An address field. The error sits outside the label so it describes the input instead of
+// becoming part of its name.
+function UrlField({ label, value, onChange, placeholder }) {
+  const id = useId()
+  const { error } = canonicalUrl(value)
+  return (
+    <div className="seo-field">
+      <label className="seo-field-label" htmlFor={id}>{label}</label>
+      <input
+        id={id} type="text" inputMode="url" value={value} onChange={onChange} placeholder={placeholder}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
+      {error && <p className="seo-field-error seo-tone--err" id={`${id}-error`}>{error} It is left out of the code until then.</p>}
+    </div>
+  )
+}
+
 export default function SchemaGenerator({ onCopy, toast }) {
   const [type, setType] = useState('WebSite')
   const [f, setF] = useState({
@@ -96,7 +115,9 @@ export default function SchemaGenerator({ onCopy, toast }) {
   const set = (key) => (e) => setF(prev => ({ ...prev, [key]: e.target.value }))
 
   const json = useMemo(() => {
-    const obj = buildSchema(type, f, faqs)
+    // Only a full web address goes into the copied code.
+    const clean = (v) => canonicalUrl(v).url
+    const obj = buildSchema(type, { ...f, url: clean(f.url), logo: clean(f.logo), image: clean(f.image) }, faqs)
     return `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n</script>`
   }, [type, f, faqs])
 
@@ -123,22 +144,22 @@ export default function SchemaGenerator({ onCopy, toast }) {
         {type === 'WebSite' && (
           <>
             <Field label="Site name" value={f.name} onChange={set('name')} placeholder="UI L4B" />
-            <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://uil4b.com" />
+            <UrlField label="URL" value={f.url} onChange={set('url')} placeholder="https://uil4b.com" />
           </>
         )}
 
         {type === 'Organization' && (
           <>
             <Field label="Organisation name" value={f.name} onChange={set('name')} placeholder="UI L4B" />
-            <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://uil4b.com" />
-            <Field label="Logo URL" value={f.logo} onChange={set('logo')} placeholder="https://uil4b.com/logo.png" />
+            <UrlField label="URL" value={f.url} onChange={set('url')} placeholder="https://uil4b.com" />
+            <UrlField label="Logo URL" value={f.logo} onChange={set('logo')} placeholder="https://uil4b.com/logo.png" />
           </>
         )}
 
         {type === 'LocalBusiness' && (
           <>
             <Field label="Business name" value={f.name} onChange={set('name')} placeholder="Your business name" />
-            <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://example.com" />
+            <UrlField label="URL" value={f.url} onChange={set('url')} placeholder="https://example.com" />
             <Field label="Telephone" value={f.telephone} onChange={set('telephone')} placeholder="+61 2 1234 5678" />
             <Field label="Street address" value={f.streetAddress} onChange={set('streetAddress')} placeholder="123 King St" />
             <Field label="Suburb / city" value={f.addressLocality} onChange={set('addressLocality')} placeholder="Sydney" />
@@ -152,7 +173,7 @@ export default function SchemaGenerator({ onCopy, toast }) {
             <Field label="Headline" value={f.name} onChange={set('name')} placeholder="How to pick a brand palette" />
             <Field label="Author" value={f.author} onChange={set('author')} placeholder="Author name" />
             <Field label="Date published" value={f.datePublished} onChange={set('datePublished')} inputType="date" />
-            <Field label="Image URL" value={f.image} onChange={set('image')} placeholder="https://…/cover.jpg" />
+            <UrlField label="Image URL" value={f.image} onChange={set('image')} placeholder="https://…/cover.jpg" />
           </>
         )}
 

@@ -57,7 +57,9 @@ test.describe('Tint workflows', () => {
     await expect(page.locator('.tl-slider').filter({ has: saturation }).locator('.tl-slider-v')).toHaveText('0%')
     const grey = await ramp()
     expect(grey).not.toEqual(lighter)
-    for (const h of grey) {
+    // Step 500 (the sixth) is the source colour, which no slider moves.
+    expect(grey[5].toUpperCase()).toBe(before.toUpperCase())
+    for (const h of grey.filter((_, i) => i !== 5)) {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
       expect(Math.max(r, g, b) - Math.min(r, g, b), `${h} is not neutral at saturation 0`).toBeLessThanOrEqual(3)
     }
