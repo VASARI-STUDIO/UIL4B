@@ -31,6 +31,11 @@ const FRAME_MIN = 360
 // over 72px of the background. The page scrolls if that needs it.
 const FULL_PEEK = 264
 const COMPACT_PEEK = 100
+// Between these small-viewport heights the frame holds SHORT_PEEK of sample, enough for Form's first
+// field on arrival, and the scene row starts under the Details bar. Shorter, the row stays in view instead.
+const SHORT_PEEK = 182
+const SHORT_FROM = 565
+const SHORT_TO = 600
 const DOCK_FALLBACK = 61
 const FRAME_BORDER = 2
 
@@ -51,10 +56,12 @@ function useFitFrame(ref, phone) {
       const top = Math.round(el.getBoundingClientRect().top)
       const room = window.innerHeight - top - below
       const chrome = (el.querySelector('.ps-dock')?.offsetHeight || DOCK_FALLBACK) + FRAME_BORDER
-      const smallRoom = (small.offsetHeight || window.innerHeight) - top - Math.round(window.scrollY) - below
+      const svh = small.offsetHeight || window.innerHeight
+      const peek = svh >= SHORT_FROM && svh <= SHORT_TO ? SHORT_PEEK : COMPACT_PEEK
+      const smallRoom = svh - top - Math.round(window.scrollY) - below
       // With the keyboard up the dock steps aside and the body's padding goes: keep the last answer.
       if (!el.closest('.tl--kb')) el.toggleAttribute('data-compact', phone && smallRoom < FULL_PEEK + chrome)
-      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? COMPACT_PEEK + chrome : FRAME_MIN, room)}px`)
+      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? peek + chrome : FRAME_MIN, room)}px`)
     }
     run()
     window.addEventListener('resize', run)

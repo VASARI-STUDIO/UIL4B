@@ -199,3 +199,89 @@ test.describe('Contrast fits short phones', () => {
     })
   }
 })
+
+// The sample's height on screen on arrival: its scroll box, cut to the Details and Copy bar and its own scene row.
+const arrival = (page) => page.evaluate(() => {
+  const stage = document.querySelector('.cc .cc-stage .tp-stage').getBoundingClientRect()
+  const row = document.querySelector('.cc .ps-dock').getBoundingClientRect()
+  const bar = document.querySelector('.cc .cc-details').closest('.tl-dock').getBoundingClientRect()
+  const field = document.querySelector('.cc .cc-stage .cs-in')?.getBoundingClientRect()
+  return { sample: Math.min(stage.bottom, row.top, bar.top) - stage.top, rowBottom: row.bottom, barTop: bar.top, fieldBottom: field?.bottom }
+})
+
+test('320x568 Form: at least 180px of sample on arrival, with its first field in view', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 320, height: 568 }, 'light', false)
+  await pickScene(page, 'Form')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect.poll(async () => (await arrival(page)).sample).toBeGreaterThanOrEqual(180)
+  const a = await arrival(page)
+  expect(a.fieldBottom, 'the first field ends above the Details bar').toBeLessThanOrEqual(a.barTop + 0.5)
+  await ctx.close()
+})
+
+test('360x560: the scene picker and "Check sizes" row is clear of the Details bar without scrolling', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 360, height: 560 }, 'light', true)
+  const a = await arrival(page)
+  expect(a.rowBottom).toBeLessThanOrEqual(a.barTop + 0.5)
+  expect(a.sample).toBeGreaterThanOrEqual(100)
+  await ctx.close()
+})
+
+for (const vp of [{ width: 320, height: 568 }, { width: 768, height: 1024 }]) {
+  for (const theme of ['light', 'dark']) {
+    test(`${vp.width}x${vp.height} ${theme}: Details and Copy look switched off while the sheet is open`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, vp, theme, true)
+      const copy = page.locator('.cc .tl-export-btn:visible')
+      await expect(copy).toHaveCSS('opacity', '1')
+      await page.locator('.cc .cc-details').click()
+      await expect(copy).toHaveCSS('opacity', '0.35')
+      await expect(page.locator('.cc .cc-details')).toHaveCSS('opacity', '0.35')
+      await page.getByRole('button', { name: /^Close/ }).click()
+      await expect(copy).toHaveCSS('opacity', '1')
+      await ctx.close()
+    })
+  }
+}
+
+// Guards behaviour the shared Menu already has: no open menu is left with focus behind it.
+for (const vp of [{ width: 390, height: 664 }, { width: 1440, height: 900 }]) {
+  test(`${vp.width}x${vp.height}: Tab and Shift+Tab close the Copy menu, Escape returns focus to Copy`, async ({ page }) => {
+    await page.setViewportSize(vp)
+    await go(page, '/create/contrast?fg=0B0C0E&bg=F59E0B')
+    const copy = page.locator('.cc .tl-export-btn:visible')
+    for (const key of ['Tab', 'Shift+Tab', 'Escape']) {
+      await copy.press('Enter')
+      await expect(page.getByRole('menu')).toBeVisible()
+      await page.keyboard.press(key)
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await expect(copy).toHaveAttribute('aria-expanded', 'false')
+      if (key === 'Escape') await expect(copy).toBeFocused()
+      else await expect(copy).not.toBeFocused()
+    }
+  })
+}
+
+test('"Secondary" stays on one line among the palette colours, at 320 and 1440', async ({ browser }) => {
+  for (const vp of [{ width: 320, height: 640 }, { width: 1440, height: 900 }]) {
+    const phone = vp.width < 768
+    const ctx = await browser.newContext({ viewport: vp, isMobile: phone, hasTouch: phone })
+    await ctx.addInitScript((colors) => {
+      localStorage.setItem('vs-current-design', JSON.stringify({
+        palette: { base: colors[0], harmony: 'auto', extraColors: [], locked: [], activeIdx: 0, colors },
+      }))
+    }, PALETTE)
+    const page = await ctx.newPage()
+    await go(page, '/create/contrast')
+    if (phone) await page.locator('.cc .cc-details').click()
+    else await page.getByRole('button', { name: 'Colours and pairs' }).click()
+    const name = page.locator('.cc .cc-swatch-name', { hasText: /^Secondary$/ })
+    await expect(name).toBeVisible()
+    const lines = await name.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    })
+    expect(lines, `${vp.width}: lines`).toBe(1)
+    await ctx.close()
+  }
+})
