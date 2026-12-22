@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
@@ -13,6 +13,7 @@ import FontDetailDialog from '../components/FontDetailDialog'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { useStored } from '../utils/keptValues'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { trackFontCopy } from '../utils/analytics'
 import {
@@ -89,6 +90,7 @@ const PAGE_SIZE = 24
 // button adds rows, so the end of the page (and what sits below it) is reachable.
 const AUTO_PAGES = 2
 const MAX_COMPARE = 3
+const isCompareList = list => Array.isArray(list) && list.length <= MAX_COMPARE && list.every(f => typeof f?.family === 'string')
 
 // The three layouts. `name` is the band's name size and the size the list
 // opens at; `floor` is how far a long name may shrink before it is clipped;
@@ -705,10 +707,23 @@ export default function FontGallery({ onCopy, toast }) {
 
   // Arriving via /create/font-gallery?font=Family (e.g. a deep link) seeds the search
   // so the family is already on screen rather than buried in the grid.
-  const [query, setQuery] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get('font') || '' } catch { return '' }
+  // Search and category are also written to the address (replace), so a reload
+  // or Back returns to them.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? searchParams.get('font') ?? '')
+  const [category, setCategory] = useState(() => {
+    const asked = searchParams.get('category')
+    return CATS.some(c => c.id === asked) ? asked : 'all'
   })
-  const [category, setCategory] = useState('all')
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams)
+    if (query !== next.get('font')) {
+      next.delete('font')
+      if (query) next.set('q', query); else next.delete('q')
+    }
+    if (category === 'all') next.delete('category'); else next.set('category', category)
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
+  }, [query, category, searchParams, setSearchParams])
   const [style, setStyle] = useState('any')
   const [sort, setSort] = useState('popularity')
   const [previewText, setPreviewText] = useState('')
@@ -731,9 +746,9 @@ export default function FontGallery({ onCopy, toast }) {
     setPage(1)
   }
   const [selected, setSelected] = useState(null)
-  const [compare, setCompare] = useState([])
+  const [compare, setCompare] = useStored('vs-font-compare', [], { accept: isCompareList })
   const [showCompare, setShowCompare] = useState(false)
-  const [view, setView] = useState('list')
+  const [view, setView] = useStored('vs-font-view', 'list', { accept: v => v === 'list' || v === 'grid' })
   const [sheetOpen, setSheetOpen] = useState(false)
   const sentinelRef = useRef(null)
 
@@ -811,7 +826,7 @@ export default function FontGallery({ onCopy, toast }) {
       }
       return [...prev, font]
     })
-  }, [toast])
+  }, [toast, setCompare])
 
   const compareFromDetail = useCallback((font) => {
     toggleCompare(font)
