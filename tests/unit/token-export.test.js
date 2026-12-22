@@ -152,9 +152,11 @@ test('snapshot: one colour on the default design', () => {
   ])
   // The roles that match a palette colour point at it.
   assert.deepEqual(pick(/^--color-(on-surface|primary-hover):/), [
-    '--color-on-surface: var(--color-primary-950);',
+    '--color-on-surface: var(--color-tinted-neutral-950);',
     '--color-primary-hover: var(--color-primary-600);',
   ])
+  // The text colour comes from the page scale, which has its own named primitive.
+  assert.deepEqual(pick(/^--color-tinted-neutral-/), ['--color-tinted-neutral-950: #04060b;'])
   assert.deepEqual(pick(/--font-size-|--type-ratio|--line-height/), [
     '--font-size-base: 1rem; /* 16px */',
     '--font-size-display: 3.05rem; /* 48.8px */',
@@ -169,6 +171,34 @@ test('snapshot: one colour on the default design', () => {
     '--line-height-body: 1.5;',
     '--line-height-heading: 1.1;',
   ])
+})
+
+test('the page neutrals are each used by a role, every alias resolves and their group name is their own', () => {
+  const designs = [
+    DESIGN,
+    { ...DEFAULT_DESIGN, palette: { ...DEFAULT_DESIGN.palette, colors: ['#0051FF'] } },
+    { palette: { colors: ['#2F6B4F', '#1B1F1C', '#F4F1EA'] } },
+  ]
+  let found = 0
+  for (const design of designs) {
+    const tokens = designTokens(design)
+    const at = new Map(tokens.map((t) => [t.path.join('.'), t]))
+    const refs = tokens.flatMap((t) => [[t, t.alias, t.value], [t, t.dark?.alias, t.dark?.value]]).filter(([, to]) => to)
+    for (const [from, to, value] of refs) {
+      assert.equal(at.get(to.join('.'))?.value, value, `${from.path.join('.')} -> ${to.join('.')}`)
+    }
+    const neutrals = tokens.filter((t) => t.path[1] === 'tinted-neutral')
+    // A step another token already holds is not added twice, so a design may need none.
+    assert.ok(at.get('color.on-surface.$root')?.alias, 'the text colour links to a named token')
+    found += neutrals.length
+    for (const n of neutrals) {
+      assert.ok(refs.some(([from, to]) => from.section === 'Colour roles' && to.join('.') === n.path.join('.')), `no role uses ${n.path.join('.')}`)
+    }
+    const names = tokens.map((t) => cssVarName(t.path))
+    assert.equal(new Set(names).size, names.length, 'no two tokens share a name')
+    assert.ok(neutrals.every((n) => n.path.length === 3 && /^\d+$/.test(n.path[2])), 'the group holds only steps')
+  }
+  assert.ok(found >= 2, 'the sample designs do make page neutrals')
 })
 
 /* ── the CSS file ───────────────────────────────────────────────────────── */
