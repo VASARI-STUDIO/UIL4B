@@ -1,5 +1,6 @@
 // A PHONE'S BACK BUTTON CLOSES A SHEET BUILT ON useModalDialog OR usePopover, and
-// leaves the page, address and scroll position alone. The sign-in popup opts out.
+// leaves the page, address and scroll position alone. The sign-in and Pro popups:
+// spec 696.
 //
 // What breaks it, in the source:
 //   - the useBackOnPhone call in useModalDialog.js or usePopover.js: Back leaves the page
@@ -9,11 +10,9 @@
 //     sheet takes the sheet's entry away
 //   - the pushState wrapper there: the jump from /info or a navigation leaves a spare entry
 //   - `hold` there: a page change made just after a sheet closes is undone
-//   - `back: false` in LoginPopup.jsx: the popup takes its own entry, and the first Back
-//     closes it instead of the sheet under it
-//   - `back: false` in ProUpgradeModal.jsx or ProUpgradeLayer.jsx: the dialog takes an entry
+//   - `back: false` in ProUpgradeLayer.jsx: the layer takes a second entry beside its address
 import { test, expect } from './base.js'
-import { go, watch, openChosenDialog, overlaysSettled, signIn } from './helpers.js'
+import { go, watch, overlaysSettled } from './helpers.js'
 
 test.use({ hasTouch: true, isMobile: true })
 
@@ -241,54 +240,10 @@ test('a page change from stacked overlays leaves no spare entry', async ({ page 
   await landsOnTools(page, '/create/type-scale', 'both open')
 })
 
-test('the sign-in popup takes no history entry, so Back leaves the page', async ({ page }) => {
-  watch(page, 'someone signing in on a phone')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/info')
-  // Opened from inside the menu sheet, on /learn/help: one overlay handing over to another.
-  await openChosenDialog(page)
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await overlaysSettled(page, 'the menu sheet')
-  await page.goBack()
-  await expect.poll(() => path(page)).toBe('/info')
-})
-
-test('with sign-in open over a sheet, Back closes the sheet and then leaves the page', async ({ page }) => {
-  watch(page, 'someone asked to sign in with a sheet open')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/info')
-  await go(page, '/discover/gradients')
-  await open(page, SHEETS[0])
-  // The sheet covers the header's button, so it is pressed from inside the page.
-  await page.evaluate(() => [...document.querySelectorAll('button, a')]
-    .find((el) => el.getClientRects().length && /^\s*log in\s*$/i.test(el.textContent)).click())
-  const signInDialog = page.getByRole('dialog').filter({ has: page.locator('input[type="email"]') })
-  await expect(signInDialog).toBeVisible()
-  await page.goBack()
-  await expect(page.locator(SHEETS[0].sheet)).toBeHidden()
-  await expect(signInDialog).toBeVisible()
-  expect(path(page)).toBe('/discover/gradients')
-  await page.goBack()
-  await expect.poll(() => path(page)).toBe('/info')
-})
-
 test('the Pro sign-up layer takes no overlay entry', async ({ page }) => {
   watch(page, 'someone looking at Pro sign-up on a phone')
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/plans?up=1')
   await expect(page.getByRole('dialog')).toBeVisible()
   expect((await entry(page)).overlays).toBe(0)
-})
-
-test('the upgrade dialog takes no overlay entry', async ({ page }) => {
-  watch(page, 'someone on the free plan pressing a Pro control on a phone')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, { plan: 'free' })
-  await go(page, '/create/icons')
-  await page.locator('.ig .ic').first().click()
-  await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  const before = await entry(page)
-  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
-  expect(await entry(page)).toEqual(before)
 })
