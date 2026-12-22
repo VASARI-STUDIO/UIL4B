@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { samplePageUrl } from '../../../config/exportKitMenu'
 import { pageName, pageEdited } from '../../../utils/kitEdits/editorModel.js'
 import { keyTarget, moveTarget, rowState } from '../../../utils/kitEdits/pagesModel.js'
+import KitThumb from './KitThumb'
 
 // The Pages tab: one row per page of the book, in the book's order. Drag the grip (pointer events) or press Alt+Up/Down on it to move a
 // page; the switch puts it in or out of the book; the cover is always first and has no switch. A page the book leaves out until it has
@@ -17,7 +17,7 @@ export default function PagesTab({ kit, ed, shape }) {
   const rows = useRef({})
   const start = useRef(null)
   const all = counts.all
-  const thumb = (id) => samplePageUrl(kit, shape, Math.max(1, reg.pages.indexOf(id) + 1))
+  const thumb = (id) => <KitThumb className="xk-pth" kit={kit} ed={ed} id={id} shape={shape} width={64} height={36} />
 
   const onDown = (e, id, from) => {
     if (e.button !== undefined && e.button !== 0) return
@@ -88,7 +88,7 @@ export default function PagesTab({ kit, ed, shape }) {
                 onPointerCancel={drag?.id === id ? () => finish(false) : undefined}
                 onKeyDown={cover ? undefined : (e) => onKey(e, id, i)}
               ><Grip /></button>
-              <img className="xk-pth" alt="" loading="lazy" decoding="async" src={thumb(id)} />
+              {thumb(id)}
               <button type="button" className="xk-pn" onClick={() => ed.goPage(id)} aria-current={ed.current === id ? 'true' : undefined}>
                 <span className="xk-pnm">{n ? `${n} ` : ''}{name}</span>
                 {state && <span className="xk-ps">{state}</span>}
@@ -104,7 +104,7 @@ export default function PagesTab({ kit, ed, shape }) {
           return (
             <li key={id} className="xk-pr" data-off="">
               <span className="xk-grip" aria-hidden="true" />
-              <img className="xk-pth" alt="" loading="lazy" decoding="async" src={thumb(id)} />
+              {thumb(id)}
               <span className="xk-pn"><span className="xk-pnm">{name}</span><span className="xk-ps">Needs words</span></span>
               <button type="button" className="xk-add" onClick={() => ed.addWords(id)}>Add words</button>
             </li>

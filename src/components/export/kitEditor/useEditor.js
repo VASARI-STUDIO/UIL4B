@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { peekKitSlots } from '../../../utils/kitEdits/slots.js'
+import { nextBook } from '../../../utils/kitEdits/thumbs.js'
 import { cleanSlotText } from '../../../utils/kitEdits/clean.js'
 import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
 import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
@@ -7,7 +8,7 @@ import { BRAND_NAME_HELP, drawnColours, fieldsFor, filterBrandName, pageEdited, 
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
-export default function useEditor({ kit, store, version, active, live, liveOk, kitEdits }) {
+export default function useEditor({ kit, store, version, active, live, liveOk, kitEdits, size }) {
   const reg = peekKitSlots(kit.id)
   const ready = store.isReady(kit.id) && Boolean(reg)
   const [tab, setTab] = useState('words')
@@ -19,6 +20,11 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   const [swatches, setSwatches] = useState({}) // slot id -> hex, as the page draws it (reported by the frame)
   const [defs, setDefs] = useState({ key: '', map: {} }) // slot id -> the words the page drew before any edit (first seen, per kit and shape)
   const session = useRef({ id: '', n: 0 })
+  // The books the page pictures are drawn from (thumbs.js), per kit and page size.
+  const bookKey = `${kit.id}|${size}`
+  const [held, setHeld] = useState(null)
+  useEffect(() => { setHeld((prev) => nextBook(prev, bookKey, liveOk ? live : null)) }, [bookKey, liveOk, live.html, live.count, live.ids]) // eslint-disable-line react-hooks/exhaustive-deps
+  const book = held?.key === bookKey ? held : null
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const edits = useMemo(() => store.editsFor(kit.id), [store, kit.id, version])
@@ -159,7 +165,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   }, [active, store])
 
   return {
-    movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
+    book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
     focus, setFocus, type, shown, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),

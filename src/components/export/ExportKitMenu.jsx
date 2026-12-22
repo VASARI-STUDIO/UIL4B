@@ -84,7 +84,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, kitEdits: liveEdits })
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits })
   const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
-  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, kitEdits })
+  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, kitEdits, size: bookShape })
   // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
   const kb = useKeyboardOpen(editorOn && phone)
   useEffect(() => {

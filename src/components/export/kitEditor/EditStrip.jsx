@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { samplePageUrl } from '../../../config/exportKitMenu'
 import { pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
 import { centreLeft } from '../../../utils/kitEdits/pagesModel.js'
+import KitThumb from './KitThumb'
 
-// The filmstrip under the page: every page of the book (stock sample pictures; one live frame each would be too heavy), with Edited and
+// The filmstrip under the page: every page of the book (the person's own pages, drawn only near view), with Edited and
 // Off marked on the thumbnail. The current page scrolls to the centre; arrows and an edge fade show where there is more. Click to go.
 const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.reducedMotion === 'true' || (document.documentElement.dataset.reducedMotion !== 'false' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
 const Chev = ({ d }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -44,7 +44,7 @@ export default function EditStrip({ kit, ed, shape }) {
             <li key={id}>
               <button type="button" className="xk-th" aria-current={current === id ? 'true' : undefined} onClick={() => ed.goPage(id)} aria-label={`${n ? `${n} ` : ''}${name}${off ? ', off' : edited ? ', edited' : ''}`}>
                 <span className="xk-thi" data-off={off ? '' : undefined}>
-                  <img alt="" loading="lazy" decoding="async" src={samplePageUrl(kit, shape, Math.max(1, reg.pages.indexOf(id) + 1))} />
+                  <KitThumb className="xk-ktf" kit={kit} ed={ed} id={id} shape={shape} width={112} height={63} />
                   {off && <span className="xk-tm off">Off</span>}
                   {edited && <span className="xk-tm">Edited</span>}
                 </span>
