@@ -50,7 +50,7 @@ async function status(states) {
   const { page, texts } = await draw('status-colours', states ? { ...base, states } : base)
   const light = page.match(/<section[^>]*background:(#[0-9A-Fa-f]{6})/)[1]
   const dark = page.match(/left:640px;top:0px;width:640px;height:720px;background:(#[0-9A-Fa-f]{6})/)[1]
-  const said = texts.filter((s) => / on (light|dark)$/.test(s))
+  const said = texts.filter((s) => /:1 on (light|dark)$/.test(s))
   assert.equal(said.length, 8)
   // each ratio follows its icon: the colour is the last hex before it
   texts.forEach((s, i) => {
