@@ -345,9 +345,9 @@ test.describe('layout', () => {
       })
       expect(radii.top, 'the top corners are rounded').toBeGreaterThan(0)
       expect(radii.bottom, 'the bottom corners are square').toBe(0)
-      // The stage card is a fixed block (140px on a phone under 700 high, 168px taller) with the size strip under it.
+      // The stage card is a fixed block (72px on a phone under 660 high, 168px at 700) with the size strip under it.
       const card = await page.locator('.ied-card').boundingBox()
-      expect(Math.round(card.height), 'the stage card on a 640-high phone').toBe(140)
+      expect(Math.round(card.height), 'the stage card on a 640-high phone').toBe(72)
       expect(b.sizes.y, 'the size strip sits under the stage card').toBeGreaterThanOrEqual(card.y + card.height - 1)
       expect(Math.round(b.scroll.y), 'one column: the controls are under the stage card').toBeGreaterThanOrEqual(Math.round(b.stage.b) - 1)
 

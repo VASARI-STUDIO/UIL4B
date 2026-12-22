@@ -2,6 +2,7 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
+import { brandLetters, plainLetters } from '../../../src/config/kitLetters.js';
 import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
@@ -134,16 +135,13 @@ function fontFace(role, family, wantWeight, category) {
 
 // ---- text ----
 export const wordmarkOf = (name) => {
-  let out = '';
-  for (const ch of String(name ?? '').normalize('NFD')) {
-    const c = ch.codePointAt(0);
-    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || ' .,&\'-'.includes(ch)) out += ch;
-  }
-  out = out.replace(/\s+/g, ' ').replace(/^[^A-Za-z0-9]+/, '').slice(0, 40).trim();  // no leading punctuation: "../x" is "x"
-  return /[A-Za-z0-9]/.test(out) ? out : 'Your brand';
+  const all = brandLetters(String(name ?? '').slice(0, 400)).text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').trim();  // no leading punctuation: "../x" is "x"
+  const cut = all.slice(0, 41).lastIndexOf(' ');
+  const out = all.length <= 40 ? all : all.slice(0, cut >= 12 ? cut : 40).replace(/[ .,&'-]+$/, '');  // a long name ends after a whole word
+  return /[\p{L}\p{N}]/u.test(out) ? out : 'Your brand';
 };
 const slugOf = (word) => {
-  const s = word.toLowerCase().split('').map((ch) => (/[a-z0-9]/.test(ch) ? ch : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 38).replace(/-$/, '');
+  const s = plainLetters(word).split('').map((ch) => (/[a-z0-9]/.test(ch) ? ch : '-')).join('').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 38).replace(/-$/, '');
   return `p-${s || 'brand'}`;
 };
 
@@ -325,7 +323,15 @@ const ownName = (projectName, own) => { const w = wordmarkOf(projectName); retur
 function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
-  if (fit) slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+  if (fit) {
+    const hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+    if (hex !== up(slot.ink.hex)) {
+      // the darkened ink is a new colour with its own name; the colour the person chose keeps the name the app shows for it
+      const name = colorName(hex) || slot.ink.name, theirs = new Set(d.palette.map((h) => colorName(up(h))));
+      slot.ink.name = theirs.has(name) ? `${name} 2` : name;
+    }
+    slot.ink.hex = hex;
+  }
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),
@@ -337,8 +343,8 @@ function build({ design: rawDesign, projectName, date, fit = false }) {
   const seen = new Set(kit.map(([, s]) => s.hex));
   // Every colour the person chose appears: one the five slots did not take (a fourth that is too dark to be a canvas, a fifth that cannot carry text) is listed as an alternative, never dropped.
   const extra = d.palette.map(up).filter((h) => HEX.test(h) && !seen.has(h) && seen.add(h)).slice(0, 6);
-  // an extra carries its colour's name, as the five slots do; the numbered name only when that name is empty or already on the page
-  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex, i) => { const n = colorName(hex); const name = n && !taken.has(n) ? n : `Alternative ${i + 1}`; taken.add(name); return name; });
+  // an extra carries its colour's name, as the five slots do; a second colour of the same name is numbered, "Moss 2"
+  const taken = new Set([...kit.map(([, s]) => s.name), 'Label']), extraNames = extra.map((hex) => { const n = colorName(hex); let name = n || 'Colour', k = 2; while (taken.has(name)) name = `${n || 'Colour'} ${k++}`; taken.add(name); return name; });
   const shares = colourShares([...kit.map(([, , role]) => role), 'label', ...extra.map(() => 'alternative')]);
   const colours = [
     ...kit.map(([id, s, role], i) => ({ id, name: s.name, hex: s.hex, role, lands: s.lands, share: shares[i] })),
