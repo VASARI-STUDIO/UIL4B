@@ -41,6 +41,8 @@ import { pageName } from '../src/data/routeMetaMap.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import { HOME_SHELL_ROUTES, ROOT_OPEN, AFTER_ROOT } from './home-shell.mjs'
+import { makerByHandle, pieceById } from '../src/data/communityShowcase.js'
+import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolLinks, toolSlugFor } from './shell-copy.mjs'
 import { jsonLdScript } from './site-pricing.mjs'
 import { COMPARE, COMPARE_CHECKED, COMPARE_COLUMN, compareLinks, compareSlugFor } from './compare-copy.mjs'
@@ -155,6 +157,14 @@ export function compareProseFor(slug) {
     + '</section>'
 }
 
+/** A community piece or maker page is headed by its own name, from the data the page draws. */
+function dataHeading(route) {
+  const [, section, id] = /^\/(community|u)\/([^/]+)$/.exec(route) || []
+  if (section === 'community') return pieceById(id)?.title
+  if (section === 'u') return makerByHandle(id)?.name
+  return undefined
+}
+
 /**
  * What the shell for a route says.
  *   { h1, intro, prose }  prose is trusted HTML (rendered by React) or ''.
@@ -174,7 +184,7 @@ export function shellContentFor(route, guideBodies = {}) {
       + `<p><a href="${attr(article.toolTo)}">Use it in the ${text(article.toolLabel)}</a></p>`
       + (sources ? `<h2>Sources</h2><ul>${sources}</ul>` : '')
       + '</article>'
-    return { h1: article.title, intro: article.dek, prose, ...GUIDE_LAYOUT }
+    return { h1: PAGE_HEADINGS[r] || article.title, intro: article.dek, prose, ...GUIDE_LAYOUT }
   }
   const compare = compareSlugFor(r)
   if (compare) {
@@ -186,7 +196,7 @@ export function shellContentFor(route, guideBodies = {}) {
   // them, so the shell does not change words or position when React mounts.
   const own = SHELL_COPY[r]
   return {
-    h1: own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
+    h1: dataHeading(r) || own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
     intro: own?.intro || PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
     prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : hubProseFor(r),
     size: own?.size || DEFAULT_LAYOUT.size,
