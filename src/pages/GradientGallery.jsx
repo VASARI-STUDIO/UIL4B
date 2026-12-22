@@ -24,6 +24,7 @@ import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegac
 import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import LibraryReadFailed from '../components/library/LibraryReadFailed'
 import { communityGradientRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import { splitLockedLibrary, freeOpens, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
@@ -94,7 +95,7 @@ export default function GradientGallery({ toast }) {
   // Gradients the community made and a reviewer approved: read signed in or out
   // (a refused read is an empty list), added after the library's own
   // rows and always open. A gradient the library already holds is not added twice.
-  const approved = useApprovedSubmissions('gradient')
+  const { docs: approved, failed: communityFailed, retry: retryCommunity } = useApprovedSubmissions('gradient')
   const communityRows = useMemo(() => newCommunityRows(rows, communityGradientRows(approved)), [rows, approved])
   // Anonymous → free account → Pro, exactly as on the Palette Library. Both
   // inputs must be an exact `true` to climb a rung: an entitlement or an auth
@@ -161,7 +162,7 @@ export default function GradientGallery({ toast }) {
           .filter(Boolean)
         setQueue({ uid, items })
       })
-      .catch(() => { /* the list stays as it was; nothing is lost */ })
+      .catch(() => { if (!cancelled) setQueue(q => ({ uid, items: q.uid === uid ? q.items : [], failed: true })) })
     return () => { cancelled = true }
   }, [user?.uid, queueRefresh])
   // Another person's list never shows through after a sign-out or account switch.
@@ -309,41 +310,6 @@ export default function GradientGallery({ toast }) {
         </section>
       )}
 
-      {submissions.length > 0 && (
-        <section className="grg-queue" aria-labelledby="grg-queue-heading">
-          <div className="section-h">
-            <h2 id="grg-queue-heading">Your submissions</h2>
-            <span className="meta">Saved with your account</span>
-          </div>
-          <p className="grg-queue-note">
-            A reviewer has to approve a gradient before it joins the library above, so a
-            pending one is not live yet.
-          </p>
-          <ul className="grg-queue-list">
-            {submissions.map(s => (
-              <li key={s.docId} className="grg-queue-item">
-                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
-                <span className="grg-queue-id">
-                  <strong>{s.name}</strong>
-                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
-                </span>
-                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
-                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
-                {s.status !== 'approved' && (
-                  <button
-                    type="button"
-                    className="btn btn-s btn-ghost"
-                    disabled={withdrawingId === s.docId}
-                    onClick={() => withdraw(s)}
-                  >
-                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {/* Signed out with gradients left in this browser by an earlier visit. They
           are not listed (a browser-only list is the thing this replaces); signing
@@ -480,6 +446,7 @@ export default function GradientGallery({ toast }) {
             })}
           />
         )}
+        {communityFailed && <LibraryReadFailed onRetry={retryCommunity}>Community gradients didn’t load.</LibraryReadFailed>}
       </section>
 
       {/* The tier wall, after the grid and before the closing line — the reading
@@ -530,6 +497,46 @@ export default function GradientGallery({ toast }) {
           />
         )
       ) : null}
+      {/* The account's own list and the community read come back after the page
+          has drawn, so both sit under what is already there and move none of it. */}
+      {user && queue.uid === user.uid && queue.failed && (
+        <LibraryReadFailed onRetry={() => setQueueRefresh(n => n + 1)}>Your submissions didn’t load.</LibraryReadFailed>
+      )}
+      {submissions.length > 0 && (
+        <section className="grg-queue" aria-labelledby="grg-queue-heading">
+          <div className="section-h">
+            <h2 id="grg-queue-heading">Your submissions</h2>
+            <span className="meta">Saved with your account</span>
+          </div>
+          <p className="grg-queue-note">
+            A reviewer has to approve a gradient before it joins the library above, so a
+            pending one is not live yet.
+          </p>
+          <ul className="grg-queue-list">
+            {submissions.map(s => (
+              <li key={s.docId} className="grg-queue-item">
+                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
+                <span className="grg-queue-id">
+                  <strong>{s.name}</strong>
+                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
+                </span>
+                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
+                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
+                {s.status !== 'approved' && (
+                  <button
+                    type="button"
+                    className="btn btn-s btn-ghost"
+                    disabled={withdrawingId === s.docId}
+                    onClick={() => withdraw(s)}
+                  >
+                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       </div>
     </div>
   )

@@ -92,6 +92,10 @@ export default function useCommunityHub(toast) {
   const [busyIds, setBusyIds] = useState(() => new Set())
   const [hiddenIds, setHiddenIds] = useState(() => new Set())
   const [listsRead, setListsRead] = useState({ design: false, palette: false, icon: false })
+  // Which of the account's lists could not be read, and how many times they were asked again.
+  const [failedReads, setFailedReads] = useState({})
+  const [attempt, setAttempt] = useState(0)
+  const retryReads = useCallback(() => setAttempt((n) => n + 1), [])
   const pending = useRef(new Map())
 
   const setBusy = useCallback((id, on) => setBusyIds((prev) => {
@@ -116,7 +120,15 @@ export default function useCommunityHub(toast) {
   useEffect(() => {
     let cancelled = false
     if (!uid) return undefined
-    const listMySubmissions = (...args) => loadCommunityQueue().then((api) => api.listMySubmissions(...args))
+    const listMySubmissions = (id, kind) => loadCommunityQueue()
+      .then((api) => api.listMySubmissions(id, kind))
+      .then((server) => {
+        if (!cancelled) setFailedReads((prev) => (prev[kind] ? { ...prev, [kind]: false } : prev))
+        return server
+      }, (err) => {
+        if (!cancelled) setFailedReads((prev) => ({ ...prev, [kind]: true }))
+        throw err
+      })
     listMySubmissions(uid, 'design')
       .then((server) => {
         if (cancelled) return
@@ -166,7 +178,7 @@ export default function useCommunityHub(toast) {
       })
       .catch(() => { /* Made still lists the rest */ })
     return () => { cancelled = true }
-  }, [uid, markRead])
+  }, [uid, markRead, attempt])
 
   // A palette's local copy shares the designs' browser store (it has `colors`),
   // so the two server lists merge against it together.
@@ -177,6 +189,7 @@ export default function useCommunityHub(toast) {
   const icons = useMemo(() => mergeSubmissions(iconServer, iconLocal), [iconServer, iconLocal])
   const designsRead = !uid || (listsRead.design && listsRead.palette)
   const iconsRead = !uid || listsRead.icon
+  const readFailed = !!uid && Object.values(failedReads).some(Boolean)
 
   /**
    * One list for Your submissions, newest first: pending, rejected and local
@@ -388,7 +401,7 @@ export default function useCommunityHub(toast) {
   }, [authLoading, uid])
 
   return {
-    uid, authLoading, user, ownHandle, saves, toggleSave, rows, live, statusOf, busyIds, designsRead, iconsRead,
+    uid, authLoading, user, ownHandle, saves, toggleSave, rows, live, statusOf, busyIds, designsRead, iconsRead, readFailed, retryReads,
     submitDesign, submitIcon, addUpload, retry, withdraw, open, setOpen, ask, queueAuthorName,
   }
 }

@@ -141,7 +141,8 @@ export function createApprovedLoader({ list, keepMs = 5 * 60 * 1000, now = Date.
     if (cached && cached.key === key && now() - cached.at < keepMs) return cached.promise
     const promise = Promise.resolve().then(list).catch(() => {
       if (cached && cached.promise === promise) cached = null // a failure is not kept
-      return []
+      // Empty, and marked so a page can say the read failed.
+      return Object.defineProperty([], 'failed', { value: true })
     })
     cached = { key, at: now(), promise }
     return promise
