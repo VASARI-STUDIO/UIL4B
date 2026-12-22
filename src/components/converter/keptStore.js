@@ -88,10 +88,14 @@ export function useKeptGeneration() {
   return useSyncExternalStore(subscribe, readGeneration)
 }
 
-/** useState that survives leaving the page. */
-export function useKept(key, initial) {
+/**
+ * useState that survives leaving the page. `stays` is for a value held by a
+ * component a release does not remount: it goes on being kept afterwards.
+ */
+export function useKept(key, initial, stays = false) {
+  const now = useKeptGeneration()
   const [born] = useState(readGeneration)
   const [state, setState] = useState(() => (kept.has(key) ? kept.get(key) : typeof initial === 'function' ? initial() : initial))
-  useEffect(() => { if (born === generation) kept.set(key, state) }, [key, born, state])
+  useEffect(() => { if (stays || born === generation) kept.set(key, state) }, [key, born, state, stays, now])
   return [state, setState]
 }

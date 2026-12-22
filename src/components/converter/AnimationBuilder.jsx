@@ -62,7 +62,7 @@ function dropCleared(ref) {
 
 export default function AnimationBuilder({ toast, onHold }) {
   const gatedDownload = useGatedDownload()
-  const [frames, setFrames] = useKept('an.frames', []) // { id, name, url, img, w, h }
+  const [frames, setFrames] = useKept('an.frames', []) // { id, name, file, url, img, w, h }
   const [selected, setSelected] = useKept('an.selected', 0)
   const [cursor, setCursor] = useKept('an.cursor', 0)
   const [playing, setPlaying] = useState(false)
@@ -87,6 +87,7 @@ export default function AnimationBuilder({ toast, onHold }) {
   const runRef = useRef(0)
   const loops = useRef(0)
   const cleared = useRef(null) // the frames Clear all just removed, kept for Undo
+  const alive = useRef(true) // false once this builder is gone, frames still loading or not
   // THE RESULT IS BROUGHT INTO VIEW. On a one-column bench the result sits
   // under the frame strip and Build sits in the action bar pinned to the
   // bottom of the screen, so a finished build could otherwise land out of
@@ -124,7 +125,9 @@ export default function AnimationBuilder({ toast, onHold }) {
   // ── Cleanup: the Undo buffer, and an encode still running in the worker ───────
   const live = useRef({ frames, result, job })
   useEffect(() => { live.current = { frames, result, job } })
+  useEffect(() => { alive.current = true }, [])
   useEffect(() => () => {
+    alive.current = false
     // Frames and the result are kept (keptStore); the Undo buffer is not.
     if (live.current.job) { runRef.current++; resetFfmpeg() }
     dropCleared(cleared)
@@ -150,10 +153,16 @@ export default function AnimationBuilder({ toast, onHold }) {
         // SVGs without an intrinsic size report 0×0; draw those at 512.
         const w = img.naturalWidth || img.width || 512
         const h = img.naturalHeight || img.height || 512
-        loaded.push({ id: `fr${nextId++}`, name: f.name, url, img, w, h })
+        loaded.push({ id: `fr${nextId++}`, name: f.name, file: f, url, img, w, h })
       } catch {
         URL.revokeObjectURL(url)
         failed++
+      }
+      // Left while loading: none of this batch is kept, so none of it is held.
+      if (!alive.current) {
+        URL.revokeObjectURL(url)
+        loaded.forEach(fr => URL.revokeObjectURL(fr.url))
+        return
       }
     }
     if (failed) toast(`${failed} file${failed > 1 ? 's' : ''} could not be read as an image`, 'error')

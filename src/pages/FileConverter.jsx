@@ -219,7 +219,10 @@ export default function FileConverter({ toast }) {
   // a remount, Back/Forward navigation or a second visit sees nothing. A reload
   // or a direct visit legitimately finds nothing and shows the normal empty
   // choose/drop state — no picker is ever opened on mount.
-  const [handoff] = useState(readImageHandoff)
+  // Dropped as soon as its files are queued: from then on they are the queue's,
+  // and a panel that starts afresh must not add them a second time.
+  const [handoff, setHandoff] = useState(readImageHandoff)
+  const dropHandoff = useCallback(() => setHandoff(null), [])
   useEffect(() => { consumeImageHandoff() }, [])
   // Files, settings and results are kept for this visit (keptStore). Claimed
   // during render so another account never sees a frame of the last one's.
@@ -242,7 +245,7 @@ export default function FileConverter({ toast }) {
     return MODES.some((m) => m.id === asked) ? asked : null
   })
   useState(() => { if (askedMode) releaseKept('page.mode') })
-  const [mode, setMode] = useKept('page.mode', askedMode || 'image')
+  const [mode, setMode] = useKept('page.mode', askedMode || 'image', true)
   const tabRefs = useRef({})
 
   // THE ARIA TABS PATTERN, including the keyboard half. These were four
@@ -348,7 +351,7 @@ export default function FileConverter({ toast }) {
       </div>
 
       <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
-        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} visible={mode === 'image'} onHold={holdImage} />)}
+        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} onSeeded={dropHandoff} visible={mode === 'image'} onHold={holdImage} />)}
         {modePanel('animation', <AnimationBuilder toast={toast} onHold={holdAnimation} />)}
         {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} />)}
         {modePanel('frames', <VideoFrames toast={toast} visible={mode === 'frames'} onHold={holdFrames} />)}
@@ -380,11 +383,13 @@ function canvasBlob(canvas, format, quality, label) {
 }
 
 // ── Mode 1: Image format conversion ──────────────────────────────────────────
-function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
+function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, onHold }) {
   const gatedDownload = useGatedDownload()
+  // Held by this panel, so its note stays once the hand-off itself is dropped.
+  const [draft] = useState(initialDraft)
   // A homepage output draft is applied to the real controls once, on mount, and
   // then belongs to the visitor — nothing here keeps re-asserting it.
-  const seeded = initialDraft ? draftToConverterSettings(initialDraft) : null
+  const seeded = draft ? draftToConverterSettings(draft) : null
   const [items, setItems] = useKept('img.items', []) // { id, name, srcUrl, file, out:{blob,url,bytes,w,h} }
   // AVIF is offered only where the browser really encodes it. A handed-over
   // AVIF draft is held as asked and resolved below: it applies once the check
@@ -416,6 +421,16 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   // hand-off visitor actually came to look at.
   const queueRef = useRef(null)
   const gridRef = useRef(null)
+
+  // Set while a batch runs. Still set on arrival means leaving stopped one.
+  const [cut, setCut] = useKept('img.cut', false)
+  useEffect(() => {
+    if (!cut) return
+    setCut(false)
+    const left = items.filter(it => !it.out && !it.error).length
+    if (left) toast(`Converting stopped when you left. ${left} image${left > 1 ? 's' : ''} still to convert.`, 'info')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Leaving stops a running batch. Its object URLs stay: the items are kept.
   const alive = useRef(true)
@@ -483,7 +498,9 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   // to an empty queue.
   useEffect(() => {
     if (!initialFiles?.length) return undefined
-    if (!addFiles(initialFiles)) return undefined
+    const queued = addFiles(initialFiles)
+    onSeeded()
+    if (!queued) return undefined
     // The queue only exists after the seeding commit, and its cards need real
     // height before scrolling to them means anything. Wait for a laid-out node
     // rather than guessing a delay, and give up rather than spin forever.
@@ -686,6 +703,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
     if (!items.length || busy) return
     const madeAs = OUTPUT_FORMATS.find(f => f.id === format)
     setBusy(true)
+    setCut(true)
     setConvertProgress({ done: 0, total: items.length })
     let ok = 0
     let missed = 0
@@ -706,12 +724,13 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
       setConvertProgress({ done: i + 1, total: items.length })
     }
     setBusy(false)
+    setCut(false)
     const note = missed ? `. ${missed} couldn’t get under ${formatBytes(targetBytes(fitKb))}` : ''
     toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}${note}` : 'Conversion failed', ok ? (missed ? 'info' : 'success') : 'error')
     // The converted files are the cards above the settings; on a one-column
     // bench the press happened below them.
     requestAnimationFrame(() => revealResult(gridRef.current))
-  }, [items, busy, convertOne, toast, fitKb, format, settingsKey, setItems])
+  }, [items, busy, convertOne, toast, fitKb, format, settingsKey, setItems, setCut])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
@@ -745,15 +764,15 @@ function ImageConvert({ toast, initialFiles, initialDraft, visible, onHold }) {
   // "Lossless" is never implied where only a quality setting exists.
   // An AVIF draft is described only once the browser has said whether it can
   // deliver it, so the note never claims AVIF and then changes its mind.
-  const draftWaitsOnAvif = initialDraft?.format === 'image/avif' && avifOk === null
-  const draftFormat = initialDraft && DRAFT_FORMATS.find(f => f.id === usableFormat(initialDraft.format, avifOk, 'image/webp'))
-  const draftNotice = initialDraft && !draftWaitsOnAvif && {
+  const draftWaitsOnAvif = draft?.format === 'image/avif' && avifOk === null
+  const draftFormat = draft && DRAFT_FORMATS.find(f => f.id === usableFormat(draft.format, avifOk, 'image/webp'))
+  const draftNotice = draft && !draftWaitsOnAvif && {
     applied: [
-      draftFormat?.label || initialDraft.format,
-      DRAFT_RESOLUTIONS.find(r => r.id === initialDraft.resolution)?.detail || 'source size',
+      draftFormat?.label || draft.format,
+      DRAFT_RESOLUTIONS.find(r => r.id === draft.resolution)?.detail || 'source size',
       draftFormat?.lossless ? 'lossless' : `quality ${seeded.quality}%`,
     ].join(' · '),
-    limit: describeCompressionLimit(draftFormat?.id ?? initialDraft.format, initialDraft.compression),
+    limit: describeCompressionLimit(draftFormat?.id ?? draft.format, draft.compression),
   }
 
   const downloadOne = useCallback((item) => {

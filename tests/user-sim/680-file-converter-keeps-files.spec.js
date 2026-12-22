@@ -2,7 +2,7 @@
 // for the visit, so leaving (Back from the sign-up dialog, say) and returning
 // loses nothing. Memory only, one account at a time.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, homeSectionsLoaded } from './helpers.js'
 
 const PERSONA = 'a shop owner converting a photo on a phone'
 const ROUTE = '/create/file-converter'
@@ -148,15 +148,19 @@ test('each tab keeps its files, settings and results', async ({ page }) => {
   await expect(shown(page).locator('.fc-dl')).toBeVisible()
 })
 
-test('removing and clearing free the file', async ({ page }) => {
+// BREAK: return early from releaseKept(), or drop the revoke in the remove handler.
+test('removing and clearing free the file, and it does not come back', async ({ page }) => {
   await open(page)
   const before = await liveUrls(page)
-  await convertPhoto(page)
-  await shown(page).getByRole('button', { name: 'Remove shop.png' }).tap()
-  await expect(names(page)).toHaveCount(0)
-  await expect.poll(() => liveUrls(page)).toBe(before)
-  await convertPhoto(page)
+  await add(page, [await photo(page, 'one.png'), await photo(page, 'two.png')])
+  await expect(names(page)).toHaveText(['one.png', 'two.png'])
+  await shown(page).getByRole('button', { name: 'Remove one.png' }).tap()
+  await leave(page)
+  await comeBack(page)
+  // The one still wanted is kept, so an empty page can't pass for a removal.
+  await expect(names(page)).toHaveText(['two.png'])
   await shown(page).getByRole('button', { name: 'Clear', exact: true }).tap()
+  await expect(names(page)).toHaveCount(0)
   await expect.poll(() => liveUrls(page)).toBe(before)
   await leave(page)
   await comeBack(page)
@@ -179,13 +183,102 @@ test('signing out frees everything, on the page or away from it', async ({ page 
   await expect(names(page)).toHaveCount(0)
 })
 
+// BREAK: remove the watchAccount() call from FileConverter.jsx.
+test('signing out elsewhere frees the files even if the same account returns', async ({ page }) => {
+  await open(page, {})
+  await convertPhoto(page)
+  await leave(page)
+  await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+  await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
+  await comeBack(page)
+  await expect(names(page)).toHaveCount(0)
+})
+
 test('another account on the same tab sees none of the last one’s files', async ({ page }) => {
   await open(page, {})
   await convertPhoto(page)
   await leave(page)
+  await comeBack(page)
+  await expect(names(page)).toHaveText(['shop.png'])
+  await leave(page)
   await page.evaluate(() => window.__UIL4B_TEST_AUTH__.switchTo({ uid: 'test-uid-other', email: 'other@uil4b.test' }))
   await comeBack(page)
   await expect(names(page)).toHaveCount(0)
+})
+
+test.describe('from the home preview', () => {
+  // That preview is on the wide layout.
+  test.use({ hasTouch: false, isMobile: false, viewport: { width: 1440, height: 900 } })
+
+  // A photo chosen in the home preview, opened in the converter by a visitor who then signs in.
+  async function arriveFromHome(page) {
+    watch(page, PERSONA)
+    await signIn(page, { lateSignIn: true })
+    await go(page, '/home')
+    await homeSectionsLoaded(page)
+    await page.locator('#try').scrollIntoViewIfNeeded()
+    await page.locator('#ht-n-3').click()
+    const stage = page.locator('#ht-s-3')
+    await stage.locator('input.ht-cv-file').setInputFiles([await photo(page, 'home.png')])
+    await expect(stage.locator('.ht-cv-name')).toHaveText('home.png')
+    await stage.locator('.ht-go').click()
+    await expect(names(page)).toHaveText(['home.png'])
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
+    await expect(names(page)).toHaveText(['home.png'])
+  }
+
+  // BREAK (both): make dropHandoff in FileConverter.jsx do nothing.
+  test('a photo brought from the home page does not return after signing out', async ({ page }) => {
+    await arriveFromHome(page)
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+    await expect(names(page)).toHaveCount(0)
+    await page.waitForTimeout(500)
+    await expect(names(page)).toHaveCount(0)
+  })
+
+  test('a photo brought from the home page is not shown to another account', async ({ page }) => {
+    await arriveFromHome(page)
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.switchTo({ uid: 'test-uid-other', email: 'other@uil4b.test' }))
+    await expect(names(page)).toHaveCount(0)
+    await page.waitForTimeout(500)
+    await expect(names(page)).toHaveCount(0)
+  })
+})
+
+// BREAK: remove `file: f` from the frames in AnimationBuilder.jsx.
+test('animation frames count toward the limit', async ({ page }) => {
+  await open(page)
+  await page.locator('#fc-tab-animation').tap()
+  await shown(page).locator('.fc-drop').first().evaluate(async (zone) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 40
+    c.getContext('2d').fillRect(0, 0, 40, 40)
+    const png = await new Promise(done => c.toBlob(done))
+    // Bytes after the end of a PNG are ignored, so this is a small picture in a big file.
+    const pad = new Uint8Array(151 * 1024 * 1024)
+    const data = new DataTransfer()
+    for (const name of ['a.png', 'b.png']) data.items.add(new File([png, pad], name, { type: 'image/png' }))
+    zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+  })
+  await expect(shown(page).locator('.fc-strip-item')).toHaveCount(2, { timeout: 20000 })
+  await leave(page)
+  await comeBack(page)
+  await expect(page.getByText('too large to keep')).toBeVisible()
+})
+
+// BREAK: remove `setCut(true)` from the batch in FileConverter.jsx.
+test('leaving mid-batch says on return how many images are left', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function slow(done, ...rest) { real.call(this, b => setTimeout(done, 1500, b), ...rest) }
+  })
+  await open(page)
+  await add(page, [await photo(page, 'one.png'), await photo(page, 'two.png'), await photo(page, 'three.png')])
+  await shown(page).getByRole('button', { name: 'Convert 3 images' }).tap()
+  await leave(page)
+  await comeBack(page)
+  await expect(page.getByText(/Converting stopped when you left\. \d images? still to convert/)).toBeVisible()
+  await expect(names(page)).toHaveCount(3)
 })
 
 test('more than the limit is dropped on leaving, and the page says so', async ({ page }) => {
@@ -213,5 +306,19 @@ test.describe('inside an app’s browser', () => {
       const r = el.getBoundingClientRect()
       return [r.top + 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
     }), { timeout: 12000 }).toBe(true)
+  })
+
+  // BREAK: remove the `html.fc-has-bar.has-tabbar .toast` rule from file-converter.css.
+  test('the finished message does not cover Download, and the bar is one row', async ({ page }) => {
+    await open(page)
+    await convertPhoto(page)
+    const toast = page.locator('.toast.show')
+    await expect(toast).toContainText('Converted 1 image')
+    await page.waitForTimeout(500)
+    const t = await toast.boundingBox()
+    const d = await shown(page).locator('.fc-dl').boundingBox()
+    expect(t.y + t.height <= d.y || t.y >= d.y + d.height).toBe(true)
+    const tops = await shown(page).locator('.fc-actionbar-row .fc-btn:visible').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(tops).size).toBe(1)
   })
 })
