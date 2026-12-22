@@ -121,7 +121,9 @@ const ADDED_SELECTORS = {
     '.pnav-logo', '.pnav-word', '.brand-logo-wide', '.pnav-actions', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
     '.hh-sub', '.hh-cta', '.hh-go', '.hh-go-disc', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
     '.hcmd-prompt', '.hcmd-input', '.hcmd-kbd', '.sp-search-ghost', '.sp-search-rot', '.hh-fig', '.hh-slot', '.hh-loop',
-    '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core'],
+    '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core',
+    // A phone's first screen, which has its own page.
+    '.mh', '.mh-first', '.mh-h1', '.mh-lede', '.mh-band', '.mh-hex', '.mh-act', '.mh-mix', '.mh-go', '.mh-poster'],
   // The guide shell's contents (rail from 1080, disclosure below), the content
   // column and the end-of-guide rows. Each is painted at only one of the two
   // widths, so the other width simply carries fewer rows.
