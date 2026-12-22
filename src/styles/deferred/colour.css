@@ -439,6 +439,7 @@ button.plb-varrow:hover{background:var(--v3-rowh)}
 .grg-queue-swatch{flex:0 0 auto;width:56px;height:32px;border-radius:8px;border:1px solid var(--v3-hair)}
 .grg-queue-id{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
 .grg-queue-id strong{font-size:13px;font-weight:650;color:var(--v3-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grg-queue-id .meta{font-size:var(--fs-12);color:var(--v3-sec)}
 .grg-queue-status{flex:0 0 auto;padding:4px 9px;border-radius:999px;background:var(--warn);color:var(--warn-fg);font-family:var(--font);font-size:var(--fs-caption);font-weight:560;letter-spacing:normal}
 @media(max-width:640px){
   .grg-queue-item{flex-wrap:wrap}

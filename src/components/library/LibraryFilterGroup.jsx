@@ -367,8 +367,10 @@ export default function LibraryFilterGroup({
           // pick cost a reopen. That is why this is inside the branch and not
           // after it.
           if (collapsed) {
+            // At once, not a frame later: a late call takes focus back from
+            // wherever it has gone since.
+            triggerRef.current?.focus()
             setOpen(false)
-            requestAnimationFrame(() => triggerRef.current?.focus())
           }
           return
         }

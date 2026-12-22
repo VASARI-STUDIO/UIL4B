@@ -288,3 +288,43 @@ test.describe('reduced motion', () => {
     })
   }
 })
+
+test('gradients: picking Liked puts focus back at once, so a later focus is not taken away', async ({ page }) => {
+  await signIn(page, { plan: 'free' })
+  await go(page, '/discover/gradients')
+  await page.locator('.vpt .vpt-like').nth(0).click()
+  await page.locator('.lbry-toolbar .lbry-filtertrig', { hasText: /Mood/i }).first().click()
+  // Make every frame late, so a focus queued for "next frame" lands after ours.
+  await page.evaluate(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (cb) => setTimeout(() => raf(cb), 200)
+  })
+  await page.locator('.lbry-filtermenu .lbry-filter', { hasText: 'Liked' }).click()
+  const heart = page.locator('.vpt .vpt-like').first()
+  await heart.focus()
+  await page.waitForTimeout(500)
+  await expect(heart).toBeFocused()
+})
+
+test('gradients: Try again moves focus to the community card when the redraw is slower than two frames', async ({ page, context }) => {
+  // React schedules its render on a MessageChannel; hold those messages back while __slow is set.
+  await context.addInitScript(() => {
+    const Real = window.MessageChannel
+    window.MessageChannel = function () {
+      const channel = new Real()
+      const post = channel.port2.postMessage.bind(channel.port2)
+      channel.port2.postMessage = (m) => (window.__slow ? setTimeout(() => post(m), 200) : post(m))
+      return channel
+    }
+  })
+  await signIn(page, { plan: 'free', docs: DOCS })
+  await page.route(QUEUE_CHUNK, (route) => route.abort())
+  await go(page, '/discover/gradients')
+  const line = page.getByRole('alert').filter({ hasText: 'Community gradients' })
+  await expect(line).toBeVisible()
+  await page.unroute(QUEUE_CHUNK)
+  await page.evaluate(() => { window.__slow = true })
+  await line.getByRole('button', { name: 'Try again' }).click()
+  await expect(line).toHaveCount(0)
+  await expect(page.locator('.vpt[data-id^="c-"] .vpt-open').first()).toBeFocused()
+})

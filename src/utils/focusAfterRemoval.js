@@ -8,9 +8,24 @@ export function neighbourIds(ids, at) {
 
 const openButton = (id, control = '.vpt-open') => document.querySelector(`.vpt[data-id="${CSS.escape(id)}"] ${control}`)
 
-// The removal being waited for. One at a time: a newer one replaces it.
+// The redraw being waited for. One at a time: a newer one replaces it.
 let stopWaiting = () => {}
 const MOVED_ON = ['keydown', 'pointerdown', 'click']
+
+/** Runs `act(stop)` on each change to the page, until it stops or the next key, pointer press or click. */
+function watchPage(act) {
+  stopWaiting()
+  let watcher
+  const stop = () => {
+    watcher.disconnect()
+    MOVED_ON.forEach((type) => window.removeEventListener(type, stop, true))
+  }
+  watcher = new MutationObserver(() => act(stop))
+  watcher.observe(document.body, { childList: true, subtree: true })
+  MOVED_ON.forEach((type) => window.addEventListener(type, stop, true))
+  stopWaiting = stop
+  return stop
+}
 
 /**
  * Call as the preview of `ids[at]` closes, or as its tile is unliked. Acts when
@@ -22,32 +37,27 @@ const MOVED_ON = ['keydown', 'pointerdown', 'click']
 export function focusAfterRemoval(ids, at, control) {
   stopWaiting()
   if (!ids[at]) return
-  let watcher
-  const stop = () => {
-    watcher.disconnect()
-    MOVED_ON.forEach((type) => window.removeEventListener(type, stop, true))
-  }
-  const move = () => {
+  const move = (stop) => {
     if (openButton(ids[at])) return
     stop()
     const next = neighbourIds(ids, at).map((id) => openButton(id, control)).find(Boolean)
     const filter = document.querySelector('.lbry-toolbar .lbry-filter[aria-pressed="true"], .lbry-toolbar .lbry-filtertrig, .lbry-toolbar .lbry-filtersbtn')
     ;(next || filter)?.focus()
   }
-  watcher = new MutationObserver(move)
-  watcher.observe(document.body, { childList: true, subtree: true })
-  MOVED_ON.forEach((type) => window.addEventListener(type, stop, true))
-  stopWaiting = stop
-  move()
+  move(watchPage(move))
 }
 
 /**
  * After a Try again that worked has taken its own button away: the first of
- * `selectors` the redrawn page holds gets focus, unless focus has moved on.
+ * `selectors` the redrawn page holds gets focus, unless focus has moved on. Acts
+ * on the change that drops focus to <body>, however late the redraw is.
  */
 export function focusWhenDrawn(selectors) {
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  watchPage((stop) => {
     if (document.activeElement && document.activeElement !== document.body) return
-    selectors.map((s) => s && document.querySelector(s)).find(Boolean)?.focus()
-  }))
+    const target = selectors.map((s) => s && document.querySelector(s)).find(Boolean)
+    if (!target) return
+    stop()
+    target.focus()
+  })
 }
