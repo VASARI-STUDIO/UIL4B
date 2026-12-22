@@ -79,6 +79,22 @@ export function exportRampOf(design, hex) {
 }
 
 /**
+ * How a current saved ramp reopens in the Tint tool: its step count, the step
+ * its colour sits on (the one nearest 500 when it repeats) and its hexes. Null
+ * for a ramp with no record, for another colour, or not of 9, 11 or 13 steps.
+ */
+export function openedRamp(design) {
+  if (!tintsCurrent(design)) return null
+  const { scale, from } = design.tints
+  if (![9, 11, 13].includes(scale.length) || !scale.every((c) => HEX_RE.test(String(c)))) return null
+  const far = (label) => Math.abs(Number(label) - 500)
+  const at = tintLabelsFor(scale.length)
+    .filter((_, i) => sameHex(scale[i], from))
+    .sort((a, b) => far(a) - far(b))[0]
+  return at ? { steps: scale.length, at, scale } : null
+}
+
+/**
  * Was this ramp made from some other colour than `hex`? True only when the ramp
  * records the colour it was made from (`from`) and that colour differs. A ramp
  * with no record (made before `from` was kept) is not called stale: nothing says

@@ -27,7 +27,7 @@ import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
-import { activeColour, tintsFor, tintsNeedWrite } from '../utils/projectTints'
+import { activeColour, openedRamp, tintsFor, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
 import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
@@ -219,9 +219,11 @@ export default function TintTool({ onCopy, toast }) {
     if (!partsPresent(design).palette) return null
     return normaliseHex(activeColour(design))
   })
-  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [mkSource(projectHex || '#2563EB')]))
+  // That colour's saved ramp, when it is current, reopens on its own step count and step.
+  const [opened] = useState(() => (projectHex && !carried ? openedRamp(design) : null))
+  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [{ ...mkSource(projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
   const [selectedId, setSelectedId] = useState(() => sources[0].id)
-  const [steps, setSteps] = useState(11)
+  const [steps, setSteps] = useState(opened?.steps || 11)
   const [curve, setCurve] = useState(0)
   const [spacing, setSpacing] = useState('perceived')
   const [lightness, setLightness] = useState(0)
@@ -310,10 +312,17 @@ export default function TintTool({ onCopy, toast }) {
   const selected = sources[selIndex] || sources[0]
   const multi = sources.length > 1
 
+  // A saved ramp does not record its curve or sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
+  const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
+  const [held, setHeld] = useState(() => opened && { id: sources[0].id, scale: opened.scale, settings })
+  if (held && held.settings !== settings) setHeld(null)
+
   const scales = useMemo(() => sources.map((s) => {
     const [, C, H] = hexToOklchRaw(s.hex)
-    return { id: s.id, hue: H, chroma: C, steps: tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at }) }
-  }), [sources, steps, curve, spacing, lightness, saturation])
+    const drawn = tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at })
+    const kept = held?.id === s.id && held.settings === settings ? held.scale : null
+    return { id: s.id, hue: H, chroma: C, steps: kept ? drawn.map((t, i) => ({ ...t, hex: kept[i].toUpperCase(), L: hexToOklchRaw(kept[i])[0] })) : drawn }
+  }), [sources, steps, curve, spacing, lightness, saturation, held, settings])
   const scale = scales[selIndex] || scales[0]
   const at = sourceStep(steps, selected.at)
   // Pure white and pure black (and colours a shade off them) leave no room on
@@ -337,11 +346,12 @@ export default function TintTool({ onCopy, toast }) {
   // project that has not chosen a colour yet.
   const keptRamp = useMemo(() => tintsFor(selected.hex).scale, [selected.hex])
   const keptKey = `${selected.hex}|${keptRamp.join(',')}`
-  const keptFirstRef = useRef(true)
+  // The same key again is the effect re-run on mount (StrictMode), not a change of colour.
+  const seenKeyRef = useRef(null)
   const ownColours = partsPresent(design).palette
   useEffect(() => {
-    const first = keptFirstRef.current
-    keptFirstRef.current = false
+    const first = seenKeyRef.current === null || seenKeyRef.current === keptKey
+    seenKeyRef.current = keptKey
     if (!ownColours) return undefined
     if (first && !(projectHex && !carried && tintsNeedWrite(design?.tints, projectHex))) return undefined
     const from = selected?.hex
