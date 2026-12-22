@@ -11,6 +11,7 @@ import BillingBanner from './components/BillingBanner'
 import NoticeStack from './components/NoticeStack'
 import { useToast } from './hooks/useToast'
 import { forgetSupportSenders } from './utils/supportRequest'
+import { claimDrafts } from './utils/keptValues'
 import { useClipboard } from './hooks/useClipboard'
 import useSmoothScroll, { getLenis } from './hooks/useSmoothScroll'
 import { landOnHash } from './utils/hashLanding'
@@ -247,6 +248,7 @@ function AppInner({ toast }) {
     if (authLoading) return
     const uid = authUser?.uid || null
     if (sendersAccount.current && uid !== sendersAccount.current) forgetSupportSenders()
+    claimDrafts(uid)
     sendersAccount.current = uid
   }, [authUser?.uid, authLoading])
   const copy = useClipboard(toast)
