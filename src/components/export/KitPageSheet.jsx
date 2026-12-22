@@ -70,7 +70,7 @@ function ScaledPage({ html, sample, title, loading = false, label = false }) {
 }
 
 /** One draw of every look's page, drawn once per design. A look keeps its own previous page until its replacement arrives; no look ever shows another's. */
-function useLookPages({ tool, design, isPro }) {
+function useLookPages({ tool, design, projectName, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
@@ -82,14 +82,14 @@ function useLookPages({ tool, design, isPro }) {
       // A Pro look without Pro is never asked for: the server refuses it, and the sheet shows the premade sample page.
       if (id !== FREE_KIT && !isPro) return
       const pageId = kitPageFor(tool, id)
-      requestKitPage({ theme: id, pageId, design: JSON.parse(key), preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
+      requestKitPage({ theme: id, pageId, design: JSON.parse(key), projectName, preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
         if (!live) return
         if (answer.status === 'ok') { setPages((p) => ({ ...p, [id]: answer.html })); setFailed((f) => ({ ...f, [id]: false })) }
         else setFailed((f) => ({ ...f, [id]: answer.code === 'low-contrast' ? 'contrast' : true }))
       })
     })
     return () => { live = false; ctl.abort() }
-  }, [tool, key, attempt, isPro])
+  }, [tool, key, projectName, attempt, isPro])
   return { pages, failed, retry: () => setAttempt((n) => n + 1) }
 }
 
@@ -102,7 +102,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const { prices } = usePrices()
   const exporter = useKitPageExport()
   const [look, setLook] = useState(FREE_KIT)
-  const { pages, failed, retry } = useLookPages({ tool, design, isPro })
+  const { pages, failed, retry } = useLookPages({ tool, design, projectName, isPro })
   const shown = pages[look] || ''
 
   useToolSheet(true, onClose, { ref: sheetRef })

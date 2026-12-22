@@ -307,7 +307,15 @@ const ownName = (projectName, own) => { const w = wordmarkOf(projectName); retur
 function build({ design: rawDesign, projectName, date, fit = false }) {
   const design = cleanDesign(rawDesign), d = readDesign(design), own = ownWords(design), word = ownName(projectName, own);
   const palette = kitPalette(design || {}), slot = Object.fromEntries(palette.map((p) => [p.id, p]));
-  if (fit) slot.ink.hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+  if (fit) {
+    const hex = fitInk(slot.ink.hex, slot.chalk.hex, [slot.pine.hex, slot.lilac.hex, slot.citron.hex]);
+    if (hex !== up(slot.ink.hex)) {
+      // the darkened ink is a new colour with its own name; the colour the person chose keeps the name the app shows for it
+      const name = colorName(hex) || slot.ink.name, theirs = new Set(d.palette.map((h) => colorName(up(h))));
+      slot.ink.name = theirs.has(name) ? `${name} 2` : name;
+    }
+    slot.ink.hex = hex;
+  }
   const light = lightRoles(palette, slot, kitSemantic(design || {}), design), dark = darkRoles(design, slot.pine.hex);
   const faces = {
     display: fontFace('display', d.heading, d.headingWeight, design?.fonts?.heading?.category),

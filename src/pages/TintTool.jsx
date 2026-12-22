@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import KitPageSheet from '../components/export/KitPageSheet'
-import { documentProjectName, exportProjectName } from '../utils/projectFileName'
+import { exportProjectName } from '../utils/projectFileName'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
@@ -711,7 +711,7 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex) } }, projectName: documentProjectName(exportProjectName({ projects, design })) }) },
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex) } }, projectName: exportProjectName({ projects, design }) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`

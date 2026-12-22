@@ -24,6 +24,7 @@ import { pictureLogo } from './logoPicture.js'
 import { statusTones, withStatusRoles } from './statusRoles.js'
 import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
+import { wholePercents } from './percents.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
 import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
 
@@ -139,7 +140,8 @@ export function v2BrandFrom(brand, design) {
     const f = faces[role]
     for (const w of f.weights) if (!files.some((x) => x.family === f.family && x.weight === w)) files.push({ family: f.family, weight: w, file: `${FONT_FROM_KITS}${f.file}-${w}.woff2` })
   }
-  const colours = uniqueNames(brand.colours.filter((c) => c.role !== 'label').slice(0, 9).map((c) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: Math.round(c.share * 100) })))
+  const listed = brand.colours.filter((c) => c.role !== 'label').slice(0, 9), shares = wholePercents(listed.map((c) => c.share))
+  const colours = uniqueNames(listed.map((c, i) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: shares[i] })))
   const own = new Set(brand.ownCopy || [])
   const info = faceInfoFor(faces, files)
   return {
