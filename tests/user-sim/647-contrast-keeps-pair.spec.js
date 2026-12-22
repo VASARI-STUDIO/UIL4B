@@ -10,8 +10,8 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
-const fg = (page) => page.getByLabel('Text colour', { exact: true })
-const bg = (page) => page.getByLabel('Background colour', { exact: true })
+const fg = (page) => page.locator('#cc-fg')
+const bg = (page) => page.locator('#cc-bg')
 const pairIn = (url) => ['fg', 'bg'].map((k) => new URL(url).searchParams.get(k))
 const expectPair = async (page) => {
   await expect(fg(page)).toHaveValue('#112233')
