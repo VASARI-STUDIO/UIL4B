@@ -5,6 +5,7 @@
 // one colour. The page-level behaviour (what the Tint tool and the Colour Studio
 // write when they open) is walked in tests/user-sim/121-tint-blank-project.spec.js
 // and 121-studio-keeps-project.spec.js.
+import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -197,25 +198,24 @@ test('opening a page writes a ramp only when there is none or it was made from a
 })
 
 test('the Tint tool, the Colour Studio and a finished project keep the same ramp for the same colour', () => {
-  const settings = { lumBias: 82, satDecay: 12, oled: true }
-  // The Colour Studio's own call, as it makes it (ColorStudio.jsx, tintScale).
-  const studio = generateTintScale({
-    hex: FIVE[1], anchor: 5, hueShift: 0,
-    satMin: -settings.satDecay, satMax: settings.satDecay / 2,
-    lMin: settings.oled ? 3 : 5, lMax: settings.lumBias, mode: 'perceived',
-  })
-  assert.deepEqual(tintsFor(FIVE[1], settings).scale, studio)
+  // #E63946 itself on step 500, lighter above it and darker below.
+  const ramp = ['#fff1f1', '#ffd0ce', '#ffaeaa', '#ff8784', '#f85e61', '#e63946', '#c02534', '#9c0e23', '#770015', '#52000a', '#2f0003']
+  assert.equal(FIVE[1], '#E63946')
+  assert.deepEqual(tintRampForHex(FIVE[1]).map((s) => s.hex.toLowerCase()), ramp, 'the Tint tool')
+  assert.deepEqual(tintsFor(FIVE[1]).scale, ramp, 'the Colour Studio')
   const design = withPalette(FIVE)
   design.palette.activeIdx = 1
-  assert.deepEqual(deriveTints(design).scale, studio)
-  assert.equal(tintsFor(FIVE[1], settings).from, FIVE[1])
+  assert.deepEqual(deriveTints(design).scale, ramp, 'a finished project')
+  assert.equal(tintsFor(FIVE[1]).from, FIVE[1])
 })
 
-test('the project tint settings shape the kept ramp, and missing ones fall back to the defaults', () => {
-  const moved = tintsFor(FIVE[1], { lumBias: 60, satDecay: 4, oled: false })
-  assert.notDeepEqual(moved.scale, tintsFor(FIVE[1], undefined).scale)
-  assert.deepEqual(tintsFor(FIVE[1], {}).scale, tintsFor(FIVE[1], DEFAULT_DESIGN.tints).scale)
-  assert.equal(moved.scale.length, 11)
+test('the project tint settings are carried along and do not shape the kept ramp; missing ones fall back to the defaults', () => {
+  const settings = { lumBias: 60, satDecay: 4, oled: false }
+  const moved = tintsFor(FIVE[1], settings)
+  assert.deepEqual(moved.scale, tintsFor(FIVE[1], undefined).scale)
+  assert.deepEqual([moved.lumBias, moved.satDecay, moved.oled], [60, 4, false])
+  const bare = tintsFor(FIVE[1], {})
+  assert.deepEqual([bare.lumBias, bare.satDecay, bare.oled], [DEFAULT_DESIGN.tints.lumBias, DEFAULT_DESIGN.tints.satDecay, DEFAULT_DESIGN.tints.oled])
 })
 
 test('the active colour skips entries that are not hex colours', () => {

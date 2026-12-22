@@ -7,6 +7,10 @@ import assert from 'node:assert/strict'
 
 import { tintRampForHex, TINT_LABELS } from '../../src/utils/tintRamp.js'
 import { tintFix } from '../../src/utils/contrastFixes.js'
+import { interfaceRoles, kitPalette, kitSemantic } from '../../src/utils/systemRoles.js'
+import { designTokens } from '../../src/utils/designTokens.js'
+import { swatchGroups } from '../../src/utils/swatchFiles.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 const COUNTS = [9, 11, 13]
 const CURVES = [0, 1, 2]
@@ -129,4 +133,36 @@ test('every contrast fix offered from the ramp really passes, and is the closest
     }
   }
   assert.ok(offered > 1000, `only ${offered} fixes were offered, so the sweep proves little`)
+})
+
+const designOf = (colors) => ({ ...DEFAULT_DESIGN, palette: { ...DEFAULT_DESIGN.palette, base: colors[0], colors } })
+const rolesOf = (design) => interfaceRoles(kitPalette(design), kitSemantic(design))
+
+for (const hex of ['#F97316', '#808080', '#FF0000']) {
+  test(`the primary action's label reads at 4.5:1 on its hover fill for ${hex}`, () => {
+    const roles = rolesOf(designOf([hex]))
+    const got = ratio(roles.onPrimary, roles.primaryHover)
+    assert.ok(got >= 4.5, `${roles.onPrimary} on ${roles.primaryHover} is ${got.toFixed(2)}`)
+    assert.notEqual(roles.primaryHover, hex, 'hover is the resting fill')
+  })
+}
+
+test('a mid grey whose black text fails on the hover gets white on the action', () => {
+  const roles = rolesOf(designOf(['#767676', '#DADADA', '#A7A7A7', '#FFFFFF', '#000000']))
+  assert.equal(roles.onSurface, '#000000', 'the palette text is black, so black is the label on offer')
+  assert.equal(roles.onPrimary, '#FFFFFF')
+  assert.ok(ratio(roles.onPrimary, roles.primaryHover) >= 4.5)
+})
+
+test('the saved ramp, the token file and the swatch file give the same colours, a moved step included', () => {
+  const saved = tintRampForHex('#249EAF', 11, 0, { at: '700' }).map((s) => s.hex.toLowerCase())
+  assert.equal(saved[TINT_LABELS[11].indexOf('700')], '#249eaf', 'the typed colour is on the moved step')
+  const design = { ...designOf(['#249EAF']), tints: { ...DEFAULT_DESIGN.tints, scale: saved, from: '#249EAF' } }
+
+  const tokens = new Map(designTokens(design).map((t) => [t.path.join('.'), t.value]))
+  assert.deepEqual(TINT_LABELS[11].map((step) => tokens.get(`color.primary.${step}`)), saved, 'token file')
+
+  // Swatch groups stop at 900.
+  const tints = swatchGroups(design).find((g) => g.swatches.some((w) => /700$/.test(w.name)) && g.group !== 'Brand')
+  assert.deepEqual(tints.swatches.map((w) => w.hex.toLowerCase()), saved.slice(0, 10), 'swatch file')
 })

@@ -137,17 +137,17 @@ test('snapshot: one colour on the default design', () => {
   const pick = (re) => css.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('--') && re.test(l))
   assert.deepEqual(pick(/^--color-primary(-\d+)?:/), [
     '--color-primary: #0051ff;',
-    '--color-primary-50: #bac9e8;',
-    '--color-primary-100: #85abff;',
-    '--color-primary-200: #6193ff;',
-    '--color-primary-300: #427eff;',
-    '--color-primary-400: #2066fe;',
-    '--color-primary-500: #0452fb;',
-    '--color-primary-600: #0544cc;',
-    '--color-primary-700: #063499;',
-    '--color-primary-800: #04256c;',
-    '--color-primary-900: #03153a;',
-    '--color-primary-950: #04060b;',
+    '--color-primary-50: #f0f5ff;',
+    '--color-primary-100: #c4d9ff;',
+    '--color-primary-200: #98bbff;',
+    '--color-primary-300: #6b9dff;',
+    '--color-primary-400: #3d7bff;',
+    '--color-primary-500: #0051ff;',
+    '--color-primary-600: #0041d6;',
+    '--color-primary-700: #0033ae;',
+    '--color-primary-800: #002488;',
+    '--color-primary-900: #001665;',
+    '--color-primary-950: #00004f;',
   ])
   // The roles that match a palette colour point at it.
   assert.deepEqual(pick(/^--color-(on-surface|primary-hover):/), [

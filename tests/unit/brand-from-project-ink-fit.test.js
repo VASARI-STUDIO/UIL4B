@@ -1,7 +1,7 @@
 // A dark mid-tone primary (Kerbside's teal #0A7562) is out of reach of any darker ink: the ink reads 3.5 to 1 on it, the canvas 4.4 to 1.
 // The ink fit used to lighten the ink for it, then darken it again for the next colour, and ended mid-grey. Fixed values, worked by hand:
-//   ink #050A09 (3.54 to 1 on the primary), white 5.62 to 1 on the primary.
-//   1. FIT ON never lightens the ink: it stays #050A09.
+//   ink #001913, step 950 of the primary's ramp (3.25 to 1 on the primary), white 5.62 to 1 on the primary.
+//   1. FIT ON never lightens the ink: it stays #001913.
 //      Break: put `out = reach(out, [g], 4.5)` back in fitInk (api/_lib/exportThemes/brandFromProject.js).
 //   2. FIT OFF leaves the ink as the palette gave it.
 //   3. TEXT ON THE PRIMARY comes out at 4.5 to 1 or more (readableOn picks white, 5.62).
@@ -17,12 +17,12 @@ const hexOf = (brand, id) => brand.colours.find((c) => c.id === id).hex
 test('with the ink fit on, a dark mid-tone primary never lightens the ink', () => {
   const brand = projectToBrand({ projectName: 'Kerbside', design, fit: true })
   assert.equal(hexOf(brand, 'primary'), '#0A7562')
-  assert.equal(hexOf(brand, 'ink'), '#050A09')
+  assert.equal(hexOf(brand, 'ink'), '#001913')
 })
 
 test('with the ink fit off, the ink is the one the palette gave', () => {
   const brand = projectToBrand({ projectName: 'Kerbside', design, fit: false })
-  assert.equal(hexOf(brand, 'ink'), '#050A09')
+  assert.equal(hexOf(brand, 'ink'), '#001913')
 })
 
 test('text on the dark mid-tone primary is white at 4.5 to 1 or more', () => {
