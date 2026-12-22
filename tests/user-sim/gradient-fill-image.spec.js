@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from './base.js'
-import { go, signIn } from './helpers.js'
+import { go, overlaysSettled, signIn } from './helpers.js'
 
 const finishes = {
   plain: 'Plain', fresnel: 'Fresnel lens', riso: 'Risograph', aperture: 'Aperture', satin: 'Satin', folds: 'Folded paper',
@@ -79,6 +79,9 @@ test('the PNG has the shape the person picks, the same from a phone and a deskto
       await expect(pill).toHaveAttribute('aria-pressed', 'true')
       expect(await downloadSize(page), `${shape} at ${width}`).toEqual(size)
     }
+    // On a phone the menu is a sheet with its own history entry. Opening a page
+    // while that entry is being given back fails with net::ERR_ABORTED.
+    await overlaysSettled(page, 'the Save or share sheet')
   }
 })
 
