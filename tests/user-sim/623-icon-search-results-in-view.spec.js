@@ -14,8 +14,13 @@ test('typing from mid-grid lands on the start of the results with the field in v
   await field.evaluate((el) => el.focus({ preventScroll: true }))
   await page.keyboard.type('home')
   await expect(field).toBeInViewport({ ratio: 1 })
-  // Clear of the nav, not tucked under it.
-  const nav = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')) || 56)
-  await expect.poll(async () => (await field.boundingBox()).y).toBeGreaterThanOrEqual(nav)
+  // The search row sits flush under the nav, neither tucked under it nor
+  // somewhere down the screen, with the first results below.
+  await expect(page.locator('.ig .ic:not(.ig-skel)').first()).toBeInViewport()
+  const gap = () => page.evaluate(() => {
+    const nav = parseFloat(getComputedStyle(document.querySelector('.ig-band-sentinel')).scrollMarginTop) || 56
+    return Math.abs(document.querySelector('.ig-band').getBoundingClientRect().top - nav)
+  })
+  await expect.poll(gap).toBeLessThanOrEqual(3)
   await expect(field).toBeFocused()
 })
