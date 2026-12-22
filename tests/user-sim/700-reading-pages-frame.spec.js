@@ -7,7 +7,9 @@
 //
 // MUTATION: delete `.pv3 { margin-inline: 0; }` in plain-v3.css and the legal
 // pages and Credits leave the edge at 1024 and 1440; change --fs-page-title in
-// global.css and the title sizes no longer match.
+// global.css and the title sizes no longer match; give `.stg.stg
+// .settings-section` a max-width of 760px in settings-v3.css and the Settings
+// cards stop short of the right edge from 1024 to 1199.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -49,6 +51,24 @@ test('1440: Settings fills its frame instead of leaving one side empty', async (
   const box = await card.boundingBox()
   expect(Math.abs(box.x + box.width - (1440 - 136)), 'cards end on the right edge of the frame').toBeLessThanOrEqual(2)
 })
+
+// [width, the frame's right edge: the width less its 3% side padding]
+for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1163]]) {
+  test(`${width}: the one-column Settings cards reach the right edge of the frame`, async ({ page }) => {
+    watch(page, 'someone opening Settings on a small laptop')
+    await page.setViewportSize({ width, height: 800 })
+    await go(page, '/settings')
+    await expect(page.locator('.settings-section:visible .settings-card').first()).toBeVisible()
+    // The one-column sections. Plan and billing draws plan tiers, not cards, when signed out.
+    for (const id of ['accessibility', 'language', 'data', 'privacy']) {
+      await page.locator(`#settab-${id}`).click()
+      const cards = page.locator(`#set-${id} .settings-card`)
+      await expect(cards.first(), `${id} has a card`).toBeVisible()
+      const right = await cards.evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)))
+      expect.soft(Math.abs(right - edge), `${id}: cards end at ${right}px, the frame at ${edge}px`).toBeLessThanOrEqual(2)
+    }
+  })
+}
 
 test('1440: a site map row with a preview is no taller than 100px', async ({ page }) => {
   watch(page, 'someone scanning the site map')
