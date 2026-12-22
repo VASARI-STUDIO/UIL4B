@@ -4,6 +4,7 @@ import { ToolLayout, ToolButton } from '../components/tool/ToolLayout'
 import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
+import useTabletPageSize from '../hooks/useTabletPageSize'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
@@ -99,6 +100,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const [rolesFocus, setRolesFocus] = useState(null)
   const frameRef = useRef(null)
   useFitFrame(frameRef)
+  const tabletPage = useTabletPageSize(frameRef, showPairs)
   // Both modes are measured once; the rail chips read the stage's mode from the same
   // result the pairs table prints, so the two cannot disagree.
   const both = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
@@ -261,7 +263,7 @@ export default function ColorStudio({ onCopy, toast }) {
                   flag={flag}
                   footerActions={footerActions}
                   panes={panes}
-                  viewport={narrow ? PHONE_VIEWPORT : VIEWPORTS[sceneId]}
+                  viewport={narrow ? PHONE_VIEWPORT : tabletPage || VIEWPORTS[sceneId]}
                 />
               )}
               {popup}
