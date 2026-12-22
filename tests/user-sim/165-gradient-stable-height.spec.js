@@ -559,6 +559,16 @@ test('switching interpolation updates the accessible hint without moving the too
   }
 })
 
+// A new stop's row goes in at its place along the rail, so it is not always the last row: it is the one
+// selected row, and it is whole inside the window.
+const newestInView = (page) => page.locator('.grd-stops').evaluate((win) => {
+  const on = [...win.children].filter((r) => r.querySelector('.grd-stop-select[aria-pressed="true"]'))
+  if (on.length !== 1) return false
+  const w = win.getBoundingClientRect()
+  const r = on[0].getBoundingClientRect()
+  return r.top >= w.top - 1 && r.bottom <= w.bottom + 1
+})
+
 test.describe('the stop list is a fixed window', () => {
   for (const screen of [SCREENS[0], SCREENS[2]]) {
     test.describe(`at ${screen.w}px${screen.touch ? ' (touch)' : ''}`, () => {
@@ -618,8 +628,9 @@ test.describe('the stop list is a fixed window', () => {
         while ((await stopRows(page).count()) < MAX_STOPS) await addButton(panel).click()
         const overflow = await page.locator('.grd-stops').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }))
         expect(overflow.scroll, 'twelve rows do not fit three').toBeGreaterThan(overflow.client)
-        // Newest stop is active, so its row is in view at the foot.
-        await expect.poll(() => page.locator('.grd-stops').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+        await expect.poll(() => newestInView(page), { message: 'the newest stop is selected and in view' }).toBe(true)
+        await windowSettled(page)
+        await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = el.scrollHeight })
         // The hairline cue: a line above (rows past the top), none below.
         await expect(page.locator('.grd-stops')).toHaveClass(/is-above/)
         await expect(page.locator('.grd-stops')).not.toHaveClass(/is-below/)
@@ -783,13 +794,10 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         // The newest stop is active, so the page scrolls its row into view with a smooth scrollTo that
         // is still running when the last row appears. A test that then sets scrollTop itself races that
         // animation (the count read "10–12 of 12" after the test had asked for the top, and the window
-        // stopped a few pixels short). Wait for the window to reach the foot and stop, so what follows
-        // is the only thing that moves it.
+        // stopped a few pixels short). Wait for the row to be in view and the window to stop, so what
+        // follows is the only thing that moves it.
         if (n > 3) {
-          await expect.poll(
-            () => page.locator('.grd-stops').evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1),
-            { message: 'the window has scrolled to the newest row' },
-          ).toBe(true)
+          await expect.poll(() => newestInView(page), { message: 'the window has scrolled to the newest row' }).toBe(true)
         }
         await windowSettled(page)
       }
@@ -824,8 +832,6 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await expect(countOf(panel), 'three stops all fit, so there is nothing to count').toHaveCount(0)
 
         await grow(page, MAX_STOPS)
-        // The newest stop is active, so the window has scrolled to the foot.
-        await expect(countOf(panel)).toHaveText('10–12 of 12')
         await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = 0 })
         await expect(countOf(panel)).toHaveText('1–3 of 12')
         await page.locator('.grd-stops').evaluate((el, step) => { el.scrollTop = step * 3 }, pitch)
@@ -935,10 +941,11 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
       })
 
       test('removing the active last row selects the new last row, and the window does not jump to the top', async ({ page }) => {
-        watch(page, 'a designer deleting the newest stop on a long list')
+        watch(page, 'a designer deleting the last stop on a long list')
         await open(page)
         await grow(page, MAX_STOPS)
-        // The newest stop is active and the window sits at the foot.
+        await select(page, MAX_STOPS)
+        // The last stop is active and the window sits at the foot.
         const atFoot = () => page.locator('.grd-stops').evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)
         await expect.poll(atFoot, { message: 'the window has scrolled to the last row' }).toBe(true)
         const was = await selection(page)
