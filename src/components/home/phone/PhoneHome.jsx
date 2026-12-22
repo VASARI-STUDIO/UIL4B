@@ -30,8 +30,8 @@ function readStored() {
   return { pal: [...OPENING_PALETTE], keep: [false, false, false, false, false], mixed: false }
 }
 
-// The sample website is not published yet. Set its address to make the picture
-// of it a link.
+// The picture leads to the sample website once it is published and has an
+// address here. Until then it leads to the toolkit, where the export is made.
 const SAMPLE_SITE = null
 
 // What the site's converter makes of the sample photo, as WebP.
@@ -186,7 +186,7 @@ export default function PhoneHome() {
           <div className="mh-name"><Icon name="file-arrow-down" /><span>ui-l4b-brand-guidelines.html</span></div>
           {SAMPLE_SITE
             ? <a className="mh-see" href={SAMPLE_SITE}>{sample}<span>Open this sample website<Line d={PATH_ARROW} /></span></a>
-            : <div className="mh-see">{sample}</div>}
+            : <Link className="mh-see" to="/projects">{sample}<span>Make yours in the toolkit<Line d={PATH_ARROW} /></span></Link>}
           <figcaption>This one is in our colours. Yours uses&nbsp;your&nbsp;own.</figcaption>
         </figure>
       </section>
@@ -211,7 +211,13 @@ export default function PhoneHome() {
       </section>
 
       <PhonePlans />
-      <HomeFinalCall toolkitTo="/projects" lead={null} />
+      <HomeFinalCall
+        lead={null}
+        actions={<>
+          <Link className="mh-go" to="/projects">Open the toolkit<Line d={PATH_ARROW} /></Link>
+          <p>Free to start. No account needed.</p>
+        </>}
+      />
     </div>
   )
 }

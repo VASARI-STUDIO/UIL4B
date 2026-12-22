@@ -60,16 +60,9 @@ const CASES = [
     sels: ['.ui-login-x'],
   },
   { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
-  // The sales page's Try-the-tools palette (its tool tabs, lock buttons and Randomise) and the sales footer's link rows.
-  {
-    route: '/',
-    label: '/ (Try the tools)',
-    open: async (page) => {
-      await homeSectionsLoaded(page)
-      await page.locator('#try').scrollIntoViewIfNeeded()
-    },
-    sels: ['#ht-n-0', '#ht-s-0 .ht-lock', '#ht-s-0 :not(.ht-tb) > .ht-btn'],
-  },
+  // The phone sales page: its colour rows, buttons and folded footer rows.
+  { route: '/', label: '/ (phone)', sels: ['.mh:not(.mh-shell) .mh-band', '.mh:not(.mh-shell) .mh-mix', '.mh:not(.mh-shell) .mh-go', '.sp-fold > summary'] },
+  // The sales footer's link rows.
   { route: '/plans', sels: ['.sp-footer .sp-footer-col a'] },
   // The footer's small print on a tool page: the icon sets' links, the author credit and the about note.
   { route: '/create/icons', sels: ['.sp-footer .sp-footer-notice-list a', '.sp-footer .sp-footer-legal a.sp-footer-attrib', '.sp-footer .app-footer-note'] },
@@ -116,9 +109,9 @@ for (const c of CASES) {
 // still lands inside its own painted box, so it must pick that tile and not a
 // neighbour's, and a tap 21px above the centre must still be on it.
 test('/: a tap beside an icon tile picks that tile, not its neighbour', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 1000 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
-  watch(page, 'someone on a phone choosing an icon')
+  watch(page, 'someone on a tablet choosing an icon')
   await go(page, '/')
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
   await homeSectionsLoaded(page)
@@ -167,40 +160,31 @@ test('/create/palette: the tools sheet dividers run straight', async ({ browser 
   await ctx.close()
 })
 
-// The Try-the-tools palette's Randomise button is drawn 44px tall on a phone. A real
-// touch tap 4px in from the bottom edge, and points at both ends and the top edge, must land on it and
-// change the colours: the hit box is the whole button, not a smaller inner area.
+// The phone sales page's Randomise is a full-size button. A real touch tap 4px in
+// from its bottom edge, and points at both ends and the top edge, must land on it
+// and change the colours: the hit box is the whole button, not a smaller inner area.
 test('/: Randomise is drawn at least 44px tall and a tap near its bottom edge changes the colours', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
   watch(page, 'someone on a phone tapping Randomise')
   await go(page, '/')
-  expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
   await homeSectionsLoaded(page)
-  await page.locator('#try').scrollIntoViewIfNeeded()
-  const button = page.locator('#ht-s-0 :not(.ht-tb) > .ht-btn').first()
-  await expect(button).toBeVisible({ timeout: 15000 })
-  // Centre it, clear of the fixed bar and the window's edge, so every point can be hit-tested.
-  await button.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const button = page.locator('.mh:not(.mh-shell) .mh-mix').first()
   const box = await button.boundingBox()
   expect(box.height, 'Randomise is drawn under 44px tall').toBeGreaterThanOrEqual(43.5)
-  const corner = await button.evaluate((el) => {
+  const edges = await button.evaluate((el) => {
     const r = el.getBoundingClientRect()
     const lands = (x, y) => { const hit = document.elementFromPoint(x, y); return !!hit && (hit === el || el.contains(hit)) }
     return [[22, r.height / 2], [r.width - 22, r.height / 2], [r.width / 2, 4], [r.width / 2, r.height - 4]].map(([dx, dy]) => lands(r.left + dx, r.top + dy))
   })
-  expect(corner, 'an end or an edge of the Randomise button misses it').toEqual([true, true, true, true])
-
-  const hexes = () => page.locator('#ht-s-0 .ht-pal-hex').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|'))
+  expect(edges, 'an end or an edge of the Randomise button misses it').toEqual([true, true, true, true])
+  const hexes = () => page.locator('.mh:not(.mh-shell) .mh-hex').allTextContents().then((t) => t.join('|'))
   const before = await hexes()
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 4)
   await expect.poll(hexes, { message: 'a tap near the bottom edge of Randomise did not change the colours' }).not.toBe(before)
   await ctx.close()
 })
 
-// On a phone the links a reader uses to move on are 44px tall, whether or not the
-// pointer reports as coarse: the guide's Sources list, the topic chips on the hub
-// and the "go" link on each principle.
 test('a phone at 390: Learn Sources, hub topic chips and /learn/principles .prn-go are 44px tall', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()

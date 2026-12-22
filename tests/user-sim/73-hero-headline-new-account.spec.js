@@ -142,11 +142,13 @@ test.describe('the approved hero headline is the one that ships', () => {
       // <h1> of their own.
       await expectRendered(page, '/')
 
-      const h1 = page.locator(HERO_H1)
+      const phone = size[0] < 768
+      const h1 = page.locator(phone ? 'main section#top h1.mh-h1' : HERO_H1)
       await expect(h1).toBeVisible()
       await expect(page.locator('main h1'), 'the page must carry exactly one h1').toHaveCount(1)
 
-      const text = sentence(await h1.evaluate((el) => el.textContent))
+      // On a phone the sentence breaks after its comma, with a <br>.
+      const text = sentence(await h1.evaluate((el) => [...el.childNodes].map((n) => (n.nodeName === 'BR' ? ' ' : n.textContent)).join('')))
       expect(text,
         'the hero headline is not the approved sentence. Do not reword it, in the page or in '
         + 'src/data/positioning.js, without getting the new wording approved.',
@@ -163,6 +165,8 @@ test.describe('the approved hero headline is the one that ships', () => {
       // the lead/mark boundary leaves the sentence identical and changes what
       // the page paints and what the share card paints. The full stop stays
       // outside the run.
+      // A phone's headline is plain, with no run to mark.
+      if (phone) { await context.close(); return }
       const marked = page.locator(HERO_MARKED)
       await expect(marked, 'the hero highlights no run at all').toHaveCount(1)
       expect(sentence(await marked.evaluate((el) => el.textContent))).toBe(APPROVED_MARK)

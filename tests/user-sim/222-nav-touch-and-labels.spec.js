@@ -338,6 +338,7 @@ const WIDTHS = [
 const HOME_FOOTER_ROUTES = [['/', 'front page'], ['/tools', '/tools'], ['/mobile', '/mobile']]
 for (const [route, label] of HOME_FOOTER_ROUTES) {
   for (const w of WIDTHS) {
+    if (route === '/' && w.width < 768) continue // its phone footer folds: the test below
     const touch = w.width <= 768
     test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the LEGAL column`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
@@ -354,6 +355,21 @@ for (const [route, label] of HOME_FOOTER_ROUTES) {
       await ctx.close()
     })
   }
+}
+
+for (const width of [390, 767]) {
+  test(`front page at ${width}: Privacy, Terms and Credits are in the page once, under Support and legal`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { name: String(width), width, height: 900, touch: true }, 'a visitor reading the footer')
+    await go(page, '/')
+    const footer = page.locator('footer.sp-footer')
+    await footer.scrollIntoViewIfNeeded()
+    await footer.locator('summary', { hasText: 'Support and legal' }).tap()
+    for (const [name, href] of LEGAL) {
+      await expect(footer.locator(`a[href="${href}"]`), `${name} should be in the page once`).toHaveCount(1)
+      await expect(footer.locator(`a[href="${href}"]`)).toBeVisible()
+    }
+    await ctx.close()
+  })
 }
 
 // Every marketing page that keeps the plain footer (here /sitemap) carries both sets and lets CSS choose.

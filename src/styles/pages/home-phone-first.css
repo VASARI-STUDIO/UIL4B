@@ -21,6 +21,7 @@
     font-family: var(--hm-font);
     color: var(--hm-ink);
     background: var(--hm-ground);
+    -webkit-tap-highlight-color: transparent;
   }
   .mh *, .mh *::before, .mh *::after { box-sizing: border-box; }
   .mh h1, .mh h2, .mh h3, .mh p, .mh figure, .mh ul { margin: 0; }
@@ -38,7 +39,7 @@
   .mh .mh-h1 { font-size: 2rem; line-height: 1.06; letter-spacing: -.04em; font-weight: 600; overflow-wrap: anywhere; }
   .mh .mh-lede { margin: 4px 0 10px; font-size: 1rem; line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
 
-  .mh .mh-band { display: flex; flex-wrap: wrap; align-items: center; width: 100%; min-height: 44px; padding: 0 var(--g); text-align: left; font-size: 1rem; font-weight: 500; transition: background-color 180ms ease-out, color 180ms ease-out; }
+  .mh .mh-band { display: flex; flex-wrap: wrap; align-items: center; width: 100%; min-height: max(44px, 2.5rem); padding: 0 var(--g); text-align: left; font-size: 1rem; font-weight: 500; transition: background-color 180ms ease-out, color 180ms ease-out; }
   .mh .mh-b1.mh-band { background: var(--c1); color: var(--t1); }
   .mh .mh-b2.mh-band { background: var(--c2); color: var(--t2); }
   .mh .mh-b3.mh-band { background: var(--c3); color: var(--t3); }
@@ -67,7 +68,7 @@
   /* The colours section. Its heading shows under the first screen on a tall phone. */
   .mh .mh-h2 { font-size: 2.5rem; line-height: 1.02; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
   .mh .mh-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: 1rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
-  .mh .mh-poster { margin-top: 28px; padding: 44px var(--g) 32px; }
+  .mh .mh-poster { margin-top: 28px; padding: 56px var(--g) 32px; }
   /* Both headings share one cell, so the swap after the first Randomise moves nothing. */
   .mh-swap .mh-h2, .mh .mh-poster-lede { display: grid; }
   .mh-swap .mh-before, .mh-swap .mh-after { grid-area: 1 / 1; }

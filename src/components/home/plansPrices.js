@@ -38,11 +38,11 @@ export function planPriceFacts(prices) {
   const total = best.months > 1 ? usd(best.total, best) : null
   const monthToMonth = monthly && monthly.id !== best.id ? usd(monthly.total, monthly) : null
 
-  const terms = [
+  const firstTerm = [
     trialDays ? `${trialDays} days free, then ` : '',
     `${total || usd(best.perMonth, best)} ${termOf(best.months)}.`,
-    monthToMonth ? ` Or ${monthToMonth} month to month.` : '',
   ].join('')
+  const terms = `${firstTerm}${monthToMonth ? ` Or ${monthToMonth} month to month.` : ''}`
 
   return {
     perMonth: usd(best.perMonth, best),
@@ -55,6 +55,8 @@ export function planPriceFacts(prices) {
     // trial is the cadence's own, so a ladder with no trial says "Start Pro"
     // and promises nothing.
     cta: trialDays ? `Start ${trialDays}-day free trial` : 'Start Pro',
+    // The same two facts as separate lines, for a phone.
+    termLines: [firstTerm.charAt(0).toUpperCase() + firstTerm.slice(1), monthToMonth && `Or ${monthToMonth} a month, paid monthly.`].filter(Boolean),
     terms: terms.charAt(0).toUpperCase() + terms.slice(1),
   }
 }

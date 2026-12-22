@@ -47,7 +47,7 @@ const GROUPS = [
       { id: 'phone colour rows: keep', sel: 'button.mh-band', kind: 'free', size: 'phone' },
       { id: 'phone colour rows: Randomise', sel: 'button.mh-mix', kind: 'free', size: 'phone' },
       { id: 'phone tools: each tool and the full list', sel: '#try a.mh-tool, #try .mh-all a', kind: 'free', size: 'phone' },
-      { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, a.hpl-ghost', kind: 'free' },
+      { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, .hm-close a.mh-go, a.hpl-ghost', kind: 'free' },
     ],
   },
   {

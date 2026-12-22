@@ -4,7 +4,6 @@ import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
 import useMediaQuery from '../../hooks/useMediaQuery'
-import { PHONE_QUERY } from '../home/phone/phoneCopy'
 import PhGlyph from './PhGlyph'
 import { PH_ARROW_UP_RIGHT } from './phosphorNav'
 import { crossRouteHashClick, salesHref } from './salesLinks'
@@ -166,6 +165,37 @@ function Column({ heading, className = '', children }) {
   )
 }
 
+// The sales page on a phone: the same links in three closed groups, on a plain
+// dark ground. `<details>` opens without script and is announced as a disclosure.
+const FOLDS = [
+  ['Tools', [['/tools', 'All tools'], ...TOOLS.map(([groupId, label]) => [categoryDestination(groupId), label])]],
+  ['Explore', [...EXPLORE, ...COMPARE_LINKS]],
+  ['Support and legal', [...SUPPORT, ...LEGAL]],
+]
+
+function FoldedFooter() {
+  return (
+    <footer className="sp-footer sp-footer--fold">
+      <nav aria-label="Footer">
+        <h2 className="sr-only">Site links</h2>
+        {FOLDS.map(([heading, links]) => (
+          <details key={heading} className="sp-fold">
+            <summary>
+              {heading}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /><path className="sp-fold-v" d="M12 5v14" /></svg>
+            </summary>
+            <ul>{links.map(([to, label]) => <li key={to}><NavLink to={to}>{label}</NavLink></li>)}</ul>
+          </details>
+        ))}
+      </nav>
+      <div className="sp-fold-base">
+        <p><span className="sp-footer-copy">© {new Date().getFullYear()} UI L4B.</span> <FounderNote /></p>
+        <p>Built in Brisbane by <a className="sp-footer-attrib" href={FOUNDER_PORTFOLIO} target="_blank" rel="noopener noreferrer">Dylan Coleman<span className="sr-only"> (opens in a new tab)</span></a></p>
+      </div>
+    </footer>
+  )
+}
+
 // The homepage's rising light, drawn on the footer's own box. Hue is one oklch
 // gradient and intensity is a separate eased mask (home-footer.css), so there is
 // no blur and no filter. It stays under the footer's top edge.
@@ -187,9 +217,12 @@ function Sky() {
 // anchors) for a page that has none to offer; it only applies with `home`.
 // `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
-export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true, inApp = false, theme }) {
-  // The sales page has no Bookmarks section on a phone.
-  const phone = useMediaQuery(PHONE_QUERY)
+// `folded` is the sales page's footer on a phone, in place of all the above.
+export default function SpectrumFooter({ folded = false, ...props }) {
+  return folded ? <FoldedFooter /> : <FullFooter {...props} />
+}
+
+function FullFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true, inApp = false, theme }) {
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
@@ -234,7 +267,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
             </Column>
             {(pageColumn || !home) && (
               <Column heading={home ? 'This page' : 'Project'}>
-                {(phone ? PROJECT.filter(([to]) => to !== '#bookmarks') : PROJECT).map(([hash, label]) => {
+                {PROJECT.map(([hash, label]) => {
                   const href = salesHref(hash, pathname)
                   return (
                     <li key={hash}>

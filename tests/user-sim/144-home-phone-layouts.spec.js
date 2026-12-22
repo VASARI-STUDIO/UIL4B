@@ -47,19 +47,19 @@ const footerColumns = (page) => page.locator('.sp-footer .sp-footer-col').evalua
   return { columns: lefts.size, groups: cols.map((c) => c.querySelector('h3').textContent.trim()) }
 })
 
-test('390px: the footer links sit in two columns, and there is no curtain on a coarse pointer', async ({ browser }) => {
-  const { ctx, page } = await touchPage(browser, 390, 844, 'a phone visitor at the foot of the page')
+test('390px: the footer links are in three closed groups that open, and there is no curtain on a coarse pointer', async ({ browser }) => {
+  const { ctx, page } = await touchPage(browser, 390, 664, 'a phone visitor at the foot of the page')
   await go(page, '/')
   const footer = page.locator('footer.sp-footer')
   await footer.scrollIntoViewIfNeeded()
-  const m = await footerColumns(page)
-  // Legal is a column here: the homepage's baseline row does not repeat it.
-  expect(m.groups, 'the footer link groups changed').toEqual(['Tools', 'This page', 'Explore', 'Support', 'Legal'])
-  expect(m.columns, 'the footer links are not in two columns').toBe(2)
-  await expect(footer.locator('.sp-footer-legal-links'), 'the legal links are repeated in the baseline row').toHaveCount(0)
-  for (const name of ['Privacy', 'Terms', 'Credits']) {
-    const box = await footer.locator('.sp-footer-col--legal').getByRole('link', { name, exact: true }).boundingBox()
-    expect(box.height, `${name} is under a 44px target`).toBeGreaterThanOrEqual(44)
+  await expect(footer.locator('summary')).toHaveText(['Tools', 'Explore', 'Support and legal'])
+  expect((await footer.boundingBox()).height, 'the closed footer is longer than a screen').toBeLessThan(400)
+  await expect(footer.getByRole('link', { name: 'Privacy', exact: true })).toBeHidden()
+  await footer.locator('summary', { hasText: 'Support and legal' }).tap()
+  for (const name of ['Help centre', 'Privacy', 'Terms', 'Credits']) {
+    const link = footer.getByRole('link', { name, exact: true })
+    await expect(link).toBeVisible()
+    expect((await link.boundingBox()).height, `${name} is under a 44px target`).toBeGreaterThanOrEqual(44)
   }
   await page.waitForTimeout(500)
   await expect(footer, 'a coarse pointer got the curtain').not.toHaveAttribute('data-curtain', /.*/)

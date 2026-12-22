@@ -136,6 +136,51 @@
   .hm-close-ghost { justify-content: center; }
 }
 
+/* ── Footer, the sales page on a phone ───────────────────────────────────────── */
+.sp-footer.sp-footer--fold {
+  background: #060607;
+  color: #EFEEEA;
+  font-family: var(--hm-font);
+  padding: 0 16px 24px;
+}
+.sp-fold { border-top: 1px solid rgba(239, 238, 234, .16); }
+.sp-fold:last-of-type { border-bottom: 1px solid rgba(239, 238, 234, .16); }
+.sp-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  font-size: 1rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.sp-fold > summary::-webkit-details-marker { display: none; }
+.sp-fold > summary svg { width: 20px; height: 20px; flex: none; }
+.sp-fold[open] .sp-fold-v { visibility: hidden; }
+.sp-fold ul { margin: 0; padding: 0 0 12px; list-style: none; }
+.sp-footer--fold .sp-fold a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: rgba(239, 238, 234, .82);
+  font-size: 1rem;
+  text-decoration: none;
+}
+.sp-fold-base { padding-top: 12px; font-size: .875rem; line-height: 1.43; color: rgba(239, 238, 234, .76); }
+.sp-fold-base p { display: flex; flex-wrap: wrap; align-items: center; column-gap: .35em; min-height: 44px; margin: 0; }
+.sp-fold-base .app-footer-note,
+.sp-fold-base .sp-footer-attrib {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #EFEEEA;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-footer--fold :is(summary, a, .app-footer-note):focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; }
+
 /* ── Footer, homepage variant ───────────────────────────────────────────────── */
 .sp-footer.sp-footer--home {
   isolation: isolate;

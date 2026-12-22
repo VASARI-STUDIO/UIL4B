@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark']) {
       // further down, after scrolling it clear of the bar. The phone bottom bar is NOT excused: a control in view must not sit under it.
       await scrollToY(page, endY)
       const { navBottom } = await footerGeometry(page)
-      const covered = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+      const covered = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.checkVisibility({ visibilityProperty: true })).filter((el) => {
         const r = el.getBoundingClientRect()
         return r.top >= nb && r.bottom <= window.innerHeight
       }).filter((el) => {
@@ -109,7 +109,7 @@ for (const theme of ['light', 'dark']) {
       }).map((el) => el.textContent.trim()), navBottom)
       expect(covered, 'footer controls covered at the bottom of the page').toEqual([])
       // Every drawn footer control can be scrolled to a place clear of both bars.
-      const unreachable = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.getClientRects().length > 0).filter((el) => {
+      const unreachable = await footer.locator('a, button').evaluateAll((els, nb) => els.filter((el) => el.checkVisibility({ visibilityProperty: true })).filter((el) => {
         el.scrollIntoView({ block: 'center' })
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)

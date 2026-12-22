@@ -93,7 +93,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await expect(page.locator('#boot-shell')).toHaveCount(0)
       if (phone) {
         await expect(page.locator('h1.mh-h1')).toHaveCount(1)
-        await expect(page.locator('a.mh-go')).toHaveCount(1)
+        await expect(page.locator('#top a.mh-go')).toHaveCount(1)
       } else {
         await expect(page.locator('h1.hh-h1')).toHaveCount(1)
         await expect(page.locator('a.hh-go')).toHaveCount(1)

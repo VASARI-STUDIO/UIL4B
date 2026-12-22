@@ -23,7 +23,8 @@ async function holdFaces(page) {
 const faceSheetApplied = () => [...document.styleSheets].some((s) => (s.href || '').includes('/fonts/home-faces.css'))
 const scrimHeights = (page) => page.locator('.hx-scrim').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10))
 
-for (const width of [768, 390]) {
+// Below 768 the sales page has its own export picture and none of these tiles.
+for (const width of [768]) {
   test.describe(`home exports tiles at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } })
 
@@ -47,11 +48,11 @@ for (const width of [768, 390]) {
   })
 }
 
-test.describe('home exports wordmarks at 390px', () => {
-  test.use({ viewport: { width: 390, height: 900 } })
+test.describe('home exports wordmarks at 768px', () => {
+  test.use({ viewport: { width: 768, height: 900 } })
 
   test('every project wordmark fits on one line inside its scrim, long names included', async ({ page }) => {
-    watch(page, 'a phone visitor reading the project tiles')
+    watch(page, 'a tablet visitor reading the project tiles')
     await go(page, '/home')
     await page.locator('#exports').scrollIntoViewIfNeeded()
     const words = page.locator('.hx-word')

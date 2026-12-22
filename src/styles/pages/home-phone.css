@@ -7,7 +7,8 @@
   .mh-kit { font-family: 'Instrument Sans', var(--hm-font), sans-serif; }
   .mh img, .mh picture { display: block; max-width: 100%; }
   .mh img { width: 100%; height: auto; }
-  .mh .mh-see img { aspect-ratio: 780 / 1328; }
+  /* The picture stops above the website's own tab bar. */
+  .mh .mh-see img { aspect-ratio: 780 / 1190; object-fit: cover; object-position: top; }
   .mh img:not([src]) { visibility: hidden; }
   .mh .mh-lede2 { margin-top: 12px; font-size: 1rem; line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
 
@@ -37,7 +38,7 @@
   .mh .mh-file { margin-top: 28px; padding: 0 var(--g); }
   .mh-name { display: flex; align-items: center; gap: 10px; min-height: 56px; font: 400 .875rem/1.5 var(--mono); overflow-wrap: anywhere; }
   .mh .mh-name svg { width: 22px; height: 22px; }
-  .mh .mh-see { display: block; font-weight: 500; text-decoration: none; }
+  .mh .mh-see { display: block; color: inherit; font-weight: 500; text-decoration: none; }
   .mh a.mh-see > span { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
   .mh-see > span svg { width: 20px; height: 20px; }
   .spectrum.spectrum-home .mh a.mh-see:focus-visible { outline: 2px solid currentColor; }
@@ -65,6 +66,7 @@
   .mh-save { color: #1B6B3A; border: 1px solid currentColor; border-radius: 14px; padding: 3px 10px; font-size: .875rem; line-height: 1.43; font-weight: 500; }
   [data-theme="dark"] .mh-save { color: #7FD6A0; }
   .mh .mh-sm { margin-top: 8px; font-size: .875rem; line-height: 1.43; color: var(--hm-ink-2); }
+  .mh-terms > span { display: block; }
   .mh .mh-plans ul { list-style: none; padding: 0; margin: 16px 0 8px; }
   .mh-plans li { padding: 10px 0; border-top: 1px solid var(--hm-line); font-size: 1rem; line-height: 1.5; }
   .mh .mh-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; margin-top: 12px; padding: 0 20px 0 22px; border: 2px solid var(--hm-ink); border-radius: var(--btn-radius); color: var(--hm-ink); font-size: 1rem; font-weight: 600; text-decoration: none; transition: transform 150ms ease-out; }
@@ -73,6 +75,13 @@
   .mh .mh-cancel { margin-top: 12px; }
   .mh .mh-free { padding: 48px var(--g) 0; }
   .mh .mh-free .mh-link { margin-top: 12px; }
+
+  .mh .hm-close { --hm-close-gap: 40px; padding-top: 72px; }
+  .mh .hm-close-in { padding-inline: var(--g); }
+  .mh .hm-close h2 { font-size: 2.75rem; }
+  .mh .hm-close .mh-go { background: #EFEEEA; color: #0B0C0E; }
+  .mh .hm-close p { margin-top: 12px; font-size: .875rem; line-height: 1.43; }
+  .spectrum.spectrum-home .mh .hm-close .mh-go:focus-visible { outline: 2px solid #EFEEEA; outline-offset: 2px; }
 }
 
 @media (max-width: 339px) {

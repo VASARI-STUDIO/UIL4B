@@ -5,7 +5,6 @@ import { go } from './helpers.js'
 const SHORT = { viewport: { width: 390, height: 340 }, hasTouch: true, isMobile: true }
 
 for (const [path, input, hit, term] of [
-  ['/', 'input.hcmd-input', '.hcmd-row', 'tint'],
   ['/tools', '#tm-q', '.tm-row', 'tint'],
   ['/learn/help', '#hlf-q', '.hlr-hit', 'export'],
 ]) {
@@ -23,8 +22,7 @@ for (const [path, input, hit, term] of [
     await page.keyboard.type(term[0])
     await twoFrames()
     const lifted = await scrollY()
-    // Mutation: lift to the header alone, ignoring the page's scroll padding: on the home page the
-    // second letter then scrolls again.
+    // Mutation: lift to the header alone, ignoring the page's scroll padding.
     for (const letter of term.slice(1)) {
       await page.keyboard.type(letter)
       await twoFrames()

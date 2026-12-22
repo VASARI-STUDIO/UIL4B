@@ -96,7 +96,7 @@ for (const width of [390, 768, 1440]) {
       // while this test scrolls and measures is what once left the position never at rest on a slow
       // runner, so let it mount first. It stamps `lenis` on <html> as it starts.
       await expect(page.locator('html.lenis')).toBeAttached({ timeout: 10000 })
-      const open = page.locator('#try-index .hti-row').first()
+      const open = page.locator(width < 768 ? '.mh-tools .mh-tool' : '#try-index .hti-row').first()
       await open.scrollIntoViewIfNeeded() // so the click itself does not move the page
       const y0 = await restingScrollY(page, 'the home page')
       expect(y0).toBeGreaterThan(300)
@@ -133,7 +133,7 @@ for (const width of [390, 768, 1440]) {
       watch(page, 'a visitor moving between two long pages')
       await go(page, '/')
       await homeSectionsLoaded(page)
-      const all = page.locator('#try-index .hti-all')
+      const all = page.locator(width < 768 ? '.mh-tools .mh-all a' : '#try-index .hti-all')
       await all.scrollIntoViewIfNeeded() // so the click itself does not move the page
       const y0 = await restingScrollY(page, 'the home page')
       expect(y0).toBeGreaterThan(300)

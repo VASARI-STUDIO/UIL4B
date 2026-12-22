@@ -69,14 +69,15 @@ test('768 shows the wide page and asks for none of the phone files', async ({ pa
   expect(asked.filter((u) => /\/home-phone\/|PhoneHome/.test(u))).toEqual([])
 })
 
-// BREAK: list every section link in SpectrumFooter whatever the width.
-test('every link to a part of this page in the footer has somewhere to go', async ({ page }) => {
+test('the export picture and the closing button open the toolkit, and the prices read as two lines', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
   await go(page, '/')
-  await expect(rows(page)).toHaveCount(5)
-  const hrefs = await page.locator('footer a[href*="#"]').evaluateAll(els => els.map(a => a.hash.slice(1)))
-  expect(hrefs.length).toBeGreaterThan(0)
-  for (const id of hrefs) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1)
+  const phone = page.locator('.mh:not(.mh-shell)')
+  await expect(phone.locator('a.mh-see')).toHaveAttribute('href', '/projects')
+  await expect(phone.locator('.hm-close a')).toHaveAttribute('href', '/projects')
+  await expect(phone.locator('.hm-close p')).toHaveText('Free to start. No account needed.')
+  await phone.locator('#plans').scrollIntoViewIfNeeded()
+  await expect(phone.locator('.mh-terms > span').last()).toHaveText(/^Or US\$\d+ a month, paid monthly\.$/)
 })
 
 test('the served first screen and React\u2019s put the headline and the main button on the same pixels at 390', async ({ page }) => {

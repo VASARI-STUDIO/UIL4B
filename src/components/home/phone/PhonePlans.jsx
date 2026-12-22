@@ -69,7 +69,7 @@ export default function PhonePlans() {
         {facts && (
           <>
             <p className="mh-row mh-amount"><span className="mh-price">{facts.perMonth}</span><span>{facts.billedLine}</span></p>
-            <p className="mh-sm">{facts.terms}</p>
+            <p className="mh-sm mh-terms">{facts.termLines.map((line) => <span key={line}>{line}</span>)}</p>
           </>
         )}
         <ul>{PRO.map((line) => <li key={line}>{line}</li>)}</ul>
