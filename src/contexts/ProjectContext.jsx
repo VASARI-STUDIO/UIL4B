@@ -533,7 +533,7 @@ export function ProjectProvider({ children }) {
     const boardBefore = design
     const boardNow = {
       ...(plan?.left ? board : { ...DEFAULT_DESIGN, ...after }),
-      source: !plan || (!plan.left && !plan.kept.length) ? { projectId: id, at } : { projectId: id },
+      source: !plan || (!opts.fill && !plan.left && !plan.kept.length) ? { projectId: id, at } : { projectId: id },
     }
     designRef.current = boardNow
     setDesign(boardNow)

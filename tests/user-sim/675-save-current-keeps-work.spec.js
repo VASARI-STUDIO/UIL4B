@@ -254,3 +254,19 @@ test('a long name with no spaces leaves Undo and the question on a phone screen'
   await expect(shown(page, 'is back as it was')).toBeVisible()
   expect(await saved(page)).toEqual(WAS)
 })
+
+test('a second Overwrite existing keeps a saved weight the tool does not show', async ({ page }) => {
+  watch(page, 'a designer pressing Overwrite existing twice')
+  const heavy = { ...DEFAULT_DESIGN.fonts, heading: { ...DEFAULT_DESIGN.fonts.heading, weight: 900 } }
+  await signIn(page, { plan: 'free', projects: [{ ...HARBOUR, design: design({ typeScale: { ...DEFAULT_DESIGN.typeScale, ratio: 1.333 }, fonts: heavy }) }] })
+  await page.addInitScript((value) => localStorage.setItem('vs-current-design', JSON.stringify(value)), NEW_SCALE)
+  await go(page, '/create/type-scale')
+  const weight = () => page.evaluate((email) => JSON.parse(localStorage.getItem('vs-projects'))[email][0].design.fonts.heading.weight, EMAIL)
+  for (const press of ['first', 'second']) {
+    await page.getByRole('button', { name: 'Save to a project' }).first().click()
+    await page.getByRole('button', { name: 'Harbour', exact: true }).click()
+    await expect(shown(page, 'Updated: Harbour')).toBeVisible()
+    expect(await weight(), press).toBe(900)
+    await page.getByRole('button', { name: 'Dismiss' }).click()
+  }
+})
