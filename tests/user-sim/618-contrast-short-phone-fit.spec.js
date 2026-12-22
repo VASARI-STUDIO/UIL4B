@@ -2,14 +2,14 @@
 //
 // On a phone (<=767 wide) the preview is full or compact by the room left in the small viewport (100svh),
 // not by a height breakpoint. Without FULL_PEEK plus the dock under the frame's top it is compact: the sample
-// drops its header bar and the "More below" band, and the frame is never shorter than COMPACT_PEEK plus the
-// dock. That covers phones up to roughly 800 to 830px tall, depending on width. The floor is 72px of the
+// drops its header bar and turns the "More below" band into a round button, and the frame is never shorter than COMPACT_PEEK plus the
+// dock. That covers phones up to 840px tall. The floor is 72px of the
 // chosen background on screen. What is measured is what a person sees: the part of the first colour block,
 // and of its text, that is inside the sample's scroll box, the screen and the space above the preview's dock.
 // The frame's own height proves nothing, because a header bar can fill it. 390x844 keeps the header bar, the
 // band and a frame of 320px or more, and so does the Preview dialog at any size.
 //
-// BREAK: set COMPACT_PEEK to 72 in src/pages/ContrastChecker.jsx, or remove the `.cs-top, .tp-more-band`
+// BREAK: set COMPACT_PEEK to 72 in src/pages/ContrastChecker.jsx, or remove the `.cs-top`
 // display:none rule from src/styles/pages/contrast.css; colour-block tests fail.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -154,9 +154,9 @@ test.describe('Contrast fits short phones', () => {
         if ((await toggle.getAttribute('aria-pressed')) !== pressed) await toggle.click()
         await expect(toggle).toHaveAttribute('aria-pressed', pressed)
         await expectColourSeen(page, 72, `${scene}, check ${pressed === 'true' ? 'on' : 'off'}`)
-        // The header bar and the band are gone, and the sample is still a named scroll region.
+        // The header bar is gone, the band takes no row, and the sample is still a named scroll region.
         await expect(page.locator('.cc .cc-stage .cs-top')).toHaveCSS('display', 'none')
-        await expect(page.locator('.cc .cc-stage .tp-more-band')).toHaveCSS('display', 'none')
+        await expect(page.locator('.cc .cc-stage .tp-more-band')).toHaveCSS('position', 'absolute')
         const stage = page.locator('.cc .cc-stage .tp-stage')
         await expect(stage).toHaveAttribute('tabindex', '0')
         await expect(stage).toHaveAttribute('aria-label', /, scrolls$/)
@@ -286,7 +286,7 @@ test('"Secondary" stays on one line among the palette colours, at 320 and 1440',
   }
 })
 
-for (const width of [320, 360]) {
+for (const width of [320, 360, 390, 430]) {
   test(`${width}x740: Details and Copy have at least 8px between them`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 740 }, 'light', false)
     const details = await page.locator('.cc .cc-details').boundingBox()
@@ -296,17 +296,40 @@ for (const width of [320, 360]) {
   })
 }
 
-test('390x664: the compact sample fades while there is more below, and not at its end', async ({ browser }) => {
+// BREAK: put a mask back on the compact stage, or hide .tp-more there: this fails.
+test('390x664: nothing tints the compact sample, and a round button says there is more until the end', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 390, height: 664 }, 'light', false)
   const stage = page.locator('.cc .cc-stage .tp-stage')
-  await expect(stage).toHaveCSS('mask-image', /linear-gradient/)
-  await stage.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+  const more = page.locator('.cc .cc-stage').getByRole('button', { name: 'Scroll the preview down' })
   await expect(stage).toHaveCSS('mask-image', 'none')
+  const box = await more.boundingBox()
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  const covered = await page.locator('.cc .cc-stage .cs-t--body').first().evaluate((el, b) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return [...range.getClientRects()].some((r) => r.right > b.x && r.bottom > b.y && r.top < b.y + b.height)
+  }, box)
+  expect(covered, 'the button covers no words').toBe(false)
+  await stage.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+  await expect(more).toHaveCount(0)
   await ctx.close()
 })
 
-// 720 is the tallest the closed-up chrome runs to.
-for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 664 }, { width: 360, height: 701 }, { width: 390, height: 720 }]) {
+// BREAK: align the short-phone pair bar to its end again: the two fields part by the message's height.
+test('390x664: a wrong hex leaves the two fields and Swap on one row', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 390, height: 664 }, 'light', false)
+  const input = page.locator('.cc .cc-hex-input').last()
+  await input.fill('zzz')
+  await input.blur()
+  await expect(page.locator('.cc .cc-hint--bad:not(:empty)')).toBeVisible()
+  const tops = await page.locator('.cc .cc-hex-input, .cc .cc-swap').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+  expect(tops).toHaveLength(3)
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
+  await ctx.close()
+})
+
+// 840 is the tallest the closed-up chrome runs to.
+for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 664 }, { width: 360, height: 701 }, { width: 390, height: 721 }, { width: 430, height: 746 }, { width: 390, height: 840 }]) {
   for (const scene of ['Text', 'Form']) {
     test(`${vp.width}x${vp.height} ${scene}: at least 180px of sample on arrival, no page scroll`, async ({ browser }) => {
       const { ctx, page } = await open(browser, vp, 'light', false)

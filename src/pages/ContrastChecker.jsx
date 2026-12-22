@@ -27,7 +27,7 @@ const FRAME_MIN = 360
 // Phone, the room a frame needs above its own dock. FULL_PEEK holds the sample's header bar, size
 // line, the "More below" band and enough under them that Form too (its heading block is under 72px,
 // with a gap before the next) shows 72px of the chosen background. With less, the frame is compact
-// (contrast.css drops the header bar and the band) and never shorter than COMPACT_PEEK: the size line
+// (contrast.css drops the header bar and turns the band into a round button in the corner) and never shorter than COMPACT_PEEK: the size line
 // over 72px of the background. The page scrolls if that needs it.
 const FULL_PEEK = 264
 const COMPACT_PEEK = 100
@@ -37,7 +37,7 @@ const SHORT_PEEK = 182
 const SHORT_FROM = 565
 const SHORT_TO = 600
 // contrast.css closes up the page above the frame to this height; the sample closes up with it.
-const CLOSED_TO = 720
+const CLOSED_TO = 840
 const DOCK_FALLBACK = 61
 const FRAME_BORDER = 2
 
