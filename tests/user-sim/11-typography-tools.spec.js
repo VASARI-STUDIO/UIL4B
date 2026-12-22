@@ -674,7 +674,7 @@ test.describe('Font Gallery', () => {
     await page.getByLabel('Search font families').fill('zzzzzznotafont')
     await expect(page.locator('.fg-empty')).toBeVisible()
     await expect(page.locator('.fg-card')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card').first()).toBeVisible()
   })
 

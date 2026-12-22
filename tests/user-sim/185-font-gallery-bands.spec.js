@@ -239,12 +239,12 @@ test.describe('Font Gallery bands', () => {
     await expect(page.locator('.fg-count')).toHaveText('1 serif family matches “lor”, most popular first')
   })
 
-  test('the empty state is one plain band with Clear filters', async ({ page }) => {
+  test('the empty state is one plain band with Clear search', async ({ page }) => {
     watch(page, 'someone searching for nothing')
     await open(page, 1440)
     await page.getByLabel('Search font families').fill('zzzzqqq')
     await expect(page.getByText('Nothing matches that yet.')).toBeVisible()
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card')).toHaveCount(4)
   })
 

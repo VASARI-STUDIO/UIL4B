@@ -194,13 +194,13 @@ test.describe('search, chips and the empty state', () => {
     await expect(page.locator(ROWS)).toHaveCount(LIVE.length)
   })
 
-  test('no match shows the empty state, and Clear filters brings everything back', async ({ page }) => {
+  test('no match shows the empty state, and Clear search brings everything back', async ({ page }) => {
     await go(page, '/tools')
     const search = page.getByRole('searchbox', { name: 'Find a tool' })
     await search.fill('zzqq')
     await expect(page.getByText('No tool matches "zzqq".')).toBeVisible()
     await expect(page.locator(ROWS)).toHaveCount(0)
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator(ROWS)).toHaveCount(LIVE.length)
     await expect(search).toHaveValue('')
     await expect(page).not.toHaveURL(/[?&](q|category)=/)

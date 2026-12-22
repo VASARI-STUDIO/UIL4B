@@ -16,6 +16,7 @@ import { inputSinceNavigation } from '../../utils/navOrigin'
 import { getLenis } from '../../hooks/useSmoothScroll'
 import '../../styles/pages/spectrum-tools.css'
 import '../../styles/pages/tools-map.css'
+import { clearLabel } from '../library/clearReset'
 
 // /tools as the map: every live public tool once, in the groups the header menu and the home index
 // use (src/data/toolGroups.js), grouped, filterable, with the drawn plate of the hovered row beside
@@ -272,7 +273,7 @@ export default function ToolsMap() {
         <div className="tm-empty">
           <p>{`No tool matches "${q.trim()}".`}</p>
           {pages.map((p) => <Link key={p.id} className="tm-clear ui-pill-out" to={p.path}>{p.label}</Link>)}
-          <button type="button" className="tm-clear ui-pill-out" onClick={clear}>Clear filters</button>
+          <button type="button" className="tm-clear ui-pill-out" onClick={clear}>{clearLabel(q, Boolean(category))}</button>
         </div>
       ) : (
         <div className="tm-body">

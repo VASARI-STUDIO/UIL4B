@@ -5,6 +5,7 @@ import GalleryCloseCta from '../components/discover/GalleryCloseCta'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel, clearPhrase } from '../components/library/clearReset'
 import LibraryGrid from '../components/library/LibraryGrid'
 import LibraryCard from '../components/library/LibraryCard'
 import ButtonLibraryDialog from '../components/library/ButtonLibraryDialog'
@@ -149,7 +150,10 @@ export default function ButtonLibrary({ onCopy }) {
           <LibraryEmpty
             className="blib-empty"
             title={`No buttons match ${query.trim() ? `“${query.trim()}”` : 'that role'}.`}
-            detail="Try a broader search, or clear the filters to see every design."
+            detail={query.trim()
+              ? `Try a broader search, or ${clearPhrase(query, role !== 'all')} to see every design.`
+              : 'Clear the filters to see every design.'}
+            clearLabel={clearLabel(query, role !== 'all')}
             onClear={clearFilters}
           />
         )}
