@@ -55,6 +55,8 @@ test.describe('Community piece page', () => {
     // MUTATION: swap the two branches of `primary` in CommunityPiece.jsx and this fails.
     const open = page.getByRole('link', { name: 'Open in Palette Builder' }).first()
     await expect(open, '2. an export piece offers Open in Palette Builder; a photo offers Save').toBeVisible()
+    // BREAK: go back to a square with its value on hover only and a touch screen shows none.
+    await expect(page.locator('.cm-swatches li'), 'every colour\'s value is on the page').toHaveText(EXPORT.colours)
     await expect(open, 'the link carries the piece\'s colours').toHaveAttribute('href', paletteBuilderUrl(EXPORT.colours))
 
     // The showcase is all kit pages, so there is no photo piece to check the Save branch against.

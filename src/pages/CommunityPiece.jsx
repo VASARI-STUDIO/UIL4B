@@ -84,7 +84,7 @@ function Piece({ piece, toast }) {
                 <dd>
                   <ul className="cm-swatches">
                     {piece.colours.map((c) => (
-                      <li key={c}><span className="cm-sw" tabIndex={0} role="img" aria-label={c} data-hex={c} style={{ background: c }} /></li>
+                      <li key={c}><span className="cm-sw" aria-hidden="true" style={{ background: c }} />{c}</li>
                     ))}
                   </ul>
                 </dd>
