@@ -19,7 +19,7 @@ html[data-theme="light"] .stg.stg {
 
 /* head: h1, status line, section bar */
 .stg.stg .stg-bar { display: block; min-height: 0; margin: 0; padding: 56px 0 0; border: 0; }
-.stg.stg .stg-title { font-family: inherit; font-size: clamp(40px, 4.45vw, 64px); line-height: 1; font-weight: 600; letter-spacing: -.04em; color: var(--ink); white-space: normal; }
+.stg.stg .stg-title { font-family: inherit; font-size: var(--fs-page-title); line-height: 1; font-weight: 600; letter-spacing: -.04em; color: var(--ink); white-space: normal; }
 .stg.stg .stg-status { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--sec); max-width: 62ch; }
 .stg.stg .stg-status a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(var(--ink-rgb), .35); }
 .stg.stg .stg-sk { display: inline-block; width: 72px; height: 12px; border-radius: 4px; background: var(--raised); vertical-align: -1px; }
@@ -269,7 +269,6 @@ html[data-reduced-motion="true"] .stg.stg .stg-dlg, html[data-reduced-motion="tr
 
 /* phone section views (board SettingsBPhone): 16px page inset and panel padding, one-column facts, full-width actions */
 @media (max-width: 720px) {
-  .stg.stg { padding-inline: 4px; }
   .stg.stg .stg-bar { margin-inline: -4px; padding-inline: 4px; }
   .stg.stg[data-phone-view="section"] .stg-bar { padding-top: 8px; }
   .stg.stg[data-phone-view="section"] .settings-grid { margin-top: 0; }
@@ -323,9 +322,6 @@ html[data-reduced-motion="true"] .stg.stg .stg-dlg, html[data-reduced-motion="tr
   .stg.stg .lang-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 0; }
   .stg.stg .lang-tile { height: auto; min-height: 56px; }
 }
-
-/* page width: the board's 1240px column inside the app's 36px page padding */
-.app-page:has(> .stg) { max-width: 1312px; }
 
 /* plan tiers: the board's spacing, set by margins; the head, the action, then the list */
 .stg.stg .sub-tier { gap: 0; }
@@ -399,11 +395,16 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
    instead of hugging the left with the right half empty. The page title is the
    largest heading; the section title sits below it. */
 @media (min-width: 1024px) {
-  .sec.stg { max-width: 960px; }
   .stg.stg .settings-section { max-width: 760px; margin-inline: 0; }
 }
+/* Wide screens: the page fills its frame. Each plain section sets its heading
+   beside its cards, so rows do not stretch and no side is left empty. */
+@media (min-width: 1200px) {
+  .stg.stg .settings-section:not(#set-account, #set-support, [hidden]) { max-width: none; display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 48px; align-content: start; }
+  .stg.stg .settings-section:not(#set-account, #set-support) > * { grid-column: 2; min-width: 0; }
+  .stg.stg .settings-section:not(#set-account, #set-support) > .settings-section-h { grid-column: 1; grid-row: 1 / span 20; }
+}
 @media (min-width: 721px) {
-  .stg.stg .stg-title { font-size: clamp(32px, 3vw, 40px); letter-spacing: -.03em; }
   .stg.stg .settings-section-h h2 { font-size: 24px; letter-spacing: -.02em; }
   .stg.stg .settings-section-h p { font-size: 16px; }
 }
@@ -412,13 +413,6 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
   .stg.stg .stg-lgroup .settings-nav-item { flex-wrap: wrap; row-gap: 2px; padding-block: 10px; }
   .stg.stg .stg-lgroup .stg-lv:empty { display: none; }
   .stg.stg .stg-lgroup .stg-lv { flex-basis: 100%; order: 3; text-align: left; white-space: normal; }
-}
-
-/* Wide desktop: the page title takes the 56px scale of the dashboard. The column
-   itself stays the centred 960px one, so its right-aligned controls end well clear
-   of the labelled feedback button (its left edge is 100vw - 136px). */
-@media (min-width: 1440px) {
-  .stg.stg .stg-title { font-size: 56px; letter-spacing: -.045em; }
 }
 
 /* 14-day withdrawal: a row at the foot of the billing card, and the answer as a plain line under the section heading */

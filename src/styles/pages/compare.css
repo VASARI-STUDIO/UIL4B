@@ -2,7 +2,7 @@
    ground: hairlines, no cards, no fills, no filled button. The column is 960px,
    the same figure the prerendered shell uses (COMPARE_COLUMN), so nothing moves
    when React takes over. The table stacks below 700px. */
-.cmp{max-width:960px;margin:0 auto;padding:var(--s-8,64px) 24px 96px;color:var(--t1);display:grid;gap:64px}
+.cmp{max-width:960px;margin:0;padding:var(--s-8,64px) 0 96px;color:var(--t1);display:grid;gap:64px}
 .cmp section,.cmp nav{min-width:0}
 .cmp-kicker{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--t2,var(--t1))}
 .cmp h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.1;font-weight:650;letter-spacing:-.03em;color:var(--t0);text-wrap:balance}
@@ -32,7 +32,7 @@
 @media (pointer:coarse){.cmp ul{gap:0}.cmp li>a{min-height:44px}}
 @media (hover:hover){.cmp a:hover{color:var(--link-hover)}}
 @media (max-width:700px){
-  .cmp{padding:40px 16px 120px;gap:48px}
+  .cmp{padding:40px 0 120px;gap:48px}
   .cmp-pick{grid-template-columns:minmax(0,1fr);gap:40px}
   .cmp-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .cmp-table,.cmp-table tbody,.cmp-table tr,.cmp-table th,.cmp-table td{display:block}

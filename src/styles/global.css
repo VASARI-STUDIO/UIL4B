@@ -3382,6 +3382,9 @@ html.lenis{scroll-behavior:auto!important}
 .maint-logo{display:block;padding:4px 2px;font-size:var(--fs-19);color:rgb(var(--ink-rgb))}
 .maint-logo .brand-logo{display:block;height:.85em}
 .app-page>*{min-width:0}
+/* Reading pages (guides, legal, help, credits, compare, feedback, sitemap, settings) share
+   the .app-page left edge and this title size. */
+:root{--fs-page-title:clamp(34px,5vw,calc(48px * var(--ws-t,1)))}
 /* The full-screen view of a library (?view=full, utils/libraryView.js): the shell
    renders no PillNav and no footer, so the nav's height leaves the offsets that
    clear it (the notice strip, the page's top padding, scroll-margin) and the page

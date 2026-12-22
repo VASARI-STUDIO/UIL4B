@@ -107,3 +107,7 @@
 @media (max-width: 760px) {
   .mkt.mk-road .vr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text text" "stage votes"; gap: 12px 16px; padding: 16px 12px; }
 }
+
+/* The site map sits on the same frame and title size as the other reading pages. */
+.mkt.mk-map .mk-wrap { max-width: calc(1240px * var(--ws, 1)); padding-inline: max(clamp(12px, 3vw, 36px), env(safe-area-inset-left, 0px)) max(clamp(12px, 3vw, 36px), env(safe-area-inset-right, 0px)); }
+.mkt.mk-map .mk-h1 { font-size: var(--fs-page-title); }

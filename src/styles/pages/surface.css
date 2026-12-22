@@ -340,3 +340,6 @@ html[data-reduced-motion="true"] .srf .srf-go-a { transform: none !important; }
 .srf--learn .srf-head + .srf-sec .srf-after { margin-top: 24px; }
 .srf--learn .lidx-ty .lidx-ah { justify-content: flex-start; }
 .srf--learn .lidx-ty .lidx-dek { max-width: 64ch; }
+
+/* The Learn index is a reading page: it takes the .app-page frame. */
+.srf.srf--learn .srf-wrap { max-width: calc(1240px * var(--ws, 1)); padding-inline: max(clamp(12px, 3vw, 36px), env(safe-area-inset-left, 0px)) max(clamp(12px, 3vw, 36px), env(safe-area-inset-right, 0px)); }

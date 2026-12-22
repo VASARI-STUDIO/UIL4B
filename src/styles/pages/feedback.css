@@ -15,12 +15,10 @@
    Focus is a 2px ink outline and nothing else (see the one-indicator rule in
    global.css). No gradient, no glow, no `transition: all`.                    */
 
-/* The page's own gutter and top space. `.fb-page` is the only child of the app
-   page, so the app page widens to the gutter here and nowhere else. */
+/* `.fb-page` is the only child of the app page. It keeps the app page's frame;
+   --fb-gut mirrors that frame's side padding for the send bar to bleed into. */
 .app-page:has(> .fb-page) {
-  --fb-gut: clamp(20px, 4vw, 52px);
-  max-width: none;
-  padding-inline: max(var(--fb-gut), env(safe-area-inset-left, 0px)) max(var(--fb-gut), env(safe-area-inset-right, 0px));
+  --fb-gut: clamp(12px, 3vw, 36px);
   padding-top: calc(var(--chrome-h) + clamp(32px, 5vw, 56px));
 }
 
@@ -44,7 +42,7 @@
 .fb-page .fb-top h1 {
   max-width: 30ch;
   font-family: var(--font);
-  font-size: 64px;
+  font-size: var(--fs-page-title);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -.04em;
@@ -343,8 +341,7 @@
 
 /* ── One column (under 900px) ────────────────────────────────────────────── */
 @media (max-width: 899px) {
-  .fb-page { max-width: 640px; margin-inline: auto; }
-  .fb-page .fb-top h1 { font-size: 48px; }
+  .fb-page { max-width: 640px; }
   .fb-page .fb-lead { font-size: 17px; }
   .fb-page .fb-cols { display: block; margin-top: 32px; }
 
@@ -385,7 +382,6 @@
 @media (max-width: 599px) {
   .fb-page { --fb-send-bottom: env(safe-area-inset-bottom, 0px); }
   html.has-tabbar .fb-page { --fb-send-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); }
-  .fb-page .fb-top h1 { font-size: 40px; }
   .fb-page .fb-lead { font-size: 16px; }
 
   /* Send is a bar that stays above the tab bar, on the page colour, so the form
