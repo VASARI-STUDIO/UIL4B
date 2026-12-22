@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
-import { CREATE_TOOL_SEARCH, matchRank, matchesQuery } from '../../data/toolIndex'
+import { CREATE_TOOL_SEARCH, bestRank, matchesAny, matchesQuery } from '../../data/toolIndex'
+import { searchQueries } from '../../data/searchTerms'
 import { TOOLS_LEAD } from '../../data/toolsLead'
 import { route } from '../spectrum/spectrumFacts'
 import { useLiftSearch } from '../../hooks/useLiftSearch'
@@ -31,11 +32,14 @@ const CATEGORY_IDS = new Set(GROUPS.map((g) => slug(g.label)))
 // same tools for the same query.
 const searchItem = (tool) => ({ label: tool.label, description: describeTool(tool.id), keywords: CREATE_TOOL_SEARCH[tool.id]?.keywords })
 const normalise = (q) => q.trim().toLowerCase().replace(/\s+/g, ' ')
-const matches = (tool, q) => !q || matchesQuery(searchItem(tool), q)
+// Decided over every tool, so a category filter cannot change what a word means.
+const ALL_ITEMS = GROUPS.flatMap((g) => g.tools).map(searchItem)
+const queriesFor = (q) => searchQueries(q, ALL_ITEMS, matchesQuery)
+const matches = (tool, q) => !q || matchesAny(searchItem(tool), queriesFor(q))
 
 // While searching, the closest match comes first: the tool whose name was typed, not one that only
 // mentions the word. Sorting is stable, so equal matches keep the menu's order.
-const rankOf = (tool, q) => matchRank(searchItem(tool), q)
+const rankOf = (tool, q) => bestRank(searchItem(tool), queriesFor(q))
 
 function ranked(groups, q) {
   if (!q) return groups
