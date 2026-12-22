@@ -46,16 +46,14 @@ export function dropDrafts() {
 }
 
 /**
- * Names the account now on this tab. Another account's drafts are dropped; a
- * signed-out visitor's follow them into their account. Signed out drops nothing
- * here (the sign-in library may only have failed): App calls dropDrafts for a
- * sign-out it saw.
+ * Names the account now on this tab. An account's drafts are dropped when it is
+ * signed out or another signs in, so the next person never sees them; a
+ * signed-out visitor's follow them into their account.
  */
 export function claimDrafts(uid) {
   const owner = readKept(OWNER_KEY, { session: true })
-  if (!uid) return
   if (owner && owner !== uid) dropDrafts()
-  writeKept(OWNER_KEY, uid, { session: true })
+  if (uid) writeKept(OWNER_KEY, uid, { session: true })
 }
 
 const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b)

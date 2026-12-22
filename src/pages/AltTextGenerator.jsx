@@ -234,8 +234,9 @@ export default function AltTextGenerator({ toast }) {
   // Another tab cleared the data or signed out: empty this page too.
   useEffect(() => onAltCleared(() => {
     stopRef.current = true
+    keeper.forget()
     setItems([])
-  }), [])
+  }), [keeper])
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {

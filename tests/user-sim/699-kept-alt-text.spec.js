@@ -118,6 +118,7 @@ test('Clear data empties a second tab, which does not write back', async ({ cont
   await addPicture(page)
   const settings = await context.newPage()
   await go(settings, '/settings')
+  await settings.locator('#settab-data').click()
   await settings.getByRole('button', { name: 'Clear data' }).click()
   await settings.getByRole('button', { name: /confirm/i }).click()
   await expect(page.locator('.alt-row')).toHaveCount(0)

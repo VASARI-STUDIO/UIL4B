@@ -11,7 +11,7 @@ import BillingBanner from './components/BillingBanner'
 import NoticeStack from './components/NoticeStack'
 import { useToast } from './hooks/useToast'
 import { forgetSupportSenders } from './utils/supportRequest'
-import { claimDrafts, dropDrafts } from './utils/keptValues'
+import { claimDrafts } from './utils/keptValues'
 import { dropAltKept } from './utils/altTextStore'
 import { useClipboard } from './hooks/useClipboard'
 import useSmoothScroll, { getLenis } from './hooks/useSmoothScroll'
@@ -251,7 +251,6 @@ function AppInner({ toast }) {
     if (sendersAccount.current && uid !== sendersAccount.current) {
       forgetSupportSenders()
       dropAltKept()
-      dropDrafts()
     }
     claimDrafts(uid)
     sendersAccount.current = uid

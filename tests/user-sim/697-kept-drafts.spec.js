@@ -46,15 +46,18 @@ for (const width of WIDTHS) {
   }
 }
 
-test('a draft another account wrote in this tab is dropped', async ({ page }) => {
-  await signIn(page)
-  await go(page, '/feedback')
-  const message = page.locator('textarea.fb-textarea')
-  await message.fill('Written by someone who has since signed out')
-  await page.evaluate(() => sessionStorage.setItem('vs-draft-owner', JSON.stringify('someone-else')))
-  await page.reload()
-  await expect(message).toHaveValue('')
-})
+// MUTATION: return early from claimDrafts when there is no account.
+for (const state of ['signed out', 'signed in']) {
+  test(`a draft another account wrote in this tab is dropped, ${state}`, async ({ page }) => {
+    if (state === 'signed in') await signIn(page)
+    await go(page, '/feedback')
+    const message = page.locator('textarea.fb-textarea')
+    await message.fill('Written by someone who has since signed out')
+    await page.evaluate(() => sessionStorage.setItem('vs-draft-owner', JSON.stringify('someone-else')))
+    await page.reload()
+    await expect(message).toHaveValue('')
+  })
+}
 
 // MUTATION: drop the typeParam test from the `saved` choice in Feedback.jsx.
 test('a link that names a type wins over a draft of another type', async ({ page }) => {

@@ -47,10 +47,13 @@ export function onAltCleared(tell) {
   return () => c?.removeEventListener('message', tell)
 }
 
-/** Removes every picture, and tells the other tabs to empty their pages. */
+/**
+ * Removes every picture, then tells the other tabs to empty their pages. In that
+ * order: a picture another tab adds after hearing it is a new one, and stays.
+ */
 export async function dropAltKept() {
-  tabs()?.postMessage('cleared')
   try { await transact(store => { store.clear() }) } catch { /* storage blocked */ }
+  tabs()?.postMessage('cleared')
 }
 
 const content = ({ name, size, mimeType, altText, status, decorative, tone, error }) => ({
@@ -125,6 +128,9 @@ export function createAltKeeper() {
         before.forEach((signature, id) => { if (signature === undefined) mine.delete(id); else mine.set(id, signature) })
       }
     },
+
+    /** Deletes everything this tab has saved: one may have landed after a clear. */
+    forget() { return this.remove([...mine.keys()]) },
 
     /** Deletes pictures this tab removed, without waiting for a render. */
     async remove(ids) {
