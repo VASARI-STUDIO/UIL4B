@@ -15,7 +15,7 @@ export function BothControl({ isPro, both, onToggle, onTry }) {
   )
 }
 
-// The user's Brand kits screen in two halves, light and dark, drawn from their roles.
+// The user's Repairs screen in two halves, light and dark, drawn from their roles.
 export function BothThumb({ live }) {
   return (
     <div className="stc-thumb is-both" aria-hidden="true">
