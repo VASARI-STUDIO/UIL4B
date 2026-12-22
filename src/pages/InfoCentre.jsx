@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback } from 'react'
 import { flushSync } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 // THIS PAGE NO LONGER IMPORTS styles/deferred/reading.css. Its `.ic-*` rules
 // are replaced wholesale by info.css, and loading both would leave two sets of
 // rules for the same class names cascading by file order. The dead block over
@@ -446,10 +446,17 @@ export default function InfoCentre() {
   // jump is linkable and Back returns, scroll it under the fixed chrome
   // (`scroll-margin-top` on every id), then put focus on its heading button so
   // the next Tab continues from there rather than from the closed list.
+  const navigate = useNavigate()
   const jumpTo = (id) => {
     flushSync(() => openSection(id))
     // Assigning the fragment (as a link would) keeps the router's history in step.
-    if (window.location.hash !== `#${id}`) window.location.hash = id
+    if (window.location.hash !== `#${id}`) {
+      // From the phone's jump sheet the new entry takes the sheet's place. It goes
+      // through the router: Safari keeps the sheet's own state on location.replace,
+      // so closing the sheet would take the jump back.
+      if (window.history.state?.__overlays?.length) navigate(`#${id}`)
+      else window.location.hash = id
+    }
     const target = document.getElementById(id)
     if (!target) return
     target.scrollIntoView({ block: 'start' })
