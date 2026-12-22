@@ -1,0 +1,97 @@
+// What a shared link to any page of the site shows: one title, one short
+// description and one 1200x630 card that exists, never the 404 page's.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js'
+import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
+import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
+import { cardFor, DEFAULT_CARD, HOME_CARD } from '../../scripts/share-cards.mjs'
+import { toolCardFor } from '../../scripts/shell-copy.mjs'
+import { compareCardFor } from '../../scripts/compare-copy.mjs'
+import { renderGuideBodies } from '../../scripts/guide-html.mjs'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const rewrites = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8')).rewrites
+
+// Real pages that are private: listed here, not imported, so dropping one from
+// the build's own list fails this file.
+const PRIVATE = ['/checkout', '/checkout/return', '/login', '/onboarding', '/projects', '/reset-password', '/settings']
+const ROUTES = [...prerenderRoutes(), ...PRIVATE]
+
+/** Width and height from a PNG or JPEG header. */
+function sizeOf(file) {
+  const b = readFileSync(file)
+  if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]
+  let i = 2
+  while (i < b.length) {
+    const marker = b[i + 1]
+    if (marker >= 0xc0 && marker <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]
+    i += 2 + b.readUInt16BE(i + 2)
+  }
+  throw new Error(`no size in ${file}`)
+}
+
+test('no real page is served the 404 shell', () => {
+  for (const route of ROUTES) {
+    const hit = rewrites.find((r) => r.source === route)
+    assert.equal(hit?.destination, `${route}/index.html`, route)
+  }
+})
+
+test('every public page has its own title and a description under 160 characters', () => {
+  for (const route of prerenderRoutes()) {
+    assert.ok(PAGE_TITLES[route] && !/page not found/i.test(PAGE_TITLES[route]), `${route}: title`)
+    const d = PAGE_DESCRIPTIONS[route]
+    assert.ok(d && d.length < 160, `${route}: description is ${d?.length ?? 'missing'}`)
+  }
+})
+
+test('every page points at a card that exists at 1200x630', () => {
+  for (const route of ROUTES) {
+    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route))
+    const file = path.join(root, 'public', card.path ?? `previews/${card.file}`)
+    assert.ok(existsSync(file), `${route}: ${file} is missing`)
+    assert.deepEqual(sizeOf(file), [1200, 630], `${route}: ${file}`)
+  }
+})
+
+test('each community piece shares its own picture, not the logo', () => {
+  for (const { id } of SHOWCASE_PIECES) {
+    const card = cardFor(`/community/${id}`)
+    assert.notEqual(card.id, DEFAULT_CARD.id, id)
+    assert.equal(card.file, `pieces/${id}.jpg`)
+  }
+})
+
+test('the word pages send their own text before the app loads', async () => {
+  const bodies = await renderGuideBodies()
+  const words = (route) => String(bodies[route] || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length
+  for (const [route, least] of [['/plans', 500], ['/terms', 1000], ['/privacy', 1000], ['/learn/help', 300],
+    ['/learn/principles', 200], ['/credits', 500], ['/info', 300], ['/mobile', 100], ['/feedback', 30],
+    ['/community', 80], ['/discover', 80], ['/discover/palettes', 80], ['/discover/gradients', 80],
+    ['/discover/buttons', 80], ['/u/uil4b', 40], ...SHOWCASE_PIECES.map((p) => [`/community/${p.id}`, 40])]) {
+    assert.ok(words(route) >= least, `${route}: ${words(route)} words`)
+    assert.doesNotMatch(bodies[route], /<h1|<img|<svg|<button|\sclass=|Checking the live price/, route)
+  }
+})
+
+const dist = path.join(root, 'dist')
+test('the built shells carry one title, one description and one card each', { skip: !existsSync(path.join(dist, '404.html')) && 'no build' }, () => {
+  for (const route of ['', ...ROUTES]) {
+    const html = readFileSync(path.join(dist, route, 'index.html'), 'utf8')
+    const all = (re) => [...html.matchAll(re)].map((m) => m[1])
+    const titles = all(/<title>([^<]*)<\/title>/g)
+    const descriptions = all(/<meta name="description" content="([^"]*)"/g)
+    const cards = all(/<meta property="og:image" content="https:\/\/[^/]+\/([^"]+)"/g)
+    assert.equal(titles.length, 1, `${route}: titles`)
+    assert.doesNotMatch(titles[0], /page not found/i, route)
+    assert.equal(descriptions.length, 1, `${route}: descriptions`)
+    assert.ok(descriptions[0].replace(/&[a-z]+;/g, '_').length < 160, `${route}: description length`)
+    assert.equal(cards.length, 1, `${route}: cards`)
+    assert.ok(existsSync(path.join(dist, cards[0])), `${route}: ${cards[0]}`)
+    if (PRIVATE.includes(route)) assert.match(html, /<meta name="robots" content="noindex,follow"/, route)
+  }
+})
