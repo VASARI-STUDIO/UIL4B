@@ -111,6 +111,27 @@
 }
 
 
+/* The collection switch on a phone: "Liked" is its heart and "All palettes"
+   reads "All", so every option fits its row. From 768px the words stay. */
+.lib-surface .pgl-toolbar :is(.lbry-filter-glyph,.lbry-filter-short){display:none}
+@media(max-width:767px){
+  .lib-surface .pgl-toolbar .lbry-toolbar-quick :is(.lbry-filter-glyph,.lbry-filter-short){display:inline-flex}
+  .lib-surface .pgl-toolbar .lbry-toolbar-quick .lbry-filter-word{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .lib-surface .pgl-toolbar .lbry-toolbar-quick .lbry-filters .lbry-filter{min-width:44px;min-height:44px}
+  .lib-surface .pgl-toolbar .lbry-toolbar-quick .lbry-filter[data-active="true"] .lbry-filter-glyph svg{fill:currentColor}
+}
+@media(max-width:389px){
+  .lib-surface .pgl-toolbar .lbry-toolbar-quick .lbry-filters .lbry-filter{padding:0 6px}
+}
+/* With community palettes there is a fifth option: the switch takes a row of
+   its own and the two buttons move under it. */
+@media(max-width:640px){
+  .lib-surface .pgl-toolbar:has(.lbry-toolbar-quick .lbry-filter:nth-of-type(5)) .lbry-toolbar-quick{grid-column:1 / -1}
+  .lib-surface .pgl-toolbar:has(.lbry-toolbar-quick .lbry-filter:nth-of-type(5)) :is(.lbry-filterpanel,.lbry-toolbar-action){grid-row:3}
+}
+
 /* ══ The app file's Palette Library, value for value ═══════════════════════
    Source: UIL4B App.dc.html, the palettes screen (lines 219–282). */
 

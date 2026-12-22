@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), '
 
 test('both libraries offer a Liked filter', () => {
   for (const page of ['src/pages/PaletteGallery.jsx', 'src/pages/GradientGallery.jsx']) {
-    assert.match(read(page), /\{ id: 'liked', label: 'Liked' \}/, page)
+    assert.match(read(page), /\{ id: 'liked', label: 'Liked'/, page)
   }
 })
 

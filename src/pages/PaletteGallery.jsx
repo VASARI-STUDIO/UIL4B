@@ -26,6 +26,7 @@ import { countGallery, gateFor, palettePublicMatch } from '../utils/galleryCount
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
 import { useHeldLikes } from '../hooks/useLikes'
+import { HeartGlyph } from '../components/library/VerticalPanelTile'
 import { PALETTE_LIKES_KEY } from '../utils/likes'
 import { communityBy, paletteMeta } from '../utils/galleryMeta'
 // The stylesheet families this surface needs, split out of the one
@@ -84,10 +85,10 @@ import '../styles/pages/library-v3.css'
 // giving the other three a dot would be, because the dot would be decoration
 // pretending to be a legend.
 const GROUP_FILTERS = [
-  { id: 'all', label: 'All palettes' },
+  { id: 'all', label: 'All palettes', short: 'All' },
   { id: 'curated', label: 'Curated' },
   { id: 'brand', label: 'Brand' },
-  { id: 'liked', label: 'Liked' },
+  { id: 'liked', label: 'Liked', glyph: <HeartGlyph /> },
 ]
 
 // The dots the shared tray already knows how to draw. Anything not named here
