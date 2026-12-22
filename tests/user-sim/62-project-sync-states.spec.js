@@ -190,7 +190,11 @@ test.describe('sync has a visible state, in both directions', () => {
     }
     await expect.poll(onAccount, { message: 'the edit made here is sent, and nothing else changes', timeout: 10_000 })
       .toEqual({ names: ['Edited here', 'Newer copy there', 'Only on the account'], deleted: ['gone'] })
-    await expect(page.locator('[data-testid="sync-notice"]')).toHaveCount(0, { timeout: 10_000 })
+    // The list here is still short of one, so the notice and its way out have to stay.
+    await page.waitForTimeout(2500)
+    const notice = page.locator('[data-testid="sync-notice"]')
+    await expect(notice).toHaveAttribute('data-sync-level', 'error')
+    await expect(notice.getByRole('button', { name: 'Try again' })).toBeVisible()
     expect(await onAccount()).toEqual({ names: ['Edited here', 'Newer copy there', 'Only on the account'], deleted: ['gone'] })
   })
 

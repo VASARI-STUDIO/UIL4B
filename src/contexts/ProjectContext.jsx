@@ -814,6 +814,9 @@ export function ProjectProvider({ children }) {
         // A read that landed meanwhile knows the whole account; what this push saw is only part of it.
         const readSince = unread && storedUidRef.current === uid
         if (result.stored instanceof Map && !readSince) storedRef.current = result.stored
+        // Sent, but the list on screen may still be short of what the account holds, so the failed
+        // read stays on show with its Try again. With nothing here, the page itself says so.
+        if (unread && !readSince && projects.length) return
         reportSyncOk(SYNC_CHANNEL)
         return
       }
