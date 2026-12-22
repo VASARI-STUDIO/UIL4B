@@ -125,15 +125,19 @@ test('blocked storage does not throw', () => {
   assert.equal(setRememberDevice(broken, true), false)
 })
 
-test('edits to the export kits go only on discard, and only that account\'s', () => {
-  const kit = '45-uil4b'
-  const seed = () => ({ [storageKey('u1', 'p1', kit)]: 'a', [storageKey('u1', null, kit)]: 'b', [storageKey('u10', 'p1', kit)]: 'c', [storageKey(null, null, kit)]: 'd' })
+test('edits to the export kits stay with the person who leaves, and go on discard; nothing is left for the next one', () => {
+  const kit = '45-uil4b', other = '38-foundry'
+  const mine = storageKey('u1', 'p1', kit), next = storageKey('u10', 'p1', kit), guest = storageKey(null, 'p1', kit), guest2 = storageKey(null, null, other)
+  const seed = () => ({ [mine]: 'a', [next]: 'c', [guest]: 'g', [guest2]: 'h' })
+
   const kept = store(seed())
   clearAtSignOut({ local: kept, uid: 'u1', workIsSafeToLose: true })
-  assert.equal(kept.getItem(storageKey('u1', 'p1', kit)), 'a')
+  assert.equal(kept.getItem(mine), 'a', 'their own edits win over the ones made before signing in')
+  assert.equal(kept.getItem(storageKey('u1', null, other)), 'h', 'a kit they never opened comes with them')
+  assert.equal(kept.getItem(next), 'c')
+  assert.ok(!kept.has(guest) && !kept.has(guest2))
+
   const gone = store(seed())
-  const removed = clearAtSignOut({ local: gone, uid: 'u1', workIsSafeToLose: true, discard: true })
-  assert.deepEqual(removed.filter((k) => k.startsWith('kitEdits:')).sort(), [storageKey('u1', null, kit), storageKey('u1', 'p1', kit)].sort())
-  assert.equal(gone.getItem(storageKey('u10', 'p1', kit)), 'c')
-  assert.equal(gone.getItem(storageKey(null, null, kit)), 'd')
+  clearAtSignOut({ local: gone, uid: 'u1', workIsSafeToLose: true, discard: true })
+  assert.deepEqual(gone.keys().filter((k) => k.startsWith('kitEdits:')), [next])
 })

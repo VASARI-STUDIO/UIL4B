@@ -169,10 +169,19 @@ export function clearAtSignOut({ local, session = null, uid = null, workIsSafeTo
     for (const key of SIGN_OUT_LOCAL_KEYS) presentAndRemove(local, key, removed)
   }
 
-  if (discard && uid) {
-    const keys = []
-    try { for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k?.startsWith(ownerPrefix(uid))) keys.push(k) } } catch { /* blocked */ }
-    for (const key of keys) presentAndRemove(local, key, removed)
+  // Edits to the export kits. The person leaving keeps their own under their id, and takes any made here before they signed in, so
+  // the next person to sign in is never handed them. On discard both go.
+  if (uid) {
+    const mine = ownerPrefix(uid), guest = ownerPrefix(null), keys = []
+    try { for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k?.startsWith(guest) || (discard && k?.startsWith(mine))) keys.push(k) } } catch { /* blocked */ }
+    for (const key of keys) {
+      if (!discard) {
+        const own = mine + key.slice(guest.length)
+        // no room for the copy: it stays where it is, not lost
+        try { if (local.getItem(own) === null) local.setItem(own, local.getItem(key)) } catch { continue }
+      }
+      presentAndRemove(local, key, removed)
+    }
   }
 
   if (session) {
