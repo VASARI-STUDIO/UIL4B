@@ -224,3 +224,32 @@ for (const width of [390, 1440]) {
     expect(await at()).toEqual(waiting)
   })
 }
+
+for (const width of [390, 1440]) {
+  test(`when work arrives with the Export popover open, focus moves to Export, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    let release
+    const gate = new Promise((r) => { release = r })
+    await page.route(/\/assets\/.*Palette.*\.js/i, async (route) => { await gate; await route.continue() })
+    await page.goto('/create/palette', { waitUntil: 'domcontentloaded' })
+    await page.locator('.pnav-export').click()
+    const pop = page.locator('#pnav-export-pop')
+    await expect(pop).toBeVisible()
+    await pop.getByRole('link').first().focus()
+    release()
+    await expect(page.locator('.pnav-export.is-live')).toBeVisible()
+    await expect(pop).toHaveCount(0)
+    await expect(page.locator('.pnav-export')).toBeFocused()
+  })
+}
+
+test('on a phone the theme buttons in the account sheet are 44 tall', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await signIn(page, { plan: 'free', projects: 1 })
+  await go(page, '/learn')
+  await page.locator('.pnav-avatar-btn').click()
+  const buttons = page.locator('#pnav-account-pop .theme-seg-btn')
+  await expect(buttons).toHaveCount(3)
+  // The sheet scales up as it opens, so wait for the settled size.
+  for (const b of await buttons.all()) await expect.poll(async () => (await b.boundingBox()).height).toBeGreaterThanOrEqual(43.9)
+})

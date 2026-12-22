@@ -70,10 +70,15 @@ export default function HeaderActions({
   // Stands behind the sheet and closes it on the click, so a tap never reaches the page below.
   const scrim = (id) => phone && <div className="pnav-scrim" data-pop-scrim={id} aria-hidden="true" onClick={closeToTrigger} />
 
-  // Work that arrives while the popover is open leaves nothing to explain.
+  // Work that arrives while the popover is open leaves nothing to explain. Focus that was
+  // inside it goes to Export, which now works.
   const stale = menu === 'export' && exporter.canExport
   const close = useCallback(() => onCloseMenu(), [onCloseMenu])
-  useEffect(() => { if (stale) close() }, [stale, close])
+  useEffect(() => {
+    if (!stale) return
+    if (!document.activeElement || document.activeElement === document.body) exportRef.current?.focus({ preventScroll: true })
+    close()
+  }, [stale, close, exportRef])
   const searchRef = useRef(null)
   // A photo that will not load gives way to the initials.
   const [brokenPhoto, setBrokenPhoto] = useState(null)

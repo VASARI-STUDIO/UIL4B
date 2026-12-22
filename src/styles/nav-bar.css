@@ -125,5 +125,5 @@ html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:non
   .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:none}
   .pnav-scrim{position:fixed;inset:0;z-index:125;background:rgba(10,10,11,.45);touch-action:none}
   .pnav.pnav .pnav-actions .pnav-pop-item{min-height:44px}
-  .pnav.pnav .pnav-actions .theme-seg{height:48px}
+  .pnav.pnav .pnav-actions .theme-seg-btn{height:44px}
 }

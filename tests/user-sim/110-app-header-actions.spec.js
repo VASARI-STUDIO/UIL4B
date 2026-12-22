@@ -29,6 +29,7 @@ test.describe('app header actions', () => {
       const actions = page.locator('.pnav-actions')
       const exportBtn = actions.getByRole('button', { name: 'Export' })
       await expect(exportBtn).toBeVisible()
+      await expect(actions.locator('.pnav-avatar-btn')).toBeVisible()
       const order = await actions.evaluate((el) => [...el.querySelectorAll('.pnav-find, .pnav-export, .pnav-avatar-btn')]
         .map((n) => ['pnav-find', 'pnav-export', 'pnav-avatar-btn'].find((c) => n.classList.contains(c))))
       expect(order).toEqual(['pnav-find', 'pnav-export', 'pnav-avatar-btn'])
