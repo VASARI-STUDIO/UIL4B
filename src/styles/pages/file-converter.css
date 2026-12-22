@@ -1381,8 +1381,7 @@ html[data-reduced-motion="true"] .fc .fc-seg[data-slide]::before { transition: n
    so a message there covers it. It shows at the top of the screen instead. */
 @media (max-width: 767px) and (min-height: 480px) {
   html.fc-has-bar.has-tabbar .toast {
-    top: calc(8px + env(safe-area-inset-top, 0px));
-    bottom: auto;
+    inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto;
   }
 }
 
