@@ -550,6 +550,7 @@ export default function PreviewStage({
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
+              resetKey={sceneId}
             >
               {p.node}
             </SceneFrame>
