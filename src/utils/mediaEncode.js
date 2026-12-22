@@ -98,6 +98,44 @@ export const FPS_MIN = 1
 export const FPS_MAX = 50
 export const clampFps = (n) => Math.max(FPS_MIN, Math.min(FPS_MAX, Math.round(Number(n) || 0) || FPS_MIN))
 
+// ── Width and frame rate nobody has typed ────────────────────────────────────
+// The Video tab holds null for both until a number is typed. What null comes to
+// depends on the format: a moving image (GIF, WebP, APNG) and the frame exports
+// start small, because their files grow with every frame and pixel; a video
+// file keeps the width and frame rate of the clip it was made from.
+export const SMALL_FPS = 10
+export const SMALL_WIDTH = 480
+/** The rate used where a number is needed and the clip's own cannot be used. */
+export const FALLBACK_FPS = 30
+export const keepsSource = (fmt) => fmt?.kind === 'video'
+
+/**
+ * The frame rate of the saved file. `fps` goes to the encoder: a number fixes
+ * the rate, null keeps the clip's own frames. `rate` is the number to count
+ * frames and show with, null when the file does not say. Reverse and boomerang
+ * hold every frame in memory, so they always run at a fixed, countable rate.
+ */
+export function ratePlan(fmt, { typed = null, source = 0, direction = 'forward' } = {}) {
+  const fixed = typed != null ? clampFps(typed)
+    : !keepsSource(fmt) ? SMALL_FPS
+      : direction !== 'forward' ? FALLBACK_FPS
+        : null
+  if (fixed != null) return { fps: fixed, rate: fixed }
+  return { fps: null, rate: source > 0 ? source : null }
+}
+
+/**
+ * The width to ask the encoder for. `frame` is the picture after the crop or
+ * bars, before the turn; null when the file would not say, and then `within`
+ * tells the scale filter to hold the width to the source itself.
+ */
+export function widthPlan(fmt, { typed = null, frame = null, turn = 0 } = {}) {
+  if (typed != null) return { width: typed, within: false }
+  const most = keepsSource(fmt) ? MAX_ANIMATION_SIDE : SMALL_WIDTH
+  if (!(frame?.w > 0 && frame?.h > 0)) return { width: most, within: true }
+  return { width: Math.min(most, turn === 90 || turn === 270 ? frame.h : frame.w), within: false }
+}
+
 // A ceiling on what one browser tab is asked to hold. Every frame is decoded,
 // redrawn and written into the engine's in-memory filesystem as a PNG, and the
 // single-threaded core then walks all of them; past this the tab runs out of
@@ -380,7 +418,7 @@ export function outputSize(srcW, srcH, { crop = null, turn = 0, width = 480 } = 
   let ih = crop ? crop.h : srcH
   if (!(iw > 0 && ih > 0)) return { w: 0, h: 0 }
   if (turn === 90 || turn === 270) [iw, ih] = [ih, iw]
-  const asked = Math.max(16, Math.min(MAX_ANIMATION_SIDE, Math.round(Number(width) || 480)))
+  const asked = Math.max(2, Math.min(MAX_ANIMATION_SIDE, Math.round(Number(width) || SMALL_WIDTH)))
   const w = Math.max(2, floorEven(Math.min(asked, (iw * MAX_ANIMATION_SIDE) / ih)))
   return { w, h: Math.min(MAX_ANIMATION_SIDE, Math.max(2, 2 * Math.round((w * ih) / (iw * 2)))) }
 }
@@ -390,6 +428,13 @@ export function outputFrames(clipSeconds, speed, fps, direction) {
   const n = Math.max(1, Math.round((clipSeconds / (speed || 1)) * clampFps(fps)))
   return direction === 'boomerang' ? 2 * n - 1 : n
 }
+
+/**
+ * How many frames come out when the clip keeps its own rate. Speeding it up
+ * drops the frames that no longer fit in that rate; slowing it down shows the
+ * same frames for longer.
+ */
+export const keptFrames = (clipSeconds, speed, rate) => Math.max(1, Math.round((clipSeconds * rate) / Math.max(1, speed || 1)))
 
 export const reverseFits = (forwardFrames, w, h) => forwardFrames * w * h <= REVERSE_MAX_PIXELS
 
@@ -406,15 +451,20 @@ const GIF_MIN_DELAY_CS = 2
  * decoded. A <img> exposes no duration, which is why this exists: Reverse needs
  * the length to know whether every frame will fit in memory.
  */
-export function animatedImageSeconds(bytes) {
+export const animatedImageSeconds = (bytes) => animatedImageTiming(bytes).seconds
+
+/** The same walk, with the number of frames: `{ seconds, frames }`, both 0 when it cannot tell. */
+export function animatedImageTiming(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0)
   const tag = (at, text) => text.split('').every((c, i) => b[at + i] === c.charCodeAt(0))
-  if (b.length > 12 && tag(0, 'GIF8')) return gifSeconds(b)
-  if (b.length > 12 && tag(0, 'RIFF') && tag(8, 'WEBP')) return webpSeconds(b, tag)
-  return 0
+  if (b.length > 12 && tag(0, 'GIF8')) return gifTiming(b)
+  if (b.length > 12 && tag(0, 'RIFF') && tag(8, 'WEBP')) return webpTiming(b, tag)
+  return NO_TIMING
 }
 
-function gifSeconds(b) {
+const NO_TIMING = Object.freeze({ seconds: 0, frames: 0 })
+
+function gifTiming(b) {
   let p = 13
   if (b[10] & 0x80) p += 3 * 2 ** ((b[10] & 7) + 1)
   const skipBlocks = () => { while (p < b.length && b[p] !== 0) p += b[p] + 1; p += 1 }
@@ -429,7 +479,7 @@ function gifSeconds(b) {
       if (label === 0xf9 && b[p] >= 4) pending = b[p + 2] | (b[p + 3] << 8)
       skipBlocks()
     } else if (kind === 0x2c) {
-      if (p + 9 > b.length) return 0
+      if (p + 9 > b.length) return NO_TIMING
       const packed = b[p + 8]
       p += 9
       if (packed & 0x80) p += 3 * 2 ** ((packed & 7) + 1)
@@ -439,13 +489,13 @@ function gifSeconds(b) {
       delayCs += pending < GIF_MIN_DELAY_CS ? 10 : pending
       pending = 0
     } else {
-      return 0
+      return NO_TIMING
     }
   }
-  return frames > 1 ? delayCs / 100 : 0
+  return frames > 1 ? { seconds: delayCs / 100, frames } : NO_TIMING
 }
 
-function webpSeconds(b, tag) {
+function webpTiming(b, tag) {
   let p = 12
   let ms = 0
   let frames = 0
@@ -458,7 +508,7 @@ function webpSeconds(b, tag) {
     }
     p += 8 + size + (size & 1)
   }
-  return frames > 1 ? ms / 1000 : 0
+  return frames > 1 ? { seconds: ms / 1000, frames } : NO_TIMING
 }
 
 /**
@@ -491,6 +541,23 @@ const X264_CRF = { low: 30, medium: 23, high: 18 }
 const VP8_CRF = { low: 40, medium: 24, high: 10 }
 // Sound bit rates by Quality: AAC (MP4, MOV, MKV), Opus (WebM), and MP3's VBR
 // quality scale, where a lower number is better.
+// VP8 has no constant-quality mode of its own: with no target libvpx falls back
+// to 256 kb/s, far too little for a large picture. So the target grows with the
+// pixels per second, in bits per pixel, and never drops below the minimum that
+// keeps a small clip at about that old default. VP8_CRF stays as the floor on
+// the quantiser. The realtime deadline at cpu-used 5 (VP8 takes -16 to 16)
+// encodes a 1080p clip many times faster than the default good deadline.
+const VP8_BITS_PER_PIXEL = { low: 0.05, medium: 0.1, high: 0.2 }
+const VP8_MIN_RATE = { low: 192_000, medium: 256_000, high: 384_000 }
+const VP8_SPEED = ['-deadline', 'realtime', '-cpu-used', '5']
+
+/** The VP8 target bit rate. A side or rate that is not known is assumed: 16:9, 30 fps. */
+export function webmBitRate({ width, height, rate, quality = 'medium' } = {}) {
+  const w = width > 0 ? width : SMALL_WIDTH
+  const h = height > 0 ? height : (w * 9) / 16
+  const perSecond = w * h * (rate > 0 ? rate : FALLBACK_FPS)
+  return `${Math.round(Math.max(VP8_MIN_RATE[quality], perSecond * VP8_BITS_PER_PIXEL[quality]) / 1000)}k`
+}
 const AAC_RATE = { low: '96k', medium: '128k', high: '192k' }
 const OPUS_RATE = { low: '64k', medium: '96k', high: '128k' }
 const MP3_VBR = { low: '6', medium: '4', high: '2' }
@@ -541,6 +608,143 @@ export async function fileHasSound(blob) {
   return soundInHeader(head, tail, whole)
 }
 
+// ── What frame rate does the file say it has? ────────────────────────────────
+// A browser will not say this either, so it is read from the same headers. MP4
+// and MOV list how long every frame lasts (`stts`); Matroska and WebM may give a
+// default frame length; AVI gives a rate; a GIF or WebP gives each delay. A clip
+// recorded in a browser gives none, and 0 means exactly that: "does not say".
+const RATE_HEAD_BYTES = 2 * 1024 * 1024
+const MOOV_MAX_BYTES = 64 * 1024 * 1024
+// Above this it is a clock tick (a WebM counted in milliseconds says 1000), not a frame rate.
+const RATE_MAX = 240
+const saneRate = (n) => (n >= 0.01 && n <= RATE_MAX ? Math.round(n * 1000) / 1000 : 0)
+
+const viewOf = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength)
+const nameAt = (b, at) => String.fromCharCode(b[at], b[at + 1], b[at + 2], b[at + 3])
+
+/** The size and header length of the MP4 box at `at`; `room` is what is left of its parent. */
+function boxAt(v, at, room) {
+  let size = v.getUint32(at)
+  let head = 8
+  if (size === 1 && at + 16 <= v.byteLength) { size = Number(v.getBigUint64(at + 8)); head = 16 }
+  if (size === 0) size = room
+  return size >= head ? { size, head } : null
+}
+
+/** The boxes directly inside an MP4 box's body, as `[name, body]`. */
+function boxesIn(b) {
+  const out = []
+  const v = viewOf(b)
+  let p = 0
+  while (p + 8 <= b.length) {
+    const box = boxAt(v, p, b.length - p)
+    if (!box || p + box.size > b.length) break
+    out.push([nameAt(b, p + 4), b.subarray(p + box.head, p + box.size)])
+    p += box.size
+  }
+  return out
+}
+
+/** Frames per second of the first moving picture in a `moov` body, 0 when it does not say. */
+export function moovRate(moov) {
+  const child = (body, name) => (body ? boxesIn(body).find(([n]) => n === name)?.[1] : null)
+  for (const [name, trak] of boxesIn(moov)) {
+    if (name !== 'trak') continue
+    const mdia = child(trak, 'mdia')
+    const hdlr = child(mdia, 'hdlr')
+    const mdhd = child(mdia, 'mdhd')
+    if (!hdlr || !mdhd || hdlr.length < 12 || mdhd.length < 24 || nameAt(hdlr, 8) !== 'vide') continue
+    const scale = viewOf(mdhd).getUint32(mdhd[0] === 1 ? 20 : 12)
+    const stts = child(child(child(mdia, 'minf'), 'stbl'), 'stts')
+    if (!stts || stts.length < 8) continue
+    const v = viewOf(stts)
+    let frames = 0
+    let ticks = 0
+    for (let i = 0, p = 8; i < v.getUint32(4) && p + 8 <= stts.length; i += 1, p += 8) {
+      frames += v.getUint32(p)
+      ticks += v.getUint32(p) * v.getUint32(p + 4)
+    }
+    // One frame is a cover picture, not a clip.
+    if (frames > 1 && ticks > 0) return saneRate((frames * scale) / ticks)
+  }
+  return 0
+}
+
+/** Frames per second from the start of a Matroska or WebM file, 0 when it does not say. */
+export function matroskaRate(b) {
+  const num = (at, len) => { let n = 0; for (let i = 0; i < len; i += 1) n = n * 256 + (b[at + i] || 0); return n }
+  const width = (byte) => Math.clz32(byte) - 23 // bytes in a variable-length number, from its first byte
+  const walk = (from, to, visit) => {
+    let p = from
+    while (p < to) {
+      const idLen = width(b[p])
+      if (idLen > 4) return 0
+      const id = num(p, idLen)
+      p += idLen
+      const len = width(b[p])
+      if (len > 8 || p + len > to) return 0
+      // The first byte's top set bit only marks the length, so it is taken off
+      // before the rest is added: an eight-byte number would not fit otherwise.
+      const mark = 2 ** (8 - len)
+      const first = b[p] - mark
+      const open = first === mark - 1 && b.subarray(p + 1, p + len).every((x) => x === 255) // all ones: "until the end"
+      const size = first * 256 ** (len - 1) + num(p + 1, len - 1)
+      p += len
+      const end = open ? to : Math.min(to, p + size)
+      const found = visit(id, p, end)
+      if (found != null) return found
+      p = end
+    }
+    return 0
+  }
+  const track = (at, end) => {
+    let video = false
+    let ns = 0
+    walk(at, end, (id, p, e) => {
+      if (id === 0x83) video = num(p, e - p) === 1
+      if (id === 0x23e383) ns = num(p, e - p)
+      return null
+    })
+    return video ? (ns > 0 ? saneRate(1e9 / ns) : 0) : null
+  }
+  return walk(0, b.length, (id, p, end) => {
+    if (id !== 0x18538067) return null // Segment
+    return walk(p, end, (inner, q, e) => (inner === 0x1654ae6b // Tracks
+      ? walk(q, e, (entry, r, f) => (entry === 0xae ? track(r, f) : null))
+      : null))
+  })
+}
+
+/** Reads a file's own frame rate; 0 when it does not say or is not a kind that can. */
+export async function fileFrameRate(blob) {
+  const read = async (from, to) => new Uint8Array(await blob.slice(from, to).arrayBuffer())
+  const head = await read(0, 64)
+  if (head.length < 16) return 0
+  if (nameAt(head, 0) === 'GIF8' || (nameAt(head, 0) === 'RIFF' && nameAt(head, 8) === 'WEBP')) {
+    if (blob.size > PROBE_MAX_BYTES) return 0
+    const { seconds, frames } = animatedImageTiming(await read(0, blob.size))
+    return seconds > 0 ? saneRate(frames / seconds) : 0
+  }
+  if (nameAt(head, 0) === 'RIFF') {
+    const b = await read(0, RATE_HEAD_BYTES)
+    const at = latin1(b).search(/strh[\s\S]{4}vids/)
+    if (at < 0 || at + 36 > b.length) return 0
+    const v = viewOf(b)
+    const scale = v.getUint32(at + 28, true)
+    return scale > 0 ? saneRate(v.getUint32(at + 32, true) / scale) : 0
+  }
+  if (viewOf(head).getUint32(0) === 0x1a45dfa3) return matroskaRate(await read(0, RATE_HEAD_BYTES))
+  // MP4 and MOV: step from box to box to `moov`, which is at either end.
+  for (let p = 0, steps = 0; p + 8 <= blob.size && steps < 1000; steps += 1) {
+    const h = await read(p, p + 16)
+    const box = boxAt(viewOf(h), 0, blob.size - p)
+    if (!box) return 0
+    if (nameAt(h, 4) === 'moov') return box.size > MOOV_MAX_BYTES ? 0 : moovRate(await read(p + box.head, p + box.size))
+    p += box.size
+  }
+  return 0
+}
+
 /**
  * The tempo filter for a speed change. atempo only takes 0.5 to 2 in one step,
  * so a quarter speed is two halves and 4x is two doublings. '' at normal speed.
@@ -573,7 +777,7 @@ export function soundState(fmt, { hasSound = null, direction = 'forward' } = {})
  * then the output name. `palette` is the GIF palette chain appended to any
  * filter that came before it.
  */
-function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null }) {
+function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null, ownRate = false, size = {}, seeThrough = false }) {
   const q = QUALITY_LEVELS.some((l) => l.id === quality) ? quality : 'medium'
   const out = `output.${fmt.engineExt || fmt.ext}`
   // `audio` is null (no sound) or { filter }: the tempo filter that matches the
@@ -603,11 +807,19 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
     }
     const gen = opts.length ? `palettegen=${opts.join(':')}` : 'palettegen'
     const chain = [...filters, 'split[s0][s1]'].join(',') + `;[s0]${gen}[p];[s1][p]paletteuse=dither=${dither}`
-    return ['-vf', chain, ...loopArgs('gif', plays), out]
+    // Whole frames, not only what changed, so each can be cleared before the next.
+    const whole = seeThrough ? ['-gifflags', '-offsetting-transdiff'] : []
+    return ['-vf', chain, ...whole, ...loopArgs('gif', plays), out]
   }
-  const vf = filters.length ? ['-vf', filters.join(',')] : []
+  // With no `fps` filter each frame keeps its own time. Without this flag the
+  // MP4 and MOV writers fill the gaps with copies up to the rate the file
+  // claims, and a clip recorded in a browser claims 1000.
+  const timing = ownRate ? ['-fps_mode', 'vfr'] : []
+  const vf = [...(filters.length ? ['-vf', filters.join(',')] : []), ...timing]
   if (fmt.id === 'webp') {
-    return [...vf, '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', String(WEBP_QUALITY[q]), ...loopArgs('webp', plays), out]
+    // Lossy libwebp_anim drops transparency in this build. The single-picture
+    // encoder keeps it and still writes every frame into one animation.
+    return [...vf, '-c:v', seeThrough ? 'libwebp' : 'libwebp_anim', '-lossless', '0', '-quality', String(WEBP_QUALITY[q]), ...loopArgs('webp', plays), out]
   }
   if (fmt.id === 'apng') {
     return [...vf, '-pix_fmt', 'rgba', ...loopArgs('apng', plays), '-f', 'apng', out]
@@ -623,17 +835,17 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
   // WebM / VP8. yuva420p carries the alpha channel; alt-ref frames must be off
   // for VP8 to encode alpha at all.
   const sound = audio ? [...af, '-c:a', 'libopus', '-b:a', OPUS_RATE[q]] : ['-an']
-  return [...vf, '-c:v', 'libvpx', '-b:v', '0', '-crf', String(VP8_CRF[q]), '-auto-alt-ref', '0', '-pix_fmt', 'yuva420p', ...sound, out]
+  return [...vf, '-c:v', 'libvpx', ...VP8_SPEED, '-b:v', webmBitRate({ ...size, quality: q }), '-crf', String(VP8_CRF[q]), '-auto-alt-ref', '0', '-pix_fmt', 'yuva420p', ...sound, out]
 }
 
 /**
  * The whole argument list for an image sequence already written to the
  * engine's filesystem as f0001.png… at the final size.
  */
-export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium' }) {
+export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium', width, height, seeThrough = false }) {
   const fmt = findFormat(format)
   return ['-framerate', String(clampFps(fps)), '-i', FRAME_PATTERN,
-    ...encoderArgs(fmt, { quality, plays, transparentGif: true })]
+    ...encoderArgs(fmt, { quality, plays, transparentGif: true, seeThrough, size: { width, height, rate: clampFps(fps) } })]
 }
 
 // ── Adjust: brightness, contrast, saturation, hue, blur, fades ───────────────
@@ -772,7 +984,9 @@ export function colourKeyFilters(k, { transparent = true, colour = FILL_DEFAULT 
  * and the height is left to ffmpeg as `-2`: the aspect ratio held and the result
  * rounded to an even number, which H.264 in yuv420p requires and every other
  * format tolerates. The comma inside min() is escaped because the filters are
- * joined with ','. iw and ih are the frame the scale filter receives, so the cap
+ * joined with ','. `within` also holds the width to the source's own, for a file
+ * whose size is not known here. An `fps` of null adds no fps filter: the frames
+ * keep the times they have in the clip. iw and ih are the frame the scale filter receives, so the cap
  * applies after the crop and the turn.
  *
  * Both trim flags sit BEFORE -i, so they limit how much of the source is read.
@@ -792,10 +1006,11 @@ export function videoToAnimationArgs({
   crop = null, pad = null, turn = 0, flipH = false, flipV = false, speed = 1, direction = 'forward',
   colours = GIF_COLOURS_MAX, dither = 'pattern',
   fill = TRANSPARENT, cut = 'none', radius = CORNER_DEFAULT, sheet = null, maxFrames = MAX_FRAMES,
-  sound = false, adjust = null, seconds = 0, censor = null, key = null,
+  sound = false, adjust = null, seconds = 0, censor = null, key = null, within = false,
+  height, sourceRate = null,
 }) {
   const fmt = findVideoFormat(format)
-  const w = Math.max(16, Math.min(MAX_ANIMATION_SIDE, Math.round(Number(width) || 480)))
+  const w = Math.max(2, Math.min(MAX_ANIMATION_SIDE, Math.round(Number(width) || SMALL_WIDTH)))
   const args = []
   if (start > 0) args.push('-ss', String(start))
   if (length > 0) args.push('-t', String(length))
@@ -809,7 +1024,7 @@ export function videoToAnimationArgs({
   if (fmt.kind === 'audio') return [...args, ...encoderArgs(fmt, { quality, audio })]
   const filters = []
   if (speed && speed !== 1) filters.push(`setpts=PTS/${speed}`)
-  filters.push(`fps=${clampFps(fps)}`)
+  if (fps != null) filters.push(`fps=${clampFps(fps)}`)
   const outside = resolveFill(fmt, fill)
   // The censor box is in source pixels, so it runs before the crop moves them.
   filters.push(...censorFilters(censor))
@@ -818,7 +1033,7 @@ export function videoToAnimationArgs({
   filters.push(...turnFilters(turn))
   if (flipH) filters.push('hflip')
   if (flipV) filters.push('vflip')
-  filters.push(scaleFilter(w))
+  filters.push(scaleFilter(w, within))
   filters.push(...adjustFilters(adjust, { seconds, part: 'colour' }))
   // After the colour filters (eq drops the alpha a key makes), before the cut-out.
   const keyed = colourKeyFilters(key, outside)
@@ -834,7 +1049,9 @@ export function videoToAnimationArgs({
   // Transparency in a GIF is one palette slot, reserved only when something
   // in the picture is actually transparent.
   const transparentGif = outside.transparent && (!!pad || cut !== 'none' || keyed.length > 0)
-  return [...args, ...encoderArgs(fmt, { quality, plays, filters, transparentGif, maxFrames, audio, gif: fmt.id === 'gif' ? { colours, dither } : null })]
+  // Frames a second in the saved file: the fixed rate, else the clip's own at this speed.
+  const size = { width: w, height, rate: fps != null ? clampFps(fps) : sourceRate * (speed || 1) }
+  return [...args, ...encoderArgs(fmt, { quality, plays, filters, transparentGif, maxFrames, audio, size, ownRate: fps == null, gif: fmt.id === 'gif' ? { colours, dither } : null })]
 }
 
 /**
@@ -844,9 +1061,10 @@ export function videoToAnimationArgs({
  * the picture is scaled as it is displayed, and setsar=1 then says so. Commas
  * sit inside the quotes, so the chain can still be joined with ','.
  */
-export function scaleFilter(width) {
+export function scaleFilter(width, within = false) {
   const cap = MAX_ANIMATION_SIDE
-  return `scale=w='max(2,2*floor(min(${width},iw*sar*${cap}/ih)/2))':h='min(${cap},max(2,2*round(ow*ih/(iw*sar)/2)))':flags=lanczos,setsar=1`
+  const asked = within ? `min(${width},iw*sar)` : width
+  return `scale=w='max(2,2*floor(min(${asked},iw*sar*${cap}/ih)/2))':h='min(${cap},max(2,2*round(ow*ih/(iw*sar)/2)))':flags=lanczos,setsar=1`
 }
 
 /**

@@ -1,5 +1,5 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react'
+import { useState, useCallback, useId, useMemo, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import useMediaQuery from '../hooks/useMediaQuery'
 import JSZip from 'jszip'
@@ -16,7 +16,7 @@ import {
 } from '../components/converter/keptStore'
 import JobStatus from '../components/converter/JobStatus'
 import {
-  loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useGatedDownload,
+  REVEAL_QUERY, loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useGatedDownload,
 } from '../components/converter/shared'
 import {
   DRAFT_FORMATS,
@@ -44,12 +44,13 @@ import CropBox from '../components/converter/CropBox'
 import ResultPreview from '../components/converter/ResultPreview'
 import {
   ADJUST_DEFAULTS, ADJUST_FIELDS, ANIMATION_FORMATS, AUDIO_FORMATS, CENSOR_DEFAULTS, CENSOR_MODES, CENSOR_STRENGTH, CORNER_DEFAULT, CORNER_MAX, CORNER_MIN, CROP_SHAPES, CUTOUTS, DIRECTIONS, DITHERS, FIT_MODES,
-  FPS_MAX, FPS_MIN, FRAME_EXPORTS, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
+  FALLBACK_FPS, FPS_MAX, FPS_MIN, FRAME_EXPORTS, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
   MAX_ANIMATION_SIDE, MAX_FRAMES as ENGINE_MAX_FRAMES, PLAY_OPTIONS, PROBE_MAX_BYTES, QUALITY_LEVELS, SPEEDS, TRANSPARENT, TURNS,
-  adjustChanged, adjustCss, animatedImageSeconds, clampAdjust, clampBox, clampFps, commitNumber, cropPlan, findVideoFormat, formatBytes, formatTime,
-  KEY_DEFAULTS, KEY_TOLERANCE, fileHasSound, isHexColour, outputFrames, outputSize, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
-  VIDEO_FILE_FORMATS, videoToAnimationArgs,
+  adjustChanged, adjustCss, animatedImageSeconds, clampAdjust, clampBox, commitNumber, cropPlan, findVideoFormat, formatBytes, formatTime,
+  KEY_DEFAULTS, KEY_TOLERANCE, fileFrameRate, fileHasSound, isHexColour, keepsSource, keptFrames, outputFrames, outputSize, ratePlan, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
+  VIDEO_FILE_FORMATS, videoToAnimationArgs, widthPlan,
 } from '../utils/mediaEncode'
+import { isAnimatedFile } from '../utils/animatedFile'
 import { engineLoaded, getFfmpeg, resetFfmpeg, runJob } from '../utils/ffmpegEngine'
 import {
   avifEncodeKnown, blobMatches, canEncodeAvif, usableFormat, withAvifIf,
@@ -193,6 +194,13 @@ async function encodeIco(img, iw, ih) {
 // node scrolled up under it.
 const STICKY_GAP = 16
 
+// Frames are under a second apart, so their labels carry hundredths.
+function formatFrameTime(seconds) {
+  const cs = Math.round(seconds * 100)
+  const two = n => String(n).padStart(2, '0')
+  return `${Math.floor(cs / 6000)}:${two(Math.floor(cs / 100) % 60)}.${two(cs % 100)}`
+}
+
 // Land the visitor on their own images after a homepage hand-off: focus the
 // queue region (so assistive tech is told the viewport moved and where to) and
 // scroll it clear of the sticky bar. Called only once, only for a hand-off that
@@ -283,6 +291,12 @@ export default function FileConverter({ toast }) {
     <div key={`${id}-${generation}`} className="fc-mode" data-fc-mode={id} hidden={mode !== id}>{node}</div>
   ))
 
+  // An animated file sent across from the Image tab, until the Video tab has it.
+  const [toVideo, setToVideo] = useState(null)
+  // The button pressed goes with its tab, so focus moves to the tab that opens.
+  const openInVideo = useCallback((file) => { setToVideo(file); setMode('video'); tabRefs.current.video?.focus() }, [setMode])
+  const tookVideo = useCallback(() => setToVideo(null), [])
+
   return (
     <ToolLayout
       className="fc"
@@ -352,9 +366,9 @@ export default function FileConverter({ toast }) {
       </div>
 
       <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
-        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} onSeeded={dropHandoff} visible={mode === 'image'} onHold={holdImage} />)}
+        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} onSeeded={dropHandoff} visible={mode === 'image'} onHold={holdImage} onOpenInVideo={openInVideo} />)}
         {modePanel('animation', <AnimationBuilder toast={toast} onHold={holdAnimation} />)}
-        {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} />)}
+        {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} incoming={toVideo} onTaken={tookVideo} />)}
         {modePanel('frames', <VideoFrames toast={toast} visible={mode === 'frames'} onHold={holdFrames} />)}
       </div>
     </ToolLayout>
@@ -384,7 +398,25 @@ function canvasBlob(canvas, format, quality, label) {
 }
 
 // ── Mode 1: Image format conversion ──────────────────────────────────────────
-function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, onHold }) {
+// The engine cannot read an animated WebP, so only GIF and animated PNG are
+// offered the Video tab.
+const isWebp = (f) => f.type === 'image/webp' || /\.webp$/i.test(f.name)
+const isPng = (f) => /^image\/a?png$/.test(f.type) || /\.a?png$/i.test(f.name)
+
+function AnimatedNote({ file, name, disabled, onOpen }) {
+  const noteId = useId()
+  if (isWebp(file)) return <p className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame.</p>
+  return (
+    <>
+      <p id={noteId} className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame. Use the Video tab to keep it moving.</p>
+      <button type="button" className="fc-btn" onClick={() => onOpen(file)} disabled={disabled} aria-label={`Open ${name} in the Video tab`} aria-describedby={noteId}>
+        Open in Video tab
+      </button>
+    </>
+  )
+}
+
+function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, onHold, onOpenInVideo }) {
   const gatedDownload = useGatedDownload()
   // Held by this panel, so its note stays once the hand-off itself is dropped.
   const [draft] = useState(initialDraft)
@@ -422,6 +454,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // hand-off visitor actually came to look at.
   const queueRef = useRef(null)
   const gridRef = useRef(null)
+  const revealNext = useRef(false)
 
   // Set while a batch runs. Still set on arrival means leaving stopped one.
   const [cut, setCut] = useKept('img.cut', false)
@@ -451,13 +484,17 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // again, loudly and with a real message, during conversion. Losing the
   // readout is not a reason to refuse the file.
   const probe = useCallback((item) => {
+    // Only the first frame of an animation is converted here, so the card says so.
+    if (item.file) isAnimatedFile(item.file).catch(() => false).then((animated) => {
+      if (animated) setItems(prev => prev.map(it => (it.id === item.id ? { ...it, animated: true } : it)))
+    })
     loadImage(item.srcUrl).then((img) => {
       const srcW = img.naturalWidth || img.width || 0
       const srcH = img.naturalHeight || img.height || 0
       if (!srcW || !srcH) return
       setItems(prev => prev.map(it => (it.id === item.id ? { ...it, srcW, srcH } : it)))
     }).catch(() => {
-      setItems(prev => prev.map(it => (it.id === item.id ? { ...it, error: 'This file could not be read as an image. Remove it or try another copy.' } : it)))
+      setItems(prev => prev.map(it => (it.id === item.id ? { ...it, unreadable: true, error: 'This file could not be read as an image. Remove it or try another copy.' } : it)))
     })
   }, [setItems])
   // Files kept before their size had been read are read again.
@@ -553,7 +590,9 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
 
   // The crop box lives in the first image's picture (turned and flipped), and
   // every image in the batch is cut the same relative way (utils/stillEdit.js).
-  const first = items[0]
+  // The crop and size controls read the first file that is not broken, so one
+  // bad file at the head of a batch does not block them.
+  const first = items.find(it => !it.unreadable) || items[0]
   const firstId = first?.id
   const firstUrl = first?.srcUrl
   const firstW = first?.srcW || 0
@@ -700,38 +739,50 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // What a result was made with; a different value later marks it out of date.
   const settingsKey = JSON.stringify([format, quality, maxDim, renderScale, jpegBg, edit, pngColours, fitOn, fitKb])
 
-  const convertAll = useCallback(async () => {
-    if (!items.length || busy) return
+  // `only` is the retry of skipped files; a click event means the whole queue.
+  const convertAll = useCallback(async (only) => {
+    const list = Array.isArray(only) ? only : items
+    if (!list.length || busy) return
     const madeAs = OUTPUT_FORMATS.find(f => f.id === format)
     setBusy(true)
     setCut(true)
-    setConvertProgress({ done: 0, total: items.length })
+    setConvertProgress({ done: 0, total: list.length })
     let ok = 0
     let missed = 0
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i]
       try {
         const out = { ...await convertOne(item), ext: madeAs.ext, label: madeAs.label, madeWith: settingsKey }
         if (!alive.current) { URL.revokeObjectURL(out.url); return }
         if (item.out?.url) URL.revokeObjectURL(item.out.url)
         ok++
         if (out.missed) missed++
-        setItems(prev => prev.map(it => it.id === item.id ? { ...it, out, error: null } : it))
+        setItems(prev => prev.map(it => it.id === item.id ? { ...it, out, error: null, unreadable: false } : it))
+        if (!item.srcW) probe(item)
       } catch (err) {
         if (!alive.current) return
         if (item.out?.url) URL.revokeObjectURL(item.out.url)
         setItems(prev => prev.map(it => it.id === item.id ? { ...it, out: null, error: err.message } : it))
       }
-      setConvertProgress({ done: i + 1, total: items.length })
+      setConvertProgress({ done: i + 1, total: list.length })
     }
     setBusy(false)
     setCut(false)
     const note = missed ? `. ${missed} couldn’t get under ${formatBytes(targetBytes(fitKb))}` : ''
-    toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}${note}` : 'Conversion failed', ok ? (missed ? 'info' : 'success') : 'error')
-    // The converted files are the cards above the settings; on a one-column
-    // bench the press happened below them.
-    requestAnimationFrame(() => revealResult(gridRef.current))
-  }, [items, busy, convertOne, toast, fitKb, format, settingsKey, setItems, setCut])
+    const skipped = list.length - ok
+    toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}${skipped ? `. ${skipped} skipped` : ''}${note}` : 'Conversion failed', ok ? (missed || skipped ? 'info' : 'success') : 'error')
+    revealNext.current = true
+  }, [items, busy, convertOne, probe, toast, fitKb, format, settingsKey, setItems, setCut])
+
+  // The converted files are the cards above the settings; on a one-column
+  // bench the press happened below them. Measured once the finished cards are
+  // drawn: a moment sooner, a card has no Download button yet and seems to fit.
+  useEffect(() => {
+    if (busy || !revealNext.current) return undefined
+    revealNext.current = false
+    const raf = requestAnimationFrame(() => revealResult(gridRef.current))
+    return () => cancelAnimationFrame(raf)
+  }, [busy])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
@@ -816,6 +867,22 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
 
   const readyCount = items.filter(it => it.out).length
   const stale = items.some(it => it.out && it.out.madeWith !== settingsKey)
+  // Once everything that can convert has, the next thing to do is take it: on a
+  // one-column bench Download leads the pinned bar and Convert steps back.
+  const oneColumn = useMediaQuery(REVEAL_QUERY)
+  const failed = items.filter(it => it.error)
+  const moving = items.filter(it => it.animated)
+  const convertible = items.filter(it => !it.unreadable).length || items.length
+  const done = oneColumn && !busy && !stale && readyCount > 0 && items.every(it => it.out || it.error)
+  // The size handed to the Aspect tool: the first finished image's own.
+  const handoverItem = items.find(it => it.out && !it.out.noPreview) || items.find(it => it.out && it.srcW)
+  const handoverW = handoverItem && (handoverItem.out.noPreview ? handoverItem.srcW : handoverItem.out.w)
+  const handoverH = handoverItem && (handoverItem.out.noPreview ? handoverItem.srcH : handoverItem.out.h)
+  const nextLinks = readyCount > 0 && (
+    <p className="fc-next">
+      Next: <Link to={handoverItem ? `/create/aspect-ratio?w=${handoverW}&h=${handoverH}` : '/create/aspect-ratio'}>resize with Aspect and Resolution</Link> or <Link to="/create/alt-text">write alt text</Link>
+    </p>
+  )
   const converted = items.filter(it => it.out)
   const totalOrig = converted.reduce((s, it) => s + it.file.size, 0)
   const totalOut = converted.reduce((s, it) => s + it.out.bytes, 0)
@@ -837,6 +904,10 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   return (
     <>
       {!items.length && drop}
+      {/* Always in the page, so a file found to be animated is read out. */}
+      <p className="sr-only" role="status">
+        {moving.length > 0 && `${moving.map(it => it.name).join(', ')}: animated. Converting here keeps the first frame.`}
+      </p>
       {draftNotice && (
         <div className="fc-draft-note" role="status">
           <strong>Output settings from your homepage draft: {draftNotice.applied}.</strong>
@@ -885,6 +956,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                     <img src={(it.out && !it.out.noPreview && it.out.url) || it.srcUrl} alt={it.name} />
                   </div>
                   <div className="fc-name" title={it.name}>{it.name}</div>
+                  {it.animated && <AnimatedNote file={it.file} name={it.name} disabled={busy} onOpen={onOpenInVideo} />}
                   {it.error ? (
                     <div className="fc-meta fc-meta--err">{it.error}</div>
                   ) : it.out ? (
@@ -908,6 +980,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                 </li>
               ))}
             </ul>
+            {oneColumn && nextLinks}
             {drop}
           </div>
 
@@ -1137,16 +1210,27 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
               pinned to the bottom of the screen on a one-column bench. */}
           <div className="fc-actionbar fc-actions">
             <div className="fc-actionbar-row">
-              <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={convertAll} disabled={busy}>
-                {busy ? 'Converting…' : `Convert ${items.length} image${items.length > 1 ? 's' : ''}`}
+              {done && (
+                <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={downloadAll} disabled={zipping}>
+                  {zipping ? 'Creating ZIP…' : <>{readyCount > 1 ? `Download ZIP (${readyCount})` : 'Download'}<AccountHint /></>}
+                </button>
+              )}
+              <button type="button" className={done ? 'fc-btn' : 'fc-btn fc-btn--primary fc-btn--wide'} onClick={convertAll} disabled={busy}>
+                {busy ? 'Converting…' : done ? 'Convert again' : `Convert ${convertible} image${convertible > 1 ? 's' : ''}`}
               </button>
-              {readyCount > 0 && (
+              {!done && readyCount > 0 && (
                 <button type="button" className="fc-btn" onClick={downloadAll} disabled={zipping}>
                   {zipping ? 'Creating ZIP…' : <>{readyCount > 1 ? `Download all (${readyCount}) as ZIP` : 'Download'}<AccountHint /></>}
                 </button>
               )}
               <button type="button" className="fc-btn" onClick={clearAll} disabled={busy}>Clear</button>
             </div>
+            {!busy && readyCount > 0 && failed.length > 0 && (
+              <div className="fc-skipped" role="status">
+                <p className="fc-note fc-note--warn">{failed.length} skipped: {failed.map(it => it.name).join(', ')}</p>
+                <button type="button" className="fc-btn fc-btn--quiet" onClick={() => { queueRef.current?.focus({ preventScroll: true }); convertAll(failed) }}>Retry</button>
+              </div>
+            )}
             {stale && !busy && (
               <p className="fc-note fc-note--warn" role="status">Settings changed since these were made. Convert again to apply them.</p>
             )}
@@ -1161,11 +1245,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                 <Delta orig={totalOrig} out={totalOut} />
               </p>
             )}
-            {readyCount > 0 && (
-              <p className="fc-next">
-                Next: <Link to="/create/aspect-ratio">resize with Aspect and Resolution</Link> or <Link to="/create/alt-text">write alt text</Link>
-              </p>
-            )}
+            {!oneColumn && nextLinks}
           </div>
           </div>
         </section>
@@ -1263,6 +1343,8 @@ function DraftNumber({ shown, onCommit, inputMode = 'numeric', ...rest }) {
       autoComplete="off"
       value={draft ?? String(shown)}
       onChange={e => setDraft(e.target.value)}
+      // Words stand in for a number the file does not give; typing replaces them.
+      onFocus={e => { if (typeof shown === 'string') e.target.select() }}
       onBlur={done}
       onKeyDown={e => {
         if (e.key === 'Enter') { e.preventDefault(); done() }
@@ -1312,6 +1394,7 @@ const REVERSE_OFF_NOTE = 'Reverse keeps every frame in memory, so it’s off for
 const REVERSE_UNKNOWN_NOTE = 'Reverse needs to know how long the clip is, and this file doesn’t say, so it’s off.'
 const NO_PREVIEW_NOTE = 'Can’t preview this file, so crop is unavailable. You can still try to convert it.'
 const UNREADABLE_VIDEO_NOTE = 'This file could not be read as a video. Try saving it again as MP4 or WebM.'
+const SAME_AS_VIDEO = 'Same as video' // in a number field, until one is typed
 // A file the browser can’t play (an AVI, say) may never report its size. After
 // this long the panel stops saying "Reading the file…"; a late answer still wins.
 const READ_TIMEOUT_MS = 5000
@@ -1329,7 +1412,7 @@ const READ_TIMEOUT_MS = 5000
 // forward, backward or as a boomerang, and (for GIF) choose colours and
 // dither. Every one of those is an argument in mediaEncode.js, not a
 // separate pass, so the clip is encoded once.
-function VideoConvert({ toast, visible, onHold }) {
+function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useKept('vid.file', null)
   const [srcUrl, setSrcUrl] = useKept('vid.srcUrl', null)
@@ -1338,6 +1421,7 @@ function VideoConvert({ toast, visible, onHold }) {
   const [srcFailed, setSrcFailed] = useState(false) // the browser errored, or said nothing for READ_TIMEOUT_MS
   const [imageLen, setImageLen] = useKept('vid.imageLen', null) // seconds read from a GIF/WebP's own header; null = still reading, 0 = can't tell
   const [format, setFormat] = useKept('vid.format', 'gif')
+  // null until a number is typed; ratePlan and widthPlan say what null comes to for each format.
   const [fps, setFps] = useKept('vid.fps', SIZE_DEFAULTS.fps)
   const [width, setWidth] = useKept('vid.width', SIZE_DEFAULTS.width)
   const [quality, setQuality] = useKept('vid.quality', SIZE_DEFAULTS.quality)
@@ -1365,6 +1449,7 @@ function VideoConvert({ toast, visible, onHold }) {
   const [colourKey, setColourKey] = useKept('vid.colourKey', KEY_DEFAULTS) // the Add group: one colour made clear
   const [sound, setSound] = useKept('vid.sound', true) // keep the clip's sound where the format can hold it
   const [soundProbe, setSoundProbe] = useState({ file: null, has: null }) // what the file's header says about sound
+  const [rateProbe, setRateProbe] = useState({ file: null, rate: 0 }) // the frame rate its header gives, 0 when it gives none
   const [colours, setColours] = useKept('vid.colours', SIZE_DEFAULTS.colours)
   const [dither, setDither] = useKept('vid.dither', SIZE_DEFAULTS.dither)
   // The tool rail: which group of controls is open, and where the rail sits.
@@ -1470,11 +1555,22 @@ function VideoConvert({ toast, visible, onHold }) {
     return () => { live = false }
   }, [file, isImage])
 
-  const onFiles = useCallback((files) => {
+  // The clip's own frame rate, from the same headers. A video file keeps it
+  // until another is typed.
+  useEffect(() => {
+    if (!file) return undefined
+    let live = true
+    fileFrameRate(file).catch(() => 0).then(rate => { if (live) setRateProbe({ file, rate }) })
+    return () => { live = false }
+  }, [file])
+
+  // `animated` is true for a file already found to move, which lets a PNG in.
+  const onFiles = useCallback((files, animated = false) => {
     const f = Array.from(files)[0]
     if (!f) return
-    const animImage = /^image\/(gif|webp)$/.test(f.type) || /\.(gif|webp)$/i.test(f.name)
-    const okType = f.type.startsWith('video/') || /\.(mp4|webm|mov|avi|gif|webp)$/i.test(f.name)
+    const apng = /\.apng$/i.test(f.name) || (animated === true && isPng(f))
+    const animImage = apng || /^image\/(gif|webp)$/.test(f.type) || /\.(gif|webp)$/i.test(f.name)
+    const okType = apng || f.type.startsWith('video/') || /\.(mp4|webm|mov|avi|gif|webp)$/i.test(f.name)
     if (!okType) { toast('Please choose a video, animated GIF or animated WebP', 'error'); return }
     if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB. Conversion may be slow or run out of memory', 'info')
     if (srcUrl) URL.revokeObjectURL(srcUrl)
@@ -1500,6 +1596,17 @@ function VideoConvert({ toast, visible, onHold }) {
     resetEdits({ trimStart: 0, trimEnd: null, shape: 'original', anchor: 'centre', box: null, fit: 'crop', censor: CENSOR_DEFAULTS })
   }, [srcUrl, result, toast, resetEdits, setAnchor, setBox, setCensor, setDuration, setFile, setFit, setImageLen, setIsImage, setResult, setShape, setSrcSize, setSrcUrl, setTrimEnd, setTrimStart, setView])
 
+  // A file sent across from the Image tab replaces what this tab held.
+  useEffect(() => {
+    if (!incoming) return
+    const id = setTimeout(() => {
+      onTaken()
+      if (working) toast('This tab is still converting. Open the file again when it has finished.', 'info')
+      else onFiles([incoming], true)
+    }, 0)
+    return () => clearTimeout(id)
+  }, [incoming, working, onFiles, onTaken, toast])
+
   // Picking Custom starts a box a tenth in from every edge, so there is
   // something to drag; the typed fields and the drag edit the same box.
   const pickShape = (id) => {
@@ -1521,7 +1628,8 @@ function VideoConvert({ toast, visible, onHold }) {
     : { crop: null, pad: null, frame: null }
   const crop = plan.crop
   const pad = plan.pad
-  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop: plan.frame, turn, width }) : null
+  const wide = widthPlan(fmt, { typed: width, frame: plan.frame || srcSize, turn })
+  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop: plan.frame, turn, width: wide.width }) : null
   // Transparent only where the format can hold it; MP4 gets the colour.
   const outside = resolveFill(fmt, fill === TRANSPARENT && fmt.alpha ? TRANSPARENT : fillColour)
   // Censor and colour key apply to the picture, so a sound-only output has neither. The censor
@@ -1541,7 +1649,8 @@ function VideoConvert({ toast, visible, onHold }) {
   // The length Reverse is measured against: the clip for a video, the header's
   // sum of frame delays for a GIF or WebP. 0 means it is not known.
   const secs = clipLen > 0 ? clipLen : isImage ? imageLen || 0 : 0
-  const forwardFrames = secs > 0 ? outputFrames(secs, speed, fps, 'forward') : 0
+  // Reverse is measured at the rate a reversed clip is written at.
+  const forwardFrames = secs > 0 ? outputFrames(secs, speed, ratePlan(fmt, { typed: fps, direction: 'reverse' }).fps, 'forward') : 0
   // Reverse is on only when the clip is measured and fits. An unknown length is
   // treated as over budget (a long GIF would run the tab out of memory), and
   // while the file is still being read it stays off without a note.
@@ -1556,8 +1665,11 @@ function VideoConvert({ toast, visible, onHold }) {
   // A direction that no longer fits falls back to Forward (adjusted during
   // render, the supported way to derive state from a change in other state).
   if (!reverseOk && direction !== 'forward') setDirection('forward')
-  const frames = secs > 0 ? outputFrames(secs, speed, fps, dir) : 0
-  const outSeconds = frames / clampFps(fps)
+  const timing = ratePlan(fmt, { typed: fps, source: rateProbe.file === file ? rateProbe.rate : 0, direction: dir })
+  // 0 when the length is not known, or the clip keeps a frame rate its file does not give.
+  const frames = !(secs > 0 && timing.rate) ? 0
+    : timing.fps == null ? keptFrames(secs, speed, timing.rate) : outputFrames(secs, speed, timing.fps, dir)
+  const outSeconds = timing.fps == null ? secs / speed : frames / timing.fps
   const isGif = fmt.id === 'gif'
   const isFramesOut = fmt.id === 'frames'
   const isSprite = fmt.id === 'sprite'
@@ -1607,7 +1719,7 @@ function VideoConvert({ toast, visible, onHold }) {
     const target = fmt
     let ffmpeg
     try {
-      // The 9 MB sentence is the promise; the bytes are the evidence.
+      // The 9 MB sentence is the promise; the share arrived is the evidence.
       // Measured 2026-09-09: the engine download showed a spinner and that one
       // sentence for its whole duration, at every width — on a phone connection
       // that is a minute of nothing moving. JobStatus shows the count against
@@ -1630,14 +1742,16 @@ function VideoConvert({ toast, visible, onHold }) {
 
     // ffmpeg's time= counts OUTPUT time, so after a speed change the bar's
     // total is the length of what comes out, not of what goes in.
-    const total = frames / clampFps(fps)
-    const inName = 'input' + (file.name.match(/\.[^.]+$/)?.[0] || '.mp4')
+    const total = outSeconds
+    // A PNG named .png would be read as one still picture; .apng reads every frame.
+    const inName = 'input' + (isImage && isPng(file) ? '.apng' : file.name.match(/\.[^.]+$/)?.[0] || '.mp4')
     setJob({ stage: 'encode', done: 0, total, unit: 'time' })
     try {
       const bytes = await runJob(ffmpeg, {
         inputs: [{ name: inName, data: file }],
         args: videoToAnimationArgs({
-          format: target.id, input: inName, fps, width, plays, quality,
+          format: target.id, input: inName, fps: timing.fps, width: wide.width, within: wide.within, plays, quality,
+          height: outSize?.h, sourceRate: timing.rate,
           start, length: trimmed ? clipLen : 0,
           crop, pad, turn, flipH, flipV, speed, direction: dir, colours, dither, sound: soundOn, adjust: adj, seconds: outSeconds, censor: cen, key: keyOn,
           fill: outside.transparent ? TRANSPARENT : outside.colour, cut, radius, sheet, maxFrames: ENGINE_MAX_FRAMES,
@@ -1675,7 +1789,7 @@ function VideoConvert({ toast, visible, onHold }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, frames, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
+  }, [file, working, fmt, wide.width, wide.within, timing.fps, timing.rate, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, isImage, adj, outSeconds, cen, keyOn, toast, setResult])
 
   const cancel = () => {
     runRef.current++
@@ -1738,18 +1852,28 @@ function VideoConvert({ toast, visible, onHold }) {
     </button>
   )
 
+  // A named shape cannot always land on whole (even) pixels; say so when it misses.
+  const [shapeW, shapeH] = /^\d+:\d+$/.test(shape) ? shape.split(':').map(Number) : [0, 0]
+  const nearShape = shapeW && outSize && outSize.w * shapeH !== outSize.h * shapeW ? ` · nearest whole size to ${shape}` : ''
   const consequence = !srcSize
     ? (unreadable ? NO_PREVIEW_NOTE : 'Reading the file…')
     : isAudio
-      ? (hasSound === false ? 'This file has no sound to save' : `MP3 · sound only${frames > 0 ? ` · ${outSeconds.toFixed(1)} s` : ''}`)
+      ? (hasSound === false ? 'This file has no sound to save' : `MP3 · sound only${outSeconds > 0 ? ` · ${outSeconds.toFixed(1)} s` : ''}`)
       : isSprite && sheet
       ? `${sheet.cols} × ${sheet.rows} sheet · ${sheet.w} × ${sheet.h} px`
       : isFramesOut && frames > 0
         ? `${Math.min(frames, ENGINE_MAX_FRAMES)} PNG${frames === 1 ? '' : 's'} · ${outSize.w} × ${outSize.h} px each`
-        : `${outSize.w} × ${outSize.h} px` + (frames > 0 ? ` · ${outSeconds.toFixed(1)} s · ${frames} frame${frames === 1 ? '' : 's'}` : '') + (soundOn ? ' · with sound' : '')
+        : `${outSize.w} × ${outSize.h} px` + (outSeconds > 0 ? ` · ${outSeconds.toFixed(1)} s` : '') + (frames > 0 ? ` · ${frames} frame${frames === 1 ? '' : 's'}` : '') + (soundOn ? ' · with sound' : '') + nearShape
   const actionLabel = isFrameExport ? `Make ${FRAME_NOUN[fmt.id]}` : isAudio ? 'Save sound as MP3' : `Convert to ${fmt.label}`
   const resultName = result?.format === 'frames' ? `${base}-frames.zip` : result?.format === 'sprite' ? `${base}-sprite.png` : `${base}.${resultFmt?.ext}`
   const resultNoun = FRAME_NOUN[result?.format] || resultFmt?.label
+  // On a one-column bench a fresh result's Download moves into the pinned bar.
+  const downloadInBar = railLayout !== 'side' && !working && !!result && !!resultFmt && result.sig === sig
+  const downloadResult = result && (
+    <button type="button" className={`fc-btn${downloadInBar || railLayout === 'side' ? ' fc-btn--primary' : ''}${downloadInBar ? ' fc-btn--wide' : ''}`} onClick={() => gatedDownload(result.blob, resultName, `download the ${resultNoun}`)}>
+      Download {resultNoun}<AccountHint />
+    </button>
+  )
 
   // The rail. Every group's controls stay mounted (a hidden panel keeps its
   // fields and their state), so nothing is lost by closing a group; the open
@@ -1826,7 +1950,7 @@ function VideoConvert({ toast, visible, onHold }) {
                 <ResultPreview
                   mediaRef={isImage ? imgRef : videoRef} isImage={isImage} srcSize={srcSize} plan={plan}
                   turn={turn} flipH={flipH} flipV={flipV} cut={cut} radius={radius} outside={outside}
-                  outSize={outSize} dir={dir} speed={speed} fps={fps} start={start} len={secs} facts={consequence}
+                  outSize={outSize} dir={dir} speed={speed} fps={timing.rate || FALLBACK_FPS} start={start} len={secs} facts={consequence}
                   filter={adj && outSize ? adjustCss(adj, { scale: Math.min(1, 560 / outSize.w) }) : ''}
                 />
               ) : null}
@@ -1889,9 +2013,7 @@ function VideoConvert({ toast, visible, onHold }) {
                 {result.sig !== sig && (
                   <p className="fc-note fc-note--warn">Settings changed since this was made. Convert again to update it.</p>
                 )}
-                <button type="button" className="fc-btn fc-btn--primary" onClick={() => gatedDownload(result.blob, resultName, `download the ${resultNoun}`)}>
-                  Download {resultNoun}<AccountHint />
-                </button>
+                {!downloadInBar && downloadResult}
               </section>
             )}
           </div>
@@ -2167,8 +2289,8 @@ function VideoConvert({ toast, visible, onHold }) {
                   <label className="fc-eyebrow" htmlFor="fc-vid-fps">Frame rate (fps)</label>
                   <DraftNumber
                     id="fc-vid-fps" className="fc-field fc-field--num" disabled={working}
-                    shown={fps}
-                    onCommit={raw => setFps(commitNumber(raw, { min: FPS_MIN, max: FPS_MAX, fallback: fps }))}
+                    shown={timing.rate ? +timing.rate.toFixed(2) : SAME_AS_VIDEO}
+                    onCommit={raw => setFps(raw.trim() ? commitNumber(raw, { min: FPS_MIN, max: FPS_MAX, fallback: fps }) : null)}
                   />
                 </div>
                 <div>
@@ -2186,12 +2308,12 @@ function VideoConvert({ toast, visible, onHold }) {
                   <label className="fc-eyebrow" htmlFor="fc-vid-width">Width (px)</label>
                   <DraftNumber
                     id="fc-vid-width" className="fc-field fc-field--num" disabled={working}
-                    shown={width}
-                    onCommit={raw => setWidth(commitNumber(raw, { min: 16, max: MAX_ANIMATION_SIDE, fallback: width }))}
+                    shown={width ?? outSize?.w ?? (keepsSource(fmt) ? SAME_AS_VIDEO : wide.width)}
+                    onCommit={raw => setWidth(raw.trim() ? commitNumber(raw, { min: 16, max: MAX_ANIMATION_SIDE, fallback: width }) : null)}
                   />
                 </div>
               </div>
-              <p className="fc-note">Up to {MAX_ANIMATION_SIDE} px on the longer side. Height follows the crop and turn.</p>
+              <p className="fc-note">Up to {MAX_ANIMATION_SIDE} px on the longer side. Height follows the crop and turn. Clear a field to go back to its default.</p>
               {isGif ? (
                 <>
                   <div className="fc-pair">
@@ -2229,9 +2351,12 @@ function VideoConvert({ toast, visible, onHold }) {
           {railLayout === 'bar' && rail}
           <div className="fc-actionbar fc-actions">
             <p className="fc-note fc-consequence" aria-live="polite">{consequence}</p>
-            <button type="button" className="fc-btn fc-btn--primary fc-btn--wide" onClick={convert} disabled={working || trimInvalid || (isSprite && (!sheet || !!sheetWhy)) || (isAudio && hasSound === false)}>
-              {working ? (job.stage === 'engine' ? 'Loading engine…' : 'Converting…') : actionLabel}
-            </button>
+            <div className="fc-actionbar-row">
+              {downloadInBar && downloadResult}
+              <button type="button" className={downloadInBar ? 'fc-btn' : 'fc-btn fc-btn--primary fc-btn--wide'} onClick={convert} disabled={working || trimInvalid || (isSprite && (!sheet || !!sheetWhy)) || (isAudio && hasSound === false)}>
+                {working ? (job.stage === 'engine' ? 'Loading engine…' : 'Converting…') : downloadInBar ? 'Convert again' : actionLabel}
+              </button>
+            </div>
             <JobStatus job={job} engineFailed={engineFailed} onCancel={working ? cancel : null} />
           </div>
           </div>
@@ -2606,7 +2731,7 @@ function VideoFrames({ toast, visible, onHold }) {
               </div>
             </aside>
             <div className="fc-actionbar fc-actions">
-              <button type="button" ref={extractBtnRef} className="fc-btn fc-btn--primary fc-btn--wide" onClick={extract} disabled={extracting}>
+              <button type="button" ref={extractBtnRef} className={`fc-btn fc-btn--wide${frames.length && !extracting && window.matchMedia?.(REVEAL_QUERY).matches ? '' : ' fc-btn--primary'}`} onClick={extract} disabled={extracting}>
                 {extracting ? `Extracting… ${progress}%` : 'Extract Frames'}
               </button>
               {extracting && (
@@ -2637,7 +2762,7 @@ function VideoFrames({ toast, visible, onHold }) {
                 <button type="button" className="fc-card fc-card--btn" onClick={() => gatedDownload(f.blob, f.name, 'download this frame')} title={showHint ? `Download ${f.name} · Free account` : `Download ${f.name}`} aria-label={showHint ? `Download ${f.name}, needs a free account` : `Download ${f.name}`}>
                   <span className="fc-thumb"><img src={f.url} alt="" /></span>
                   <span className="fc-name">{f.name}</span>
-                  <span className="fc-meta">{formatBytes(f.size)} · {formatTime(f.time)}</span>
+                  <span className="fc-meta">{formatBytes(f.size)} · {formatFrameTime(f.time)}</span>
                 </button>
               </li>
             ))}

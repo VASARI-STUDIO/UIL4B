@@ -31,7 +31,18 @@ const CANONICAL = { '8:5': '16:10', '5:8': '10:16', '7:3': '21:9', '3:7': '9:21'
 function ratioLabel(w, h) {
   const g = gcd(w, h) || 1
   const r = `${w / g}:${h / g}`
-  return CANONICAL[r] || r
+  // A ratio typed in its lowest terms (7:3) stays as typed; only a reduced size
+  // or a named preset takes the conventional name.
+  return (g > 1 && CANONICAL[r]) || r
+}
+
+// A size handed over in the address (?w=1600&h=1200). Both numbers must be whole
+// and within the tool's limits, or neither is used.
+function sizeFromAddress() {
+  const q = new URLSearchParams(window.location.search)
+  const [w, h] = ['w', 'h'].map(k => q.get(k) || '')
+  const ok = v => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= MAX_PX
+  return ok(w) && ok(h) ? { w, h } : null
 }
 
 // ── Preset data ─────────────────────────────────────────────────────────────
@@ -358,16 +369,18 @@ const MAX_PX = 100000
 
 export default function RatioCalculator({ onCopy }) {
   // Aspect ratio (W:H) + one known dimension → everything else.
-  const [rw, setRw] = useState('1920')
-  const [rh, setRh] = useState('1080')
+  const [handed] = useState(sizeFromAddress)
+  const [rw, setRw] = useState(handed?.w || '1920')
+  const [rh, setRh] = useState(handed?.h || '1080')
   const [side, setSide] = useState('width') // 'width' | 'height' | 'both' — what the user knows
-  const [known, setKnown] = useState('1920')
+  const [known, setKnown] = useState(handed?.w || '1920')
   const [ppi, setPpi] = useState('92') // Full HD @ 24″ default, editable/clearable
   const [tab, setTab] = useState('Ratios')
 
   const ratioW = Number(rw) || 0
   const ratioH = Number(rh) || 0
   const validRatio = ratioW > 0 && ratioH > 0
+  const ratioError = 'Enter two numbers greater than 0.'
 
   // In 'both' mode the ratio inputs hold the full pixel size and `known` tracks
   // the width, so the width branch below returns the typed size unchanged.
@@ -563,7 +576,7 @@ export default function RatioCalculator({ onCopy }) {
             placeholder="Pick a social format…" options={SOCIAL_OPTIONS}
             value={pixelValue(SOCIAL_OPTIONS)} onPick={applyPixel}
           />
-          <p className="arc-note">Social sizes are the platform-recommended exports at the standard 72 PPI.</p>
+          <p className="arc-note">Picking a social size sets the density to 72 PPI, the usual export setting. You can change it.</p>
         </>
       )}
       {tab === 'Ratios' && (
@@ -748,6 +761,7 @@ export default function RatioCalculator({ onCopy }) {
                 <input type="number" min="0" value={rh} onChange={e => setRh(e.target.value)} aria-label="Ratio height" />
                 {simplifiedReadout}
               </div>
+              {!validRatio && <p className="rc-known-err" role="alert">{ratioError}</p>}
             </ToolSection>
           )}
 
@@ -780,6 +794,7 @@ export default function RatioCalculator({ onCopy }) {
                     aria-label={`Known ${side} in pixels`} placeholder={`${side} in px`}
                   />
                 )}
+              {side === 'both' && !validRatio && <p className="rc-known-err" role="alert">{ratioError}</p>}
               {knownError && <p className="rc-known-err" role="alert">{knownError}</p>}
             </div>
           </ToolSection>
