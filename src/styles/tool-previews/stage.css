@@ -78,7 +78,7 @@
 .ps-overlay>*{pointer-events:auto}
 
 /* Roles layer: a ring on each element the traced colour paints, and one tag. */
-.ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
+.ps-rings{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
 .ps-ring{position:absolute;border:2px solid #0F0F10;border-radius:10px;box-shadow:0 0 0 1px #FFFFFF}
 /* Where the traced colour is used: one line in the footer, never over the scene. After a folded legend row it keeps a fixed width, so selecting a chip never re-folds the row. */
 .ps-trace{flex:1 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}

@@ -416,7 +416,7 @@ export default function PreviewStage({
   const [role, setRole] = useState(legend[0]?.key)
   const [picked, setPicked] = useState(false)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
-  const [rings, setRings] = useState({ boxes: [], count: 0 })
+  const [rings, setRings] = useState({ boxes: [], count: 0, foot: 0 })
   const [scenesOpen, setScenesOpen] = useState(false)
   const [coloursOpen, setColoursOpen] = useState(false)
   const panesRef = useRef(null)
@@ -460,7 +460,7 @@ export default function PreviewStage({
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
-    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0 } : r)); return }
+    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0, foot: 0 } : r)); return }
     const hr = host.getBoundingClientRect()
     const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')]
       // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
@@ -471,7 +471,10 @@ export default function PreviewStage({
       const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
       return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
-    const next = { boxes, count: nodes.length }
+    // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
+    const stage = host.querySelector('.tp-stage')
+    const foot = stage ? Math.max(0, Math.round(hr.bottom - stage.getBoundingClientRect().bottom)) : 0
+    const next = { boxes, count: nodes.length, foot }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes])
 
@@ -572,7 +575,7 @@ export default function PreviewStage({
         </section>
       ))}
       {showing && (
-        <div className="ps-rings" aria-hidden="true">
+        <div className="ps-rings" style={{ bottom: rings.foot }} aria-hidden="true">
           {rings.boxes.map((b, i) => <i key={i} className="ps-ring" style={b} />)}
         </div>
       )}

@@ -623,3 +623,21 @@ for (const [width, height] of [[390, 664], [390, 600], [360, 640], [375, 629], [
     }), { message: 'px between the last content and the footer' }).toBeLessThanOrEqual(32)
   })
 }
+
+// BREAK: drop the `bottom` from .ps-rings in PreviewStage.jsx and the 390 case fails.
+for (const width of [390, 1440]) {
+  test(`at ${width}px Font Pair's face outlines stay inside the scene, off "More below"`, async ({ page }) => {
+    watch(page, `a designer showing faces at ${width}px`)
+    await page.setViewportSize({ width, height: 664 })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    await pressCheck(page, root)
+    await expect(root.locator('.ps-ring').first()).toBeAttached()
+    const read = () => root.evaluate((el) => {
+      const layer = el.querySelector('.ps-rings')
+      const stage = el.querySelector('.tp-stage').getBoundingClientRect()
+      const box = layer.getBoundingClientRect()
+      return { over: Math.round(box.bottom - stage.bottom), clipped: getComputedStyle(layer).overflowY === 'hidden', drawn: [...layer.children].some((r) => r.getBoundingClientRect().top < stage.bottom) }
+    })
+    await expect.poll(read).toEqual({ over: 0, clipped: true, drawn: true })
+  })
+}
