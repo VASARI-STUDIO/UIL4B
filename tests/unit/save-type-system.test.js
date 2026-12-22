@@ -30,5 +30,5 @@ test('both type tools hand the save what is on screen', () => {
   }
   const hook = readFileSync(new URL('../../src/hooks/useSaveTypeSystem.js', import.meta.url), 'utf8')
   assert.match(hook, /saveProject\(trimmed, \{ patch: typeSystemPatch\(shown\) \}\)/)
-  assert.match(hook, /overwriteProject\(project\.id, \{ patch: typeSystemPatch\(shown\) \}\)/)
+  assert.match(hook, /overwriteProject\(project\.id, \{ patch: typeSystemPatch\(shown\), fill: /)
 })

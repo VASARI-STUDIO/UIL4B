@@ -218,7 +218,8 @@ test('a part the project gained after it was opened survives Overwrite existing'
   await page.getByRole('button', { name: 'Save to a project' }).first().click()
   await page.getByRole('button', { name: 'Pier', exact: true }).click()
   await expect(toast(page, 'Updated: Pier')).toBeVisible()
-  expect(await saved(page, 'p2')).toEqual({ ...PIER_WAS, heading: 'Sora' })
+  // The scale on screen fills the one it never had; the new font pair is not touched.
+  expect(await saved(page, 'p2')).toEqual({ ...PIER_WAS, heading: 'Sora', ratio: 1.618 })
 })
 
 test('a board value the project did not take stays on the board', async ({ page }) => {

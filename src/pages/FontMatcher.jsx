@@ -777,6 +777,7 @@ export default function FontMatcher({ onCopy, toast }) {
       <SaveTypeSystem
         gate="type-save-font-pair"
         label="this pairing"
+        part="fonts"
         summary={`${headingFont.family} ${headingW} for headings, ${bodyFont.family} ${bodyW} for body.`}
         toast={toast}
         shown={{

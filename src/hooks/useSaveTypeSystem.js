@@ -29,11 +29,14 @@ import { typeSystemPatch } from '../utils/designPatch'
  * @param {Function} toast  the page's toast channel.
  * @param {object} shown    what the tool has on screen: base, ratio, the other
  *                          scale settings, and the heading and body faces.
+ * @param {string} part    the part this tool sets, 'type-scale' or 'fonts'. The
+ *                          other is only on screen, so it never replaces one a
+ *                          project already has.
  * @returns {{open: boolean, setOpen: Function, trigger: Function, menuProps: object}}
  *          `trigger` asks for the account when one is needed, then toggles the
  *          menu; `menuProps` is everything SaveTypeSystemMenu takes.
  */
-export function useSaveTypeSystem({ gate, label, summary, toast, shown }) {
+export function useSaveTypeSystem({ gate, label, summary, toast, shown, part }) {
   const { saveProject, overwriteProject, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
   const { isPro } = useSubscription()
   const { requireLogin } = useLoginPrompt()
@@ -112,10 +115,10 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown }) {
 
   const overwrite = useCallback((project) => {
     // A refusal leaves the menu open, where the same work can be saved as a new project.
-    try { overwriteProject(project.id, { patch: typeSystemPatch(shown) }) } catch (err) { toast?.(err.message, 'error'); return }
+    try { overwriteProject(project.id, { patch: typeSystemPatch(shown), fill: [part === 'fonts' ? 'type-scale' : 'fonts'] }) } catch (err) { toast?.(err.message, 'error'); return }
     setOpen(false)
     sayProjectKept(toast, `Updated: ${project.name}`)
-  }, [overwriteProject, setOpen, toast, sayProjectKept, shown])
+  }, [overwriteProject, setOpen, toast, sayProjectKept, shown, part])
 
   return {
     open,

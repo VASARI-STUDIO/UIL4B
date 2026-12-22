@@ -16,7 +16,7 @@ import { onAccountApplied } from '../utils/accountEvents'
 import { registerAccountFlush, registerUnsentCheck, registerUnstoredCheck } from '../hooks/useFirestoreSync'
 import { createUnsentTracker } from '../utils/unsentTracker'
 import { projectSnapshot } from '../utils/designPatch'
-import { planOverwrite } from '../utils/projectOverwrite'
+import { fillGaps, planOverwrite } from '../utils/projectOverwrite'
 import { PARKED_KEY, PARKED_SHELF_KEY, designsMatch, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
 import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stampEdited } from '../utils/kitSession'
 import { editKey } from '../utils/brandKitChooser'
@@ -502,6 +502,7 @@ export function ProjectProvider({ children }) {
   // opened from this same project, which has not been saved since (`source.at`): it began with
   // every part, so one that is back on its default was put there. `opts.keepMissing` is for a
   // control that cannot show the difference.
+  // `opts.fill` lists parts of `opts.patch` that may fill a gap but not replace a saved part.
   // Throws when there is no such project any more, so no caller can report an update that did not happen.
   // Returns an undo, which throws in words when it can no longer put the project back.
   const overwriteProject = useCallback((id, opts = {}) => {
@@ -518,7 +519,7 @@ export function ProjectProvider({ children }) {
     const next = changeExisting(projectStore, userKey, id, (p) => {
       const { projectId, at: openedAt } = design.source || {}
       const whole = !opts.keepMissing && projectId === id && !!openedAt && openedAt === p.updatedAt
-      plan = whole ? null : planOverwrite(p.design, board)
+      plan = whole ? null : planOverwrite(p.design, opts.fill ? fillGaps(p.design, projectSnapshot(design), board, opts.fill) : board)
       if (plan?.empty) throw new Error(NOTHING_TO_SAVE)
       before = p.design
       after = JSON.parse(JSON.stringify(plan ? plan.design : board))
