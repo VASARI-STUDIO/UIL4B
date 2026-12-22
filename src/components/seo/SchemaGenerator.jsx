@@ -1,7 +1,8 @@
 import MenuSelect from '../tool/MenuSelect'
-import { useState, useMemo, useId } from 'react'
+import { useMemo, useId } from 'react'
 import { canonicalUrl } from '../../utils/canonicalUrl'
 import { schemaMissing } from '../../utils/schemaGaps'
+import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 
 // Structured-data (JSON-LD) generator. Pick a schema type, fill the fields, and
 // get copy-ready <script type="application/ld+json"> markup. Client-side only.
@@ -105,13 +106,18 @@ function UrlField({ label, value, onChange, placeholder }) {
 }
 
 export default function SchemaGenerator({ onCopy, toast }) {
-  const [type, setType] = useState('WebSite')
-  const [f, setF] = useState({
-    name: '', url: '', logo: '', telephone: '',
-    streetAddress: '', addressLocality: '', addressRegion: '', postalCode: '',
-    author: '', datePublished: '', image: '',
-  })
-  const [faqs, setFaqs] = useState([{ q: '', a: '' }])
+  const [{ type, f, faqs }, setField, setDraft] = useStoredFields(DRAFT_KEYS.seoSchema, {
+    type: 'WebSite',
+    f: {
+      name: '', url: '', logo: '', telephone: '',
+      streetAddress: '', addressLocality: '', addressRegion: '', postalCode: '',
+      author: '', datePublished: '', image: '',
+    },
+    faqs: [{ q: '', a: '' }],
+  }, { session: true, accept: d => TYPES.some(t => t.id === d?.type) && !!d.f && Array.isArray(d.faqs) && d.faqs.length > 0 })
+  const setType = value => setField('type', value)
+  const setF = update => setDraft(d => ({ ...d, f: update(d.f) }))
+  const setFaqs = update => setDraft(d => ({ ...d, faqs: update(d.faqs) }))
 
   const set = (key) => (e) => setF(prev => ({ ...prev, [key]: e.target.value }))
 

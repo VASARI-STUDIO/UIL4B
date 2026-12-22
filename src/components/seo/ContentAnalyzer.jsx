@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
+import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 import { gradeLevel } from '../../utils/readability'
 
 // Content analyzer — paste page copy and get readability scores, keyword
@@ -101,8 +102,10 @@ function analyze(text, keyword) {
 }
 
 export default function ContentAnalyzer() {
-  const [text, setText] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [{ text, keyword }, setField] = useStoredFields(DRAFT_KEYS.seoContent, { text: '', keyword: '' },
+    { session: true, accept: d => typeof d?.text === 'string' && typeof d?.keyword === 'string' })
+  const setText = v => setField('text', v)
+  const setKeyword = v => setField('keyword', v)
 
   const result = useMemo(() => analyze(text, keyword), [text, keyword])
   const easeMeta = result ? readingEaseLabel(result.ease) : null
