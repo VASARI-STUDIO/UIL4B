@@ -47,11 +47,13 @@ export function tintsFor(hex, saved) {
 
 /**
  * The tints block for this design's active colour, or null when it has no
- * colour to make one from.
+ * colour to make one from. A ramp kept for that colour is used as it was saved.
  */
 export function deriveTints(design) {
   const hex = activeColour(design)
-  return hex ? tintsFor(hex, design?.tints) : null
+  if (!hex) return null
+  const kept = keptRamps(design).find((r) => sameHex(r.from, hex))
+  return { ...tintsFor(hex, design?.tints), ...(kept && { scale: kept.scale, curve: kept.curve || 0 }) }
 }
 
 /** Does this design already carry a ramp? */
@@ -60,7 +62,7 @@ export const hasTints = (design) => Array.isArray(design?.tints?.scale) && desig
 /**
  * The ramp to show or keep for this design, with nobody asked to make one: the
  * saved ramp while it is recorded as made from the active colour, else the one
- * derived from that colour. With no colour, the saved ramp, or an empty array.
+ * kept for that colour, else the one derived from it. With no colour, the saved ramp, or an empty array.
  */
 export function tintScaleOf(design) {
   const hex = activeColour(design)
@@ -99,8 +101,9 @@ export function tintSavePatch(design, { hex, scale, curve = 0, hasPalette, ownTi
   }
   const active = activeColour(design)
   if (sameHex(active, hex)) return { kind: 'own', patch: { tints: ramp, ...cleared } }
-  const own = tintsCurrent({ ...design, tints: ownTints }) ? { curve: 0, ...ownTints } : tintsFor(active, design?.tints)
-  return { kind: 'kept', patch: { tints: own, keptTints: { ramps: [...others, { from: hex, scale, curve }], open: hex } } }
+  const own = tintsCurrent({ ...design, tints: ownTints }) ? { curve: 0, ...ownTints } : deriveTints(design)
+  // The newest is the open one, so the oldest are the ones dropped.
+  return { kind: 'kept', patch: { tints: own, keptTints: { ramps: [...others, { from: hex, scale, curve }].slice(-MAX_KEPT), open: hex } } }
 }
 
 /**

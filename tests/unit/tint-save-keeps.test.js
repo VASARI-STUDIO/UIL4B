@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyDesignPatch } from '../../src/utils/designPatch.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { exportRampOf, keptRamps, openedRamp, tintScaleOf, tintSavePatch, tintsFor } from '../../src/utils/projectTints.js'
+import { deriveTints, exportRampOf, keptRamps, openedRamp, tintScaleOf, tintSavePatch, tintsFor } from '../../src/utils/projectTints.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { designTokens } from '../../src/utils/designTokens.js'
 import { swatchGroups } from '../../src/utils/swatchFiles.js'
@@ -96,7 +96,7 @@ test('a kept ramp outlives its colour being taken out of the palette', () => {
   assert.deepEqual(swatchGroups(removed).find((g) => g.group === `Saved tints – ${ORANGE}`).swatches.map((s) => s.hex), scale.map((c) => c.toUpperCase()))
 })
 
-test('a kept colour made active shows the same ramp on the page as in the download', { todo: 'the page derives an 11-step ramp and hides the kept one' }, () => {
+test('a kept colour made active shows the same ramp on the page as in the download', () => {
   const two = blueProject()
   two.palette = { ...two.palette, colors: [BLUE, ORANGE] }
   const scale = ramp(ORANGE, 13)
