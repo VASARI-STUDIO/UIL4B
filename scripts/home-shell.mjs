@@ -96,7 +96,7 @@ import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../sr
 import { NAV_DESTINATIONS } from '../src/data/navigation.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 import {
-  BAND_NAMES, NOTE_START, OPENING_PALETTE, PATH_ARROW, PATH_OPEN_LOCK, PATH_SHUFFLE, PHONE_HEADLINE, PHONE_LEDE,
+  BAND_NAMES, COLOURS_HEADING, COLOURS_LEDE, COLOURS_LINK, NOTE_START, OPENING_PALETTE, PATH_ARROW, PATH_OPEN_LOCK, PATH_SHUFFLE, PHONE_HEADLINE, PHONE_LEDE,
 } from '../src/components/home/phone/phoneCopy.js'
 
 /** Escape for text between tags. Same contract as prerender.mjs's `text()`. */
@@ -262,7 +262,8 @@ const SHELL_SEARCH = `<div class="hh-search" aria-hidden="true" inert>
 const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`
 
 /**
- * A phone's first screen, the same markup as
+ * A phone's first screen and the section under it, which shows on a tall phone
+ * and holds its largest text. The same markup as
  * src/components/home/phone/PhoneHome.jsx draws on a first visit. CSS shows it
  * under 768px in place of the hero above (home-phone-first.css). Its links work
  * before React arrives; its buttons start working when it does.
@@ -277,6 +278,11 @@ function shellPhone() {
               <div class="mh-act"><button class="mh-mix" type="button" tabindex="-1">${line(PATH_SHUFFLE)}Randomise</button><p>${text(NOTE_START)}</p></div>
               <a class="mh-go" href="/projects">Open the toolkit${line(PATH_ARROW)}</a>
             </div>
+          </section>
+          <section class="mh-poster mh-b1">
+            <div class="mh-swap"><div class="mh-h2" role="heading" aria-level="2"><span class="mh-before">${text(COLOURS_HEADING[0])}</span><span class="mh-after">${text(COLOURS_HEADING[1])}</span></div><p class="mh-poster-lede"><span class="mh-before">${text(COLOURS_LEDE[0])}</span><span class="mh-after">${text(COLOURS_LEDE[1])}</span></p></div>
+            <button class="mh-mix" type="button" tabindex="-1">${line(PATH_SHUFFLE)}Randomise</button>
+            <a class="mh-link" href="/create/palette">${text(COLOURS_LINK)}</a>
           </section>
         </div>`
 }

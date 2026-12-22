@@ -81,7 +81,7 @@ test('every link to a part of this page in the footer has somewhere to go', asyn
 
 test('the served first screen and React\u2019s put the headline and the main button on the same pixels at 390', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  const geometry = (scope) => page.evaluate((sel) => Object.fromEntries(['.mh-h1', '.mh-go'].map((c) => {
+  const geometry = (scope) => page.evaluate((sel) => Object.fromEntries(['.mh-h1', '.mh-go', '.mh-poster .mh-h2'].map((c) => {
     const el = document.querySelector(`${sel} ${c}`)
     const b = el.getBoundingClientRect()
     return [c, { text: el.textContent, x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }]

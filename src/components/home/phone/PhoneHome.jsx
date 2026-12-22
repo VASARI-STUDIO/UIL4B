@@ -9,7 +9,7 @@ import Line from './Line'
 import { PHONE_ICONS } from './phoneIcons'
 import { markOn, mixPalette, onColour, randomPalette } from './phoneColour'
 import {
-  BAND_NAMES, NOTE_ALL_KEPT, NOTE_KEEP, NOTE_START, OPENING_PALETTE, PATH_ARROW,
+  BAND_NAMES, COLOURS_HEADING, COLOURS_LEDE, COLOURS_LINK, NOTE_ALL_KEPT, NOTE_KEEP, NOTE_START, OPENING_PALETTE, PATH_ARROW,
   PATH_OPEN_LOCK, PATH_SHUFFLE, PATH_SHUT_LOCK, PHONE_HEADLINE, PHONE_LEDE,
 } from './phoneCopy'
 import '../../../styles/pages/home-phone.css'
@@ -141,22 +141,22 @@ export default function PhoneHome() {
           <div className="mh-act">{randomise}<p>{note}</p></div>
           <Link className="mh-go" to="/projects">Open the toolkit<Line d={PATH_ARROW} /></Link>
         </div>
-        <p className="sr-only" role="status" aria-live="polite">{said}</p>
+        <div className="sr-only" role="status" aria-live="polite">{said}</div>
       </section>
 
       <section id="colours" className="mh-poster mh-b1" aria-labelledby="mh-colours-h">
         <div className={mixed ? 'mh-swap mh-mixed' : 'mh-swap'}>
           <h2 id="mh-colours-h" className="mh-h2">
-            <span className="mh-before">This page changes with your colours.</span>
-            <span className="mh-after">This page is now in your colours.</span>
+            <span className="mh-before">{COLOURS_HEADING[0]}</span>
+            <span className="mh-after">{COLOURS_HEADING[1]}</span>
           </h2>
           <p className="mh-poster-lede">
-            <span className="mh-before">Tap Randomise, then scroll down. The tools below use the same five colours.</span>
-            <span className="mh-after">Scroll down to see them on the tools, or randomise again.</span>
+            <span className="mh-before">{COLOURS_LEDE[0]}</span>
+            <span className="mh-after">{COLOURS_LEDE[1]}</span>
           </p>
         </div>
         {randomise}
-        <Link className="mh-link" to={paletteHref}>Open these colours in Palette</Link>
+        <Link className="mh-link" to={paletteHref}>{COLOURS_LINK}</Link>
         <Mark className="mh-big" />
       </section>
 

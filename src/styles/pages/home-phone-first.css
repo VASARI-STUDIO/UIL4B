@@ -63,6 +63,18 @@
   .mh .mh-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 20px 0 22px; border-radius: var(--btn-radius); background: var(--hm-ink); color: var(--hm-ground); font-size: 1rem; font-weight: 500; text-decoration: none; transition: transform 150ms ease-out; }
   .mh-go svg { width: 20px; height: 20px; }
   .mh .mh-go:active { transform: scale(.97); }
+
+  /* The colours section. Its heading shows under the first screen on a tall phone. */
+  .mh .mh-h2 { font-size: 2.5rem; line-height: 1.02; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+  .mh .mh-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: 1rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .mh .mh-poster { margin-top: 28px; padding: 44px var(--g) 32px; }
+  /* Both headings share one cell, so the swap after the first Randomise moves nothing. */
+  .mh-swap .mh-h2, .mh .mh-poster-lede { display: grid; }
+  .mh-swap .mh-before, .mh-swap .mh-after { grid-area: 1 / 1; }
+  .mh-swap .mh-after, .mh-swap.mh-mixed .mh-before { visibility: hidden; }
+  .mh-swap.mh-mixed .mh-after { visibility: visible; }
+  .mh .mh-poster-lede { margin-top: 12px; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+  .mh .mh-poster .mh-mix { width: 100%; margin: 24px 0 8px; }
 }
 
 @media (max-width: 339px) {

@@ -248,7 +248,7 @@ test('T1 arriving in-session, the panel enters and the headline stays plain', as
 // ── T2: LCP holds ───────────────────────────────────────────────────────────
 
 for (const view of [320, 390, 768, 1440]) {
-  test(`T2 the largest paint stays the headline at ${view}px`, async ({ browser }) => {
+  test(`T2 the largest paint is in the served page at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     // The app's script is held until the shell's first LCP candidate has been
     // RECORDED. An entry's `element` reads null once its node has left the
@@ -260,13 +260,22 @@ for (const view of [320, 390, 768, 1440]) {
       () => hm(page, () => window.__hm.lcp.length),
       { message: 'the served shell never produced a largest-contentful-paint entry', timeout: 15000 },
     ).toBeGreaterThan(0))
+    const served = await hm(page, () => window.__hm.lcp)
     if (view < 768) await homeSectionsLoaded(page)
     else await settled(page)
     // Past the loop's first beats, so a late candidate would have been recorded.
     await page.waitForTimeout(2500)
     const lcp = await hm(page, () => window.__hm.lcp)
     expect(lcp.length, 'no largest-contentful-paint entry was recorded').toBeGreaterThan(0)
-    const headline = view < 768 ? expect.stringMatching(/^(H1|DIV)\.mh-h1$/) : 'H1.hh-h1'
+    if (view < 768) {
+      // On a tall phone the next section's heading is the larger text, so the
+      // rule is that the served page paints it and the app adds nothing bigger.
+      expect(served.map((e) => e.el), 'the served page did not paint a heading').toContainEqual(expect.stringMatching(/\.mh-(h1|h2|before)$/))
+      expect(lcp.slice(served.length), 'the app painted something larger than the served page').toEqual([])
+      await ctx.close()
+      return
+    }
+    const headline = 'H1.hh-h1'
     expect(lcp.at(-1).el, `the last LCP candidate is ${JSON.stringify(lcp)}, not the headline`).toEqual(headline)
     for (const e of lcp) expect(e.el, `a later paint (${e.el}) became a candidate: ${JSON.stringify(lcp)}`).toEqual(headline)
     await ctx.close()

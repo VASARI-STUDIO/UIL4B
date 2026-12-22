@@ -17,6 +17,12 @@ export const BAND_NAMES = Object.freeze(['Primary', 'Secondary', 'Accent', 'Subt
 /** The colours a first visit opens on. */
 export const OPENING_PALETTE = Object.freeze(['#2A60E8', '#0F0F10', '#E9C46A', '#DAD8CF', '#1E40AF'])
 
+// The section under it, whose top shows on a tall phone. Before and after the
+// first Randomise.
+export const COLOURS_HEADING = Object.freeze(['This page changes with your colours.', 'This page is now in your colours.'])
+export const COLOURS_LEDE = Object.freeze(['Tap Randomise, then scroll down. The tools below use the same five colours.', 'Scroll down to see them on the tools, or randomise again.'])
+export const COLOURS_LINK = 'Open these colours in Palette'
+
 export const NOTE_START = 'Changes the page below'
 export const NOTE_KEEP = 'Tap a colour to keep it'
 export const NOTE_ALL_KEPT = 'Free a colour to randomise'

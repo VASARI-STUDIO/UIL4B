@@ -5,22 +5,12 @@
 
 @media (max-width: 767px) {
   .mh-kit { font-family: 'Instrument Sans', var(--hm-font), sans-serif; }
-  .mh .mh-h2 { font-size: 2.5rem; line-height: 1.02; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
   .mh img, .mh picture { display: block; max-width: 100%; }
   .mh img { width: 100%; height: auto; }
   .mh .mh-see img { aspect-ratio: 780 / 1328; }
   .mh img:not([src]) { visibility: hidden; }
   .mh .mh-lede2 { margin-top: 12px; font-size: 1rem; line-height: 1.5; color: var(--hm-ink-2); text-wrap: pretty; }
-  .mh .mh-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: 1rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 
-  .mh .mh-poster { margin-top: 28px; padding: 44px var(--g) 32px; }
-  /* Both headings share one cell, so the swap after the first Randomise moves nothing. */
-  .mh-swap .mh-h2, .mh .mh-poster-lede { display: grid; }
-  .mh-swap .mh-before, .mh-swap .mh-after { grid-area: 1 / 1; }
-  .mh-swap .mh-after, .mh-swap.mh-mixed .mh-before { visibility: hidden; }
-  .mh-swap.mh-mixed .mh-after { visibility: visible; }
-  .mh .mh-poster-lede { margin-top: 12px; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
-  .mh .mh-poster .mh-mix { width: 100%; margin: 24px 0 8px; }
   .spectrum.spectrum-home .mh .mh-poster :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .mh-big { display: block; margin-top: 32px; color: var(--m1); }
   .mh .mh-big svg { width: 100%; height: auto; }
