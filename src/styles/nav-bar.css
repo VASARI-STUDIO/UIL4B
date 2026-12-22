@@ -85,7 +85,7 @@ html[data-reduced-motion="true"] .pnav-dest::before{transition:opacity 120ms lin
 .pnav-avatar-btn,.pnav-avatar-slot{width:44px;margin-right:-4px;padding:0}
 .pnav-avatar-btn::before{inset:4px}
 .pnav-avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-pill);object-fit:cover;font:600 12px/1 var(--font)}
-.pnav-avatar-slot{position:relative;display:block;height:44px}
+.pnav-avatar-slot{position:relative;display:block;height:44px;margin-left:var(--s-1,4px)}
 .pnav-avatar-slot::before{content:"";position:absolute;inset:4px;border-radius:var(--radius-pill);background:var(--bg-3)}
 .pnav-you-wrap{display:flex;align-items:center}
 @media(hover:hover){
@@ -122,5 +122,8 @@ html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:non
 @media(max-width:767px){
   /* The open sheet covers the phone bar, or its last rows would sit underneath. */
   .pnav.pnav:has(.pnav-actions .pnav-pop){z-index:51}
-  .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(10,10,11,.45)}
+  .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:none}
+  .pnav-scrim{position:fixed;inset:0;z-index:125;background:rgba(10,10,11,.45);touch-action:none}
+  .pnav.pnav .pnav-actions .pnav-pop-item{min-height:44px}
+  .pnav.pnav .pnav-actions .theme-seg{height:48px}
 }

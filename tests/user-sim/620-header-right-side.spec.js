@@ -113,6 +113,7 @@ test.describe('header right side', () => {
     await expect.poll(async () => Math.round((await pop.boundingBox()).y + (await pop.boundingBox()).height)).toBe(600)
     await page.goBack()
     await expect(pop).toHaveCount(0)
+    await expect(page.locator('.pnav-export'), 'Back hands focus to the button that opened it').toBeFocused()
     await expect(page).toHaveURL(/\/projects$/)
   })
 
@@ -174,3 +175,52 @@ test('on a phone the open sheets cover the bottom bar, so their last row can be 
     await page.keyboard.press('Escape')
   }
 })
+
+test.describe('on a phone, the dimmed page behind a sheet', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+  for (const [name, path, button, sheet] of [
+    ['Export', '/discover', '.pnav-export', '#pnav-export-pop'],
+    ['account', '/learn', '.pnav-avatar-btn', '#pnav-account-pop'],
+  ]) {
+    test(`${name}: a tap closes the sheet and never reaches the link underneath`, async ({ page }) => {
+      await signIn(page, { plan: 'free', projects: 1 })
+      await go(page, path)
+      // Put a real link of the page under the point that will be tapped.
+      const at = { x: 195, y: 130 }
+      await page.evaluate(() => window.scrollTo(0, 600))
+      await page.evaluate(({ x, y }) => {
+        const a = document.createElement('a')
+        a.href = '/plans'
+        a.id = 'under'
+        a.textContent = 'under'
+        a.style.cssText = `position:fixed;left:${x - 60}px;top:${y - 25}px;width:120px;height:50px;z-index:1`
+        a.addEventListener('click', () => { window.__under = true })
+        document.querySelector('#main').append(a)
+      }, at)
+      expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).id, at), 'control: the link is what a tap would hit').toBe('under')
+      await page.locator(button).tap()
+      await expect(page.locator(sheet)).toBeVisible()
+      await page.touchscreen.tap(at.x, at.y)
+      await expect(page.locator(sheet)).toHaveCount(0)
+      await page.waitForTimeout(400)
+      expect(await page.evaluate(() => !!window.__under), 'the link underneath was pressed').toBe(false)
+      expect(new URL(page.url()).pathname).toBe(path)
+      await expect(page.locator(button)).toBeFocused()
+    })
+  }
+})
+
+for (const width of [390, 1440]) {
+  test(`nothing in the header moves when the account arrives, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await signIn(page, { plan: 'free', projects: 1 })
+    await go(page, '/learn')
+    await signIn(page, { plan: 'free', projects: 1, authDelay: 2500 })
+    await page.goto('/learn', { waitUntil: 'domcontentloaded' })
+    const at = () => page.evaluate(() => ['.pnav-find', '.pnav-export'].map((s) => document.querySelector(s).getBoundingClientRect().x))
+    await expect(page.locator('.pnav-avatar-slot'), 'control: the account is still loading').toBeVisible()
+    const waiting = await at()
+    await expect(page.locator('.pnav-avatar-btn')).toBeVisible()
+    expect(await at()).toEqual(waiting)
+  })
+}

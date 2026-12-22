@@ -61,13 +61,22 @@ export default function HeaderActions({
 
   // On a phone the header's popovers are sheets, and Back closes them.
   const phone = useMediaQuery('(max-width: 767px)')
-  useCloseOnBack(phone && (menu === 'export' || menu === 'account'), onCloseMenu)
+  const closeToTrigger = () => {
+    const trigger = (menu === 'export' ? exportRef : youRef).current
+    onCloseMenu()
+    trigger?.focus({ preventScroll: true })
+  }
+  useCloseOnBack(phone && (menu === 'export' || menu === 'account'), closeToTrigger)
+  // Stands behind the sheet and closes it on the click, so a tap never reaches the page below.
+  const scrim = (id) => phone && <div className="pnav-scrim" data-pop-scrim={id} aria-hidden="true" onClick={closeToTrigger} />
 
   // Work that arrives while the popover is open leaves nothing to explain.
   const stale = menu === 'export' && exporter.canExport
   const close = useCallback(() => onCloseMenu(), [onCloseMenu])
   useEffect(() => { if (stale) close() }, [stale, close])
   const searchRef = useRef(null)
+  // A photo that will not load gives way to the initials.
+  const [brokenPhoto, setBrokenPhoto] = useState(null)
 
   return (
     <div className="pnav-actions" aria-busy={account.pending || undefined}>
@@ -102,6 +111,7 @@ export default function HeaderActions({
             <ExportIcon />
             <span className="pnav-act-label">Export</span>
           </button>
+          {exportOpen && scrim('pnav-export-pop')}
           {exportOpen && (
             <div className="pop pnav-pop pnav-pop--export" ref={exportPopRef} id="pnav-export-pop" role="group" aria-label="Export" tabIndex={-1}>
               <p className="pnav-pop-note"><b>Nothing to export here yet</b>{exporter.hint}</p>
@@ -128,12 +138,13 @@ export default function HeaderActions({
             aria-current={account.current ? 'page' : undefined}
             onClick={() => onToggleMenu('account')}
           >
-            {account.avatarUrl ? (
-              <img className="pnav-avatar" src={account.avatarUrl} alt="" referrerPolicy="no-referrer" />
+            {account.avatarUrl && account.avatarUrl !== brokenPhoto ? (
+              <img className="pnav-avatar" src={account.avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setBrokenPhoto(account.avatarUrl)} />
             ) : (
               <span className="pnav-avatar" aria-hidden="true">{account.initials}</span>
             )}
           </button>
+          {menu === 'account' && scrim('pnav-account-pop')}
           {menu === 'account' && (
             <div
               className="pop pnav-pop pnav-pop--account"

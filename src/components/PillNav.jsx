@@ -261,7 +261,7 @@ function AppHeader() {
   const canExport = projectId ? !!exportTarget : !onDashboard && !!exportDesign
   const exportHint = onDashboard
     ? 'Open a project to export it'
-    : 'Nothing to export yet'
+    : 'Start with a palette, then export it'
   const [open, setOpen] = useState(null) // open mega-menu section id
   const [menu, setMenu] = useState(null) // 'account' | 'more' | 'export' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet

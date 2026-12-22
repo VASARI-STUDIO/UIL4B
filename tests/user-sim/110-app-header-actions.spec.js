@@ -76,7 +76,7 @@ test.describe('app header actions', () => {
     await go(page, '/create/file-converter')
     await expect(page.locator('.pnav-export')).not.toHaveClass(/is-live/)
     await page.locator('.pnav-export').click()
-    await expect(page.locator('#pnav-export-pop')).toContainText('Nothing to export yet')
+    await expect(page.locator('#pnav-export-pop')).toContainText('Nothing to export here yet')
   })
 
   test('Export on a saved project opens that project rather than the working palette', async ({ page }) => {
