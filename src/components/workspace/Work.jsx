@@ -6,17 +6,17 @@ import { Link } from 'react-router-dom'
 import { toolRoute } from '../../data/toolTree'
 import { formatBytes } from '../../utils/recentExports'
 import Cover from './Cover'
-import ToolPicture from './toolPictures'
 import { KIND, PICKS, SECOND_SAMPLE, on, sampleView } from './coverArt'
 import { PAGE_TOOLS } from './toolInfo'
 import { Icon } from './icons'
 import ProjectCard from './ProjectCard'
 import { ago } from './when'
 
-export const Slot = ({ onNew }) => (
+// `first` is the account with nothing saved yet: there the tile is the page's main action.
+export const Slot = ({ onNew, first }) => (
   <li className="ws-cover ws-l ws-slot">
     <button type="button" data-new="" onClick={onNew}>
-      <span className="ws-art"><Icon name="plus" /><span>New project</span><small>Keep a name, colours and fonts together</small></span>
+      <span className="ws-art">{first ? <span className="ws-btn ws-solid"><Icon name="plus" />New project</span> : <><Icon name="plus" /><span>New project</span></>}<small>Keep a name, colours and fonts together</small></span>
     </button>
   </li>
 )
@@ -32,14 +32,14 @@ const Sample = ({ view, kind, title, className = '' }) => (
 export const Samples = ({ colour }) => (
   <ul className="ws-covers ws-odd">
     {['split', 'type', 'fields'].map((kind) => (
-      <Sample key={kind} view={sampleView(colour)} kind={kind} title={kind === 'split' ? 'Juniper Row' : KIND[kind]} />
+      <Sample key={kind} view={sampleView(colour)} kind={kind} title={KIND[kind]} />
     ))}
   </ul>
 )
 
 export const Begin = ({ colour, onNew }) => (
   <ul className="ws-covers">
-    <Slot onNew={onNew} />
+    <Slot onNew={onNew} first />
     <Sample view={sampleView(colour)} kind="split" title="Juniper Row" />
     <Sample view={SECOND_SAMPLE} kind="crop" title={SECOND_SAMPLE.name} className="ws-third" />
   </ul>
@@ -87,11 +87,12 @@ export function Exports({ list, projects }) {
       {list.slice(0, 5).map((entry) => {
         const tool = PAGE_TOOLS.find((t) => t.id === entry.tool)
         const name = tool?.name || entry.toolLabel || entry.format
-        const size = formatBytes(entry.bytes)
+        const size = formatBytes(entry.bytes)?.replace('.0 ', ' ')
+        const type = String(entry.filename || '').match(/\.(\w{1,5})$/)?.[1] || entry.format
         return (
           <li className="ws-row" key={entry.id}>
             <Link to={exportHref(entry, projects)}>
-              <span className="ws-pic" aria-hidden="true"><ToolPicture id={tool ? entry.tool : 'all'} small /></span>
+              <span className="ws-pic ws-type" aria-hidden="true">{type}</span>
               <span className="ws-tx"><span className="ws-nm">{entry.filename}</span><small>{[name, size].filter(Boolean).join(', ')}</small></span>
               <time>{ago(new Date(entry.at).toISOString())}</time>
               <span className="ws-btn ws-again">{`Open in ${tool?.short || 'tool'}`}</span>

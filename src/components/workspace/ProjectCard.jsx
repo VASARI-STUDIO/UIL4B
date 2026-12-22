@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import Cover from './Cover'
 import { coverView } from './coverArt'
 import { Icon } from './icons'
+import useMediaQuery from './useMedia'
 import { ago } from './when'
 
 // Rename in place. Whatever was typed is saved on Enter, on leaving the box, on leaving the page
 // and when the box goes away for any other reason. Only Escape throws it away.
 function RenameForm({ project, onTyping, onDone }) {
   const [value, setValue] = useState(project.name || '')
+  const touch = useMediaQuery('(pointer: coarse)')
   const input = useRef(null)
   const live = useRef({ value: project.name || '', done: false })
   const original = useRef(project.name || '')
@@ -54,7 +56,13 @@ function RenameForm({ project, onTyping, onDone }) {
         onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); finish('cancel') } }}
         onBlur={() => finish('blur')}
       />
-      <small>Press Enter to save. Leaving the box saves too.</small>
+      {touch ? (
+        <div className="ws-ren-row">
+          <small>Tap away to save.</small>
+          {/* Keeps focus in the box, so leaving it doesn't save before Cancel is heard. */}
+          <button type="button" className="ws-txt" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => finish('cancel')}>Cancel</button>
+        </div>
+      ) : <small>Press Enter to save. Leaving the box saves too.</small>}
     </form>
   )
 }

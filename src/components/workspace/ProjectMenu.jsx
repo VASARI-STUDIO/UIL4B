@@ -3,6 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
+import { Icon } from './icons'
 import useMediaQuery from './useMedia'
 
 export default function ProjectMenu({ project, anchor, colours, rows, onColour, onClose }) {
@@ -25,7 +26,7 @@ export default function ProjectMenu({ project, anchor, colours, rows, onColour, 
       el.style.top = `${Math.max(top, 72) + window.scrollY}px`
       el.style.left = `${Math.max(12, r.right - 256)}px`
     }
-    el.querySelector('button')?.focus({ preventScroll: true })
+    el.querySelector('button:not(.ws-x)')?.focus({ preventScroll: true })
   }, [anchor, phone])
 
   useEffect(() => {
@@ -57,6 +58,12 @@ export default function ProjectMenu({ project, anchor, colours, rows, onColour, 
     <>
       {phone && <div className="ws-scrim" onClick={() => close(true)} aria-hidden="true" />}
       <div ref={panel} className="ws-menu" role="menu" aria-label={project.name} onKeyDown={onKeyDown}>
+        {phone && (
+          <div className="ws-menu-top">
+            <b>{project.name || 'Untitled project'}</b>
+            <button type="button" role="menuitem" className="ws-x" aria-label="Close" onClick={() => close(true)}><Icon name="x" /></button>
+          </div>
+        )}
         {colours.length > 0 && (
           <>
             <p id="ws-menu-colours">Use a colour in a tool</p>

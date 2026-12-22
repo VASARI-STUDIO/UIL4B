@@ -194,8 +194,8 @@ function setter(measure) {
   const fit = (s, f, w, W, H, max, floor) => {
     let found = fitTo(s, f, w, W, H, max, floor)
     if (found.clipped) return found
-    // A stray short last line: go down a little in size until it joins the line above.
-    const stray = ({ z, out }) => { const v = out.map(([l]) => wideOf(l, f, w, z)); return out.length > 2 && v[v.length - 1] < Math.max(...v) * 0.36 }
+    // A stray short last line, or a short word alone on a line: go down a little in size until it joins another.
+    const stray = ({ z, out }) => { const v = out.map(([l]) => wideOf(l, f, w, z)); return out.length > 2 && (v[v.length - 1] < Math.max(...v) * 0.36 || out.some(([l]) => /^\S{1,3}$/.test(l))) }
     if (stray(found)) {
       for (let q = 0.97; q > 0.74 && found.z * q >= 12.5; q -= 0.03) {
         const t = { z: found.z * q, out: setIn(s, f, w, W, found.z * q) }

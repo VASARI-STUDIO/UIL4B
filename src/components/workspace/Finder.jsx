@@ -19,6 +19,8 @@ const byId = (id) => PAGE_TOOLS.find((t) => t.id === id)
 export default function Finder({ query, colour, onQuery, sheet, onSheet, projects, signedOut, toast, onHits }) {
   const navigate = useNavigate()
   const wide = useMediaQuery('(min-width: 768px)')
+  // Under about 140px a tile, the lettering in the full pictures is too small to read.
+  const roomy = useMediaQuery('(min-width: 1180px)')
   const [pins, setPins] = useState(readPins)
   const [used] = useState(() => usedOrder(readUse()).ids)
   const [pinning, setPinning] = useState(false)
@@ -218,7 +220,7 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
               {grid.map((t) => (
                 <li key={t.id} className={`ws-tile ${mode(t) || ''}`} data-tool={t.id}>
                   <Link to={target(t).to} onClick={openWith(t)} aria-label={spoken(t, t.name.includes(t.short) ? t.name : `${t.short}, ${t.name}`)}>
-                    {picture(t, !wide)}
+                    {picture(t, !roomy)}
                     <span className="ws-nm">
                       <span className="ws-short">{t.short}</span><span className="ws-full">{t.name}</span>
                       {pins.includes(t.id) && <Icon name="pin" className="ws-mark" />}

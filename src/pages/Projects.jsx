@@ -186,8 +186,9 @@ export default function Projects({ toast }) {
   const note = offline && <span className="ws-off">Offline. Changes are kept on this device.</span>
 
   // New project stands beside the heading once there is work and no empty tile to say it, and while
-  // the count is being checked or could not be, so that press can still explain itself.
-  const showNew = !resolving && !signedOut && (checking || unchecked || (ready && live.length > 0 && !room))
+  // the count is being checked or could not be, so that press can still explain itself. With no list
+  // at all, Try again is the only thing to do.
+  const showNew = !resolving && !signedOut && !failed && (checking || unchecked || (ready && live.length > 0 && !room))
 
   let head
   if (signedOut) {
