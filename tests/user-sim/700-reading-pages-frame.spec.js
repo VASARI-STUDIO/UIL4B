@@ -49,3 +49,11 @@ test('1440: Settings fills its frame instead of leaving one side empty', async (
   const box = await card.boundingBox()
   expect(Math.abs(box.x + box.width - (1440 - 136)), 'cards end on the right edge of the frame').toBeLessThanOrEqual(2)
 })
+
+test('1440: a site map row with a preview is no taller than 100px', async ({ page }) => {
+  watch(page, 'someone scanning the site map')
+  await go(page, '/sitemap')
+  const row = page.locator('.mk-row:not(.mk-row--text)').first()
+  await expect(row).toBeVisible()
+  expect((await row.boundingBox()).height).toBeLessThanOrEqual(100)
+})
