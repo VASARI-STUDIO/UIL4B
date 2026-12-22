@@ -23,7 +23,7 @@
 // adds a new bare `input[type=...]` rule beside it, these fail. The source-side
 // guard against that is tests/unit/input-specificity.test.js.
 import { test, expect } from './base.js'
-import { go, watch, openTintControls } from './helpers.js'
+import { go, watch, openTintControls, openGradientControls } from './helpers.js'
 
 // The product's mono face, by name, because this asserts the COMPUTED stack and
 // a computed value cannot be compared to `var(--mono)`. Geist Mono since the
@@ -162,6 +162,8 @@ test.describe('component input classes outrank the type reset', () => {
       await go(page, route)
       // Tint's fields sit in the Controls sheet on a phone.
       if (route === '/create/tint') await openTintControls(page)
+      // Gradient's stop fields sit in the Controls sheet on a phone.
+      if (route === '/create/gradient') await openGradientControls(page)
       // Wait for the surface to hydrate — an empty list would pass vacuously.
       await expect(page.locator(field).first()).toBeVisible()
       const sizes = await page.evaluate(() => [...document.querySelectorAll(

@@ -58,7 +58,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 // StopTintMenu stop Escape at the document's capture phase, so the panel never sees it. The tests hold the
 // behaviour (picker first, then the selection), not that guard.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 
@@ -89,11 +89,17 @@ const chips = (page) => page.locator('.grd-paint .grd-chips:not(.grd-chips--shad
 const selCount = (page) => page.locator('.grd-sel-count')
 const randomBtn = (page) => page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Random$/ })
 
-async function open(page) {
+// On a phone the Controls sheet and the Random settings tray cannot both be pressed: the open sheet makes the tray
+// inert. `sheet: false` leaves the sheet shut, for a test that works in the tray; it opens the sheet itself for the
+// stop rows and colour chips, which live in it.
+async function open(page, { sheet = true } = {}) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(panelOf(page)).toBeVisible()
   await openRandomSettings(page)
+  if (sheet) {
+    await openGradientControls(page)
+    await expect(panelOf(page)).toBeVisible()
+  }
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -491,7 +497,7 @@ for (const w of [390, 360]) {
     test.beforeEach(async ({ page }) => { watch(page, 'a phone user narrowing what Random makes') })
 
     test('the Random section is in the panel, and More options holds Type and Stops with the tap hint', async ({ page }) => {
-      await open(page)
+      await open(page, { sheet: false })
       await expect(genOf(page)).toBeVisible()
       for (const g of ['Hue', 'Tone', 'Colours']) await expect(radios(page, g)).toBeVisible()
       await expect(genOf(page).locator('#grd-gen-more'), 'closed until asked').toHaveCount(0)
@@ -510,7 +516,7 @@ for (const w of [390, 360]) {
     })
 
     test('the Hue, Tone, Colours, Type and Stops options are 44px tall targets', async ({ page }) => {
-      await open(page)
+      await open(page, { sheet: false })
       await openSettings(page)
       const pills = await genOf(page).locator('.tl-pill').all()
       expect(pills.length, 'Hue 4 + Tone 5 + Colours 3 + Use 5 + Type 5 + Stops 5').toBe(27)
@@ -522,7 +528,7 @@ for (const w of [390, 360]) {
 
     test('a tap adds or removes (no Shift on a phone), and Type = Radial then governs Random', async ({ page }) => {
       await seed(page, { gradient: null })
-      await open(page)
+      await open(page, { sheet: false })
       const scope = await openSettings(page)
       const o = (n) => option(scope, 'Type', n)
       await o('Radial').tap()
@@ -1081,7 +1087,7 @@ for (const [label, use] of [
     test('the checklist sits inside the Random section, in view, with every palette colour on offer', async ({ page }) => {
       watch(page, 'someone choosing the colours Random draws from')
       await seed(page, { gradient: null })
-      await open(page)
+      await open(page, { sheet: false })
       await expect(checklist(page)).toHaveCount(0)
       await pickRadio(page).click()
       await expect(checklist(page)).toBeVisible()
@@ -1195,7 +1201,7 @@ test.describe('Colours: Pick… by touch at 390px', () => {
   test('ticks make the pool; rows are 44px; the chips only paint', async ({ page }) => {
     watch(page, 'a phone user picking colours for Random')
     await seed(page, { gradient: null })
-    await open(page)
+    await open(page, { sheet: false })
     await pickRadio(page).tap()
     await tick(page, 'Neutral 500').check()
     await tick(page, 'Colour 8 500').check()
@@ -1203,6 +1209,8 @@ test.describe('Colours: Pick… by touch at 390px', () => {
     const rows = await checklist(page).locator('.grd-pool-opt').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
     expect(Math.min(...rows), 'tick rows are at least 44px').toBeGreaterThanOrEqual(44)
     expect(await storedPool(page)).toEqual([A, B])
+    // The chips are in the Controls sheet, which makes the Random tray inert, so it opens after the ticks.
+    await openGradientControls(page)
     // A long press on a chip marks nothing for Random; a tap sets the stop.
     // Touch draws five of the thirteen as chips, with a "+8 more" link after them.
     await expect(chips(page)).toHaveCount(5)
@@ -1229,7 +1237,17 @@ async function shapeOf(page) {
 function ledger(page) {
   const rows = []
   return {
-    async mark(step) { await settle(page); rows.push({ step, ...(await shapeOf(page)) }) },
+    // Measured with the Controls sheet open (the panel and the stop window live in it on a phone), then left as found.
+    async mark(step) {
+      const wasOpen = (await page.locator('.grd-sheet').count()) > 0
+      // Opening the sheet collapses the Random tray on a phone, so put it back as it was after the reading.
+      const trayWas = await page.locator('.grd-tune-tray').isVisible()
+      await openGradientControls(page)
+      await settle(page)
+      rows.push({ step, ...(await shapeOf(page)) })
+      if (!wasOpen) await closeGradientControls(page)
+      if (!wasOpen && trayWas) await openRandomSettings(page)
+    },
     get count() { return rows.length },
     drift() {
       const [first, ...rest] = rows
@@ -1285,7 +1303,7 @@ test.describe('the page does not move at 390px (touch)', () => {
   test('filters, a long-press selection, chip picks and ticks change every height by 0px', async ({ page }) => {
     watch(page, 'a phone user using every new control')
     await seed(page)
-    await open(page)
+    await open(page, { sheet: false })
     const scope = await openSettings(page)
     await pickRadio(page).tap()
     await expect(checklist(page)).toBeVisible()
@@ -1297,12 +1315,21 @@ test.describe('the page does not move at 390px (touch)', () => {
     await radio(page, 'Hue', 'Warm').tap(); await l.mark('Hue = Warm')
     await radio(page, 'Tone', 'Vivid').tap(); await l.mark('Tone = Vivid')
 
+    // The stop rows and chips are in the Controls sheet; the tray is inert while it is open.
+    await openGradientControls(page)
     await longPress(page, stopSelect(page, 2)); await l.mark('selection mode (Done in the head row)')
     await stopSelect(page, 4).tap(); await l.mark('two selected')
     await chips(page).nth(1).tap(); await l.mark('bulk colour')
     await page.locator('.grd-sel-clear').tap(); await l.mark('Done')
+    await closeGradientControls(page)
+    // Opening the sheet collapsed the Random tray (it stays collapsed on close); open it for the ticks.
+    await openRandomSettings(page)
+    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
+    await expect(checklist(page)).toBeVisible()
 
     await tick(page, 'Neutral 500').check(); await l.mark('one tick')
+    // The reading above opened the sheet, which collapsed the tray and its checklist; bring them back.
+    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
     await tick(page, 'Colour 8 500').check(); await l.mark('two ticks')
     expect(l.count).toBe(11)
     expect(l.drift(), l.drift().join('\n')).toEqual([])
