@@ -63,7 +63,7 @@ test.describe('the message on a phone', () => {
 
   test('the header button under a plain message still works; an error keeps its Dismiss', async ({ page }) => {
     await go(page, '/seo')
-    const search = page.locator('header').getByRole('button', { name: /search/i }).first()
+    const search = page.getByRole('button', { name: 'Search tools and guides' })
     const at = await search.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
     // Long enough to lie over the whole header.
     await raise(page, 'Copied every one of the tags for this page to the clipboard')
@@ -103,8 +103,9 @@ test.describe('tap targets on a touch tablet', () => {
     await page.mouse.wheel(0, 700)
     const tab = page.locator('.ht-tabs [role="tab"]').first()
     await expect(tab).toBeAttached()
-    await tab.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    // Sections above can still arrive and move it, so each try scrolls to it again.
     await expect.poll(() => tab.evaluate((el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' })
       const r = el.getBoundingClientRect()
       const x = r.left + r.width / 2
       const y = r.top + r.height / 2
