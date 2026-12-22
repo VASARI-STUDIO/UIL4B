@@ -12,7 +12,11 @@ for (const [path, input, hit, term] of [
     const context = await browser.newContext(SHORT)
     const page = await context.newPage()
     await page.goto(path)
-    await page.locator(input).click()
+    // Put the field on the bottom edge and focus it without scrolling, so only the search itself
+    // can bring a match into view. A click would scroll the field clear of the tab bar first.
+    await page.locator(input).evaluate((el) => { el.scrollIntoView({ block: 'end', behavior: 'instant' }); el.focus({ preventScroll: true }) })
+    await expect(page.locator(input)).toBeInViewport({ ratio: 0.9 })
+    await expect(page.locator(input)).toBeFocused()
     await page.keyboard.type(term)
     // Mutation: remove the useLiftSearch call for this field.
     await expect(page.locator(hit).first()).toBeInViewport({ ratio: 0.5 })
