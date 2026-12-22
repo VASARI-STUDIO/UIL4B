@@ -44,11 +44,11 @@ import CropBox from '../components/converter/CropBox'
 import ResultPreview from '../components/converter/ResultPreview'
 import {
   ADJUST_DEFAULTS, ADJUST_FIELDS, ANIMATION_FORMATS, AUDIO_FORMATS, CENSOR_DEFAULTS, CENSOR_MODES, CENSOR_STRENGTH, CORNER_DEFAULT, CORNER_MAX, CORNER_MIN, CROP_SHAPES, CUTOUTS, DIRECTIONS, DITHERS, FIT_MODES,
-  FPS_MAX, FPS_MIN, FRAME_EXPORTS, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
+  FALLBACK_FPS, FPS_MAX, FPS_MIN, FRAME_EXPORTS, GIF_COLOURS_MAX, GIF_COLOURS_MIN,
   MAX_ANIMATION_SIDE, MAX_FRAMES as ENGINE_MAX_FRAMES, PLAY_OPTIONS, PROBE_MAX_BYTES, QUALITY_LEVELS, SPEEDS, TRANSPARENT, TURNS,
-  adjustChanged, adjustCss, animatedImageSeconds, clampAdjust, clampBox, clampFps, commitNumber, cropPlan, findVideoFormat, formatBytes, formatTime,
-  KEY_DEFAULTS, KEY_TOLERANCE, fileHasSound, isHexColour, outputFrames, outputSize, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
-  VIDEO_FILE_FORMATS, videoToAnimationArgs,
+  adjustChanged, adjustCss, animatedImageSeconds, clampAdjust, clampBox, commitNumber, cropPlan, findVideoFormat, formatBytes, formatTime,
+  KEY_DEFAULTS, KEY_TOLERANCE, fileFrameRate, fileHasSound, isHexColour, keepsSource, keptFrames, outputFrames, outputSize, ratePlan, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
+  VIDEO_FILE_FORMATS, videoToAnimationArgs, widthPlan,
 } from '../utils/mediaEncode'
 import { engineLoaded, getFfmpeg, resetFfmpeg, runJob } from '../utils/ffmpegEngine'
 import {
@@ -1297,6 +1297,8 @@ function DraftNumber({ shown, onCommit, inputMode = 'numeric', ...rest }) {
       autoComplete="off"
       value={draft ?? String(shown)}
       onChange={e => setDraft(e.target.value)}
+      // Words stand in for a number the file does not give; typing replaces them.
+      onFocus={e => { if (typeof shown === 'string') e.target.select() }}
       onBlur={done}
       onKeyDown={e => {
         if (e.key === 'Enter') { e.preventDefault(); done() }
@@ -1346,6 +1348,7 @@ const REVERSE_OFF_NOTE = 'Reverse keeps every frame in memory, so it’s off for
 const REVERSE_UNKNOWN_NOTE = 'Reverse needs to know how long the clip is, and this file doesn’t say, so it’s off.'
 const NO_PREVIEW_NOTE = 'Can’t preview this file, so crop is unavailable. You can still try to convert it.'
 const UNREADABLE_VIDEO_NOTE = 'This file could not be read as a video. Try saving it again as MP4 or WebM.'
+const SAME_AS_VIDEO = 'Same as video' // in a number field, until one is typed
 // A file the browser can’t play (an AVI, say) may never report its size. After
 // this long the panel stops saying "Reading the file…"; a late answer still wins.
 const READ_TIMEOUT_MS = 5000
@@ -1372,6 +1375,7 @@ function VideoConvert({ toast, visible, onHold }) {
   const [srcFailed, setSrcFailed] = useState(false) // the browser errored, or said nothing for READ_TIMEOUT_MS
   const [imageLen, setImageLen] = useKept('vid.imageLen', null) // seconds read from a GIF/WebP's own header; null = still reading, 0 = can't tell
   const [format, setFormat] = useKept('vid.format', 'gif')
+  // null until a number is typed; ratePlan and widthPlan say what null comes to for each format.
   const [fps, setFps] = useKept('vid.fps', SIZE_DEFAULTS.fps)
   const [width, setWidth] = useKept('vid.width', SIZE_DEFAULTS.width)
   const [quality, setQuality] = useKept('vid.quality', SIZE_DEFAULTS.quality)
@@ -1399,6 +1403,7 @@ function VideoConvert({ toast, visible, onHold }) {
   const [colourKey, setColourKey] = useKept('vid.colourKey', KEY_DEFAULTS) // the Add group: one colour made clear
   const [sound, setSound] = useKept('vid.sound', true) // keep the clip's sound where the format can hold it
   const [soundProbe, setSoundProbe] = useState({ file: null, has: null }) // what the file's header says about sound
+  const [rateProbe, setRateProbe] = useState({ file: null, rate: 0 }) // the frame rate its header gives, 0 when it gives none
   const [colours, setColours] = useKept('vid.colours', SIZE_DEFAULTS.colours)
   const [dither, setDither] = useKept('vid.dither', SIZE_DEFAULTS.dither)
   // The tool rail: which group of controls is open, and where the rail sits.
@@ -1504,6 +1509,15 @@ function VideoConvert({ toast, visible, onHold }) {
     return () => { live = false }
   }, [file, isImage])
 
+  // The clip's own frame rate, from the same headers. A video file keeps it
+  // until another is typed.
+  useEffect(() => {
+    if (!file) return undefined
+    let live = true
+    fileFrameRate(file).catch(() => 0).then(rate => { if (live) setRateProbe({ file, rate }) })
+    return () => { live = false }
+  }, [file])
+
   const onFiles = useCallback((files) => {
     const f = Array.from(files)[0]
     if (!f) return
@@ -1555,7 +1569,8 @@ function VideoConvert({ toast, visible, onHold }) {
     : { crop: null, pad: null, frame: null }
   const crop = plan.crop
   const pad = plan.pad
-  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop: plan.frame, turn, width }) : null
+  const wide = widthPlan(fmt, { typed: width, frame: plan.frame || srcSize, turn })
+  const outSize = srcSize ? outputSize(srcSize.w, srcSize.h, { crop: plan.frame, turn, width: wide.width }) : null
   // Transparent only where the format can hold it; MP4 gets the colour.
   const outside = resolveFill(fmt, fill === TRANSPARENT && fmt.alpha ? TRANSPARENT : fillColour)
   // Censor and colour key apply to the picture, so a sound-only output has neither. The censor
@@ -1575,7 +1590,8 @@ function VideoConvert({ toast, visible, onHold }) {
   // The length Reverse is measured against: the clip for a video, the header's
   // sum of frame delays for a GIF or WebP. 0 means it is not known.
   const secs = clipLen > 0 ? clipLen : isImage ? imageLen || 0 : 0
-  const forwardFrames = secs > 0 ? outputFrames(secs, speed, fps, 'forward') : 0
+  // Reverse is measured at the rate a reversed clip is written at.
+  const forwardFrames = secs > 0 ? outputFrames(secs, speed, ratePlan(fmt, { typed: fps, direction: 'reverse' }).fps, 'forward') : 0
   // Reverse is on only when the clip is measured and fits. An unknown length is
   // treated as over budget (a long GIF would run the tab out of memory), and
   // while the file is still being read it stays off without a note.
@@ -1590,8 +1606,11 @@ function VideoConvert({ toast, visible, onHold }) {
   // A direction that no longer fits falls back to Forward (adjusted during
   // render, the supported way to derive state from a change in other state).
   if (!reverseOk && direction !== 'forward') setDirection('forward')
-  const frames = secs > 0 ? outputFrames(secs, speed, fps, dir) : 0
-  const outSeconds = frames / clampFps(fps)
+  const timing = ratePlan(fmt, { typed: fps, source: rateProbe.file === file ? rateProbe.rate : 0, direction: dir })
+  // 0 when the length is not known, or the clip keeps a frame rate its file does not give.
+  const frames = !(secs > 0 && timing.rate) ? 0
+    : timing.fps == null ? keptFrames(secs, speed, timing.rate) : outputFrames(secs, speed, timing.fps, dir)
+  const outSeconds = timing.fps == null ? secs / speed : frames / timing.fps
   const isGif = fmt.id === 'gif'
   const isFramesOut = fmt.id === 'frames'
   const isSprite = fmt.id === 'sprite'
@@ -1664,14 +1683,14 @@ function VideoConvert({ toast, visible, onHold }) {
 
     // ffmpeg's time= counts OUTPUT time, so after a speed change the bar's
     // total is the length of what comes out, not of what goes in.
-    const total = frames / clampFps(fps)
+    const total = outSeconds
     const inName = 'input' + (file.name.match(/\.[^.]+$/)?.[0] || '.mp4')
     setJob({ stage: 'encode', done: 0, total, unit: 'time' })
     try {
       const bytes = await runJob(ffmpeg, {
         inputs: [{ name: inName, data: file }],
         args: videoToAnimationArgs({
-          format: target.id, input: inName, fps, width, plays, quality,
+          format: target.id, input: inName, fps: timing.fps, width: wide.width, within: wide.within, plays, quality,
           start, length: trimmed ? clipLen : 0,
           crop, pad, turn, flipH, flipV, speed, direction: dir, colours, dither, sound: soundOn, adjust: adj, seconds: outSeconds, censor: cen, key: keyOn,
           fill: outside.transparent ? TRANSPARENT : outside.colour, cut, radius, sheet, maxFrames: ENGINE_MAX_FRAMES,
@@ -1709,7 +1728,7 @@ function VideoConvert({ toast, visible, onHold }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, width, fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, frames, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
+  }, [file, working, fmt, wide.width, wide.within, timing.fps, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
 
   const cancel = () => {
     runRef.current++
@@ -1778,12 +1797,12 @@ function VideoConvert({ toast, visible, onHold }) {
   const consequence = !srcSize
     ? (unreadable ? NO_PREVIEW_NOTE : 'Reading the file…')
     : isAudio
-      ? (hasSound === false ? 'This file has no sound to save' : `MP3 · sound only${frames > 0 ? ` · ${outSeconds.toFixed(1)} s` : ''}`)
+      ? (hasSound === false ? 'This file has no sound to save' : `MP3 · sound only${outSeconds > 0 ? ` · ${outSeconds.toFixed(1)} s` : ''}`)
       : isSprite && sheet
       ? `${sheet.cols} × ${sheet.rows} sheet · ${sheet.w} × ${sheet.h} px`
       : isFramesOut && frames > 0
         ? `${Math.min(frames, ENGINE_MAX_FRAMES)} PNG${frames === 1 ? '' : 's'} · ${outSize.w} × ${outSize.h} px each`
-        : `${outSize.w} × ${outSize.h} px` + (frames > 0 ? ` · ${outSeconds.toFixed(1)} s · ${frames} frame${frames === 1 ? '' : 's'}` : '') + (soundOn ? ' · with sound' : '') + nearShape
+        : `${outSize.w} × ${outSize.h} px` + (outSeconds > 0 ? ` · ${outSeconds.toFixed(1)} s` : '') + (frames > 0 ? ` · ${frames} frame${frames === 1 ? '' : 's'}` : '') + (soundOn ? ' · with sound' : '') + nearShape
   const actionLabel = isFrameExport ? `Make ${FRAME_NOUN[fmt.id]}` : isAudio ? 'Save sound as MP3' : `Convert to ${fmt.label}`
   const resultName = result?.format === 'frames' ? `${base}-frames.zip` : result?.format === 'sprite' ? `${base}-sprite.png` : `${base}.${resultFmt?.ext}`
   const resultNoun = FRAME_NOUN[result?.format] || resultFmt?.label
@@ -1870,7 +1889,7 @@ function VideoConvert({ toast, visible, onHold }) {
                 <ResultPreview
                   mediaRef={isImage ? imgRef : videoRef} isImage={isImage} srcSize={srcSize} plan={plan}
                   turn={turn} flipH={flipH} flipV={flipV} cut={cut} radius={radius} outside={outside}
-                  outSize={outSize} dir={dir} speed={speed} fps={fps} start={start} len={secs} facts={consequence}
+                  outSize={outSize} dir={dir} speed={speed} fps={timing.rate || FALLBACK_FPS} start={start} len={secs} facts={consequence}
                   filter={adj && outSize ? adjustCss(adj, { scale: Math.min(1, 560 / outSize.w) }) : ''}
                 />
               ) : null}
@@ -2209,8 +2228,8 @@ function VideoConvert({ toast, visible, onHold }) {
                   <label className="fc-eyebrow" htmlFor="fc-vid-fps">Frame rate (fps)</label>
                   <DraftNumber
                     id="fc-vid-fps" className="fc-field fc-field--num" disabled={working}
-                    shown={fps}
-                    onCommit={raw => setFps(commitNumber(raw, { min: FPS_MIN, max: FPS_MAX, fallback: fps }))}
+                    shown={timing.rate ? +timing.rate.toFixed(2) : SAME_AS_VIDEO}
+                    onCommit={raw => setFps(raw.trim() ? commitNumber(raw, { min: FPS_MIN, max: FPS_MAX, fallback: fps }) : null)}
                   />
                 </div>
                 <div>
@@ -2228,12 +2247,12 @@ function VideoConvert({ toast, visible, onHold }) {
                   <label className="fc-eyebrow" htmlFor="fc-vid-width">Width (px)</label>
                   <DraftNumber
                     id="fc-vid-width" className="fc-field fc-field--num" disabled={working}
-                    shown={width}
-                    onCommit={raw => setWidth(commitNumber(raw, { min: 16, max: MAX_ANIMATION_SIDE, fallback: width }))}
+                    shown={width ?? outSize?.w ?? (keepsSource(fmt) ? SAME_AS_VIDEO : wide.width)}
+                    onCommit={raw => setWidth(raw.trim() ? commitNumber(raw, { min: 16, max: MAX_ANIMATION_SIDE, fallback: width }) : null)}
                   />
                 </div>
               </div>
-              <p className="fc-note">Up to {MAX_ANIMATION_SIDE} px on the longer side. Height follows the crop and turn.</p>
+              <p className="fc-note">Up to {MAX_ANIMATION_SIDE} px on the longer side. Height follows the crop and turn. Clear a field to go back to its default.</p>
               {isGif ? (
                 <>
                   <div className="fc-pair">

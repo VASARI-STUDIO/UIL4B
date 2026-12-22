@@ -45,9 +45,11 @@ export function splitRail(groups, slots = PHONE_SLOTS) {
 }
 
 // The Size group's starting values. The Video tab starts its controls from
-// these, so a mark can never disagree with what a fresh page shows.
+// these, so a mark can never disagree with what a fresh page shows. A null
+// frame rate or width means nobody has typed one, and the format decides
+// (ratePlan and widthPlan in utils/mediaEncode.js).
 export const SIZE_DEFAULTS = Object.freeze({
-  fps: 10, width: 480, quality: 'medium', plays: 0, colours: GIF_COLOURS_MAX, dither: 'pattern',
+  fps: null, width: null, quality: 'medium', plays: 0, colours: GIF_COLOURS_MAX, dither: 'pattern',
 })
 
 // Which groups hold an edit that differs from the default. `s` is a plain

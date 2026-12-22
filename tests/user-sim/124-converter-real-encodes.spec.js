@@ -181,8 +181,8 @@ test.describe('Video tab: what the engine writes', () => {
     const bytes = await bytesOf(page, await resultUrl(page, 'img[alt="GIF result"]'))
     if (process.env.CONVERTER_DUMP_DIR) fs.writeFileSync(path.join(process.env.CONVERTER_DUMP_DIR, 'default.gif'), bytes)
     const g = await inspectImage(page, bytes, 'image/gif', [['left', 40, 150], ['right', 440, 150]])
-    // 480 wide is the default Width; the 160 x 100 clip scales to 480 x 300.
-    expect([g.w, g.h], 'the default GIF is the wrong size').toEqual([480, 300])
+    // The default Width is 480, never wider than the clip, so 160 x 100 stays as it is.
+    expect([g.w, g.h], 'the default GIF is the wrong size').toEqual([160, 100])
     expect(g.frames, 'the default GIF lost frames').toBeGreaterThanOrEqual(8)
     expect(g.frames).toBeLessThanOrEqual(14)
     expect(isRed(g.px.left), `left half is ${g.px.left}`).toBe(true)
