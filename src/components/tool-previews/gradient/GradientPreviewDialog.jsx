@@ -10,13 +10,14 @@ import PreviewStage from '../PreviewStage.jsx'
 import ToolIcon from '../../tool/ToolIcon'
 import { HeroScene, SocialScene, IconScene, SpecScene } from './scenes.jsx'
 import { GRADIENT_SCENES } from './sceneList.js'
-import { chooseScrim, textCheck, checkMessage, flagText, bestTextTop, scrimCss } from '../../../utils/gradientTextCheck.js'
+import { chooseScrim, textCheck, checkMessage, checkMethod, flagText, bestTextTop, scrimCss } from '../../../utils/gradientTextCheck.js'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
 import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import '../../../styles/tool-previews/gradient-preview-dialog.css'
 
 const NAV = { desktop: 76, phone: 60 }
+const MORE_BAND = 56 // the "More below" band under a phone's scene; the check's ring and panel stop above it
 const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from your gradient.'
 
 /**
@@ -106,7 +107,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
   const failing = Boolean(result && !result.ok)
   const showFixes = hero && check && result && (failing || moved || scrimOn)
-  const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH : true
+  const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH - (phone ? MORE_BAND : 0) : true
 
   const flag = hero && result && check ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
   const copyButton = (
@@ -115,10 +116,10 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
     </button>
   )
   const overlay = hero && check && ring ? (
-    <div className="gpv-layer">
+    <div className="gpv-layer" style={phone ? { bottom: MORE_BAND, overflow: 'hidden' } : undefined}>
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
-      <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
-        {result && <p role="status">{checkMessage(result, g.type)}</p>}
+      <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: phone ? 4 : 12 }) }}>
+        {result && <p role="status">{checkMessage(result, g.type)}<span className={phone ? 'sr-only' : undefined}>{checkMethod(result)}</span></p>}
         {showFixes && (
           <div className="gpv-fixes">
             <button type="button" aria-pressed={moved} onClick={toggleMove}>Move text up</button>
