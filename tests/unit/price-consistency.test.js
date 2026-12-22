@@ -100,9 +100,13 @@ const SCANNED = /\.(?:jsx?|css|json)$/
 // CHECKED and prop up the "checked >=" floor at the foot of this file, whose job
 // is to prove the guard still has teeth. Only a few literal amounts remain on
 // rendered surfaces; the floor's own comment names them.
+//
+// src/data/kitSlots is generated from the brand kits: the sample copy on their
+// made-up shop, invoice and dashboard pages. No tier of ours is named there.
 const NOT_A_SURFACE = new Set([
   path.join(SRC, 'data', 'pipeline.js'),
   path.join(SRC, 'data', 'moduleBoard.js'),
+  path.join(SRC, 'data', 'kitSlots'),
 ])
 
 const rel = (file) => path.relative(REPO, file).split(path.sep).join('/')
@@ -110,8 +114,8 @@ const rel = (file) => path.relative(REPO, file).split(path.sep).join('/')
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) return walk(full)
     if (NOT_A_SURFACE.has(full)) return []
+    if (entry.isDirectory()) return walk(full)
     return SCANNED.test(entry.name) ? [full] : []
   })
 }
