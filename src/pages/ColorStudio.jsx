@@ -219,7 +219,7 @@ export default function ColorStudio({ onCopy, toast }) {
     // `.stc` is the root every selector in semantic-color.css is scoped under.
     <ToolLayout className="stc" title="Semantic Colour" titleId="stc-title" items={items} primary={primary}>
       {panel && <ProjectPanel mode={panel} toast={toast} onClose={() => setPanel(null)} />}
-      {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={documentProjectName(exportProjectName({ projects, design }))} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={exportProjectName({ projects, design })} onClose={() => setExportOpen(false)} />}
       <div className="stc-page">
         <div className="stc-controls">
           <StartFromMenu activeBundle={api.activeBundle} infoHue={api.infoHue} baseIdx={api.baseIdx} onPick={api.pickBundle} />

@@ -21,6 +21,7 @@
 
 import { EXPORT_THEMES, THEME_ROW_FORMATS, isThemeRowFormat, themeHasRow, themeHasPage, isV2ExportTheme } from '../../src/data/exportThemes.js'
 import { assertThemeAccess } from './themeAccess.js'
+import { failureFields } from './errorSite.js'
 import { editsTooLarge } from './exportThemes/v2/kitEdits.js'
 
 export const MAX_THEME_BODY_CHARS = 256 * 1024
@@ -75,14 +76,8 @@ export function withFreeCredit(html) {
 // One document of every page, for printing (fonts embedded) or for a zip (fonts beside it).
 const zipOf = (E, files, top) => E.zipFiles(files, top)
 
-// A published site has no editor to fill a box in: a project that has not named the brand is shown under a plain name, the same in the
-// titles, the stylesheet comments, the README and the logo. (The print documents keep the unwritten name as a box to fill.)
-export const UNNAMED_BRAND = 'Your brand'
-export const SITE_NAME = 'Your name'
-export function siteBrand(brand) {
-  if (brand.name !== UNNAMED_BRAND) return brand
-  return { ...brand, name: SITE_NAME, logo: { ...brand.logo, showcase: { ...brand.logo.showcase, wordmark: SITE_NAME } } }
-}
+// A project that has not named the brand reads the same on the website as in the preview and the file.
+export const siteBrand = (brand) => brand
 
 // A guideline kit's guidelines: the book as a print document, or its website (index.html and assets/) as a zip. `free` (the free kit
 // for a plan that is not Pro) draws every page with the credit on each, so the engine's page cap and credit plate are not applied over it.
@@ -168,23 +163,6 @@ function declaredLength(req) {
   return Number.isFinite(n) && n >= 0 ? n : 0
 }
 
-// The first stack frame inside api/_lib, as a path relative to it with line and column, e.g. "exportThemes/engine/brand.js:95:11".
-// Code positions only, so it is safe to log. The stack opens with "Name: message", and the message can run over several lines, so that
-// head is cut off first and only frame lines ("    at ") are read: a message that quotes a path cannot pass itself off as the throw site.
-function thrownAt(e) {
-  let stack = String(e?.stack ?? '')
-  let head
-  try { head = `${e?.name ?? 'Error'}: ${e?.message ?? ''}` } catch { return '' }
-  if (stack.startsWith(head)) stack = stack.slice(head.length)
-  else if (e?.message) return ''
-  for (const line of stack.split('\n')) {
-    if (!line.startsWith('    at ')) continue
-    const m = /api[\\/]_lib[\\/]([\w./\\-]+:\d+:\d+)/.exec(line)
-    if (m) return m[1].replace(/\\/g, '/')
-  }
-  return ''
-}
-
 /**
  * @param ctx { body, decoded, plan, consume?, engine?, freeKit? }  the session and plan are already checked by the caller; freeKit is
  *            the one guideline kit a plan that is not Pro may download (FREE_KIT by default, a test passes its own)
@@ -255,9 +233,9 @@ export async function serveThemeExport(req, res, { body, decoded, plan, consume,
       console.warn('export theme: build refused', { theme, row, format, code: e.code, message: String(e.message ?? '').slice(0, 200) })
       return res.status(422).json({ code: e.code })
     }
-    // Any other throw: the error name and the code line that threw. Not its message, which can quote the brand's own copy. Never the uid,
+    // Any other throw: the error name, its code and the code line that threw. Not its message, which can quote the brand's own copy. Never the uid,
     // the email, the project name or the design.
-    console.error('export theme: build failed', { theme, row, format, name: e?.name, at: thrownAt(e) })
+    console.error('export theme: build failed', { theme, row, format, ...failureFields(e) })
     return res.status(500).json({ error: 'The document could not be created', code: 'build_failed' })
   }
 }
