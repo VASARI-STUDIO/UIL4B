@@ -211,8 +211,8 @@ export default function TintTool({ onCopy, toast }) {
   const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
   const { requireLogin } = useLoginPrompt()
   const gatedDownload = useGatedDownload()
-  // The project's ramp as it stood on opening: typing another colour writes over the working copy.
-  const [ownTints] = useState(() => design?.tints)
+  // The project's own ramp as last opened or saved: typing another colour writes over the working copy.
+  const ownTintsRef = useRef(design?.tints)
   const carried = readTintDraft()
   // With no hand-off, a project that already has colours is tinted from its own
   // active colour; the blue below is only the example a blank project opens on.
@@ -692,7 +692,7 @@ export default function TintTool({ onCopy, toast }) {
   // saved, so the project keeps exactly what is on screen and copied. Where it
   // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
-    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints })
+    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints: ownTintsRef.current })
     saveProject(name, { patch })
     setSaveOpen(false)
     toast?.({
@@ -712,6 +712,7 @@ export default function TintTool({ onCopy, toast }) {
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`
+    ownTintsRef.current = patch.tints
   const trackChroma = Math.min(0.12, scale.chroma)
   const lightnessTrack = `linear-gradient(90deg,${oklchToHex(0.3, trackChroma, scale.hue)},${oklchToHex(0.93, trackChroma, scale.hue)})`
   const saturationTrack = `linear-gradient(90deg,${oklchToHex(0.62, 0, scale.hue)},${oklchToHex(0.62, Math.max(0.04, scale.chroma * 1.5), scale.hue)})`
