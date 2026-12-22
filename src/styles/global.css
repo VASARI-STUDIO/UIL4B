@@ -3120,6 +3120,12 @@ html.lenis{scroll-behavior:auto!important}
      that takes keyboard focus behind the bar counts as already in view, so the
      browser does not scroll it clear and the focused control stays hidden. */
   html.has-tabbar{scroll-padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
+  /* The fixed header does the same at the top, on Shift+Tab. This is a margin on
+     the focused control and not scroll padding on the page: padding adds to the
+     scroll-margin that anchor targets already carry and would land them a header
+     too low. Zero specificity, so a page's own scroll-margin still wins. The home
+     page sets its own scroll padding, and a dialog scrolls under no header. */
+  :where(html:not(:has(.spectrum-home))) :where(:focus-visible:not([role="dialog"] *)){scroll-margin-top:var(--chrome-h)}
 }
 /* A phone on its side, or 200% zoom: a fixed bar a quarter of the height leaves
    little page. The tab bar stops being fixed and sits at the foot of the page

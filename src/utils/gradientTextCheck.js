@@ -116,9 +116,14 @@ export function checkMessage(res, type) {
     : res.failFrom == null
       ? ' Under 4.5:1 across the text.'
       : ` Under 4.5:1 from ${res.failFrom}% ${ALONG[type] || 'along the fill'}.`
+  return head + drops
+}
+
+/** How the check was made, after the result. A phone has no room to show it, so there it is only spoken. */
+export function checkMethod(res) {
   const how = res.sampled ? ' Sampled under the text.' : ''
   const approx = res.approximate ? ' Approximate: an sRGB sample of an OKLCH blend.' : ''
-  return head + drops + how + approx
+  return how + approx
 }
 
 /** The footer flag: "Hero text 5.8:1" when it passes, else what it needs. The ring covers the headline, sub copy and buttons. */

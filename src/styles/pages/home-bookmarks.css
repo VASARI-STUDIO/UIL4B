@@ -158,7 +158,6 @@
   grid-column: 1 / -1; height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
   border-bottom: 1px solid rgba(var(--hm-ink-rgb), .08); font-size: 14px; font-weight: 500;
 }
-.bm-win-n { margin-left: auto; font-size: 13px; font-weight: 400; color: rgba(var(--hm-ink-rgb), .62); }
 .bm-side {
   box-sizing: border-box; padding-top: 8px; background: var(--hm-well); border-right: 1px solid rgba(var(--hm-ink-rgb), .08);
   display: flex; flex-direction: column; min-width: 0;
@@ -345,7 +344,6 @@
   background: var(--hm-well); overflow: hidden;
 }
 .bmp-win-h { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.bmp-win-n { margin-left: auto; font-size: 13px; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-grp { border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
 .bmp-pane + .bmp-grp { border-top-color: transparent; }
 .bmp-gh {

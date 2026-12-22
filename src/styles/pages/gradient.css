@@ -1601,7 +1601,7 @@
 /* The phone dock: Copy CSS is the action, Save or share the icon beside it. */
 @media (max-width: 767px) {
   .grd .tl-dock { gap: 8px; }
-  .grd .tl-dock .grd-dock-save { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border-radius: 999px; }
+  .grd .tl-dock .grd-dock-save { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border-radius: 999px; border: 1px solid var(--tl-dim); color: var(--tl-ink); }
   .grd .tl-dock .grd-dock-copy { flex: 1 1 auto; }
 }
 
@@ -1734,7 +1734,11 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   background: var(--tl-card);
   box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
 }
-.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 44px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+/* The scrim sits under the sheet and over the page; the stage stays above it, so the gradient being
+   edited keeps its true colours. */
+.grd .grd-scrim { position: fixed; inset: 0; z-index: 55; background: var(--scrim); }
+.grd:has(.grd-sheet) .grd-stage { position: relative; z-index: 56; }
+.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 60px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
 .grd .grd-sheet-x {
   position: absolute; top: var(--s-2); right: var(--s-2);
   width: 44px; height: 44px; display: grid; place-items: center;
@@ -1746,7 +1750,7 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--s-4) var(--s-5);
+  padding: var(--s-2) var(--s-4) var(--s-5);
 }
 .grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; display: flex; flex-direction: column; }
 /* Sheet only: the selected stop's editor sits directly under the stop list; the lock note and the

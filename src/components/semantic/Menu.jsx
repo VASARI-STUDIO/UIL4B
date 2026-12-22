@@ -1,10 +1,11 @@
 // One menu for the page: a popover on desktop and tablet, a bottom sheet on a phone.
 // It uses the toolbar's own popover and sheet classes, so it looks and dismisses the
 // way the rest of the tool does (Escape, a press outside, focus in and back).
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import usePopover from '../../hooks/usePopover'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import useToolSheet from '../../hooks/useToolSheet'
 import SemIcon from './SemIcon'
 
 export default function Menu({ label, title = label, trigger, groups = [], children, align = 'start', note, className = '' }) {
@@ -12,7 +13,22 @@ export default function Menu({ label, title = label, trigger, groups = [], child
   const phone = useMediaQuery('(max-width: 767px)')
   const id = useId()
   const close = useCallback(() => setOpen(false), [])
-  const { triggerRef, popRef } = usePopover(open, close)
+  const { triggerRef, popRef } = usePopover(open, close, { modal: phone })
+  // The phone sheet is a real modal: it sits at the end of <body>, so Tab has to be held inside it.
+  // usePopover keeps Escape.
+  useToolSheet(open && phone, close, { ref: popRef, escape: false, returnFocusTo: triggerRef })
+  // A tap on the scrim closes this sheet only. Caught on window, ahead of the Roles sheet's own
+  // document listener, which would otherwise take it as a tap behind itself and close too.
+  useEffect(() => {
+    if (!open || !phone) return undefined
+    const onScrim = (e) => {
+      if (e.target !== popRef.current?.previousElementSibling) return
+      e.stopPropagation()
+      setOpen(false)
+    }
+    window.addEventListener('click', onScrim, true)
+    return () => window.removeEventListener('click', onScrim, true)
+  }, [open, phone, popRef])
   const closeToTrigger = () => { setOpen(false); triggerRef.current?.focus() }
 
   const body = (
@@ -38,8 +54,8 @@ export default function Menu({ label, title = label, trigger, groups = [], child
   const panel = open && (phone
     ? createPortal(
       <div className="tl-sheet-layer stc-sheet-layer">
-        <div className="tl-sheet-scrim" aria-hidden="true" onClick={close} />
-        <div id={id} ref={popRef} className="tl-sheet" role="dialog" aria-label={title} tabIndex={-1}>
+        <div className="tl-sheet-scrim" aria-hidden="true" />
+        <div id={id} ref={popRef} className="tl-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
           <span className="tl-sheet-grab" aria-hidden="true" />
           <div className="tl-sheet-head">
             <span className="tl-sheet-title">{title}</span>

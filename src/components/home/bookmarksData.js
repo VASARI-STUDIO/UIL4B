@@ -5,7 +5,7 @@ import { BLUE, INK, KIT_COLOURS, PHOTO, WHITE } from './uil4bKit.js'
 // DATA AND GEOMETRY FOR THE BOOKMARKS SECTION (`#bookmarks`). No React here, so
 // the rules the tour and the lines depend on can be tested on their own.
 
-// The thirteen tools, in window order: [tool id, glyph key, group]. The name and
+// The tools outside beta, in window order: [tool id, glyph key, group]. The name and
 // the link come from the tool tree, so a renamed or removed tool shows up here.
 const TOOL_ROWS = [
   ['palette', 'palette', 0], ['semantic', 'semantic', 0], ['tint', 'tint', 0],

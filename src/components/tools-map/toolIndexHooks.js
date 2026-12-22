@@ -21,14 +21,15 @@ export function useMediaOn(query) {
 }
 
 // The row that is hovered or focused, after a short intent delay so a pointer crossing the list
-// doesn't flicker the plate.
-export function useIntent(initialId) {
-  const [shown, setShown] = useState(initialId)
+// doesn't flicker the plate. A pick belongs to the `key` it was made under: when the key changes (a
+// new search), `shown` is empty until a row is picked again, so the caller falls back to its first.
+export function useIntent(initialId, key = '') {
+  const [picked, setPicked] = useState({ id: initialId, key })
   const timer = useRef(0)
   useEffect(() => () => clearTimeout(timer.current), [])
   const intent = (id) => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setShown(id), INTENT_MS)
+    timer.current = setTimeout(() => setPicked({ id, key }), INTENT_MS)
   }
-  return [shown, intent]
+  return [picked.key === key ? picked.id : undefined, intent]
 }

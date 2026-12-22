@@ -160,7 +160,8 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
 
       await page.getByRole('button', { name: 'Add a stop' }).click()
       await expect(stopSelect(page, 3)).toBeVisible()
-      const added = rgbOf(await stopHex(page, 3))
+      // Halfway between the two, so its row is the second.
+      const added = rgbOf(await stopHex(page, 2))
       const oklchMid = await browserMid(page, 'oklch', '#FFD84D', '#F0436A')
       expect(within(added, oklchMid, 2), `new stop ${added} is the browser's OKLCH mid ${oklchMid}`).toBe(true)
       expect(within(added, control, 8), 'and it is not the sRGB blend').toBe(false)
@@ -174,7 +175,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await page.getByRole('button', { name: 'Add a stop' }).click()
       await expect(stopSelect(page, 3)).toBeVisible()
       const srgbMid = await browserMid(page, 'srgb', '#FFD84D', '#F0436A')
-      expect(within(rgbOf(await stopHex(page, 3)), srgbMid, 2)).toBe(true)
+      expect(within(rgbOf(await stopHex(page, 2)), srgbMid, 2)).toBe(true)
     })
 
     // ── 3 · the preset tile ────────────────────────────────────────────────

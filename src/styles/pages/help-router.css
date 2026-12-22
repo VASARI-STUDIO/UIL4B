@@ -400,3 +400,6 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
 @media(max-width:374px){
   .hlp .rd-end{margin-top:calc(96px - var(--cpg-sec))}
 }
+
+/* Matches sit close under the search, so one is in view above a phone keyboard. */
+.hlp .hlf + .hlr-found{margin-top:calc(var(--s-4) - var(--cpg-sec))}
