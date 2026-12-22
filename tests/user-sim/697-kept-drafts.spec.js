@@ -47,10 +47,24 @@ for (const width of WIDTHS) {
 }
 
 test('a draft another account wrote in this tab is dropped', async ({ page }) => {
+  await signIn(page)
   await go(page, '/feedback')
   const message = page.locator('textarea.fb-textarea')
   await message.fill('Written by someone who has since signed out')
   await page.evaluate(() => sessionStorage.setItem('vs-draft-owner', JSON.stringify('someone-else')))
   await page.reload()
   await expect(message).toHaveValue('')
+})
+
+// MUTATION: drop the typeParam test from the `saved` choice in Feedback.jsx.
+test('a link that names a type wins over a draft of another type', async ({ page }) => {
+  await go(page, '/feedback')
+  const message = page.locator('textarea.fb-textarea')
+  await message.fill('An idea for the palette builder')
+  await go(page, '/feedback?type=help')
+  await expect(message).toHaveValue('')
+  await expect(page.getByRole('radio', { name: /help/i })).toBeChecked()
+  // The earlier draft was left alone, and a link of its own type brings it back.
+  await go(page, '/feedback?type=feature')
+  await expect(message).toHaveValue('An idea for the palette builder')
 })

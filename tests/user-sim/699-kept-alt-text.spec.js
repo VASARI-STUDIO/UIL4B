@@ -2,9 +2,8 @@
 // without asking the AI again, and forgets them when removed or on an account
 // change.
 //
-// MUTATIONS these must catch: skip the loadAltKept effect in
-// AltTextGenerator.jsx (rows gone); skip saveAltKept (same); remove the owner
-// check in loadAltKept (the last test).
+// MUTATIONS these must catch: skip keeper.load in AltTextGenerator.jsx (rows
+// gone); skip keeper.save (same). Each later test names its own.
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 
@@ -66,42 +65,77 @@ for (const width of [390, 1440]) {
   })
 }
 
-test('another account does not see what was kept', async ({ page }) => {
+/** Marks every kept picture as belonging to some other account. */
+const giveAway = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const req = indexedDB.open('uil4b-alt-text')
+  req.onerror = () => reject(req.error)
+  req.onsuccess = () => {
+    const tx = req.result.transaction('pictures', 'readwrite')
+    const store = tx.objectStore('pictures')
+    const all = store.getAll()
+    all.onsuccess = () => all.result.forEach(row => store.put({ ...row, owner: 'someone-else' }))
+    tx.oncomplete = () => { req.result.close(); resolve() }
+  }
+}))
+
+const stored = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const req = indexedDB.open('uil4b-alt-text')
+  req.onerror = () => reject(req.error)
+  req.onsuccess = () => {
+    const count = req.result.transaction('pictures').objectStore('pictures').count()
+    count.onsuccess = () => { req.result.close(); resolve(count.result) }
+  }
+}))
+
+// MUTATION: in load(), show every row (drop the owner filter), or delete other
+// owners' rows even when `owner` is null.
+test('a signed-out load hides a signed-in account\'s pictures and keeps them', async ({ page }) => {
   await go(page, '/create/alt-text')
   await addPicture(page)
-  // Mark the kept rows as some other account's.
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    const req = indexedDB.open('uil4b-alt-text')
-    req.onerror = () => reject(req.error)
-    req.onsuccess = () => {
-      const tx = req.result.transaction('rows', 'readwrite')
-      const store = tx.objectStore('rows')
-      const get = store.get('current')
-      get.onsuccess = () => store.put({ ...get.result, owner: 'someone-else' }, 'current')
-      tx.oncomplete = () => { req.result.close(); resolve() }
-    }
-  }))
+  await expect.poll(() => stored(page)).toBe(1)
+  await giveAway(page)
   await page.reload()
   await expect(page.locator('.alt-dropzone')).toBeVisible()
   await expect(page.locator('.alt-row img')).toHaveCount(0)
+  expect(await stored(page)).toBe(1)
 })
 
-test('Clear data in Settings removes the kept pictures and the drafts', async ({ page }) => {
-  await go(page, '/feedback')
-  await page.locator('textarea.fb-textarea').fill('A draft to clear')
+// MUTATION: make save() delete the rows that are not in its own list.
+test('two tabs keep each other\'s pictures', async ({ context, page }) => {
+  await go(page, '/create/alt-text')
+  const other = await context.newPage()
+  await go(other, '/create/alt-text')
+  await addPicture(page)
+  await addPicture(other)
+  await expect.poll(() => stored(page)).toBe(2)
+  await page.reload()
+  await expect(page.locator('.alt-row img')).toHaveCount(2)
+})
+
+// MUTATION: remove the postMessage in dropAltKept.
+test('Clear data empties a second tab, which does not write back', async ({ context, page }) => {
   await go(page, '/create/alt-text')
   await addPicture(page)
-  await page.reload()
-  await expect(page.locator('.alt-row-ready')).toHaveCount(1)
-  await go(page, '/settings')
-  await page.locator('#settab-data').click()
-  await page.locator('#set-data').getByRole('button', { name: 'Clear data' }).click()
-  // Mutation: drop the dropAltKept or dropDrafts call in Settings.jsx deleteAllData.
-  await page.getByRole('button', { name: 'Confirm clear' }).click()
-  await expect(page.getByRole('button', { name: 'Clear data' })).toBeVisible()
+  const settings = await context.newPage()
+  await go(settings, '/settings')
+  await settings.getByRole('button', { name: 'Clear data' }).click()
+  await settings.getByRole('button', { name: /confirm/i }).click()
+  await expect(page.locator('.alt-row')).toHaveCount(0)
+  await addPicture(page)
+  await expect.poll(() => stored(page)).toBe(1)
+})
+
+// MUTATION: remove the dropAltKept call in App.jsx and the postMessage.
+test('signing out in a second tab empties this one', async ({ context, page }) => {
+  await signIn(page, { plan: 'free' })
   await go(page, '/create/alt-text')
-  await expect(page.locator('.alt-dropzone')).toBeVisible()
-  await expect(page.locator('.alt-row img')).toHaveCount(0)
-  await go(page, '/feedback')
-  await expect(page.locator('textarea.fb-textarea')).toHaveValue('')
+  await addPicture(page)
+  const other = await context.newPage()
+  await signIn(other, { plan: 'free' })
+  await go(other, '/create/alt-text')
+  await expect(other.locator('.alt-row img')).toHaveCount(1)
+  await go(other, '/settings')
+  await other.locator('#set-account').getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.locator('.alt-row')).toHaveCount(0)
+  await expect.poll(() => stored(page)).toBe(0)
 })

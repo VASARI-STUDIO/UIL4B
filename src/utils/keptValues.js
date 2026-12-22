@@ -41,19 +41,21 @@ export function onDraftsDropped(tell) {
 /** Removes every draft, in storage and on an open page. */
 export function dropDrafts() {
   Object.values(DRAFT_KEYS).forEach(key => writeKept(key, undefined, { session: true }))
+  writeKept(OWNER_KEY, undefined, { session: true })
   listeners.forEach(tell => tell())
 }
 
 /**
- * Names the account now on this tab. Drafts written by an account are dropped
- * when it signs out or another signs in; a signed-out visitor's drafts follow
- * them into their account.
+ * Names the account now on this tab. Another account's drafts are dropped; a
+ * signed-out visitor's follow them into their account. Signed out drops nothing
+ * here (the sign-in library may only have failed): App calls dropDrafts for a
+ * sign-out it saw.
  */
 export function claimDrafts(uid) {
   const owner = readKept(OWNER_KEY, { session: true })
-  const next = uid || undefined
-  if (owner && owner !== next) dropDrafts()
-  writeKept(OWNER_KEY, next, { session: true })
+  if (!uid) return
+  if (owner && owner !== uid) dropDrafts()
+  writeKept(OWNER_KEY, uid, { session: true })
 }
 
 const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b)

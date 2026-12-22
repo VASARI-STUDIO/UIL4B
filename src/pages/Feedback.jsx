@@ -94,11 +94,13 @@ export default function Feedback({ toast }) {
   // starts from the link: read once, for the first render, since the form is the
   // user's after that.
   // Failing that, what was being typed comes back after a reload or Back. A
-  // link that seeds its own message wins over a draft started somewhere else.
+  // link that seeds its own message, or names another type, wins over a draft
+  // started somewhere else.
   const [saved] = useState(() => {
     const kept = readKept(DRAFT_KEYS.feedback, { session: true })
     const seeded = !!brokenPage || paymentFailed
-    return TYPES.some(x => x.id === kept?.type) && (!seeded || kept.from === window.location.search) ? kept : null
+    const fits = TYPES.some(x => x.id === kept?.type) && (!typeParam || kept.type === typeParam)
+    return fits && (!seeded || kept.from === window.location.search) ? kept : null
   })
   const restored = delivery.status === 'sent' || delivery.status === 'sending' ? delivery.draft : delivery.draft ?? saved
   const seedMessage = brokenPage
@@ -142,9 +144,9 @@ export default function Feedback({ toast }) {
     if (delivery.status === 'sent') return
     const typed = (message !== seedMessage || subject !== seedSubject || contact !== '') && !!(message || subject || contact)
     // Arriving from a link that seeds its own message leaves an earlier draft alone.
-    if (!typed && seedMessage + seedSubject && readKept(DRAFT_KEYS.feedback, { session: true })?.from !== window.location.search) return
+    if (!typed && (seedMessage || seedSubject || typeParam) && readKept(DRAFT_KEYS.feedback, { session: true })?.from !== window.location.search) return
     writeKept(DRAFT_KEYS.feedback, typed ? { type, subject, message, contact, from: window.location.search } : undefined, { session: true })
-  }, [type, subject, message, contact, seedMessage, seedSubject, delivery.status])
+  }, [type, subject, message, contact, seedMessage, seedSubject, typeParam, delivery.status])
   useEffect(() => onDraftsDropped(() => {
     setType('feature')
     setSubject('')

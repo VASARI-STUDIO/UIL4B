@@ -8,7 +8,7 @@ import {
 import MenuSelect from '../components/tool/MenuSelect'
 import { AI_LIMITS } from '../config/plans'
 import { useAuth } from '../contexts/AuthContext'
-import { loadAltKept, saveAltKept } from '../utils/altTextStore'
+import { createAltKeeper, onAltCleared } from '../utils/altTextStore'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -215,21 +215,27 @@ export default function AltTextGenerator({ toast }) {
     setAccount(uid)
     if (account) setItems([])
   }
-  const [restored, setRestored] = useState(false)
+  const [keeper] = useState(createAltKeeper)
+  // Whose pictures have been read in; nothing is saved for an account before that.
+  const [loadedFor, setLoadedFor] = useState()
   useEffect(() => {
-    if (authLoading || restored) return undefined
+    if (authLoading) return undefined
     let cancelled = false
-    loadAltKept(uid).then(rows => {
+    keeper.load(uid).then(rows => {
       if (cancelled) return
-      if (rows.length) setItems(prev => [...rows, ...prev])
-      setRestored(true)
+      if (rows.length) setItems(prev => [...rows.filter(r => !prev.some(p => p.id === r.id)), ...prev])
+      setLoadedFor(uid)
     })
     return () => { cancelled = true }
-  }, [authLoading, restored, uid])
+  }, [keeper, authLoading, uid])
   useEffect(() => {
-    // Rows still being read in are not yet worth writing over what is held.
-    if (restored && !items.some(it => it.status === 'pending')) saveAltKept(uid, items)
-  }, [restored, items, uid])
+    if (loadedFor === uid) keeper.save(uid, items)
+  }, [keeper, loadedFor, items, uid])
+  // Another tab cleared the data or signed out: empty this page too.
+  useEffect(() => onAltCleared(() => {
+    stopRef.current = true
+    setItems([])
+  }), [])
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {
@@ -278,8 +284,14 @@ export default function AltTextGenerator({ toast }) {
     handleFiles(e.dataTransfer.files)
   }
 
-  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id))
-  const clearAll = () => setItems([])
+  const removeItem = (id) => {
+    keeper.remove([id])
+    setItems(prev => prev.filter(it => it.id !== id))
+  }
+  const clearAll = () => {
+    keeper.remove(items.map(it => it.id))
+    setItems([])
+  }
 
   const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
