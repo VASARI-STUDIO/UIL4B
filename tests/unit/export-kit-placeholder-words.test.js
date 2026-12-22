@@ -20,3 +20,8 @@ for (const kit of KITS) {
     }
   })
 }
+
+test('Foundry website: with no description, the line stands under the name (and the name is never said twice)', async () => {
+  const html = (await import('node:fs')).readFileSync(new URL('../../api/_lib/exportThemes/fonts/v2/sites/38-foundry.html', import.meta.url), 'utf8')
+  assert.match(html, /<p>\$\{esc\(B\.about \|\| \(whole === B\.name \? "" : whole\)\)\}<\/p>/)
+})
