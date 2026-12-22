@@ -641,3 +641,35 @@ for (const width of [390, 1440]) {
     await expect.poll(read).toEqual({ over: 0, clipped: true, drawn: true })
   })
 }
+
+// BREAK: put useFitHeight's phone least height back to 360 and the 390x600 case fails.
+for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) {
+  test(`at ${width}x${height} Font Pair's preview ends above the dock and no family name breaks inside a word`, async ({ page }) => {
+    watch(page, `a designer pairing fonts at ${width}x${height}`)
+    await page.setViewportSize({ width, height })
+    await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    await expect.poll(() => page.evaluate(() => {
+      const top = (s) => document.querySelector(s).getBoundingClientRect()
+      return top('.fpr-dock').top - top('.fpr-stage .ps-dock').bottom
+    }), 'the picker and Faces sit clear of the dock').toBeGreaterThanOrEqual(0)
+    const words = await page.locator('.ttn-vs .fam-word:visible, .fpr-pill-n .fam-word:visible').evaluateAll((els) => els.map((e) => ({ word: e.textContent, lines: e.getClientRects().length })))
+    expect(words.length).toBeGreaterThanOrEqual(4)
+    expect(words.filter((w) => w.lines !== 1)).toEqual([])
+  })
+}
+
+// BREAK: save only the changed side in FontMatcher's savePair and the body reads Inter after the reload.
+test('a pair with one side changed is the same pair after a reload', async ({ page }) => {
+  watch(page, 'a designer who changed only the heading weight, then came back')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/font-pair')
+  const names = page.locator('.fpr-fam .fpr-fam-name')
+  await expect(names).toHaveCount(2)
+  const before = await names.allTextContents()
+  const card = page.locator('.fpr-fam').first()
+  await card.getByRole('button', { name: /weight/i }).first().click()
+  await page.locator('.fpr-wmenu button, [role="menuitemradio"], [role="option"]').filter({ hasText: '700' }).first().click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').fonts?.body?.family)).toBe(before[1])
+  await page.reload()
+  await expect(names).toHaveText(before)
+})

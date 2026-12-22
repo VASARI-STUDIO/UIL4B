@@ -145,6 +145,8 @@
 .tpv-host>.ps--phone>.ps-head{height:52px;border-bottom:0}
 .tpv-host>.ps--phone>.ps-info{min-height:40px;padding-block:0}
 .tpv-host>.ps--phone>.ps-info [data-scale-label]{display:none}
+/* On a short phone the empty status row gives its height to the scene; it stays in the page as the live region. */
+@media (max-width:767px) and (max-height:760px){.tpv-host>.ps--phone>.ps-info:has(>.ps-trace:empty):not(:has(>.ps-flag)){min-height:0;height:0;padding:0;border:0;overflow:hidden}}
 .tpv-host>.ps--phone .ps-dock{padding-block:6px calc(6px + env(safe-area-inset-bottom))}
 .tpv-host>.ps--phone .ps-pick{white-space:nowrap;padding-inline:var(--s-3)}
 .tpv-host>.ps--phone .ps-dock :is(.ps-pick,.ps-quiet,.ps-tog){height:44px}

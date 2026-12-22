@@ -26,6 +26,7 @@ import {
 } from '../utils/fontImport'
 import { categoryLabel, categoryWord, weightCount } from '../utils/fontGallery'
 import { shortFamilyName } from '../utils/familyLabel'
+import FamilyWords from '../components/tool/FamilyWords'
 import { getLenis } from '../hooks/useSmoothScroll.js'
 import { consumePairDraft, ownTypeScale, readPairDraft, setScaleDraft } from '../utils/typeHandoff'
 // The shared sheets for the font picker, the catalogue notice and the loader,
@@ -432,25 +433,36 @@ export default function FontMatcher({ onCopy, toast }) {
     })
   }, [toast, restorePair])
 
+  // Every change saves the whole pair. The page can open on a pair the project does not hold yet
+  // (PAIR_FALLBACK), so saving one side alone would leave the other to change on the next load.
+  const savePair = useCallback((side, font, weight) => {
+    const h = side === 'heading' ? font : headingFont
+    const b = side === 'body' ? font : bodyFont
+    setFonts({
+      ...(h ? { heading: { family: h.family, weight: side === 'heading' ? weight : headingW, category: h.category } } : {}),
+      ...(b ? { body: { family: b.family, weight: side === 'body' ? weight : bodyW, category: b.category } } : {}),
+    })
+  }, [headingFont, bodyFont, headingW, bodyW, setFonts])
+
   const chooseHeading = useCallback((font) => {
     const w = font.variants.includes(headingW) ? headingW : headingWeight(font)
     if (font.family !== headingName) remember()
     setHeadingName(font.family)
     setHeadingW(w)
-    setFonts({ heading: { family: font.family, weight: w, category: font.category } })
+    savePair('heading', font, w)
     // The phone has no room to see the pair change under the sheet, so it
     // confirms a new heading the way a new body is confirmed.
     if (!desktop && font.family !== headingName) pairToast(snapshot, font.family, bodyName)
-  }, [headingW, headingName, bodyName, desktop, snapshot, remember, setFonts, pairToast])
+  }, [headingW, headingName, bodyName, desktop, snapshot, remember, savePair, pairToast])
 
   const chooseBody = useCallback((font) => {
     const w = font.variants.includes(bodyW) ? bodyW : bodyWeight(font)
     if (font.family !== bodyName) remember()
     setBodyName(font.family)
     setBodyW(w)
-    setFonts({ body: { family: font.family, weight: w, category: font.category } })
+    savePair('body', font, w)
     if (font.family !== bodyName) pairToast(snapshot, headingName, font.family)
-  }, [bodyW, bodyName, headingName, snapshot, remember, setFonts, pairToast])
+  }, [bodyW, bodyName, headingName, snapshot, remember, savePair, pairToast])
 
   // NB: not named `usePair` — a `use…` identifier makes the rules-of-hooks lint
   // treat every call site as a hook call, which it is not.
@@ -797,7 +809,7 @@ export default function FontMatcher({ onCopy, toast }) {
       onPickFont={chooseHeading}
       onWeight={(w) => {
         setHeadingW(w)
-        setFonts({ heading: { family: headingFont.family, weight: w, category: headingFont.category } })
+        savePair('heading', headingFont, w)
       }}
       headAction={shuffleButton}
     />
@@ -813,7 +825,7 @@ export default function FontMatcher({ onCopy, toast }) {
       onPickFont={chooseBody}
       onWeight={(w) => {
         setBodyW(w)
-        setFonts({ body: { family: bodyFont.family, weight: w, category: bodyFont.category } })
+        savePair('body', bodyFont, w)
       }}
       headAction={(
         <ToolButton
@@ -873,7 +885,7 @@ export default function FontMatcher({ onCopy, toast }) {
       ref={varsRef({ '--fpr-fam-ff': fontStack(font), '--fpr-fam-fw': String(weight) })}
     >
       <span className="fpr-pill-l">{label}</span>
-      <span className="fpr-pill-n">{shortFamilyName(font.family)}</span>
+      <span className="fpr-pill-n"><FamilyWords name={shortFamilyName(font.family)} /></span>
     </button>
   )
 

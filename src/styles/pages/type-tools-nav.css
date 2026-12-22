@@ -35,6 +35,8 @@
 .ttn-link[aria-current="page"] .ttn-v { color: var(--v3-ink); }
 .ttn-mono { font-family: var(--mono, 'Geist Mono', ui-monospace, monospace); font-size: 14px; font-weight: 400; }
 .ttn-ls, .ttn-vs { display: none; }
+/* One word of a family name (FamilyWords): whole, or cut with an ellipsis when it is wider than its label. */
+.fam-word { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
 @media (hover: hover) and (pointer: fine) {
   .ttn-link:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
   .ttn-link:hover .ttn-v { color: var(--v3-ink); }
@@ -50,13 +52,18 @@
   .ttn-lw, .ttn-vw { display: none; }
   .ttn-ls, .ttn-vs { display: block; max-width: 100%; }
   /* a long family wraps by whole words inside the pill, never cut */
-  .ttn-vs { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+  .ttn-vs { white-space: normal; text-wrap: balance; }
   .ttn-ls { font-size: 13px; line-height: 16px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 70%, var(--v3-ground)); }
   /* role 16 + two family lines of 14 = 44: a wrapped name still fits the 44px pill, so the strip stays one 52px row */
   .ttn-vs { font-size: 12px; line-height: 14px; }
   .ttn-link[aria-current="page"] .ttn-ls { color: var(--v3-ink); }
   .ttn-l, .ttn-v { display: contents; }
   .ttn-v { color: inherit; }
+}
+/* At 320 the ratio needs less room than a family, so the two names take it. */
+@media (max-width: 359px) {
+  .ttn { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px; }
+  .ttn-link { padding: 0 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :where(html:not([data-reduced-motion="false"])) .ttn-link { transition: none; }
