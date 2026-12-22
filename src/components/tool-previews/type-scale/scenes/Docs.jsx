@@ -107,10 +107,10 @@ export default function Docs({ steps, vars, theme, marks, layout }) {
                 <T s={j.small} as="span" className="tsd-d-t">Python</T>
                 <T s={j.small} as="span" className="tsd-d-copy">Copy</T>
               </div>
-              <T s={j.small} as="pre" mono className="tsd-d-pre is-scroll">
-                {s('curl')} https://api.tideline.example/v2/endpoints {p('\\')}{'\n'}
+              <T s={j.small} as="pre" mono className="tsd-d-pre">
+                {s('curl')} api.tideline.example/v2/endpoints {p('\\')}{'\n'}
                 {'  '}{k('-H')} {s('"Authorization: Bearer $TIDELINE_KEY"')} {p('\\')}{'\n'}
-                {'  '}{k('-d')} url={s('"https://harbour.example/hooks"')} {p('\\')}{'\n'}
+                {'  '}{k('-d')} url={s('"https://hook.example"')} {p('\\')}{'\n'}
                 {'  '}{k('-d')} events[]={s('"shipment.arrived"')} {p('\\')}{'\n'}
                 {'  '}{k('-d')} events[]={s('"berth.changed"')}
               </T>
@@ -124,7 +124,7 @@ export default function Docs({ steps, vars, theme, marks, layout }) {
               <T s={j.small} as="pre" mono className="tsd-d-pre">
                 {p('{')}{'\n'}
                 {'  '}{k('"id"')}{p(':')} {s('"we_8Kp2Qx"')}{p(',')}{'\n'}
-                {'  '}{k('"url"')}{p(':')} {s('"https://harbour.example/hooks"')}{p(',')}{'\n'}
+                {'  '}{k('"url"')}{p(':')} {s('"https://hook.example"')}{p(',')}{'\n'}
                 {'  '}{k('"events"')}{p(':')} {p('[')}{'\n'}
                 {'    '}{s('"shipment.arrived"')}{p(',')}{'\n'}
                 {'    '}{s('"berth.changed"')}{'\n'}
