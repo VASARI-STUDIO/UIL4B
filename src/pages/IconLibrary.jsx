@@ -2503,7 +2503,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     ? <img className={`ied-stage-img ied-stage-wait ${invClass(activeIcon.pack)}`} src={waitSrc} width={inspectPx} height={inspectPx} alt="" aria-hidden="true" />
     : <span className="ied-stage-img ied-stage-wait" style={{ width: inspectPx, height: inspectPx }} aria-hidden="true" />
 
-  const markDirty = () => setSavedState(s => (s === 'saved' ? 'idle' : s))
+  // Set by any change, including one back to a default, so Back knows there is something to keep.
+  const [touched, setTouched] = useState(!!kept)
+  const markDirty = () => { setTouched(true); setSavedState(s => (s === 'saved' ? 'idle' : s)) }
 
   const applyPaste = () => {
     const clean = sanitizeSvgMarkup(pasteText)
@@ -2833,7 +2835,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   useBackOnPhone(true, () => {
     if (savePickerOpen) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName(''); return }
     if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return }
-    if (savedState !== 'saved' && (edited || pasted || pasteText)) {
+    if (savedState !== 'saved' && (touched || edited || pasted || pasteText)) {
       keptEdits.set(keptKey, { size, color, stroke, absStroke, cap, join, rotate, flipH, flipV, pasted, pasteText })
     }
     onClose()

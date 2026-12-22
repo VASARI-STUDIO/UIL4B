@@ -96,6 +96,30 @@ test('/create/icons at 390: Back closes the icon editor, and its unsaved edits a
   await ctx.close()
 })
 
+// BREAK: drop `touched ||` from the Back handler in IconLibrary.jsx -> the saved colour is back on reopening.
+test('/create/icons at 390: a saved icon changed back to the default colour keeps that change after Back', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  watch(page, 'someone on a phone undoing the colour of an icon they saved')
+  const saved = { key: 'vs-custom-icons:1:line', ts: 1, name: 'Saved line', base: 'Saved line', iteration: 1, projectId: null, pack: null, cdn: false, color: '#000000', size: 24, isStroke: true, colored: false, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>' }
+  await page.addInitScript((list) => localStorage.setItem('vs-custom-icons', JSON.stringify(list)), [saved])
+  await go(page, '/create/icons')
+  await expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 })
+  await page.locator('button.ig-mine').click()
+  const tile = page.locator('.ig .ic', { hasText: 'Saved line' })
+  const editor = page.locator('.ied')
+  const colour = (name) => editor.getByRole('radio', { name, exact: true })
+  await tile.click()
+  await expect(colour('Black')).toHaveAttribute('aria-checked', 'true')
+  await colour('Default').click()
+  await expect(colour('Default')).toHaveAttribute('aria-checked', 'true')
+  await page.goBack()
+  await expect(editor).toHaveCount(0)
+  await tile.click()
+  await expect(colour('Default')).toHaveAttribute('aria-checked', 'true')
+  await ctx.close()
+})
+
 test('/create/palette at 390: closing a sheet with Escape leaves no extra history entry', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
