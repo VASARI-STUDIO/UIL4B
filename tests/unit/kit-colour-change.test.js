@@ -70,3 +70,8 @@ test('a colour change is one undo step however many times the picker moved', () 
   store.redo()
   assert.equal(at, 'c')
 })
+
+test('every role is pinned to its colour, so a later rebuild from the base cannot regenerate the others', () => {
+  const next = replaceColour(lensed({ h: 0, s: 0, b: 0, temp: 0 }), RAW[1], NEW)
+  assert.deepEqual(next.overrides, { 0: '#2563EB', 1: '#7C3AED', 2: '#F59E0B', 3: '#DC2626', 4: '#FAFAF9' })
+})
