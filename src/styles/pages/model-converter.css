@@ -146,6 +146,14 @@
 
 .v3d .v3d-canvas:active { cursor: grabbing; }
 
+/* On a touch screen an up or down swipe scrolls the page, even over a loaded
+   model. A drag that starts sideways turns it, and can then tilt it; two fingers
+   zoom. !important beats the inline touch-action OrbitControls writes. */
+@media (pointer: coarse) {
+  .v3d .v3d-canvas { touch-action: pan-y !important; }
+  .v3d .v3d-frame[data-lenis-prevent] { overscroll-behavior: auto; }
+}
+
 /* The canvas is the keyboard's target once a model is open, so its focus ring
    is drawn INSIDE the frame, where the overflow clip cannot cut it off. */
 .v3d .v3d-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--tl-focus); }

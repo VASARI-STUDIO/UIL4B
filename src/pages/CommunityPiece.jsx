@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { MoreButton, Picture, PieceGrid } from '../components/community/pieceUi'
 import { usePageTitle, usePieceActions, useTileMenu } from '../components/community/pieceActions'
 import { isInspiration, makerByHandle, moreFor, pieceById } from '../data/communityShowcase'
+import { PAGE_TITLES } from '../data/routeMetaMap'
 import '../styles/pages/community.css'
 
 const Back = () => (
@@ -45,7 +46,8 @@ function Piece({ piece, toast }) {
   const more = moreFor(piece)
   const saved = actions.saves.has(piece.id)
   const inspiration = isInspiration(piece)
-  usePageTitle(`${piece.title} by ${maker.name} | UI L4B`)
+  // The same title the served head carries.
+  usePageTitle(PAGE_TITLES[`/community/${piece.id}`])
 
   const primary = inspiration ? (
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>
