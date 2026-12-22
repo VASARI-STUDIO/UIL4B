@@ -13,6 +13,7 @@ import { saveBlobAs } from '../utils/iconDownload'
 import { specimenSheetPngBlob } from '../utils/specimenSheetPng'
 import { sheetFileName, specimenSheetSvg, splitStyle, styleVariants, variantPlan } from '../utils/iconStyleVariants'
 import '../styles/pages/icon-style-specimen.css'
+import { holdPageTitle } from '../utils/pageTitle'
 
 // One icon in every style and pack that draws it (/create/icons/:name/styles).
 // The variants come from the suffix rules in utils/iconStyleVariants.js; each is
@@ -61,7 +62,6 @@ export default function IconStyleSpecimen() {
 
   const { pack, name } = parseIconRef(ref)
   const base = ref ? splitStyle(pack, name).base : ''
-  useEffect(() => { if (base) document.title = `${base} in every style | UI L4B` }, [base])
 
   const sheet = useCallback(() => {
     const items = variants.map((v) => ({ glyph: glyphFor(v.ref), packLabel: v.packLabel, styleLabel: v.styleLabel, name: v.name }))
@@ -94,6 +94,12 @@ export default function IconStyleSpecimen() {
   }
 
   const ready = !loading && variants.length > 0
+  // The tab says what is on screen: no icon by this name is not a sheet of styles.
+  const none = !loading && !!ref && !variants.length && !failed
+  useEffect(() => {
+    if (!base) return undefined
+    return holdPageTitle(none ? 'Icon not found | UI L4B' : `${base} in every style | UI L4B`)
+  }, [base, none])
   const packs = useMemo(() => [...new Set(variants.map((v) => v.pack))], [variants])
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
-import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType, matchPath } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import { suppressPhoneBar } from './components/nav/PhoneTabBar'
 import Toast from './components/Toast'
@@ -444,7 +444,9 @@ function AppInner({ toast }) {
     // The dev sheet has no metadata entry on purpose (routeMetaMap is shipped),
     // so it is cleared here the same way, and only where the route exists.
     const devSheetPage = DEV_SHEET && location.pathname.replace(/\/+$/, '') === '/dev/components'
-    const missing = !roadmapPage && !devSheetPage && isUnknownRoute(location.pathname)
+    // A param route with no metadata entry: a real page, still kept out of search.
+    const specimenPage = !!matchPath('/create/icons/:name/styles', location.pathname)
+    const missing = !roadmapPage && !devSheetPage && !specimenPage && isUnknownRoute(location.pathname)
     // THE LOOKUP KEY IS NORMALISED, and it has to be, because the other two
     // readers of this same pathname already are: canonicalUrl() strips a
     // trailing slash (routeMeta.js) and so does isUnknownRoute() one line
@@ -703,6 +705,8 @@ function AppInner({ toast }) {
               {CLIENT_REDIRECT_ROUTES.map(([from, to]) => (
                 <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
               ))}
+              {/* The British spelling of a tool address. */}
+              <Route path="/create/semantic-colour" element={<LegacyRedirect to="/create/semantic-color" />} />
 
               {/* Curated gradient gallery — copy CSS or hand a gradient to the
                   Gradient Generator (?gs= scheme). Renders inside the app-shell. */}

@@ -76,6 +76,7 @@ import { projectSnapshot } from '../../src/utils/designPatch.js'
 import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
 import { countUnknownError } from '../../src/utils/projectCount.js'
+import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../../src/utils/sharedStore.js'
 import { stripCss } from '../helpers/strip-comments.js'
 // Reads the WHOLE app stylesheet, not global.css alone. The rules this file
 // asserts on were split out of global.css into src/styles/deferred/*.css; a test that keeps reading one file after a lift like that does
@@ -192,6 +193,10 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
   const store = new Map()
   if (user) store.set('vs-projects', JSON.stringify({ [ALICE_KEY]: saved }))
   const activations = []
+  // `full` makes the browser refuse every write; `listeners` is what the provider put on the window.
+  const disk = { full: false }
+  const listeners = new Map()
+  const written = []
 
   // A React small enough to run one render of one provider.
   const slots = []
@@ -218,7 +223,10 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     clearTimeout: (...args) => globalThis.clearTimeout(...args),
     localStorage: {
       getItem: (k) => (store.has(k) ? store.get(k) : null),
-      setItem: (k, v) => store.set(k, String(v)),
+      setItem: (k, v) => {
+        if (disk.full) throw new Error('QuotaExceededError')
+        store.set(k, String(v))
+      },
       removeItem: (k) => store.delete(k),
     },
     createContext: () => ({ Provider: 'ProjectContext.Provider' }),
@@ -264,6 +272,9 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     // The real tracker (DOM-free); the provider makes one on its first render.
     createUnsentTracker,
     countUnknownError,
+    // The real store (DOM-free), reading this harness's storage.
+    sharedStore: (key, _storage, options) => sharedStore(key, () => sandbox.localStorage, options),
+    deleteWithTombstone, changeExisting, notSavedError,
   }
   if (live) {
     Object.assign(sandbox, {
@@ -276,13 +287,18 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       classifyError: projectSync.classifyError,
       loadFirestore: async () => ({}),
       pullRemoteProjects: (_fs, uid, opts) => opts.step(live.pull(uid)),
-      writeRemoteProjects: async () => ({ ok: true }),
-      reportSyncFailure: (channel, message) => reports.failures.push({ channel, message }),
+      writeRemoteProjects: async (_fs, _uid, { list }) => { written.push(list); return { ok: true } },
+      reportSyncFailure: (channel, message, retry) => reports.failures.push({ channel, message, retry }),
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
       onAccountApplied: () => () => {},
+      window: {
+        addEventListener: (type, fn) => listeners.set(type, (listeners.get(type) || new Set()).add(fn)),
+        removeEventListener: (type, fn) => listeners.get(type)?.delete(fn),
+      },
       registerAccountFlush: () => () => {},
       registerUnsentCheck: () => () => {},
+      registerUnstoredCheck: () => () => {},
       editKey: (design) => JSON.stringify(design),
       stampEdited() {}, markSession() {},
       SESSION_AUTH: 'auth',
@@ -327,6 +343,16 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     Object.assign(harness, {
       reports,
       settle,
+      store,
+      disk,
+      written,
+      listening: (type) => listeners.get(type)?.size || 0,
+      /** Fire a window event at the provider and let it finish. */
+      async fire(type, event) {
+        for (const fn of [...(listeners.get(type) || [])]) fn(event)
+        dirty = true
+        await settle()
+      },
       /** The context as of the last render. */
       ctx: () => lastValue,
       /** Sign in as `next`, or out with null, and re-render. */
@@ -763,4 +789,82 @@ test('11 · the wall says nothing was taken away, and offers a free way out', ()
   assert.ok(!/recent\.length/.test(arms.atLimit),
     'the overwrite list moved inside the at-cap arm; it must be common to both')
   assert.match(afterTernary, /svt-item/, 'the overwrite list is gone')
+})
+
+const account = (list) => ({ list, tombstones: {}, stored: new Map(), migration: null })
+const offline = () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' }))
+const names = (list) => Array.from(list, (p) => p.name)
+
+test('12a · a project another tab saves shows in this one', async () => {
+  await withMounted({ live: { pull: never }, saved: projects(1) }, async (m) => {
+    m.store.set('vs-projects', JSON.stringify({ [ALICE_KEY]: projects(2) }))
+    await m.fire('storage', { key: 'vs-projects', newValue: m.store.get('vs-projects') })
+    assert.deepEqual(names(m.ctx().projects), ['Project 1', 'Project 2'])
+  })
+})
+
+test('12b · a read retried from the notice and finished after sign-out writes nothing', async () => {
+  let reads = 0
+  let land
+  const pull = () => {
+    reads += 1
+    if (reads === 1) return offline()
+    return new Promise((resolve) => { land = () => resolve(account(projects(2))) })
+  }
+  await withMounted({ live: { pull }, saved: [] }, async (m) => {
+    m.reports.failures[0].retry()
+    await m.settle()
+    await m.setUser(null)
+    m.store.delete('vs-projects')
+    land()
+    await m.settle()
+    assert.equal(m.store.has('vs-projects'), false, 'the signed-out account was written back to this browser')
+    assert.equal(m.reports.ok, 0)
+  })
+})
+
+test('12c · edits made before the first read go up once the browser is back online', async () => {
+  let reads = 0
+  const pull = () => { reads += 1; return reads === 1 ? offline() : Promise.resolve(account([])) }
+  await withMounted({ live: { pull }, saved: projects(1) }, async (m) => {
+    m.ctx().renameProject('p1', 'Renamed offline')
+    await m.settle()
+    await m.fire('online')
+    mock.timers.tick(1200)
+    await m.settle()
+    assert.deepEqual(names(m.written.at(-1) || []), ['Renamed offline'])
+
+    await m.fire('online')
+    assert.equal(reads, 2, 'an account already read was read again')
+    m.unmount()
+    assert.equal(m.listening('online'), 0, 'the online listener was left behind')
+  })
+})
+
+test('12d · the failure message does not claim a refused write is saved', async () => {
+  await withMounted({ live: { pull: offline }, saved: projects(1) }, async (m) => {
+    assert.match(m.reports.failures[0].message, /Everything is still saved on this device/)
+    m.disk.full = true
+    m.ctx().renameProject('p1', 'Only in this tab')
+    await m.settle()
+    m.reports.failures[0].retry()
+    await m.settle()
+    const { message } = m.reports.failures.at(-1)
+    assert.doesNotMatch(message, /Everything is still saved/)
+    assert.match(message, /Some changes couldn’t be saved in this browser\. Keep this tab open until they reach your account\./)
+  })
+})
+
+test('12e · signing out drops refused changes when nothing was ever stored', async () => {
+  await withMounted({ live: { pull: () => Promise.resolve(account([])) }, saved: [] }, async (m) => {
+    m.store.delete('vs-projects')
+    m.disk.full = true
+    m.ctx().saveProject('Held only')
+    await m.settle()
+    assert.deepEqual(names(m.ctx().projects), ['Held only'])
+    await m.setUser(null)
+    m.disk.full = false
+    await m.setUser(ALICE)
+    assert.deepEqual(names(m.ctx().projects), [], 'the refused change outlived the sign-out')
+  })
 })

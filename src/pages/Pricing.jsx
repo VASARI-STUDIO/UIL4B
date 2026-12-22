@@ -21,6 +21,7 @@ import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 import {
   BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE,PRO_ROWS, PRO_VALUE,
   canCheckout, perMonth, priceState, priceStateCopy, resolveOffers, subscriptionCadence,
+  THEME_FACTS,
 } from '../config/planFacts'
 // The pair of cards reuses the homepage's sheet; the page's own sheet follows it,
 // every selector under `.pricing`. Imported here so it rides this lazy route's
@@ -494,7 +495,7 @@ export default function Pricing() {
             )}
           </div>
           {isPro && <p className="pa-active">Pro is active on this account.</p>}
-          <p className="hpl-tagline">Full Access &amp; Every Export Theme.</p>
+          <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
           <p key={fxKey} className={`pa-price${fx}${hidePrice ? ' pa-price--hold' : ''}`} aria-live="polite">
             {!hidePrice && <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>}
             {live && !hidePrice && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}

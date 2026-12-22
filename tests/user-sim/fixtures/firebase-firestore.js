@@ -30,7 +30,7 @@
  * returned the fake and every reference in the page is a fake reference. There
  * is no page on which the two disagree.
  *
- * COVERAGE IS EXACT. This implements the sixteen `firebase/firestore` exports
+ * COVERAGE IS EXACT. This implements the seventeen `firebase/firestore` exports
  * src/ imports and no more. Anything else stays the real function via the star
  * re-export — which for a fake reference would throw the SDK's own type error,
  * loudly, at the call site. A double that answered plausibly to a call it does
@@ -53,6 +53,7 @@ import {
   limit as realLimit,
   increment as realIncrement,
   deleteField as realDeleteField,
+  runTransaction as realRunTransaction,
 } from 'firebase/firestore'
 import { fakeDb, IS_FAKE_DB, FIELD_OP, FIXTURE_MARKER, deniedFor, readDelayFor, writeDelayFor, heldWatch, holdWrite } from './test-session.js'
 
@@ -149,6 +150,18 @@ export function setDoc(reference, data, options) {
       resolve()
     }, late))
     : Promise.resolve()
+}
+
+// Writes land together once the body returns, as a real commit does.
+export async function runTransaction(database, body) {
+  if (!isFakeDb(database)) return realRunTransaction(database, body)
+  const writes = []
+  const out = await body({
+    get: (reference) => getDoc(reference),
+    set: (reference, data, options) => { writes.push([reference, data, options]) },
+  })
+  for (const write of writes) await setDoc(...write)
+  return out
 }
 
 export function updateDoc(reference, data) {
