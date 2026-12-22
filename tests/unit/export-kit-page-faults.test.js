@@ -59,7 +59,8 @@ test('4. shares are whole and add to 100', () => {
 })
 
 test('5. the Foundry mark page draws a ground under its page number', async () => {
-  assert.match(await sectionOf('38-foundry', 'mark'), /left:1164px;top:684px;width:68px;height:24px;[^"]*background/)
+  const boxes = [...(await sectionOf('38-foundry', 'mark')).matchAll(/left:1164px;top:684px;width:68px;height:24px;[^"]*/g)].map((m) => m[0])
+  assert.ok(boxes.some((b) => /background:#[0-9a-f]{6}/i.test(b)), 'a solid ground, not only the outline')
 })
 
 test('6. the Foundry grid page sets "Email" in the ink', () => {
