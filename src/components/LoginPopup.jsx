@@ -3,7 +3,6 @@ import { useI18n } from '../contexts/I18nContext'
 import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useModalDialog from '../hooks/useModalDialog'
-import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import AuthForm from './auth/AuthForm'
 import { Art } from './auth/AuthWall'
 import { AUTH_WALL } from '../data/authWall'
@@ -129,9 +128,6 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
   const requestDismiss = useCallback(() => {
     if (!loadingRef.current) dismissRef.current()
   }, [])
-
-  // Back closes the dialog and leaves the page, and the work on it, where it was.
-  useCloseOnBack(true, requestDismiss)
 
   // The app's shared modal contract: focus trap, Escape, scroll lock, and focus
   // returned to whatever opened us. `initialFocus` keeps the landing spot this
