@@ -8,6 +8,8 @@
   font-family: var(--font);
   color: var(--v3-ink);
 }
+/* A message from the page behind waits behind the sheet, so it never covers the preview or Download. It shows again on close. */
+body:has(.kps-layer) .toast { z-index: 130; }
 .kps-scrim { position: absolute; inset: 0; background: rgba(6, 6, 7, .64); }
 .kps-sheet {
   position: absolute;

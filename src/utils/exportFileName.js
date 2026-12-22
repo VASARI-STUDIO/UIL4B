@@ -80,3 +80,9 @@ export function formatFileName(project, formatId, { saved = false } = {}) {
   const [artefact, ext] = FORMAT_FILES[formatId]
   return fileName(project, artefact, saved && ext === 'pdf' ? 'html' : ext)
 }
+
+/** A tool's kit page PNG: `<project>-<page>-<kit>.png`, `untitled` without a project. `theme` is the kit's id with its order number. */
+export function kitPageFileName({ projectName, pageId, theme }) {
+  const artefact = [pageId, String(theme || '').replace(/^\d+-/, '')].map((part) => String(part || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-')
+  return fileName(projectName, artefact || 'page', 'png')
+}

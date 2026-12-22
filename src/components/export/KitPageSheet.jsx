@@ -138,7 +138,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [openProModal])
 
   const download = async () => {
-    const out = await exporter.run({ theme: look, pageId, design, projectName, label: tool })
+    const out = await exporter.run({ theme: look, pageId, design, projectName })
     if (out.status === 'done') {
       toast(`Saved ${out.file}`)
       onClose()
@@ -154,6 +154,19 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
       </button>
     )
   const shownFailed = !pages[look] && failed[look]
+
+  // "Try again" goes away once the page arrives. Focus moves to the picked look, not to the page behind, and the download's
+  // failure line goes with the failure it belonged to.
+  const retried = useRef(false)
+  const { clearError } = exporter
+  const retryPreview = () => { retried.current = true; retry() }
+  useEffect(() => {
+    if (!retried.current || !shown) return
+    retried.current = false
+    clearError()
+    const sheet = sheetRef.current
+    if (!sheet?.contains(document.activeElement) || document.activeElement === sheet) sheet?.querySelector('input[type="radio"]:checked')?.focus({ preventScroll: true })
+  }, [shown, clearError])
 
   return createPortal(
     <div className="kps-layer">
@@ -174,7 +187,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
                 {shownFailed === 'contrast' ? <p>{KIT_PAGE_CONTRAST_LINE}</p> : (
                   <>
                     <p>The preview didn’t load.</p>
-                    <button type="button" className="kps-btn kps-btn--quiet" onClick={retry}>Try again</button>
+                    <button type="button" className="kps-btn kps-btn--quiet" onClick={retryPreview}>Try again</button>
                   </>
                 )}
               </div>
