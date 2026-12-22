@@ -38,10 +38,8 @@ export async function saveFillPng(artwork, style, filename, shape) {
   layer.querySelector('.grd-fx-cap')?.remove()
   layer.style.cssText += ';position:absolute;inset:0;border:0;border-radius:0'
   // Media queries in an SVG image see the image viewport, not the editor.
-  // Flutes keep their full-size pitch, not the finer one a phone's preview uses.
+  // That also gives the flutes their full-size spacing, not the finer one a phone's preview uses.
   layer.style.setProperty('--fx-grain', getComputedStyle(artwork).getPropertyValue('--fx-grain'))
-  layer.style.setProperty('--fx-pitch', '24px')
-  layer.style.setProperty('--fx-slice', '4px')
   rules.textContent = path ? fillCss.replaceAll(path, await embeddedMaterial(path)) : fillCss
   frame.append(rules, layer)
   const content = new XMLSerializer().serializeToString(frame)

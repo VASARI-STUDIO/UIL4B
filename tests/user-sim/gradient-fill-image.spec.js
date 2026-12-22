@@ -32,27 +32,29 @@ for (const { id, label, mobile, strength } of cases) {
     const file = testInfo.outputPath(`${id}.png`)
     await download.saveAs(file)
     const png = await readFile(file)
-    const error = await page.evaluate(async ([before, after]) => {
+    // Aperture's grooves are finer than the coarse grid can see. BREAK: force the flutes' 24px spacing onto every fill.
+    const [cols, rows] = id === 'aperture' ? [480, 270] : [64, 40]
+    const error = await page.evaluate(async ([before, after, cols, rows]) => {
       async function sample(data) {
         const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob())
-        const ctx = new OffscreenCanvas(64, 40).getContext('2d')
+        const ctx = new OffscreenCanvas(cols, rows).getContext('2d')
         ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(bitmap, 0, 0, 64, 40)
-        return { pixels: ctx.getImageData(0, 0, 64, 40).data, w: bitmap.width, h: bitmap.height }
+        ctx.drawImage(bitmap, 0, 0, cols, rows)
+        return { pixels: ctx.getImageData(0, 0, cols, rows).data, w: bitmap.width, h: bitmap.height }
       }
       const [a, b] = await Promise.all([sample(before), sample(after)])
       let difference = 0
-      for (let y = 1; y < 39; y++) {
-        for (let x = 1; x < 63; x++) {
-          const offset = (y * 64 + x) * 4
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < cols - 1; x++) {
+          const offset = (y * cols + x) * 4
           for (let c = 0; c < 4; c++) difference += Math.abs(a.pixels[offset + c] - b.pixels[offset + c])
         }
       }
-      return { edge: Math.max(b.w, b.h), ratio: (b.w / b.h) / (a.w / a.h), difference: difference / (38 * 62 * 4) }
-    }, [preview.toString('base64'), png.toString('base64')])
+      return { edge: Math.max(b.w, b.h), ratio: (b.w / b.h) / (a.w / a.h), difference: difference / ((rows - 2) * (cols - 2) * 4) }
+    }, [preview.toString('base64'), png.toString('base64'), cols, rows])
     expect(error.edge).toBe(2048)
     expect(error.ratio).toBeCloseTo(1, 1)
-    expect(error.difference).toBeLessThan(5)
+    expect(error.difference).toBeLessThan(id === 'aperture' ? 2 : 5)
   })
 }
 
