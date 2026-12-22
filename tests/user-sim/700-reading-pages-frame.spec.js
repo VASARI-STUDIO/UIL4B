@@ -70,6 +70,32 @@ for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1163]]) {
   })
 }
 
+// [width, height, the frame's right edge]
+for (const [width, height, edge] of [[768, 1024, 745], [899, 1024, 872]]) {
+  test(`${width}: the Feedback form reaches the right edge of the frame`, async ({ page }) => {
+    watch(page, 'someone sending feedback on a tablet')
+    await page.setViewportSize({ width, height })
+    await go(page, '/feedback')
+    const form = page.locator('.fb-page .fb-form')
+    await expect(form).toBeVisible()
+    const box = await form.boundingBox()
+    expect(Math.abs(box.x + box.width - edge), `the form ends at ${box.x + box.width}px`).toBeLessThanOrEqual(2)
+  })
+}
+
+// MUTATION: set `.ic-split` back to `200px minmax(0, 68ch)` in info.css.
+for (const [width, edge] of [[1024, 993], [1440, 1304]]) {
+  test(`${width}: the Info sections reach the right edge of the frame`, async ({ page }) => {
+    watch(page, 'someone reading Info on a wide screen')
+    await page.setViewportSize({ width, height: 800 })
+    await go(page, '/info')
+    const sections = page.locator('.ic-sections').first()
+    await expect(sections).toBeVisible()
+    const box = await sections.boundingBox()
+    expect(Math.abs(box.x + box.width - edge), `the sections end at ${box.x + box.width}px`).toBeLessThanOrEqual(2)
+  })
+}
+
 test('1440: a site map row with a preview is no taller than 100px', async ({ page }) => {
   watch(page, 'someone scanning the site map')
   await go(page, '/sitemap')
