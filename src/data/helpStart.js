@@ -87,6 +87,12 @@ export const HELP_STARTS = Object.freeze([
   }),
 ])
 
+/** "1 export document", "2 export documents": the Pro-only formats, counted. */
+function proDocuments() {
+  const n = proOnlyFormats().length
+  return `${n} export ${n === 1 ? 'document' : 'documents'}`
+}
+
 /**
  * The answers, one sentence each, with every figure read from the module that
  * owns it. `AI_LIMITS` and `FREE_SAVE_LIMITS` are mirrors of api/_lib/plans.js
@@ -97,15 +103,15 @@ export const HELP_ANSWERS = Object.freeze([
   Object.freeze({
     id: 'account',
     q: 'Do I need an account?',
-    // Every tool opens signed out. AI generation needs an account, and the
-    // free plan caps how much you can SAVE. /plans states the same caps from
-    // the same constants.
-    a: `No. Every tool opens signed out. An account lets you save and carry settings to another device, and AI generation needs one. The free plan allows ${FREE_SAVE_LIMITS.projects} projects and ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
+    // Most tools open signed out; AI generation needs an account, and the free
+    // plan caps how much you can SAVE. /plans states the same caps from the
+    // same constants.
+    a: `Not for most tools. Alt Text asks you to sign in because it uses AI. An account also lets you save and carry settings to another device. The free plan allows ${FREE_SAVE_LIMITS.projects} projects and ${FREE_SAVE_LIMITS.customIcons} icons per project.`,
   }),
   Object.freeze({
     id: 'cost',
     q: 'What costs money?',
-    a: `Pro. It raises the AI allowance and the save limits, opens every colour system, icon pack and library entry, and adds ${proOnlyFormats().length} export documents. The plans page has the current price.`,
+    a: `Pro. It raises the AI allowance and the save limits, opens every colour system, icon pack and library entry, and adds ${proDocuments()}. The plans page has the current price.`,
     to: '/plans',
     linkLabel: 'See the plans',
   }),
@@ -206,7 +212,7 @@ export const HELP_JOBS = Object.freeze([
     id: 'cost',
     label: 'Know what costs money',
     heading: 'Every tool is free to open. Pro adds more.',
-    lede: `Pro raises the AI allowance and adds ${proOnlyFormats().length} export documents. The plans page has the current price.`,
+    lede: `Pro raises the AI allowance and adds ${proDocuments()}. The plans page has the current price.`,
     more: Object.freeze(['ai']),
     to: answerOf('cost').to,
     cta: answerOf('cost').linkLabel,

@@ -457,7 +457,7 @@
       "plan": "Log in to see your plan",
       "settings": "Log in to see your settings"
     },
-    "logInSub": "The tools are free without an account; an account keeps your projects on every device.",
+    "logInSub": "Most tools are free without an account; an account keeps your projects on every device.",
     "createAccount": "Create your free account",
     "chooseTitle": "Choose a password",
     "forEmail": "For {email}.",
