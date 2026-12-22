@@ -941,7 +941,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
       // While the bars are away the stage keeps the height it had, so closing the sheet does not resize it.
-      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The floor is low so the stop rail under it stays above the dock on a short phone. On a phone turned
+      // sideways the dock is in the page's flow and the page scrolls, so the stage keeps a useful height.
+      const least = window.innerHeight < 480 ? 160 : 96
+      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(least, Math.round(room))}px`)
       // The open sheet leaves about 150px of the live stage showing above it. On short phones it shrinks
       // (its body scrolls) so at least stageMin px of stage stay visible, and it keeps a 200px floor where
       // that still fits.
@@ -2453,9 +2456,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         },
         {
           id: 'tune', priority: 3,
-          render: () => <ToolButton ref={tuneTrigger} icon="sliders-horizontal" collapse aria-label="Random settings" aria-expanded={tuneOpen}
+          render: () => <ToolButton ref={tuneTrigger} icon="dice" collapse aria-label="Random settings" aria-expanded={tuneOpen}
             aria-controls={tuneOpen ? 'grd-random-settings' : undefined} onClick={toggleTune}>Random settings</ToolButton>,
-          menu: { label: 'Random settings', icon: 'sliders-horizontal', pressed: tuneOpen, onSelect: toggleTune },
+          menu: { label: 'Random settings', icon: 'dice', pressed: tuneOpen, onSelect: toggleTune },
         },
         {
           id: 'presets', priority: 3,
