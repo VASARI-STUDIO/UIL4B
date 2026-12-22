@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-cPkhL9wBW07kn4siQkXUz8gYMdh9cXehVUOqbNNqW9w='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-RE8ftfKZw1xd4dQT4sTsPRZPBMjd/U9Mir+KEzwj8+A='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -321,7 +321,7 @@ const pane = (id, sec, right, left, faceName, cls, html, extra = '') => `<sectio
 const getBtn = (k, what, text) => `<button class="btn line" data-get="${k}" aria-label="Download ${esc(what)}">${esc(text)}</button>`;
 const fontFiles = [F, F.text].filter(Boolean).flatMap(o => o.files.map(f => ({ ...f, say: f.label.startsWith(o.family) ? f.label : `${o.family} ${f.label}` })));
 const right = [
-  pane('top', '', PAPER, INK, 'index', 'home', `<h1 class="d">${esc(B.name)}</h1><div><p>${esc(B.about)}</p><div class="btns"><button class="btn" data-get="all">Download everything</button></div></div>`),
+  pane('top', '', PAPER, INK, 'index', 'home', `<h1 class="d">${esc(B.name)}</h1><div><p>${esc(B.about || (whole === B.name ? "" : whole))}</p><div class="btns"><button class="btn" data-get="all">Download everything</button></div></div>`),
 
   pane('logo', 'logo', ACC, ACC, 'index', 'crop', `<div class="headrow"><h2 class="d">Logo</h2><div class="btns"><button class="btn" data-get="mark-shown">Download SVG</button><button class="btn line" data-copy="svg">Copy SVG</button></div></div><div class="mk">${draw(X, '', B.name + ' mark')}</div>`),
   pane('logo-name', 'logo', BRIGHT, BRIGHT, 'index', '', `<h3>With the name, when there is room to read it.</h3>${lockup('big')}<div class="btns"><button class="btn" data-get="lockup-dark">Download PNG, dark</button><button class="btn line" data-get="lockup-light">Download PNG, light</button></div>`),
