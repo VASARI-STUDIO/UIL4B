@@ -71,3 +71,15 @@ test('a link that names a type wins over a draft of another type', async ({ page
   await go(page, '/feedback?type=feature')
   await expect(message).toHaveValue('An idea for the palette builder')
 })
+
+// MUTATION: drop the `kept.from` line from the `saved` choice in Feedback.jsx.
+test('a message typed on a help link stays after its type is changed', async ({ page }) => {
+  await go(page, '/feedback?type=help')
+  const message = page.locator('textarea.fb-textarea')
+  await message.fill('Half a question about exports')
+  const bug = page.getByRole('radio', { name: /bug/i })
+  await bug.check({ force: true })
+  await page.reload()
+  await expect(message).toHaveValue('Half a question about exports')
+  await expect(bug).toBeChecked()
+})

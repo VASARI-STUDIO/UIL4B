@@ -99,8 +99,10 @@ export default function Feedback({ toast }) {
   const [saved] = useState(() => {
     const kept = readKept(DRAFT_KEYS.feedback, { session: true })
     const seeded = !!brokenPage || paymentFailed
-    const fits = TYPES.some(x => x.id === kept?.type) && (!typeParam || kept.type === typeParam)
-    return fits && (!seeded || kept.from === window.location.search) ? kept : null
+    if (!TYPES.some(x => x.id === kept?.type)) return null
+    // Typed on this very link: it stays, even if another type was chosen since.
+    if (kept.from === window.location.search) return kept
+    return !seeded && (!typeParam || kept.type === typeParam) ? kept : null
   })
   const restored = delivery.status === 'sent' || delivery.status === 'sending' ? delivery.draft : delivery.draft ?? saved
   const seedMessage = brokenPage
