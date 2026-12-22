@@ -8,6 +8,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { useProModal, reportUpgradeGate } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { lockScroll } from '../utils/scrollLock'
+import { getLenis } from '../hooks/useSmoothScroll'
 import useResultsScroll from '../hooks/useResultsScroll'
 import useExportGate from '../hooks/useExportGate'
 import { snapToTarget, stepFromKey } from '../utils/sliderKeys'
@@ -6100,6 +6101,21 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [])
   const [resultsTarget] = useState(() => ({ get current() { return userScrolledRef.current ? null : bandSentinelRef.current } }))
   useResultsScroll(resultsTarget, [query, query ? loading : false])
+  // Typing on a short screen (a phone with its keyboard up): the header would leave no room for a
+  // result, so the search row moves up under the nav. 260px is the row and one row of icons.
+  useEffect(() => {
+    const mark = bandSentinelRef.current
+    if (!query || !mark || userScrolledRef.current || document.activeElement !== searchInputRef.current) return
+    const line = parseFloat(getComputedStyle(mark).scrollMarginTop) || 0
+    const top = mark.getBoundingClientRect().top
+    if (top <= line || top + 260 <= (window.visualViewport?.height || window.innerHeight)) return
+    const y = Math.round(window.scrollY + top - line)
+    const lenis = getLenis()
+    if (lenis) {
+      lenis.resize()
+      lenis.scrollTo(y)
+    } else window.scrollTo({ top: y, behavior: 'instant' })
+  }, [query, loading])
   useEffect(() => {
     const band = bandRef.current
     const sentinel = bandSentinelRef.current
