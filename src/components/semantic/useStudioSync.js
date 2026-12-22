@@ -123,7 +123,7 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
     const first = !tintWroteRef.current
     tintWroteRef.current = true
     if (first && !tintsNeedWrite(design?.tints, activeColor)) return
-    setTints({ lumBias, satDecay, oled, scale: tintScale, from: activeColor })
+    setTints({ lumBias, satDecay, oled, scale: tintScale, from: activeColor, curve: 0 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lumBias, satDecay, oled, tintScale.join(',')])
 }

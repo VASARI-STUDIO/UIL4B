@@ -21,7 +21,7 @@
 //
 // Colours are 8-bit RGB. Pure functions, no React, no DOM.
 
-import { exportRampOf } from './projectTints.js'
+import { exportRampOf, extraRamps } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { readBook } from './bookModel.js'
 import { paletteRole, kitPalette, kitSemantic, interfaceRoles, ROLE_TOKENS } from './systemRoles.js'
@@ -69,6 +69,11 @@ export function swatchGroups(design) {
     })
     groups.push({ group: `Brand tints – ${capital(roles[i])}`, swatches })
   })
+  // Tints kept for colours outside the palette, every step.
+  for (const { from, scale } of extraRamps(design)) {
+    const steps = tintLabelsFor(scale.length)
+    groups.push({ group: `Saved tints – ${up(from)}`, swatches: scale.map((stop, k) => ({ name: `tint-${from.slice(1).toLowerCase()}/${steps[k]}`, hex: up(stop) })) })
+  }
 
   // Interface colours, light then dark. The light set has no `primary` of its own:
   // the action fill is the palette's primary colour.

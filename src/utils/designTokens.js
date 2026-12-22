@@ -56,7 +56,7 @@
 //
 // Pure functions over a plain design object — no React, no DOM.
 
-import { exportRampOf } from './projectTints.js'
+import { exportRampOf, extraRamps } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
 import { readBook } from './bookModel.js'
 import { typeLadder } from './styleGuideExport.js'
@@ -161,6 +161,14 @@ export function designTokens(design, { scope = 'system' } = {}) {
   // The states of each semantic colour, light and dark. They come after the interface
   // roles so those still point at the palette, ramp and tint tokens as before.
   addStateTokens(design, tokens)
+
+  // Tints kept for colours outside the palette, last so no role points at them.
+  for (const { from, scale: ramp } of extraRamps(design)) {
+    const role = `tint-${from.slice(1).toLowerCase()}`
+    add(['color', role, '$root'], 'color', lower(from))
+    const steps = tintLabelsFor(ramp.length)
+    ramp.forEach((stop, k) => add(['color', role, steps[k]], 'color', lower(stop)))
+  }
 
   // Type.
   const fonts = design?.fonts || {}

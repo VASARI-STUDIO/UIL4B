@@ -1,0 +1,71 @@
+// "Save to project" on the Tint tool: what the saved copy keeps, shows,
+// downloads and reopens.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { applyDesignPatch } from '../../src/utils/designPatch.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
+import { exportRampOf, keptRamps, openedRamp, tintScaleOf, tintSavePatch, tintsFor } from '../../src/utils/projectTints.js'
+import { tintRampForHex } from '../../src/utils/tintRamp.js'
+import { designTokens } from '../../src/utils/designTokens.js'
+import { swatchGroups } from '../../src/utils/swatchFiles.js'
+import { buildCSSVars } from '../../src/utils/exportBuilder.js'
+
+const ORANGE = '#F97316'
+const BLUE = '#2A60E8'
+const ramp = (hex, steps = 11, curve = 0, at = '500') => tintRampForHex(hex, steps, curve, { at }).map((s) => s.hex)
+const blueProject = () => ({ ...DEFAULT_DESIGN, palette: { ...DEFAULT_DESIGN.palette, base: BLUE, colors: [BLUE] }, tints: tintsFor(BLUE) })
+const save = (design, opts) => {
+  const { kind, patch } = tintSavePatch(design, { hex: ORANGE, hasPalette: true, ownTints: design.tints, ...opts })
+  return { kind, saved: applyDesignPatch(design, patch) }
+}
+
+test('a blank project takes the saved colour as its first, with its ramp and step', () => {
+  const scale = ramp(ORANGE, 13, 0, '300')
+  const { kind, saved } = save(DEFAULT_DESIGN, { scale, hasPalette: false })
+  assert.equal(kind, 'first')
+  assert.deepEqual(saved.palette.colors, [ORANGE])
+  assert.deepEqual(tintScaleOf(saved), scale)
+  assert.deepEqual(openedRamp(saved), { steps: 13, at: '300', scale })
+  const primary = designTokens(saved).find((t) => t.path.join('/') === 'color/primary/$root')
+  assert.equal(primary.value, ORANGE.toLowerCase())
+})
+
+test('another colour is kept beside the palette and the ramp saved before', () => {
+  const hand = ramp(BLUE, 9)
+  const before = { ...blueProject(), tints: { ...tintsFor(BLUE), scale: hand } }
+  // Typing the colour has already written its ramp over the working copy.
+  const working = { ...before, tints: tintsFor(ORANGE) }
+  const scale = ramp(ORANGE, 9)
+  const { kind, saved } = save(working, { scale, ownTints: before.tints })
+  assert.equal(kind, 'kept')
+  assert.deepEqual(saved.palette, before.palette)
+  assert.deepEqual(tintScaleOf(saved), hand)
+  assert.deepEqual(keptRamps(saved).map((r) => [r.from, r.scale]), [[ORANGE, scale]])
+  assert.deepEqual(openedRamp(saved), { steps: 9, at: '500', scale, from: ORANGE })
+  const tokens = designTokens(saved).filter((t) => t.path[1] === 'tint-f97316')
+  assert.equal(tokens.length, 10)
+  assert.equal(swatchGroups(saved).find((g) => g.group === `Saved tints – ${ORANGE}`).swatches.length, 9)
+  assert.match(buildCSSVars(saved), new RegExp(`--tint-f97316-500: ${ORANGE};`))
+})
+
+test('a kept palette colour downloads its saved ramp, and an own-colour save reopens on its own', () => {
+  const two = blueProject()
+  two.palette = { ...two.palette, colors: [BLUE, ORANGE] }
+  const scale = ramp(ORANGE, 13)
+  const { saved } = save(two, { scale })
+  assert.deepEqual(exportRampOf(saved, ORANGE), scale)
+  assert.equal(designTokens(saved).some((t) => t.path[1] === 'tint-f97316'), false)
+  const again = save(saved, { hex: BLUE, scale: ramp(BLUE, 9) })
+  assert.equal(again.kind, 'own')
+  assert.deepEqual(openedRamp(again.saved), { steps: 9, at: '500', scale: ramp(BLUE, 9) })
+  assert.equal(keptRamps(again.saved).length, 1)
+})
+
+test('High contrast is remembered; a ramp saved without a curve opens as Even', () => {
+  const scale = ramp(BLUE, 11, 2)
+  const { saved } = save(blueProject(), { hex: BLUE, scale, curve: 2 })
+  assert.equal(openedRamp(saved).curve, 2)
+  const old = { ...blueProject(), tints: { scale, from: BLUE } }
+  assert.deepEqual(openedRamp(old), { steps: 11, at: '500', scale })
+  assert.equal(tintsFor(BLUE, saved.tints).curve, 0)
+})

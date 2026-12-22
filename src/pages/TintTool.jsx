@@ -27,7 +27,7 @@ import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
-import { activeColour, openedRamp, tintsFor, tintsNeedWrite } from '../utils/projectTints'
+import { activeColour, openedRamp, tintsFor, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
 import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
@@ -211,7 +211,8 @@ export default function TintTool({ onCopy, toast }) {
   const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
   const { requireLogin } = useLoginPrompt()
   const gatedDownload = useGatedDownload()
-  const { lumBias, satDecay, oled } = design?.tints || {}
+  // The project's ramp as it stood on opening: typing another colour writes over the working copy.
+  const [ownTints] = useState(() => design?.tints)
   const carried = readTintDraft()
   // With no hand-off, a project that already has colours is tinted from its own
   // active colour; the blue below is only the example a blank project opens on.
@@ -221,10 +222,10 @@ export default function TintTool({ onCopy, toast }) {
   })
   // That colour's saved ramp, when it is current, reopens on its own step count and step.
   const [opened] = useState(() => (projectHex && !carried ? openedRamp(design) : null))
-  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [{ ...mkSource(projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
+  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
   const [selectedId, setSelectedId] = useState(() => sources[0].id)
   const [steps, setSteps] = useState(opened?.steps || 11)
-  const [curve, setCurve] = useState(0)
+  const [curve, setCurve] = useState(opened?.curve || 0)
   const [spacing, setSpacing] = useState('perceived')
   const [lightness, setLightness] = useState(0)
   const [saturation, setSaturation] = useState(100)
@@ -312,7 +313,7 @@ export default function TintTool({ onCopy, toast }) {
   const selected = sources[selIndex] || sources[0]
   const multi = sources.length > 1
 
-  // A saved ramp does not record its curve or sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
+  // A saved ramp does not record its sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
   const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
   const [held, setHeld] = useState(() => opened && { id: sources[0].id, scale: opened.scale, settings })
   if (held && held.settings !== settings) setHeld(null)
@@ -353,9 +354,9 @@ export default function TintTool({ onCopy, toast }) {
     const first = seenKeyRef.current === null || seenKeyRef.current === keptKey
     seenKeyRef.current = keptKey
     if (!ownColours) return undefined
-    if (first && !(projectHex && !carried && tintsNeedWrite(design?.tints, projectHex))) return undefined
+    if (first && !(projectHex && !carried && !opened?.from && tintsNeedWrite(design?.tints, projectHex))) return undefined
     const from = selected?.hex
-    const t = setTimeout(() => setTints({ scale: keptRamp, from }), first ? 0 : 200)
+    const t = setTimeout(() => setTints({ scale: keptRamp, from, curve: 0 }), first ? 0 : 200)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptKey])
@@ -688,14 +689,17 @@ export default function TintTool({ onCopy, toast }) {
     setSaveOpen(true)
   }
   // The selected source's ramp AS DRAWN (its steps, curve, hue and chroma) is
-  // folded into the saved copy, so the project keeps exactly what is on screen
-  // and copied. `tintsFor` supplies only the three tint settings (with their
-  // defaults) and `from`; its own eleven-stop scale is replaced.
+  // saved, so the project keeps exactly what is on screen and copied. Where it
+  // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
-    const tints = { ...tintsFor(selected.hex, { lumBias, satDecay, oled }), scale: scale.steps.map((t) => t.hex) }
-    saveProject(name, { patch: { tints } })
+    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints })
+    saveProject(name, { patch })
     setSaveOpen(false)
-    toast?.(`Saved to ${name}. Tints included.`)
+    toast?.({
+      first: `Saved to ${name}. ${selected.hex} is its first colour, with these tints.`,
+      own: `Saved to ${name}. Tints included.`,
+      kept: `Saved to ${name}. Tints of ${selected.hex} kept; the palette is unchanged.`,
+    }[kind])
   }
   // Signed out, the two rows that need an account say so before they are pressed.
   const accountHint = canSaveProjects ? undefined : 'Free account'

@@ -60,7 +60,7 @@
 .tt .tt-cell-l {
   display: none;
   font-family: var(--font);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
   letter-spacing: normal;
   color: var(--tt-ink, currentColor);
