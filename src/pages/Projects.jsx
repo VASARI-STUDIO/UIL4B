@@ -144,7 +144,7 @@ export default function Projects({ toast }) {
     const go = (to) => { loadProject(project.id); navigate(to) }
     const open = { id: 'open', label: 'Open project', run: () => go(`/projects/${encodeURIComponent(project.id)}`) }
     if (project.archived) return [open, { id: 'restore', label: 'Restore', run: () => setArchived(project, `${project.name} restored`) }]
-    const next = projectDigest(project).nextPart
+    const next = projectDigest(project).next
     return [
       open,
       ...(next ? [{ id: 'next', label: `Set the ${PART_NOUN[next.id]}`, run: () => go(next.tool) }] : []),
