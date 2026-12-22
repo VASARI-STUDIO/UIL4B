@@ -649,7 +649,9 @@ test.describe('Font Gallery', () => {
     await page.locator('.fg-card-open').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('tab')).toHaveCount(0)
+    // Examples loads late and brings its own two scene tabs; wait for it, then look for tabs anywhere else.
+    await expect(dialog.locator('#fgd-examples').getByRole('tab')).toHaveCount(2)
+    await expect(dialog.locator('[role="tab"]:not(#fgd-examples [role="tab"])')).toHaveCount(0)
 
     const inside = () => dialog.evaluate((el) => el.contains(document.activeElement))
     const reached = new Set()
@@ -1297,6 +1299,13 @@ test.describe('the font picker is browsable', () => {
       const clipped = seen.filter((s) => s.clipped || s.overflowing)
       expect(clipped.map((s) => `${s.name} ${s.lines} lines in a ${s.clamp}-line clamp @${s.px}px`),
         `@${width}: these specimens are trimmed or overflow their tile`).toEqual([])
+
+      // Close what is open before the next width: an open sheet holds a history
+      // entry on a phone, and widening the window hands it back mid-load.
+      while (await page.getByRole('dialog').count()) {
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(400)
+      }
 
       // And the specimen is still SET at a readable size rather than shrunk to
       // fit — the other way this could go green.

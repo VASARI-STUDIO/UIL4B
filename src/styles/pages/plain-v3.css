@@ -95,7 +95,7 @@
   max-width: 30ch;
   font-family: var(--plv-font);
   font-weight: 600;
-  font-size: clamp(34px, 5vw, 48px);
+  font-size: var(--fs-page-title);
   line-height: 1.05;
   letter-spacing: -.035em;
   color: var(--plv-ink);
@@ -392,3 +392,6 @@ html[data-reduced-motion="true"] .pv3 :is(.pv-toc-link, .crd-row-link):active { 
 }
 
 }
+
+/* The column starts on the page frame edge rather than centring in it. */
+@media screen { .pv3 { margin-inline: 0; } }
