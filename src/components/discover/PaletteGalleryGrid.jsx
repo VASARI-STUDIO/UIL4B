@@ -186,7 +186,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   }, [previewOpen, onPreview])
   const closeSheet = useCallback(() => setSheetFor(null), [])
   const navigate = useNavigate()
-  const { saveProject, canSaveProjects, projectCountPending } = useProject()
+  const { saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and
@@ -242,13 +242,13 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       const id = saveProject(palette.name, {
         patch: { palette: { colors: palette.colors, baseColors: palette.colors, base: palette.colors[0] } },
       })
-      toast?.(`Saved ${palette.name} to a new project`, 'success', {
+      sayProjectKept(toast, `Saved ${palette.name} to a new project`, 'success', {
         action: { label: 'Open', onAction: () => navigate(`/projects/${id}`) },
       })
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save the palette. Try again', 'error')
     }
-  }, [saveProject, navigate, toast])
+  }, [saveProject, navigate, toast, sayProjectKept])
 
   // Signed out, ask to sign in with the same popup Like uses. The save runs
   // once the account is live: saveNow above still holds the signed-out project

@@ -98,7 +98,7 @@
   max-width: 15ch;
   font-family: var(--display);
   font-weight: 600;
-  font-size: clamp(40px, 4.45vw, 64px);
+  font-size: var(--fs-page-title);
   line-height: 1;
   letter-spacing: -.04em;
   color: var(--cpg-ink);

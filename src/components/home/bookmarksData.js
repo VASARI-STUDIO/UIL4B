@@ -32,7 +32,7 @@ const ITEMS = [
   [['Palette generator', 0], ['Trending palettes', 0], ['UI colour roles', 1], ['Light and dark theme colours', 1], ['Tints and shades', 2], ['Colour scale maker', 2], ['Gradient generator', 3], ['CSS gradients', 3], ['Contrast checker', 4], ['Accessible colour pairs', 4]],
   [['Free font library', 5], ['Font previews', 5], ['Font pairings', 6], ['Heading and body pairs', 6], ['Type scale calculator', 7], ['Modular scale', 7]],
   [['Free SVG icons', 8], ['Icon search', 8], ['Emoji copy and paste', 9], ['Emoji search', 9]],
-  [['PNG to WebP converter', 10], ['Image compressor', 10], ['Aspect ratio calculator', 11], ['Image resizer', 11], ['Alt text generator', 12], ['Image description writer', 12]],
+  [['PNG to WebP converter', 10], ['Image compressor', 10], ['Aspect ratio calculator', 11], ['Screen PPI calculator', 11], ['Alt text generator', 12], ['Image description writer', 12]],
 ]
 export const FOLDERS = BOOKMARK_FOLDERS.map((f, i) => ({ name: f.name, count: f.count, items: ITEMS[i] }))
 

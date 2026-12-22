@@ -4,6 +4,7 @@ import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalog
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
 import useModalDialog from '../hooks/useModalDialog'
+import { whenSettled } from '../hooks/useCloseOnBack'
 import {
   ToolLayout, ToolToolbar, ToolButton, ToolPills, ToolSelect,
 } from '../components/tool/ToolLayout'
@@ -16,8 +17,8 @@ import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont,
-  verifyFontLoaded,
 } from '../utils/googleFonts'
+import useFaceStatus from '../hooks/useFaceStatus'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
@@ -284,59 +285,29 @@ function useFontReady(font, weight, { defer = true, extraWeights } = {}) {
   // render, so the weights travel as a stable string and are parsed back inside.
   const extraKey = extraWeights ? extraWeights.join(',') : ''
 
-  // WHAT IS READY IS A REQUEST, NOT A BOOLEAN.
-  // This was `useState(false)` plus `setReady(false)` as the first statement of
-  // the effect — a setState synchronous with an effect body, which is one of
-  // the three `react-hooks/set-state-in-effect` warnings this file carried, and
-  // a cascading render on every specimen the grid mounts. Recording WHICH
-  // request succeeded instead means a changed family is not-ready by
-  // derivation, in the same render that changed it, with no second commit.
-  //
-  // It is also a frame more honest than the reset was: the old shape kept the
-  // previous family's `true` for one commit after `font` changed, so the
-  // specimen painted the OUTGOING family in the incoming family's row before
-  // the placeholder came back. That is the precise failure the hook's own
-  // comment calls "the fallback masquerading as the family".
-  const key = font ? `${font.family}|${weight}|${defer ? 1 : 0}|${extraKey}` : ''
-  const [readyKey, setReadyKey] = useState(null)
-  const ready = !!key && readyKey === key
+  // A deferred specimen asks for its face only once it is near the viewport.
+  const [near, setNear] = useState(false)
+  const extra = extraKey ? extraKey.split(',').map(Number) : []
+  const [status, retry] = useFaceStatus(
+    font?.family || '',
+    font ? [bodyWeight(font), weight, ...extra] : [weight],
+    !!font && (!defer || near),
+  )
 
   useEffect(() => {
-    if (!font) return undefined
-    let cancelled = false
-
-    const start = () => {
-      const extra = extraKey ? extraKey.split(',').map(Number) : []
-      loadFont(font.family, [weight, bodyWeight(font), ...extra])
-      verifyFontLoaded(font.family, bodyWeight(font))
-        .then(async status => {
-          // The name paints in `weight`, a separate file that only starts
-          // downloading once text is drawn in it. Wait for that cut too, so the
-          // first fit is measured in the real face. Its result is ignored: a
-          // heading cut that fails must not hold the band at a skeleton.
-          if (status === 'ok' && weight !== bodyWeight(font)) await verifyFontLoaded(font.family, weight)
-          return status
-        })
-        .then(status => {
-          if (!cancelled && status === 'ok') setReadyKey(key)
-        })
-    }
-
-    if (!defer) { start(); return () => { cancelled = true } }
-
+    if (!font || !defer) return undefined
     const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') { start(); return () => { cancelled = true } }
-
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined }
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       obs.disconnect()
-      start()
+      setNear(true)
     }, { rootMargin: '200px' })
     obs.observe(el)
-    return () => { cancelled = true; obs.disconnect() }
-  }, [font, weight, defer, extraKey, key])
+    return () => obs.disconnect()
+  }, [font, defer])
 
-  return [ready, ref]
+  return [status === 'ready', ref, status === 'failed', retry]
 }
 
 // This tool's dialog plumbing — focus trap, Escape, background scroll lock and
@@ -454,7 +425,7 @@ function GalleryCard({
   }, [open, backdropIn])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
-  const [ready, ref] = useFontReady(font, heading, { extraWeights: ladder })
+  const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
   const weights = font.variants.length
   const typed = previewText.trim()
   const nameRef = useFitName(
@@ -514,7 +485,7 @@ function GalleryCard({
         {/* The band is decorative to assistive tech: the button's own label
             already names the family, its category and its weight count, so the
             name, pangram and weights would only say them again. */}
-        <span className={ready ? 'fg-card-preview' : 'fg-card-preview fg-card-preview--pending'} aria-hidden="true">
+        <span className={ready ? 'fg-card-preview' : `fg-card-preview fg-card-preview--pending${failed ? ' fg-card-preview--failed' : ''}`} aria-hidden="true">
           {ready
             ? <span className="fg-card-name fg-card-sample" ref={nameRef}>{typed || font.family}</span>
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
@@ -522,6 +493,12 @@ function GalleryCard({
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
         <span className="fg-card-meta" aria-hidden="true">{meta}</span>
       </button>
+      {failed && (
+        <p className="fg-card-fail">
+          <span role="status">Font didn&rsquo;t load.</span>
+          <button type="button" onClick={retry} aria-label={`Retry loading ${font.family}`}>Retry</button>
+        </p>
+      )}
       {!tiles && (
         <button
           type="button"
@@ -883,6 +860,27 @@ export default function FontGallery({ onCopy, toast }) {
 
   const ready = status !== 'loading'
 
+  // A new search or filter starts from its first result: further down the page,
+  // the best matches would sit above the screen, behind the pinned search. The
+  // Filters sheet pins the page while it is open, so its choices wait for it to
+  // close; a passive effect here runs after the sheet has let go.
+  const resultsRef = useRef(null)
+  const listKey = `${query.trim()}|${category}|${style}|${sort}`
+  const shownKey = useRef(listKey)
+  useEffect(() => {
+    if (sheetOpen || shownKey.current === listKey) return
+    shownKey.current = listKey
+    const toFirst = () => {
+      const el = resultsRef.current
+      if (!el) return
+      const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+      if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    // On a phone, closing the sheet also steps history back, and the browser
+    // then restores the old scroll position; the next frame is after that.
+    whenSettled(() => { toFirst(); requestAnimationFrame(toFirst) })
+  }, [listKey, sheetOpen])
+
   // The switcher's two answers: the project's own faces, or the sample pair the
   // other two tools open on. The faces are loaded so the switcher paints in them.
   const switchHeading = ownFont(design, 'heading') || SAMPLE_HEADING
@@ -1191,7 +1189,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle={mode !== 'phone'} back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1207,7 +1205,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle={mode !== 'phone'} back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1221,7 +1219,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={bandVars}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
         {filtered.length === 0 ? (
