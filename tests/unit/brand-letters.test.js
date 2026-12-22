@@ -1,7 +1,7 @@
 // A brand name keeps the letters every export font can draw, and nothing that could carry markup or hide text.
 //
 // MUTATIONS (each turns the test named red):
-//   1. brandLetters() keeps every letter (`kept.has(ch) || /\p{L}/u.test(ch)`)  -> "a font that lacks a kept letter..." and "letters no font has..."
+//   1. brandLetters() keeps every letter (`kept.has(ch) || /\p{L}/u.test(ch)`)  -> "every web font..." and "letters no font has..."
 //   2. brandLetters() drops the NFC step                                         -> "accents survive however they are typed"
 //   3. brandLetters() keeps "<" or a direction mark                             -> "markup, control, direction..."
 //   4. projectSlug / slugOf without plainLetters                                -> "file names use plain letters"
@@ -10,7 +10,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import opentype from 'opentype.js'
+import { brotliDecompressSync } from 'node:zlib'
 import { brandLetters, drawable, plainLetters } from '../../src/utils/brandLetters.js'
 import { projectSlug } from '../../src/utils/exportFileName.js'
 import { projectToBrand, wordmarkOf } from '../../api/_lib/exportThemes/brandFromProject.js'
@@ -21,7 +21,7 @@ const KEPT = [...Array(0x250 - 0xC0)].map((_, i) => String.fromCodePoint(0xC0 + 
 test('accents survive however they are typed', () => {
   assert.equal(wordmarkOf('Crème & Söhne'), 'Crème & Söhne')
   assert.equal(wordmarkOf('Cre\u0300me & So\u0308hne'), 'Crème & Söhne')
-  assert.equal(wordmarkOf('Łódź Świt'), 'Łódź Świt')
+  assert.equal(wordmarkOf('Œuvre Ångström'), 'Œuvre Ångström')
   assert.equal(wordmarkOf('Straße Ærø'), 'Straße Ærø')
   assert.equal(wordmarkOf('Dylan’s – Shop'), "Dylan's - Shop")
 })
@@ -29,6 +29,8 @@ test('accents survive however they are typed', () => {
 test('letters no font has become their plain letter, and other scripts are dropped', () => {
   assert.equal(wordmarkOf('Việt Nam'), 'Viêt Nam'.normalize('NFD').replace(/\p{M}/gu, ''))
   assert.equal(wordmarkOf('Þór'), 'Thór')
+  assert.equal(wordmarkOf('Łódź Świętość'), 'Lódz Swietosc')
+  assert.equal(wordmarkOf('Đại İstanbul'), 'Dai Istanbul')
   assert.deepEqual(brandLetters('Kōhī 珈琲'), { text: 'Kohi ', dropped: ['珈', '琲'] })
   assert.equal(wordmarkOf('珈琲'), 'Your brand')
 })
@@ -41,15 +43,53 @@ test('markup, control, direction and invisible characters are never kept', () =>
   assert.ok(wordmarkOf('É'.repeat(5000)).length <= 40)
 })
 
-test('a font that lacks a kept letter draws the plain one, never an empty box', () => {
-  assert.ok(KEPT.length > 100)
-  for (const file of readdirSync(FONTS).filter((f) => f.endsWith('.ttf'))) {
-    const b = readFileSync(join(FONTS, file))
-    const font = opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
-    const lacks = KEPT.filter((c) => !font.charToGlyphIndex(c))
-    assert.ok(lacks.length === 0 || file.startsWith('GoudyBookletter1911'), `${file} lacks ${lacks.join('')}`)
-    for (const c of lacks) assert.ok([...drawable(font, c)].every((x) => font.charToGlyphIndex(x)), `${file}: ${c}`)
+// The characters a .woff2 file can draw: its cmap table, read after undoing the file's one brotli stream (the cmap is stored as it is).
+const TAGS = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca']
+function lettersOf(file) {
+  const b = readFileSync(file)
+  let at = 48
+  const base128 = () => { let v = 0; for (;;) { const c = b[at++]; v = v * 128 + (c & 127); if (!(c & 128)) return v } }
+  const tables = Array.from({ length: b.readUInt16BE(12) }, () => {
+    const flags = b[at++], known = flags & 63
+    const tag = known === 63 ? b.toString('latin1', at, (at += 4)) : TAGS[known]
+    let size = base128()
+    // glyf and loca are stored transformed at version 0, every other table when its version is not 0
+    if (tag === 'glyf' || tag === 'loca' ? flags >> 6 === 0 : flags >> 6) size = base128()
+    return { tag, size }
+  })
+  const raw = brotliDecompressSync(b.subarray(at, at + b.readUInt32BE(20)))
+  let start = 0
+  for (const t of tables) { if (t.tag === 'cmap') break; start += t.size }
+  const cmap = raw.subarray(start), found = new Set()
+  for (let i = 0; i < cmap.readUInt16BE(2); i += 1) {
+    const o = cmap.readUInt32BE(8 + i * 8)
+    if (cmap.readUInt16BE(o) !== 4) continue
+    const n = cmap.readUInt16BE(o + 6) / 2
+    for (let k = 0; k < n; k += 1) {
+      const end = cmap.readUInt16BE(o + 14 + k * 2), first = cmap.readUInt16BE(o + 16 + (n + k) * 2)
+      const delta = cmap.readUInt16BE(o + 16 + (2 * n + k) * 2), ro = o + 16 + (3 * n + k) * 2, off = cmap.readUInt16BE(ro)
+      for (let c = first; c <= end && c < 0xFFFF; c += 1) {
+        const g = off ? cmap.readUInt16BE(ro + off + (c - first) * 2) : (c + delta) & 0xFFFF
+        if (g) found.add(c)
+      }
+    }
   }
+  return found
+}
+
+test('every web font the pages use has every kept letter', () => {
+  const files = readdirSync(FONTS).filter((f) => f.endsWith('.woff2'))
+  assert.ok(KEPT.length > 60 && files.length > 100)
+  for (const file of files) {
+    const has = lettersOf(join(FONTS, file))
+    assert.ok(has.has(65) && !has.has(0x4E00), `${file} was read`)
+    assert.deepEqual(KEPT.filter((c) => !has.has(c.codePointAt(0))), [], file)
+  }
+})
+
+test('a font that lacks a letter draws the plain one, never an empty box', () => {
+  const font = { charToGlyphIndex: (c) => (/^[A-Za-z]$/.test(c) ? 1 : 0) }
+  assert.equal([...'Łódź Æß'].filter((c) => c !== ' ').map((c) => drawable(font, c)).join(''), 'LodzAEss')
 })
 
 test('file names use plain letters', () => {

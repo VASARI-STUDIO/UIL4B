@@ -1,10 +1,10 @@
 // The letters a brand name keeps on an exported page, shared by the server (brandFromProject.js) and the kit editor's name field so the
 // two never disagree. Beyond A-Z, 0-9 and " .,&'-" these are the accented Latin letters every font the exports draw with has a
-// glyph for (tests/unit/brand-letters.test.js reads the fonts). Any other accented letter becomes its plain letter; markup,
+// glyph for, the web fonts being the smaller set (tests/unit/brand-letters.test.js reads them). Any other accented letter becomes its plain letter; markup,
 // control, direction and invisible characters are never kept.
 const KEPT = 'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ'
-  + 'ĂăĄąĆćĊċČčĎďĖėĘęĚěĞğĠġĢİıĶķĹĺĻļĽľŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŤťŮůŰűŴŵŶŷŸŹźŻżŽžȘșȚț'
-const PLAIN = Object.freeze({ Ð: 'D', ð: 'd', Þ: 'Th', þ: 'th', Đ: 'D', đ: 'd', Ħ: 'H', ħ: 'h', Ŧ: 'T', ŧ: 't', ẞ: 'SS', '’': "'", '‘': "'", '–': '-', '—': '-' })
+  + 'Œœı'
+const PLAIN = Object.freeze({ Ł: 'L', ł: 'l', Ð: 'D', ð: 'd', Þ: 'Th', þ: 'th', Đ: 'D', đ: 'd', Ħ: 'H', ħ: 'h', Ŧ: 'T', ŧ: 't', ẞ: 'SS', '’': "'", '‘': "'", '–': '-', '—': '-' })
 const kept = new Set(KEPT)
 const basic = (ch) => /^[A-Za-z0-9 .,&'-]$/.test(ch)
 
