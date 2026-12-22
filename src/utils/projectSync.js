@@ -286,6 +286,9 @@ export function payloadBytes(payload) {
   return encoder.encode(JSON.stringify(payload ?? null)).length
 }
 
+/** What is true of a change the browser refused to store: only the open tab has it. */
+export const UNSTORED_MESSAGE = 'Some changes couldn’t be saved in this browser. Keep this tab open until they reach your account.'
+
 /**
  * The sentence the user reads when sync stops.
  *
@@ -298,13 +301,14 @@ export function payloadBytes(payload) {
  */
 export function syncFailureMessage(reason, detail, { held = false } = {}) {
   const safe = held
-    ? 'Some changes couldn’t be saved in this browser. Keep this tab open until they reach your account.'
+    ? UNSTORED_MESSAGE
     : 'Everything is still saved on this device.'
   if (reason === 'too-large') {
     return `Your projects are too large to sync to your account (${detail || 'over the size limit'}). ${safe} Deleting or archiving a project with a large logo will let syncing resume.`
   }
   if (reason === 'permission-denied') {
-    return `Your account refused the sync. ${safe} Signing out and back in usually clears it.`
+    // Signing out drops what only this tab holds, so it is not suggested then.
+    return `Your account refused the sync. ${safe}${held ? '' : ' Signing out and back in usually clears it.'}`
   }
   if (reason === 'offline') {
     return `Your projects aren’t syncing. This device looks offline. ${safe} Syncing resumes on its own once you’re back.`
