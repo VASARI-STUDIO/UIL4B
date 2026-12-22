@@ -34,9 +34,10 @@ import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
 
 
-// The stage's logical size per scene, and the phone's actual-size column.
+// The stage's logical size per scene, and the phone's actual-size column, whose height is only a
+// floor: the scene's own content sets it, so a scroll ends where the content does.
 const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
-const PHONE_VIEWPORT = { width: 360, height: 720 }
+const PHONE_VIEWPORT = { width: 360, height: 200 }
 const FRAME_GAP = 48
 const FRAME_MIN = 360
 // A short phone has less than FRAME_MIN above the dock; this still holds the four statuses.
