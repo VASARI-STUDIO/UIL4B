@@ -31,6 +31,7 @@ const SKIPPED = {
   '/roadmap': 'flag off; a 404 on purpose',
   '/welcome': 'retired alias of /home, covered by the redirect table',
   '/color/ui': 'retired alias, covered by the redirect table',
+  '/create/semantic-colour': 'spelling alias of /create/semantic-color, covered by tests/unit/broken-share-link.test.js',
   '/learn/:slug': 'walked through the Learn article routes',
   '/compare/:slug': 'walked as /compare/coolors and /compare/guideit (site-routes.js)',
   '/projects/:id': 'walked as /projects/seed-1 for the signed-in personas',
