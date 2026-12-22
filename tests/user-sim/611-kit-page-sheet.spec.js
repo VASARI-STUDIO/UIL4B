@@ -235,9 +235,12 @@ for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]
         return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       })
       await expect.poll(onTop, 'nothing of the sheet is under the message').toBe(false)
+      // MUTATION: in KitPageSheet.jsx drop cover(true); this message lasts 2.3 seconds, so it is gone by now.
+      await page.waitForTimeout(3500)
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
       await expect.poll(onTop, 'the message is seen once the sheet has gone').toBe(true)
+      await expect(page.locator('.toast.show'), 'its clock starts again').toHaveCount(0, { timeout: 6000 })
     })
   })
 }

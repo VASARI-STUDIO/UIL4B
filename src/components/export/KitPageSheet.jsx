@@ -108,6 +108,12 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
   useToolSheet(true, onClose, { ref: sheetRef })
   useCloseOnBack(true, onClose)
+  // The page's messages wait behind the sheet (kit-page-sheet.css); their clock waits too.
+  useEffect(() => {
+    const cover = (on) => window.dispatchEvent(new CustomEvent('uil4b:toast-cover', { detail: { on } }))
+    cover(true)
+    return () => cover(false)
+  }, [])
 
   const kit = LOOKS.find((k) => k.id === look)
   const pageId = kitPageFor(tool, look)
