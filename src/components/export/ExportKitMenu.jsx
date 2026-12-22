@@ -162,8 +162,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const isPdf = !web && file === 'PDF'
   const counted = !web && file === 'PNG'
   const shownPages = editorOn && ed.ready && ed.shape === 'project' ? ed.counts.total : pages
-  const changed = editorOn ? ` · ${fileLine(ed.changedPages, colours.unsaved, Object.keys(ed.edits.text).length > 0)}` : ''
-  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${shownPages ? `, ${shownPages} ${shownPages === 1 ? 'page' : 'pages'}` : ''}${changed}`
+  const changed = editorOn ? `· ${fileLine(ed.changedPages, colours.unsaved, Object.keys(ed.edits.text).length > 0)}` : ''
+  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${shownPages ? `, ${shownPages} ${shownPages === 1 ? 'page' : 'pages'}` : ''}`
   let label = web ? 'Export website' : `Export ${file}`
   let msg = ''
   let tone = ''
@@ -243,7 +243,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           {phone && stageEl}
           {!full && (
             <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
-              {editorOn ? <EditRail kit={kit} ed={ed} shape={bookShape} colours={colours} /> : (
+              {editorOn ? <EditRail kit={kit} ed={ed} shape={bookShape} colours={colours} onRetry={live.status === 'unavailable' ? live.retry : undefined} /> : (
               <KitRail
                 kitId={kit.id}
                 onKit={pickKit}
@@ -284,7 +284,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                   </section>
                 ) : (
                   <div className="xk-tx">
-                    <p className="xk-fileline"><b>{kit.name}</b>, {what}</p>
+                    <p className="xk-fileline"><b>{kit.name}</b>, {what}{changed && <> <span className="xk-nw">{changed}</span></>}</p>
                     {msg && <p className={`xk-msg ${tone}`} role={tone === 'err' ? 'alert' : 'status'} aria-live="polite">{tone === 'ok' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>}<span>{msg}</span></p>}
                   </div>
                 )}

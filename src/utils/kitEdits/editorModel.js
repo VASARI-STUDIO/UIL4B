@@ -149,7 +149,7 @@ export const editFor = (typed, word, limit) => (cleanSlotText(typed, limit) === 
 export function fileLine(pages, colours, words = false) {
   const what = pages ? `${pages} changed` : words ? 'Words changed' : ''
   if (what) return colours ? `${what}, with colours` : what
-  return colours ? 'Colours changed' : 'No changes yet'
+  return colours ? 'Colours changed' : 'No changes'
 }
 
 /** Where a field reaches, in words: brand words also change the website. */

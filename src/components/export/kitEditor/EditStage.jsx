@@ -130,10 +130,15 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     if (locked) return 'Your words show in the preview and the files with Pro.'
     if (!signedIn) return 'Log in to see your words on the page. They’re kept here meanwhile.'
     if (!inBook && lastGood) return ed.offNow ? 'This page is off. Turn it on in the Pages tab to put it in the book.' : `Fill this in to add the ${pageLabel} page.`
-    if (!liveOk && live.status === 'unavailable') return lastGood ? 'This page didn’t redraw.' : 'Your page didn’t draw just now. This is the sample page.'
-    if (!lastGood && (live.status === 'loading' || live.status === 'idle')) return 'Drawing your page…'
+    if (!liveOk && live.status === 'unavailable') return lastGood ? 'This page didn’t redraw.' : 'This page didn’t load. You’re seeing a sample, not your brand.'
+    if (!lastGood && (live.status === 'loading' || live.status === 'idle')) return 'Drawing your page. This is a sample until it’s ready.'
     return ''
   })()
+
+  // Only a failed draw has a way to ask again: offline, signed out and plan notes don't. The button goes once pressed, so the
+  // window's title takes the focus.
+  const retry = note && !offline && !locked && signedIn && (inBook || !lastGood) && live.status === 'unavailable' ? live.retry : undefined
+  const again = (e) => { e.currentTarget.closest('.xk')?.querySelector('.xk-title')?.focus({ preventScroll: true }); retry() }
 
   // A change the page hasn't drawn yet: say so from the moment it is made until the new page is in.
   const redrawing = !note && Boolean(lastGood) && inBook && (stale || live.status === 'loading' || Boolean(frames.pending))
@@ -146,11 +151,16 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
       {!phone && (
         <div className="xk-ebar">
           <p className="xk-ecap"><b>{heading}</b>
-            <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Click a word to edit it'}</span></p>
+            <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : showSample ? '' : ' · Click a word to edit it'}</span></p>
           {ed.edited && <button type="button" className="xk-quiet xk-rp" onClick={ed.resetPageWords}>Reset page</button>}
         </div>
       )}
-      {note && <p className="xk-snote">{note}</p>}
+      {note && (
+        <div className="xk-snote xk-enote">
+          <p>{note}</p>
+          {retry && <button type="button" className="xk-retry" onClick={again}>Try again</button>}
+        </div>
+      )}
       <div className="xk-sv xk-ev" ref={svRef}>
         {redrawing && <p className="xk-busy" role="status">Drawing your page…</p>}
         <div className="xk-frame xk-ef-box" style={{ width: fw, height: fh }} role="img" aria-label={`Page ${counts.pager(current) || ''}, ${pageLabel}`}>
@@ -176,7 +186,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
         <div className="xk-pager">
           <button type="button" className="xk-ib" aria-label="Previous page" disabled={at < 1} onClick={() => step(-1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
           <p className="xk-ecap"><b>{heading}</b>
-            <span>{counts.pager(current) ? ` ${counts.pager(current)}` : ''}{zoomed ? ' · Tap the page to see all of it' : ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Tap a word to edit it'}</span></p>
+            <span>{counts.pager(current) ? ` ${counts.pager(current)}` : ''}{zoomed ? ' · Tap the page to see all of it' : ed.focus ? ` · Editing: ${ed.focus.label}` : showSample ? '' : ' · Tap a word to edit it'}</span></p>
           <button type="button" className="xk-ib" aria-label="Next page" disabled={at < 0 || at >= counts.ids.length - 1} onClick={() => step(1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
         </div>
       )}

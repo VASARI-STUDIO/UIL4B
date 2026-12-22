@@ -108,7 +108,7 @@ test('a field holds the kit word until the person differs from it', () => {
 })
 
 test('the file line says what differs', () => {
-  assert.equal(fileLine(0, false), 'No changes yet')
+  assert.equal(fileLine(0, false), 'No changes')
   assert.equal(fileLine(0, true), 'Colours changed')
   assert.equal(fileLine(1, true), '1 changed, with colours')
   assert.equal(fileLine(2, false), '2 changed')

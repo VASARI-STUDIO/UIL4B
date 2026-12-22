@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import ColorPickerPop from '../../ColorPickerPop'
 import { pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
@@ -29,8 +29,44 @@ export function EditHeader({ titleId, kitName, onBack, ed }) {
   )
 }
 
+// Marks a colour field (`data-onpick`) while its square has the keyboard's focus or its picker is open, which shows the helper
+// line. The line is in the flow, so it only comes and goes once a press has landed: closing it on pointer-down would move the list
+// under the pointer and the click would miss.
+function useOnPick(ref, on) {
+  useEffect(() => {
+    const el = ref.current
+    if (!on || !el) return undefined
+    let down = false
+    let timer = 0
+    let frame = 0
+    const update = () => {
+      if (down) return
+      const chip = el.querySelector('.xk-chip-b')
+      el.toggleAttribute('data-onpick', Boolean(chip) && (chip.matches(':focus-visible') || chip.getAttribute('aria-expanded') === 'true'))
+    }
+    const letGo = (ms) => { window.clearTimeout(timer); timer = window.setTimeout(() => { down = false; update() }, ms) }
+    const press = () => { window.clearTimeout(timer); down = true }
+    const click = () => letGo(0)
+    // A press that ends without a click (a drag, a scroll) still has to let go.
+    const release = () => letGo(80)
+    // Focus moves during a press, so these only look again; they never end the press.
+    const look = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update) }
+    const events = [['pointerdown', press], ['pointerup', release], ['pointercancel', release], ['click', click], ['focusin', look], ['focusout', look], ['keyup', look]]
+    for (const [type, fn] of events) window.addEventListener(type, fn, true)
+    const watcher = new MutationObserver(update)
+    watcher.observe(el, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => {
+      window.clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      watcher.disconnect()
+      for (const [type, fn] of events) window.removeEventListener(type, fn, true)
+    }
+  }, [ref, on])
+}
+
 function Field({ f, ed, kit, edits, colours, phone }) {
   const uid = useId()
+  const fieldRef = useRef(null)
   const value = ed.shown(f)
   const len = Array.from(value).length
   const full = len >= f.limit
@@ -63,8 +99,9 @@ function Field({ f, ed, kit, edits, colours, phone }) {
   const Tag = big ? 'textarea' : 'input'
   const showEmpty = isFocus && !value && Boolean(f.word)
   const ids = [help && `${uid}-h`, !colour && !quiet && `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
+  useOnPick(fieldRef, Boolean(owned))
   return (
-    <div className="xk-fd" data-edited={stored ? '' : undefined}>
+    <div className="xk-fd" ref={fieldRef} data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
         <label htmlFor={fieldDomId(f.id)}>{label}</label>
         {stored && <span className="xk-em">Edited</span>}
@@ -86,6 +123,7 @@ function Field({ f, ed, kit, edits, colours, phone }) {
           triggerProps={{ 'aria-label': `Change the ${jobWords} colour` }}
           triggerChildren={<><span className="xk-chip" aria-hidden="true" style={{ background: chip }} /><Svg d="m6 9 6 6 6-6" /></>}
           popClassName="xk-cpk"
+          sheetQuery="(max-width: 1023px)"
           scrimClassName="xk-cpk-scrim"
           closeLabel="Done"
           seedKey={colours.seed}
@@ -106,13 +144,13 @@ function Field({ f, ed, kit, edits, colours, phone }) {
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
       </div>
+      {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}
       {colour && (stored || oldColour) && (
         <div className="xk-back">
           {stored && f.word && <button type="button" className="xk-quiet" onClick={() => ed.putBackName(f)}>Put back {f.word}</button>}
           {oldColour && <button type="button" className="xk-quiet" onClick={() => colours.putBack(f)}>Put back the old colour</button>}
         </div>
       )}
-      {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
       {f.shared === 'name' && isFocus && <p className="xk-hp">Changes all four kits.</p>}
       {!colour && !quiet && <p id={`${uid}-r`} className="xk-hp">{reach}</p>}
@@ -121,7 +159,7 @@ function Field({ f, ed, kit, edits, colours, phone }) {
   )
 }
 
-export default function EditRail({ kit, ed, shape, colours }) {
+export default function EditRail({ kit, ed, shape, colours, onRetry }) {
   const phone = useMediaQuery('(max-width: 767px)')
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
@@ -130,7 +168,7 @@ export default function EditRail({ kit, ed, shape, colours }) {
   const group = (title, list, sub, after) => list.length > 0 && (
     <section className="xk-eg" aria-label={title}>
       <h3>{title}</h3>
-      {typeof sub === 'string' ? <p className="xk-hp">{sub}</p> : sub}
+      {typeof sub === 'string' && sub ? <p className="xk-hp">{sub}</p> : sub}
       {list.map((f) => f.node || <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} phone={phone} />)}
       {after}
     </section>
@@ -142,7 +180,12 @@ export default function EditRail({ kit, ed, shape, colours }) {
       <p className="xk-hp" role="status">Loading your colours…</p>
       {Array.from({ length: ed.colourCount }, (_, i) => <span key={i} className="xk-cw-r" aria-hidden="true" />)}
     </div>
-  ) : ed.waiting === 'none' && <p className="xk-hp" key="wait">Your colours show here once the page with them is drawn.</p>
+  ) : ed.waiting === 'none' && (onRetry ? (
+    <div className="xk-nocol" key="wait">
+      <p className="xk-hp" role="status">Your colours didn’t load.</p>
+      <button type="button" className="xk-retry" onClick={(e) => { e.currentTarget.closest('.xk')?.querySelector('.xk-title')?.focus({ preventScroll: true }); onRetry() }}>Try again</button>
+    </div>
+  ) : <p className="xk-hp" key="wait">Your colours show here once the page with them is drawn.</p>)
   const nameAndColours = [...(fields.name ? [fields.name] : []), ...(wait ? [{ id: 'wait', node: wait }] : []), ...fields.colours]
   const namesOn = colourPage && <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
   return (

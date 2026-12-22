@@ -206,6 +206,8 @@ export default function ColorPickerPop({
   // The phone sheet's scrim and its way out, for a tool that must keep the page behind it lit.
   scrimClassName = '',
   closeLabel = 'Close',
+  // The widths at which the portalled panel is a bottom sheet. A tool that widens it brings the sheet's styles for those widths.
+  sheetQuery = SHEET_QUERY,
   // A line under the title about the colour being picked, and a number the caller bumps when it sets `value` itself.
   note,
   seedKey,
@@ -285,7 +287,8 @@ export default function ColorPickerPop({
   // away would leave it clamped under the nav; it closes instead. A sheet stays
   // put on purpose, so it is exempt.
   const phone = useMediaQuery(SHEET_QUERY)
-  const sheet = portal && phone
+  const wideSheet = useMediaQuery(sheetQuery)
+  const sheet = portal && wideSheet
   // At phone width an open picker owns one history entry, so Back closes it instead of leaving the page.
   useCloseOnBack(open && phone, close)
   const scrimRef = useRef(null)
@@ -344,7 +347,8 @@ export default function ColorPickerPop({
   useLayoutEffect(() => {
     const panel = popRef.current
     const trigger = triggerRef.current
-    if (!open || !sheet || !panel || !trigger) return undefined
+    // Only the phone sheet lifts the page: a tool's wider sheet sizes itself.
+    if (!open || !sheet || !phone || !panel || !trigger) return undefined
     panel.style.maxHeight = ''
     let second = 0
     const bottomOf = () => Number.parseFloat(getComputedStyle(panel).bottom) || 0
@@ -366,7 +370,7 @@ export default function ColorPickerPop({
       })
     })
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(second); panel.style.maxHeight = '' }
-  }, [open, sheet, popRef, triggerRef, recents.length, projectGroups.length])
+  }, [open, sheet, phone, popRef, triggerRef, recents.length, projectGroups.length])
 
   const renderPopover = panel => portal ? createPortal(panel, document.body) : panel
 

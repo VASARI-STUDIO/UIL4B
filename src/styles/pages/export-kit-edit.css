@@ -171,7 +171,7 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk[data-kit-editing] .xk-ed .xk-tabs{margin-bottom:-8px}
   .xk-eg-main{gap:16px}
 }
-@media (max-width:767px) and (max-height:620px){
+@media (max-width:767px) and (max-height:700px){
   .xk[data-kit-editing] .xk-eg-main h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .xk[data-kit-editing] .xk-tap{display:none}
 }
@@ -203,9 +203,9 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-chip[data-none]{background:var(--v3-hair);box-shadow:none}
 @media (hover:hover){.xk-chip-b:hover{background:var(--v3-hair)}}
 .xk-fd{position:relative}
-/* laid over what follows, so showing it moves nothing and a press below it still lands */
-.xk-onpick{display:none;min-height:36px;position:absolute;left:0;right:0;top:100%;z-index:1;padding:4px 8px;border-radius:8px;background:var(--v3-raised);box-shadow:var(--xk-ring);pointer-events:none}
-.xk-fd:has(.xk-chip-b:focus-visible,.xk-chip-b[aria-expanded="true"]) .xk-onpick{display:block}
+/* in the flow: 8 below its field, 20 to the next label. EditRail's useOnPick says when, so a press below it still lands */
+.xk-onpick{display:none;margin:4px 0}
+.xk-fd[data-onpick] .xk-onpick{display:block}
 .xk-turned{display:grid;justify-items:start;gap:4px}
 .xk-turned .xk-quiet{min-height:32px;font-size:13px}
 .xk-back{display:flex;flex-wrap:wrap;gap:0 16px}
@@ -221,12 +221,35 @@ button.xk-pn{min-height:44px;justify-content:center}
 @media (pointer:coarse){.xk-turned .xk-quiet,.xk-back .xk-quiet{min-height:44px}}
 
 /* The picker over the editor: on a wide screen it stays wholly in view; on a phone it sits on the bottom edge and leaves the page lit. */
-@media (min-width:768px){
-  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"]{top:max(16px,min(var(--select-top,100dvh),calc(100dvh - var(--cpk-h,600px) - 16px)));translate:none;max-height:calc(100dvh - 32px);overflow-y:auto}
+/* never higher than the foot of the tabs, so the Words tab is whole; a tall picker scrolls inside itself */
+@media (min-width:1024px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"]{top:max(154px,min(var(--select-top,100dvh),calc(100dvh - var(--cpk-h,600px) - 16px)));translate:none;max-height:calc(100dvh - 170px);overflow-y:auto}
 }
+/* a tablet takes the phone's bottom sheet, up to the foot of the stage (ColorPickerPop's sheetQuery) */
+@media (min-width:768px) and (max-width:1023px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"],html.has-tabbar .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;min-width:0;max-width:none;max-height:76dvh;overflow-y:auto;border-radius:var(--radius-16) var(--radius-16) 0 0;animation:menu-select-sheet-in var(--dur-2) var(--ease-entrance)}
+  .menu-select-scrim.cpk-scrim.xk-cpk-scrim{z-index:calc(var(--cpk-layer,130) - 1);background:transparent}
+  .xk-cpk .cpk-close{flex:0 0 auto;min-width:44px;min-height:44px;padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--inp);color:var(--t0);font-family:var(--font);font-size:var(--fs-body-s);font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer}
+  .xk-cpk .cpk-swatches{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+}
+@media (min-width:768px) and (max-width:1023px) and (min-height:800px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"],html.has-tabbar .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]{top:calc(56px + 46dvh);max-height:none}
+}
+/* from 600 wide the sheet has two columns: the colour field and hue on the left, everything else on the right */
+@media (min-width:600px) and (max-width:1023px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(6,auto) 1fr;align-content:start;column-gap:24px;row-gap:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));scroll-padding-top:84px}
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]::before{display:none}
+  .xk-cpk[data-pop-fixed="true"]>*{grid-column:2;margin-bottom:12px}
+  .pop.xk-cpk[data-pop-fixed="true"]>.cpk-head{grid-column:1/-1;grid-row:1;position:sticky;top:-24px;z-index:1;margin:-24px -24px 0;padding:24px 24px 12px;background:var(--bg-1)}
+  .xk-cpk[data-pop-fixed="true"]>.cpk-instrument{grid-column:1;grid-row:2/-1;align-self:start;margin:0;border:1px solid var(--border)}
+  .xk-cpk[data-pop-fixed="true"][data-more]::after{grid-column:1/-1;margin-bottom:0}
+}
+@media (min-width:768px) and (max-width:1023px){.xk-cpk .cpk-pad{height:240px}}
 @media (max-width:767px){
   .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],html.has-tabbar .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]{bottom:0;max-height:max(280px,calc(100dvh - 333px));padding-bottom:calc(var(--s-3) + env(safe-area-inset-bottom))}
   .menu-select-scrim.cpk-scrim.xk-cpk-scrim{background:transparent;backdrop-filter:none}
+  /* refused: the hex box's focus ring clears the row under it */
+  .xk-cpk:has(.xk-turned) .cpk-tools{margin-top:12px}
 }
 /* a short phone screen: a lower colour field, so the hex box and the row under it are whole */
 @media (max-width:767px) and (max-height:700px){.xk-cpk .cpk-pad{height:96px}.xk-cpk:has(.xk-turned) .cpk-pad{height:56px}}
@@ -245,3 +268,14 @@ button.xk-pn{min-height:44px;justify-content:center}
 
 .xk-ev{position:relative}
 .xk-busy{position:absolute;left:50%;top:16px;z-index:2;translate:-50% 0;margin:0;padding:4px 12px;border-radius:999px;background:var(--v3-raised);color:var(--v3-ink);font-size:13px;line-height:20px;white-space:nowrap;box-shadow:var(--xk-ring);pointer-events:none}
+
+/* the stage's note: full-strength words, and a way to ask again when a page didn't load */
+.xk-es .xk-enote{display:flex;align-items:center;gap:12px;color:var(--v3-ink);font-size:14px;line-height:20px}
+.xk-enote p{min-width:0;margin:0}
+.xk-retry{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--v3-wash);color:var(--v3-ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.xk-retry:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+.xk-nocol{display:flex;align-items:center;gap:12px}
+@media (hover:hover){.xk-retry:hover{background:var(--v3-rowc,var(--v3-hair))}}
+@media (pointer:coarse){.xk-retry{min-height:44px}}
+@media (max-width:767px){.xk[data-kit-editing] .xk-es .xk-enote{padding:12px 16px}}
+.xk-nw{white-space:nowrap}
