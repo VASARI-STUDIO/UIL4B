@@ -270,7 +270,7 @@ test.describe('phone, 390', () => {
     await go(page, '/create/3d-converter')
     const hint = page.locator('.v3d-hint')
     await expect(hint).toContainText('pinch to zoom')
-    await expect(hint).toContainText('two fingers')
+    await expect(hint).toContainText('scroll the page')
     await expect(hint).not.toContainText('right-drag')
     await expect(hint).not.toContainText('arrow keys')
   })

@@ -26,7 +26,7 @@
 // So each test proves the probe read a live board FIRST, and the controls are
 // mutation-proved: emptying the probe's own result turns them red.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openPresets, openContrastPairs } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -505,6 +505,8 @@ test.describe('the gradient stop row under a thumb', () => {
   test('every stop control is 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/gradient')
+    // The stop rows are in the Controls sheet on a phone (a no-op from 768 up).
+    await openGradientControls(page)
     await expect(page.locator('.grd-stop')).toHaveCount(3)
     const read = await page.evaluate(() => ({
       coarse: matchMedia('(pointer: coarse)').matches,
@@ -523,22 +525,32 @@ test.describe('the gradient stop row under a thumb', () => {
   test('the angle wheel, angle field, Tints button and Explore button are 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/gradient')
+    await openGradientControls(page)
     await expect(page.locator('.grd-stop')).toHaveCount(3)
+    // The angle disclosure and the presets menu are outside the sheet, so it closes for them.
+    await closeGradientControls(page)
     // On a phone the wheel and its field sit behind "Angle and interpolation".
     const disclosure = page.getByRole('button', { name: 'Angle and interpolation' })
     await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
     await disclosure.click()
     await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('.grd-wheel')).toBeVisible()
-    await openPresets(page)
-    const read = await page.evaluate(() => ({
+    // The Tints button is in the Controls sheet on a phone, the Explore button in the Presets dialog, and each
+    // modal makes the other inert: read the wheel, the field and Tints with the sheet open, then Explore.
+    const measure = (sels) => page.evaluate((list) => ({
       coarse: matchMedia('(pointer: coarse)').matches,
-      boxes: ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta'].map((sel) => {
+      boxes: list.map((sel) => {
         const el = document.querySelector(sel)
         const b = el?.getBoundingClientRect()
         return { sel, found: !!el, w: Math.round(b?.width ?? 0), h: Math.round(b?.height ?? 0), font: el ? parseFloat(getComputedStyle(el).fontSize) : 0 }
       }),
-    }))
+    }), sels)
+    await openGradientControls(page)
+    const inSheet = await measure(['.grd-wheel', '.grd-angle-input', '.grd-tints-btn'])
+    await closeGradientControls(page)
+    await openPresets(page)
+    const inPresets = await measure(['.grd-explore-cta'])
+    const read = { coarse: inSheet.coarse && inPresets.coarse, boxes: [...inSheet.boxes, ...inPresets.boxes] }
     expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
     expect(read.boxes.filter((b) => !b.found), 'every target must exist on the page').toEqual([])
     expect(read.boxes.filter((b) => b.w < 44 || b.h < 44), 'targets under 44px').toEqual([])

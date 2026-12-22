@@ -21,7 +21,7 @@
 //   .grd-rail, .grd-handle or .grd-wheel lose touch-action -> "the rail, the handles and the wheel ..."
 //   a coarse control drops under 44px                      -> "every control is at least 44px ..."
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const CITRUS = {
@@ -38,6 +38,7 @@ const seed = (page, gradient) => page.addInitScript((g) => {
 async function open(page) {
   await seed(page, CITRUS)
   await go(page, ROUTE)
+  await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -280,8 +281,11 @@ for (const width of [390, 768]) {
       watch(page, 'someone undoing a drag with a finger')
       await open(page)
       const start = await look(page)
-      const rail = await page.locator('.grd-rail').boundingBox()
       const pos = parseFloat(await stopButtons(page).nth(1).locator('.grd-stop-pos').innerText().catch(() => '60'))
+      // The rail and the toolbar are inert behind the open Controls sheet (phones): close it for the drag and the Back press.
+      await closeGradientControls(page)
+      const rail = await page.locator('.grd-rail').boundingBox()
+      const lookWithSheet = async () => { await openGradientControls(page); const r = await look(page); await closeGradientControls(page); return r }
       const x = rail.x + (rail.width * (Number.isFinite(pos) ? pos : 60)) / 100
       const y = rail.y + rail.height / 2
       const cdp = await page.context().newCDPSession(page)
@@ -289,18 +293,18 @@ for (const width of [390, 768]) {
       await touch('touchStart', x)
       for (let i = 1; i <= 5; i++) await touch('touchMove', x - i * 8)
       await touch('touchEnd', x)
-      const moved = await look(page)
+      const moved = await lookWithSheet()
       expect(moved.paint, 'a finger drag moved the stop').not.toBe(start.paint)
       const scrollY = await page.evaluate(() => window.scrollY)
       expect(scrollY, 'the page did not scroll with the drag').toBe(0)
       const b = back(page)
       if (await b.isVisible().catch(() => false)) {
         await b.click()
-        expect(await look(page)).toEqual(start)
+        expect(await lookWithSheet()).toEqual(start)
       } else {
         await page.locator('.tl-more-btn').click()
         await page.getByRole('button', { name: /^Back/ }).click()
-        expect(await look(page)).toEqual(start)
+        expect(await lookWithSheet()).toEqual(start)
       }
     })
   })

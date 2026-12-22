@@ -489,10 +489,25 @@ export default function ModelConverter({ toast }) {
   // action, and the toolbar still holds Open.
   const actions = (
     <div className="v3d-actions">
+      {/* The panel's format list is screens below the stage on a phone, so the
+          dock carries the same choice beside the button. */}
+      {phone && (
+        <ToolSelect
+          className="v3d-dockformat"
+          label="Format"
+          ariaLabel="Output format"
+          value={outId}
+          options={OUTPUT_FORMATS.map((f) => ({ value: f.id, label: f.id === 'glb-meshopt' ? 'Compressed GLB' : f.label.split(/,\s*/)[0], disabled: pointCloud && !f.points }))}
+          disabled={!!busy || converting}
+          onChange={(id) => { setOutId(id); setOutput(null) }}
+        />
+      )}
       {/* aria-disabled while writing, not disabled: a disabled button
           drops keyboard focus to the page body. convert() ignores
           presses while a write is running. */}
-      <button
+      {/* On a phone, Download takes this place once the file is written: the
+          row has no room for both, and a new format brings Convert back. */}
+      {!(phone && output) && <button
         ref={convertRef}
         type="button"
         className="v3d-btn v3d-btn--primary"
@@ -502,10 +517,12 @@ export default function ModelConverter({ toast }) {
         onClick={convert}
         data-testid="v3d-convert"
       >
-        {converting ? `Writing ${outFormat?.label}…` : `Convert to ${outFormat?.label}`}
-      </button>
+        {phone
+          ? (converting ? 'Writing…' : 'Convert')
+          : (converting ? `Writing ${outFormat?.label}…` : `Convert to ${outFormat?.label}`)}
+      </button>}
       {output && (
-        <button ref={downloadRef} type="button" className="v3d-btn" onClick={download} data-testid="v3d-download">
+        <button ref={downloadRef} type="button" className={`v3d-btn${phone ? ' v3d-btn--primary' : ''}`} onClick={download} data-testid="v3d-download">
           Download<AccountHint />
         </button>
       )}
@@ -557,7 +574,9 @@ export default function ModelConverter({ toast }) {
           <div
             ref={frameRef}
             className={`v3d-frame${over ? ' is-over' : ''}`}
-            data-lenis-prevent=""
+            // Only a loaded model takes the wheel and the swipe. Marked while
+            // empty, the frame's overscroll containment keeps them from the page.
+            data-lenis-prevent={model ? '' : undefined}
             onPointerEnter={prefetch}
             onFocus={prefetch}
             onDragEnter={prefetch}
@@ -676,7 +695,7 @@ export default function ModelConverter({ toast }) {
           </div>
           <p className="v3d-hint" id={hintId}>
             {touch
-              ? 'Drag to turn the model, pinch to zoom, drag with two fingers to pan.'
+              ? 'Drag sideways to turn the model, pinch to zoom. Swipe up or down to scroll the page.'
               : 'Drag to orbit, scroll or pinch to zoom, right-drag to pan. With the view focused: arrow keys orbit, + and − zoom, F fits.'}
           </p>
         </section>

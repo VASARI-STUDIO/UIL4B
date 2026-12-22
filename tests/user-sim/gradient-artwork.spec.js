@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, signIn } from './helpers.js'
+import { go, signIn, openGradientControls, closeGradientControls } from './helpers.js'
 
 const route = '/create/gradient?gs=FFDEA3-0_DD749B-40_7249A0-73_242A54-100&gt=linear&ga=128&src=link'
 
@@ -34,6 +34,8 @@ test('Mesh geometry survives edits, undo, reload and a shared link', async ({ pa
     const phone = await fresh.newPage()
     await phone.goto(link)
     await expect(phone.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Mesh' })).toHaveAttribute('aria-pressed', 'true')
+    // The mesh editor is in the Controls sheet on a phone (a no-op from 768 up).
+    await openGradientControls(phone)
     await expect(phone.getByRole('slider', { name: /horizontal$/ })).toHaveValue('58')
     await expect(phone.getByRole('slider', { name: /spread$/ })).toHaveValue('99')
     expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -86,10 +88,13 @@ for (const width of [390, 1440]) {
     await picker.getByRole('button', { name: 'Done' }).click()
     await expect(page.getByRole('dialog', { name: 'Gradient preview' }), 'a mesh gradient does not open the Preview on its own').toHaveCount(0)
     for (const [name, surface] of [['Hero', '.gp-hero'], ['Social card', '.gp-social'], ['App icon', '.gp-ic'], ['Spec card', '.gp-bar']]) {
+      // The mesh points are in the Controls sheet on a phone; Preview is behind it, so the sheet closes before the Preview press.
+      await openGradientControls(page)
       const position = page.getByRole('slider', { name: 'Point 1 horizontal' })
       await position.press('ArrowRight')
       const x = await position.inputValue()
       const paint = await page.locator('.grd-stage > .grd-canvas').evaluate(el => getComputedStyle(el).backgroundImage)
+      await closeGradientControls(page)
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
       await expect(dialog).toBeVisible()
@@ -104,6 +109,7 @@ for (const width of [390, 1440]) {
       await expect(dialog.locator(surface).first()).toHaveCSS('background-image', paint)
       await dialog.getByRole('button', { name: 'Close preview' }).first().click()
       await expect(dialog).toHaveCount(0)
+      await openGradientControls(page)
       await expect(page.getByLabel('CSS code')).toContainText('at ' + x + '% 14%')
     }
   })

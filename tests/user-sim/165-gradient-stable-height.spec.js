@@ -32,7 +32,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   the palette row's +N link dropped or uncapped   -> "the palette row holds eight colours ..."
 //   the "N of 12" count dropped                   -> "the Stops header counts the visible rows ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const MAX_STOPS = 12
@@ -96,7 +96,7 @@ const windowSettled = (page) => page.locator('.grd-stops').evaluate((el) => new 
 }))
 
 /** The sizes that must not move, in CSS pixels. */
-const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'window', 'code', 'gen', 'paint', 'role']
+const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'sheet', 'window', 'code', 'gen', 'paint', 'role']
 async function shapeOf(page) {
   return page.evaluate(() => {
     const h = (sel) => {
@@ -108,6 +108,8 @@ async function shapeOf(page) {
       panel: h('.tl-panel'),
       main: h('.tl-main'),
       stage: h('.grd-stage'),
+      // The phone's Controls sheet (null from 768 up, where there is none). The page holds still on a phone, so the sheet is what must keep its height.
+      sheet: h('.grd-sheet'),
       window: h('.grd-stops'),
       code: h('.grd-code'),
       // The Random section and the palette row inside Stops, and the first stop
@@ -143,17 +145,38 @@ function ledger(page) {
   }
 }
 
-/** A toolbar action: the direct button when it is drawn, otherwise the More menu. */
+/**
+ * Runs `fn` with the Controls sheet closed, and reopens it afterwards if it was open. The open sheet is
+ * modal on a phone: the toolbar, the type and angle bar and the Random tray are inert behind it.
+ * A no-op wrapper from 768 up, where there is no sheet.
+ */
+async function outsideSheet(page, fn) {
+  const wasOpen = (await page.locator('.grd-sheet').count()) > 0
+  await closeGradientControls(page)
+  await fn()
+  if (wasOpen) await openGradientControls(page)
+}
+const typeButton = (page, type) => page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true })
+const pressType = (page, type) => outsideSheet(page, () => typeButton(page, type).click())
+
+/**
+ * A toolbar action: the direct button when it is drawn, otherwise the More menu. On a phone the open
+ * Controls sheet is modal and makes the toolbar inert, so the sheet is closed for the press and
+ * reopened after it (a no-op from 768 up, where there is no sheet).
+ */
 async function toolbarAction(page, name, { force = false } = {}) {
+  const sheetWasOpen = (await page.locator('.grd-sheet').count()) > 0
+  await closeGradientControls(page)
   const direct = page.locator('[data-tool-toolbar]').getByRole('button', { name }).first()
   if ((await direct.count()) && (await direct.isVisible())) {
     await direct.click({ force })
-    return
+  } else {
+    await page.locator('[data-tl-more] button').first().click()
+    const row = page.locator('.tl-menu-row').filter({ hasText: name }).first()
+    if (force) await row.evaluate((el) => el.click())
+    else await row.click()
   }
-  await page.locator('[data-tl-more] button').first().click()
-  const row = page.locator('.tl-menu-row').filter({ hasText: name }).first()
-  if (force) await row.evaluate((el) => el.click())
-  else await row.click()
+  if (sheetWasOpen) await openGradientControls(page)
 }
 
 
@@ -192,12 +215,17 @@ const chipCapFor = (touch) => (touch ? 5 : 8)
 const chipNamed = (page, name) => page.locator('.grd-paint').getByRole('button', { name: new RegExp(`^${name}, #`) }).first()
 const roleOf = (page, n) => stopRows(page).nth(n - 1).locator('.grd-stop-role')
 
-async function open(page) {
+async function open(page, { geometry = true } = {}) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(panelOf(page)).toBeVisible()
+  // Below 768 the panel sits in the Controls sheet, closed on arrival (a no-op from 768 up).
   await openRandomSettings(page)
-  await openGeometry(page)
+  if (geometry) await openGeometry(page)
+  // Pressing "Random settings" scrolls the page; the sheet's scroll lock would hold that position,
+  // so start the sheet from the top, as a person's page would be on arrival.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await openGradientControls(page)
+  await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -212,7 +240,7 @@ async function reduceTo(page, n) {
 }
 
 for (const screen of SCREENS) {
-  test.describe(`the page keeps its height at ${screen.w}px${screen.touch ? ' (touch)' : ''}`, () => {
+  test.describe(`the page keeps its height at ${screen.w}px${screen.touch ? ' (touch)' : ''}${screen.w < 768 ? ', and so does the Controls sheet' : ''}`, () => {
     test.use({
       viewport: { width: screen.w, height: screen.h },
       hasTouch: screen.touch,
@@ -247,20 +275,23 @@ for (const screen of SCREENS) {
       await open(page)
       // From 768 to 900 the angle and interpolation sit behind the More toggle, as on a phone.
       const more = page.getByRole('button', { name: 'Angle and interpolation' })
-      if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
+      if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await outsideSheet(page, () => more.click())
       const l = ledger(page)
       await l.mark('Linear at rest')
       const angleRow = page.locator('.grd-row--angle')
       for (const type of ['Radial', 'Conic', 'Linear', 'Radial', 'Linear']) {
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true }).click()
+        await pressType(page, type)
         await l.mark(`type ${type}`)
         if (type === 'Radial') {
           await expect(angleRow, 'Radial has no angle, so no angle row is drawn').toHaveCount(0)
           await expect(page.getByRole('slider', { name: 'Gradient angle' })).toHaveCount(0)
         } else {
-          await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
-          // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
-          await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
+          // On a short phone the open sheet hides the type bar (html.grd-sheet-tight), so look with it closed.
+          await outsideSheet(page, async () => {
+            await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
+            // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
+            await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
+          })
         }
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])
@@ -299,7 +330,7 @@ for (const screen of SCREENS) {
       const l = ledger(page)
       await l.mark('start')
       for (const s of ['Standard', 'Perceived', 'Standard', 'Perceived']) {
-        await page.getByRole('button', { name: new RegExp(`^${s}`) }).click()
+        await outsideSheet(page, () => page.getByRole('button', { name: new RegExp(`^${s}`) }).click())
         await l.mark(`space ${s}`)
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])
@@ -328,17 +359,27 @@ for (const screen of SCREENS) {
       // the starter colours and the way to make a palette: a press has nothing to add.
       await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
       await l.mark('before the press')
-      expect((await l.first()).gen, 'the Random section is drawn').toBeGreaterThan(0)
+      // Tapping Controls on a phone collapses the Random tray (and it stays collapsed on close), so the
+      // Random section is not drawn behind the open sheet; from 768 there is no sheet and it is.
+      if (page.viewportSize().width < 768) expect((await l.first()).gen, 'the Random tray is collapsed behind the sheet').toBeNull()
+      else expect((await l.first()).gen, 'the Random section is drawn').toBeGreaterThan(0)
       expect((await l.first()).paint, 'the palette row is drawn').toBeGreaterThan(0)
       expect((await l.first()).role, 'the first stop row has a role label').toBeGreaterThan(0)
 
       const palette = coloursChoice(page, 'Palette')
-      await palette.click({ force: true })
+      // The Colours choices are in the Random tray, which the open sheet collapses: open the tray with the
+      // sheet closed, press, and reopen the sheet (which collapses the tray again).
+      const press = async () => {
+        await openRandomSettings(page)
+        await palette.click({ force: true })
+        await expect(palette, 'a press on Palette with no palette does not select it').toHaveAttribute('aria-checked', 'false')
+        await openGradientControls(page)
+      }
+      await press()
       await expect(page.locator('.toast.show')).toContainText('Needs a palette with two or more colours')
-      await expect(palette, 'a press on an inert choice does not select it').toHaveAttribute('aria-checked', 'false')
       await l.mark('pressed')
 
-      await palette.click({ force: true })
+      await press()
       await l.mark('pressed again')
       // The canvas slot holds the canvas alone: the preview switch is gone, so nothing sits beside it.
       await expect(page.locator('.grd-stage > :not(.grd-canvas)')).toHaveCount(0)
@@ -379,7 +420,7 @@ for (const screen of SCREENS) {
     test('palette state: chips, target moves, locks and every status sentence change nothing', async ({ page }) => {
       watch(page, 'a designer painting from a full palette')
       await withFullPalette(page)
-      await open(page)
+      await open(page, { geometry: false })
       const l = ledger(page)
       await l.mark('start')
       // Paint round the gradient twice: each press moves the target and rewrites the status line.
@@ -428,7 +469,7 @@ for (const screen of SCREENS) {
       await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: [] },
       })))
-      await open(page)
+      await open(page, { geometry: false })
       await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
       await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Starter colours')
       const l = ledger(page)
@@ -463,7 +504,7 @@ for (const screen of SCREENS) {
       await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF'] },
       })))
-      await open(page)
+      await open(page, { geometry: false })
       await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
       const l = ledger(page)
       await l.mark('start')
@@ -506,10 +547,13 @@ for (const screen of SCREENS) {
 test('switching interpolation updates the accessible hint without moving the toolbar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page)
+  // The open sheet hides this bar on a screen this short (html.grd-sheet-tight), so measure it with the sheet closed.
+  await closeGradientControls(page)
   const bar = page.locator('.grd-geometry-bar')
   const height = (await bar.boundingBox()).height
   for (const label of ['Standard', 'Perceived']) {
-    await bar.getByRole('button', { name: new RegExp('^' + label) }).click()
+    // The open Controls sheet makes the bar inert, so the sheet is closed for the press.
+    await outsideSheet(page, () => bar.getByRole('button', { name: new RegExp('^' + label) }).click())
     await expect(bar.locator('#grd-interp-hint')).toHaveCount(1)
     expect((await bar.boundingBox()).height).toBe(height)
   }
@@ -594,13 +638,17 @@ test.describe('the stop list is a fixed window', () => {
         // A short window puts the stop list below the fold, where scrolling the
         // row into view the wrong way would also drag the page.
         await page.setViewportSize({ width: screen.w, height: 560 })
-        await open(page)
+        await open(page, { geometry: false })
         const panel = panelOf(page)
         while ((await stopRows(page).count()) < MAX_STOPS) await addButton(panel).click()
 
         const handle = (n) => page.getByRole('button', { name: new RegExp(`^Gradient stop ${n} at `) })
         // Select by focus without letting the browser scroll for us.
-        const pick = (n) => handle(n).evaluate((el) => el.focus({ preventScroll: true }))
+        // On a phone the open sheet is modal and the rail behind it is inert, so the stop is picked
+        // on its row in the sheet instead; either way it is the selection that scrolls the window.
+        const pick = (n) => (screen.w < 768
+          ? stopRows(page).nth(n - 1).locator('.grd-stop-select').evaluate((el) => el.click())
+          : handle(n).evaluate((el) => el.focus({ preventScroll: true })))
         const windowState = () => page.locator('.grd-stops').evaluate((win) => {
           const rows = [...win.children]
           const w = win.getBoundingClientRect()
@@ -622,6 +670,8 @@ test.describe('the stop list is a fixed window', () => {
           window.__maxPageY = 0
           const tick = () => { window.__maxPageY = Math.max(window.__maxPageY, window.scrollY); requestAnimationFrame(tick) }
           tick()
+          // A scroll the page snaps back before the next frame never reaches the sampler above, so each scroll event records too.
+          window.addEventListener('scroll', () => { window.__maxPageY = Math.max(window.__maxPageY, window.scrollY) }, true)
         })
         const maxPageY = () => page.evaluate(() => window.__maxPageY)
 
@@ -629,7 +679,9 @@ test.describe('the stop list is a fixed window', () => {
         await pick(1)
         await expect.poll(async () => (await windowState()).scrollTop).toBe(0)
         const atTop = await windowState()
-        if (screen.touch) {
+        if (screen.w < 768) {
+          expect(atTop.winTop, 'the stop list sits inside the sheet, in view').toBeLessThan(atTop.innerH)
+        } else if (screen.touch) {
           expect(atTop.winTop, 'the stop list starts below the fold in this test').toBeGreaterThan(atTop.innerH)
         }
         expect(atTop.last.bottom, 'the last row is past the window at the top').toBeGreaterThan(1)
@@ -937,11 +989,13 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
       test('Radial draws no angle row; the angle lock holds the angle through Random', async ({ page }) => {
         watch(page, 'a designer on a radial gradient')
         await open(page)
+        // Everything this test presses is in the type and angle bar or the toolbar, which the open sheet makes inert.
+        await closeGradientControls(page)
 
         await expect(page.locator('.grd-row--angle .grd-lock'), 'the angle lock is drawn').toHaveCount(1)
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Radial', exact: true }).click()
+        await pressType(page, 'Radial')
         await expect(page.locator('.grd-row--angle'), 'no angle row on Radial').toHaveCount(0)
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Linear', exact: true }).click()
+        await pressType(page, 'Linear')
 
         // Put the angle at 77, a value the roll is very unlikely to land on, then hold it.
         const field = page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
@@ -958,7 +1012,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
           if (await field.count()) await expect(field, `Random ${i + 1} kept the angle`).toHaveValue('77')
         }
         // Whatever the twelve rolls landed on, the angle underneath is still 77.
-        await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Linear', exact: true }).click()
+        await pressType(page, 'Linear')
         await expect(field).toHaveValue('77')
 
         // The control: with the angle lock off, Random does move the angle.
@@ -967,7 +1021,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         let moved = false
         for (let i = 0; i < 30 && !moved; i++) {
           await toolbarAction(page, /^Random$/)
-          await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Linear', exact: true }).click()
+          await pressType(page, 'Linear')
           moved = (await field.inputValue()) !== '77'
         }
         expect(moved, 'with the angle lock off, thirty Randoms never moved the angle').toBe(true)
