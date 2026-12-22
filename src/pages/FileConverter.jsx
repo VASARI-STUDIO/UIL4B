@@ -429,6 +429,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // hand-off visitor actually came to look at.
   const queueRef = useRef(null)
   const gridRef = useRef(null)
+  const revealNext = useRef(false)
 
   // Set while a batch runs. Still set on arrival means leaving stopped one.
   const [cut, setCut] = useKept('img.cut', false)
@@ -741,10 +742,18 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
     const note = missed ? `. ${missed} couldn’t get under ${formatBytes(targetBytes(fitKb))}` : ''
     const skipped = list.length - ok
     toast(ok ? `Converted ${ok} image${ok > 1 ? 's' : ''}${skipped ? `. ${skipped} skipped` : ''}${note}` : 'Conversion failed', ok ? (missed || skipped ? 'info' : 'success') : 'error')
-    // The converted files are the cards above the settings; on a one-column
-    // bench the press happened below them.
-    requestAnimationFrame(() => revealResult(gridRef.current))
+    revealNext.current = true
   }, [items, busy, convertOne, probe, toast, fitKb, format, settingsKey, setItems, setCut])
+
+  // The converted files are the cards above the settings; on a one-column
+  // bench the press happened below them. Measured once the finished cards are
+  // drawn: a moment sooner, a card has no Download button yet and seems to fit.
+  useEffect(() => {
+    if (busy || !revealNext.current) return undefined
+    revealNext.current = false
+    const raf = requestAnimationFrame(() => revealResult(gridRef.current))
+    return () => cancelAnimationFrame(raf)
+  }, [busy])
 
   const fmt = OUTPUT_FORMATS.find(f => f.id === format)
 
