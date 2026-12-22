@@ -78,7 +78,7 @@ export default function FontPairPreview({ layout, theme, onTheme, sceneId, onSce
         legendFold
         panes={[{ key: 'one', node }]}
         viewport={viewport}
-        fill={scene.fill}
+        fill={phone || scene.fill}
         legendTitle="Faces in this scene"
         legend={legend}
         flag={flag}

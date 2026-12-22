@@ -211,7 +211,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
         return k
       }
       // A chip gives up its "used here" text before it gives up its place in the row.
-      chips.classList.remove('is-compact')
+      chips.classList.remove('is-compact', 'is-tight')
       let n = take()
       if (n < els.length && !(keepWhere && n >= keepWhere)) { // keepWhere: this many chips with where-text beat all of them without
         const full = n
@@ -224,6 +224,10 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
           n = full
         }
       }
+      // One name always shows: in a very narrow row it shortens with an ellipsis instead of leaving only "+N more".
+      const tight = n === 0 && els.length > 0
+      chips.classList.toggle('is-tight', tight)
+      if (tight) { chips.classList.add('is-compact'); n = 1 }
       els.forEach((c, i) => { c.hidden = i >= n })
       setCount(n)
     }
@@ -315,7 +319,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.title] the heading ("Preview")
  * @param {() => void} props.onClose
  * @param {'rail'|'tabs'|'phone'|'index'} props.layout
- * @param {{id: string, name: string, hint?: string}[]} props.scenes
+ * @param {{id: string, name: string, short?: string, hint?: string}[]} props.scenes
  * @param {string} props.sceneId
  * @param {(id: string) => void} props.onScene
  * @param {'light'|'dark'} props.theme
@@ -373,7 +377,12 @@ export default function PreviewStage({
   const single = scenes.length < 2
   const site = siteTheme || (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
   const themeInSheet = phone && inline
-  const pickLabel = single ? 'Theme' : themeInSheet && theme !== site ? `${sceneName}, ${theme === 'dark' ? 'Dark' : 'Light'}` : sceneName
+  // A scene's `short` (its name, or the first words of it) is all the phone dock shows: the ", Dark" or ", Light"
+  // ending, which would not fit, stays in the button's accessible name and the sheet.
+  const short = phone ? scenes.find((s) => s.id === sceneId)?.short : undefined
+  const otherTheme = themeInSheet && theme !== site ? `, ${theme === 'dark' ? 'Dark' : 'Light'}` : ''
+  const pickLabel = single ? 'Theme' : short || `${sceneName}${otherTheme}`
+  const pickName = short && !single ? `${sceneName}${otherTheme}` : undefined
   const showPicker = !single || themeInSheet
   const compare = panes.length > 1
   // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
@@ -411,7 +420,7 @@ export default function PreviewStage({
   const [role, setRole] = useState(legend[0]?.key)
   const [picked, setPicked] = useState(false)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
-  const [rings, setRings] = useState({ boxes: [], count: 0 })
+  const [rings, setRings] = useState({ boxes: [], count: 0, foot: 0 })
   const [scenesOpen, setScenesOpen] = useState(false)
   const [coloursOpen, setColoursOpen] = useState(false)
   const panesRef = useRef(null)
@@ -455,7 +464,7 @@ export default function PreviewStage({
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
-    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0 } : r)); return }
+    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0, foot: 0 } : r)); return }
     const hr = host.getBoundingClientRect()
     const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')]
       // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
@@ -466,7 +475,10 @@ export default function PreviewStage({
       const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
       return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
-    const next = { boxes, count: nodes.length }
+    // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
+    const stage = host.querySelector('.tp-stage')
+    const foot = stage ? Math.max(0, Math.round(hr.bottom - stage.getBoundingClientRect().bottom)) : 0
+    const next = { boxes, count: nodes.length, foot }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes])
 
@@ -559,6 +571,7 @@ export default function PreviewStage({
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
+              resetKey={sceneId}
             >
               {p.node}
             </SceneFrame>
@@ -566,7 +579,7 @@ export default function PreviewStage({
         </section>
       ))}
       {showing && (
-        <div className="ps-rings" aria-hidden="true">
+        <div className="ps-rings" style={{ bottom: rings.foot }} aria-hidden="true">
           {rings.boxes.map((b, i) => <i key={i} className="ps-ring" style={b} />)}
         </div>
       )}
@@ -678,7 +691,7 @@ export default function PreviewStage({
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
           {showPicker && (
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
-              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
+              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : pickName}>
               {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
               <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>

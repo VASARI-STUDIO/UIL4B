@@ -649,7 +649,9 @@ test.describe('Font Gallery', () => {
     await page.locator('.fg-card-open').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('tab')).toHaveCount(0)
+    // Examples loads late and brings its own two scene tabs; wait for it, then look for tabs anywhere else.
+    await expect(dialog.locator('#fgd-examples').getByRole('tab')).toHaveCount(2)
+    await expect(dialog.locator('[role="tab"]:not(#fgd-examples [role="tab"])')).toHaveCount(0)
 
     const inside = () => dialog.evaluate((el) => el.contains(document.activeElement))
     const reached = new Set()

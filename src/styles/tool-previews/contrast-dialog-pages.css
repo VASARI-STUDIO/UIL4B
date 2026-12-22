@@ -38,6 +38,8 @@
 
 /* Show parts: one outline per group with a failing part, 12px outside its content, no label. */
 .ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:12px;border-radius:2px}
+/* Nothing fails: Show parts outlines the same groups in the pass colour, so the switch always answers. */
+.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:12px;border-radius:2px}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
 .su-signin{display:inline-flex;padding:10px 18px;border:1px solid var(--pair-fg);border-radius:999px;font-size:15px;font-weight:600}
@@ -123,6 +125,7 @@
 /* The lane is a zero-height sticky row at the foot of the page: the toast rides the bottom of the visible
    stage (above the "More below" band) instead of sitting below the fold. */
 .al-lane{position:sticky;bottom:0;z-index:2;flex:none;height:0;pointer-events:none}
+.al-lane[data-foot]{position:relative;bottom:24px!important}
 .al-toast{position:absolute;right:var(--gut);bottom:0;display:flex;align-items:center;gap:14px;padding:14px 16px 14px 18px;border-radius:10px;background:var(--pair-fg);color:var(--pair-bg);font-size:15px;
   box-shadow:0 1px 2px oklch(0 0 0 / .12),0 10px 28px oklch(0 0 0 / .16)}
 .al-toast u{font-weight:700;text-underline-offset:3px}
@@ -193,7 +196,8 @@
 .is-narrow .al-acct .al-sum{order:3}
 .is-narrow .al-visual{order:2;margin-top:28px}
 .is-narrow .al-photo{aspect-ratio:16 / 10}
-.is-narrow .al-toast{left:var(--gut);right:var(--gut)}
+.is-narrow .al-toast{left:var(--gut);right:var(--gut);width:auto}
+.is-narrow .al-toast u{margin-left:auto}
 
 /* ── Text: an article page ───────────────────────────────────────────────── */
 .ctd-pg--text,.ctd-pg--form{--gut:56px}

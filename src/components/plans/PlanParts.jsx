@@ -1,5 +1,8 @@
 // Small pieces of the /plans page that more than one section prints.
 
+import { freeEditionKitNames } from '../../config/exportThemePicker'
+import { THEME_FACTS } from '../../config/planFacts'
+
 // The go arrow inside an ink pill. The stylesheet turns it on hover and focus.
 export function GoArrow() {
   return (
@@ -38,7 +41,7 @@ export function PlanFigure() {
         ))}
       </div>
       <figcaption className="pa-cap">
-        UI L4B's own kit in Toolbook, Foundry and Fieldwork. Pro also includes Daybook.
+        UI L4B's own kit. {freeEditionKitNames()} is free; Pro adds {THEME_FACTS.proNames}.
       </figcaption>
     </figure>
   )

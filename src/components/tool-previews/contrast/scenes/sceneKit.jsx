@@ -27,7 +27,7 @@ export function Page({ scene, name, what, fg, bg, ratio, theme, narrow, chrome, 
   })
   const bad = Object.values(JOBS).filter((j) => fails(j, ratio)).map((j) => j.name.toLowerCase())
   const verdict = bad.length ? `${bad.join(' and ')} fail at ${ratioLabel(ratio)}.` : `Every part passes at ${ratioLabel(ratio)}.`
-  const style = { '--pair-fg': fg, '--pair-bg': bg, '--accent': accent, '--ctd-c-err': chrome.err }
+  const style = { '--pair-fg': fg, '--pair-bg': bg, '--accent': accent, '--ctd-c-err': chrome.err, '--ctd-c-ok': chrome.ok }
   return (
     <div
       ref={ref}

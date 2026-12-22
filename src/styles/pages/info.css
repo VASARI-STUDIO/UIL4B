@@ -51,7 +51,7 @@
 .ic-head-title {
   margin: 0;
   max-width: 20ch;
-  font-size: var(--fs-h1);
+  font-size: var(--fs-page-title);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -.04em;
@@ -108,7 +108,7 @@
 
 .ic-split {
   display: grid;
-  grid-template-columns: 200px minmax(0, 68ch);
+  grid-template-columns: 200px minmax(0, 1fr);
   column-gap: 80px;
   align-items: start;
   min-width: 0;
