@@ -176,3 +176,80 @@ test('the fields say what will happen, and a typed number holds for every format
   await expect(width(page)).toHaveValue('480')
   await expect(fps(page)).toHaveValue('10')
 })
+
+// ── SEE-THROUGH FRAMES AND ANIMATED FILES ON THE IMAGE TAB ─────────────────
+// BREAK:
+//   - clearBetweenFrames(): return the bytes unchanged -> the GIF test goes red.
+//   - encoderArgs(): always 'libwebp_anim' -> the WebP test goes red.
+//   - isAnimatedFile(): return false -> the Image tab note test goes red.
+
+/** A 32 x 32 PNG: all red, or blue on the left half and see-through on the right. */
+async function frame(page, name, half) {
+  const url = await page.evaluate((half) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 32
+    const g = c.getContext('2d')
+    g.fillStyle = half ? '#0000ff' : '#c81e1e'
+    g.fillRect(0, 0, half ? 16 : 32, 32)
+    return c.toDataURL('image/png')
+  }, half)
+  return { name, mimeType: 'image/png', buffer: Buffer.from(url.split(',')[1], 'base64') }
+}
+
+/** The colour at the left and right of each decoded frame, as the browser shows it. */
+const decode = (page, bytes, type) => page.evaluate(async ({ data, type }) => {
+  const decoder = new ImageDecoder({ data: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)), type })
+  await decoder.tracks.ready
+  await decoder.completed
+  const out = []
+  for (let i = 0; i < decoder.tracks.selectedTrack.frameCount; i += 1) {
+    const { image } = await decoder.decode({ frameIndex: i })
+    const c = document.createElement('canvas')
+    c.width = image.displayWidth
+    c.height = image.displayHeight
+    const g = c.getContext('2d')
+    g.drawImage(image, 0, 0)
+    out.push([8, 24].map((x) => [...g.getImageData(x, 16, 1, 1).data]))
+  }
+  return out
+}, { data: bytes.toString('base64'), type })
+
+for (const [label, type] of [['GIF', 'image/gif'], ['Animated WebP', 'image/webp']]) {
+  test(`a see-through later frame of a ${label} does not show the frame before`, async ({ page }) => {
+    test.setTimeout(120_000)
+    watch(page, PERSONA)
+    await serveCore(page)
+    await go(page, '/create/file-converter')
+    await page.getByRole('tab', { name: 'Animation', exact: true }).click()
+    await add(page, [await frame(page, '1.png', false), await frame(page, '2.png', true)])
+    if (label !== 'GIF') await chooseMenuOption(page, page.locator('#fc-an-format'), { label })
+    await page.getByRole('button', { name: `Build ${label}`, exact: true }).click()
+    const result = page.locator('.fc-result-media')
+    await expect(result).toBeVisible({ timeout: 90_000 })
+    const data = await result.evaluate(async (el) => {
+      const bytes = new Uint8Array(await (await fetch(el.src)).arrayBuffer())
+      return btoa(String.fromCharCode(...bytes))
+    })
+    const [first, second] = await decode(page, Buffer.from(data, 'base64'), type)
+    expect(first[1][3], 'the first frame is solid on the right').toBe(255)
+    expect(second[0][2], 'blue on the left of the second').toBeGreaterThan(200)
+    expect(second[1][3], 'nothing on the right of the second').toBe(0)
+  })
+}
+
+test('an animated GIF on the Image tab says so and opens in the Video tab', async ({ page }, info) => {
+  test.setTimeout(120_000)
+  watch(page, PERSONA)
+  await serveCore(page)
+  await go(page, '/create/file-converter')
+  const note = page.getByText('This is animated. Converting here keeps the first frame.')
+  await add(page, await frame(page, 'still.png', false))
+  await expect(page.locator('.fc-card')).toHaveCount(1)
+  await expect(page.locator('.fc-card')).toContainText('still.png')
+  await add(page, make(info, 'gif', '64x64', 10, 0.5))
+  await expect(page.locator('.fc-card')).toHaveCount(2)
+  await expect(note).toHaveCount(1)
+  await page.getByRole('button', { name: 'Open clip.gif in the Video tab' }).click()
+  await expect(page.getByRole('tab', { name: 'Video', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.fc-consequence')).toContainText('64 × 64 px')
+})

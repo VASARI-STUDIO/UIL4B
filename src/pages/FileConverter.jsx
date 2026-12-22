@@ -50,6 +50,7 @@ import {
   KEY_DEFAULTS, KEY_TOLERANCE, fileFrameRate, fileHasSound, isHexColour, keepsSource, keptFrames, outputFrames, outputSize, ratePlan, resolveFill, reverseFits, soundState, spriteFits, spriteLayout, splitPngStream,
   VIDEO_FILE_FORMATS, videoToAnimationArgs, widthPlan,
 } from '../utils/mediaEncode'
+import { isAnimatedFile } from '../utils/animatedFile'
 import { engineLoaded, getFfmpeg, resetFfmpeg, runJob } from '../utils/ffmpegEngine'
 import {
   avifEncodeKnown, blobMatches, canEncodeAvif, usableFormat, withAvifIf,
@@ -290,6 +291,11 @@ export default function FileConverter({ toast }) {
     <div key={`${id}-${generation}`} className="fc-mode" data-fc-mode={id} hidden={mode !== id}>{node}</div>
   ))
 
+  // An animated file sent across from the Image tab, until the Video tab has it.
+  const [toVideo, setToVideo] = useState(null)
+  const openInVideo = useCallback((file) => { setToVideo(file); setMode('video') }, [setMode])
+  const tookVideo = useCallback(() => setToVideo(null), [])
+
   return (
     <ToolLayout
       className="fc"
@@ -359,9 +365,9 @@ export default function FileConverter({ toast }) {
       </div>
 
       <div className="fc-panel" ref={panelRef} role="tabpanel" id={`fc-panel-${mode}`} aria-labelledby={`fc-tab-${mode}`}>
-        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} onSeeded={dropHandoff} visible={mode === 'image'} onHold={holdImage} />)}
+        {modePanel('image', <ImageConvert toast={toast} initialFiles={handoff?.files} initialDraft={handoff?.draft} onSeeded={dropHandoff} visible={mode === 'image'} onHold={holdImage} onOpenInVideo={openInVideo} />)}
         {modePanel('animation', <AnimationBuilder toast={toast} onHold={holdAnimation} />)}
-        {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} />)}
+        {modePanel('video', <VideoConvert toast={toast} visible={mode === 'video'} onHold={holdVideo} incoming={toVideo} onTaken={tookVideo} />)}
         {modePanel('frames', <VideoFrames toast={toast} visible={mode === 'frames'} onHold={holdFrames} />)}
       </div>
     </ToolLayout>
@@ -391,7 +397,24 @@ function canvasBlob(canvas, format, quality, label) {
 }
 
 // ── Mode 1: Image format conversion ──────────────────────────────────────────
-function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, onHold }) {
+// The engine cannot read an animated WebP, so only GIF and animated PNG are
+// offered the Video tab.
+const isWebp = (f) => f.type === 'image/webp' || /\.webp$/i.test(f.name)
+const isPng = (f) => /^image\/a?png$/.test(f.type) || /\.a?png$/i.test(f.name)
+
+function AnimatedNote({ file, name, disabled, onOpen }) {
+  if (isWebp(file)) return <p className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame.</p>
+  return (
+    <>
+      <p className="fc-note fc-note--warn">This is animated. Converting here keeps the first frame. Use the Video tab to keep it moving.</p>
+      <button type="button" className="fc-btn" onClick={() => onOpen(file)} disabled={disabled} aria-label={`Open ${name} in the Video tab`}>
+        Open in Video tab
+      </button>
+    </>
+  )
+}
+
+function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, onHold, onOpenInVideo }) {
   const gatedDownload = useGatedDownload()
   // Held by this panel, so its note stays once the hand-off itself is dropped.
   const [draft] = useState(initialDraft)
@@ -458,6 +481,10 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   // again, loudly and with a real message, during conversion. Losing the
   // readout is not a reason to refuse the file.
   const probe = useCallback((item) => {
+    // Only the first frame of an animation is converted here, so the card says so.
+    if (item.file) isAnimatedFile(item.file).catch(() => false).then((animated) => {
+      if (animated) setItems(prev => prev.map(it => (it.id === item.id ? { ...it, animated: true } : it)))
+    })
     loadImage(item.srcUrl).then((img) => {
       const srcW = img.naturalWidth || img.width || 0
       const srcH = img.naturalHeight || img.height || 0
@@ -912,6 +939,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                     <img src={(it.out && !it.out.noPreview && it.out.url) || it.srcUrl} alt={it.name} />
                   </div>
                   <div className="fc-name" title={it.name}>{it.name}</div>
+                  {it.animated && <AnimatedNote file={it.file} name={it.name} disabled={busy} onOpen={onOpenInVideo} />}
                   {it.error ? (
                     <div className="fc-meta fc-meta--err">{it.error}</div>
                   ) : it.out ? (
@@ -1366,7 +1394,7 @@ const READ_TIMEOUT_MS = 5000
 // forward, backward or as a boomerang, and (for GIF) choose colours and
 // dither. Every one of those is an argument in mediaEncode.js, not a
 // separate pass, so the clip is encoded once.
-function VideoConvert({ toast, visible, onHold }) {
+function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
   const gatedDownload = useGatedDownload()
   const [file, setFile] = useKept('vid.file', null)
   const [srcUrl, setSrcUrl] = useKept('vid.srcUrl', null)
@@ -1518,11 +1546,13 @@ function VideoConvert({ toast, visible, onHold }) {
     return () => { live = false }
   }, [file])
 
-  const onFiles = useCallback((files) => {
+  // `animated` is true for a file already found to move, which lets a PNG in.
+  const onFiles = useCallback((files, animated = false) => {
     const f = Array.from(files)[0]
     if (!f) return
-    const animImage = /^image\/(gif|webp)$/.test(f.type) || /\.(gif|webp)$/i.test(f.name)
-    const okType = f.type.startsWith('video/') || /\.(mp4|webm|mov|avi|gif|webp)$/i.test(f.name)
+    const apng = /\.apng$/i.test(f.name) || (animated === true && isPng(f))
+    const animImage = apng || /^image\/(gif|webp)$/.test(f.type) || /\.(gif|webp)$/i.test(f.name)
+    const okType = apng || f.type.startsWith('video/') || /\.(mp4|webm|mov|avi|gif|webp)$/i.test(f.name)
     if (!okType) { toast('Please choose a video, animated GIF or animated WebP', 'error'); return }
     if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB. Conversion may be slow or run out of memory', 'info')
     if (srcUrl) URL.revokeObjectURL(srcUrl)
@@ -1547,6 +1577,17 @@ function VideoConvert({ toast, visible, onHold }) {
     setCensor(CENSOR_DEFAULTS)
     resetEdits({ trimStart: 0, trimEnd: null, shape: 'original', anchor: 'centre', box: null, fit: 'crop', censor: CENSOR_DEFAULTS })
   }, [srcUrl, result, toast, resetEdits, setAnchor, setBox, setCensor, setDuration, setFile, setFit, setImageLen, setIsImage, setResult, setShape, setSrcSize, setSrcUrl, setTrimEnd, setTrimStart, setView])
+
+  // A file sent across from the Image tab replaces what this tab held.
+  useEffect(() => {
+    if (!incoming) return
+    const id = setTimeout(() => {
+      onTaken()
+      if (working) toast('This tab is still converting. Open the file again when it has finished.', 'info')
+      else onFiles([incoming], true)
+    }, 0)
+    return () => clearTimeout(id)
+  }, [incoming, working, onFiles, onTaken, toast])
 
   // Picking Custom starts a box a tenth in from every edge, so there is
   // something to drag; the typed fields and the drag edit the same box.
@@ -1684,7 +1725,8 @@ function VideoConvert({ toast, visible, onHold }) {
     // ffmpeg's time= counts OUTPUT time, so after a speed change the bar's
     // total is the length of what comes out, not of what goes in.
     const total = outSeconds
-    const inName = 'input' + (file.name.match(/\.[^.]+$/)?.[0] || '.mp4')
+    // A PNG named .png would be read as one still picture; .apng reads every frame.
+    const inName = 'input' + (isImage && isPng(file) ? '.apng' : file.name.match(/\.[^.]+$/)?.[0] || '.mp4')
     setJob({ stage: 'encode', done: 0, total, unit: 'time' })
     try {
       const bytes = await runJob(ffmpeg, {
@@ -1729,7 +1771,7 @@ function VideoConvert({ toast, visible, onHold }) {
           ? UNREADABLE_VIDEO_NOTE
           : 'Conversion failed: ' + (err?.message || 'unknown error'), 'error')
     }
-  }, [file, working, fmt, wide.width, wide.within, timing.fps, timing.rate, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, adj, outSeconds, cen, keyOn, toast, setResult])
+  }, [file, working, fmt, wide.width, wide.within, timing.fps, timing.rate, plays, quality, trimInvalid, trimmed, clipLen, start, crop, pad, turn, flipH, flipV, speed, dir, colours, dither, outside, cut, radius, sheet, outSize, sig, soundOn, isAudio, isImage, adj, outSeconds, cen, keyOn, toast, setResult])
 
   const cancel = () => {
     runRef.current++

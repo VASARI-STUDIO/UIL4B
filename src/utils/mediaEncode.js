@@ -777,7 +777,7 @@ export function soundState(fmt, { hasSound = null, direction = 'forward' } = {})
  * then the output name. `palette` is the GIF palette chain appended to any
  * filter that came before it.
  */
-function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null, ownRate = false, size = {} }) {
+function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transparentGif = false, gif = null, maxFrames = MAX_FRAMES, audio = null, ownRate = false, size = {}, seeThrough = false }) {
   const q = QUALITY_LEVELS.some((l) => l.id === quality) ? quality : 'medium'
   const out = `output.${fmt.engineExt || fmt.ext}`
   // `audio` is null (no sound) or { filter }: the tempo filter that matches the
@@ -807,7 +807,9 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
     }
     const gen = opts.length ? `palettegen=${opts.join(':')}` : 'palettegen'
     const chain = [...filters, 'split[s0][s1]'].join(',') + `;[s0]${gen}[p];[s1][p]paletteuse=dither=${dither}`
-    return ['-vf', chain, ...loopArgs('gif', plays), out]
+    // Whole frames, not only what changed, so each can be cleared before the next.
+    const whole = seeThrough ? ['-gifflags', '-offsetting-transdiff'] : []
+    return ['-vf', chain, ...whole, ...loopArgs('gif', plays), out]
   }
   // With no `fps` filter each frame keeps its own time. Without this flag the
   // MP4 and MOV writers fill the gaps with copies up to the rate the file
@@ -815,7 +817,9 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
   const timing = ownRate ? ['-fps_mode', 'vfr'] : []
   const vf = [...(filters.length ? ['-vf', filters.join(',')] : []), ...timing]
   if (fmt.id === 'webp') {
-    return [...vf, '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', String(WEBP_QUALITY[q]), ...loopArgs('webp', plays), out]
+    // Lossy libwebp_anim drops transparency in this build. The single-picture
+    // encoder keeps it and still writes every frame into one animation.
+    return [...vf, '-c:v', seeThrough ? 'libwebp' : 'libwebp_anim', '-lossless', '0', '-quality', String(WEBP_QUALITY[q]), ...loopArgs('webp', plays), out]
   }
   if (fmt.id === 'apng') {
     return [...vf, '-pix_fmt', 'rgba', ...loopArgs('apng', plays), '-f', 'apng', out]
@@ -838,10 +842,10 @@ function encoderArgs(fmt, { quality = 'medium', plays = 0, filters = [], transpa
  * The whole argument list for an image sequence already written to the
  * engine's filesystem as f0001.png… at the final size.
  */
-export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium', width, height }) {
+export function framesToAnimationArgs({ format, fps, plays = 0, quality = 'medium', width, height, seeThrough = false }) {
   const fmt = findFormat(format)
   return ['-framerate', String(clampFps(fps)), '-i', FRAME_PATTERN,
-    ...encoderArgs(fmt, { quality, plays, transparentGif: true, size: { width, height, rate: clampFps(fps) } })]
+    ...encoderArgs(fmt, { quality, plays, transparentGif: true, seeThrough, size: { width, height, rate: clampFps(fps) } })]
 }
 
 // ── Adjust: brightness, contrast, saturation, hue, blur, fades ───────────────

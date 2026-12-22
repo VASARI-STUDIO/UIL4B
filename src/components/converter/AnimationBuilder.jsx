@@ -5,6 +5,7 @@ import DropZone from './DropZone'
 import JobStatus from './JobStatus'
 import AccountHint from '../tool/AccountHint'
 import { REVEAL_QUERY, loadImage, prefersReducedMotion, revealResult, useGatedDownload } from './shared'
+import { clearBetweenFrames } from '../../utils/animatedFile'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useKept, useStoppedByLeaving } from './keptStore'
 import {
@@ -315,9 +316,13 @@ export default function AnimationBuilder({ toast, onHold }) {
     canvas.height = h
     const ctx = canvas.getContext('2d')
     const inputs = []
+    // Only GIF and WebP need telling that a frame has see-through parts.
+    const watch = !fill && (target.id === 'gif' || target.id === 'webp')
+    let seeThrough = false
     try {
       for (let i = 0; i < total; i++) {
         drawFrame(ctx, frames[i], w, h, fill)
+        if (watch && !seeThrough) seeThrough = ctx.getImageData(0, 0, w, h).data.some((v, at) => at % 4 === 3 && v < 255)
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob(b => (b ? resolve(b) : reject(new Error('a frame could not be drawn'))), 'image/png')
         })
@@ -356,7 +361,7 @@ export default function AnimationBuilder({ toast, onHold }) {
     try {
       bytes = await runJob(ffmpeg, {
         inputs,
-        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality, width: w, height: h }),
+        args: framesToAnimationArgs({ format: target.id, fps: fpsVal, plays: effPlays, quality, width: w, height: h, seeThrough }),
         output: `output.${target.ext}`,
         onFrame: (f) => { if (!stale()) setJob({ stage: 'encode', done: f, total, unit: 'frames' }) },
       })
@@ -367,6 +372,7 @@ export default function AnimationBuilder({ toast, onHold }) {
       return
     }
     if (stale()) return
+    if (seeThrough) bytes = clearBetweenFrames(bytes, target.id)
     const blob = new Blob([bytes], { type: target.mime })
     revealNext.current = true
     setResult(prev => {
