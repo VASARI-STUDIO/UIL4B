@@ -114,5 +114,7 @@ html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:non
 .pnav.pnav .pnav-pop--export .pnav-pop-item{min-height:44px}
 /* Phones: a sheet on the bottom edge. */
 @media(max-width:767px){
+  /* The open sheet covers the phone bar, or its last rows would sit underneath. */
+  .pnav.pnav:has(.pnav-actions .pnav-pop){z-index:51}
   .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:0 0 0 100vmax rgba(10,10,11,.45)}
 }

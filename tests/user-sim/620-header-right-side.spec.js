@@ -157,3 +157,20 @@ test.describe('header right side', () => {
     }
   })
 })
+
+test('on a phone the open sheets cover the bottom bar, so their last row can be tapped', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await signIn(page, { plan: 'free', projects: 1 })
+  await go(page, '/projects')
+  for (const [button, sheet] of [['.pnav-export', '#pnav-export-pop'], ['.pnav-avatar-btn', '#pnav-account-pop']]) {
+    await page.locator(button).click()
+    const reached = await page.locator(sheet).evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+      const last = [...el.querySelectorAll('a, button')].filter((n) => n.getClientRects().length).at(-1)
+      const r = last.getBoundingClientRect()
+      return last.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    })
+    expect(reached, `${sheet}: the last row is on top`).toBe(true)
+    await page.keyboard.press('Escape')
+  }
+})

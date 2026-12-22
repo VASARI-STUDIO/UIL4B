@@ -106,7 +106,7 @@ export default function HeaderActions({
             <div className="pop pnav-pop pnav-pop--export" ref={exportPopRef} id="pnav-export-pop" role="group" aria-label="Export" tabIndex={-1}>
               <p className="pnav-pop-note">{exporter.hint}</p>
               <Link className="pnav-pop-item" to="/create/palette" onClick={onCloseMenu}><span>Open Palette</span></Link>
-              <Link className="pnav-pop-item" to="/projects" onClick={onCloseMenu}><span>Go to your dashboard</span></Link>
+              {path !== '/projects' && <Link className="pnav-pop-item" to="/projects" onClick={onCloseMenu}><span>Go to your dashboard</span></Link>}
             </div>
           )}
         </div>
