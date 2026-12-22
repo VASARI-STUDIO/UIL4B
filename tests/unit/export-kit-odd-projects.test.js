@@ -1,0 +1,69 @@
+// Projects at the edges: a see-through white PNG logo, a name that is one very long word, one font drawn by two stand-ins.
+//
+// MUTATIONS (each turns a test here red):
+//   1. logoPicture.js stops setting `pale`, or logo.js draws a pale picture without its dark plate
+//   2. fit.js `wrap` stops breaking a word that is wider than the line
+//   3. v2/index.js names only the first role's stand-in font
+//   4. sites/42-fieldwork.html goes back to a fixed size for the line on the billboard
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { crc32, deflateSync } from 'node:zlib'
+import { loadEngine, renderKitWhole } from '../../api/_lib/exportThemeRoute.js'
+import { pictureLogo } from '../../api/_lib/exportThemes/v2/logoPicture.js'
+import { layout } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js'
+import { measure, wrap } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/fit.js'
+
+const chunk = (kind, body) => {
+  const out = Buffer.alloc(12 + body.length)
+  out.writeUInt32BE(body.length); out.write(kind, 4, 'latin1'); body.copy(out, 8)
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + body.length)), 8 + body.length)
+  return out
+}
+// a 40 px square with a clear border; every row uses the "up" filter so the reader has to undo it
+const png = (r, g, b, border = 0) => {
+  const S = 40, rows = Array.from({ length: S }, (_, y) => Array.from({ length: S }, (_, x) => (x > 5 && x < 34 && y > 5 && y < 34 ? [r, g, b, 255] : [0, 0, 0, border])).flat())
+  const raw = rows.flatMap((row, y) => [2, ...row.map((v, i) => (v - (y ? rows[y - 1][i] : 0)) & 255)])
+  const head = Buffer.alloc(13); head.writeUInt32BE(S); head.writeUInt32BE(S, 4); head[8] = 8; head[9] = 6
+  const file = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.from(raw))), chunk('IEND', Buffer.alloc(0))])
+  return pictureLogo({ logo: { src: `data:image/png;base64,${file.toString('base64')}` } })
+}
+const mark = (image, fg) => layout({ theme: { colours: [{ hex: '#F3F0E8' }, { hex: '#12263A' }], logo: { type: 'symbol', image } }, T: { ink: fg } }, 'symbol', { h: 100, fg }).html
+const plate = (html) => (/<rect[^>]*fill="([^"]+)"/.exec(html) || [])[1]
+
+test('1. a white see-through PNG is known, and stands on the dark colour on light pages only', () => {
+  const white = png(255, 255, 255)
+  assert.equal(white.pale, true)
+  assert.equal(plate(mark(white, '#12263A')), '#12263A')
+  assert.equal(plate(mark(white, '#F3F0E8')), undefined)
+})
+
+test('1b. a dark or an opaque picture is drawn as before', () => {
+  for (const image of [png(20, 30, 40), png(255, 255, 255, 255)]) {
+    assert.equal(image.pale, undefined)
+    assert.equal(plate(mark(image, '#12263A')), undefined)
+    assert.equal(plate(mark(image, '#F3F0E8')), '#F3F0E8')
+  }
+})
+
+test('2. a word wider than its line is broken to fit; ordinary words are not', () => {
+  const word = 'Antidisestablishmentarianismmanufacturing', lines = wrap(`The ${word}`, null, 16, 120)
+  assert.equal(lines.join('').replace('The', ''), word)
+  for (const l of lines) assert.ok(measure(l, null, 16) <= 120, l)
+  assert.deepEqual(wrap('Neighbourhoods', null, 16, 40), ['Neighbourhoods'])
+})
+
+test('3. one font drawn by two stand-ins names both', async () => {
+  const E = await loadEngine()
+  const design = { palette: { base: '#085FAB', colors: ['#085FAB', '#C9563C', '#E9C46A', '#F3F0E8', '#12263A'] }, fonts: { heading: { family: 'Playfair Display' }, body: { family: 'Playfair Display' } } }
+  const { html } = await renderKitWhole({ theme: '45-uil4b', what: 'site', design, projectName: 'Harbour', free: false, plan: { id: 'pro' } }, E)
+  const [, a, b] = /Shown in ([A-Z][\w ]+) and ([A-Z][\w ]+)\. Your font is Playfair Display\./.exec(html) || []
+  assert.ok(a && b && a !== b, 'both fonts drawn are named')
+})
+
+test('4. every piece of the Fieldwork website that carries the line scales it', () => {
+  const page = readFileSync(new URL('../../api/_lib/exportThemes/fonts/v2/sites/42-fieldwork.html', import.meta.url), 'utf8')
+  const sizes = [...page.matchAll(/<p class="d" style="font-size:([^;"]+)[^>]*>\$\{lines\}/g)].map((m) => m[1])
+  assert.equal(sizes.length, 4)
+  for (const s of sizes) assert.match(s, /\* fit\}cqw/)
+})

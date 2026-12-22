@@ -104,7 +104,10 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
   const colours = (th.colours || []).map((c) => hexOf(c.hex)).filter(Boolean);
   const paper = colours.reduce((a, c) => (lum(c) > lum(a) ? c : a), colours[0] || '#FFFFFF');
   // drawn in a box 100 units high (a width of 100 x w / h) whatever the size on the page, so a page that re-boxes the mark by its outline reads one unit
-  const U = 100 / h, W = w * U, g = hexOf(ground || ''), plate = g ? lum(paper) - lum(g) > 0.08 : lum(hexOf(fg) || '#000000') > 0.45, pad = plate ? 14 : 0;
+  const U = 100 / h, W = w * U, g = hexOf(ground || ''), onDark = g ? lum(g) < 0.45 : lum(hexOf(fg) || '#000000') > 0.45;
+  // a see-through picture that is all near-white (`image.pale`) is the other way round: it reads on a dark ground, and takes the brand's darkest colour as its plate elsewhere
+  const pale = !!L.image?.pale, dark = colours.reduce((a, c) => (lum(c) < lum(a) ? c : a), colours[0] || '#111111');
+  const plate = pale ? !onDark : g ? lum(paper) - lum(g) > 0.08 : onDark, pad = plate ? 14 : 0;
   const bw = Math.max(1, W - 2 * pad), bh = 100 - 2 * pad;
   let inner;
   if (L.image) inner = `<image href="${L.image.src}" x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" preserveAspectRatio="xMidYMid meet"/>`;
@@ -113,7 +116,7 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
     const body = placeSvg(L.svg, { w: bw, h: bh, fg, mono: false, uid, fit: 'meet' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     inner = `<svg x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid meet"${rf ? ` fill="${rf[1]}"` : ''}>${body}</svg>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${paper}"/>` : ''}${inner}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${pale ? (lum(dark) < 0.45 ? dark : '#111111') : paper}"/>` : ''}${inner}</svg>`;
 }
 export const aspectOf = (L) => (L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect);
 const hasLogo = (L) => !!(L && (L.svg || L.image));
@@ -131,7 +134,8 @@ function wordmark(P, size, maxW, fg) {
   const face = faceFor(th, 'display');
   const w1 = measure(name, face, size, track);
   if (!maxW || w1 <= maxW) return { html: `<span style="${style(size)}white-space:nowrap">${esc(name)}</span>`, w: w1, h: size };
-  const sizes = []; for (let s = size; s >= Math.max(12, Math.ceil(size * 0.75)); s--) sizes.push(s);
+  const least = /\s/.test(name.trim()) ? 0.75 : 0.4;   // a name of one word has no space to wrap at, so it steps down further
+  const sizes = []; for (let s = size; s >= Math.max(12, Math.ceil(size * least)); s--) sizes.push(s);
   const r = fitName(name, face, maxW, sizes, { track: (s) => th.type.track(s), maxLines: 2 });
   if (r.lines.length === 1) return { html: `<span style="${style(r.size)}white-space:nowrap">${esc(name)}</span>`, w: r.width, h: r.size };
   const html = `<span style="${style(r.size, 'display:block;line-height:1.08;')}white-space:nowrap">${r.lines.map(esc).join('<br>')}</span>`;

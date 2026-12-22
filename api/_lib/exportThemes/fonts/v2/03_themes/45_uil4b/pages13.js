@@ -145,7 +145,7 @@ PAGES.mark = page((P, g, ctx, th) => {
 // The sample: x is the gap between the strokes (25 of 200 units). A customer's symbol: x is its height / 8. A monogram: x is its cap height / 8, with the baseline and cap line drawn.
 const NOTCH_UNITS = 25, MARK_UNITS = { w: 323.61, h: 200 };
 const RADII = [{ r: 123.61, cx: 223.61, cy: 123.61 }, { r: 76.39, cx: 76.39, cy: 123.61 }, { r: 47.21, cx: 177.79, cy: 47.21 }];   // the three golden radii and their centres, from favicon.svg
-const outline = (html, sw) => html.replace(/\bfill="(#[0-9A-Fa-f]{3,8}|currentColor)"/g, `fill="none" stroke="$1" stroke-width="${sw}" vector-effect="non-scaling-stroke"`);
+const outline = (html, sw) => /<image\b/.test(html) ? html : html.replace(/\bfill="(#[0-9A-Fa-f]{3,8}|currentColor)"/g, `fill="none" stroke="$1" stroke-width="${sw}" vector-effect="non-scaling-stroke"`);
 // the mark's outline as the edge of its silhouette: the shapes are stroked at twice the width, then a mask of the same shapes (filled, overlaps and all) removes everything inside, so only a band of sw
 // along the outside edge is left. Shapes that overlap or abut (a mark drawn as several paths) therefore show no internal seams. Falls back to outline() for markup it cannot split (a customer's lockup).
 function outlineEdge(html, sw, id) {
