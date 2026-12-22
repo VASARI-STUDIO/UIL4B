@@ -3,6 +3,7 @@
 // MUTATIONS (each turns a test here red):
 //   1. 38_foundry/tokens.js swapSample stops lifting the customer's strings out ("Paper & Clay" becomes "Ground & Danger")
 //   2. it lifts only the brand name ("Sun-Bleached Fern" becomes "Sun-Bleached Positive")
+//   4. it lifts only whole texts, or not the fixed phrases (the grid page prints the first sentence of the description)
 //   3. it lifts single words everywhere, so the scales of a brand called Paper read "Paper 100"
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
@@ -25,6 +26,14 @@ for (const kit of KITS) test(`${kit}: a brand, a colour and a product word that 
       if (what === 'book') assert.ok(words.split(name).length > 20, `${kit} names ${name} ${words.split(name).length - 1} times`)
       assert.ok(!['\u0001', '\u0002', '\u0003', '\u0004'].some((c) => html.includes(c)), 'no marker is left behind')
     }
+  }
+})
+
+test('Foundry prints the first sentence of a description as it was written', async () => {
+  for (const line of ['Fern fronds cut in 3 days', 'Clay pots from $20', 'Paper goods, est 12 March', 'Next BAS due on 28 October', 'Nothing to pay this quarter', 'Ready to lodge', 'The first quarter of 2024', 'Fern & Lime, 6 days a week']) {
+    const { words } = await text('38-foundry', 'Harbour & Co', 'book', { identity: { name: 'Harbour & Co', line: 'Made well', description: `${line}. Call us today.` } })
+    assert.ok(words.includes(line), line)
+    assert.doesNotMatch(words, /Positive fronds|Danger pots|Ground goods|0 days|est 00 Mon|Add the year/)
   }
 })
 

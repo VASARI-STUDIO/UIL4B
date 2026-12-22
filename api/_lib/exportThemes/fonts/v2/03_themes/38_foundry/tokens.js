@@ -114,9 +114,11 @@ const COLOUR_WORDS = [['Ledger', 'Ink'], ['Paper', 'Ground'], ['Marigold', 'Warn
 // The customer's own words are never sample words: a brand called Paper & Clay, a colour called Sun-Bleached Fern or a line that says "in 3 days" keeps
 // every letter. Each of their strings that a rule below would touch is lifted out of the page before the rules run and put back after them.
 const OURS = [...COLOUR_WORDS.map(([a]) => new RegExp('\\b' + a + '\\b')), ...[...REGEX, ...SLOTS].map(([re]) => new RegExp(re.source, re.flags.replace('g', '')))];
+const touched = (s) => OURS.some((re) => re.test(s)) || LITERAL.some(([a]) => s.includes(a) || s.includes(a.replace(/\.$/, '')));
 const SHIELDS = new WeakMap();
 const stringsOf = (v, out = new Set()) => {
-  if (typeof v === 'string') { if (v.trim() && OURS.some((re) => re.test(v))) out.add(v.trim()); }
+  // a page may print one sentence of a longer text, so each sentence counts as well as the whole
+  if (typeof v === 'string') { for (const s of [v, ...v.split(/(?<=[.!?])\s+|\n+/)]) { const w = s.trim().replace(/[.!?]+$/, ''); if (w && touched(w)) out.add(w); } }
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (k !== 'logo' && k !== 'fonts') stringsOf(x, out);
   return out;
 };
