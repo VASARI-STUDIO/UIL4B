@@ -366,6 +366,10 @@
   html.has-tabbar .cm-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; }
   /* Lift toasts above the docked action bar (12 + 52 + 12 + 1px rule) so Dismiss stays reachable. */
   html:has(.cm-bar) { --toast-dock: 77px; }
+  /* The same bar, plus the tab bar under it, covers the foot of the scrollport:
+     without this a focused link behind it counts as already in view. */
+  html:has(.cm-bar) { scroll-padding-bottom: calc(77px + env(safe-area-inset-bottom, 0px)); }
+  html.has-tabbar:has(.cm-bar) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 77px); }
   .cm-bar .cm-btn { flex: 1 1 auto; height: 52px; font-size: 16px; }
   .cm-bar-more {
     flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
@@ -403,4 +407,16 @@ html[data-reduced-motion="true"] :is(.cm-btn, .cm-select, .cm-seg label, .cm-dis
 /* Touch screens: the text actions, tabs and pills reach 44px at every width. */
 @media (pointer: coarse) {
   .cm-btn, .cm-tabs button { height: 44px; }
+}
+
+/* ── Phone press areas and the docked bar ────────────────────────────────── */
+@media (pointer: coarse), (max-width: 767px) {
+  /* The drawn text stays; an invisible pad takes each link to 44px. */
+  .cm-back, .cm-d-maker-name, .cm-more-link a { position: relative; }
+  .cm-back::before, .cm-d-maker-name::before, .cm-more-link a::before { content: ""; position: absolute; inset: -12px 0; }
+  .cm-more-link a::before { inset: -13px 0; }
+}
+@media (max-width: 767px) {
+  /* Room to scroll the footer's last link clear of the fixed action bar. */
+  html:has(.cm-bar) .sp-footer { margin-bottom: 77px; }
 }
