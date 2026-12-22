@@ -180,3 +180,18 @@ for (const preview of PREVIEWS) {
     }
   })
 }
+
+// On phones the scene ended 117px short of its 640px frame, so scrolling ran on into blank white.
+test('Tint preview at 390x664: scrolled to the end, the scene reaches the bottom of its viewport', async ({ page }) => {
+  watch(page, 'a visitor previewing Tint on a phone')
+  await page.setViewportSize({ width: 390, height: 664 })
+  const root = await PREVIEWS.find((p) => p.name === 'Tint').open(page)
+  const viewport = root.locator('.tp-viewport:visible').first()
+  await expect(viewport).toBeVisible()
+  await expect.poll(() => viewport.evaluate((vp) => {
+    const scene = [...vp.children].find((c) => c.getClientRects().length)
+    if (!scene) return Infinity
+    for (let el = vp; el; el = el.parentElement) el.scrollTop = el.scrollHeight
+    return Math.abs(vp.getBoundingClientRect().bottom - scene.getBoundingClientRect().bottom)
+  }), { message: 'gap between the bottom of the scene and of its viewport, px' }).toBeLessThanOrEqual(2)
+})
