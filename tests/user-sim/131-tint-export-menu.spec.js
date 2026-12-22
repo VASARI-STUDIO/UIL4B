@@ -157,7 +157,8 @@ test.describe('Tint · Copy or save menu', () => {
     await name.fill('Brand tints')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 
-    await expect(page.getByText('Saved to Brand tints. Tints included.', { exact: true }).first()).toBeVisible()
+    // A blank design takes the typed colour as its first palette colour, and the message says so.
+    await expect(page.getByText('Saved to Brand tints. #2563EB is its first colour, with these tints.', { exact: true }).first()).toBeVisible()
     await expect(dialog).toHaveCount(0)
     const kept = await keptScale(page, 'Brand tints')
     expect(kept, 'the saved project carries the eleven-step ramp').toHaveLength(11)
