@@ -490,6 +490,11 @@ test.describe('settings hierarchy: measure', () => {
       // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
       const cap = id === 'account' || id === 'support' ? 1168.5 : 760.5
       for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
+      const gap = await page.locator(`#set-${id}`).evaluate((el) => {
+        const edge = document.querySelector('.settings-content').getBoundingClientRect().right
+        return edge - Math.max(...[...el.querySelectorAll('.settings-card')].map((c) => c.getBoundingClientRect().right))
+      })
+      expect(Math.abs(gap), `${id}: the cards stop ${gap}px short of the frame`).toBeLessThanOrEqual(2)
     }
     await openSection(page, 'accessibility')
     expect(await width('#set-accessibility .settings-card'), 'a single-column card is not held at 760px').toBeCloseTo(760, 0)
