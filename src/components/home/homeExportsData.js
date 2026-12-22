@@ -19,8 +19,8 @@ export { BLUE }
 
 /**
  * The palette tool's ramp for L4B Blue: ten steps, 50 to 900, made by
- * the app's own tint function. The 500 step is the brand colour itself (the tool
- * returns the nearest rounded hex there), so the row marked primary is exact.
+ * the app's own tint function. The 500 step is the brand colour itself, so the
+ * row marked primary is exact.
  * Each step carries the ink that reads on it and its contrast grade.
  */
 export function kitRamp(seed = BLUE) {

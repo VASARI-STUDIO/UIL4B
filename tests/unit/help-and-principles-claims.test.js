@@ -18,13 +18,14 @@ import assert from 'node:assert/strict'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 import { HELP_ANSWERS, HELP_ROUTES, HELP_STARTS, LIVE_TOOLS, SOON_TOOLS, STARTS_WITH_CONTENT } from '../../src/data/helpStart.js'
 import { DESIGN_PRINCIPLES, PRINCIPLE_ROUTES } from '../../src/data/designPrinciples.js'
-import { DEFAULT_DESIGN, tintConfigFor } from '../../src/data/designDefaults.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { unbuiltFormats } from '../../src/config/exportFormats.js'
 import { CREATE_GROUPS, isListedTool } from '../../src/data/toolTree.js'
 import { LEGACY_REDIRECTS } from '../../src/data/legacyRoutes.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
 import { isPrivateRoute, isSoonRoute } from '../../src/utils/routeMeta.js'
-import { contrastRatio, generateTintScale, mixHex, T_LABELS } from '../../src/utils/colors.js'
+import { contrastRatio, mixHex, T_LABELS } from '../../src/utils/colors.js'
+import { tintsFor } from '../../src/utils/projectTints.js'
 import { stepPx } from '../../src/utils/fluidType.js'
 // Reads the WHOLE app stylesheet, not global.css alone. The rules this file
 // asserts on were split out of global.css into src/styles/deferred/*.css on
@@ -260,39 +261,19 @@ test('the contrast proof and the theme pair still make the claims their captions
 
 /* ── the ramp on /help is the ramp the Colour Studio generates ───────────── */
 
-test('the tint config /help renders is the one ColorStudio builds', () => {
-  const cfg = tintConfigFor(DEFAULT_DESIGN)
-  // Read the studio's own memo back out of source. The strip's caption says the
-  // ramp is what a new project starts with; if the studio's configuration and
-  // this helper ever diverge, that sentence becomes false silently.
+test('the tint ramp /help renders is the one ColorStudio builds', () => {
+  // Read both calls back out of source. The strip's caption says the ramp is what
+  // a new project starts with; if the two diverge that sentence becomes false.
   const studio = stripComments(read('src/components/semantic/useStudioSync.js'))
-  const start = studio.indexOf('generateTintScale({')
-  assert.notEqual(start, -1, 'useStudioSync.js no longer calls generateTintScale')
-  const call = studio.slice(start, studio.indexOf('})', start))
+  assert.match(studio, /tintsFor\(activeColor\)\.scale/, 'the studio no longer builds its ramp with tintsFor')
+  const help = stripComments(read('src/components/HelpJobDemos.jsx'))
+  assert.match(help, /tintsFor\(hex\)\.scale/, '/help no longer builds its ramp with tintsFor')
 
-  assert.match(call, /anchor:\s*5/, 'the studio no longer anchors the base at the 500 stop')
-  assert.match(call, /hueShift:\s*0/, 'the studio now drifts the hue')
-  assert.match(call, /mode:\s*'perceived'/, 'the studio no longer uses the perceived curve')
-  assert.match(call, /satMin:\s*-satDecay/, 'the studio derives satMin differently now')
-  assert.match(call, /satMax:\s*satDecay\s*\/\s*2/, 'the studio derives satMax differently now')
-  assert.match(call, /lMin:\s*oled\s*\?\s*3\s*:\s*5/, 'the studio derives lMin differently now')
-  assert.match(call, /lMax:\s*lumBias/, 'the studio derives lMax differently now')
-
-  assert.equal(cfg.anchor, 5)
-  assert.equal(cfg.hueShift, 0)
-  assert.equal(cfg.mode, 'perceived')
-  assert.equal(cfg.hex, DEFAULT_DESIGN.palette.base)
-  assert.equal(cfg.satMin, -DEFAULT_DESIGN.tints.satDecay)
-  assert.equal(cfg.satMax, DEFAULT_DESIGN.tints.satDecay / 2)
-  assert.equal(cfg.lMin, DEFAULT_DESIGN.tints.oled ? 3 : 5)
-  assert.equal(cfg.lMax, DEFAULT_DESIGN.tints.lumBias)
-
-  const ramp = generateTintScale(cfg)
+  const ramp = tintsFor(DEFAULT_DESIGN.palette.base).scale
   assert.equal(ramp.length, T_LABELS.length, 'the strip would render a ramp of the wrong length')
   assert.ok(ramp.every((hex) => /^#[0-9a-f]{6}$/i.test(hex)), 'the ramp produced something that is not a hex')
+  assert.equal(ramp[5], DEFAULT_DESIGN.palette.base.toLowerCase(), 'the base colour is no longer the 500 stop')
 })
-
-
 
 test('the type ladder is the arithmetic the caption states', () => {
   const { base, ratio } = DEFAULT_DESIGN.typeScale
