@@ -88,13 +88,13 @@ textarea.xk-fi{min-height:96px;resize:vertical}
 .xk-pr[data-drop="after"]::after{bottom:-1px}
 .xk-grip{display:grid;place-items:center;width:24px;height:44px;padding:0;border:0;background:none;color:var(--v3-sec);cursor:grab;touch-action:none}
 .xk-grip:disabled,span.xk-grip{opacity:.4;cursor:default}
-.xk-grip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:0;border-radius:6px}
+.xk-grip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:0}
 .xk-pr[data-dragging] .xk-grip{cursor:grabbing}
 .xk-pth{width:64px;height:36px;border-radius:4px;background:var(--v3-wash);outline:1px solid var(--v3-hair);outline-offset:-1px}
 .xk-pr[data-off] .xk-pth{opacity:.4}
 .xk-pn{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:0;border:0;background:none;color:var(--v3-ink);text-align:left}
 button.xk-pn{min-height:44px;justify-content:center}
-.xk-pn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px;border-radius:6px}
+.xk-pn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .xk-pnm{max-width:100%;font-size:14px;line-height:20px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xk-pn[aria-current="true"] .xk-pnm{font-weight:600}
 .xk-ps{font-size:12px;line-height:16px;color:var(--v3-sec);white-space:nowrap}
@@ -105,7 +105,7 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-sw span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--v3-sec);transition:transform var(--xk-dur) var(--v3-ease)}
 .xk-sw[aria-checked="true"] span{background:var(--v3-ink);box-shadow:none}
 .xk-sw[aria-checked="true"] span::after{transform:translateX(20px);background:var(--v3-raised)}
-.xk-sw:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;border-radius:8px}
+.xk-sw:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;border-radius:999px}
 .xk-add{min-height:44px;padding:0 4px;border:0;background:none;color:var(--v3-ink);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .xk-ra{align-self:flex-start}
 
@@ -149,7 +149,7 @@ button.xk-pn{min-height:44px;justify-content:center}
 /* phone: page, pager, tabs, the list (scrolls alone), a sticky foot */
 @media (max-width:767px){
   .xk[data-kit-editing]{height:100dvh;border-radius:0}
-  .xk[data-kit-editing][data-kb]{height:var(--xk-vvh)}
+  .xk[data-kit-editing][data-kb]{height:var(--xk-vvh,100dvh)}
   .xk[data-kit-editing] .xk-hd{height:56px;padding:0 8px 0 8px}.xk[data-kit-editing] .xk-hd::before{display:none}
   .xk[data-kit-editing] .xk-mid{overflow:hidden}
   .xk[data-kit-editing] .xk-st{flex:none;padding:0}
@@ -273,7 +273,7 @@ button.xk-pn{min-height:44px;justify-content:center}
 /* the stage's note: full-strength words, and a way to ask again when a page didn't load */
 .xk-es .xk-enote{display:flex;align-items:center;gap:12px;color:var(--v3-ink);font-size:14px;line-height:20px}
 .xk-enote p{min-width:0;margin:0}
-.xk-retry{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--v3-wash);color:var(--v3-ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.xk-retry{flex:none;min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--v3-wash);color:var(--v3-ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .xk-retry:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .xk-nocol{display:flex;align-items:center;gap:12px}
 @media (hover:hover){.xk-retry:hover{background:var(--v3-rowc,var(--v3-hair))}}
