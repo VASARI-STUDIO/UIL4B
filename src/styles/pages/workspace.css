@@ -1,0 +1,259 @@
+/* The /projects page. Colours, faces and header heights are the app's tokens (global.css);
+   --mat is the paper the tool pictures sit on. */
+.ws{--r-pic:3px;--r-s:8px;--r-m:12px;--r-l:16px;--ease:cubic-bezier(.23,1,.32,1);--gutter:16px;--bar:var(--tabbar-h,64px);
+  --hvr:rgba(15,15,16,.05);--scrim:rgba(15,15,16,.32);--outl:rgba(0,0,0,.1);--swr:rgba(0,0,0,.12);--mat:#E9E8E2;--mat-h:#DEDCD3;
+  --pop:0 0 0 1px var(--border),0 12px 32px -8px rgba(10,10,11,.18);width:100%;min-width:0;color:var(--t0);align-content:start;font-size:16px;line-height:24px}
+[data-theme="dark"] .ws{--hvr:rgba(242,241,236,.065);--scrim:rgba(3,3,4,.68);--outl:rgba(255,255,255,.1);--swr:rgba(255,255,255,.3);--mat:#17181B;--mat-h:#202126;--pop:0 0 0 1px var(--bh),0 12px 32px rgba(0,0,0,.5)}
+.ws :where(*){box-sizing:border-box;margin:0}
+.ws :where(a){color:inherit;text-decoration:none}
+.ws :where(button,input){font:inherit;color:inherit}
+.ws :where(button){border:0;background:none;padding:0;cursor:pointer}
+.ws :where(ul){list-style:none;padding:0}
+.ws :where(svg){display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ws :where(a,button,input):focus-visible{outline:2px solid var(--t0);outline-offset:3px}
+.ws .ws-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ws .ws-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--edge);transition:transform 130ms var(--ease),background-color 130ms ease}
+.ws .ws-btn:active{transform:scale(.97)}
+.ws .ws-btn.solid{background:var(--t0);color:var(--bg-0);box-shadow:none}
+.ws .ws-btn svg{width:16px;height:16px;stroke-width:1.8}
+.ws .ws-btn:disabled{opacity:.55;cursor:default}
+/* Page. Phone, 390 by 600: 64 header, 52 title, 44 field, 12 + 160 tools, 24 + 48 heading, 8, 124 of project, 64 bar. */
+.ws{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:0 var(--gutter) calc(var(--bar) + 32px)}
+.ws h1,.ws .ws-shelf,.ws .work,.ws .fine{grid-column:1/-1;min-width:0}
+.ws h1{height:52px;display:flex;align-items:center;font-size:24px;line-height:28px;font-weight:600;letter-spacing:-.025em}
+.ws h2{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.ws .ph{min-width:0;min-height:48px;margin-top:20px;font-size:13px;line-height:20px;color:var(--t1);white-space:nowrap}
+.ws .ph h2{color:var(--t0)}
+.ws .ph a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0 -12px 8px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge)}
+.ws .newwrap{margin-top:20px;justify-self:end}
+.ws .work{margin-top:8px}
+.ws .work .ph{margin:24px 0 8px}
+.ws .sort{margin-left:12px}
+.ws .txt{min-height:44px;font-size:14px;line-height:20px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge)}
+/* The field */
+.ws .top{display:flex;gap:8px}
+.ws .field{flex:1;min-width:0;display:flex;align-items:center;height:44px;border-radius:var(--r-m);background:var(--card);box-shadow:inset 0 0 0 1px var(--bh)}
+.ws .field:focus-within{box-shadow:inset 0 0 0 2px var(--t0)}
+.ws .lead-ic{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--t1)}
+.ws .lead-ic svg{width:18px;height:18px}
+.ws .lead-ic i{width:24px;height:24px;border-radius:var(--r-pic);box-shadow:inset 0 0 0 1px var(--outl)}
+.ws .field input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;outline:0;font-size:16px;border-radius:0}
+.ws .field input::placeholder{color:var(--t2);opacity:1}
+.ws .field input.code{font-family:var(--mono)}
+.ws .count{display:none}
+.ws .field kbd{display:none}
+.ws .x{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--r-m);color:var(--t1)}
+.ws .x svg{width:16px;height:16px}
+.ws .close{display:none;height:44px;min-width:52px;padding:0 4px;font-size:16px;font-weight:500;border-radius:var(--r-m)}
+/* Tools. One picture on one mat for all 14: soft, small and rounded, where projects are square, large and full of colour. */
+.ws .ws-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;margin-top:12px}
+.ws .tile{position:relative;min-width:0}
+.ws .tile>a,.ws .tile>.go{display:block;width:100%;text-align:left;border-radius:var(--r-m);transition:transform 130ms var(--ease)}
+.ws .tile>a:active,.ws .tile>.go:active{transform:scale(.97)}
+.ws .pic{display:block;position:relative;overflow:hidden;aspect-ratio:120/76;border-radius:10px;background:var(--mat);transition:background-color 130ms ease;forced-color-adjust:none}
+.ws .pic svg{width:100%;height:100%;stroke:none;transition:transform 180ms var(--ease)}
+/* Focus hugs the picture, so the ring never cuts into the name. */
+.ws .tile>a:focus-visible,.ws .tile>.go:focus-visible,.ws .cover>a:focus-visible,.ws .slot>button:focus-visible{outline:0}
+.ws .tile>:focus-visible .pic,.ws .cover>:focus-visible .art{outline:2px solid var(--t0);outline-offset:3px}
+.ws .nm{display:flex;align-items:center;gap:4px;min-width:0;font-weight:500;white-space:nowrap}
+.ws .tile .nm{margin-top:4px;font-size:12px;line-height:18px}
+.ws .nm span{overflow:hidden;text-overflow:ellipsis}
+.ws .nm .full{display:none}
+.ws .nm .mark{width:12px;height:12px;fill:currentColor;stroke:currentColor;stroke-width:2;color:var(--t2)}
+/* A held colour: the five tools that take it are redrawn in it and ringed. The rest step back, in place. */
+.ws .held .pic{box-shadow:0 0 0 2px var(--bg-0),0 0 0 4px var(--t0)}
+.ws .near-hit .pic{box-shadow:0 0 0 1px var(--edge)}
+.ws .dim .pic{opacity:.4}
+.ws .dim .nm{color:var(--t2)}
+.ws .pin{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--r-s);color:var(--t2)}
+.ws .pin svg{width:18px;height:18px}
+.ws .pin[aria-pressed=true]{color:var(--t0)}
+.ws .pin[aria-pressed=true] path:first-child{fill:currentColor}
+.ws .tile .pin{position:absolute;bottom:-12px;right:-10px;opacity:0;pointer-events:none;color:var(--t0)}
+.ws .tile .pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:7px}
+.ws .tile .pin svg{width:15px;height:15px}
+.ws .tile .pin:focus-visible,.ws .pinning .tile .pin{opacity:1;pointer-events:auto}
+.ws .pinning .tile .pin:not([aria-pressed=true]){color:var(--t2)}
+.ws .pinning .nm{padding-right:32px}
+.ws .pinning .mark{display:none}
+.ws .seek .cover:not(.hit){opacity:.4}
+.ws .seek .hit .art{box-shadow:0 0 0 2px var(--bg-0),0 0 0 4px var(--t0)}
+/* Lists: search results, all tools on a phone, exports */
+.ws .list{display:none}
+.ws .grp{padding:14px 0 8px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:0;color:var(--t1)}
+.ws .grp b{font:500 13px/20px var(--mono);color:var(--t0)}
+.ws .row{display:flex;align-items:center}
+.ws .row>a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;border-radius:var(--r-s)}
+.ws .row .pic{flex:none;width:76px;border-radius:var(--r-s)}
+.ws .row .held .pic{box-shadow:none}
+.ws .row .art{flex:none;width:64px;height:44px;aspect-ratio:auto}
+.ws .row .tx{display:grid;min-width:0}
+.ws .row .nm{display:block;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis}
+.ws .row small{font-size:13px;line-height:18px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws .none{padding:20px 0 12px;color:var(--t1)}
+.ws .files .row+.row{border-top:1px solid var(--border)}
+.ws .files .tx{flex:1}
+.ws .files time{font-size:13px;line-height:18px;color:var(--t2);white-space:nowrap}
+.ws .files .again{display:none}
+/* Search takes the whole phone screen, field on top, so results stay above the keyboard. */
+html.ws-sheet-open{overflow:hidden}
+html.ws-sheet-open .ws .ws-shelf{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;padding:10px var(--gutter) 0;background:var(--bg-0)}
+html.ws-sheet-open .ws .near{display:none}
+html.ws-sheet-open .ws .close{display:block}
+html.ws-sheet-open .ws .list{display:block;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:4px -16px 0;padding:0 16px 24px;animation:ws-rise 180ms var(--ease)}
+@keyframes ws-rise{from{opacity:0;transform:translateY(8px)}}
+/* Projects. --ah is the height of the picture; the menu button sits just under it. */
+.ws .covers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+.ws .cover{position:relative;min-width:0;container-type:inline-size;--ah:calc(100cqw*2/3)}
+.ws .odd>.cover:first-child{grid-column:1/-1;--ah:clamp(124px,calc(100dvh - 532px),230px)}
+.ws .cover>a,.ws .slot>button{display:block;width:100%;text-align:left;border-radius:var(--r-pic)}
+.ws .art{display:block;position:relative;overflow:hidden;height:var(--ah,auto);aspect-ratio:3/2;width:100%;border-radius:var(--r-pic);background:var(--bg-3);isolation:isolate;forced-color-adjust:none;transition:box-shadow 130ms ease}
+.ws .art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--outl);pointer-events:none}
+.ws .art svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+.ws .cap{display:block;padding:10px 36px 0 0}
+.ws .cap b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.ws .cap small{display:block;margin-top:2px;white-space:nowrap;font-size:13px;line-height:18px;color:var(--t2)}
+.ws .odd>.cover:first-child small,.ws .cover small{align-items:center;gap:8px}
+.ws .odd>.cover:first-child .cap small{display:flex}
+.ws .more{position:absolute;right:0;top:var(--ah);display:grid;align-items:center;justify-items:end;padding-right:6px;width:44px;height:44px;border-radius:var(--r-m);color:var(--t1)}
+.ws .more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.ws .rest{display:flex;margin:32px auto 0}
+.ws .slot .art{display:grid;place-content:center;justify-items:center;gap:8px;background:none;font-size:15px;line-height:20px;font-weight:500}
+.ws .slot .art::after{box-shadow:inset 0 0 0 1px var(--bh)}
+.ws .slot small{display:none;font-size:14px;font-weight:400;color:var(--t1)}
+.ws .slot .art svg{position:static;width:24px;height:24px;stroke:currentColor}
+.ws .ren{padding-top:8px}
+.ws .ren input{width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--r-s);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:16px;font-weight:500;outline:0}
+.ws .ren small{display:block;margin-top:4px;font-size:13px;line-height:18px;color:var(--t2)}
+.ws .picks{display:flex}
+.ws .picks button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-s)}
+.ws .picks i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-pic);background:var(--c);color:var(--f);box-shadow:inset 0 0 0 1px var(--swr)}
+.ws .picks svg{width:16px;height:16px;stroke-width:2.4}
+.ws .picks [aria-pressed=true] i{box-shadow:0 0 0 2px var(--bg-0),0 0 0 4px var(--t0)}
+.ws .fine a{display:inline-block;padding:12px 8px;margin:-12px -8px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.ws .fine{margin-top:24px;font-size:14px;line-height:20px;color:var(--t1);max-width:60ch}
+.ws .wait .art{animation:ws-pulse 900ms ease-in-out 4 alternate}
+.ws .wait .art::after{display:none}
+.ws .wait .cap i{display:block;height:12px;width:112px;max-width:60%;margin-top:4px;background:var(--bg-3)}
+.ws .wait .cap i+i{margin-top:10px;width:76px}
+@keyframes ws-pulse{to{opacity:.6}}
+.ws .fail{padding:0 0 8px;margin-top:-10px}
+.ws .fail h3{font-size:16px;line-height:24px;font-weight:600}
+.ws .fail p{margin:4px 0 16px;font-size:15px;line-height:22px;max-width:64ch;color:var(--t1)}
+/* Things that float */
+.ws .ws-menu{position:absolute;z-index:70;width:244px;padding:8px;border-radius:var(--r-l);background:var(--card);box-shadow:var(--pop);animation:ws-rise 180ms var(--ease)}
+.ws .ws-menu>button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-s);text-align:left;font-size:15px}
+.ws .ws-menu>button:focus-visible,.ws .ws-menu .picks button:focus-visible{outline-offset:-3px}
+.ws .ws-menu hr{margin:4px 12px;border:0;border-top:1px solid var(--border)}
+.ws .ws-menu p{padding:6px 12px 0;font-size:13px;line-height:18px;color:var(--t2)}
+.ws .ws-menu .picks{margin:0 6px}
+.ws .ws-dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:24px;border:0;border-radius:var(--r-l);background:var(--card);color:var(--t0);box-shadow:var(--pop);overscroll-behavior:contain}
+.ws .ws-dialog::backdrop{background:var(--scrim)}
+.ws .ws-dialog h2{padding-right:40px;font-size:20px;line-height:26px}
+.ws .ws-dialog p{margin:8px 0 20px;color:var(--t1)}
+.ws .ws-dialog .x{position:absolute;top:12px;right:12px}
+.ws .does{display:grid;gap:8px}
+.ws .gone{margin:0 -8px 12px}
+.ws .gone .row+.row{border-top:1px solid var(--border)}
+.ws .gone button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:var(--r-s);text-align:left}
+.ws .gone button:focus-visible{outline-offset:-2px}
+.ws .kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-bottom:20px}
+.ws .kinds button{width:100%;font-size:13px;line-height:18px;text-align:left;border-radius:var(--r-pic)}
+.ws .kinds .art{margin-bottom:6px}
+.ws .kinds [aria-pressed=true]{font-weight:600}
+.ws .kinds [aria-pressed=true] .art{outline:2px solid var(--t0);outline-offset:2px}
+@media(hover:hover){
+.ws .x:hover,.ws .row .pin:hover,.ws .more:hover,.ws .ws-menu>button:hover,.ws .gone button:hover,.ws .ws-btn:not(.solid):hover{background:var(--hvr)}
+.ws .tile>a:hover .pic,.ws .tile>.go:hover .pic,.ws .row>a:hover .pic{background:var(--mat-h)}
+.ws .cover>a:hover .art,.ws .slot>button:hover .art{box-shadow:0 0 0 2px var(--bg-0),0 0 0 3px var(--edge)}
+.ws .cover>a:hover b,.ws .row>a:hover .nm{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.ws .tile:hover .pin{opacity:1;pointer-events:auto}
+.ws .tile:hover .mark{visibility:hidden}
+.ws .tile:hover .nm{padding-right:32px}
+.ws .tile .pin:hover span{background:var(--hvr)}
+.ws .tile>a:hover .pic svg,.ws .tile>.go:hover .pic svg{transform:scale(1.035)}
+}
+@media(max-width:767px){
+.ws .ph .pw{display:none}
+.ws.out .ph{grid-column:1/-1}
+.ws.out .ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.ws.out .picks{width:100%;justify-content:space-between;margin:4px -6px 0;width:calc(100% + 12px)}
+.ws .third{display:none}
+.ws .ws-menu{position:fixed;inset:auto 0 0!important;width:auto;padding:12px 8px 20px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 0 0 100vmax var(--scrim)}
+.ws .ws-menu>button{min-height:48px;font-size:16px}
+.ws .ws-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--r-l) var(--r-l) 0 0}
+}
+@media(max-width:359px){
+.ws .newwrap .w{display:none}
+}
+/* Tablet: all 14 tools in two rows of seven, then projects three across, then four. */
+@media(min-width:768px){
+.ws{padding-bottom:64px}
+.ws .ws-shelf,.ws .near{display:contents}
+.ws h1{height:72px;font-size:28px;line-height:32px}
+.ws .top{grid-column:1}
+.ws .th{grid-column:2;min-width:150px;text-align:right;font-size:14px;line-height:20px;color:var(--t1)}
+.ws .th b{font:500 13px/20px var(--mono);color:var(--t0)}
+.ws .ws-tools{grid-column:1/-1;margin-top:20px}
+.ws .ws-tools{grid-template-columns:repeat(7,minmax(0,1fr));gap:20px 12px}
+.ws .pic{border-radius:var(--r-m)}
+.ws .tile .nm{margin-top:6px;font-size:13px;line-height:20px}
+.ws h2{font-size:20px;line-height:28px}
+.ws .grp{font-size:14px;line-height:20px}
+.ws .ph,.ws .newwrap{margin-top:28px}
+.ws .ph,.ws .work .ph{display:flex;align-items:center;gap:12px;font-size:14px}
+.ws .ph a{margin:0 0 0 12px}
+.ws.out .ph{grid-column:1/-1}
+.ws.out .ph h2{margin-right:8px}
+.ws.out .ph .ws-btn{order:1;margin-left:auto}
+.ws .work{margin-top:12px}
+.ws .work .ph{margin:32px 0 12px}
+.ws .covers{grid-template-columns:repeat(12,minmax(0,1fr));gap:28px 16px}
+.ws .cover{grid-column:span 3}
+.ws .cap small{display:flex}
+.ws .cover.l,.ws .odd>.cover:first-child{grid-column:span 4;--ah:calc(100cqw*2/3)}
+.ws .files .row>a{min-height:68px}
+.ws .slot small{display:block}
+.ws .files .again{display:inline-flex;width:160px}
+.ws .files time{width:96px}
+.ws .kindly{width:min(720px,calc(100vw - 48px))}
+.ws .kindly .kinds{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ws .kindly .does{justify-content:end}
+}
+/* Computer: the page and its tools share seven columns. Title on two, the field on the middle three, pinning on the last two.
+   1440 by 900: 64 header, 96 title row, 308 tools, 36 + 44 + 12, so the first projects start at 560 and show whole. */
+@media(min-width:1100px){
+.ws{grid-template-columns:repeat(7,minmax(0,1fr));column-gap:16px;max-width:1568px;margin:0 auto}
+.ws h1{grid-column:1/3;height:96px;font-size:30px;line-height:36px;letter-spacing:-.03em}
+.ws .top{grid-column:3/6}
+.ws .th{grid-column:6/8}
+.ws .ws-tools{margin-top:0}
+.ws .ws-tools{gap:20px 16px}
+.ws .field{height:52px}
+.ws .field input{font-size:15px}
+.ws .lead-ic{width:52px}
+.ws .count{display:block;flex:none;font-size:14px;color:var(--t1);white-space:nowrap}
+.ws .field kbd{display:block;margin-right:14px}
+.ws .field kbd,.ws .find-nav kbd{font:400 12px/16px var(--mono);padding:4px 7px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--border);color:var(--t1)}
+.ws .ph{grid-column:1/6}
+.ws .newwrap{grid-column:6/8}
+}
+@media(min-width:1200px){
+.ws .tile .nm{font-size:14px}
+.ws .nm .full{display:inline}
+.ws .nm .short{display:none}
+}
+.ws .art.cover-art::after{box-shadow:inset 0 0 0 1px var(--outl)}
+.ws .newwrap{position:relative}
+.ws .refusal{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:min(300px,calc(100vw - 32px));padding:16px;border-radius:var(--r-m);background:var(--card);box-shadow:var(--pop);font-size:14px;line-height:20px}
+.ws .off{color:var(--t1)}
+.ws .arch{margin-top:24px}
+.ws .arch .covers{margin-top:12px}
+.ws .ws-parked{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;margin-top:20px;font-size:14px;line-height:20px;color:var(--t1)}
+.ws .ws-pk-a{display:flex;gap:16px}
+.ws .ws-pk-err{width:100%;color:var(--t0)}
+.ws .ws-scrim{position:fixed;inset:0;z-index:69;background:var(--scrim)}
+.ws .ws-hold{grid-column:1/-1}
+@media(min-width:768px){.ws{--gutter:24px;--bar:0px}}
+@media(min-width:1100px){.ws{--gutter:32px}}
+@media(prefers-reduced-motion:reduce){.ws *,.ws *::before,.ws *::after{animation:none!important;transition:none!important}}
