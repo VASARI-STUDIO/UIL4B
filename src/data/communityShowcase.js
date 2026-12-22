@@ -8,7 +8,7 @@
 // (and `avif` where the file has one).
 import { HOME_EXPORT_IMAGES, homeExportSrc } from '../components/home/homeExportsImages.js'
 import { KITS, kitPageSrc } from '../components/home/homeKits.js'
-import { BLUE, KIT_COLOURS } from '../components/home/uil4bKit.js'
+import { BLUE, PALETTE_SAMPLE } from '../components/home/uil4bKit.js'
 
 export const SHOWCASE_MAKERS = Object.freeze([
   { handle: 'uil4b', name: 'UI L4B', line: 'A workspace for brand and UI kits.', mark: BLUE },
@@ -42,12 +42,14 @@ const LOOKS = Object.freeze({
   toolbook: { name: 'Toolbook', pro: false },
 })
 
-const KIT_HEXES = Object.freeze(KIT_COLOURS.map((c) => c.hex))
+// The five the pieces are drawn in, in the order their palette page lists them.
+const KIT_HEXES = Object.freeze([...PALETTE_SAMPLE])
 
 function piece(id, title, look, image, kind, topic, madeIn, alt) {
   return {
     id, title, maker: 'uil4b', kind, topic, madeIn, alt,
-    colours: kind === 'Palette' ? KIT_HEXES : null,
+    // Every sample is drawn in the kit's own colours. The icon set is one-colour drawings, not a palette.
+    colours: kind === 'Icon' ? null : KIT_HEXES,
     look: look ? LOOKS[look] : null,
     image,
     credit: null,
