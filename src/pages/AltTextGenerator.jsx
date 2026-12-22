@@ -8,6 +8,7 @@ import {
 import MenuSelect from '../components/tool/MenuSelect'
 import { AI_LIMITS } from '../config/plans'
 import { useAuth } from '../contexts/AuthContext'
+import { loadAltKept, saveAltKept } from '../utils/altTextStore'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -205,6 +206,30 @@ export default function AltTextGenerator({ toast }) {
   // is requested, because that is the step that sends the image to /api/ai and
   // spends an allowance the server meters per account.
   const { user, loading: authLoading } = useAuth()
+  const uid = user?.uid || null
+  // Rows are kept through a reload and Back (utils/altTextStore.js). They belong
+  // to one account: signing out or switching empties the page, decided during
+  // render so the old rows are never saved under the new account.
+  const [account, setAccount] = useState(null)
+  if (!authLoading && account !== uid) {
+    setAccount(uid)
+    if (account) setItems([])
+  }
+  const [restored, setRestored] = useState(false)
+  useEffect(() => {
+    if (authLoading || restored) return undefined
+    let cancelled = false
+    loadAltKept(uid).then(rows => {
+      if (cancelled) return
+      if (rows.length) setItems(prev => [...rows, ...prev])
+      setRestored(true)
+    })
+    return () => { cancelled = true }
+  }, [authLoading, restored, uid])
+  useEffect(() => {
+    // Rows still being read in are not yet worth writing over what is held.
+    if (restored && !items.some(it => it.status === 'pending')) saveAltKept(uid, items)
+  }, [restored, items, uid])
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {

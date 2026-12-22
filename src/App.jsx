@@ -12,6 +12,7 @@ import NoticeStack from './components/NoticeStack'
 import { useToast } from './hooks/useToast'
 import { forgetSupportSenders } from './utils/supportRequest'
 import { claimDrafts } from './utils/keptValues'
+import { dropAltKept } from './utils/altTextStore'
 import { useClipboard } from './hooks/useClipboard'
 import useSmoothScroll, { getLenis } from './hooks/useSmoothScroll'
 import { landOnHash } from './utils/hashLanding'
@@ -247,7 +248,10 @@ function AppInner({ toast }) {
   useEffect(() => {
     if (authLoading) return
     const uid = authUser?.uid || null
-    if (sendersAccount.current && uid !== sendersAccount.current) forgetSupportSenders()
+    if (sendersAccount.current && uid !== sendersAccount.current) {
+      forgetSupportSenders()
+      dropAltKept()
+    }
     claimDrafts(uid)
     sendersAccount.current = uid
   }, [authUser?.uid, authLoading])
