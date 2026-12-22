@@ -18,6 +18,8 @@ export const TOAST_MAX_MS = 6000
 export const TOAST_ERROR_MIN_MS = 6000
 export const TOAST_MS_PER_CHAR = 50
 export const TOAST_NOTICE_MS = 1000
+// The longest a plain confirmation stays on a phone.
+export const TOAST_PHONE_CONFIRM_MAX_MS = 2500
 // A toast that carries an action (Undo) must stay long enough to reach it.
 export const TOAST_ACTION_MIN_MS = 8000
 // The least time an action toast gets when it comes back from behind a plain one.

@@ -334,7 +334,7 @@ test.describe('inside an app’s browser', () => {
     }), { timeout: 12000 }).toBe(true)
   })
 
-  // BREAK: remove the `html.fc-has-bar.has-tabbar .toast` rule from file-converter.css.
+  // BREAK: delete the phone `.toast.toast` rule in global.css.
   test('the finished message does not cover Download, and the bar is one row', async ({ page }) => {
     await open(page)
     await convertPhoto(page)
