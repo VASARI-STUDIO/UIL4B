@@ -129,7 +129,7 @@ test('the event fires only after the clipboard write actually succeeded', () => 
   // the CLICK would report exports that never left the page — an analytics
   // event for an action that did not happen.
   const fn = CODE.slice(CODE.indexOf('const exportCopy'), CODE.indexOf('const group ='))
-  assert.match(fn, /const ok = await copy\(value\)/, 'the hook must await the real clipboard write')
+  assert.match(fn, /const ok = await copy\(value(, options)?\)/, 'the hook must await the real clipboard write')
   assert.match(fn, /if \(ok === true && activationId\)/, 'and fire only on a resolved-true write')
   assert.match(fn, /trackActivation\(activationId, 'export'\)/)
   assert.match(fn, /return ok/, 'and still hand the result back so callers can show their own failure state')
