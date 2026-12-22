@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-Q5oAy341wbsqvwtj8hXiesV7dPEBzWA0XP/wpxyvOrc='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-cPkhL9wBW07kn4siQkXUz8gYMdh9cXehVUOqbNNqW9w='; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brand guidelines</title>
@@ -217,7 +217,7 @@ const guard = (b = {}) => {
   const SRC = v => (/^(?:fonts\/[A-Za-z0-9._-]{1,80}|data:font\/(?:woff2|ttf);base64,[A-Za-z0-9+\/=]*)$/.test(v) ? v : ''), IMG = v => (/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]*$/.test(v) ? v : '');
   const mk = (m, full) => { m = O(m); const o = { w: N(m.w, 64), h: N(m.h, 64), d: PD(S(m.d, 20000)), ...(m.nz === true ? { nz: true } : null) }; if (m.view && !full) o.view = A(m.view).slice(0, 4).map(Number); return o; };
   const fonts = f => { f = O(f); const o = { family: FAM(f.family), weights: A(f.weights).slice(0, 12).map(([w, n]) => [N(w, 400), S(n, 40)]), files: A(f.files).slice(0, 24).map(x => ({ weight: W(O(x).weight), src: SRC(O(x).src), data: SRC(O(x).data), label: S(O(x).label, 80) })).filter(x => x.src || x.data) }; return o; };
-  const cs = A(b.colours).slice(0, 9).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 200), ...(Number.isFinite(+O(c).share) && +O(c).share > 0 ? { share: Math.min(100, +O(c).share) } : {}) })), c0 = cs[0] || { name: 'Ink', hex: '#111111', job: '' };
+  const cs = A(b.colours).slice(0, 12).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 200), ...(Number.isFinite(+O(c).share) && +O(c).share > 0 ? { share: Math.min(100, +O(c).share) } : {}) })), c0 = cs[0] || { name: 'Ink', hex: '#111111', job: '' };
   if (!cs.length) cs.push(c0);
   const has = n => (cs.some(c => c.name === n) ? n : c0.name);
   const mark = mk(b.mark), m0 = O(b.mark); if (m0.crop) mark.crop = mk(m0.crop, true); if (IMG(m0.img)) { mark.img = IMG(m0.img); mark.view = [0, 0, mark.w, mark.h]; delete mark.crop; }
