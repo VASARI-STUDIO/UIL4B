@@ -79,7 +79,7 @@ PAGES['tint-steps'] = page((P, g, ctx, th) => {
   const a4 = g.a4, size = a4 ? 'a4' : 'wide', { W, H, M, TOP } = LAYOUT[size], G = GRID[size];
   const scale = (th.tintSteps || ownAccent()).map((h) => h.toUpperCase()), n = scale.length;
   const names = STEPS[n]?.split(' ') || scale.map((_, i) => String((i + 1) * 100));
-  const near = scale.indexOf(th.tintFrom);   // no exact match opens no row
+  const near = scale.indexOf(th.tintMark);   // no exact match opens no row
   const row = near < 0 ? (H - TOP) / n : ROW[size][n] || Math.floor((H - TOP) / (n + 1.3));
   const open = near < 0 ? row : H - TOP - row * (n - 1);
   const z = a4 ? 26 : n === 13 ? 21 : 24, c2 = a4 ? 214 : 240, c3 = a4 ? 440 : 760;

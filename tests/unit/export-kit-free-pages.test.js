@@ -7,8 +7,8 @@
 //   3. pages20.js always draws the 'On light' and 'On dark' cells                          -> the same test
 //   4. v2/index.js stops setting theme.states                                              -> "status: a moved base step..."
 //   5. pages20.js opens the 500 step in place of the person's colour                       -> "tints: the row that opens..."
-//   6. v2/index.js takes `from` without the hex check and pages20.js falls back to step 500 -> "tints: a bad from is ignored"
-//   7. exportDocument.js documentDesign drops tints.from                                   -> "tints: the request carries from"
+//   6. v2/index.js takes `mark` without the hex check and pages20.js falls back to step 500 -> "tints: a bad mark is ignored"
+//   7. exportDocument.js documentDesign drops tints.mark                                   -> "tints: the request carries mark"
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -83,7 +83,7 @@ test('status: a moved base step is the chosen one, and its own dark value is dra
 
 // Steps that no colour system would draw by itself, light to dark.
 const SCALE = ['#FAF0FF', '#F2E0FD', '#EBD2FB', '#DCB4F6', '#CD96F1', '#BE78EC', '#AF5AE7', '#9A47CF', '#8534B7', '#70219F', '#5B0E87', '#46006F', '#2F004A']
-const tints = async (n, from) => (await draw('tint-steps', { ...base, tints: { scale: SCALE.slice(0, n), from } })).texts
+const tints = async (n, mark) => (await draw('tint-steps', { ...base, tints: { scale: SCALE.slice(0, n), mark } })).texts
 // the hex of the open row: the last one before 'Your colour'
 const opened = (texts) => {
   const i = texts.indexOf('Your colour')
@@ -104,14 +104,14 @@ test('tints: the row that opens is the one holding the colour, at 9, 11 and 13 s
   }
 })
 
-test('tints: a bad from is ignored', async () => {
+test('tints: a bad mark is ignored', async () => {
   const none = await tints(11, undefined)
-  for (const from of ['red', '#FFF', '<script>', `${SCALE[2]}; x`, 12, { hex: SCALE[2] }]) {
-    assert.deepEqual(await tints(11, from), none, `from ${JSON.stringify(from)} changed the page`)
+  for (const mark of ['red', '#FFF', '<script>', `${SCALE[2]}; x`, 12, { hex: SCALE[2] }]) {
+    assert.deepEqual(await tints(11, mark), none, `mark ${JSON.stringify(mark)} changed the page`)
   }
 })
 
-test('tints: the request carries from', () => {
-  const out = documentDesign({ ...base, tints: { scale: SCALE, from: SCALE[5] } }, { withTool: true })
-  assert.deepEqual(out.tints, { scale: SCALE, from: SCALE[5] })
+test('tints: the request carries mark', () => {
+  const out = documentDesign({ ...base, tints: { scale: SCALE, mark: SCALE[5] } }, { withTool: true })
+  assert.deepEqual(out.tints, { scale: SCALE, mark: SCALE[5] })
 })

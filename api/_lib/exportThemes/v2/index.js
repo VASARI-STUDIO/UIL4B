@@ -314,8 +314,8 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   // the tints page draws every step of the person's scale, and opens the row that is their own colour
   const tintSteps = cleanTintScale(design?.tints)
   if (tintSteps) theme.tintSteps = tintSteps
-  const from = typeof design?.tints?.from === 'string' ? design.tints.from.toUpperCase() : ''
-  if (HEX6.test(from)) theme.tintFrom = from
+  const mark = typeof design?.tints?.mark === 'string' ? design.tints.mark.toUpperCase() : ''
+  if (HEX6.test(mark)) theme.tintMark = mark
   addToolPage(theme, themeId, single)
   return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
 }

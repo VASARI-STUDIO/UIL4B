@@ -5,7 +5,7 @@ import { exportProjectName } from '../utils/projectFileName'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
-import TintPreview from '../components/tool/TintPreview'
+import TintPreview, { useTabletPageSize } from '../components/tool/TintPreview'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
@@ -17,8 +17,10 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon,
 } from '../components/tool/ToolLayout'
+import MenuSelect from '../components/tool/MenuSelect'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
+import { useAuth } from '../contexts/AuthContext'
 import { fileName } from '../utils/exportFileName'
 import { textColorForBg } from '../utils/colors'
 import { bestPole, contrastNotes, GRADE_WORDS, GRADE_MARKS } from '../utils/tintContrast'
@@ -26,9 +28,9 @@ import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
-import { activeColour, tintsFor, tintsNeedWrite } from '../utils/projectTints'
+import { activeColour, openedRamp, tintsFor, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
-import { buildRamp, curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX } from '../utils/tintRamp'
+import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
 import '../styles/pages/tint.css'
 
@@ -74,13 +76,15 @@ const CURVE_ICONS = CURVES.map((_, i) => curveIconPath(i))
 // The preview is one scene on the shared frame, so the frame hides its tabs and scene list.
 const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
+// The longest Save waits for the account to load before asking for one.
+const ACCOUNT_WAIT_MS = 8000
 // The page lays out at the stage's own width: 1046 at 1440 (smaller screens scale it down by width) and 360 on a phone. The height is
 // a floor: the stage grows it to fill, so the scene and stage are one block and the label reads "actual size".
-const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
+const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 200 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
-  { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
-  { value: 'linear', label: 'Linear', title: 'Steps are evenly spaced in light (linear sRGB)' },
+  { value: 'perceived', label: 'Perceived', title: 'Steps look even on each side of your colour (OKLCH lightness)' },
+  { value: 'linear', label: 'Linear', title: 'Even steps of light on each side of your colour (linear sRGB)' },
 ]
 // The widest a contrast tooltip gets; tint.css reads the same number.
 const TIP_WIDTH = 280
@@ -103,35 +107,8 @@ const TIP_GAP = 8
 const TIP_HOLD_MS = 300
 
 let seq = 0
-const mkSource = (hex) => ({ id: ++seq, hex, input: hex })
-
-// Where the typed colour sits on the ramp, in words. Steps run light to dark.
-// A step counts as the colour when it is the same hex or within ΔE 1 (OKLab
-// distance x 100); otherwise it falls between two steps, or past either end.
-function oklabOf([L, C, H]) {
-  const r = (H * Math.PI) / 180
-  return [L, C * Math.cos(r), C * Math.sin(r)]
-}
-function describeWhere(ramp, hex) {
-  if (!ramp?.length || !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test((hex || '').trim())) return null
-  const lch = hexToOklchRaw(hex)
-  const baseL = lch[0]
-  const a = oklabOf(lch)
-  for (const t of ramp) {
-    const b = oklabOf(hexToOklchRaw(t.hex))
-    const dE = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 100
-    if (t.hex.toLowerCase() === hex.toLowerCase() || dE < 1) return { baseL, text: `Your colour is step ${t.label}.` }
-  }
-  if (baseL > ramp[0].L) return { baseL, text: `Your colour is lighter than ${ramp[0].label}.` }
-  const last = ramp[ramp.length - 1]
-  if (baseL < last.L) return { baseL, text: `Your colour is darker than ${last.label}.` }
-  for (let i = 0; i < ramp.length - 1; i++) {
-    if (ramp[i].L >= baseL && baseL >= ramp[i + 1].L) {
-      return { baseL, text: `Your colour sits between ${ramp[i].label} and ${ramp[i + 1].label}.` }
-    }
-  }
-  return null
-}
+// `at` is the step the person's colour sits on.
+const mkSource = (hex) => ({ id: ++seq, hex, input: hex, at: SOURCE_STEP })
 
 function cellRef(color) {
   return (el) => {
@@ -236,8 +213,10 @@ function isEditingField(el) {
 export default function TintTool({ onCopy, toast }) {
   const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
   const { requireLogin } = useLoginPrompt()
+  const { loading: authLoading } = useAuth()
   const gatedDownload = useGatedDownload()
-  const { lumBias, satDecay, oled } = design?.tints || {}
+  // The project's own ramp as last opened or saved: typing another colour writes over the working copy.
+  const ownTintsRef = useRef(design?.tints)
   const carried = readTintDraft()
   // With no hand-off, a project that already has colours is tinted from its own
   // active colour; the blue below is only the example a blank project opens on.
@@ -245,10 +224,12 @@ export default function TintTool({ onCopy, toast }) {
     if (!partsPresent(design).palette) return null
     return normaliseHex(activeColour(design))
   })
-  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [mkSource(projectHex || '#2563EB')]))
+  // That colour's saved ramp, when it is current, reopens on its own step count and step.
+  const [opened] = useState(() => (projectHex && !carried ? openedRamp(design) : null))
+  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
   const [selectedId, setSelectedId] = useState(() => sources[0].id)
-  const [steps, setSteps] = useState(11)
-  const [curve, setCurve] = useState(0)
+  const [steps, setSteps] = useState(opened?.steps || 11)
+  const [curve, setCurve] = useState(opened?.curve || 0)
   const [spacing, setSpacing] = useState('perceived')
   const [lightness, setLightness] = useState(0)
   const [saturation, setSaturation] = useState(100)
@@ -282,6 +263,7 @@ export default function TintTool({ onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // On a phone the stage fills the room between its top and the dock, so the page never scrolls.
   const stageRef = useRef(null)
+  const tabletPage = useTabletPageSize(stageRef, view)
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el || !phone) return undefined
@@ -317,6 +299,7 @@ export default function TintTool({ onCopy, toast }) {
   const listRef = useRef(null)
   const [copiedHex, setCopiedHex] = useState('')
   const [saveOpen, setSaveOpen] = useState(false)
+  const [saveWaiting, setSaveWaiting] = useState(false)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName }
 
   // Commit the Palette Builder hand-off exactly once (effects only run for a
@@ -336,17 +319,28 @@ export default function TintTool({ onCopy, toast }) {
   const selected = sources[selIndex] || sources[0]
   const multi = sources.length > 1
 
+  // A saved ramp does not record its sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
+  const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
+  const [held, setHeld] = useState(() => opened && { id: sources[0].id, scale: opened.scale, settings })
+  if (held && held.settings !== settings) setHeld(null)
+
   const scales = useMemo(() => sources.map((s) => {
     const [, C, H] = hexToOklchRaw(s.hex)
-    return { id: s.id, hue: H, chroma: C, steps: buildRamp(H, C, steps, curve, { spacing, lightness, saturation }) }
-  }), [sources, steps, curve, spacing, lightness, saturation])
+    const drawn = tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at })
+    const kept = held?.id === s.id && held.settings === settings ? held.scale : null
+    return { id: s.id, hue: H, chroma: C, steps: kept ? drawn.map((t, i) => ({ ...t, hex: kept[i].toUpperCase(), L: hexToOklchRaw(kept[i])[0] })) : drawn }
+  }), [sources, steps, curve, spacing, lightness, saturation, held, settings])
   const scale = scales[selIndex] || scales[0]
-  const where = useMemo(() => describeWhere(scale.steps, selected.hex), [scale, selected.hex])
+  const at = sourceStep(steps, selected.at)
+  // Pure white and pure black (and colours a shade off them) leave no room on
+  // one side, so neighbouring steps come out the same. Say so.
+  const sameAt = scale.steps.findIndex((t, i) => i > 0 && t.hex === scale.steps[i - 1].hex)
+  const cramped = sameAt < 0 ? null : (sameAt <= scale.steps.findIndex((t) => t.label === at) ? 'light' : 'dark')
 
   // THE PROJECT'S TINTS PART. The ramp the project keeps is eleven stops (the
   // shape every reader of design.tints.scale labels by index) of the selected
   // source, made by the project's own generator (`tintsFor`, the one the Colour
-  // Studio uses) with the project's tint settings. That is the WORKING design's
+  // Studio uses): the ramp this tool opens with. That is the WORKING design's
   // ramp, written as the source colour changes. "Save to project" is different:
   // it keeps the ramp on screen (steps and curve included, see saveTints). Only
   // `tints` is written: this tool reads the palette and never writes it. A
@@ -357,20 +351,18 @@ export default function TintTool({ onCopy, toast }) {
   // A project with no colours of its own writes nothing at all: the blue it
   // opens on is an example, and a ramp kept from it would mark Tints done for a
   // project that has not chosen a colour yet.
-  const keptRamp = useMemo(
-    () => tintsFor(selected.hex, { lumBias, satDecay, oled }).scale,
-    [selected.hex, lumBias, satDecay, oled],
-  )
+  const keptRamp = useMemo(() => tintsFor(selected.hex).scale, [selected.hex])
   const keptKey = `${selected.hex}|${keptRamp.join(',')}`
-  const keptFirstRef = useRef(true)
+  // The same key again is the effect re-run on mount (StrictMode), not a change of colour.
+  const seenKeyRef = useRef(null)
   const ownColours = partsPresent(design).palette
   useEffect(() => {
-    const first = keptFirstRef.current
-    keptFirstRef.current = false
+    const first = seenKeyRef.current === null || seenKeyRef.current === keptKey
+    seenKeyRef.current = keptKey
     if (!ownColours) return undefined
-    if (first && !(projectHex && !carried && tintsNeedWrite(design?.tints, projectHex))) return undefined
+    if (first && !(projectHex && !carried && !opened?.from && tintsNeedWrite(design?.tints, projectHex))) return undefined
     const from = selected?.hex
-    const t = setTimeout(() => setTints({ scale: keptRamp, from }), first ? 0 : 200)
+    const t = setTimeout(() => setTints({ scale: keptRamp, from, curve: 0 }), first ? 0 : 200)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptKey])
@@ -647,6 +639,13 @@ export default function TintTool({ onCopy, toast }) {
     }
   }
 
+  const setSourceStep = (at) => setSources((prev) => prev.map((s) => (s.id === selected.id ? { ...s, at } : s)))
+  // A step the new count does not have goes back to 500.
+  const pickSteps = (n) => {
+    setSteps(n)
+    setSources((prev) => prev.map((s) => ({ ...s, at: sourceStep(n, s.at) })))
+  }
+
   const addSource = () => {
     if (sources.length >= MAX_SOURCES) return
     const last = sources[sources.length - 1]?.hex || '#2563EB'
@@ -688,22 +687,39 @@ export default function TintTool({ onCopy, toast }) {
     const stem = `tint-${selected.hex.replace('#', '').toLowerCase()}${multi ? `-plus-${sources.length - 1}` : ''}`
     return gatedDownload(new Blob([`${allCss}\n`], { type: 'text/css' }), fileName(design?.name, stem, 'css'), 'download these tints')
   }
-  const startSave = async () => {
+  const askToSave = async () => {
     if (!canSaveProjects) {
       const user = await requireLogin('save these tints', { free: true, signup: true })
       if (!user) return
     }
     setSaveOpen(true)
   }
+  // Pressed before the account has loaded, Save waits for the answer: someone signed in is not asked to sign up.
+  const startSave = () => {
+    if (!canSaveProjects && authLoading) setSaveWaiting(true)
+    else askToSave()
+  }
+  useEffect(() => {
+    if (!saveWaiting) return undefined
+    const go = () => { setSaveWaiting(false); askToSave() }
+    if (!authLoading) { go(); return undefined }
+    const t = setTimeout(go, ACCOUNT_WAIT_MS)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveWaiting, authLoading])
   // The selected source's ramp AS DRAWN (its steps, curve, hue and chroma) is
-  // folded into the saved copy, so the project keeps exactly what is on screen
-  // and copied. `tintsFor` supplies only the three tint settings (with their
-  // defaults) and `from`; its own eleven-stop scale is replaced.
+  // saved, so the project keeps exactly what is on screen and copied. Where it
+  // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
-    const tints = { ...tintsFor(selected.hex, { lumBias, satDecay, oled }), scale: scale.steps.map((t) => t.hex) }
-    saveProject(name, { patch: { tints } })
+    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints: ownTintsRef.current })
+    saveProject(name, { patch })
+    ownTintsRef.current = patch.tints
     setSaveOpen(false)
-    toast?.(`Saved to ${name}. Tints included.`)
+    toast?.({
+      first: `Saved to ${name}. ${selected.hex} is its first colour, with these tints.`,
+      own: `Saved to ${name}. Tints included.`,
+      kept: `Saved to ${name}. Tints of ${selected.hex} kept; the palette is unchanged.`,
+    }[kind])
   }
   // Signed out, the two rows that need an account say so before they are pressed.
   const accountHint = canSaveProjects ? undefined : 'Free account'
@@ -711,7 +727,8 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex), from: selected.hex } }, projectName: exportProjectName({ projects, design }) }) },
+    // The ramp on screen goes without `from`, so the page draws it even when its colour is not the project's. `mark` is the step the page opens.
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex), from: undefined, mark: selected.hex } }, projectName: exportProjectName({ projects, design }) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`
@@ -721,25 +738,17 @@ export default function TintTool({ onCopy, toast }) {
 
   const chartEl = (
           <div className="tt-chart">
-            <div className="tt-chart-head">
-              <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
-              <p className="tt-where" aria-live="polite">{where ? where.text : ''}</p>
-            </div>
+            <span className="tl-sec-label" id="tt-chart-label">Lightness per step</span>
             <div className="tt-bars" role="img" aria-labelledby="tt-chart-label" aria-describedby="tt-chart-desc">
               {scale.steps.map((t) => (
                 <span key={t.label} className="tt-bar-slot">
-                  <span className="tt-bar" ref={barRef(t.hex, `${Math.round(t.L * 100)}%`)} />
+                  <span className={t.label === at ? 'tt-bar tt-bar--yours' : 'tt-bar'} ref={barRef(t.hex, `${Math.round(t.L * 100)}%`)} />
                 </span>
               ))}
-              {where && (
-                <span className="tt-base" style={{ '--tt-b': `${Math.round(where.baseL * 100)}%` }} aria-hidden="true">
-                  <span>Yours</span>
-                </span>
-              )}
             </div>
             <span id="tt-chart-desc" className="sr-only">
               {scale.steps.map((t) => `${t.label} ${Math.round(t.L * 100)}%`).join(', ')}
-              {where ? `. Your colour: ${Math.round(where.baseL * 100)}%` : ''}
+              . Your colour: {at}
             </span>
           </div>
   )
@@ -830,7 +839,20 @@ export default function TintTool({ onCopy, toast }) {
   )
   const panelEl = (
         <ToolPanel label="Tint controls" className="tt-panel">
-          <ToolSection label={multi ? 'Sources' : 'Source'}>
+          {/* The step sits in the section's heading row, so it costs the panel no height. */}
+          <ToolSection
+            label={multi ? 'Sources' : 'Source'}
+            aside={(
+              <MenuSelect
+                className="tt-yours-select"
+                ariaLabel="Your colour"
+                triggerLabel={`Your colour: ${at}`}
+                value={at}
+                options={scale.steps.map((t) => ({ value: t.label, label: t.label }))}
+                onChange={setSourceStep}
+              />
+            )}
+          >
             <div className="tt-srcs" role="radiogroup" aria-label="Select the scale to show">
               {sources.map((s, i) => {
                 const on = s.id === selected.id
@@ -882,6 +904,14 @@ export default function TintTool({ onCopy, toast }) {
                 )
               })}
             </div>
+            <span className="sr-only" role="status">{`Your colour: ${at}`}</span>
+            {cramped && (
+              <p className="tt-spacing-note">
+                {cramped === 'light'
+                  ? 'Too light for every step to differ. Put your colour on a lighter step.'
+                  : 'Too dark for every step to differ. Put your colour on a darker step.'}
+              </p>
+            )}
             {sources.some(s => normaliseHex(s.input) == null) && (
               <p className="tt-hex-msg" role="alert">Enter a hex colour, such as #3366FF or 36F.</p>
             )}
@@ -928,7 +958,7 @@ export default function TintTool({ onCopy, toast }) {
               label="Steps"
               options={[9, 11, 13].map((n) => ({ value: n, label: `${n} steps` }))}
               value={steps}
-              onChange={setSteps}
+              onChange={pickSteps}
             />
             <span className="tl-sec-label" id="tt-curve-label">Curve</span>
             <ToolPills
@@ -957,7 +987,7 @@ export default function TintTool({ onCopy, toast }) {
               onChange={setSpacing}
             />
             <span id="tt-spacing-desc" className="tt-spacing-note">
-              {spacing === 'linear' ? 'Linear: steps are evenly spaced in actual light.' : 'Perceived: steps look evenly spaced.'}
+              {spacing === 'linear' ? 'Linear: even steps of light on each side of your colour.' : 'Perceived: steps look even on each side of your colour.'}
             </span>
           </ToolSection>
         </ToolPanel>
@@ -983,7 +1013,7 @@ export default function TintTool({ onCopy, toast }) {
         menu: (close) => viewPills((v) => { pickView(v); close() }),
         priority: 10,
       }]}
-      primary={sheetPill ? <>{sheetPill}<ExportMenu items={exportItems} /></> : <ExportMenu items={exportItems} />}
+      primary={sheetPill ? <>{sheetPill}<ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account…' : undefined} /></> : <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account…' : undefined} />}
     >
       {saveOpen && (
         <SaveToProjectDialog
@@ -1014,7 +1044,7 @@ export default function TintTool({ onCopy, toast }) {
                 onCheckChange={setShowSteps}
                 flag={flag}
                 fill
-                viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
+                viewport={phone ? TINT_VIEWPORT.phone : tabletPage || TINT_VIEWPORT.wide}
                 panes={[{
                   key: 'page',
                   node: (
@@ -1040,8 +1070,10 @@ export default function TintTool({ onCopy, toast }) {
                     ref={cellRef(t.hex)}
                     onClick={() => copyHex(t.hex)}
                     title={`${t.label} · ${t.hex}`}
-                    aria-label={`Copy ${t.label} swatch ${t.hex}`}
+                    aria-label={`Copy ${t.label} swatch ${t.hex}${t.label === at ? ', your colour' : ''}`}
+                    data-yours={t.label === at ? 'true' : undefined}
                   >
+                    {t.label === at && <span className="tt-cell-yours" aria-hidden="true">Yours</span>}
                     <span className="tt-cell-step">{t.label}</span>
                     <span className="tt-cell-l" aria-hidden="true">L {Math.round(t.L * 100)}%</span>
                   </button>
