@@ -872,6 +872,8 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 /* ─── Toast ─── */
 .toast{position:fixed;bottom:calc(24px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom,0px));right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:11px;max-width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--bh);box-shadow:var(--shadow-m);color:var(--t0);padding:11px 16px 11px 11px;border-radius:var(--radius);font-family:var(--font);transform:translateY(12px);opacity:0;transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out);z-index:9999;pointer-events:none}
 .toast.show{transform:translateY(0);opacity:1}
+/* On a phone the toast lies over the foot of the screen, where the account menu and the sign-out warnings are read and pressed. It waits for them. */
+@media(max-width:767px){body:has(.pnav-pop--account,.mx-sheet--account,.pnav-signout-alert,.settings-sync-alert) .toast{visibility:hidden}}
 /* The Feedback button (.global-feedback-btn) floats in the same bottom-right
    corner and is hidden only on a coarse pointer, so everywhere else the toast
    stack rides above it: 44px clears the 36px desktop button, 52px clears the
@@ -3388,6 +3390,9 @@ html.lenis{scroll-behavior:auto!important}
 .maint-logo{display:block;padding:4px 2px;font-size:var(--fs-19);color:rgb(var(--ink-rgb))}
 .maint-logo .brand-logo{display:block;height:.85em}
 .app-page>*{min-width:0}
+/* Reading pages (guides, legal, help, credits, compare, feedback, sitemap, settings) share
+   the .app-page left edge and this title size. */
+:root{--fs-page-title:clamp(34px,5vw,calc(48px * var(--ws-t,1)))}
 /* The full-screen view of a library (?view=full, utils/libraryView.js): the shell
    renders no PillNav and no footer, so the nav's height leaves the offsets that
    clear it (the notice strip, the page's top padding, scroll-margin) and the page
@@ -4327,6 +4332,8 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    that is not working. */
 .notice-stack{position:fixed;top:calc(var(--nav-top) + var(--nav-h));left:0;right:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:119;background:var(--card);border-bottom:1px solid var(--bh)}
 .notice-stack:empty{display:none}
+/* An open account menu drops from under the bar into the strip's place; the strip goes beneath the bar's layer so every row stays pressable. */
+body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 /* The app-level offline notice — a row in the strip above, which is where its
    placement and z-index are now argued. */
 .offline-banner{display:flex;align-items:flex-start;gap:10px;width:min(560px,100%);margin:0 auto;padding:11px 16px}

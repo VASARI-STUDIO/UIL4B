@@ -4,7 +4,7 @@ import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { flushAccountSync } from '../../hooks/useFirestoreSync'
 import useOfflineGate from './useOfflineGate'
-import { flushBeforeSignOut, UNSENT_CHANGES_NOTE } from '../../utils/signOutFlush'
+import { changesWouldBeLost, flushBeforeSignOut, LOST_CHANGES_NOTE, UNSENT_CHANGES_NOTE } from '../../utils/signOutFlush'
 import { requestDiscardOnSignOut, cancelDiscardRequest } from '../../utils/signOutClear'
 import { accountInitials, accountLabel, accountMethod, switcherAccounts, uidsToForget } from '../../utils/accountSwitcher'
 
@@ -57,6 +57,19 @@ export function AccountSwitcher({ onDone }) {
   const [switchingUid, setSwitchingUid] = useState(null)
   const [status, setStatus] = useState('')
   const switchLockRef = useRef(false)
+  // The account a switch is waiting on, while the person decides about changes it would lose.
+  const [losing, setLosing] = useState(null)
+  const losingRef = useRef(null)
+  const acctRefs = useRef({})
+  const stayedRef = useRef(null)
+
+  useEffect(() => {
+    if (losing) losingRef.current?.querySelector('button')?.focus()
+    else if (stayedRef.current) {
+      acctRefs.current[stayedRef.current]?.focus()
+      stayedRef.current = null
+    }
+  }, [losing])
 
   const self = {
     uid: user?.uid,
@@ -66,18 +79,24 @@ export function AccountSwitcher({ onDone }) {
   }
   const { others } = switcherAccounts(knownAccounts, user?.uid)
 
-  const onSwitch = async (acct) => {
+  const onSwitch = async (acct, { anyway = false } = {}) => {
     if (!online || switchLockRef.current) return
     switchLockRef.current = true
     // Once the menu has closed, its status line is gone: later outcomes are toasts.
     let menuClosed = false
     const close = () => { menuClosed = true; onDone?.() }
+    setLosing(null)
     setSwitchingUid(acct.uid)
     setStatus(`Opening sign-in for ${acct.email || 'the selected account'}…`)
     try {
       // Pending account changes are written while this account can still
       // write them; after the switch the rules refuse them.
       await flushAccountSync()
+      if (!anyway && changesWouldBeLost()) {
+        setStatus('')
+        setLosing(acct)
+        return
+      }
       const res = await switchAccount(acct)
       if (res.outcome === 'requiresPassword') {
         // The dialog says it all, so the menu closes rather than sit open behind it.
@@ -135,6 +154,7 @@ export function AccountSwitcher({ onDone }) {
             <li key={acct.uid}>
               <button
                 type="button"
+                ref={(el) => { acctRefs.current[acct.uid] = el }}
                 className="pnav-pop-item pnav-pop-acct"
                 onClick={() => onSwitch(acct)}
                 disabled={!!switchingUid}
@@ -151,6 +171,15 @@ export function AccountSwitcher({ onDone }) {
             </li>
           ))}
         </ul>
+      )}
+      {losing && (
+        <div className="pnav-signout-alert" role="alert" ref={losingRef}>
+          <p>{LOST_CHANGES_NOTE}</p>
+          <span className="pnav-signout-alert-actions">
+            <button type="button" onClick={() => { stayedRef.current = losing.uid; setLosing(null) }}>Stay signed in</button>
+            <button type="button" onClick={() => onSwitch(losing, { anyway: true })}>Continue and lose them</button>
+          </span>
+        </div>
       )}
       <button type="button" className="pnav-pop-item pnav-acct-add" aria-haspopup="dialog" onClick={addAccount} {...gate}>
         <PlusIcon />
@@ -175,7 +204,7 @@ export function SignOutRows({ onDone }) {
   const { user, logout, knownAccounts, removeKnownAccount } = useAuth()
   const { others } = switcherAccounts(knownAccounts, user?.uid)
   const [busy, setBusy] = useState(null) // 'one' | 'all' | null
-  const [issue, setIssue] = useState(null) // { kind: 'unsent' | 'failed', scope }
+  const [issue, setIssue] = useState(null) // { kind: 'unsent' | 'losing' | 'failed', scope }
   const lockRef = useRef(false)
   const alertRef = useRef(null)
   const rowRefs = useRef({})
@@ -198,7 +227,7 @@ export function SignOutRows({ onDone }) {
     setBusy(scope)
     try {
       if (!anyway && !discard && await flushBeforeSignOut() !== 'sent') {
-        setIssue({ kind: 'unsent', scope })
+        setIssue({ kind: changesWouldBeLost() ? 'losing' : 'unsent', scope })
         return
       }
       const uids = scope === 'all' ? uidsToForget(knownAccounts) : []
@@ -228,6 +257,18 @@ export function SignOutRows({ onDone }) {
       {busy === scope ? 'Signing out…' : label}
     </button>
   )
+
+  if (issue?.kind === 'losing') {
+    return (
+      <div className="pnav-signout-alert" role="alert" ref={alertRef}>
+        <p>{LOST_CHANGES_NOTE}</p>
+        <span className="pnav-signout-alert-actions">
+          <button type="button" onClick={() => { refocusRef.current = issue.scope; setIssue(null) }}>Stay signed in</button>
+          <button type="button" onClick={() => run(issue.scope, { anyway: true })}>Continue and lose them</button>
+        </span>
+      </div>
+    )
+  }
 
   if (issue) {
     return (

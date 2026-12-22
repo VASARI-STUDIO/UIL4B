@@ -15,7 +15,7 @@ const toast = (detail) => window.dispatchEvent(new CustomEvent('uil4b:toast', { 
 
 export default function useParkedKit() {
   const navigate = useNavigate()
-  const { parked, parkedMore = 0, canSaveProjects, projectCountPending, saveProject, continueParked, discardParked, putBackParked } = useProject()
+  const { parked, parkedMore = 0, canSaveProjects, projectCountPending, saveProject, continueParked, discardParked, putBackParked, sayProjectKept } = useProject()
   const { planKnown } = useSubscription()
   const { requireLogin } = useLoginPrompt()
   const [refusal, setRefusal] = useState('')
@@ -35,12 +35,12 @@ export default function useParkedKit() {
     try {
       saveProject(projectName, { from: parked.design })
       discardParked()
-      toast({ message: `Saved ${projectName} to your projects.`, type: 'success' })
+      sayProjectKept((message, type = 'success') => toast({ message, type }), `Saved ${projectName} to your projects.`)
     } catch (err) {
       setRefusal(err?.message || 'That project could not be saved.')
     }
     setSaving(false)
-  }, [discardParked, name, parked, saveProject])
+  }, [discardParked, name, parked, saveProject, sayProjectKept])
 
   useEffect(() => {
     if (!pendingRef.current || !canSaveProjects || !planKnown || projectCountPending) return

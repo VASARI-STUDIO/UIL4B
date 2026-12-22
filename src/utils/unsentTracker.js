@@ -59,3 +59,24 @@ export function anyUnsent() {
 
 /** Forget what departed holders left behind (a new sign-in, or a finished sign-out). */
 export function forgetOrphanedUnsent() { orphaned = false }
+
+// ── Changes this browser refused to store ──────────────────────────────────
+//
+// Those live in the tab only, so sign-out and an account switch drop them. A
+// holder that has left has already lost them, so nothing is kept for it.
+
+const unstoredChecks = new Set()
+
+/** Register `() => boolean`. Returns the function that removes it. */
+export function registerUnstoredCheck(check) {
+  unstoredChecks.add(check)
+  return () => { unstoredChecks.delete(check) }
+}
+
+/** True when any registered holder has changes storage refused. */
+export function anyUnstored() {
+  for (const check of unstoredChecks) {
+    try { if (check()) return true } catch { /* ignore */ }
+  }
+  return false
+}

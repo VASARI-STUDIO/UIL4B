@@ -20,7 +20,7 @@ const ERROR_ICON = (
 // aria-hidden region — a focus that goes nowhere visible.
 //
 // `action` ({ label, onAction }) adds one action button, e.g. Undo. Pressing
-// it runs the action and closes the toast. `onHold`/`onRelease` stop and
+// it closes the toast, then runs the action: a toast the action raises stays up. `onHold`/`onRelease` stop and
 // restart the toast's clock while the pointer or focus is on it.
 export default function Toast({ message, visible, type = 'success', onDismiss, action = null, onHold, onRelease }) {
   const kind = KINDS.includes(type) ? type : 'success'
@@ -42,7 +42,7 @@ export default function Toast({ message, visible, type = 'success', onDismiss, a
         <button
           type="button"
           className="toast-action"
-          onClick={() => { action.onAction(); onDismiss?.() }}
+          onClick={() => { onDismiss?.(); action.onAction() }}
         >
           {action.label}
         </button>

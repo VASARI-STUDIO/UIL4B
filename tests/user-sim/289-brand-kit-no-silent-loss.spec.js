@@ -97,7 +97,7 @@ test.describe('Unsaved work is put aside, not lost', () => {
     await expect(page).toHaveURL(/\/create\//)
 
     expect((await readJson(page, PARKED))?.design, 'A\'s changes are in the slot').toEqual(changedA)
-    expect((await readJson(page, CURRENT))?.source).toEqual({ projectId: 'proj-b' })
+    expect((await readJson(page, CURRENT))?.source).toEqual({ projectId: 'proj-b', at })
     await expect(toast(page)).toContainText('Opened Bravo. Your unsaved brand kit is in Your workspace.')
 
     expect(await pressActionAndReadWorking(page)).toBe(before)
