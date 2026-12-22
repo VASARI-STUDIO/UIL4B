@@ -9,7 +9,7 @@
 //
 // Plain functions with no React or DOM, so the kit renderer and node tests read it.
 
-import { plainLetters } from './brandLetters.js'
+import { plainLetters } from '../config/kitLetters.js'
 
 /** What a file is called when its project has no name. */
 export const UNTITLED = 'untitled'

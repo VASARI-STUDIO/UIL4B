@@ -2,7 +2,7 @@
 // Each is PAGES[id] = fn; pages.js spreads PAGES over the placeholders, so this file is the only one the Files batch owns.
 // files lists what the download really holds. It mirrors the manifest in 08_v2_book/lib/site/downloads.js (buildDownloads): same names, same editions, same ground dedupe.
 // A customer's book gets their own name in the file names (slug of th.brand.name) and prints no sizes and no invented files.
-import { plainLetters } from '../../../../../../../src/utils/brandLetters.js';
+import { plainLetters } from '../../../../../../../src/config/kitLetters.js';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tx, t, rect, esc, sc, frame, page, CONTENT_TOP, C, DEVICE } from './tokens.js';

@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
 import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
-import { drawable, plainLetters } from '../../../../src/utils/brandLetters.js'
+import { drawable, plainLetters } from '../../../../src/config/kitLetters.js'
 import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data

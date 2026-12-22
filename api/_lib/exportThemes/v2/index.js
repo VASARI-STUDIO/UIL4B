@@ -11,7 +11,7 @@
 // own copy for anything the project has no field for; the project's name, words, colours, fonts and logo replace the rest.
 // A page that cannot draw this brand is drawn by the library's own page for that id, so the page list and folios never change.
 
-import { plainLetters } from '../../../../src/utils/brandLetters.js'
+import { plainLetters } from '../../../../src/config/kitLetters.js'
 import { applyBrand } from '../fonts/v2/08_v2_book/lib/brand/adapter.js'
 import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'

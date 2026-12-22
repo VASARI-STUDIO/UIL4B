@@ -2,7 +2,7 @@
 // Colours, fonts, type scale and radii come from the design; every other string is generic skeleton copy that the slot
 // edition swaps for placeholders. Any failure leaves as a BrandInputError. A last loadBrand call proves the result renders.
 import { kitPalette, kitSemantic, interfaceRoles } from '../../../src/utils/systemRoles.js';
-import { brandLetters, plainLetters } from '../../../src/utils/brandLetters.js';
+import { brandLetters, plainLetters } from '../../../src/config/kitLetters.js';
 import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';

@@ -4,7 +4,7 @@
 // in the display face and a one-letter monogram.
 import { esc } from './brand.js';
 import { svgAttr } from './escape.js';
-import { drawable } from '../../../../src/utils/brandLetters.js';
+import { drawable } from '../../../../src/config/kitLetters.js';
 
 // Path data from opentype.js commands. Its own toPathData writes NaN for some float offsets (e.g. x = 175.60000000000002), which silently drops every later glyph.
 const num = (v) => { const r = Math.round(v * 100) / 100; return Object.is(r, -0) ? '0' : String(r); };

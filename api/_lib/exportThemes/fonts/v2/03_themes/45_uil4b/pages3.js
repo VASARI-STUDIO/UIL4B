@@ -1,6 +1,6 @@
 // Toolbook pages, batch B2: type and icons. Same rule as colour-roles (pages2.js): the tools are drawn as the app draws them, with the type and the icons in use,
 // not as specimen grids. A customer's book (theme.source) draws its own faces, files, line, colours and mark into the same panels; a slot with nothing to say is left out.
-import { plainLetters } from '../../../../../../../src/utils/brandLetters.js';
+import { plainLetters } from '../../../../../../../src/config/kitLetters.js';
 import { tx, t, rect, esc, sc, frame, page, panel, contrast, toolLabel, CONTENT_TOP, C, DEVICE, SCALE, ICON } from './tokens.js';
 import { faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
