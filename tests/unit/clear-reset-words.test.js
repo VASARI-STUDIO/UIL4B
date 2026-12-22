@@ -14,9 +14,14 @@ test('the reset names only what is narrowing the list', () => {
   assert.equal(clearPhrase('inter', true), 'clear the search and filters')
 })
 
+// Source text only: it pins that each page passes its own search and filter state
+// to the helper. Font Gallery and Tools are also pressed in the browser specs.
 test('every page with a search and filters asks the helper', () => {
-  for (const file of [
-    'pages/FontGallery.jsx', 'pages/ButtonLibrary.jsx', 'pages/PromptLibrary.jsx',
-    'components/FontBrowseDialog.jsx', 'components/tools-map/ToolsMap.jsx',
-  ]) assert.match(read(file), /clearLabel\((query|search|q), /, file)
+  for (const [file, call] of [
+    ['pages/FontGallery.jsx', "clearLabel(query, category !== 'all' || activeStyle !== 'any')"],
+    ['pages/ButtonLibrary.jsx', "clearLabel(query, role !== 'all')"],
+    ['pages/PromptLibrary.jsx', "clearLabel(search, access !== 'all' || listCat !== null)"],
+    ['components/FontBrowseDialog.jsx', "clearLabel(query, category !== 'all')"],
+    ['components/tools-map/ToolsMap.jsx', 'clearLabel(q, Boolean(category))'],
+  ]) assert.ok(read(file).includes(call), `${file} calls ${call}`)
 })

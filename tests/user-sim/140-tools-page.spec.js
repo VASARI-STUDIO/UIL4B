@@ -206,6 +206,24 @@ test.describe('search, chips and the empty state', () => {
     await expect(page).not.toHaveURL(/[?&](q|category)=/)
   })
 
+  // Tools has no "filters only" empty state: every category chip has tools in it.
+  for (const width of [1440, 390]) {
+    test(`at ${width}, emptied by a search and a category, one press of "Clear search and filters" restores every tool`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/tools')
+      const search = page.getByRole('searchbox', { name: 'Find a tool' })
+      await page.locator('.tm-chip').nth(1).click()
+      await expect(page.locator('.tm-chip').nth(1)).toHaveAttribute('aria-pressed', 'true')
+      await search.fill('zzqq')
+      await expect(page.locator(ROWS)).toHaveCount(0)
+      await page.getByRole('button', { name: 'Clear search and filters' }).click()
+      await expect(page.locator(ROWS)).toHaveCount(LIVE.length)
+      await expect(search).toHaveValue('')
+      await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page).not.toHaveURL(/[?&](q|category)=/)
+    })
+  }
+
   test('the selected chip has no chroma ring; the unselected ones do', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/tools')

@@ -244,9 +244,30 @@ test.describe('Font Gallery bands', () => {
     await open(page, 1440)
     await page.getByLabel('Search font families').fill('zzzzqqq')
     await expect(page.getByText('Nothing matches that yet.')).toBeVisible()
-    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page.locator('.fg-empty').getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card')).toHaveCount(4)
   })
+
+  // The fixture has no monospace family, so that chip alone empties the list.
+  for (const [cause, chip, text, label] of [
+    ['a search', null, 'zzzzqqq', 'Clear search'],
+    ['a filter', 'Mono', '', 'Clear filters'],
+    ['a search and a filter', 'Serif', 'zzzzqqq', 'Clear search and filters'],
+  ]) {
+    for (const width of [1440, 390]) {
+      test(`at ${width}, emptied by ${cause}, one press of "${label}" restores every family`, async ({ page }) => {
+        watch(page, 'someone narrowing the list to nothing')
+        await open(page, width)
+        if (chip) await page.getByRole('group', { name: 'Filter by category' }).getByRole('button', { name: new RegExp(`^${chip}`) }).click()
+        if (text) await page.getByLabel('Search font families').fill(text)
+        await expect(page.locator('.fg-card')).toHaveCount(0)
+        await expect(page.locator('.fg-empty button')).toHaveText(label)
+        await page.locator('.fg-empty button').click()
+        await expect(page.locator('.fg-card')).toHaveCount(4)
+        await expect(page.getByLabel('Search font families')).toHaveValue('')
+      })
+    }
+  }
 
   // The grid is the round-3 boards' tiles: filled and 8px apart with 12px corners, not
   // flush hairline cells. A hover or keyboard focus changes the tile's fill, never its box.
