@@ -1,5 +1,6 @@
 // Which page of each guideline kit a tool's PNG is. One table, read by the server (the allow-list for a `pageId`) and by the
-// client (which page to ask for). Every id is a page id in the kit's own book (`own.names` in src/config/exportKitMenu.js).
+// client (which page to ask for). Every id is a page id in the kit's own book (`own.names` in src/config/exportKitMenu.js),
+// except Toolbook's `status-colours`, a page only the tool's PNG draws (TOOL_ONLY_PAGES in api/_lib/exportThemes/v2/index.js).
 //
 //   KIT_TOOL_PAGES[tool][theme] -> page id
 //
@@ -8,7 +9,7 @@
 export const KIT_TOOL_PAGES = Object.freeze({
   palette: Object.freeze({ '45-uil4b': 'palette', '38-foundry': 'palette', '42-fieldwork': 'palette', '43-daybook': 'palette' }),
   tints: Object.freeze({ '45-uil4b': 'colour-roles', '38-foundry': 'tints', '42-fieldwork': 'tints', '43-daybook': 'tone-scale' }),
-  semantic: Object.freeze({ '45-uil4b': 'colour-roles', '38-foundry': 'pairs', '42-fieldwork': 'pairs', '43-daybook': 'pairs' }),
+  semantic: Object.freeze({ '45-uil4b': 'status-colours', '38-foundry': 'pairs', '42-fieldwork': 'pairs', '43-daybook': 'pairs' }),
   'type-scale': Object.freeze({ '45-uil4b': 'type', '38-foundry': 'scale', '42-fieldwork': 'scale', '43-daybook': 'type-roles' }),
   'font-pair': Object.freeze({ '45-uil4b': 'type', '38-foundry': 'faces', '42-fieldwork': 'faces', '43-daybook': 'type' }),
 })

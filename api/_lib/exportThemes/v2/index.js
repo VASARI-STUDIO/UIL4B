@@ -245,6 +245,17 @@ function guardPages(theme, free, edits, single) {
   return { ...theme, hooks: { ...theme.hooks, pages } }
 }
 
+// Pages only a tool's PNG draws: id -> title. No book lists them; one joins the theme's list (after the palette page) only when it
+// is the page asked for.
+const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours' } }
+function addToolPage(theme, themeId, single) {
+  const title = TOOL_ONLY_PAGES[themeId]?.[single]
+  if (!title) return
+  const list = theme.pagelist
+  const after = (ids) => (ids.includes('palette') ? ids.flatMap((id) => (id === 'palette' ? [id, single] : [id])) : ids)
+  theme.pagelist = { ...list, PRO: after(list.PRO), SECTIONS: list.SECTIONS.map((s) => ({ ...s, ids: after(s.ids) })), TITLES: { ...list.TITLES, [single]: title } }
+}
+
 /** The theme with this project's brand laid over it, ready for the library's builders. */
 export async function v2Theme(themeId, brand, design, { free = false, edits = null, single } = {}) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
@@ -297,6 +308,9 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     }
     theme.siteEdit = siteEdit
   }
+  // the status page reads the person's own states and Base step
+  theme.states = cleanPageStates(design?.states)
+  addToolPage(theme, themeId, single)
   return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
 }
 

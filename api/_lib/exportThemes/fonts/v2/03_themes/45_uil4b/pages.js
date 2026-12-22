@@ -22,6 +22,7 @@ import { PAGES as P17 } from './pages17.js';   // In use b
 import { PAGES as BOLD_PAGES } from './bold.js';   // bold email and co-brand (spread last)
 import { PAGES as P18 } from './pages18.js';   // files
 import { PAGES as P19 } from './pages19.js';   // palette
+import { PAGES as P20 } from './pages20.js';   // tool-only pages
 
 // The 34 ids (30 plus the four part openers), in book order. An id with no function in pages5 to pages11 or below draws as a plain() placeholder.
 const IDS = ['construction', 'device', 'art-direction', 'screens', 'merch-events', 'signage', 'cover', 'contents', 'about', 'open-mark', 'mark', 'clear-space', 'mark-grounds', 'misuse', 'icons', 'open-colour', 'palette', 'colour-roles', 'grounds', 'ink-ladder', 'status',
@@ -29,5 +30,5 @@ const IDS = ['construction', 'device', 'art-direction', 'screens', 'merch-events
 
 export const hooksFor = () => ({
   mark: (h, fg) => markSvg(h, fg),
-  pages: { ...Object.fromEntries(IDS.map((id) => [id, plain(GROUNDS[id] || 'bone')])), cover, 'colour-roles': colourRoles, type: typePage, images: imagesPage, ...P5, ...P6, ...P7, ...P8, ...P9, ...P10, ...P11, ...P12, ...P13, ...P14, ...P15, ...P16, ...P17, ...P18, ...P19, ...BOLD_PAGES },
+  pages: { ...Object.fromEntries(IDS.map((id) => [id, plain(GROUNDS[id] || 'bone')])), cover, 'colour-roles': colourRoles, type: typePage, images: imagesPage, ...P5, ...P6, ...P7, ...P8, ...P9, ...P10, ...P11, ...P12, ...P13, ...P14, ...P15, ...P16, ...P17, ...P18, ...P19, ...P20, ...BOLD_PAGES },
 });

@@ -31,6 +31,8 @@ import '../../styles/pages/kit-page-sheet.css'
 const PAGE = Object.freeze({ width: 1280, height: 720 })
 const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
+// A page that is not the tool's usual one is named for what it draws.
+const PAGE_TITLE = Object.freeze({ 'status-colours': 'status page' })
 const GATE = 'kit-page-png'
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
@@ -120,6 +122,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const allowed = look === FREE_KIT || !!isPro
   const standIn = kitPageIsStandIn(tool, look)
   const pageName = kit.kit.own.names[pageId] || ''
+  const pageTitle = PAGE_TITLE[pageId] || TOOL_TITLE[tool] || 'page'
   const sample = allowed ? null : samplePageOf(kit.kit, tool)
 
   // A different look is a different request: a download or its refusal for the previous look no longer applies.
@@ -179,7 +182,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
       <div className="kps-scrim tl-sheet-scrim" aria-hidden="true" />
       <div ref={sheetRef} className="kps-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header className="kps-head">
-          <h2 id={titleId} className="kps-title">{standIn && pageName ? <>Download “{pageName}” page</> : <>Download {TOOL_TITLE[tool] || 'page'}</>}</h2>
+          <h2 id={titleId} className="kps-title">{standIn && pageName ? <>Download “{pageName}” page</> : <>Download {pageTitle}</>}</h2>
           <button type="button" className="kps-close" aria-label="Close" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

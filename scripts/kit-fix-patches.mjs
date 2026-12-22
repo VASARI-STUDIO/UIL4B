@@ -14,6 +14,8 @@ const exported = (find) => [P14, find, `export ${find}`]
 export const FIX_PATCHES = [
   // Toolbook palette page: drawn in pages19.js, which takes its chrome helpers from pages14.js
   ownPage(`${T45}/pages19.js`),
+  // Toolbook's tool-only pages (status colours), in no book list; drawn with pages19.js's helpers
+  ownPage(`${T45}/pages20.js`),
   [P14, /\/\/ =+ palette\n[\s\S]*?(?=\/\/ =+ colour-roles)/, ''],
   [P14, 'const nc = (h) =>', 'export { markModel };\nexport const nc = (h) =>'],
   exported('function runHead('), exported('const folio = (P, ctx, G, colour, inset = G.m)'), exported('const section = (g, ctx'),
@@ -22,6 +24,8 @@ export const FIX_PATCHES = [
   [`${T45}/pages.js`, "import { PAGES as P18 } from './pages18.js';   // files", "import { PAGES as P18 } from './pages18.js';   // files\nimport { PAGES as P19 } from './pages19.js';   // palette"],
   [`${T45}/pages.js`, "cover, palette, 'colour-roles'", "cover, 'colour-roles'"],
   [`${T45}/pages.js`, '...P18, ...BOLD_PAGES', '...P18, ...P19, ...BOLD_PAGES'],
+  [`${T45}/pages.js`, "import { PAGES as P19 } from './pages19.js';   // palette", "import { PAGES as P19 } from './pages19.js';   // palette\nimport { PAGES as P20 } from './pages20.js';   // tool-only pages"],
+  [`${T45}/pages.js`, '...P19, ...BOLD_PAGES', '...P19, ...P20, ...BOLD_PAGES'],
   [`${T45}/index.js`, "css: () => '.t{text-wrap:pretty}',", `css: () => '.t{text-wrap:pretty}'
     // the outlined tag on a colour the kit added to the person's own; drawn by CSS, so no name's text holds it
     + '.added{text-align:left;padding-left:10px}.added-start{padding-left:0}'

@@ -6,22 +6,22 @@ import { nc, runHead, folio, section, partName, markAt, markModel, titleBlock } 
 
 export const PAGES = {};
 
-const LAYOUT = { wide: { W: 1280, H: 720, M: 80, TOP: 160 }, a4: { W: 794, H: 1123, M: 79.4, TOP: 238 } };
+export const LAYOUT = { wide: { W: 1280, H: 720, M: 80, TOP: 160 }, a4: { W: 794, H: 1123, M: 79.4, TOP: 238 } };
 // The text on a colour: the brand's dark or light if either reads at 4.5:1, else near-black, near-white, black or white.
-const inkOn = (h) => [C.ink, C.bone, '#111111', '#FAFAFA'].find((c) => contrast(h, c) >= 4.5) || (contrast(h, '#000000') >= contrast(h, '#FFFFFF') ? '#000000' : '#FFFFFF');
+export const inkOn = (h) => [C.ink, C.bone, '#111111', '#FAFAFA'].find((c) => contrast(h, c) >= 4.5) || (contrast(h, '#000000') >= contrast(h, '#FFFFFF') ? '#000000' : '#FFFFFF');
 // cut, never rounded up
-const ratio = (r) => `${r >= 10 ? (Math.floor(r * 10) / 10).toFixed(1) : (Math.floor(r * 100) / 100).toFixed(2)}:1`;
+export const ratio = (r) => `${r >= 10 ? (Math.floor(r * 10) / 10).toFixed(1) : (Math.floor(r * 100) / 100).toFixed(2)}:1`;
 const toneName = (h) => { const k = inkOn(h); return k === C.ink ? 'Dark' : k === C.bone ? 'Light' : contrast(k, '#000000') < contrast(k, '#FFFFFF') ? 'Black' : 'White'; };
-const reads = (h) => `${toneName(h)} text ${ratio(contrast(h, inkOn(h)))}`;
+export const reads = (h) => `${toneName(h)} text ${ratio(contrast(h, inkOn(h)))}`;
 // the height the credit takes at the page's foot
 const FOOT = 22;
-const nowrap = 'white-space:nowrap;';
+export const nowrap = 'white-space:nowrap;';
 const tabular = 'font-variant-numeric:tabular-nums;';
-const linesOf = (th, text, size, w, wt) => (text ? wrap(text, faceFor(th, 'body', wt), size, w * 0.95, 0).length : 0);
+export const linesOf = (th, text, size, w, wt) => (text ? wrap(text, faceFor(th, 'body', wt), size, w * 0.95, 0).length : 0);
 const widthOf = (th, text, size, wt) => { const f = faceFor(th, 'body', wt); return measure(text, f, size, 0) * (f.approx ? 0.9 : 1); };
-const line = (P, x, y, w, h, c, o = 1) => rect(P, { x, y, w, h, bg: c, cls: 'hl', st: o < 1 ? `opacity:${o};` : '' });
-const txt = (P, o) => t(P, { id: 'text', f: 'b', wt: 400, ls: 0, ...o });
-const value = (P, o) => t(P, { fixed: true, f: 'm', wt: 400, ls: 0, ...o });
+export const line = (P, x, y, w, h, c, o = 1) => rect(P, { x, y, w, h, bg: c, cls: 'hl', st: o < 1 ? `opacity:${o};` : '' });
+export const txt = (P, o) => t(P, { id: 'text', f: 'b', wt: 400, ls: 0, ...o });
+export const value = (P, o) => t(P, { fixed: true, f: 'm', wt: 400, ls: 0, ...o });
 
 // ============================================================ palette
 // Column widths in modules by share, none under `min`.
