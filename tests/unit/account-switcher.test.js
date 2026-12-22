@@ -57,7 +57,7 @@ test('pending account changes are sent before a switch and before every sign-out
   assert.match(src, /await flushAccountSync\(\)[\s\S]*?const res = await switchAccount\(acct\)/, 'the switch does not flush first')
   // Both sign-out rows share one run(): the limited flush, and a stop when
   // changes are unsent, come before logout().
-  assert.match(src, /import \{ flushBeforeSignOut[^}]*\} from '\.\.\/\.\.\/utils\/signOutFlush'/)
+  assert.match(src, /import \{[^}]*\bflushBeforeSignOut\b[^}]*\} from '\.\.\/\.\.\/utils\/signOutFlush'/)
   assert.match(src, /await flushBeforeSignOut\(\) !== 'sent'[\s\S]*?return\s*\}[\s\S]*?await logout\(\)/, 'sign-out does not flush first')
   const flush = stripJs(fs.readFileSync(path.join(process.cwd(), 'src/utils/signOutFlush.js'), 'utf8'))
   assert.match(flush, /flushAccountSync/, 'the shared flush no longer sends pending changes')

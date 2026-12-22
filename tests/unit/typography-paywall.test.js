@@ -298,6 +298,7 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       },
       registerAccountFlush: () => () => {},
       registerUnsentCheck: () => () => {},
+      registerUnstoredCheck: () => () => {},
       editKey: (design) => JSON.stringify(design),
       stampEdited() {}, markSession() {},
       SESSION_AUTH: 'auth',
