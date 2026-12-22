@@ -12,7 +12,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  colourAtT, whiteRatioAt, darkestStop, chooseScrim, underScrim, boxColours, textCheck, checkMessage, flagText, bestTextTop, scrimCss, SCRIM_OPACITY, TEXT_NEEDS,
+  colourAtT, whiteRatioAt, darkestStop, chooseScrim, underScrim, boxColours, textCheck, checkMessage, checkMethod, flagText, bestTextTop, scrimCss, SCRIM_OPACITY, TEXT_NEEDS,
 } from '../../src/utils/gradientTextCheck.js'
 import { contrastRatio } from '../../src/utils/colors.js'
 
@@ -65,8 +65,8 @@ test('it labels what kind of sample it is', () => {
   assert.equal(textCheck(DARK_TO_LIGHT, WHOLE, 1).sampled, false)
   const radial = textCheck({ ...DARK_TO_LIGHT, type: 'Radial' }, WHOLE, 16 / 9)
   assert.equal(radial.sampled, true)
-  assert.match(checkMessage(radial, 'Radial'), /Sampled under the text/)
-  assert.match(checkMessage(textCheck(DARK_TO_LIGHT, WHOLE, 1), 'Linear'), /Approximate/)
+  assert.match(checkMethod(radial), /Sampled under the text/)
+  assert.match(checkMethod(textCheck(DARK_TO_LIGHT, WHOLE, 1)), /Approximate/)
 })
 
 test('a radial box reads the part of the ramp it covers', () => {

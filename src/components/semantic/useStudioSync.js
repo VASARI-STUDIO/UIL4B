@@ -4,9 +4,9 @@
 // same palette, tints and gradient as before). Seeded from the project and written
 // back when an input moves; the first run only restates what the project holds.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { generateHarmony, generateTintScale, hslToHex, autoTonalPalette, applyAdjust } from '../../utils/colors'
+import { generateHarmony, hslToHex, autoTonalPalette, applyAdjust } from '../../utils/colors'
 import { reconcileStudioPalette, sameColours, studioRoleCount, resolveStudioRoles } from '../../utils/studioPalette'
-import { tintsNeedWrite } from '../../utils/projectTints'
+import { tintsFor, tintsNeedWrite } from '../../utils/projectTints'
 
 export default function useStudioSync({ design, setPalette, setTints, setGradient, toast }) {
   const [baseColor, setBaseColor] = useState(() => design?.palette?.base || '#2563EB')
@@ -113,11 +113,7 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
   }, [])
 
   const activeColor = allColors[activeColorIdx] || allColors[0]
-  const tintScale = useMemo(() => generateTintScale({
-    hex: activeColor, anchor: 5, hueShift: 0,
-    satMin: -satDecay, satMax: satDecay / 2,
-    lMin: oled ? 3 : 5, lMax: lumBias, mode: 'perceived',
-  }), [activeColor, lumBias, satDecay, oled])
+  const tintScale = useMemo(() => tintsFor(activeColor).scale, [activeColor])
 
   // An existing ramp (the Tint tool's, or an earlier visit's) is not replaced just by
   // opening this page while it is still made from the active colour. `from` records
@@ -127,7 +123,7 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
     const first = !tintWroteRef.current
     tintWroteRef.current = true
     if (first && !tintsNeedWrite(design?.tints, activeColor)) return
-    setTints({ lumBias, satDecay, oled, scale: tintScale, from: activeColor })
+    setTints({ lumBias, satDecay, oled, scale: tintScale, from: activeColor, curve: 0 })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lumBias, satDecay, oled, tintScale.join(',')])
 }
