@@ -20,6 +20,21 @@ for (const [width, height] of [[640, 360], [740, 390], [844, 390]]) {
         await expect(control).toBeInViewport({ ratio: 1 })
         await control.click({ trial: true })
       }
+      // The editor link's words keep clear of the pill's ends and are not clipped.
+      const label = await dialog.locator('.gpg-primary').evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const box = el.getBoundingClientRect()
+        const lines = [...range.getClientRects()]
+        return {
+          left: Math.min(...lines.map((l) => l.left)) - box.left,
+          right: box.right - Math.max(...lines.map((l) => l.right)),
+          clipped: el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
+        }
+      })
+      expect(label.left).toBeGreaterThanOrEqual(12)
+      expect(label.right).toBeGreaterThanOrEqual(12)
+      expect(label.clipped).toBe(false)
     })
   }
 }

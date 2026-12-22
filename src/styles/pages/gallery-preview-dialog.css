@@ -55,6 +55,8 @@ html[data-reduced-motion="true"] .gpg-icon,html[data-reduced-motion="true"] .gpg
   .gpg[data-layout="strip"] .gpg-foot{grid-column:2;grid-row:2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:0;border-left:1px solid var(--v3-hair)}
   .gpg[data-layout="strip"] .gpg-foot .gpg-actions{flex:none;flex-direction:column;overflow:visible}
   .gpg[data-layout="strip"] .gpg-foot .gpg-action,.gpg[data-layout="strip"] .gpg-foot .gpg-primary{flex:none}
+  /* The longer editor name takes two lines in this column, so the preview keeps its width. */
+  .gpg[data-layout="strip"] .gpg-foot .gpg-primary{white-space:normal;padding:0 var(--s-3);line-height:1.2;text-align:center;text-wrap:balance}
 }
 
 .gpg-sheet{z-index:8}
