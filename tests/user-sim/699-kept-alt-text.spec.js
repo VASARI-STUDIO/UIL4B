@@ -85,3 +85,23 @@ test('another account does not see what was kept', async ({ page }) => {
   await expect(page.locator('.alt-dropzone')).toBeVisible()
   await expect(page.locator('.alt-row img')).toHaveCount(0)
 })
+
+test('Clear data in Settings removes the kept pictures and the drafts', async ({ page }) => {
+  await go(page, '/feedback')
+  await page.locator('textarea.fb-textarea').fill('A draft to clear')
+  await go(page, '/create/alt-text')
+  await addPicture(page)
+  await page.reload()
+  await expect(page.locator('.alt-row-ready')).toHaveCount(1)
+  await go(page, '/settings')
+  await page.locator('#settab-data').click()
+  await page.locator('#set-data').getByRole('button', { name: 'Clear data' }).click()
+  // Mutation: drop the dropAltKept or dropDrafts call in Settings.jsx deleteAllData.
+  await page.getByRole('button', { name: 'Confirm clear' }).click()
+  await expect(page.getByRole('button', { name: 'Clear data' })).toBeVisible()
+  await go(page, '/create/alt-text')
+  await expect(page.locator('.alt-dropzone')).toBeVisible()
+  await expect(page.locator('.alt-row img')).toHaveCount(0)
+  await go(page, '/feedback')
+  await expect(page.locator('textarea.fb-textarea')).toHaveValue('')
+})

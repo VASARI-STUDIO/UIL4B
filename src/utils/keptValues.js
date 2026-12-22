@@ -38,6 +38,12 @@ export function onDraftsDropped(tell) {
   return () => listeners.delete(tell)
 }
 
+/** Removes every draft, in storage and on an open page. */
+export function dropDrafts() {
+  Object.values(DRAFT_KEYS).forEach(key => writeKept(key, undefined, { session: true }))
+  listeners.forEach(tell => tell())
+}
+
 /**
  * Names the account now on this tab. Drafts written by an account are dropped
  * when it signs out or another signs in; a signed-out visitor's drafts follow
@@ -46,10 +52,7 @@ export function onDraftsDropped(tell) {
 export function claimDrafts(uid) {
   const owner = readKept(OWNER_KEY, { session: true })
   const next = uid || undefined
-  if (owner && owner !== next) {
-    Object.values(DRAFT_KEYS).forEach(key => writeKept(key, undefined, { session: true }))
-    listeners.forEach(tell => tell())
-  }
+  if (owner && owner !== next) dropDrafts()
   writeKept(OWNER_KEY, next, { session: true })
 }
 

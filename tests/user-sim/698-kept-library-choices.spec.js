@@ -67,17 +67,16 @@ test.describe('1440px view and category', () => {
 
   test('Font Gallery grid view and category', async ({ page }) => {
     await go(page, '/create/font-gallery')
-    const grid = page.getByRole('button', { name: 'Grid', exact: true }).first()
+    const grid = page.getByRole('button', { name: 'Grid view', exact: true })
     await grid.click()
     const serif = page.getByRole('group', { name: 'Filter by category' }).first().getByRole('button', { name: /^Serif/ })
     await serif.click()
     await expect(page).toHaveURL(/category=/)
-    await page.reload()
-    await expect(grid).toHaveAttribute('aria-pressed', 'true')
-    await expect(serif).toHaveAttribute('aria-pressed', 'true')
-    await leaveAndReturn(page)
-    await expect(grid).toHaveAttribute('aria-pressed', 'true')
-    await expect(serif).toHaveAttribute('aria-pressed', 'true')
+    for (const again of [() => page.reload(), () => leaveAndReturn(page)]) {
+      await again()
+      await expect(serif).toHaveAttribute('aria-pressed', 'true')
+      await expect(grid).toHaveAttribute('aria-pressed', 'true')
+    }
   })
 
   test('a plain fresh visit starts with an empty search', async ({ page }) => {
