@@ -12,6 +12,7 @@ import { cardFor, DEFAULT_CARD, HOME_CARD } from '../../scripts/share-cards.mjs'
 import { toolCardFor } from '../../scripts/shell-copy.mjs'
 import { HOME_SHELL_ROUTES } from '../../scripts/home-shell.mjs'
 import { guideFor, shellContentFor } from '../../scripts/page-shell.mjs'
+import { applyPhoneBar } from '../../scripts/phone-bar-shell.mjs'
 import { privateShellMeta } from '../../scripts/private-shells.mjs'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
 import { compareCardFor } from '../../scripts/compare-copy.mjs'
@@ -95,6 +96,16 @@ test('each private page is sent with its own title', () => {
   for (const route of PRIVATE) assert.equal(privateShellMeta(route).title, PRIVATE_TITLES[route], route)
 })
 
+// The app draws the phone tab bar on every private page but the two it renders
+// without its nav; the served page must agree, or the bar appears late or flashes.
+const WITH_BAR = ['/checkout', '/checkout/return', '/projects', '/reset-password', '/settings']
+test('the private pages that show the phone bar are sent with it, the others without', () => {
+  for (const route of PRIVATE) {
+    const shell = applyPhoneBar('<body></body>', route)
+    assert.equal(shell.includes('id="boot-tabs"'), WITH_BAR.includes(route), route)
+  }
+})
+
 // The text in a page before the app loads is the same for everyone and is read
 // by crawlers: no personal detail, and no price that could be wrong.
 const CONTACT = 'support@uil4b.com' // the product's public mailbox, printed on the legal and help pages
@@ -140,6 +151,7 @@ test('the built shells carry one title, one description and one card each', { sk
     if (PRIVATE.includes(route)) {
       assert.match(html, /<meta name="robots" content="noindex,follow"/, route)
       assert.equal(titles[0], PRIVATE_TITLES[route], route)
+      assert.equal(html.includes('id="boot-tabs"'), WITH_BAR.includes(route), `${route}: phone bar`)
     }
   }
 })

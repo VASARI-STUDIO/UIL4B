@@ -451,7 +451,7 @@ async function main() {
     const body = links ? meta.html.replace('</head>', () => `${links}\n</head>`) : meta.html
     const dir = path.join(dist, route.slice(1))
     await mkdir(dir, { recursive: true })
-    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(body), 'utf8')
+    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(applyPhoneBar(body, route)), 'utf8')
   }
 
   if (allMisses.size) {
