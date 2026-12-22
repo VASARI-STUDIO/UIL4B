@@ -102,6 +102,9 @@ test('Semantic Colour asks too, and keeps the project’s palette', async ({ pag
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Save', exact: true }).or(page.getByRole('button', { name: 'Save', exact: true })).first().click()
   await page.getByRole('button', { name: /^Harbour/ }).click()
+  await askFor(page, 'Harbour').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: /^Harbour/ }), 'the save panel is still open').toBeVisible()
+  await page.getByRole('button', { name: /^Harbour/ }).click()
   await expect(askFor(page, 'Harbour')).toHaveAccessibleDescription(/replace the saved semantic colours\..*palette will stay/)
   await askFor(page, 'Harbour').getByRole('button', { name: 'Replace and save' }).click()
   await expect(shown(page, 'Saved over “Harbour”. Its palette stayed.')).toBeVisible()
@@ -133,6 +136,16 @@ test('Undo is one Tab away and Tab goes back', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(shown(page, '“Pier” is back as it was')).toBeVisible()
   expect((await saved(page, 'p2')).palette.colors[0]).toBe('#2F5D3A')
+})
+
+test('signing out in another tab closes the question and nothing is called saved', async ({ page }) => {
+  await start(page, design(palette('#7A1FA2', '#FFC107')))
+  await go(page, '/projects/p2')
+  await page.getByRole('button', { name: 'Save current' }).click()
+  await expect(askFor(page, 'Pier')).toBeVisible()
+  await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+  await expect(askFor(page, 'Pier')).toHaveCount(0)
+  await expect(page.locator('.toast.show').filter({ hasText: 'Saved over' })).toHaveCount(0)
 })
 
 test('another message covers Undo only for a moment', async ({ page }) => {

@@ -57,15 +57,12 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
   const baseColors = useMemo(() => [...resolvedColors, ...extraColors], [resolvedColors, extraColors])
   const allColors = useMemo(() => applyAdjust(baseColors, globalAdjust), [baseColors, globalAdjust])
 
-  // The first run is skipped when it would only restate the project's own colours:
+  // Skipped when it would only restate the project's own colours:
   // nothing changed, and a write would drop the Palette Builder's un-lensed `baseColors`.
   // It is skipped for a design with no palette too: opening this page is not choosing one, and
   // the five generated colours would count as a palette and be saved over a project's own.
-  const palWroteRef = useRef(false)
   useEffect(() => {
-    const first = !palWroteRef.current
-    palWroteRef.current = true
-    if (first && (sameColours(design?.palette?.colors, allColors) || !partsPresent(design).palette)) return
+    if (sameColours(design?.palette?.colors, allColors) || !partsPresent(design).palette) return
     setPalette({ base: baseColor, harmony, mode, globalAdjust, extraColors, overrides, activeIdx: activeColorIdx, colors: allColors, locked: [...locked] })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseColor, harmony, mode, JSON.stringify(globalAdjust), extraColors, JSON.stringify(overrides), activeColorIdx, allColors.join(',')])

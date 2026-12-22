@@ -9,7 +9,7 @@ export function useToast({ listen = true } = {}) {
   const timer = useRef(null)
   const lastMs = useRef(0)
   const actionRef = useRef(null)
-  // What is on screen, and an action toast (Undo) waiting behind a plain one that covered it.
+  // What is on screen, and an action toast (`returns`) waiting behind a plain one that covered it.
   const shown = useRef(null) // { msg, kind, act, until }
   const waiting = useRef(null)
 
@@ -50,11 +50,12 @@ export function useToast({ listen = true } = {}) {
   // action cannot vanish under a person who is reaching for it.
   const toast = useCallback((msg, kind = 'success', options = null) => {
     const act = options?.action && typeof options.action.onAction === 'function' ? options.action : null
-    // A plain message must not take an Undo away for good: it comes back after, with the time it
-    // had left. A newer action replaces it, as only the last change can be undone.
+    // A plain message must not take an action marked `returns` away for good: it comes back after,
+    // with the time it had left. A newer action replaces it, as only the last change can be undone.
+    // An action that expires with its toast (an undo before a delayed commit) is not marked.
     const now = shown.current
     if (act) waiting.current = null
-    else if (now?.act) waiting.current = { ...now, left: Math.max(TOAST_RETURN_MIN_MS, now.until - Date.now()) }
+    else if (now?.act?.returns) waiting.current = { ...now, left: Math.max(TOAST_RETURN_MIN_MS, now.until - Date.now()) }
     present({ msg, kind, act }, toastDuration(msg, kind, { action: !!act }), dismiss)
   }, [present, dismiss])
 

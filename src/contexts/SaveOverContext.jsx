@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import Dialog from '../components/overlay/Dialog'
+import { useAuth } from './AuthContext'
 import { useProject } from './ProjectContext'
 import { listNames } from '../utils/projectOverwrite'
 
@@ -24,17 +25,27 @@ export function SaveOverProvider({ toast, children }) {
   const { overwriteProject, overwritePlan, sayProjectKept, projectsHeld } = useProject()
   const [asking, setAsking] = useState(null) // { project, opts, plan }
 
+  // The question belongs to the account it was asked for.
+  const { user } = useAuth()
+  const uid = user?.uid
+  useEffect(() => () => setAsking(null), [uid])
+  const lastUndo = useRef(null)
+
   const commit = useCallback((project, opts, plan) => {
     let undo
     try { undo = overwriteProject(project.id, { keepMissing: opts.keepMissing, patch: opts.patch }) } catch (err) { toast(err.message, 'error'); return }
+    if (!undo) { toast('Sign in to save projects', 'error'); return }
+    // An earlier save's Undo no longer applies.
+    if (lastUndo.current) window.dispatchEvent(new CustomEvent('uil4b:toast-dismiss', { detail: { onAction: lastUndo.current } }))
     opts.onDone?.(projectsHeld() ? 'held' : 'saved')
     const onAction = () => {
       try { undo() } catch (err) { toast(err.message, 'error'); return }
       opts.onDone?.('undone')
       sayProjectKept(toast, `“${project.name}” is back as it was`)
     }
+    lastUndo.current = onAction
     const words = plan?.own ? `Updated: ${project.name}` : `Saved over “${project.name}”.${plan?.kept.length ? ` Its ${listNames(plan.kept)} stayed.` : ''}`
-    sayProjectKept(toast, words, 'success', { action: { label: 'Undo', onAction } })
+    sayProjectKept(toast, words, 'success', { action: { label: 'Undo', onAction, returns: true } })
   }, [overwriteProject, projectsHeld, sayProjectKept, toast])
 
   const saveOver = useCallback((project, opts = {}) => {
