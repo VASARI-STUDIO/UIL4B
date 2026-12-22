@@ -223,7 +223,8 @@ button.xk-pn{min-height:44px;justify-content:center}
 /* The picker over the editor: on a wide screen it stays wholly in view; on a phone it sits on the bottom edge and leaves the page lit. */
 /* never higher than the foot of the tabs, so the Words tab is whole; a tall picker scrolls inside itself */
 @media (min-width:1024px){
-  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"]{top:max(154px,min(var(--select-top,100dvh),calc(100dvh - var(--cpk-h,600px) - 16px)));translate:none;max-height:calc(100dvh - 170px);overflow-y:auto}
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"]{top:max(154px,min(var(--select-top,100dvh),calc(100dvh - var(--cpk-h,600px) - 16px)));translate:none;max-height:calc(100dvh - 336px);min-height:min(320px,calc(100dvh - 170px));overflow-y:auto}
+  .xk-cpk .cpk-tools{margin-top:12px}
 }
 /* a tablet takes the phone's bottom sheet, up to the foot of the stage (ColorPickerPop's sheetQuery) */
 @media (min-width:768px) and (max-width:1023px){

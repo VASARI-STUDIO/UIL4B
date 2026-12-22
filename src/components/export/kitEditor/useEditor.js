@@ -8,7 +8,7 @@ import { BRAND_NAME_HELP, colourWait, drawnColours, editFor, fieldValue, fieldsF
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
-export default function useEditor({ kit, store, version, active, live, liveOk, wantLive, own, ownName, kitEdits, size, design }) {
+export default function useEditor({ kit, store, version, active, live, liveOk, settled, wantLive, own, ownName, kitEdits, size, design }) {
   const reg = peekKitSlots(kit.id)
   const ready = store.isReady(kit.id) && Boolean(reg)
   const [tab, setTab] = useState('words')
@@ -43,9 +43,9 @@ export default function useEditor({ kit, store, version, active, live, liveOk, w
     if (!reg) return pageCounts(kit.id, edits, 'sample', { reg: { pages: [], slots: {} } })
     if (!bookIds) return pageCounts(kit.id, edits, 'sample', { reg })
     const live1 = new Set(bookIds)
-    const off = new Set(liveOk ? edits.pages.off : [...edits.pages.off, ...wereOff])
+    const off = new Set(liveOk && settled ? edits.pages.off : [...edits.pages.off, ...wereOff])
     return pageCounts(kit.id, edits, 'project', { reg, base: reg.pages.filter((id) => live1.has(id) || off.has(id)) })
-  }, [reg, kit.id, edits, liveOk, bookIds, wereOff])
+  }, [reg, kit.id, edits, liveOk, settled, bookIds, wereOff])
 
   // The page on the stage: the one the colour names are on to begin with, and always one that is in the book.
   const home = useMemo(() => {

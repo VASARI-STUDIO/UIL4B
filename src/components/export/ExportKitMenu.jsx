@@ -87,7 +87,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, kitEdits: liveEdits })
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits })
   const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
-  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, wantLive: wantLive && !web, own: canLive && Boolean(user) && !web, ownName: typed.name, kitEdits, size: bookShape, design })
+  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, settled: liveEdits === kitEdits, wantLive: wantLive && !web, own: canLive && Boolean(user) && !web, ownName: typed.name, kitEdits, size: bookShape, design })
   const colours = useColourEdit({ design, name, project, ed, store, runner, refused: runner.isRefused('guidelines-png', kit.id) })
   // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
   const kb = useKeyboardOpen(editorOn && phone)
