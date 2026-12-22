@@ -23,7 +23,7 @@ for (const kit of KITS) test(`${kit}: a brand, a colour and a product word that 
       const { html, words } = await text(kit, name, what)
       assert.doesNotMatch(html, /Ground (&|&amp;) |(&|&amp;) Danger|Highlight Street|item Submit|Invoice Submit|Bleached Positive/, `${kit} ${what} ${name}`)
       if (what === 'book') assert.ok(words.split(name).length > 20, `${kit} names ${name} ${words.split(name).length - 1} times`)
-      assert.doesNotMatch(html, /[\u0001-\u0004]/, 'no marker is left behind')
+      assert.ok(!['\u0001', '\u0002', '\u0003', '\u0004'].some((c) => html.includes(c)), 'no marker is left behind')
     }
   }
 })
