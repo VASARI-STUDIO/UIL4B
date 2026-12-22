@@ -19,7 +19,11 @@ const popup = (page) => page.locator('.ui-login')
 const sheet = (page) => page.locator('.lbry-sheet-layer [role="dialog"]')
 const email = (page) => popup(page).locator('#ui-login-email')
 const password = (page) => popup(page).locator('#ui-login-password')
-const holdSignIn = (page, ms) => page.evaluate((wait) => { window.__UIL4B_TEST_AUTH__.delays.signIn = wait }, ms)
+// Community and Discover load the sign-in code late, so wait for the double first.
+const holdSignIn = async (page, ms) => {
+  await page.waitForFunction(() => !!window.__UIL4B_TEST_AUTH__)
+  await page.evaluate((wait) => { window.__UIL4B_TEST_AUTH__.delays.signIn = wait }, ms)
+}
 const logIn = (page) => page.evaluate(() => [...document.querySelectorAll('button, a')]
   .find((el) => el.getClientRects().length && /^\s*log in\s*$/i.test(el.textContent)).click())
 
