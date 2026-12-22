@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
@@ -679,7 +680,10 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
+  const { design, setGradient, projects, saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
+  const saveOver = useSaveOver()
+  // The project the design was opened from, offered first when saving.
+  const openProject = (projects || []).find((p) => p.id === design?.source?.projectId) || null
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -1706,15 +1710,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       setSaveError(err?.message || 'Couldn’t save')
     }
   }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
-  const overwriteWith = (project) => {
-    try {
-      overwriteProject(project.id)
-      closeSave('item')
-      sayProjectKept(toast, 'Updated: ' + project.name)
-    } catch (err) {
-      toast?.(err?.message || 'Couldn’t save', 'error')
-    }
-  }
+  const overwriteWith = (project) => saveOver(project, { onDone: (result) => { if (result !== 'undone') closeSave('item') } })
 
   // ── Submit to the community ──
   // The one write is the account's review queue (communityQueueApi.publishToQueue,
@@ -2548,11 +2544,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           saveError={saveError}
           refusalTestId="gradient-save-refusal"
           projects={projects}
+          current={openProject}
           onOverwrite={overwriteWith}
           onClose={closeSave}
           dismiss
           triggerRef={saveTriggerRef}
-          focusOnOpen
+          focusOnOpen={!openProject}
           selectOnFocus
           share={(
             <SaveShareItem onClick={copyLink}>Copy link to this gradient</SaveShareItem>

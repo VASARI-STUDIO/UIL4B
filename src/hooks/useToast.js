@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { toastDuration } from '../utils/toastDuration'
+import { TOAST_RETURN_MIN_MS, toastDuration } from '../utils/toastDuration'
 
 export function useToast({ listen = true } = {}) {
   const [message, setMessage] = useState('')
@@ -9,6 +9,9 @@ export function useToast({ listen = true } = {}) {
   const timer = useRef(null)
   const lastMs = useRef(0)
   const actionRef = useRef(null)
+  // What is on screen, and an action toast (Undo) waiting behind a plain one that covered it.
+  const shown = useRef(null) // { msg, kind, act, until }
+  const waiting = useRef(null)
 
   useEffect(() => {
     return () => clearTimeout(timer.current)
@@ -17,10 +20,29 @@ export function useToast({ listen = true } = {}) {
   // The clock scales with the message, and an error stays until it is
   // dismissed or six seconds have passed, whichever is later; see
   // utils/toastDuration.js for the numbers.
-  const dismiss = useCallback(() => {
+  const onEnd = useRef(null)
+  const present = useCallback((next, ms, end) => {
+    onEnd.current = end
+    shown.current = { ...next, until: Date.now() + ms }
+    setMessage(next.msg)
+    setType(next.kind)
+    setAction(next.act)
+    actionRef.current = next.act
+    setVisible(true)
     clearTimeout(timer.current)
-    setVisible(false)
+    lastMs.current = ms
+    timer.current = setTimeout(end, ms)
   }, [])
+
+  // The toast on screen is done: bring back an action it covered, else hide.
+  const dismiss = useCallback(function end() {
+    clearTimeout(timer.current)
+    shown.current = null
+    const back = waiting.current
+    waiting.current = null
+    if (back) present(back, back.left, end)
+    else setVisible(false)
+  }, [present])
 
   // `options.action` = { label, onAction } puts one action button on the
   // toast (Undo). An action toast holds for TOAST_ACTION_MIN_MS at least, and
@@ -28,16 +50,13 @@ export function useToast({ listen = true } = {}) {
   // action cannot vanish under a person who is reaching for it.
   const toast = useCallback((msg, kind = 'success', options = null) => {
     const act = options?.action && typeof options.action.onAction === 'function' ? options.action : null
-    setMessage(msg)
-    setType(kind)
-    setAction(act)
-    actionRef.current = act
-    setVisible(true)
-    clearTimeout(timer.current)
-    const ms = toastDuration(msg, kind, { action: !!act })
-    lastMs.current = ms
-    timer.current = setTimeout(() => setVisible(false), ms)
-  }, [])
+    // A plain message must not take an Undo away for good: it comes back after, with the time it
+    // had left. A newer action replaces it, as only the last change can be undone.
+    const now = shown.current
+    if (act) waiting.current = null
+    else if (now?.act) waiting.current = { ...now, left: Math.max(TOAST_RETURN_MIN_MS, now.until - Date.now()) }
+    present({ msg, kind, act }, toastDuration(msg, kind, { action: !!act }), dismiss)
+  }, [present, dismiss])
 
   // Components with no toast of their own (the header) ask for one with
   //   window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
@@ -62,7 +81,9 @@ export function useToast({ listen = true } = {}) {
     if (!listen) return undefined
     const onDismiss = (event) => {
       const onAction = event.detail?.onAction
-      if (onAction && actionRef.current?.onAction === onAction) dismiss()
+      if (!onAction) return
+      if (waiting.current?.act.onAction === onAction) waiting.current = null
+      if (actionRef.current?.onAction === onAction && shown.current) dismiss()
     }
     window.addEventListener('uil4b:toast-dismiss', onDismiss)
     return () => window.removeEventListener('uil4b:toast-dismiss', onDismiss)
@@ -71,7 +92,7 @@ export function useToast({ listen = true } = {}) {
   const hold = useCallback(() => { clearTimeout(timer.current) }, [])
   const release = useCallback(() => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setVisible(false), lastMs.current || 1800)
+    timer.current = setTimeout(() => onEnd.current?.(), lastMs.current || 1800)
   }, [])
 
   return { message, visible, type, action, toast, dismiss, hold, release }

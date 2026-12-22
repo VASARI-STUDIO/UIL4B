@@ -86,7 +86,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const phone = useMediaQuery('(max-width: 1199px)')
   const narrow = useMediaQuery('(max-width: 767px)')
   const api = useSemanticRoles(design, setStates)
-  useStudioSync({ design, setPalette, setTints, setGradient, toast })
+  useStudioSync({ design, setPalette, setTints, setGradient })
 
   const [exportOpen, setExportOpen] = useState(false)
   const [panel, setPanel] = useState(null) // 'save' | 'open' | null

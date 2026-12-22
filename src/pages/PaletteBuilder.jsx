@@ -47,6 +47,7 @@ import { loadPreviewDialog } from '../components/palette/previewLoader'
 import HarmonyWheel from '../components/palette/HarmonyWheel'
 import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -850,7 +851,8 @@ const SUBMIT_SURFACE = 'palette'
 // share link stays on `onCopy` and is not an activation — see
 // src/config/activationExports.js for why that decision lives in CreateTool.
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
-  const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
+  const { design, setPalette, saveProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
+  const saveOver = useSaveOver()
   const { registerExport, clearExport } = useExport()
   const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
@@ -1700,9 +1702,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return clearExport
   }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
   const clampedRef = useRef(false)
+  // The board shows something that is never saved: a free-cap trim or a Pro trial.
+  const displayOnlyRef = useRef(false)
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
     // The free-cap trim on load is display only: it is never saved.
+    displayOnlyRef.current = clampedRef.current || !!catching
     if (clampedRef.current) { clampedRef.current = false; return }
     // A Pro trial is never saved: leaving the page, Back or a reload with the
     // catch open would otherwise keep it, since the undo runs on this page only.
@@ -1994,7 +1999,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // The phone swatch menu is a shared Menu portalled to `.v3m-layer`; it
       // closes itself on an outside press, so a press inside it is not one here.
       const dockedHeld = wideDock && galleryOpen && !saveOpen && !imgOpen && !histOpen
-      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer')) closeAllMenus()
+      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer')) closeAllMenus()
       if (!e.target.closest('.plb-pop, .v3m-layer') && (anyPopover || e.target.closest('.plb-col') !== columnRefs.current[toolsIdx])) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
@@ -4280,10 +4285,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           focusOnOpen={saveFromCoach}
           selectOnFocus={saveFromCoach}
           projects={projects}
-          onOverwrite={(p) => {
-            try { overwriteProject(p.id); closeSaveMenu(); sayProjectKept(toast, 'Updated: ' + p.name) }
-            catch (err) { toast?.(err?.message || 'Couldn’t save', 'error') }
-          }}
+          current={projects.find((p) => p.id === design?.source?.projectId) || null}
+          onOverwrite={(p) => saveOver(p, {
+            // As for a new project: the colours on screen, not the ones from before the short save delay.
+            patch: displayOnlyRef.current ? undefined : { palette: liveBoardRef.current },
+            onDone: (result) => { if (result !== 'undone') closeSaveMenu() },
+          })}
           onClose={closeAllMenus}
           share={(
             <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(shareLink()); closeSaveMenu() }}><IcoCopy /> Copy link to this palette</button>
