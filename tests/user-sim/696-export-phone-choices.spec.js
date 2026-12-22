@@ -20,6 +20,7 @@ for (const plan of ['free', 'pro']) for (const [width, height] of [[390, 600], [
     await page.getByRole('button', { name: /^Export/ }).first().click()
     const panel = exportPanel(page)
     await expect(panel).toBeVisible()
+    await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))))
     const foot = (await panel.locator('.xk-ft').boundingBox()).y
     const choices = [...KIT_NAMES.map((k) => kitCard(panel, k)), ...['16:9', 'A4 tall', 'Web'].map((t) => shapeTile(panel, t)), ...['PDF', 'PNG'].map((t) => filePill(panel, t))]
     for (const c of choices) {
@@ -30,7 +31,8 @@ for (const plan of ['free', 'pro']) for (const [width, height] of [[390, 600], [
     }
     const lead = await panel.locator('.xk-pg').first().boundingBox()
     expect(foot - lead.y, 'a slice of the first page shows').toBeGreaterThan(90)
-    const rows = await Promise.all(choices.slice(4).map(async (c) => Math.round((await c.boundingBox()).y)))
+    // read in one go: the sheet may still be sliding up
+    const rows = await panel.locator('.xk-row button').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)))
     expect(new Set(rows).size, 'shape and file share one line').toBe(1)
 
     // a website has no file to pick
