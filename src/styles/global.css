@@ -874,10 +874,8 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 .toast.show{transform:translateY(0);opacity:1}
 /* On a phone the toast lies over the foot of the screen, where the account menu and the sign-out warnings are read and pressed. It waits for them. */
 @media(max-width:767px){body:has(.pnav-pop--account,.mx-sheet--account,.pnav-signout-alert,.settings-sync-alert) .toast{visibility:hidden}}
-/* The Feedback button (.global-feedback-btn) floats in the same bottom-right
-   corner and is hidden only on a coarse pointer, so everywhere else the toast
-   stack rides above it: 44px clears the 36px desktop button, 52px clears the
-   compact icon-only form used on narrow or short viewports.
+/* Where the floating Feedback button is drawn (see its rules below) the toast
+   rides above it: --toast-lift is set there and is 0 everywhere else.
    A page whose own bar is docked to the foot of the screen sets --toast-dock
    on <html> to that bar's height (excluding the safe-area inset the toast
    already counts); the toast adds it to its bottom offset. Unset, it is 0. */
@@ -886,8 +884,6 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    Grey (a wash) is reserved for :disabled and [aria-disabled]. */
 :root{--field-fill:var(--inp);--field-line:var(--edge)}
 :where(input,textarea,select):disabled,:where(input,textarea,select)[aria-disabled="true"]{--field-fill:var(--bg-2)}
-@media not all and (pointer:coarse){:root{--toast-lift:44px}}
-@media (pointer:fine) and (max-width:640px),(pointer:fine) and (max-height:500px){:root{--toast-lift:52px}}
 .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:var(--radius-s);display:flex;align-items:center;justify-content:center}
 .toast-ico svg{width:15px;height:15px}
 .toast-msg{font-size:var(--fs-13);font-weight:500;line-height:1.35;color:var(--t0);letter-spacing:-.005em}
@@ -1658,55 +1654,36 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    #F5F5F2 frost measures 9.37:1, #EFEEEA at .62 on #060607 6.84:1. */
 .global-feedback-btn{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:80;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;min-width:44px;height:44px;padding:0 16px;justify-content:center;border:1px solid rgba(var(--ink-rgb),.09);border-radius:var(--btn-radius);background:rgba(var(--page-rgb),.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-13);font-weight:500;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .global-feedback-btn:hover{background:color-mix(in srgb,rgb(var(--ink-rgb)) 7%,rgb(var(--page-rgb)));color:rgb(var(--ink-rgb))}
-/* On a touch screen the floating button would sit over
-   real controls (gallery Like/Open/Copy, Settings Edit, /plans, Projects Load).
-   It does not float there at all: "Send feedback" is in the account popover and
-   the phone menu sheet, and right-click reporting is a pointer feature anyway.
-   A narrow mouse window is the same screen as a phone as far as the page is
-   concerned: the button covers text there, so it is hidden below the tablet
-   breakpoint whatever the pointer. The footer link and the right-click menu
-   still reach the form. */
-@media (pointer:coarse),(max-width:767px){.global-feedback-btn{display:none}}
-/* S-01: reserve the floating control plus a 16px gap in the page flow and
-   when keyboard focus scrolls a row into view. Match the button visibility. */
-@media (min-width:768px) and (pointer:fine),(min-width:768px) and (pointer:none){
-  html:has(.global-feedback-btn){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);scroll-padding-bottom:var(--feedback-inset)}
+/* The floating button is drawn only where it cannot cover page content: with a
+   fine pointer (or none) and a window wide enough that the page column ends
+   clear of the labelled pill. That is 1440px on most routes, 1520px on the
+   dashboard (--w1520) and 1720px on /community (--w1720). Below that, and on
+   touch screens, feedback is reached from the footer link, the account menu,
+   the phone menu sheet and the right-click menu. */
+@media (pointer:coarse),(max-width:1439px){.global-feedback-btn{display:none}}
+@media (max-width:1519px){.global-feedback-btn.global-feedback-btn--w1520{display:none}}
+@media (max-width:1719px){.global-feedback-btn.global-feedback-btn--w1720{display:none}}
+/* Where it is drawn, reserve it plus a 16px gap in the page flow and when
+   keyboard focus scrolls a row into view, and lift the toast above it (44px).
+   These queries match the visibility above. */
+@media (min-width:1440px) and (pointer:fine),(min-width:1440px) and (pointer:none){
+  html:has(.global-feedback-btn:not(.global-feedback-btn--w1520,.global-feedback-btn--w1720)){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
+}
+@media (min-width:1520px) and (pointer:fine),(min-width:1520px) and (pointer:none){
+  html:has(.global-feedback-btn--w1520){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
+}
+@media (min-width:1720px) and (pointer:fine),(min-width:1720px) and (pointer:none){
+  html:has(.global-feedback-btn--w1720){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
 }
 .global-feedback-btn svg{flex-shrink:0}
-/* SET-03: below 1440 the labelled pill (112px wide) reaches over the page's right
-   padding and its right-aligned controls (Sign out, Edit). From 768 to 1439 it is
-   the 44px icon only, in the corner, with the same accessible name. At 1440 and
-   up the 1240px page column ends clear of the 132px the labelled pill occupies. */
-@media(min-width:768px) and (max-width:1439px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(8px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px))}}
-/* The compact form fires on EITHER axis. It used to be width-only, so the one
-   device class with the least vertical room — a phone held sideways, 844–932px
-   WIDE — never got it and carried the full 117x38 labelled bar on a 390px-tall
-   viewport (S5, mobile-audit-2026-08).
-
-   500px is measured, not inherited, and that matters: PR #271 established
-   `max-height:460px` for the login modal and reusing it here would have been
-   wrong — occlusion was measured at a 500px-tall viewport, which 460 does not
-   reach. Every landscape phone in the audit matrix (390 and 430 tall) sits well
-   inside 500, and every ordinary laptop keeps its label (verified: 1366x600 and
-   1280x720 still render the labelled form).
-
-   WHAT THIS DOES NOT DO, because the audit implies otherwise. S5 reads as though
-   a short-viewport rule removes the overlap. It does not, and no threshold can:
-   sweeping 844px wide from 900px tall down to 360px, occluded controls go
-   0,0,0,0,0,0,1,1,0,0,0,0,0,0,3,3,3,0 — the fault appears at 530–500, clears at
-   480–430, returns at 420–390 and clears again at 360. It tracks where the page
-   happens to put controls at that height, not the height itself, so there is no
-   boundary to draw. What this rule does is shrink the footprint: at 844x390
-   three covered controls become two, and each drops from 2 of 3 sampled points
-   blocked to 1 of 3. Nothing is ever permanently covered — measured 0 occluded
-   at the scroll extremity at every viewport tested. */
-@media(max-width:640px),(max-height:500px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px))}}
+/* Icon only on a short window, where the labelled pill takes too much of the height. */
+@media(max-height:500px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px))}}
 /* On the sign-in and payment forms (FeedbackButton's FORM_ROUTE) the bubble sat
    over the fields and the submit button on a small screen, 320x640 and 390x640.
    Gone there; the form scrolls, with nothing fixed over it. */
-@media(max-width:640px),(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
-/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn only
-   where the bubble is not, so a screen never carries both. */
+@media(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
+/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn on
+   small screens, where the bubble never is, so a screen never carries both. */
 .report-problem{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:none;border:0;font-family:var(--font);font-size:var(--fs-13);color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .report-problem:hover{color:var(--t0)}
 @media(max-width:640px),(max-height:500px){.report-problem{display:inline-flex}}
@@ -4370,19 +4347,12 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
 @keyframes bill-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (max-width:520px){
-  /* Full width below 520px, which puts the banner directly over the feedback
-     FAB (.global-feedback-btn, bottom:20px right:20px). The banner wins on
-     z-index, so measured at 320px the FAB was covered and unclickable. Sitting
-     above it keeps both reachable rather than trading one for the other. */
-  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:auto}
+  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto}
 }
 /* Where the phone tab bar is fixed along the bottom, the banner stacks above
    it instead of under it. */
 @media (max-width:767px){
   html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom))}
-}
-@media (max-width:520px){
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
 }
 html[data-reduced-motion="true"] .bill-banner{animation:none}
 @media (prefers-reduced-motion:reduce){
@@ -5127,6 +5097,19 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    row above. The address can be long and has no break points: it wraps
    anywhere rather than pushing the button off the row. */
 .notice-stack>.verify-notice:not(:first-child){border-top:1px solid var(--bh)}
+/* A sync notice the page has sent to the foot of a phone screen (the dashboard
+   with projects on the device): it rides above the tab bar and moves nothing.
+   The strip drops below sheets, the toast and the billing banner ride above the
+   notice, and the page gains the room to scroll its last row clear. */
+@media (max-width:767px){
+  .notice-stack:has(>.sync-notice--foot){z-index:40}
+  .notice-stack:not(:has(>:not(.sync-notice--foot))){background:none;border:0}
+  .sync-notice--foot{position:fixed;left:8px;right:8px;bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px) + 8px);width:auto;background:var(--card);border:1px solid var(--bh);border-radius:var(--radius);box-shadow:var(--shadow-m)}
+  html[data-foot-notice]{--toast-dock:calc(var(--foot-notice-h,0px) + 8px)}
+  html.has-tabbar[data-foot-notice]{scroll-padding-bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 16px)}
+  html[data-foot-notice] .app-shell{padding-bottom:calc(var(--foot-notice-h,0px) + 16px)}
+  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 20px)}
+}
 /* ONE HEIGHT IN EVERY STATE. The bar keeps the same height whatever it says
    (idle, sending, sent, failed, verified) at a given width: 62px above 520px
    (12 + two 13px lines or the 38px button + 12) and 54px at 520px and below

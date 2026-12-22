@@ -789,7 +789,9 @@ export function ProjectProvider({ children }) {
       reportSyncOk(SYNC_CHANNEL)
     } catch (error) {
       if (stale()) return
-      reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
+      const reason = classifyError(error)
+      const readOnly = !unsentRef.current.isUnsent() && !projectStore.holding() && !tombstoneStore.holding()
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(reason), retry, { readOnly, refused: reason === 'permission-denied' })
     } finally {
       if (!stale()) {
         setPulledUid(uid)
@@ -817,7 +819,7 @@ export function ProjectProvider({ children }) {
         }, 1200)
       }
     }
-  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, tombstoneStore])
+  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, projectStore, tombstoneStore])
 
   const pushNow = useCallback(async () => {
     if (!uid) return
@@ -848,14 +850,17 @@ export function ProjectProvider({ children }) {
       const detail = result.reason === 'too-large'
         ? `${Math.round(result.bytes / 1024)} KB of a 1 MB limit`
         : null
-      reportSyncFailure(SYNC_CHANNEL, failureMessage(result.reason, detail), retry)
+      // With nothing here to send and the account unread, this is the failed read again, not a failed save.
+      const readOnly = unread && !projects.length && !Object.keys(tombstones).length
+        && !unsentRef.current.isUnsent() && !projectStore.holding() && !tombstoneStore.holding()
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(result.reason, detail), retry, { readOnly, refused: result.reason === 'permission-denied' })
     } catch (error) {
       // loadFirestore() itself can reject on a deferred build whose chunk never
       // arrived. That is still a sync failure and still gets said out loud.
       if (uidRef.current !== uid) return
       reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
     }
-  }, [uid, projects, tombstones, retry, failureMessage])
+  }, [uid, projects, tombstones, retry, failureMessage, projectStore, tombstoneStore])
 
   // Declared BEFORE the pull effect on purpose: effects fire in declaration
   // order, so the retry is wired up before the first pull can fail and hand
