@@ -51,6 +51,10 @@ const describe = (reg, id, label, extra) => ({
   id, label, limit: reg.slots[id].limit, fallback: reg.slots[id].default, brand: reg.slots[id].brand || '', ...extra,
 })
 
+// The order a colour page draws its names: the large rows (text, text2) before the small ones (text-b, text-b2).
+const drawnKey = (id) => { const m = /(?:-([a-z]))?(\d*)$/.exec(id); return [m[1] || '', Number(m[2] || 1)] }
+const byDrawnOrder = (a, b) => { const [x, i] = drawnKey(a), [y, j] = drawnKey(b); return x < y ? -1 : x > y ? 1 : i - j }
+
 /**
  * The fields to list. `shape` is 'sample' or 'project' (a slot is drawn in one or both).
  *   name     the brand name (one field, written to all four kits)
@@ -68,6 +72,7 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
     if (s.fixed || !onShape(s, shape)) continue
     if (s.brand === 'colour') colourIds.push(id)
   }
+  colourIds.sort(byDrawnOrder)
   // one field per colour: the server marks a colour's name with the same id on both page sizes
   colourIds.forEach((id, i) => out.colours.push(describe(reg, id, `Colour ${i + 1}`, { group: 'colour' })))
   for (const field of SHARED_FIELDS) {
