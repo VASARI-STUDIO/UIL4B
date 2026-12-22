@@ -200,6 +200,9 @@
 .ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-size:14px;font-weight:500;color:var(--v3-ink)}
 .ps-chips{display:flex;flex:0 1 auto;min-width:0;gap:2px;padding:4px;margin:-4px;overflow:hidden}
 .ps-chips .ps-lg[hidden]{display:none}
+.ps-chips.is-tight .ps-lg{flex:0 1 auto;min-width:0}
+.ps-chips.is-tight .ps-lg span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ps-chips.is-tight .ps-lg em{display:none}
 .ps-chips .ps-lg i,.ps-pop .ps-lg i{font-style:normal;color:var(--v3-sec)}
 .ps-chips .ps-lg i{display:none}
 .ps--index .ps-lg em{font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12px}

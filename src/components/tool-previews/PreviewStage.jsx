@@ -211,7 +211,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
         return k
       }
       // A chip gives up its "used here" text before it gives up its place in the row.
-      chips.classList.remove('is-compact')
+      chips.classList.remove('is-compact', 'is-tight')
       let n = take()
       if (n < els.length && !(keepWhere && n >= keepWhere)) { // keepWhere: this many chips with where-text beat all of them without
         const full = n
@@ -224,6 +224,10 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
           n = full
         }
       }
+      // One name always shows: in a very narrow row it shortens with an ellipsis instead of leaving only "+N more".
+      const tight = n === 0 && els.length > 0
+      chips.classList.toggle('is-tight', tight)
+      if (tight) { chips.classList.add('is-compact'); n = 1 }
       els.forEach((c, i) => { c.hidden = i >= n })
       setCount(n)
     }

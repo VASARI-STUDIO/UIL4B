@@ -721,3 +721,61 @@ test('a pair with one side changed is the same pair after a reload', async ({ pa
   // The page opens on one family at two weights, so the weight is the choice that must come back.
   await expect(card.getByRole('button', { name: 'Heading weight: 700' })).toBeVisible()
 })
+
+// BREAK: drop useWholeWords from the Font Pair scenes and a long word is cut across two lines.
+for (const [width, height] of [[390, 664], [1440, 900]]) {
+  test(`at ${width}x${height} a long word in Font Pair's headlines stays whole`, async ({ page }) => {
+    watch(page, `a designer trying a long word at ${width}px`)
+    await page.setViewportSize({ width, height })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    if (width < 768) await page.getByRole('button', { name: 'More', exact: true }).first().click()
+    await page.getByLabel(/preview text/i).locator('visible=true').first().fill('Extraordinarily comprehensive typography')
+    if (width < 768) await page.keyboard.press('Escape')
+    for (const [scene, k] of [['.tv-art', 0], ['.tv-pos', 2]]) {
+      if (k) await pickScene(page, root, k, 'tab') // the article is already open
+      const head = root.locator(`${scene}:visible .tv-h1`)
+      await expect(head).toHaveText('Extraordinarily comprehensive typography')
+      await expect.poll(() => head.evaluate((el) => {
+        const node = el.firstChild
+        let at = 0
+        return node.data.split(' ').filter((w) => {
+          const r = document.createRange()
+          r.setStart(node, at)
+          r.setEnd(node, at + w.length)
+          at += w.length + 1
+          return r.getClientRects().length > 1
+        })
+      }), `${scene}: no word is broken`).toEqual([])
+    }
+  })
+}
+
+// BREAK: let every chip fold and the row reads only "+2 more".
+test('at 1024x768 the faces line under the Font Pair preview names a face', async ({ page }) => {
+  watch(page, 'a designer on a small laptop')
+  await page.setViewportSize({ width: 1024, height: 768 })
+  const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+  const chip = root.locator('.ps-chips .ps-lg:visible').first()
+  await expect(chip).toBeVisible()
+  expect((await chip.boundingBox()).width).toBeGreaterThan(60)
+})
+
+// BREAK: put --toast-dock back to the page dock alone and the message covers the scene picker.
+for (const [width, height] of [[320, 568], [390, 664]]) {
+  test(`at ${width}x${height} the "Using … with …" message leaves Font Pair's preview controls clear`, async ({ page }) => {
+    watch(page, `someone changing the pair on a ${width}px phone`)
+    await page.setViewportSize({ width, height })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.locator('.fpr-dock button').first().click()
+    await page.getByRole('button', { name: /shuffle/i }).last().click()
+    const toast = page.locator('.toast.show')
+    await expect(toast).toContainText('Using')
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
+    const t = await toast.boundingBox()
+    const d = await root.locator('.ps-dock').boundingBox()
+    expect(t.y + t.height, 'the message ends above the control row').toBeLessThanOrEqual(d.y)
+    expect(t.y, 'and stays on the screen').toBeGreaterThan(60)
+  })
+}
