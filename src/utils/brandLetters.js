@@ -1,5 +1,4 @@
-// The letters a brand name keeps on an exported page, shared by the server (brandFromProject.js) and the kit editor's name field so the
-// two never disagree. Beyond A-Z, 0-9 and " .,&'-" these are the accented Latin letters every font the exports draw with has a
+// The letters a brand name keeps on an exported page. Beyond A-Z, 0-9 and " .,&'-" these are the accented Latin letters every font the exports draw with has a
 // glyph for, the web fonts being the smaller set (tests/unit/brand-letters.test.js reads them). Any other accented letter becomes its plain letter; markup,
 // control, direction and invisible characters are never kept.
 const KEPT = 'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿ'

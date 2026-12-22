@@ -14,6 +14,7 @@ import { brotliDecompressSync } from 'node:zlib'
 import { brandLetters, drawable, plainLetters } from '../../src/utils/brandLetters.js'
 import { projectSlug } from '../../src/utils/exportFileName.js'
 import { projectToBrand, wordmarkOf } from '../../api/_lib/exportThemes/brandFromProject.js'
+import { loadEngine } from '../../api/_lib/exportThemeRoute.js'
 
 const FONTS = 'api/_lib/exportThemes/fonts'
 const KEPT = [...Array(0x250 - 0xC0)].map((_, i) => String.fromCodePoint(0xC0 + i)).filter((c) => brandLetters(c).text === c)
@@ -23,7 +24,7 @@ test('accents survive however they are typed', () => {
   assert.equal(wordmarkOf('Cre\u0300me & So\u0308hne'), 'Crème & Söhne')
   assert.equal(wordmarkOf('Œuvre Ångström'), 'Œuvre Ångström')
   assert.equal(wordmarkOf('Straße Ærø'), 'Straße Ærø')
-  assert.equal(wordmarkOf('Dylan’s – Shop'), "Dylan's - Shop")
+  assert.equal(wordmarkOf('Harper’s – Shop'), "Harper's - Shop")
 })
 
 test('letters no font has become their plain letter, and other scripts are dropped', () => {
@@ -112,4 +113,15 @@ test('a long name ends after a whole word', () => {
   assert.equal(wordmarkOf('Harbour & Hinterland Furniture Restoration, Ballina'), 'Harbour & Hinterland Furniture')
   assert.equal(wordmarkOf('A'.repeat(60)), 'A'.repeat(40))
   assert.equal(wordmarkOf('Exactly Forty Letters Long Brand Name Ok'), 'Exactly Forty Letters Long Brand Name Ok')
+})
+
+test('every file in a kit is named with the plain letters of the brand name', async () => {
+  const E = await loadEngine()
+  const { exportManifest } = await import('../../api/_lib/exportThemes/fonts/v2/03_themes/45_uil4b/pages9.js')
+  const { slug } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/site/facts.js')
+  const { name } = E.projectToBrand({ design: { palette: { colors: ['#2F6B4F'] } }, projectName: 'Crème & Søhne' })
+  assert.equal(slug(name), 'creme-sohne')
+  const said = JSON.stringify(exportManifest({ brand: { name }, fonts: { files: [] } }))
+  assert.match(said, /creme-sohne/)
+  assert.doesNotMatch(said, /cr-me|s-hne/)
 })

@@ -1,5 +1,6 @@
 // Toolbook pages, batch B2: type and icons. Same rule as colour-roles (pages2.js): the tools are drawn as the app draws them, with the type and the icons in use,
 // not as specimen grids. A customer's book (theme.source) draws its own faces, files, line, colours and mark into the same panels; a slot with nothing to say is left out.
+import { plainLetters } from '../../../../../../../src/utils/brandLetters.js';
 import { tx, t, rect, esc, sc, frame, page, panel, contrast, toolLabel, CONTENT_TOP, C, DEVICE, SCALE, ICON } from './tokens.js';
 import { faceFor, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
@@ -174,7 +175,7 @@ const GLYPHS = [
 const SEL = 4;
 const MAGNIFIER = 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M21 21l-4.35-4.35';
 const glyph = (P, d, x, y, s, color, sw = 1.5) => rect(P, { id: 'box', x, y, w: s, h: s, html: `<svg style="position:absolute;left:0;top:0" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
-const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const iconsPage = page((P, g, ctx, th) => {
   const a4 = g.a4, own = !!th.source, M = g.margin, lab = sc(g, 'label'), body = sc(g, 'body'), val = sc(g, 'value');
