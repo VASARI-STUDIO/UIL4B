@@ -563,6 +563,13 @@
 }
 .fc .fc-drop-priv { font-size: 12px; color: var(--tl-faint); }
 
+/* The account line sits under the picker's button on phones and touch screens.
+   A wide desktop shows the same note on each download button. */
+.fc .fc-drop-account { display: none; font-size: 13px; color: var(--tl-dim); }
+@media (max-width: 767px), (pointer: coarse) {
+  .fc .fc-drop-account { display: block; }
+}
+
 .fc .fc-drop-hint {
   margin: 0;
   font-size: 17px;

@@ -350,14 +350,14 @@ for (const view of VIEWS) {
           expect(meta.count, 'the card detector found nothing, so it proves nothing').toBeGreaterThanOrEqual(2)
 
           await page.getByRole('tab', { name: 'Structured data' }).click()
-          await expect(page.locator('.seo-page .seo-tags-code')).toBeVisible()
+          await expect(page.locator('.seo-page [role=tabpanel]:visible .seo-tags-code')).toBeVisible()
           expect((await nested()).out, 'a bordered card sits inside another (Structured data)').toEqual([])
           await expectNoSidewaysScroll(page, '/seo structured data', SEO_BLEED_SLACK)
           expect(await tinyText(page), 'text under 12px (Structured data)').toEqual([])
 
           await page.getByRole('tab', { name: 'Content analysis' }).click()
-          await page.locator('.seo-page textarea').first().fill('Colour tokens keep a product consistent. A good colour system names every token once and reuses it everywhere. Teams that name their colour tokens well ship faster, and their colour choices stay consistent across every screen they build.')
-          await expect(page.locator('.seo-page .seo-ca-stat').first()).toBeVisible()
+          await page.locator('.seo-page [role=tabpanel]:visible textarea').first().fill('Colour tokens keep a product consistent. A good colour system names every token once and reuses it everywhere. Teams that name their colour tokens well ship faster, and their colour choices stay consistent across every screen they build.')
+          await expect(page.locator('.seo-page [role=tabpanel]:visible .seo-ca-stat').first()).toBeVisible()
           expect((await nested()).out, 'a bordered card sits inside another (Content analysis)').toEqual([])
           await expectNoSidewaysScroll(page, '/seo content analysis', SEO_BLEED_SLACK)
           expect(await tinyText(page), 'text under 12px (Content analysis)').toEqual([])

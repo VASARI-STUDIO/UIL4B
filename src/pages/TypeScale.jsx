@@ -1,5 +1,5 @@
 import MenuSelect from '../components/tool/MenuSelect'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import SnapSlider from '../components/SnapSlider'
 import FontPicker from '../components/FontPicker'
 import UIKitGuide from '../components/UIKitGuide'
@@ -24,7 +24,7 @@ import '../styles/deferred/tool-shell.css'
 import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
 import '../styles/pages/type-scale-sample.css'
-import TypeScalePreview from '../components/tool-previews/type-scale/TypeScalePreview.jsx'
+import TypeScalePreviewDialog from '../components/tool-previews/type-scale/TypeScalePreviewDialog.jsx'
 import { useAppearance } from '../contexts/AppearanceContext'
 import FamilyRow from '../components/typescale/FamilyRow'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
@@ -125,6 +125,35 @@ function useMedia(query) {
     return () => mq.removeEventListener?.('change', on)
   }, [query])
   return match
+}
+
+// The ladder card ends above whatever is docked under it and scrolls inside, so the tool page never
+// scrolls. `--tpv-h` is the room from the card's top: to the docked bar from 1024, and on a smaller
+// screen to the body's bottom padding (which clears the dock) less whatever follows the card.
+function useFitView(selector, layoutKey) {
+  useLayoutEffect(() => {
+    const run = () => {
+      const el = document.querySelector(selector)
+      if (!el) return
+      const top = Math.round(el.getBoundingClientRect().top)
+      let below = 84
+      if (window.innerWidth < 1024) {
+        const body = el.closest('.tl-body')
+        below = (body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 84) + 8
+        for (let node = el; node && node !== body; node = node.parentElement) {
+          for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+            if (getComputedStyle(next).position !== 'fixed') below += next.getBoundingClientRect().height
+          }
+        }
+      }
+      el.style.setProperty('--tpv-h', `${Math.max(200, window.innerHeight - top - below)}px`)
+    }
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(document.body)
+    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+  }, [selector, layoutKey])
 }
 
 const DEFAULTS = {
@@ -248,19 +277,21 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // with strict per-breakpoint specs needs the other one.
   const [fluid, setFluid] = useState(true)
   const [width, setWidth] = useState(deviceWidth)
-  const [view, setView] = useState('page')
-  const [pvScene, setPvScene] = useState('article')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewBtnRef = useRef(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
   const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
+  // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
+  const narrow = useMedia('(max-width: 767px)')
+  useFitView('.tsc-page .tsc-view', narrow)
+  const previewOpener = useRef(null)
   const ladderRef = useRef(null)
-  const pageColRef = useRef(null)
   const dockRatioRef = useRef(null)
   // Whichever control opened the sheet, so closing it gives focus back there.
   const sheetOpenerRef = useRef(null)
-  const [colW, setColW] = useState(0)
   // The work column's own box, read from the column itself (not the viewport) so
   // the panel beside it is already counted. It decides between the split and
   // the Scale / Page / Code switch.
@@ -405,7 +436,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // `previewPx` is what the step ACTUALLY resolves to at the width the user is
   // previewing — read from the same fluidType helpers the export is built from,
   // so the preview cannot drift from the CSS that gets copied.
-  const steps = useMemo(() => {
+  const stepsAt = useCallback((vw) => {
     const out = []
     for (let exp = up; exp >= -down; exp -= 1) {
       const px = stepPx(base, ratio, exp, rounding)
@@ -415,8 +446,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       const isHeading = exp >= 2
       const clamped = fluidClamp(mobilePx, px)
       const previewPx = fluid
-        ? sizeAtViewport(mobilePx, px, previewVw)
-        : (previewVw <= 768 ? mobilePx : px)
+        ? sizeAtViewport(mobilePx, px, vw)
+        : (vw <= 768 ? mobilePx : px)
       const lead = leadFor(exp, px, lineHeight, tight)
       out.push({
         exp,
@@ -436,7 +467,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       })
     }
     return out
-  }, [base, ratio, mobileBase, mobileRatio, fluid, previewVw, up, down, rounding, headingW, bodyW, headingTrack, bodyTrack, lineHeight, tight])
+  }, [base, ratio, mobileBase, mobileRatio, fluid, up, down, rounding, headingW, bodyW, headingTrack, bodyTrack, lineHeight, tight])
+  const steps = useMemo(() => stepsAt(previewVw), [stepsAt, previewVw])
   // The ladder draws each step at the previewed width, so that is the size to test.
   const previewIsFitted = typePreviewNeedsFitting(steps.map(s => ({ px: s.previewPx })))
 
@@ -627,29 +659,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     })
   }
 
-  const VIEWS = [['scale', 'Scale'], ['page', 'Page']]
-  const handleViewKeyDown = (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-    event.preventDefault()
-    const at = VIEWS.findIndex(([id]) => id === view)
-    const next = event.key === 'Home' ? 0
-      : event.key === 'End' ? VIEWS.length - 1
-        : (at + (event.key === 'ArrowRight' ? 1 : -1) + VIEWS.length) % VIEWS.length
-    setView(VIEWS[next][0])
-    requestAnimationFrame(() => document.getElementById(`tsc-tab-${VIEWS[next][0]}`)?.focus())
-  }
-
-  // How wide the page column really is, so the width note can say when the
-  // chosen width doesn't fit and lines wrap sooner.
-  useEffect(() => {
-    const el = pageColRef.current
-    const pageShown = split || phone || view === 'page'
-    if (!pageShown || !el || typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(() => setColW(el.clientWidth))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [view, split, phone])
-
   // Measure the work column before it paints, then follow it as it resizes.
   useLayoutEffect(() => {
     if (!workEl) return undefined
@@ -674,7 +683,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     setSheetTab('settings')
     setSheetOpen(true)
     requestAnimationFrame(() => {
-      const card = pageColRef.current?.querySelector('.tsc-kerb') || ladderRef.current
+      const card = ladderRef.current
       card?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
     })
   }
@@ -783,8 +792,22 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     ),
     menu: { label: 'Copy font import', icon: 'copy', onSelect: () => importUrl && onCopy?.(importUrl), disabled: !importUrl },
   }
+  const openPreview = (e) => { previewOpener.current = e?.currentTarget || previewBtnRef.current; setPreviewOpen(true) }
+  const previewItem = {
+    id: 'preview',
+    // Above the scale switcher (99), which leaves the row first on a phone: the button stays beside the back arrow.
+    priority: 100,
+    render: () => (
+      <button type="button" className="tsc-preview-tb" aria-label="Preview" aria-haspopup="dialog" aria-expanded={previewOpen} onClick={openPreview}>
+        <ToolIcon name="eye" size={18} /><span className="tsc-preview-txt">Preview</span>
+      </button>
+    ),
+    // From the More menu the item leaves with the closed menu, so focus goes back to the More button.
+    menu: { label: 'Preview', icon: 'eye', onSelect: () => { previewOpener.current = document.querySelector('.tsc-page .tl-more-btn'); setPreviewOpen(true) } },
+  }
   const items = [
     ...bar.filter(it => it !== groundItem),
+    ...(narrow ? [previewItem] : []),
     // On a phone everything past the switcher is in More, in the board's order,
     // and the ground is a section of the settings sheet.
     ...(phone
@@ -840,12 +863,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
   const codeTab = stackedView && sheetTab === 'code'
-  const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${steps[steps.length - 1].px}px to ${steps[0].px}px`
+  const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${trim(steps[steps.length - 1].previewPx, 2)}px to ${trim(steps[0].previewPx, 2)}px`
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
   const widthNote = stackedView
     ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. The screen keeps this phone’s width.` : '')
-    : `Sizes as on a ${activeWidth.px}px screen.${colW > 0 && colW < activeWidth.px - 1 ? ' Lines wrap sooner here.' : ''}`
+    : `Sizes as on a ${activeWidth.px}px screen.`
   const ratioHint = RATIOS.find(r => r.id === ratioId)?.hint
   // The chevrons walk the named ratios; each row of the list says what the top step would be.
   const namedRatios = RATIOS.filter(r => r.value)
@@ -901,9 +924,9 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         // fit the row's own width.
         const first = !loading && fitted >= 49
         const text = first ? specimen.split(' ')[0] : specimen
-        // A phone prints the scale's own size, the one the code keeps; the
-        // preview beside it may be fitted or shown at the narrower width.
-        const num = stackedView ? `${trim(s.px, 2)}px` : `${trim(s.previewPx, 2)} / ${trim(s.lead, 3)}`
+        // A phone prints the size at the selected width; the preview beside it
+        // may be fitted. The code keeps the whole range.
+        const num = stackedView ? `${trim(s.previewPx, 2)}px` : `${trim(s.previewPx, 2)} / ${trim(s.lead, 3)}`
         // The first heading row gives way to the error when the face failed.
         // A body face that failed on its own takes the first body row instead.
         const errRow = headingFailed
@@ -994,33 +1017,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   )
   const exportPre = (
     <pre id="tsc-export" className="tl-code tsc-export" tabIndex={0} aria-label={`Type scale as ${formatLabel}`}><code>{currentExport}</code></pre>
-  )
-
-  const pageView = (
-    <div className="tsc-page-view">
-      {stackedView ? (
-        <h2 className="sr-only">{user ? 'A sample screen set on this scale' : 'UI L4B’s sample screen, set on this scale'}</h2>
-      ) : !split && <div className="tsc-page-bar"><p className="tsc-page-label">Page set on this scale</p></div>}
-      <div className="tsc-page-col" ref={pageColRef}>
-        <div className="tsc-kerb" data-width={width} ref={varsRef({ ...previewVars, '--tsc-w': `${activeWidth.px}px` })}>
-          <TypeScalePreview
-            layout={phone ? 'phone' : 'tabs'}
-            theme={ground === 'l' ? 'light' : 'dark'}
-            onTheme={(t) => setGround(t === 'light' ? 'l' : 'd')}
-            sceneId={pvScene}
-            onScene={setPvScene}
-            text={sample.trim()}
-            steps={steps}
-            width={activeWidth.px}
-            ratio={ratio}
-            note={stackedView && !user ? `${BRAND} · sample screen` : undefined}
-            ratioLabel={(RATIOS.find(o => o.value === ratio) || { label: 'Custom ratio' }).label}
-            heading={{ stack: headingStack, weight: headingW }}
-            body={{ stack: bodyStack, weight: bodyW }}
-          />
-        </div>
-      </div>
-    </div>
   )
 
   // The Base and Ratio strip. From 1024 it is the first section of the panel; on a phone it
@@ -1148,7 +1144,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   fine-tuning group are still there when Settings comes back. */}
               <div className="tsc-sheet-set" hidden={codeTab}>
               {phone && scaleSection}
-              {stackedView && ladderView}
               <ToolSection className="tsc-fonts">
                 <FontCatalogNotice
                   online={online}
@@ -1421,26 +1416,19 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             there is no switch: the width, the page and the ladder are one
             scroll, and Code is a tab in the sheet. */}
         <ToolMain className="tsc-output" ref={setWorkEl}>
-          {!stackedView && !split && (
+          {!narrow && (
             <div className="tsc-view-bar">
-              <SlidePills className="tsc-view-switch tl-pills" role="tablist" aria-label="Output view" value={view}>
-                {VIEWS.map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    id={`tsc-tab-${id}`}
-                    aria-selected={view === id}
-                    aria-controls="tsc-view-panel"
-                    tabIndex={view === id ? 0 : -1}
-                    className={view === id ? 'tsc-view-btn tl-pill is-on' : 'tsc-view-btn tl-pill'}
-                    onClick={() => setView(id)}
-                    onKeyDown={handleViewKeyDown}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </SlidePills>
+              <ToolButton
+                ref={previewBtnRef}
+                icon="eye"
+                className="tsc-preview-btn"
+                aria-haspopup="dialog"
+                aria-expanded={previewOpen}
+                title="See your scale on an article, an order screen and more"
+                onClick={openPreview}
+              >
+                Preview
+              </ToolButton>
             </div>
           )}
 
@@ -1453,22 +1441,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             </div>
           )}
 
-          <div
-            id="tsc-view-panel"
-            role={split || stackedView ? undefined : 'tabpanel'}
-            aria-labelledby={split || stackedView ? undefined : `tsc-tab-${view}`}
-            className="tsc-view"
-            data-view={split ? 'split' : stackedView ? 'stack' : view}
-            data-width={width}
-            ref={varsRef(previewVars)}
-          >
-            {stackedView && (
-              <>
-                {pageView}
-              </>
-            )}
-            {!stackedView && (split || view === 'scale') && ladderView}
-            {!stackedView && (split || view === 'page') && pageView}
+          <div id="tsc-view-panel" className="tsc-view" data-view={stackedView ? 'stack' : 'scale'} data-width={width} ref={varsRef(previewVars)}>
+            {ladderView}
           </div>
         </ToolMain>
       </ToolGrid>
@@ -1512,6 +1486,17 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
             <SaveTypeSystemPanel open={save.open} panelRef={savePopRef} menuProps={save.menuProps} />
           </div>
         </div>
+      )}
+
+      {previewOpen && (
+        <TypeScalePreviewDialog
+          stepsAt={stepsAt}
+          colors={design?.palette?.colors}
+          initialTheme={ground === 'l' ? 'light' : 'dark'}
+          heading={{ stack: headingStack, weight: headingW }}
+          body={{ stack: bodyStack, weight: bodyW }}
+          onClose={() => { setPreviewOpen(false); requestAnimationFrame(() => { const o = previewOpener.current?.isConnected ? previewOpener.current : previewBtnRef.current; o?.focus({ preventScroll: true }) }) }}
+        />
       )}
 
       {/* Step 3 of the guided UI-kit flow (colour → fonts → type scale → icons). */}

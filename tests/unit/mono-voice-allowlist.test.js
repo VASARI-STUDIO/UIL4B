@@ -127,6 +127,15 @@ const ALLOWED = {
   'tool-previews/type-scenes.css': {
     '.tpv-host[data-ck="on"] .tv-m': 'value',
   },
+  // The Type Scale preview dialog: the legend's step and size ("3xl 61.04") and the size marks in the
+  // scene margin ("3xl 61.04") are measured values in the code face.
+  'tool-previews/type-scale-dialog.css': {
+    '.tsd .tsd-lg-v': 'value',
+    '.tsd-mk': 'value',
+    // The Docs scene's inline code samples, and the step names in the "Not used here" line (identifiers).
+    '.tsd-scene code': 'code',
+    '.tsd-note-un b': 'token',
+  },
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',
@@ -581,6 +590,7 @@ test('no stylesheet writes a literal Geist Mono or monospace font outside the --
 const INLINE_MONO_OK = {
   'pages/Admin.jsx': 5,
   'pages/StyleGuide.jsx': 13,
+  'components/tool-previews/type-scale/scenes/common.jsx': 1, // the Docs scene's code samples (T mono): text a reader copies as code
   'pages/SurfaceIndex.jsx': 1,
   'utils/exportTemplates/book/monograph.js': 2,
   'utils/exportTemplates/book/specification.js': 14,

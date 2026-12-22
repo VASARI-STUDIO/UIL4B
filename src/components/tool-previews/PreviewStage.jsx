@@ -134,10 +134,16 @@ function Legend({ legend, active, onTrace, title, label }) {
     }
     fit()
     el.addEventListener('scroll', edges, { passive: true })
-    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', edges)
+    // The chip face loads late and changes the chip widths: fit again once fonts are ready.
+    let live = true
+    document.fonts?.ready.then(() => { if (live) fit() })
+    const late = () => { if (live) fit() }
+    document.fonts?.addEventListener?.('loadingdone', late)
+    const stopFonts = () => { live = false; document.fonts?.removeEventListener?.('loadingdone', late) }
+    if (typeof ResizeObserver === 'undefined') return () => { stopFonts(); el.removeEventListener('scroll', edges) }
     const ro = new ResizeObserver(fit)
     ro.observe(el.parentElement)
-    return () => { ro.disconnect(); el.removeEventListener('scroll', edges) }
+    return () => { stopFonts(); ro.disconnect(); el.removeEventListener('scroll', edges) }
   }, [legend])
   return (
     <div ref={ref} className="ps-legend" role="group" aria-label={label}>
@@ -319,6 +325,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {boolean} [props.traceOnCheck] true by default: turning the check on traces the first legend
  *   colour at once. False: the check shows the scene's own notes only, and a ring and tag appear
  *   only once someone taps a legend chip (tap the same chip again to clear it).
+ * @param {boolean} [props.pinSetsCheck] true by default: pinning a legend chip also turns the check on. False: a
+ *   pin stands on its own (the ring and footer count show while pinned) and the check toggle drives only the host's marks.
  * @param {boolean} [props.check] the check's state, when the host owns it (pair with onCheckChange)
  * @param {(on: boolean) => void} [props.onCheckChange] called whenever the check turns on or off
  * @param {{key: string, label?: string, node: import('react').ReactNode}[]} props.panes one scene, or
@@ -329,6 +337,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.legendTitle]
  * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
+ * @param {boolean} [props.scaleShort] under 768px the scale label reads "Shown at 31%", without the dimensions (default off)
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
@@ -340,6 +349,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   button); on phones it moves into the dock when a 44 px control fits, otherwise it is hidden
  * @param {string} [props.legendLabel] the phone dock button that opens the legend (default "Colours")
  * @param {boolean} [props.inline] no dialog title, no close button, no scrim: the stage fills its parent
+ * @param {import('react').ReactNode} [props.footerNote] one plain line after the footer trace (index layout, desktop;
+ *   on a phone it joins the Colours sheet). Adds no row and no live region.
  * @param {string} [props.note] the line under the rail
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
  * @param {string} props.sceneName the open scene's name, for the phone picker
@@ -352,9 +363,9 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  */
 export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, traceOnCheck = true, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
+  defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, flagShort = 'Pass as text', frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -418,7 +429,7 @@ export default function PreviewStage({
   }, [])
 
   const traced = legend.find((r) => r.key === role) || legend[0]
-  const showing = rolesOn && !compare && traced && (traceOnCheck || picked)
+  const showing = !compare && traced && (pinSetsCheck ? rolesOn && (traceOnCheck || picked) : picked || (rolesOn && traceOnCheck))
 
   // The ring layer: one box per element the traced colour paints, measured from the scaled scene.
   const [tick, setTick] = useState(0)
@@ -427,7 +438,20 @@ export default function PreviewStage({
     if (!el || typeof ResizeObserver === 'undefined') return undefined
     const ro = new ResizeObserver(() => setTick((n) => n + 1))
     ro.observe(el)
-    return () => ro.disconnect()
+    // The stage scrolls inside the panes (by hand, or when a pin brings a low element into view):
+    // scroll does not bubble, so one capture listener sees whichever descendant scrolls. One frame
+    // at most is pending, so a smooth scroll leaves the ring on its element when it ends.
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = window.requestAnimationFrame(() => { raf = 0; setTick((n) => n + 1) })
+    }
+    el.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', onScroll, { capture: true })
+      if (raf) window.cancelAnimationFrame(raf)
+    }
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
@@ -471,10 +495,10 @@ export default function PreviewStage({
     if (!traceOnCheck && picked && showing && key === role) { setPicked(false); return }
     setPicked(true)
     setRole(key)
-    setRolesOn(true)
+    if (pinSetsCheck) setRolesOn(true)
     if (phone) {
       setColoursOpen(false)
-      pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
+      if (pinSetsCheck) pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
     }
   }
 
@@ -507,6 +531,8 @@ export default function PreviewStage({
   }, [coloursOpen])
 
   const label = scaleLabel(measure.scale, measure.size, fill)
+  // `scaleShort`: under 768 px the label drops the dimensions ("Shown at 31%") so the number is never cut off.
+  const labelNode = scaleShort && label ? <><span className="ps-label-full">{label}</span><span className="ps-label-short">{measure.scale >= 0.999 ? "Actual size" : `Shown at ${Math.round(measure.scale * 100)}%`}</span></> : label
   const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
@@ -549,7 +575,7 @@ export default function PreviewStage({
   )
 
   const roleToggle = checkLabel && !compare && (
-    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn) }}>
+    <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { if (pinSetsCheck) setPicked(false); setRolesOn(!rolesOn) }}>
       <i aria-hidden="true" />{checkLabel}
     </button>
   )
@@ -594,8 +620,9 @@ export default function PreviewStage({
               <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} keepWhere={legendKeepWhere} />
             )}
             {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
+            {footerNote && <span className="ps-fnote">{footerNote}</span>}
             {flagNode}
-            <span className="ps-label" data-scale-label>{label}</span>
+            <span className="ps-label" data-scale-label>{labelNode}</span>
           </div>
         </div>
         <button type="button" className="ps-x ps-x--head" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
@@ -613,7 +640,7 @@ export default function PreviewStage({
       )}
       {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true)}
       {flagNode}
-      <span className="ps-label" data-scale-label>{label}</span>
+      <span className="ps-label" data-scale-label>{labelNode}</span>
     </div>
   )
 
@@ -644,7 +671,7 @@ export default function PreviewStage({
         )}
         {stage}
         <div className="ps-info" role="status">
-          <span data-scale-label>{label}</span>
+          <span data-scale-label>{labelNode}</span>
           {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
@@ -695,7 +722,7 @@ export default function PreviewStage({
             <p className="ps-sheet-t">More</p>
             {roleToggle && (
               <div className="ps-more-row">
-                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { setPicked(false); setRolesOn(!rolesOn); setMoreOpen(false) }}>
+                <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => { if (pinSetsCheck) setPicked(false); setRolesOn(!rolesOn); setMoreOpen(false) }}>
                   <i aria-hidden="true" />{checkLabel}
                 </button>
               </div>
@@ -711,6 +738,7 @@ export default function PreviewStage({
             <button type="button" className="ps-x ps-sheet-x" aria-label="Close colours" onClick={closeColours}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{legendTitle}</p>
             <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} showWhere /></div>
+            {footerNote && <p className="ps-note">{footerNote}</p>}
             {note && <p className="ps-note">{note}</p>}
           </div>
         )}

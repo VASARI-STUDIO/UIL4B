@@ -14,7 +14,7 @@
 // rows. Or delete the overflow button — the narrow widths report actions that
 // cannot be reached.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 // An action's accessible name starts with its label; a disabled one may add a
 // reason after it.
@@ -56,7 +56,9 @@ const TOOLS = [
   // Back is an icon-only square on the row (named "Back to the previous gradient") and a
   // text row named "Back" in the overflow.
   { route: '/create/gradient', actions: ['Random', { row: 'Back to the previous gradient', menu: 'Back' }, { row: 'Redo', menu: 'Redo' }, 'Reset'], primary: /^Save or share/, title: 'Gradient', phoneDock: true },
-  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true },
+  // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
+  // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
+  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
   // Download colour roles page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
@@ -360,10 +362,17 @@ test('/create/gradient · an action run from the phone overflow still does its j
   // something to undo.
   await page.setViewportSize({ width: 360, height: 844 })
   await go(page, '/create/gradient')
+  // The code well lives in the Controls sheet, which makes the toolbar inert while open: open it to read, close it to press.
   const code = page.locator('.grd-code-text code')
-  const initial = await code.textContent()
+  const readCode = async () => {
+    await openGradientControls(page)
+    const text = await code.textContent()
+    await closeGradientControls(page)
+    return text
+  }
+  const initial = await readCode()
   await page.getByRole('button', { name: 'Random', exact: true }).click()
-  await expect.poll(async () => code.textContent()).not.toBe(initial)
+  await expect.poll(readCode).not.toBe(initial)
   await page.getByRole('button', { name: 'More', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'More' })
   await expect(sheet).toBeVisible()
@@ -372,7 +381,7 @@ test('/create/gradient · an action run from the phone overflow still does its j
   expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(843)
   await sheet.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect(sheet).toBeHidden()
-  await expect.poll(async () => code.textContent()).toBe(initial)
+  await expect.poll(readCode).toBe(initial)
 })
 
 test('/create/palette · Reset run from the phone Extra tools sheet still resets', async ({ page }) => {

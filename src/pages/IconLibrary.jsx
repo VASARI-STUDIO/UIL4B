@@ -8,6 +8,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { useProModal, reportUpgradeGate } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { lockScroll } from '../utils/scrollLock'
+import useResultsScroll from '../hooks/useResultsScroll'
 import useExportGate from '../hooks/useExportGate'
 import { snapToTarget, stepFromKey } from '../utils/sliderKeys'
 import { trackIconCopy } from '../utils/analytics'
@@ -6085,6 +6086,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   }, [category, styleParam, sort, onIconsRoute, searchParams, setSearchParams])
   const bandRef = useRef(null)
   const bandSentinelRef = useRef(null)
+  // A new search, typed from deep in the last one, brings the search row and the
+  // first results back under the nav; again once they arrive. The sentinel marks
+  // the row's place in the page, which the stuck row itself cannot.
+  useResultsScroll(bandSentinelRef, [query, query ? loading : false])
   useEffect(() => {
     const band = bandRef.current
     const sentinel = bandSentinelRef.current

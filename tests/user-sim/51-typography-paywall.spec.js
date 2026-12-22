@@ -210,7 +210,7 @@ test.describe('Typography: browsing stays free under every view', () => {
     await go(page, SCALE)
     // From 768 the export is the Code drawer the docked bar's Code button opens; a phone
     // finds it on the settings sheet's Code tab.
-    expect(await showTypeScaleCode(page), 'the Scale / Page / Code switch is the layout from 768 (the split is retired)').toBe('switch')
+    expect(await showTypeScaleCode(page), 'the ladder with its Code drawer is the layout from 1024').toBe('ladder')
     const scaleExport = await page.locator('#tsc-export').innerText()
     expect(scaleExport.length, 'Type Scale produced no tokens signed out').toBeGreaterThan(120)
     await expect(page.getByRole('button', { name: /^Copy (CSS|config|SCSS)$/i })).toBeEnabled()

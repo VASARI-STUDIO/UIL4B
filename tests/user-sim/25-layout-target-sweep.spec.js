@@ -20,7 +20,8 @@
 // viewports, because a desktop Chromium narrowed to 390px still reports
 // `hover: hover` and hides this whole class of defect.
 import { test, expect } from './base.js'
-import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet } from './helpers.js'
+import { go, restingScrollY, signIn, watch, chooseIconPack, chooseIconFacet, openGradientControls } from './helpers.js'
+import { openTypeScalePreview } from './type-scale-view.js'
 import { openRoles } from './semantic-stage.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 
@@ -188,11 +189,18 @@ test('S16 · no Type Scale preview text is cut above 768px either', async ({ bro
   budget(TSC_WIDE.length)
   const damage = []
   for (const [w, h] of TSC_WIDE) {
-    const { ctx, page } = await open(browser, w, h, '/create/type-scale', '.tv-t', { touch: w < 1000 })
-    // Heading rows draw at the base size until their face has loaded.
-    await page.waitForFunction(() => !document.querySelector('.tv-t.is-loading'))
-    const r = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.tv-t')]
+    const { ctx, page } = await open(browser, w, h, '/create/type-scale', '.tsc-output', { touch: w < 1000 })
+    // The specimens are in the preview dialog's scenes; check each scene.
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.locator('.tsd-t').first()).toBeAttached()
+    const tabs = dialog.getByRole('tab')
+    const sceneCount = Math.max(1, await tabs.count())
+    const r = { rows: 0, hidden: [] }
+    for (let i = 0; i < sceneCount; i += 1) {
+      if (await tabs.count()) await tabs.nth(i).click()
+      await expect(dialog.locator('.tsd-t').first()).toBeAttached()
+      const part = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('.tsd-t')]
       const hidden = []
       for (const el of rows) {
         // Wrapped text is fine; what is not is a line cut off sideways, or a box that hides its own overflow.
@@ -205,7 +213,10 @@ test('S16 · no Type Scale preview text is cut above 768px either', async ({ bro
         }
       }
       return { rows: rows.length, hidden }
-    })
+      })
+      r.rows += part.rows
+      r.hidden.push(...part.hidden)
+    }
     await ctx.close()
     expect(r.rows, `${w}x${h}: expected the preview text blocks`).toBeGreaterThanOrEqual(4)
     if (r.hidden.length) damage.push(`${w}x${h}: ${r.hidden.length} of ${r.rows} preview blocks cut — ${r.hidden.slice(0, 2).join(', ')}`)
@@ -1088,7 +1099,10 @@ test('N2 · the gradient stop hex input shows its whole value', async ({ browser
   budget(GGN_WIDTHS.length)
   const damage = []
   for (const w of GGN_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/gradient', '.grd-hex', { touch: w < 800 })
+    // Below 768 the stop editor lives in the Controls sheet: wait for the pill, then open it.
+    const { ctx, page } = await open(browser, w, 900, '/create/gradient', w < 768 ? '.grd-sheet-pill' : '.grd-hex', { touch: w < 800 })
+    await openGradientControls(page)
+    await page.locator('.grd-hex').first().waitFor({ state: 'attached' })
     const r = await page.evaluate(() => {
       // The rebuilt screen shows each stop's hex as text in its
       // STOPS row and edits the selected one in a single field; all of them

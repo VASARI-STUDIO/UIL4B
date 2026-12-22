@@ -12,6 +12,35 @@ export default function SceneKey({ id, t }) {
       <i key="b" style={bar(40, 14, 22, 68, t.primary)} />,
       <i key="c" style={bar(64, 14, 20, 56, t.secondary)} />,
     ]
+  } else if (id === 'tidemark') {
+    // The booking bar (Primary), the Slow days band (Secondary) and the close band (Deep), top to bottom.
+    parts = [
+      <i key="a" style={{ position: 'absolute', left: '14%', top: '22%', width: '60%', height: '14%', background: t.primary }} />,
+      <i key="b" style={{ position: 'absolute', left: 0, top: '50%', width: '100%', height: '24%', background: t.secondary }} />,
+      <i key="c" style={{ position: 'absolute', left: 0, top: '74%', width: '100%', height: '26%', background: t.deep }} />,
+    ]
+  } else if (id === 'trade') {
+    // The stacked bar: Primary, Secondary, Accent, with a Deep bulk bar under it.
+    parts = [
+      <i key="a" style={{ position: 'absolute', left: '12%', top: '32%', width: '38%', height: '16%', background: t.primary }} />,
+      <i key="b" style={{ position: 'absolute', left: '51%', top: '32%', width: '20%', height: '16%', background: t.secondary }} />,
+      <i key="c" style={{ position: 'absolute', left: '72%', top: '32%', width: '16%', height: '16%', background: t.accent }} />,
+      <i key="d" style={{ position: 'absolute', left: '12%', top: '68%', width: '76%', height: '14%', background: t.deep }} />,
+    ]
+  } else if (id === 'lowtide') {
+    // The sheet: Secondary sky over a Deep sea, with the Primary sun on the horizon.
+    parts = [
+      <i key="a" style={{ position: 'absolute', left: '30%', top: '8%', width: '40%', height: '52%', background: t.secondary }} />,
+      <i key="b" style={{ position: 'absolute', left: '30%', top: '60%', width: '40%', height: '32%', background: t.deep }} />,
+      <i key="c" style={{ position: 'absolute', left: '44%', top: '48%', width: '12%', height: '12%', borderRadius: '50% 50% 0 0', background: t.primary }} />,
+    ]
+  } else if (id === 'margins') {
+    // The post: a Secondary field with the Primary cover on it and the Accent horizon across the cover's foot.
+    parts = [
+      <i key="a" style={{ position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', background: t.secondary }} />,
+      <i key="b" style={{ position: 'absolute', left: '16%', top: '14%', width: '34%', height: '60%', background: t.primary }} />,
+      <i key="c" style={{ position: 'absolute', left: '21%', top: '58%', width: '24%', height: '4%', background: t.accent }} />,
+    ]
   } else if (id === 'app') {
     parts = [
       <i key="a" style={bar(15, 12, 18, 45, t.primary)} />,

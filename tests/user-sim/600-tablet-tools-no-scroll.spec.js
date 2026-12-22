@@ -10,7 +10,7 @@ import { go, watch } from './helpers.js'
 
 const TOOLS = [
   { route: '/create/font-pair', stage: '.ps-pane-stage' },
-  { route: '/create/type-scale', stage: '.ps-pane-stage' },
+  { route: '/create/type-scale', stage: '#tsc-view-panel' },
   { route: '/create/gradient', stage: '.grd-stage' },
   { route: '/create/contrast', stage: '.ps-pane-stage' },
   { route: '/create/semantic-color', stage: '.ps-pane-stage' },

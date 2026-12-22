@@ -13,6 +13,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
+import ContrastPreviewDialog from '../components/tool-previews/contrast/ContrastPreviewDialog.jsx'
 import { TextScene, FormScene, CONTRAST_SCENES, chromeFor } from '../components/tool-previews/contrast/scenes.jsx'
 import { textFlag, formFlag, textLegend, formLegend } from '../components/tool-previews/contrast/checks.js'
 import { slotColours, tokens as paletteRoleTokens } from '../components/tool-previews/palette/tokens.js'
@@ -23,27 +24,50 @@ import '../styles/pages/contrast.css'
 
 const FRAME_GAP = 40
 const FRAME_MIN = 360
-const FRAME_MIN_PHONE = 320
+// Phone, the room a frame needs above its own dock. FULL_PEEK holds the sample's header bar, size
+// line, the "More below" band and enough under them that Form too (its heading block is under 72px,
+// with a gap before the next) shows 72px of the chosen background. With less, the frame is compact
+// (contrast.css drops the header bar and the band) and never shorter than COMPACT_PEEK: the size line
+// over 72px of the background. The page scrolls if that needs it.
+const FULL_PEEK = 264
+const COMPACT_PEEK = 100
+// Between these small-viewport heights the frame holds SHORT_PEEK of sample, enough for Form's first
+// field on arrival, and the scene row starts under the Details bar. Shorter, the row stays in view instead.
+const SHORT_PEEK = 182
+const SHORT_FROM = 565
+const SHORT_TO = 600
+const DOCK_FALLBACK = 61
+const FRAME_BORDER = 2
 
 // Sizes the preview frame to the room under its top, so the first screen does not scroll from
-// 768px: the viewport's bottom, less the body's own bottom padding. On a phone the stage needs
-// more than the room left under the fields, so it takes a floor and the page scrolls (the colour
-// strip and the result card follow it there anyway).
+// 768px: the viewport's bottom, less the body's own bottom padding. On a phone, full or compact is
+// decided by the room in the small viewport (100svh) from the top of the page, so a browser's
+// address bar showing or hiding, or a scroll, never switches it.
 function useFitFrame(ref, phone) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return undefined
+    const small = document.createElement('div')
+    small.style.cssText = 'position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+    document.body.append(small)
     const run = () => {
       const body = el.closest('.tl-body')
       const below = Math.max(FRAME_GAP, body ? parseFloat(getComputedStyle(body).paddingBottom) || 0 : 0)
-      const room = window.innerHeight - Math.round(el.getBoundingClientRect().top) - below
-      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? FRAME_MIN_PHONE : FRAME_MIN, room)}px`)
+      const top = Math.round(el.getBoundingClientRect().top)
+      const room = window.innerHeight - top - below
+      const chrome = (el.querySelector('.ps-dock')?.offsetHeight || DOCK_FALLBACK) + FRAME_BORDER
+      const svh = small.offsetHeight || window.innerHeight
+      const peek = svh >= SHORT_FROM && svh <= SHORT_TO ? SHORT_PEEK : COMPACT_PEEK
+      const smallRoom = svh - top - Math.round(window.scrollY) - below
+      // With the keyboard up the dock steps aside and the body's padding goes: keep the last answer.
+      if (!el.closest('.tl--kb')) el.toggleAttribute('data-compact', phone && smallRoom < FULL_PEEK + chrome)
+      el.style.setProperty('--cc-frame-h', `${Math.max(phone ? peek + chrome : FRAME_MIN, room)}px`)
     }
     run()
     window.addEventListener('resize', run)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(document.body)
-    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+    return () => { window.removeEventListener('resize', run); ro?.disconnect(); small.remove() }
   }, [ref, phone])
 }
 
@@ -312,6 +336,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   // that the stage stands alone and the result card and colour strip sit in the Details sheet.
   const tabsLayout = useMediaQuery('(min-width: 901px)')
   const stageTabs = useMediaQuery('(min-width: 768px)')
+  // At 320 the bar has no room for a second line of name beside the icon: Preview lives in More there.
+  const toolbarTight = useMediaQuery('(max-width: 359px)')
+  // On a phone the back button is the arrow alone (named "Back to palette" for assistive tech), so Preview keeps its place on the row.
+  const backNamed = useMediaQuery('(min-width: 430px)')
   const [sceneId, setSceneId] = useState('text')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
@@ -526,7 +554,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     ? {
         to: '/create/palette',
         label: 'Back to palette',
-        text: 'Palette',
+        text: backNamed ? 'Palette' : undefined,
         hint: applied
           ? `Back to your palette. ${applied} ${applied === 1 ? 'change' : 'changes'} applied.`
           : 'Back to your palette. Fixes stay here until you apply them.',
@@ -594,21 +622,56 @@ export default function ContrastChecker({ onCopy, toast }) {
   const previewNode = (
     <PreviewScene fg={fg} bg={bg} ratio={ratio} theme={previewTheme} check={check} phone={!stageTabs} chrome={previewChrome} />
   )
-  const previewActs = hasPalette ? (
-    <button type="button" className="ps-quiet cc-around" aria-pressed={aroundOn} aria-label={aroundOn ? 'On your palette' : 'On UI L4B'} onClick={() => setAroundOn(!aroundOn)}>
-      <ToolIcon name="swatches" size={20} className="cc-around-icon" />
-      <span className="cc-around-label">{aroundOn ? 'On your palette' : 'On UI L4B'}</span>
-    </button>
+  // The Preview button opens the dialog with this pair in more places. From 768px it sits in the
+  // stage's footer; on a phone the dock has no room, so it is a toolbar action instead. Focus
+  // returns to whichever control opened it.
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const dialogOpener = useRef(null)
+  const openDialog = (e) => { dialogOpener.current = e?.currentTarget || null; setDialogOpen(true) }
+  // From the More menu the item leaves with the closed menu, so focus goes back to the More button.
+  const openFromMenu = () => {
+    dialogOpener.current = document.querySelector('.cc .tl-more-btn')
+    setDialogOpen(true)
+  }
+  const closeDialog = () => {
+    setDialogOpen(false)
+    requestAnimationFrame(() => { if (dialogOpener.current?.isConnected) dialogOpener.current.focus({ preventScroll: true }) })
+  }
+  const previewActs = stageTabs || hasPalette ? (
+    <>
+      {stageTabs && (
+        <button type="button" className="cc-preview-btn" aria-label="Preview on real screens" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+          <ToolIcon name="eye" size={18} />Preview<span className="cc-preview-more"> on real screens</span>
+        </button>
+      )}
+      {hasPalette && (
+        <button type="button" className="ps-quiet cc-around" aria-pressed={aroundOn} aria-label={aroundOn ? 'On your palette' : 'On UI L4B'} onClick={() => setAroundOn(!aroundOn)}>
+          <ToolIcon name="swatches" size={20} className="cc-around-icon" />
+          <span className="cc-around-label">{aroundOn ? 'On your palette' : 'On UI L4B'}</span>
+        </button>
+      )}
+    </>
   ) : null
   // "Colours and pairs" is a tool action, so it sits in the toolbar beside Copy, not in the footer.
-  const toolbarItems = wide ? [{
+  const toolbarItems = [...(stageTabs ? [] : [{
+    id: 'preview',
+    inline: !toolbarTight,
+    priority: 2,
+    // Its own outlined button, not a quiet ToolButton, so More and Copy stay the toolbar's quiet buttons.
+    render: () => (
+      <button type="button" className="cc-preview-btn" aria-label="Preview on real screens" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>
+        <ToolIcon name="eye" size={18} /><span className="cc-preview-txt">Preview</span>
+      </button>
+    ),
+    menu: { label: 'Preview on real screens', icon: 'eye', onSelect: openFromMenu },
+  }]), ...(wide ? [{
     id: 'pairs',
     priority: 1,
     render: () => (
       <ToolButton variant="quiet" aria-pressed={pairsOpen} onClick={() => setShowPairs(!pairsOpen)}>Colours and pairs</ToolButton>
     ),
     menu: { label: 'Colours and pairs', icon: 'swatches', pressed: pairsOpen, onSelect: () => setShowPairs(!pairsOpen) },
-  }] : []
+  }] : [])]
   const detailsPill = !tabsLayout && (
     <button
       ref={detailsBtn}
@@ -918,6 +981,17 @@ export default function ContrastChecker({ onCopy, toast }) {
             {stripEl}
           </div>
         </div>
+      )}
+
+      {dialogOpen && (
+        <ContrastPreviewDialog
+          fg={fg}
+          bg={bg}
+          ratio={ratio}
+          initialTheme={previewTheme}
+          paletteColors={context ? design?.palette?.colors : null}
+          onClose={closeDialog}
+        />
       )}
     </ToolLayout>
   )

@@ -142,7 +142,7 @@ test.describe('Preview is a main toolbar button', () => {
     const open = () => paletteToolbar(page).locator('.plb-preview-btn').click()
 
     await open()
-    await expect(tabs, 'four scenes').toHaveCount(4)
+    await expect(tabs, 'eight scenes').toHaveCount(8)
     await expect(tab(/^Website/)).toHaveAttribute('aria-selected', 'true')
     await tab(/^Social card/).click()
     await expect(tab(/^Social card/)).toHaveAttribute('aria-selected', 'true')
@@ -153,7 +153,7 @@ test.describe('Preview is a main toolbar button', () => {
     await expect(tab(/^Website/)).toHaveAttribute('aria-selected', 'false')
 
     // Every scene is free: each opens in place, with no Pro prompt or lock.
-    for (const name of [/^Website/, /^Web page/, /^App screen/, /^Social card/]) {
+    for (const name of [/^Website/, /^Hotel site/, /^Orders dashboard/, /^Poster/, /^Social post/, /^Web page/, /^App screen/, /^Social card/]) {
       await tab(name).click()
       await expect(tab(name)).toHaveAttribute('aria-selected', 'true')
       await expect(page.getByRole('dialog', { name: /Pro|Unlock|Upgrade/i })).toHaveCount(0)

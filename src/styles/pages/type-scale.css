@@ -41,28 +41,26 @@
 
 /* ── Views switch ───────────────────────────────────────────────────────── */
 .tsc-page .tsc-view-switch { flex-wrap: nowrap; }
-/* The switch and the Preview width menu share one row at every width; the bar
-   sticks under the toolbar from 768. */
+/* The Preview button sits alone in its bar. */
 .tsc-page .tsc-view-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tsc-page .tsc-view-switch { flex: 0 0 auto; }
 .tsc-page .tsc-view-bar .tsc-width-select { flex: 1 1 0; width: auto; min-width: 0; max-width: 220px; margin-left: auto; }
 @media (pointer: coarse) {
   .tsc-page .tsc-view-bar .tsc-width-select { min-height: 44px; }
 }
-@media (min-width: 768px) {
-  .tsc-page .tsc-view-bar {
-    position: sticky;
-    top: calc(var(--chrome-h) + var(--tl-bar-h));
-    z-index: 5;
-    margin-inline: calc(-1 * clamp(12px, 2vw, 20px));
-    padding: 8px clamp(12px, 2vw, 20px);
-    background: var(--tl-page);
-    border-bottom: 1px solid var(--tl-hair);
-  }
-  .tsc-page .tsc-view-bar .tsc-width-select { min-width: 176px; }
-}
+/* The bar holds the Preview button only, so it scrolls with the page: a sticky
+   bar cost 53px of chrome on a short landscape screen. */
 
 /* ── The ladder ─────────────────────────────────────────────────────────── */
+/* The tool page does not scroll: the ladder card ends above the docked bar (useFitView sets --tpv-h from
+   its top) and scrolls inside it. */
+.tsc-page .tsc-view { max-height: var(--tpv-h, none); overflow-y: auto; overscroll-behavior: contain; }
+/* The phone toolbar Preview: an outlined pill; at 320 the eye icon stays, named for screen readers. */
+.tsc-page .tsc-preview-tb { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; height: 44px; padding: 0 var(--s-4); border: 1px solid var(--v3-ink); border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+@media (hover: hover) { .tsc-page .tsc-preview-tb:hover { background: var(--v3-l2); } }
+.tsc-page .tsc-preview-tb:active { background: var(--v3-hl20); }
+.tsc-page .tsc-preview-tb:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
+@media (max-width: 359px) { .tsc-page .tsc-preview-tb { width: 44px; padding: 0; } .tsc-page .tsc-preview-tb .tsc-preview-txt { display: none; } }
 .tsc-page .tsc-ladder { display: flex; flex-direction: column; min-width: 0; scroll-margin-top: calc(var(--tsc-top) + 4px); }
 .tsc-page .tsc-fit-note {
   margin: 0;

@@ -5,7 +5,7 @@ import { documentProjectName, exportProjectName } from '../utils/projectFileName
 import ColorPickerPop from '../components/ColorPickerPop'
 import ExportMenu from '../components/tool/ExportMenu'
 import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
-import TintPreview from '../components/tool/TintPreview'
+import TintPreview, { useTabletPageSize } from '../components/tool/TintPreview'
 import PreviewStage from '../components/tool-previews/PreviewStage.jsx'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import useToolSheet from '../hooks/useToolSheet'
@@ -76,7 +76,7 @@ const TINT_SCENES = [{ id: 'page', name: 'Page' }]
 const noop = () => {}
 // The page lays out at the stage's own width: 1046 at 1440 (smaller screens scale it down by width) and 360 on a phone. The height is
 // a floor: the stage grows it to fill, so the scene and stage are one block and the label reads "actual size".
-const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 640 } }
+const TINT_VIEWPORT = { wide: { width: 1046, height: 200 }, phone: { width: 360, height: 200 } }
 const VIEWS = [{ value: 'ramp', label: 'Ramp' }, { value: 'preview', label: 'Preview' }]
 const SPACINGS = [
   { value: 'perceived', label: 'Perceived', title: 'Steps look evenly spaced (OKLCH lightness)' },
@@ -224,6 +224,13 @@ function distToTip(label, x, y) {
   return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
 }
 
+// A field where Escape means "leave my edit": text-like inputs and textareas, not buttons, boxes or sliders.
+function isEditingField(el) {
+  if (!el || !el.tagName) return false
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true
+  return el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(el.type)
+}
+
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
 // not call the export hook (tests/unit/activation-exports.test.js).
 export default function TintTool({ onCopy, toast }) {
@@ -275,6 +282,7 @@ export default function TintTool({ onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // On a phone the stage fills the room between its top and the dock, so the page never scrolls.
   const stageRef = useRef(null)
+  const tabletPage = useTabletPageSize(stageRef, view)
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el || !phone) return undefined
@@ -291,7 +299,14 @@ export default function TintTool({ onCopy, toast }) {
   const sheetRef = useRef(null)
   const sheetWas = useRef(false)
   const closeSheet = useCallback(() => setSheetOpen(false), [])
-  useEscapeLayer(sheetOpen && phone, closeSheet)
+  // Escape in a text or number field answers the field first and the sheet stays open; the field is
+  // then "armed", so the next Escape closes the sheet. While a field is focused and not armed, the
+  // sheet is not an Escape layer, so the key reaches the field instead of the layer (same as Gradient).
+  const [inField, setInField] = useState(false)
+  const [escArmed, setEscArmed] = useState(false)
+  const escTarget = useRef(null)
+  useEscapeLayer(sheetOpen && phone && !(inField && !escArmed), closeSheet)
+  useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
   useToolSheet(sheetOpen && phone, closeSheet, { ref: sheetRef, escape: false })
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
@@ -1000,7 +1015,7 @@ export default function TintTool({ onCopy, toast }) {
                 onCheckChange={setShowSteps}
                 flag={flag}
                 fill
-                viewport={phone ? TINT_VIEWPORT.phone : TINT_VIEWPORT.wide}
+                viewport={phone ? TINT_VIEWPORT.phone : tabletPage || TINT_VIEWPORT.wide}
                 panes={[{
                   key: 'page',
                   node: (
@@ -1043,7 +1058,11 @@ export default function TintTool({ onCopy, toast }) {
         <div ref={setTipHost} className="tt-tips" />
       </ToolGrid>
       {phone && sheetOpen && (
-        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-modal="true" aria-label="Tint controls" tabIndex={-1}>
+        <div ref={sheetRef} className="tt-sheet" role="dialog" aria-modal="true" aria-label="Tint controls" tabIndex={-1}
+          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
+          onBlur={() => setInField(false)}
+          onInput={() => setEscArmed(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="tt-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="tt-sheet-t">Controls</p>
           <div className="tt-sheet-body">

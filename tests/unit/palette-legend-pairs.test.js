@@ -11,7 +11,7 @@
 //   4. worstText is the weakest of those same pairs, so the status line and the chips cannot disagree.
 //
 // Seen to fail (make each break, watch the named test fail, restore):
-//   1  sceneGround: change `0.6` to `0.5`: "sceneGround washes ..." fails
+//   1  sceneGround: change `0.88` to `0.5`: "sceneGround washes ..." fails
 //   2  legendFromRoles: use `roles.primary` for the Primary chip's colour: "Primary chip: ..." fails
 //   3  legendFromRoles pairFor: use `roles.accent` where the can is swapped: "a swapped can ..." fails
 //   4  worstText: sort descending: "worstText is the lowest ..." fails
@@ -32,10 +32,10 @@ const floor1 = (r) => Math.floor(r * 10 + 1e-9) / 10
 const SETS = { TEAL, PALE, TWINS }
 const rolesFor = (colours, mode) => derivePaletteRoles(colours, { mode })
 
-test('sceneGround washes the Subtle 60% toward white in the light set, and is the canvas otherwise', () => {
-  // Hand-worked: black washed 60% toward white is 0.6 x 255 = 153 = 0x99 on each channel.
+test('sceneGround washes the Subtle 88% toward white in the light set, and is the canvas otherwise', () => {
+  // Hand-worked: black washed 88% toward white is 0.88 x 255 = 224.4, so 224 = 0xe0 on each channel.
   const light = { mode: 'light', unset: [], subtle: '#000000', primary: '#ff0000', canvas: '#123456' }
-  assert.equal(sceneGround(light), '#999999')
+  assert.equal(sceneGround(light), '#e0e0e0')
   assert.equal(sceneGround({ ...light, mode: 'dark' }), '#123456', 'dark set uses the canvas')
   assert.equal(sceneGround({ ...light, unset: ['subtle'] }), '#123456', 'an unset Subtle uses the canvas')
   assert.equal(sceneGround({ ...light, subtle: '#ff0000' }), '#123456', 'a Subtle equal to the Primary uses the canvas')

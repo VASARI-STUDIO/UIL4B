@@ -5,6 +5,7 @@ import {
 // The page's own sheet; every rule is scoped under `.arc-page`, the page root.
 import '../styles/pages/aspect-ratio.css'
 import { standardSizesForRatio } from '../utils/standardWidths'
+import { swapSize } from '../utils/swapSize'
 
 // Aspect & Resolution Calculator — start from ANY single piece of information (a device,
 // a screen, a social format, a ratio, one dimension, or a full size) and get
@@ -501,9 +502,11 @@ export default function RatioCalculator({ onCopy }) {
   }
 
   const flip = () => {
-    setRw(rh)
-    setRh(rw)
-    if (side === 'both') setKnown(rh)
+    const next = swapSize({ rw, rh, side, known })
+    setRw(next.rw)
+    setRh(next.rh)
+    setSide(next.side)
+    setKnown(next.known)
   }
   const copy = (v) => onCopy?.(v)
 
