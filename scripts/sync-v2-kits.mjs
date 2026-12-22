@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { applySlotIds, TABLE_FILE } from './kit-slot-ids.mjs'
 import { SLOT_PATCHES } from './kit-slot-patches.mjs'
 import { EDIT_PATCHES } from './kit-edit-patches.mjs'
+import { FIX_PATCHES } from './kit-fix-patches.mjs'
 
 export const V2_THEME_FOLDERS = ['38_foundry', '42_fieldwork', '43_daybook', '45_uil4b']
 const SITE = '08_v2_book/lib/site/'
@@ -374,7 +375,7 @@ export const LAYER_PATCHES = [
   // Foundry drops a customer's sample-only lines by matching the markup t() writes; the slot attribute may sit before style
   ['03_themes/38_foundry/tokens.js', 'class="t[^"]*" style="[^"]*">\\s*(?:<span style="opacity:', 'class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\\s*(?:<span style="opacity:'],
 ]
-LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES)
+LAYER_PATCHES.push(...SLOT_PATCHES, ...EDIT_PATCHES, ...FIX_PATCHES)
 export const PATCHES = [...BASE_PATCHES, ...LAYER_PATCHES]
 // The product name as it is written in visible copy.
 const CREDIT = [[/Made with UI L4B/g, 'Made with UI L4B'], [/MADE WITH UIL4B/g, 'MADE WITH UI L4B']]
