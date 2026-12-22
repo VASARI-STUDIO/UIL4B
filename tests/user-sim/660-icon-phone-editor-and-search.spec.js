@@ -4,6 +4,7 @@
 // leave a hand-scrolled page alone.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { holdIconSearch } from './iconify-stub.js'
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 699 } })
 
@@ -69,6 +70,19 @@ for (const term of ['github', 'arrow']) {
   })
 }
 
+// The scroll position once it has held for twenty frames, so a smooth scroll has finished.
+const scrollAtRest = (page) => page.evaluate(() => new Promise((done) => {
+  let last = window.scrollY
+  let same = 0
+  const tick = () => {
+    same = window.scrollY === last ? same + 1 : 0
+    last = window.scrollY
+    if (same >= 20) done(last)
+    else requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}))
+
 // Each way of scrolling by hand. A headless page has no scrollbar to drag, so that one is the
 // press the browser reports for it: beyond the document's width.
 const HANDS = {
@@ -86,26 +100,34 @@ const HANDS = {
 for (const [hand, scroll] of Object.entries(HANDS)) {
   test(`results that arrive late do not move a page scrolled by ${hand}`, async ({ page }) => {
     watch(page, 'someone scrolling while a slow search loads')
-    let arrived = false
-    await page.route('https://api.iconify.design/search**', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 4000))
-      arrived = true
-      await route.fallback()
-    })
+    const search = await holdIconSearch(page)
     await go(page, '/create/icons')
     await expect(page.locator('.ig .ic:not(.ig-skel)').nth(40)).toBeAttached()
     await page.evaluate(() => window.scrollTo(0, 900))
     await page.getByRole('searchbox', { name: 'Search icons' }).evaluate((el) => el.focus({ preventScroll: true }))
     await page.keyboard.type('arrow')
-    await page.waitForTimeout(1500)
+    await expect.poll(() => search.requested, 'the search is on its way').toContain('arrow')
+    await scrollAtRest(page)
     const before = await page.evaluate(() => window.scrollY)
     await scroll(page)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 100)
-    await page.waitForTimeout(500)
-    const moved = await page.evaluate(() => window.scrollY)
-    expect(arrived, 'the scroll happened before the late results').toBe(false)
-    await expect.poll(() => arrived, { timeout: 10000 }).toBe(true)
-    await page.waitForTimeout(1500)
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(moved - 3)
+    const moved = await scrollAtRest(page)
+    search.release()
+    await expect.poll(() => search.answered).toContain('arrow')
+    await expect(page.locator('[data-gate="anon"]')).toContainText(/match “arrow”/)
+    expect(await scrollAtRest(page)).toBeGreaterThanOrEqual(moved - 3)
+  })
+}
+
+for (const [width, height] of [[390, 600], [360, 640]]) {
+  // Mutation: drop the (max-height:659px) block in icon-editor.css: the settings lose their room.
+  test(`the setting tabs show and the settings get 250px at ${width}x${height}`, async ({ page }) => {
+    watch(page, 'someone on a short phone')
+    await page.setViewportSize({ width, height })
+    await openEditor(page)
+    const tabs = page.locator('.ied-jb:visible')
+    await expect(tabs).toHaveCount(5)
+    for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => settings(page)).toBeGreaterThanOrEqual(250)
   })
 }
