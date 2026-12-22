@@ -9,7 +9,7 @@ const RoleGlyph = ({ role, size = 16, stroke = 1.75 }) => (
 )
 
 const KINDS = [['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus', 'Focus'], ['disabled', 'Disabled'], ['selected', 'Selected']]
-const LIST = [['success', 'Gravel bike', 'Ready'], ['error', 'Road bike', 'Text not sent'], ['info', 'City bike', 'Booked in']]
+const LIST = [['success', 'Gravel bike', 'Ready'], ['error', 'Road bike', 'Text not sent'], ['info', 'City bike', 'In progress']]
 
 // One pinned state: a solid button (or, for Selected, a tag chip) drawn from the
 // role's state tokens, with the ratio its label has on that fill under it. The cell

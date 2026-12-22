@@ -22,7 +22,7 @@ const BIKES = [
   { name: 'Gravel bike', parts: 4, status: 'Ready', role: 'success' },
   { name: 'Road bike', parts: 4, status: 'Text not sent', role: 'error' },
   { name: 'Cargo bike', parts: 3, status: 'Part on order', role: 'warning' },
-  { name: 'City bike', parts: 2, status: 'Booked in', role: 'info' },
+  { name: 'City bike', parts: 2, status: 'In progress', role: 'info' },
 ]
 const SERVICES = ['Full service', 'Safety check', 'Puncture']
 // The form's radio row is one line, so a phone takes the shorter words.

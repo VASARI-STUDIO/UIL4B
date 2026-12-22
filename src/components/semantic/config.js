@@ -44,7 +44,7 @@ export const SOURCES = [{ name: 'Apple', sel: 3 }, { name: 'Material', sel: 4 },
 
 export const SCENES = [
   { id: 'app', name: 'App screen', hint: 'Bike repairs' },
-  { id: 'form', name: 'Form', hint: 'Export' },
+  { id: 'form', name: 'Form', hint: 'Book in a bike' },
   { id: 'states', name: 'States', hint: 'Buttons' },
 ]
 
