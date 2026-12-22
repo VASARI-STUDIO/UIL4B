@@ -3818,11 +3818,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <span
                   className="plb-aa"
                   title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
-                  aria-label={`${ratio.toFixed(1)}:1 contrast on ${inkWord}`}
+                  aria-label={`${ratio.toFixed(1)}:1 contrast with ${inkWord}`}
                   role="img"
                 >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> on {inkWord}</span>
+                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> with {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (
