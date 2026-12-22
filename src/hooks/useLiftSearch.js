@@ -15,7 +15,10 @@ export function useLiftSearch(ref, active) {
       if (!el || document.activeElement !== el || !window.matchMedia?.(SHORT).matches) return
       // scroll-margin-top resolves --chrome-h (the fixed header) to pixels for us.
       el.style.scrollMarginTop = 'calc(var(--chrome-h, 64px) + 8px)'
-      const off = el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)
+      // The browser scrolls a caret out of the page's scroll padding on every keystroke, so a field
+      // lifted above that line would be pulled back down by the next letter. Stop at the lower one.
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+      const off = el.getBoundingClientRect().top - Math.max(parseFloat(getComputedStyle(el).scrollMarginTop), padding)
       if (Math.abs(off) <= 2) return
       // Through Lenis when it owns the scroll, so its position doesn't go stale.
       const lenis = getLenis()

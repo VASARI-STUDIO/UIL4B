@@ -17,7 +17,18 @@ for (const [path, input, hit, term] of [
     await page.locator(input).evaluate((el) => { el.scrollIntoView({ block: 'end', behavior: 'instant' }); el.focus({ preventScroll: true }) })
     await expect(page.locator(input)).toBeInViewport({ ratio: 0.9 })
     await expect(page.locator(input)).toBeFocused()
-    await page.keyboard.type(term)
+    const scrollY = () => page.evaluate(() => Math.round(window.scrollY))
+    const twoFrames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await page.keyboard.type(term[0])
+    await twoFrames()
+    const lifted = await scrollY()
+    // Mutation: lift to the header alone, ignoring the page's scroll padding: on the home page the
+    // second letter then scrolls again.
+    for (const letter of term.slice(1)) {
+      await page.keyboard.type(letter)
+      await twoFrames()
+      expect(await scrollY(), `the page moved on "${letter}"`).toBe(lifted)
+    }
     // Mutation: remove the useLiftSearch call for this field.
     await expect(page.locator(hit).first()).toBeInViewport({ ratio: 0.5 })
     await context.close()
