@@ -290,6 +290,15 @@ export function payloadBytes(payload) {
 export const UNSTORED_MESSAGE = 'Some changes couldn’t be saved in this browser. Keep this tab open until they reach your account.'
 
 /**
+ * Say how a save went: `message` when it was stored, and the plain fact when
+ * the browser refused it (`held`), whatever the account does with it later.
+ */
+export function sayKept(say, held, message, ...rest) {
+  if (held) say?.(UNSTORED_MESSAGE, 'error')
+  else say?.(message, ...rest)
+}
+
+/**
  * The sentence the user reads when sync stops.
  *
  * Written here, next to the failure, rather than in the component: a message

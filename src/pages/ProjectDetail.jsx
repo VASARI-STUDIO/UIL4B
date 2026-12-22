@@ -117,7 +117,7 @@ function ProjectDetail({ id, toast }) {
   const { isPro, loading: planLoading } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, overwriteProject, renameProject, duplicateProject, archiveProject, deleteProject,
+    loadProject, overwriteProject, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept, projectsHeld,
   } = useProject()
   const copy = useClipboard()
 
@@ -221,8 +221,8 @@ function ProjectDetail({ id, toast }) {
 
   const onSave = () => {
     try { overwriteProject(project.id) } catch (err) { toast(err.message, 'error'); return }
-    setSaved(true)
-    toast(`Saved over "${project.name}"`)
+    setSaved(!projectsHeld())
+    sayProjectKept(toast, `Saved over "${project.name}"`)
   }
 
   const onCopy = (bandId) => {
@@ -244,7 +244,7 @@ function ProjectDetail({ id, toast }) {
   const onDuplicate = () => {
     try {
       duplicateProject(project.id)
-      toast(`Duplicated "${project.name}"`)
+      sayProjectKept(toast, `Duplicated "${project.name}"`)
     } catch (e) {
       // The cap, in ProjectContext's words, as an ERROR toast: there is no form
       // to hold it, and the success tick must not be drawn over a refusal.
@@ -276,7 +276,7 @@ function ProjectDetail({ id, toast }) {
       return
     }
     renameProject(project.id, name.trim())
-    toast('Renamed')
+    sayProjectKept(toast, 'Renamed')
     closeRename()
   }
 

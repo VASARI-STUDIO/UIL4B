@@ -14,7 +14,7 @@ import SemIcon from './SemIcon'
 const NAME_LABEL = 'Project name'
 
 export default function ProjectPanel({ mode, onClose, toast }) {
-  const { saveProject, projects, loadProject, overwriteProject, remountTool } = useProject()
+  const { saveProject, projects, loadProject, overwriteProject, remountTool, sayProjectKept } = useProject()
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -37,7 +37,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     if (!trimmed) return
     try {
       saveProject(trimmed)
-      toast?.('Project saved')
+      sayProjectKept(toast, 'Project saved')
       close()
     } catch (err) {
       setError(err?.message || 'Couldn’t save')
@@ -46,7 +46,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
   // An overwrite replaces a record that already exists, so the cap cannot refuse it,
   // but a missing record still throws.
   const overwrite = (p) => {
-    try { overwriteProject(p.id); toast?.(`Updated: ${p.name}`); close() }
+    try { overwriteProject(p.id); sayProjectKept(toast, `Updated: ${p.name}`); close() }
     catch (err) { toast?.(err?.message || 'Couldn’t save', 'error') }
   }
   const open = (p) => {

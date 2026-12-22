@@ -872,6 +872,8 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 /* ─── Toast ─── */
 .toast{position:fixed;bottom:calc(24px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom,0px));right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:11px;max-width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--bh);box-shadow:var(--shadow-m);color:var(--t0);padding:11px 16px 11px 11px;border-radius:var(--radius);font-family:var(--font);transform:translateY(12px);opacity:0;transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out);z-index:9999;pointer-events:none}
 .toast.show{transform:translateY(0);opacity:1}
+/* On a phone the toast lies over the foot of the screen, where the account menu and the sign-out warnings are read and pressed. It waits for them. */
+@media(max-width:767px){body:has(.pnav-pop--account,.mx-sheet--account,.pnav-signout-alert,.settings-sync-alert) .toast{visibility:hidden}}
 /* The Feedback button (.global-feedback-btn) floats in the same bottom-right
    corner and is hidden only on a coarse pointer, so everywhere else the toast
    stack rides above it: 44px clears the 36px desktop button, 52px clears the
