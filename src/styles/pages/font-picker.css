@@ -184,6 +184,8 @@
 }
 
 .fbd-overlay .lbry-search input { font-size: 14px; }
+/* The pill around it draws the focus ring; one ring, not two. */
+:root .fbd-overlay .lbry-search input:focus-visible { outline: none; }
 
 /* ── S4, restated from library.css under this root ───────────────────────── */
 
@@ -401,3 +403,27 @@ html[data-reduced-motion="true"] .fbd-overlay .fbd-info:active { transform: none
    shared sticky backing (global.css `.lbry-toolbar::before`) has no strip to fill. */
 .fbd-overlay .lbry-toolbar::before,
 .fbd-overlay .lbry-toolbar::after { content: none; }
+
+/* A specimen that did not load. */
+.fbd-overlay .fbd-face { position: relative; }
+.fbd-overlay .fbd-sample-fail { font-family: var(--font); font-size: 13px; color: var(--err-ink, var(--err)); }
+.fbd-overlay .fbd-face[data-face="failed"] .fbd-tile { justify-content: flex-start; }
+.fbd-overlay .fbd-retry { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); min-height: 44px; padding: 0 14px; border: 1px solid var(--v3-hl20); border-radius: var(--btn-radius); background: var(--v3-raised); color: var(--v3-ink); font: 560 13px var(--font); cursor: pointer; }
+.fbd-overlay .fbd-retry:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+
+/* Little height: a keyboard up, or a phone on its side. */
+.fbd-overlay[data-short] { top: var(--fbd-vt, 0); bottom: auto; height: var(--fbd-vh, 100%); padding: 0; }
+.fbd-overlay[data-short] .fbd-dialog { width: 100%; height: 100%; max-height: 100%; padding: 6px 12px; border-radius: 0; }
+.fbd-overlay[data-short] .fbd-head { margin-bottom: 4px; }
+.fbd-overlay[data-short] .fbd-head h2 { font-size: 15px; }
+.fbd-overlay[data-short] .fbd-toolbar { margin-bottom: 6px; padding: 0; border: 0; box-shadow: none; }
+/* Still announced, not drawn. */
+.fbd-overlay[data-short] .fbd-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* A phone on its side keeps the categories: nothing else there picks one. */
+@media (orientation: portrait) {
+  .fbd-overlay[data-short] .fbd-toolbar .lbry-toolbar-quick { display: none; }
+}
+.fbd-overlay[data-short] .fbd-grid { row-gap: 8px; }
+.fbd-overlay[data-short] .fbd-tile { height: 44px; padding: 2px 10px; }
+.fbd-overlay[data-short] .fbd-sample { font-size: 20px; -webkit-line-clamp: 1; line-clamp: 1; }
+.fbd-overlay[data-short] .fbd-card .lbry-card-meta { display: none; }
