@@ -16,9 +16,15 @@
 // gradient gallery), fewest characters 50 (the social cards). So: stage 250, root 150 and 0.3 of the stage
 // (a centred sheet passes, a strip or an empty box does not), 20 characters.
 //
-// The scene picker's name is also checked at 430, 390 and 360 on Font Pair and Semantic Colour: it must have
-// a width and show whole. 320 is left out on purpose: Font Pair's label is still clipped there, a known
+// THE PHONE DOCK: every scene the picker's sheet lists is picked in turn and its name must read in full on the
+// button: Font Pair at 360 to 440 with the site and the preview theme matching and opposite, Semantic Colour
+// at 360, 390 and 430. Font Pair may show a scene's first words, and leaves ", Dark" or ", Light" to the
+// button's accessible name. 320 is left out on purpose: Font Pair's label is still clipped there, a known
 // design question.
+//
+// BOTH THEMES (Semantic Colour, Pro), at 390 and 1440: turning it on keeps the light preview's place, or the
+// new end if that is shorter. Turning it off must not return to the top; the place may still shift, because
+// the scroll is clamped while the panes resize (main does the same), so no exact figure is asked for.
 //
 // SCROLL, at 390 and 1440 in each tool: another scene (picker sheet, tab click, arrow key) opens at its top,
 // with "More below" and the stage's tab stop matching the new scene; a theme or check switch on the same
@@ -26,12 +32,13 @@
 // scene's height changed above it, the same text at the same spot (the browser's scroll anchoring).
 //
 // BREAK: build with origin/main's src/styles/pages/tint.css (the Tint cases fail at all five widths), or with
-// its src/styles/tool-previews/stage.css (the picker label cases fail). Remove resetKey={sceneId} from
-// PreviewStage.jsx and the "opens at its top" cases fail.
+// its src/styles/tool-previews/stage.css (picker label cases fail). Remove the `short` names from
+// font-pair/scenes.jsx (the dock cases fail). Key the single pane 'one' again in pages/ColorStudio.jsx (the
+// Both themes cases fail). Remove resetKey={sceneId} from PreviewStage.jsx and the "opens at its top" cases fail.
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, signIn } from './helpers.js'
 import { openTypeScalePreview } from './type-scale-view.js'
 
 const WIDTHS = [768, 900, 1024, 1280, 1440]
@@ -192,32 +199,70 @@ for (const preview of PREVIEWS) {
   })
 }
 
-test.describe('the scene picker name is readable on a phone', () => {
-  for (const url of ['/create/font-pair', '/create/semantic-color']) {
-    for (const width of [430, 390, 360]) {
-      test(`${url} at ${width}px`, async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true })
-        const page = await ctx.newPage()
-        watch(page, `a ${width}px phone reading the scene picker on ${url}`)
-        await go(page, url)
-        const pick = visible(page, '.ps-dock .ps-pick')
-        await expect(pick).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
-        const name = await pick.locator('.ps-pick-n').evaluate((el) => {
-          const box = el.getBoundingClientRect()
-          const button = el.closest('button').getBoundingClientRect()
-          return {
-            text: el.textContent.trim(),
-            width: el.clientWidth,
-            cut: Math.max(0, el.scrollWidth - el.clientWidth - 1),
-            outside: box.left < button.left - 1 || box.right > button.right + 1,
+const DOCKS = [
+  { name: 'Font Pair', url: '/create/font-pair', widths: [360, 375, 390, 412, 430, 440], sites: ['light', 'dark'], previews: ['matching', 'opposite'] },
+  { name: 'Semantic Colour', url: '/create/semantic-color', widths: [360, 390, 430], sites: ['light'], previews: ['matching'] },
+]
+const THEME = { light: 'Light', dark: 'Dark' }
+
+test.describe('the phone dock reads every scene name in full', () => {
+  for (const tool of DOCKS) {
+    for (const width of tool.widths) {
+      for (const site of tool.sites) {
+        test(`${tool.name} at ${width}px, ${site} site, preview ${tool.previews.join(' and ')}`, async ({ browser }) => {
+          const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, colorScheme: site })
+          await ctx.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, site)
+          const page = await ctx.newPage()
+          watch(page, `a ${width}px phone reading the scene picker on ${tool.name}, ${site} site`)
+          await go(page, tool.url)
+          await expect(page.locator('html')).toHaveAttribute('data-theme', site)
+          const pick = visible(page, '.ps-dock .ps-pick')
+          await expect(pick).toBeVisible()
+          await page.evaluate(() => document.fonts.ready)
+
+          const sheet = page.getByRole('dialog', { name: 'Previews', exact: true })
+          const openSheet = async () => {
+            if (!(await sheet.count())) await pick.click()
+            await expect(sheet).toBeVisible()
           }
+          await openSheet()
+          const scenes = (await sheet.getByRole('tab').allInnerTexts()).map((t) => t.split('\n')[0].trim())
+          expect(scenes.length, 'the sheet lists the scenes').toBeGreaterThan(1)
+
+          for (const [i, scene] of scenes.entries()) {
+            for (const preview of tool.previews) {
+              const theme = preview === 'matching' ? site : site === 'light' ? 'dark' : 'light'
+              const when = `${scene}, ${theme} preview`
+              await openSheet()
+              const themeButton = page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: THEME[theme] })
+              await themeButton.click()
+              await openSheet()
+              await expect(themeButton).toHaveAttribute('aria-pressed', 'true')
+              await sheet.getByRole('tab').nth(i).click()
+              await expect(sheet).toHaveCount(0)
+
+              const full = theme === site ? scene : `${scene}, ${THEME[theme]}`
+              await expect.soft(pick, `${when}: the button's accessible name`).toHaveAccessibleName(full)
+              const label = await pick.locator('.ps-pick-n').evaluate((el) => {
+                const box = el.getBoundingClientRect()
+                const button = el.closest('button').getBoundingClientRect()
+                return {
+                  text: el.innerText.trim(),
+                  width: el.clientWidth,
+                  cut: Math.max(0, el.scrollWidth - el.clientWidth - 1),
+                  outside: box.left < button.left - 1 || box.right > button.right + 1 || button.right > window.innerWidth + 1,
+                }
+              })
+              expect(label.width, `${when}: "${label.text}" has a width`).toBeGreaterThan(0)
+              expect.soft({ cut: label.cut, outside: label.outside }, `${when}: "${label.text}" shows whole`).toEqual({ cut: 0, outside: false })
+              // The visible words are the scene's name, or its first whole words, and start the accessible name.
+              const words = label.text.split(/[ ,]+/)
+              expect.soft(full.split(/[ ,]+/).slice(0, words.length), `${when}: the visible words "${label.text}" start "${full}"`).toEqual(words)
+            }
+          }
+          await ctx.close()
         })
-        expect(name.text, 'the picker names the scene').not.toBe('')
-        expect(name.width, `"${name.text}" has a width`).toBeGreaterThan(0)
-        expect({ cut: name.cut, outside: name.outside }, `"${name.text}" shows whole`).toEqual({ cut: 0, outside: false })
-        await ctx.close()
-      })
+      }
     }
   }
 })
@@ -441,5 +486,46 @@ for (const width of [390, 1440]) {
       await expect.soft.poll(() => ringState(root), `scene ${to + 1}: rings sit on the pinned step`).toMatchObject({ exact: true })
       if (process.env.STAGE_LOG) console.log('RINGS', width, to, JSON.stringify(await ringState(root)))
     }
+  })
+}
+
+for (const width of [390, 1440]) {
+  test(`at ${width}px Semantic Colour keeps the light preview's place through Both themes`, async ({ page }) => {
+    watch(page, `a Pro designer comparing both themes part way down a preview at ${width}px`)
+    // At 1440 by 800 both compared panes fit whole, so there is no place to keep: a shorter window.
+    await page.setViewportSize({ width, height: width >= 768 ? 600 : HEIGHT })
+    await signIn(page, { plan: 'pro' })
+    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Semantic Colour'))
+    const stages = root.locator('.tp-stage:visible')
+    const pressBoth = async () => {
+      const direct = visible(page, '.stc-bar-pro button:has-text("Both themes")')
+      if (width >= 768) await direct.click()
+      else {
+        await root.locator('.ps--phone:visible').getByRole('button', { name: 'More', exact: true }).click()
+        await page.getByRole('dialog', { name: 'More', exact: true }).getByRole('button', { name: 'Both themes' }).click()
+      }
+    }
+    const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
+    await expect(stages).toHaveCount(1)
+    await expect.poll(async () => (await stageState(root))[0].max, 'the light preview scrolls').toBeGreaterThan(0)
+    const [before] = await scrollToEnd(root)
+    expect(before.top, 'started part way down').toBeGreaterThan(0)
+
+    await pressBoth()
+    await expect(stages).toHaveCount(2)
+    await settle()
+    await expect.soft.poll(async () => {
+      const [light] = await stageState(root)
+      return light.top > 0 && Math.abs(light.top - Math.min(before.top, light.max)) <= 1
+    }, { message: `on: the light pane keeps its place from ${before.top}px`, timeout: 3000 }).toBe(true)
+
+    // Scrolled again, so turning it off is judged on its own.
+    const [both] = await scrollToEnd(root)
+    expect(both.top, 'the light pane is scrolled before turning it off').toBeGreaterThan(0)
+    await pressBoth()
+    await expect(stages).toHaveCount(1)
+    await settle()
+    await expect.soft.poll(async () => (await stageState(root))[0].top, { message: `off: not back at the top from ${both.top}px`, timeout: 3000 }).toBeGreaterThan(0)
   })
 }
