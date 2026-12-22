@@ -83,3 +83,7 @@ export function savePlan(savedPalette, changes) {
   }
   return { palette, missing, changed }
 }
+
+/** Is the open design already this project, holding colour changes it hasn't saved? Then opening Export must keep it, not reload it. */
+export const keepsOpenDesign = (design, project) => Boolean(project) && String(design?.source?.projectId) === String(project.id)
+  && pendingChanges(design.palette, project.design?.palette).length > 0

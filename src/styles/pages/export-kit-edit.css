@@ -74,9 +74,6 @@ textarea.xk-fi{min-height:96px;resize:vertical}
 .xk-hp .xk-link{display:inline;min-height:0;font-size:inherit;white-space:normal}
 .xk-fiw{position:relative}
 .xk-fi::placeholder{color:var(--v3-sec);opacity:1}
-.xk-fiw[data-chip] .xk-fi{padding-left:44px}
-.xk-chip{position:absolute;left:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(18,20,24,.24)}
-.xk-chip[data-none]{background:var(--v3-hair);box-shadow:none}
 .xk-tn{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;font-variant-numeric:tabular-nums}
 
 .xk-pt{display:flex;flex-direction:column;gap:16px}
@@ -104,9 +101,10 @@ button.xk-pn{min-height:44px;justify-content:center}
 .xk-pa{font-size:13px;color:var(--v3-sec);white-space:nowrap}
 .xk-sw{position:relative;width:44px;height:44px;padding:0;border:0;background:none}
 .xk-sw span{position:absolute;left:2px;top:12px;width:40px;height:20px;border-radius:999px;background:var(--v3-rowc,rgba(18,20,24,.18));transition:background-color var(--xk-dur) var(--v3-ease)}
-.xk-sw span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--v3-raised);transition:transform var(--xk-dur) var(--v3-ease)}
-.xk-sw[aria-checked="true"] span{background:var(--v3-ink)}
-.xk-sw[aria-checked="true"] span::after{transform:translateX(20px)}
+.xk-sw span{box-shadow:inset 0 0 0 1px var(--v3-sec)}
+.xk-sw span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--v3-sec);transition:transform var(--xk-dur) var(--v3-ease)}
+.xk-sw[aria-checked="true"] span{background:var(--v3-ink);box-shadow:none}
+.xk-sw[aria-checked="true"] span::after{transform:translateX(20px);background:var(--v3-raised)}
 .xk-sw:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px;border-radius:8px}
 .xk-add{min-height:44px;padding:0 4px;border:0;background:none;color:var(--v3-ink);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .xk-ra{align-self:flex-start}
@@ -175,10 +173,42 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk[data-kit-editing] .xk-b{gap:0;row-gap:0}
 }
 
-/* A colour the project owns: its swatch is a button (44px target) that opens the picker. */
-.xk-fiw>.cpk-wrap{position:absolute;left:0;top:50%;z-index:1;width:44px;height:44px;margin-top:-22px}
-.xk-chip-b{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
-.xk-chip-b .xk-chip{display:block;left:12px}
-.xk-chip-b:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+/* A colour field is one control in two parts: the square swatch (a button when the project owns the colour), then the name. */
+.xk-fiw[data-chip]{display:flex;border-radius:8px;background:var(--v3-wash)}
+.xk-fiw[data-chip] .xk-fi{flex:1;min-width:0;padding-left:12px;border-radius:0 8px 8px 0;background:none}
+.xk-fiw>.cpk-wrap,.xk-chip-n{position:relative;display:flex;flex:none;width:56px;border-right:1px solid var(--v3-hair)}
+.xk-chip-b,.xk-chip-n{align-items:center;justify-content:center;gap:4px}
+.xk-chip-b{display:flex;width:100%;min-height:44px;padding:0;border:0;border-radius:8px 0 0 8px;background:none;color:var(--v3-sec);cursor:pointer}
+.xk-chip-b svg{width:12px;height:12px}
+.xk-chip-b:focus-visible{outline:2px solid var(--v3-ink);outline-offset:-2px}
+.xk-chip{display:block;width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--v3-hl20,rgba(18,20,24,.2))}
+.xk-chip[data-none]{background:var(--v3-hair);box-shadow:none}
+@media (hover:hover){.xk-chip-b:hover{background:var(--v3-hair)}}
+.xk-onpick{display:none}
+.xk-fd:has(.xk-chip-b:focus-visible,.xk-chip-b[aria-expanded="true"]) .xk-onpick{display:block}
+.xk-turned{display:grid;justify-items:start;gap:4px}
+.xk-turned .xk-quiet{min-height:32px;font-size:13px}
+.xk-web{white-space:nowrap}
+.xk-web svg{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+@media (pointer:coarse){.xk-turned .xk-quiet{min-height:44px}}
+
+/* The picker over the editor: on a wide screen it stays wholly in view; on a phone it sits on the bottom edge and leaves the page lit. */
+@media (min-width:768px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],.pop.cpk-pop.xk-cpk[data-pop-fixed="true"][data-pop-side="top"]{top:max(16px,min(var(--select-top,100dvh),calc(100dvh - var(--cpk-h,600px) - 16px)));translate:none;max-height:calc(100dvh - 32px);overflow-y:auto}
+}
+@media (max-width:767px){
+  .pop.cpk-pop.xk-cpk[data-pop-fixed="true"],html.has-tabbar .pop.cpk-pop.xk-cpk[data-pop-fixed="true"]{bottom:0;max-height:max(280px,calc(100dvh - 333px));padding-bottom:calc(var(--s-3) + env(safe-area-inset-bottom))}
+  .menu-select-scrim.cpk-scrim.xk-cpk-scrim{background:transparent;backdrop-filter:none}
+}
 .xk-cs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .xk-cs p{margin:0}
+.xk-cs .xk-cs-save{display:inline-flex;align-items:center;min-height:32px}
+@media (pointer:coarse){.xk-cs .xk-cs-save{min-height:44px}}
+
+/* wide: the strip scrolls between the two arrows' own bands, so no page sits under an arrow */
+@media (min-width:1024px){
+  .xk-sl{position:relative;margin:0 56px;padding:0}
+  .xk-strip[data-more-l] .xk-sl{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32px);mask-image:linear-gradient(90deg,transparent 0,#000 32px)}
+  .xk-strip[data-more-r] .xk-sl{-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 32px);mask-image:linear-gradient(270deg,transparent 0,#000 32px)}
+  .xk-strip[data-more-l][data-more-r] .xk-sl{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32px,#000 calc(100% - 32px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 32px,#000 calc(100% - 32px),transparent 100%)}
+}

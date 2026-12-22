@@ -127,14 +127,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
   const step = (d) => { const to = counts.ids[at + d]; if (to) ed.goPage(to) }
   return (
     <section className="xk-st xk-es" aria-label="Preview">
-      {phone ? (
-        <div className="xk-pager">
-          <button type="button" className="xk-ib" aria-label="Previous page" disabled={at < 1} onClick={() => step(-1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
-          <p className="xk-ecap"><b>{heading}</b>
-            <span>{counts.pager(current) ? ` ${counts.pager(current)}` : ''}{zoomed ? ' · Tap the page to see all of it' : ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Tap a word to edit it'}</span></p>
-          <button type="button" className="xk-ib" aria-label="Next page" disabled={at < 0 || at >= counts.ids.length - 1} onClick={() => step(1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
-        </div>
-      ) : (
+      {!phone && (
         <div className="xk-ebar">
           <p className="xk-ecap"><b>{heading}</b>
             <span>{ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Click a word to edit it'}</span></p>
@@ -162,6 +155,14 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
           {zoomed && <button type="button" className="xk-unzoom" aria-label="Show the whole page" onClick={() => setWhole(true)} />}
         </div>
       </div>
+      {phone && (
+        <div className="xk-pager">
+          <button type="button" className="xk-ib" aria-label="Previous page" disabled={at < 1} onClick={() => step(-1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg></button>
+          <p className="xk-ecap"><b>{heading}</b>
+            <span>{counts.pager(current) ? ` ${counts.pager(current)}` : ''}{zoomed ? ' · Tap the page to see all of it' : ed.focus ? ` · Editing: ${ed.focus.label}` : ' · Tap a word to edit it'}</span></p>
+          <button type="button" className="xk-ib" aria-label="Next page" disabled={at < 0 || at >= counts.ids.length - 1} onClick={() => step(1)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
+        </div>
+      )}
       {!phone && <EditStrip kit={kit} ed={ed} shape={shape} />}
       {!phone && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></div>}
     </section>

@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import ColorPickerPop from '../../ColorPickerPop'
-import { emptyLineWords, pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
+import { pageName, placeholderFor, reachPages } from '../../../utils/kitEdits/editorModel.js'
 import PagesTab from './PagesTab'
 
 // The Edit mode's left column: the header (back, title, undo, redo), the Words and Pages tabs, and the Words fields.
@@ -9,6 +9,9 @@ import PagesTab from './PagesTab'
 const Svg = ({ d }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
+
+// "Website" as a place the words show carries its globe.
+const Website = () => <span className="xk-web"><Svg d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />Website</span>
 
 export const fieldDomId = (id) => `xk-f-${String(id).replace(/[^a-zA-Z0-9-]/g, '_')}`
 
@@ -36,17 +39,18 @@ function Field({ f, ed, kit, edits, colours }) {
   const help = f.shared === 'name' ? ed.nameHelp : short && (isFocus || full) ? `Short word: ${f.limit} letters fit.` : ''
   const colour = f.group === 'colour'
   const label = colour ? `Colour name · ${f.label}` : f.label
-  const owned = colour ? colours.colourOf(f.id) : ''
+  const owned = colour ? colours.colourOf(f) : ''
+  const turned = colour ? colours.refusedFor(f) : ''
+  const jobWords = f.label.replace(/^The /, '').toLowerCase()
   const chip = colour ? owned || ed.swatches[f.id] : ''
   const shows = reachPages(f, ed.counts, ed.reg)
   const reach = !f.brand ? 'Book and PNG only' : shows.length === 1
-    ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · Website</>
-    : <>Shows on: <button type="button" className="xk-link" onClick={() => ed.showPages(shows)}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · Website</>
+    ? <>Shows on: <button type="button" className="xk-link" onClick={() => ed.goPage(shows[0])}>{pageName(kit, shows[0])}</button> · <Website /></>
+    : <>Shows on: <button type="button" className="xk-link" onClick={() => ed.showPages(shows)}>{shows.length} {shows.length === 1 ? 'page' : 'pages'}</button> · <Website /></>
   const big = f.limit > 140
   const Tag = big ? 'textarea' : 'input'
-  const emptyWords = emptyLineWords(f, ed.liveWords, ed.shape)
-  const showEmpty = !value && Boolean(emptyWords)
-  const ids = [help && `${uid}-h`, `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
+  const showEmpty = isFocus && !value && Boolean(f.word)
+  const ids = [help && `${uid}-h`, !colour && `${uid}-r`, showEmpty && `${uid}-e`].filter(Boolean).join(' ')
   return (
     <div className="xk-fd" data-edited={stored ? '' : undefined}>
       <div className="xk-fd-l">
@@ -59,7 +63,7 @@ function Field({ f, ed, kit, edits, colours }) {
         <ColorPickerPop
           portal
           value={owned}
-          onChange={(hex) => colours.change(f.id, hex)}
+          onChange={(hex) => colours.change(f, hex)}
           onClose={() => {
             colours.endChange()
             // A field can lose its picker on closing; the focus then goes to its words, not the page behind.
@@ -67,9 +71,13 @@ function Field({ f, ed, kit, edits, colours }) {
           }}
           ariaLabel={`${f.label} colour`}
           triggerClassName="xk-chip-b"
-          triggerChildren={<span className="xk-chip" aria-hidden="true" style={{ background: owned }} />}
+          triggerProps={{ 'aria-label': `Change the ${jobWords} colour` }}
+          triggerChildren={<><span className="xk-chip" aria-hidden="true" style={{ background: owned }} /><Svg d="m6 9 6 6 6-6" /></>}
+          popClassName="xk-cpk"
+          scrimClassName="xk-cpk-scrim"
+          closeLabel="Done"
         />
-      ) : <span className="xk-chip" aria-hidden="true" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} />)}
+      ) : <span className="xk-chip-n" aria-hidden="true"><span className="xk-chip" style={chip ? { background: chip } : undefined} data-none={chip ? undefined : ''} /></span>)}
       <Tag
         id={fieldDomId(f.id)}
         className="xk-fi"
@@ -80,14 +88,21 @@ function Field({ f, ed, kit, edits, colours }) {
         spellCheck="false"
         aria-describedby={ids}
         onFocus={() => ed.setFocus({ id: f.id, label: colour ? `Colour name, ${f.label}` : f.label, reach: f.brand ? 'Website' : 'Book and PNG' })}
-        onBlur={() => ed.focus?.id === f.id && ed.setFocus(null)}
+        onBlur={() => { ed.leave(f); if (ed.focus?.id === f.id) ed.setFocus(null) }}
         onChange={(e) => { const next = ed.type(f, e.target.value); if (next !== e.target.value) e.target.value = next }}
       />
       </div>
-      {owned && <p className="xk-hp">Changes this design’s colours</p>}
+      {turned && (
+        <div className="xk-turned" role="status">
+          <p className="xk-hp">{turned === 'light' ? 'The page needs a light colour' : 'Text needs a dark colour'}, so the kit used its own.</p>
+          <button type="button" className="xk-quiet" onClick={() => colours.useShade(f)}>Use the nearest {turned} shade</button>
+        </div>
+      )}
+      {owned && <p className="xk-hp xk-onpick">Changes this colour on your pages.{colours.savedName ? ` ${colours.savedName} keeps the old one until you save.` : ''}</p>}
       {help && <p id={`${uid}-h`} className="xk-hp">{help}</p>}
-      <p id={`${uid}-r`} className="xk-hp">{reach}</p>
-      {showEmpty && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {emptyWords}</p>}
+      {f.shared === 'name' && isFocus && <p className="xk-hp">Changes all four kits.</p>}
+      {!colour && <p id={`${uid}-r`} className="xk-hp">{reach}</p>}
+      {showEmpty && <p id={`${uid}-e`} className="xk-hp">Left empty, the page uses: {f.word}</p>}
     </div>
   )
 }
@@ -95,10 +110,13 @@ function Field({ f, ed, kit, edits, colours }) {
 export default function EditRail({ kit, ed, shape, colours }) {
   if (!ed.ready) return <div className="xk-opt xk-ed"><p className="xk-hp" role="status">Opening your words…</p></div>
   const { fields, edits } = ed
+  const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+  const first = fields.colours[0]
+  const colourPage = first ? ed.reg.pages[ed.reg.slots[first.id].pages[0]] : ''
   const group = (title, list, sub) => list.length > 0 && (
     <section className="xk-eg" aria-label={title}>
       <h3>{title}</h3>
-      {sub && <p className="xk-hp">{sub}</p>}
+      {typeof sub === 'string' ? <p className="xk-hp">{sub}</p> : sub}
       {list.map((f) => <Field key={f.id} f={f} ed={ed} kit={kit} edits={edits} colours={colours} />)}
     </section>
   )
@@ -113,7 +131,12 @@ export default function EditRail({ kit, ed, shape, colours }) {
           <>
             <p className="xk-hp">What your pages say. Only the name, colour names, brand line and about text also change your website.</p>
             {colours.blocked && <p className="xk-hp">{colours.blocked}</p>}
-            {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest])}
+            {group('Name and colours', [...(fields.name ? [fields.name] : []), ...fields.colours, ...fields.rest], colourPage && (
+              <>
+                <p className="xk-hp">{touch ? 'Tap' : 'Press'} a colour square to change it. Type in the box to rename it.</p>
+                <p className="xk-hp">Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
+              </>
+            ))}
             {group(`On this page: ${ed.nameOfPage}`, fields.onPage, 'Book and PNG only.')}
             {fields.onPage.length === 0 && <section className="xk-eg"><h3>{`On this page: ${ed.nameOfPage}`}</h3><p className="xk-hp">Nothing else on this page can be changed.</p></section>}
           </>

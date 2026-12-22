@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useExport } from '../../../contexts/ExportContext.jsx'
 import { useProject } from '../../../contexts/ProjectContext.jsx'
 import { normaliseHex, readSavedPalette } from '../../../utils/paletteAdjust.js'
+import { jobOfField, kitJobs, nearestShade, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
 import { colourIndex, noteChange, pendingChanges, replaceColour, savePlan } from '../../../utils/kitEdits/colourChange.js'
 
 const sameList = (a, b) => (a?.colors || []).join().toUpperCase() === (b?.colors || []).join().toUpperCase()
@@ -24,16 +25,17 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   const otherOpen = Boolean(project) && String(sourceId) !== String(project.id)
   const target = project || projects.find((p) => String(p.id) === String(sourceId)) || null
 
-  // A field names the project colour its swatch is drawn in; a colour the project doesn't own gets no picker. While a
-  // picker is changing one, the field keeps that place: the page can draw the new colour in another role.
-  const placeOf = (fieldId) => (open?.fieldId === fieldId ? open.index : colourIndex(palette, ed.swatches[fieldId]))
+  // A field names the project colour its swatch is drawn in; where the kit turned the person's colour down for that job, the field
+  // still names theirs. A colour the project doesn't own gets no picker. While a picker is changing one, the field keeps that place.
+  const placeOf = (field) => (open?.fieldId === field.id ? open.index : turnedDown(design, field.job)?.index ?? colourIndex(palette, ed.swatches[field.id]))
 
   const write = useCallback((next) => {
-    const was = latest.current?.colors || []
-    // The swatches follow at once; the page reports what it really drew when it redraws.
+    // The swatches follow at once, job for job; the page reports what it really drew when it redraws.
+    const was = kitJobs({ ...design, palette: latest.current }), now = kitJobs({ ...design, palette: next })
     ed.takeSwatches(Object.entries(ed.swatches).flatMap(([id, hex]) => {
-      const i = was.findIndex((c) => normaliseHex(c) === normaliseHex(hex))
-      return i >= 0 && next.colors[i] !== was[i] ? [[id, next.colors[i].toLowerCase()]] : []
+      const job = jobOfField(was, hex)
+      const to = job && now.find((j) => j.key === job.key)
+      return to && to.hex !== job.hex ? [[id, to.hex.toLowerCase()]] : []
     }))
     latest.current = next
     setPalette(next)
@@ -41,7 +43,7 @@ export default function useColourEdit({ design, name, project, ed, store, runner
     ed.forgetColourNames()
     setNote('')
     if (refused) runner.reset()
-  }, [setPalette, takePalette, ed, refused, runner])
+  }, [design, setPalette, takePalette, ed, refused, runner])
   // The undo history outlives a render, so it calls whatever is current.
   const writeRef = useRef(write)
   useEffect(() => { writeRef.current = write }, [write])
@@ -62,9 +64,11 @@ export default function useColourEdit({ design, name, project, ed, store, runner
     writeRef.current(next)
   }, [])
 
-  const change = useCallback((fieldId, hex) => {
+  const change = useCallback((field, hex) => {
+    const fieldId = field.id
     const before = latest.current
-    const index = step.current?.fieldId === fieldId ? step.current.index : colourIndex(before, ed.swatches[fieldId])
+    const index = step.current?.fieldId === fieldId ? step.current.index
+      : turnedDown({ ...design, palette: before }, field.job)?.index ?? colourIndex(before, ed.swatches[fieldId])
     if (!before || index < 0) return
     const from = before.colors[index]
     if (normaliseHex(from) === normaliseHex(hex)) return
@@ -77,7 +81,7 @@ export default function useColourEdit({ design, name, project, ed, store, runner
     s.after = next
     write(next)
     store.record({ undo: () => restore(s.before, s.after, s.index), redo: () => restore(s.after, s.before, s.index) }, `colour:${s.n}`)
-  }, [ed.swatches, write, restore, store])
+  }, [design, ed.swatches, write, restore, store])
   const endChange = useCallback(() => { step.current = null; setOpen(null) }, [])
 
   const pending = pendingChanges(palette, target?.design?.palette)
@@ -96,7 +100,11 @@ export default function useColourEdit({ design, name, project, ed, store, runner
   }
 
   return {
-    colourOf: (fieldId) => (otherOpen ? '' : normaliseHex(palette?.colors?.[placeOf(fieldId)]) || ''),
+    colourOf: (field) => (otherOpen ? '' : normaliseHex(palette?.colors?.[placeOf(field)]) || ''),
+    // '' or 'light' / 'dark': the kit used its own colour for this job, and the shade of the person's it would take.
+    refusedFor: (field) => (otherOpen ? '' : turnedDown(design, field.job)?.shade || ''),
+    useShade: (field) => { const hex = nearestShade(design, field.job); if (hex) { change(field, hex); endChange() } },
+    savedName: target?.name || '',
     blocked: otherOpen ? 'Open this project to change its colours.' : '',
     change, endChange, save, note,
     unsaved: pending.length > 0,

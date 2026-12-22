@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { peekKitSlots } from '../../../utils/kitEdits/slots.js'
 import { nextBook } from '../../../utils/kitEdits/thumbs.js'
-import { cleanSlotText } from '../../../utils/kitEdits/clean.js'
+import { jobOfField, kitJobs } from '../../../utils/kitEdits/kitJobs.js'
 import { editedPages, pageCounts } from '../../../utils/kitEdits/pageCounts.js'
 import { fullIndexFor, needsWords as needsWordsOf, reorder } from '../../../utils/kitEdits/pagesModel.js'
-import { BRAND_NAME_HELP, drawnColours, fieldsFor, filterBrandName, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
+import { BRAND_NAME_HELP, drawnColours, editFor, fieldValue, fieldsFor, filterBrandName, liveDefault, pageEdited, pageName } from '../../../utils/kitEdits/editorModel.js'
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
-export default function useEditor({ kit, store, version, active, live, liveOk, kitEdits, size }) {
+export default function useEditor({ kit, store, version, active, live, liveOk, kitEdits, size, design }) {
   const reg = peekKitSlots(kit.id)
   const ready = store.isReady(kit.id) && Boolean(reg)
   const [tab, setTab] = useState('words')
@@ -88,15 +88,18 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     const prev = Array.from(drafts[field.id] ?? valueOf(field.id)).length
     if (Array.from(next).length === field.limit && prev < field.limit) setSay(`${field.label} is full: ${field.limit} of ${field.limit}.`)
     setDrafts((d) => ({ ...d, [field.id]: next }))
-    store.setText(kit.id, field.id, next, `${kit.id}:${field.id}:${session.current.n}`)
+    store.setText(kit.id, field.id, editFor(next, field.word, field.limit), `${kit.id}:${field.id}:${session.current.n}`)
     return next
   }, [drafts, kit.id, store, valueOf])
 
-  const shown = useCallback((field) => {
-    const d = drafts[field.id]
-    const stored = valueOf(field.id)
-    return d !== undefined && cleanSlotText(d, field.limit) === stored ? d : stored
-  }, [drafts, valueOf])
+  const shown = useCallback((field) => fieldValue(drafts[field.id], valueOf(field.id), field.word, field.limit), [drafts, valueOf])
+  // A field left empty takes the kit's word again.
+  const leave = useCallback((field) => setDrafts((d) => {
+    if (d[field.id] !== '') return d
+    const next = { ...d }
+    delete next[field.id]
+    return next
+  }), [])
 
   const resetPageWords = useCallback(() => {
     if (!reg) return
@@ -149,7 +152,17 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
     return { key: defKey, map }
   }), [defKey])
   const liveWords = defs.key === defKey ? defs.map : null
-  const fields = useMemo(() => ({ ...allFields, colours: drawnColours(allFields.colours, liveWords, edits.text) }), [allFields, liveWords, edits])
+  // Each field carries the kit's own word for it (`word`), and each colour the job it does, which names the field.
+  const jobs = useMemo(() => kitJobs(design), [design])
+  const fields = useMemo(() => {
+    const word = (f, other) => liveDefault(f, liveWords) || other || (shape === 'sample' ? f.fallback : '')
+    const plain = (f) => ({ ...f, word: word(f) })
+    const colours = drawnColours(allFields.colours, liveWords, edits.text).map((f) => {
+      const job = jobOfField(jobs, swatches[f.id], liveDefault(f, liveWords))
+      return { ...f, job: job?.job || '', label: job?.label || f.label, word: word(f, job?.name) }
+    })
+    return { name: allFields.name && plain(allFields.name), colours, rest: allFields.rest.map(plain), onPage: allFields.onPage.map(plain) }
+  }, [allFields, liveWords, edits, jobs, swatches, shape])
 
   const undo = useCallback(() => { if (store.undo()) { setDrafts({}); setSay('Undone.') } }, [store])
   const redo = useCallback(() => { if (store.redo()) { setDrafts({}); setSay('Redone.') } }, [store])
@@ -176,7 +189,7 @@ export default function useEditor({ kit, store, version, active, live, liveOk, k
   return {
     book, movePageTo, togglePage, addWords, showPages, goPage, resetAllEdits, takeSwatches, swatches, takeDefaults, liveWords, marked, setMarked, needs, offNow, inBook,
     forgetColourNames, reg, ready, tab, setTab, edits, counts, shape, current, setPageId, fields, edited, changedPages, nameOfPage, kitName,
-    focus, setFocus, type, shown, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
+    focus, setFocus, type, shown, leave, say, setSay, undo, redo, resetPageWords, kitEdits, nameHelp: BRAND_NAME_HELP,
     canUndo: store.canUndo(), canRedo: store.canRedo(),
   }
 }

@@ -203,6 +203,9 @@ export default function ColorPickerPop({
   // For a tool that restyles its own picker's panel; a portalled panel sits
   // outside the tool's wrapper, so a descendant selector cannot reach it.
   popClassName = '',
+  // The phone sheet's scrim and its way out, for a tool that must keep the page behind it lit.
+  scrimClassName = '',
+  closeLabel = 'Close',
   portal = false,
 }) {
   const [open, setOpen] = useState(false)
@@ -295,6 +298,8 @@ export default function ColorPickerPop({
       layer = Math.max(layer, (Number.parseInt(getComputedStyle(node).zIndex, 10) || 0) + 1)
     }
     popRef.current?.style.setProperty('--cpk-layer', String(layer))
+    // Its own height, for a tool that keeps a tall picker on the screen.
+    popRef.current?.style.setProperty('--cpk-h', `${popRef.current.scrollHeight}px`)
     // The scrim sits one layer under the panel, so it carries the same number.
     scrimRef.current?.style.setProperty('--cpk-layer', String(layer))
   }, [open, portal, popRef, triggerRef, sheet])
@@ -609,7 +614,7 @@ export default function ColorPickerPop({
             panel id, so the press reaches this click handler instead of closing the
             sheet on pointer-down and letting the tap fall through to the page. */}
         {sheet && (
-          <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
+          <div ref={scrimRef} className={`menu-select-scrim cpk-scrim${scrimClassName ? ` ${scrimClassName}` : ''}`} aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
         <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
@@ -626,7 +631,7 @@ export default function ColorPickerPop({
                 its own way out, and puts focus back on the trigger like Escape does. */}
             {sheet && (
               <button type="button" className="cpk-close" onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
-                Close
+                {closeLabel}
               </button>
             )}
           </p>

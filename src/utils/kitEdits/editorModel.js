@@ -2,26 +2,17 @@
 // the brand-name character filter, which pages count as Edited, and the one way words are sent to the frame.
 //
 //   fieldsFor(kit, reg, pageId, shapeBit)   { name, colours, rest, onPage }: field descriptors; fixed slots are never listed
+//   fieldValue / editFor / fileLine         what a field holds, what typing stores, what the file line says has changed
 //   pageEdited(reg, edits, pageId)          a page is Edited for its own words, or its order and on/off; never for the shared name
 //   stageHeading(counts, pageId, name, edited)   "9 / 18  Colours · Edited"; every number is pageCounts'
 //   filterBrandName(text)                   { text, dropped }: the characters the server keeps in a brand name
 //   echoText(frameWindow, id, text)         live words to the frame: goes through textMessage (data, never markup)
 import { SHARED_FIELDS, brandSlots } from './slots.js'
+import { cleanSlotText } from './clean.js'
 import { editedPages } from './pageCounts.js'
 import { postToFrame, textMessage } from './frameBridge.js'
 
 export const BRAND_NAME_HELP = 'Letters, numbers, spaces and . , & \' - only.'
-
-/** Toolbook's seven colour names, by the job each does on the Palette page (the line the page prints under each hex). */
-export const TOOLBOOK_COLOURS = Object.freeze({
-  'palette.text-b': 'The page',
-  'palette.text-b2': 'Panels',
-  'palette.text-b3': 'Text',
-  'palette.text-b4': 'The dark page',
-  'palette.text-b5': 'Fills',
-  'palette.text-b6': 'Quietest text',
-  'palette.text-b7': 'Highlight',
-})
 
 const BASE = Object.freeze({ title: 'Page title', label: 'Small heading', text: 'Text', body: 'Paragraph' })
 const cut = (s, n) => { const t = String(s || '').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t }
@@ -49,13 +40,6 @@ export function filterBrandName(value) {
 const bit = (shape) => (shape === 'project' ? 2 : 1)
 const onShape = (s, shape) => (s.shapes & bit(shape)) !== 0
 const own = (o, k) => Object.hasOwn(o, k)
-
-function colourLabel(kitId, reg, id, n) {
-  if (kitId === '45-uil4b' && own(TOOLBOOK_COLOURS, id)) return TOOLBOOK_COLOURS[id]
-  // Another kit: the sentence the page prints under the colour, cut short, when the registry has one beside the name; else its number.
-  const role = reg.slots[id.replace('text-b', 'text-c')]
-  return role && role.default ? cut(role.default.split('.')[0], 24) : `Colour ${n}`
-}
 
 function labelFor(slot, id) {
   const stem = id.split('.').pop().replace(/-?[a-z]?\d*$/, '')
@@ -85,7 +69,7 @@ export function fieldsFor(kit, reg, pageId, shape = 'sample') {
     if (s.brand === 'colour') colourIds.push(id)
   }
   // one field per colour: the server marks a colour's name with the same id on both page sizes
-  colourIds.forEach((id, i) => out.colours.push(describe(reg, id, colourLabel(kitId, reg, id, i + 1), { group: 'colour' })))
+  colourIds.forEach((id, i) => out.colours.push(describe(reg, id, `Colour ${i + 1}`, { group: 'colour' })))
   for (const field of SHARED_FIELDS) {
     const caps = brandSlots[kitId]?.[field]
     if (!caps) continue
@@ -136,6 +120,24 @@ export const placeholderFor = (field, live) => liveDefault(field, live) || field
 
 /** The "Left empty, the page uses" words: only what the page really draws (or, with no live page, the sample page's own words). */
 export const emptyLineWords = (field, live, shape) => liveDefault(field, live) || (shape === 'sample' ? field.fallback : '')
+
+/** What a field holds: the draft while it still matches what is stored, else the person's edit, else the kit's own word. */
+export function fieldValue(draft, stored, word, limit) {
+  if (draft !== undefined && (cleanSlotText(draft, limit) === stored || (!stored && draft === word))) return draft
+  return stored || word
+}
+
+/** What typing stores: the kit's own word (or nothing) is no edit. */
+export const editFor = (typed, word, limit) => (cleanSlotText(typed, limit) === cleanSlotText(word, limit) ? '' : typed)
+
+/** The end of the file line: what differs from the kit and the saved project. */
+export function fileLine(pages, colours, words = false) {
+  const parts = []
+  if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'} changed`)
+  else if (words) parts.push('Words changed')
+  if (colours) parts.push('Colours changed')
+  return parts.join(' · ') || 'No changes yet'
+}
 
 /** Where a field reaches, in words: brand words also change the website. */
 export function reachOf(field, counts, kit, reg) {

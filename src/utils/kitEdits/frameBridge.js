@@ -199,7 +199,15 @@ export const BRIDGE_SOURCE = `(function () {
     if (d.t === 'text') {
       if (typeof d.id !== 'string' || typeof d.text !== 'string' || !slots.has(d.id)) return;
       var list = slots.get(d.id);
-      for (var i = 0; i < list.length; i++) list[i].textContent = d.text.slice(0, 2000);
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (!el.hasAttribute('data-xk-clip') && el.offsetHeight) {
+          el.setAttribute('data-xk-clip', '');
+          if (getComputedStyle(el).display === 'inline') { el.style.display = 'inline-block'; el.style.verticalAlign = 'top'; }
+          el.style.maxWidth = el.offsetWidth + 'px'; el.style.maxHeight = el.offsetHeight + 'px'; el.style.overflow = 'hidden';
+        }
+        el.textContent = d.text.slice(0, 2000);
+      }
       drawMark(); drawHover();
       return;
     }

@@ -13,8 +13,8 @@ export default function ColourSave({ colours }) {
       )}
       {unsaved && (
         <>
-          <p>Unsaved colour change</p>
-          <button type="button" className="xk-quiet" onClick={colours.save}>{colours.saveLabel}</button>
+          <p>Colour not saved yet</p>
+          <button type="button" className="xk-quiet xk-cs-save" onClick={colours.save}>{colours.saveLabel}</button>
         </>
       )}
       {note && <p>{note}</p>}
