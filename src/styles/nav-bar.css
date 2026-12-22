@@ -113,6 +113,8 @@ html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:non
 
 /* The header's popovers: 280 wide, 8 under the bar, never taller than the window. */
 .pnav.pnav .pnav-actions .pnav-pop{top:calc(100% + 18px);right:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;overscroll-behavior:contain}
+/* In dark the panel and the page are nearly the same black, so the edge is drawn stronger. */
+@media(min-width:768px){[data-theme=dark] .pnav.pnav .pnav-actions .pnav-pop{box-shadow:0 0 0 1px var(--v3-hl20),var(--v3-shadow)}}
 .pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/20px var(--font)}
 .pnav-pop-note b{display:block;color:var(--t0);font-weight:600}
 .pnav.pnav .pnav-pop--export .pnav-pop-item{min-height:44px}
