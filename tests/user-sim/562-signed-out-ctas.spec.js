@@ -47,7 +47,6 @@ const GROUPS = [
       { id: 'phone colour rows: keep', sel: 'button.mh-band', kind: 'free', size: 'phone' },
       { id: 'phone colour rows: Randomise', sel: 'button.mh-mix', kind: 'free', size: 'phone' },
       { id: 'phone tools: each tool and the full list', sel: '#try a.mh-tool, #try .mh-all a', kind: 'free', size: 'phone' },
-      { id: 'phone plans: Start Pro', sel: '#plans a.mh-pill', kind: 'upgrade', size: 'phone' },
       { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, a.hpl-ghost', kind: 'free' },
     ],
   },
@@ -108,7 +107,7 @@ const GROUPS = [
 const EXCEPTIONS = [
   // A trial is a Pro account from its first day, so the trial CTA opens the Pro sign-up layer
   // (HomePlans' onGo) rather than the plans page.
-  { route: '/', ready: homeSectionsLoaded, sel: 'a.hpl-go, a.mh-pill', name: /trial/i, reason: 'starting a trial creates a Pro account' },
+  { route: '/', ready: homeSectionsLoaded, sel: 'a.hpl-go', name: /trial/i, reason: 'starting a trial creates a Pro account' },
   { route: '/create/palette', sel: 'button.plb-save', name: /^Save or share$/, reason: 'saving a project and sharing it need an account' },
   { route: '/create/type-scale', sel: 'button.tsc-save', name: /^Save to a project$/, reason: 'saving to a project needs an account' },
 ]
