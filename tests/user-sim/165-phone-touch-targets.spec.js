@@ -72,12 +72,11 @@ test.describe('header avatar on its own page', () => {
     await expect(btn).toBeVisible()
     const geo = await btn.evaluate((el) => {
       const box = el.getBoundingClientRect()
-      const after = getComputedStyle(el, '::after')
-      const before = getComputedStyle(el, '::before')
-      return { boxBottom: box.bottom, afterW: parseFloat(after.width), afterH: parseFloat(after.height), capsuleH: parseFloat(before.height), capsuleBottom: parseFloat(before.bottom) }
+      const capsule = getComputedStyle(el, '::after')
+      return { w: box.width, h: box.height, capsuleH: parseFloat(capsule.height), capsuleBottom: parseFloat(capsule.bottom) }
     })
-    expect(geo.afterW).toBeGreaterThanOrEqual(44)
-    expect(geo.afterH).toBeGreaterThanOrEqual(44)
+    expect(geo.w).toBeGreaterThanOrEqual(44)
+    expect(geo.h).toBeGreaterThanOrEqual(44)
     expect(geo.capsuleH).toBe(3)
     // bottom: -10px puts the capsule below the button's box, clear of the avatar.
     expect(geo.capsuleBottom).toBeLessThan(0)

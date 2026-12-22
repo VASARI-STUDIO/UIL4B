@@ -49,7 +49,7 @@ test.describe('the app header', () => {
     await go(page, '/discover/palettes')
     await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/home')
     await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
-    await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
+    await expect(page.locator('.pnav-dests').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
     await expect(page.getByText('Back to the site')).toHaveCount(0)
   })
 
@@ -63,8 +63,8 @@ test.describe('the app header', () => {
     await expect(page.locator('.pnav-actions').getByText('Appearance')).toHaveCount(0)
   })
 
-  test('below 1100 Learn is not in the bar but is in More; from 1100 it is in the bar', async ({ page }) => {
-    await page.setViewportSize({ width: 1000, height: 900 })
+  test('below 1000 Learn is not in the bar but is in More; from 1000 it is in the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 999, height: 900 })
     await go(page, '/projects')
     const bar = page.locator('.pnav-dests')
     await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0)
@@ -74,7 +74,7 @@ test.describe('the app header', () => {
     await expect(more.getByRole('link', { name: 'Learn' })).toBeVisible()
     await expect(more.getByRole('link', { name: 'Plans' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.setViewportSize({ width: 1000, height: 900 })
     await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toBeVisible()
     await expect(bar.getByRole('link', { name: 'Plans', exact: true })).toBeVisible()
     await expect(bar.getByRole('button', { name: 'More' })).toHaveCount(0)

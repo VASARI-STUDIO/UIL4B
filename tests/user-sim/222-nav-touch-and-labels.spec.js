@@ -114,9 +114,9 @@ test.describe('hover styles', () => {
 })
 
 // ── 3b: the quiet links' size ────────────────────────────────────────────────
-// The one header's destination links (a 44px pill each). Learn and Plans fold into More under 1100.
+// The one header's destination links (a 44px pill each). Learn and Plans fold into More under 1000.
 const WIDE_LINKS = ['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard']
-const NARROW_LINKS = ['Tools', 'Discover', 'More', 'Dashboard']
+const NARROW_LINKS = ['Tools', 'Discover', 'Dashboard', 'More']
 
 const quietBoxes = (page) => page.locator('.pnav-dest-link').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect()

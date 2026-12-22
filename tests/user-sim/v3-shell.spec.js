@@ -129,7 +129,10 @@ test.describe('desktop bar at 1440', () => {
       order.push(await page.evaluate(() => {
         const el = document.activeElement
         const cs = getComputedStyle(el)
-        return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none' }
+        // A menu arrow draws its ring as a circle around the arrow, not around its whole box.
+        const own = getComputedStyle(el, '::after')
+        const circle = own.content !== 'none' && own.borderTopStyle === 'solid' && parseFloat(own.borderTopWidth) >= 2 && parseFloat(own.width) >= 24
+        return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: circle || (parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none') }
       }))
     }
     expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UI L4B/), 'Tools', 'Tools menu', 'Discover', 'Discover menu'])
@@ -192,30 +195,27 @@ test.describe('desktop bar at 1440', () => {
     await ctx.close()
   })
 
-  test('search ladder: keycap from 1140, text-only 1100 to 1139, icon below 1100', async ({ browser }) => {
+  test('search ladder: icon and word from 1000, icon alone below', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const read = async (w) => {
       await page.setViewportSize({ width: w, height: 900 })
       await page.waitForTimeout(120)
       return page.evaluate(() => {
         const f = document.querySelector('.pnav-find').getBoundingClientRect()
-        const k = document.querySelector('.pnav-find-kbd')
         const t = document.querySelector('.pnav-find-text')
-        return { w: f.width, kbd: !!k && getComputedStyle(k).display !== 'none', text: !!t && getComputedStyle(t).display !== 'none' }
+        return { w: f.width, h: f.height, text: !!t && getComputedStyle(t).display !== 'none' }
       })
     }
-    const a = await read(1440); expect(a.kbd, 'keycap at 1440').toBe(true); expect(a.text).toBe(true)
-    const wide = a.w
-    const b = await read(1099)
-    expect(b.kbd, 'no keycap below 1100').toBe(false)
-    expect(b.w, 'the field narrows as the ladder steps down').toBeLessThan(wide)
-    const c = await read(900)
-    expect(c.text, 'icon only at 900').toBe(false)
-    expect(Math.round(c.w), 'the icon button is the 44px target').toBeGreaterThanOrEqual(36)
+    for (const w of [1440, 1000]) expect((await read(w)).text, `the word shows at ${w}`).toBe(true)
+    for (const w of [999, 768]) {
+      const icon = await read(w)
+      expect(icon.text, `icon only at ${w}`).toBe(false)
+      expect([Math.round(icon.w), Math.round(icon.h)], `a 44px target at ${w}`).toEqual([44, 44])
+    }
     await ctx.close()
   })
 
-  test('wordmark: the symbol shows from 768 to 999, the full lockup from 1000', async ({ browser }) => {
+  test('wordmark: the symbol shows from 768 to 899, the full lockup from 900', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const shown = async (w) => {
       await page.setViewportSize({ width: w, height: 900 })
@@ -225,8 +225,8 @@ test.describe('desktop bar at 1440', () => {
         narrow: getComputedStyle(document.querySelector('.pnav-word .brand-logo-narrow')).display !== 'none',
       }))
     }
-    expect(await shown(960)).toEqual({ wide: false, narrow: true })
-    expect(await shown(1000)).toEqual({ wide: true, narrow: false })
+    expect(await shown(899)).toEqual({ wide: false, narrow: true })
+    expect(await shown(900)).toEqual({ wide: true, narrow: false })
     await ctx.close()
   })
 

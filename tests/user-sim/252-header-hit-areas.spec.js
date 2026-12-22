@@ -51,7 +51,7 @@ const ROUTES = [
 // [width, height]; null leaves that side open (a wide control's width is its label's).
 const DRAWN = {
   'pnav-find': { phone: [44, 44], wide: [null, 44] },
-  'pnav-export': { phone: [44, 44], wide: [null, 44] },
+  'pnav-export': { phone: [null, 44], wide: [null, 44] },
   'pnav-avatar-btn': { phone: [44, 44], wide: [44, 44] },
   'pnav-dest-arrow': { wide: [44, 44] },
   'pnav-dest-link': { wide: [null, 44] },
@@ -263,7 +263,7 @@ test.describe('the checks can fail', () => {
     await page.addStyleTag({ content: '.pnav-avatar-btn{position:relative}.pnav-avatar-btn::after{content:"";position:absolute;left:50%;top:50%;width:140px;height:44px;transform:translate(-50%,-50%)}' })
     const found = await settledControls(page).then(overlaps)
     expect(found.length, 'a 140px avatar area leaves it sharing a strip with the control beside it').toBeGreaterThan(0)
-    expect(found[0]).toMatch(/pnav-avatar-btn/)
+    expect(found[0]).toMatch(/Account and settings/)
     await ctx.close()
   })
 
@@ -272,7 +272,7 @@ test.describe('the checks can fail', () => {
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, '/projects')
     expect(await settledControls(page).then((c) => drawnSizeFailures(c, 390)), 'the page as shipped has none').toEqual([])
-    await page.addStyleTag({ content: '.pnav-avatar-btn{width:36px !important;height:36px !important}' })
+    await page.addStyleTag({ content: '.pnav-avatar-btn{width:36px !important;min-width:0 !important;height:36px !important}' })
     const found = await settledControls(page).then((c) => drawnSizeFailures(c, 390))
     expect(found.join('; ')).toMatch(/pnav-avatar-btn is 36 wide, drawn 44/)
     await ctx.close()

@@ -77,8 +77,8 @@ test.describe('the header on the sales pages', () => {
       expect(sales.labels, 'labels or order differ from an app page').toEqual(app.labels)
       expect(sales.hrefs, 'routes differ from an app page').toEqual(app.hrefs)
       // Hand-checked, so the comparison cannot agree with a header that is wrong on both pages.
-      expect(sales.labels, 'the destinations, in order').toEqual(['Tools', 'Discover', 'Learn', 'Plans'])
-      expect(sales.hrefs).toEqual(['/tools', '/discover', '/learn', '/plans'])
+      expect(sales.labels, 'the destinations, in order').toEqual(['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard'])
+      expect(sales.hrefs).toEqual(['/tools', '/discover', '/learn', '/plans', '/projects'])
     })
 
     test(`${route} never hides on scroll, down or up`, async ({ page }) => {
@@ -179,19 +179,19 @@ test.describe('the keyboard shortcuts', () => {
     await expect(page.locator('.cp-panel')).toBeVisible()
   })
 
-  test('the search pill names the shortcut for the platform: Ctrl K, or the command key on an Apple machine', async ({ browser }) => {
+  test('the search tooltip names the shortcut for the platform: Ctrl K, or the command key on an Apple machine', async ({ browser }) => {
     const hint = async (platform) => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
       // The hint reads userAgentData.platform first and navigator.platform second.
       await ctx.addInitScript((p) => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: p }) }), platform)
       const page = await ctx.newPage()
       await go(page, '/home')
-      const text = (await page.locator('.pnav-find kbd').textContent()).trim()
+      const text = await page.locator('.pnav-find').getAttribute('title')
       await ctx.close()
       return text
     }
-    expect(await hint('Win32'), 'a Windows or Linux visitor sees Ctrl K').toBe('Ctrl K')
-    expect(await hint('MacIntel'), 'a Mac visitor sees the command key').toBe('⌘K')
+    expect(await hint('Win32'), 'a Windows or Linux visitor sees Ctrl K').toBe('Search (Ctrl K)')
+    expect(await hint('MacIntel'), 'a Mac visitor sees the command key').toBe('Search (⌘K)')
   })
 })
 
