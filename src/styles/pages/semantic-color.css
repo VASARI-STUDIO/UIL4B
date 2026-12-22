@@ -467,6 +467,14 @@
   .stc .stc-save-input { font-size: 16px; }
   .stc .stc-chip { min-height: 32px; }
 }
+/* Below 360 "Start from: Balanced" is wider than its half of the row, so the name goes under the label. */
+@media (max-width: 359px) {
+  .stc .stc-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .stc .stc-controls .stc-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k caret" "v caret"; align-content: center; gap: 0 6px; text-align: left; }
+  .stc .stc-start .stc-pill-k { grid-area: k; font-size: 11px; line-height: 14px; }
+  .stc .stc-start .stc-pill-v { grid-area: v; line-height: 18px; }
+  .stc .stc-start .stc-pill-caret { grid-area: caret; align-self: center; }
+}
 @media (pointer: coarse) {
   .stc .stc-icon-btn { width: 44px; height: 44px; }
   .stc .stc-hue, .stc .stc-hex { min-height: 44px; }
