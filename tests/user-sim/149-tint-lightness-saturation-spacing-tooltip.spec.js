@@ -1203,7 +1203,7 @@ for (const [width, touch] of [[1440, false], [390, true]]) {
       const noteLine = page.locator('.tt-spacing-note')
       await expect(noteLine).toBeVisible()
       // Only the active pill's sentence shows; the other pill's goes with it.
-      await expect(noteLine).toHaveText('Perceived: steps look evenly spaced.')
+      await expect(noteLine).toHaveText('Perceived: steps look even on each side of your colour.')
       const pills = page.getByRole('group', { name: 'Spacing', exact: true })
       await expect(pills).toHaveAttribute('aria-describedby', await noteLine.getAttribute('id'))
       const [p, n] = [await docBox(pills), await docBox(noteLine)]
