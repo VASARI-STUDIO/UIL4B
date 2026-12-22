@@ -17,6 +17,7 @@ import MenuSelect from '../components/tool/MenuSelect'
 // The keys the app actually binds. Printed from here so this page cannot
 // document a chord the handlers ignore — which is exactly what it did.
 import { SEARCH_KEY, DOCUMENTED_SHORTCUTS } from '../config/shortcuts'
+import { FREE_SAVE_LIMITS } from '../config/plans'
 // Read published guides and topics from the registry.
 import { LEARN_ARTICLES, TOPICS } from '../data/learnIndex'
 import { toolRoute } from '../data/toolTree'
@@ -114,7 +115,7 @@ const SECTIONS = [
               (src/hooks/useExportGate.js), so saving and syncing are no
               longer the only things sign-in is for. Opening and using a tool,
               and copying a value, still need nothing. */}
-          <li><strong>No account needed for most tools:</strong> open one and start working. Alt Text asks you to sign in. Sign in with Google if you want saved projects and synced settings.</li>
+          <li><strong>No account needed for most tools:</strong> open one and start working. Alt Text asks you to sign in. Sign in with Google or email if you want saved projects and synced settings.</li>
           {/* THE PIN BULLET IS GONE, NOT REWORDED. It read "drag any tool from
               the sidebar onto the dashboard, or right-click it to pin", and the
               product has no sidebar, no dashboard and no pin control:
@@ -260,7 +261,7 @@ const SECTIONS = [
             there: the Stripe portal the Cancel plan button opens has
             cancellation on, at the end of the paid period, so Pro stays
             until then. */}
-        <p>Everything you reach for day-to-day is free: building palettes, type scales, browsing icons, and saving projects. Pro unlocks higher AI limits and premium exports.</p>
+        <p>Everything you reach for day-to-day is free: building palettes, type scales, browsing icons, and {FREE_SAVE_LIMITS.projects} saved projects. Pro adds more, including higher AI limits and every export kit.</p>
         <p>Compare Free and Pro on the <Link to="/plans">Plans</Link> page. Once you&rsquo;re on Pro, manage billing or cancel in <Link to="/settings" state={{ section: 'support' }}>Settings</Link>. Pro stays on until the end of the period you&rsquo;ve paid for.</p>
       </>
     ),

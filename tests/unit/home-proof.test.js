@@ -38,7 +38,7 @@ test('the band prints no figure: no digit in its copy, and none of the old count
 test('the section is headed by one h2 that takes focus, under the #proof anchor', () => {
   assert.match(SRC.proof, /<section id="proof"[^>]*aria-labelledby="proof-h"/)
   assert.equal([...SRC.proof.matchAll(/<h2\b/g)].length, 1)
-  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>An active community\.<\/h2>/)
+  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>Share your work\.<\/h2>/)
 })
 
 test('there are three ways in, to the community, Discover and feedback, in a list that keeps its role', () => {

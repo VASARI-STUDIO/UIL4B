@@ -18,7 +18,7 @@ export default function HomeProof() {
     <section id="proof" className="hp" aria-labelledby="proof-h">
       <div className="hp-in">
         <div className="hp-head">
-          <h2 id="proof-h" className="hp-h" tabIndex={-1}>An active community.</h2>
+          <h2 id="proof-h" className="hp-h" tabIndex={-1}>Share your work.</h2>
           <p className="hp-sub">UI L4B is made in Brisbane by a small team. Share a palette, gradient or icon, and tell us what to build next.</p>
           <ul role="list" className="hp-ways">
             {WAYS.map((w) => (
