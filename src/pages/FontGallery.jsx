@@ -25,6 +25,7 @@ import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWei
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
+import { pickFonts } from '../utils/typeSave'
 import {
   backdropFor, backdropKind, backdropReady, backdropUrls, backdropVars, loadBackdrop, loadBackdropsInTurn,
 } from '../utils/galleryBackdrop'
@@ -699,7 +700,7 @@ function MoreProject() {
 export default function FontGallery({ onCopy, toast }) {
   const navigate = useNavigate()
   const mode = useLayoutName()
-  const { setFonts, design } = useProject()
+  const { updateDesign, design } = useProject()
   const { setTheme } = useTheme()
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
 
@@ -826,37 +827,37 @@ export default function FontGallery({ onCopy, toast }) {
       heading: { family: heading.family, weight: headingWeight(heading), category: heading.category },
       body: body ? { family: body.family, weight: bodyWeight(body), category: body.category } : null,
     }
-    setFonts({
+    updateDesign(pickFonts(design, {
       heading: draft.heading,
       ...(draft.body ? { body: draft.body } : {}),
-    })
+    }))
     if (!setPairDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
     setSelected(null)
     navigate('/create/font-pair')
-  }, [navigate, setFonts, toast])
+  }, [design, navigate, updateDesign, toast])
 
   const sendToScale = useCallback((font) => {
     const draft = {
       heading: { family: font.family, weight: headingWeight(font), category: font.category },
       body: { family: font.family, weight: bodyWeight(font), category: font.category },
     }
-    setFonts(draft)
+    updateDesign(pickFonts(design, draft))
     if (!setScaleDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
     setSelected(null)
     navigate('/create/type-scale')
-  }, [navigate, setFonts, toast])
+  }, [design, navigate, updateDesign, toast])
 
   // "Use as body" writes the body slot of the project's fonts, the same write
   // the switcher reads, and hands back the slot it replaced so the sheet can
   // undo it. The heading slot is left alone.
   const setAsBody = useCallback((font) => {
-    const before = design?.fonts?.body ?? null
-    setFonts({ body: { family: font.family, weight: bodyWeight(font), category: font.category } })
+    const before = design?.fonts?.body ? { body: design.fonts.body, picked: design.source?.picked || {} } : null
+    updateDesign(pickFonts(design, { body: { family: font.family, weight: bodyWeight(font), category: font.category } }))
     return before
-  }, [design, setFonts])
+  }, [design, updateDesign])
   const undoBody = useCallback((before) => {
-    if (before) setFonts({ body: before })
-  }, [setFonts])
+    if (before) updateDesign({ fonts: { body: before.body }, source: { picked: before.picked } })
+  }, [updateDesign])
 
   const ready = status !== 'loading'
 

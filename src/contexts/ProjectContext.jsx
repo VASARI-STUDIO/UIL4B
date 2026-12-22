@@ -555,6 +555,22 @@ export function ProjectProvider({ children }) {
     }
   }, [design, uid, userKey, latestProjects, reloadProjects, projectStore, remountTool])
 
+  // Change the design of a project that is not the one on the board. `change` is given the design
+  // as it is stored at the moment of writing. Throws in words when the project is gone or nothing
+  // could be stored, so no caller can report an update that did not happen.
+  const changeProjectDesign = useCallback((id, change) => {
+    if (!userKey) throw new Error('Sign in to save projects')
+    if (!latestProjects().some((p) => p.id === id)) {
+      reloadProjects()
+      throw new Error(UPDATE_GONE)
+    }
+    const next = changeExisting(projectStore, userKey, id, (p) => (
+      { ...p, design: change(p.design), updatedAt: new Date().toISOString() }
+    ), holdRefused())
+    if (!next) throw notSavedError()
+    setAllProjects(next)
+  }, [userKey, latestProjects, reloadProjects, projectStore])
+
   // Open a saved project as the working design. Unsaved work already on the
   // board is parked first. Returns true when it was parked (so a caller with a
   // toast of its own can leave it to this one), false when nothing was, and null
@@ -905,6 +921,7 @@ export function ProjectProvider({ children }) {
     saveProject,
     duplicateProject,
     overwriteProject,
+    changeProjectDesign,
     overwritePlan,
     // Exported for the workspace's project icon, which is stored ON the project so it syncs with
     // it. An icon write passes { touch: false } and stamps `iconAt` instead of `updatedAt`, so
