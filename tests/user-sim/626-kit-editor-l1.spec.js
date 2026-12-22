@@ -1088,3 +1088,319 @@ test.describe('on a tall tablet', () => {
     expect(pic.y).toBeGreaterThanOrEqual(0)
   })
 })
+
+// ---- undo after the window closes -------------------------------------------------------------------------------------------
+// The kit editor's history outlives its window, so moving on has to happen without a reload.
+const visit = (page, url) => page.evaluate((to) => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')) }, url)
+const openPalette = async (page) => upper((await stored(page)).open.palette.colors)
+const undoButton = (panel) => panel.getByRole('button', { name: 'Undo', exact: true })
+
+async function closeExport(page, panel) {
+  // Escape leaves the editor first, then the window.
+  await page.keyboard.press('Escape')
+  await expect(panel.getByRole('tab', { name: /^Words/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+}
+async function setupUnsaved(page) {
+  watch(page, 'undo after the window closes')
+  await serveExportRoutes(page)
+  await signIn(page, { plan: 'pro', projects: [] })
+  await go(page, '/create/palette')
+  const panel = await openPopup(page)
+  await openEdit(panel)
+  await drawn(page)
+  return panel
+}
+async function randomise(page) {
+  const was = await openPalette(page)
+  await page.getByRole('button', { name: 'Randomise', exact: true }).click()
+  await expect.poll(() => openPalette(page)).not.toEqual(was)
+  // The tool writes the design after a quiet spell; wait until it holds still.
+  let last = ''
+  await expect.poll(async () => { const now = String(await openPalette(page)); const same = now === last; last = now; return same }, { intervals: [800] }).toBe(true)
+  return openPalette(page)
+}
+async function reopenAndUndo(page) {
+  const panel = await openPopup(page)
+  await openEdit(panel)
+  await drawn(page)
+  if (await undoButton(panel).isEnabled()) await undoButton(panel).click()
+  // A wrong write would reach the design by way of the tool's own delayed save.
+  await page.waitForTimeout(1500)
+  return panel
+}
+
+test('Undo after reopening leaves a palette changed in the tool as it is', async ({ page }) => {
+  test.setTimeout(90_000)
+  const panel = await setupUnsaved(page)
+  await pickColour(page, panel, ACTION, NEW)
+  await expect.poll(async () => (await openPalette(page))[0]).toBe(NEW)
+  await closeExport(page, panel)
+  const newer = await randomise(page)
+  await reopenAndUndo(page)
+  expect(await openPalette(page)).toEqual(newer)
+})
+
+test('Undo in a different unsaved design does not bring the first design\'s colour into it', async ({ page }) => {
+  test.setTimeout(120_000)
+  const panel = await setupUnsaved(page)
+  await pickColour(page, panel, ACTION, NEW)
+  await expect.poll(async () => (await openPalette(page))[0]).toBe(NEW)
+  await closeExport(page, panel)
+  await visit(page, '/projects')
+  await page.getByRole('button', { name: /new project/i }).first().click()
+  await expect(page).not.toHaveURL(/\/projects/)
+  await visit(page, '/create/palette')
+  const second = await randomise(page)
+  await reopenAndUndo(page)
+  expect(await openPalette(page)).toEqual(second)
+})
+
+test('Undo still takes back words after the window is closed and reopened', async ({ page }) => {
+  test.setTimeout(90_000)
+  let { panel } = await setup(page)
+  const before = await panel.getByLabel(PAGE_COLOUR).inputValue()
+  await panel.getByLabel(PAGE_COLOUR).fill('Sandbar')
+  await panel.getByLabel(PAGE_COLOUR).blur()
+  await pickColour(page, panel, ACTION, NEW)
+  await closeExport(page, panel)
+  panel = await openPopup(page)
+  await openEdit(panel)
+  await drawn(page)
+  await expect(panel.getByLabel(PAGE_COLOUR)).toHaveValue('Sandbar')
+  await undoButton(panel).click()
+  // The colour fields leave the list until the page is redrawn, so this waits as long as a redraw.
+  await expect(panel.getByLabel(PAGE_COLOUR)).toHaveValue(before, { timeout: 20_000 })
+  expect(await openColours(page)).toEqual(WITH_NEW)
+})
+
+// ---- Escape, the keyboard and screen readers --------------------------------------------------------------------------------
+test('Escape with "How this works" open closes only the note and returns to its button', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  const how = panel.getByRole('button', { name: 'How this works', exact: true })
+  await how.click()
+  await expect(panel.getByRole('note')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel.getByRole('note')).toHaveCount(0)
+  await expect(panel.getByRole('tab', { name: /^Words/ })).toBeVisible()
+  await expect(how).toBeFocused()
+})
+
+test('a second Undo is announced again', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  for (const [label, word] of [[PAGE_COLOUR, 'Sandbar'], ['Colour name · Panels', 'Driftwood']]) {
+    await panel.getByLabel(label, { exact: true }).fill(word)
+    await panel.getByLabel(label, { exact: true }).blur()
+  }
+  const said = panel.getByRole('status').filter({ hasText: 'Undone.' })
+  await undoButton(panel).click()
+  await expect(said).toHaveCount(1)
+  const first = await said.textContent()
+  await undoButton(panel).click()
+  // A live region only speaks when its text changes.
+  await expect.poll(() => said.textContent()).not.toBe(first)
+})
+
+test('the arrow keys, Home and End move between the Words and Pages tabs', async ({ page }) => {
+  test.setTimeout(90_000)
+  const { panel } = await setup(page)
+  const words = panel.getByRole('tab', { name: /^Words/ })
+  const pages = panel.getByRole('tab', { name: /^Pages/ })
+  await words.focus()
+  for (const [key, to] of [['ArrowRight', pages], ['ArrowLeft', words], ['End', pages], ['Home', words]]) {
+    await page.keyboard.press(key)
+    await expect(to).toBeFocused()
+    await expect(to).toHaveAttribute('aria-selected', 'true')
+  }
+})
+
+// ---- where focus goes when a control removes itself -------------------------------------------------------------------------
+const noTextBox = async (page, after) => expect.soft(await page.evaluate(() => document.activeElement?.matches('textarea, input:not([type="checkbox"]):not([type="button"])') || false), `a text box has focus after ${after}`).toBe(false)
+/** Focus is on the field's colour square or its section's heading. */
+const besideField = (field) => field.evaluate((el) => {
+  const at = document.activeElement
+  return (at?.matches('.xk-chip-b') && at.closest('.xk-fd') === el.closest('.xk-fd')) || at === el.closest('section')?.querySelector('h3')
+})
+
+for (const [device, use] of [
+  ['with a mouse at 1440', { viewport: { width: 1440, height: 900 } }],
+  ['on touch at 390', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+  ['on touch at 768', { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true }],
+]) {
+  test.describe(`focus ${device}`, () => {
+    test.use(use)
+    const touch = Boolean(use.hasTouch)
+
+    test('stays in the editor after each control that removes itself', async ({ page }) => {
+      test.setTimeout(150_000)
+      const { panel } = await setup(page)
+      const soft = expect.configure({ soft: true, timeout: 3000 })
+      const check = async (after, target) => {
+        await soft(target, `focus after ${after}`).toBeFocused()
+        if (touch) await noTextBox(page, after)
+      }
+      const checkBack = async (after, field) => {
+        if (!touch) return check(after, field)
+        await soft.poll(() => besideField(field), { message: `focus after ${after}` }).toBe(true)
+        await noTextBox(page, after)
+      }
+
+      await test.step('nearest shade', async () => {
+        await swatchOf(panel, 'page').click()
+        const box = pickerOf(page, 'page')
+        await box.getByLabel('Colour value').fill('#7C3AED')
+        await box.getByLabel('Colour value').press('Enter')
+        await box.getByRole('button', { name: 'Use the nearest light shade', exact: true }).click()
+        await check('the nearest shade', touch ? box.getByRole('button', { name: 'Done', exact: true }) : box.locator('.cpk-hex'))
+        await page.keyboard.press('Escape')
+        await expect(box).toHaveCount(0)
+      })
+      await test.step('put back the name', async () => {
+        const name = fieldOf(panel, 'Panels')
+        const word = await name.inputValue()
+        await name.fill('Sandbar')
+        await name.blur()
+        await panel.getByRole('button', { name: `Put back ${word}`, exact: true }).click()
+        await checkBack('putting the name back', name)
+      })
+      await test.step('put back the old colour', async () => {
+        await pickColour(page, panel, ACTION, NEW)
+        // The buttons colour's own field: the page colour changed above has a "Put back" of its own.
+        const fd = swatchOf(panel, ACTION).locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " xk-fd ")]')
+        const id = await fd.locator('.xk-fi').getAttribute('id')
+        await fd.getByRole('button', { name: 'Put back the old colour', exact: true }).click()
+        await checkBack('putting the colour back', panel.locator(`[id="${id}"]`))
+      })
+      await test.step('save colour', async () => {
+        await pickColour(page, panel, ACTION, '#7A2862')
+        await panel.getByRole('button', { name: 'Save to Kerbside' }).click()
+        await check('saving the colour', panel.locator('.xk-cs [data-note]'))
+      })
+      const reset = panel.getByRole('button', { name: 'Reset page', exact: true })
+      if (use.viewport.width >= 768) {
+        await test.step('reset page', async () => {
+          await panel.getByLabel(PAGE_COLOUR).fill('Sandbar')
+          await panel.getByLabel(PAGE_COLOUR).blur()
+          await reset.click()
+          await check('Reset page', panel.locator('.xk-th[aria-current="true"], .xk-pn[aria-current="true"]').first())
+        })
+      }
+      if (use.viewport.width >= 768) {
+        await test.step('"Shows on: N pages"', async () => {
+          await panel.locator('.xk-ed .xk-link').filter({ hasText: /^[1-9]\d* pages?$/ }).first().click()
+          await check('"Shows on"', panel.locator('.xk-pr[data-marked] .xk-pn').first())
+        })
+        await test.step('clear the marks', async () => {
+          const first = panel.locator('.xk-pr .xk-pn').filter({ hasText: await panel.locator('.xk-pr[data-marked] .xk-pnm').first().innerText() }).first()
+          await panel.getByRole('button', { name: 'Clear', exact: true }).click()
+          await check('Clear', first)
+        })
+      }
+      await test.step('add words', async () => {
+        await panel.getByRole('tab', { name: /^Pages/ }).click()
+        await panel.locator('.xk-add').first().click()
+        // The page added here is About: its field is the one the person pressed the button to fill.
+        await check('Add words', touch ? panel.locator('[data-onpage] h3').first() : panel.getByLabel('About the brand', { exact: true }))
+      })
+    })
+  })
+}
+
+// ---- words that don't load ---------------------------------------------------------------------------------------------------
+test('words that fail to load say so, and Try again brings them', async ({ page }) => {
+  test.setTimeout(90_000)
+  watch(page, 'the kit editor without its words')
+  await serveExportRoutes(page)
+  const slots = /\/assets\/(38-foundry|42-fieldwork|43-daybook|45-uil4b)-[^/]*\.js$/
+  let blocked = 0
+  await page.route(slots, (route) => { blocked += 1; return route.abort() })
+  await signIn(page, { plan: 'pro', projects: [savedProject()] })
+  await openProjectTool(page)
+  // The first failed file reloads the page once (the app's rule for a new deploy), which closes the window.
+  const reloaded = page.waitForEvent('load')
+  await page.getByRole('button', { name: /^Export/ }).first().click()
+  await reloaded
+  // Not openPopup: it waits for every animation to finish, and a loading one may still be running.
+  await page.getByRole('button', { name: /^Export/ }).first().click()
+  const panel = exportPanel(page)
+  await expect(panel).toBeVisible({ timeout: 20_000 })
+  // Not openEdit: without the words there are no tabs to wait for.
+  await card(panel, 'Toolbook').click()
+  await panel.getByRole('button', { name: 'Edit words and pages' }).click()
+  await expect(panel.getByText('Your words didn’t load.')).toBeVisible({ timeout: 15_000 })
+  expect(blocked).toBeGreaterThan(0)
+  await page.unroute(slots)
+  await panel.locator('.xk-ed').getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(panel.getByLabel(PAGE_COLOUR)).toBeVisible({ timeout: 20_000 })
+  await expect(panel.getByText('Your words didn’t load.')).toHaveCount(0)
+})
+
+// ---- touch areas -------------------------------------------------------------------------------------------------------------
+const TOUCH = { 'save line button': '.xk-sv-line .xk-quiet', 'Clear': '.xk-mk .xk-quiet', 'text link': '.xk-hp .xk-link', 'grip': 'button.xk-grip', 'strip arrow': '.xk-sa' }
+/** For each shown control: how tall and wide the area that hits it is, through its middle, and which neighbours' middles it takes. */
+const hitAreas = (panel, selectors) => panel.evaluate((root, wanted) => {
+  const out = []
+  const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40)
+  const at = (x, y) => document.elementFromPoint(x, y)
+  for (const [kind, selector] of wanted) {
+    const all = [...root.querySelectorAll(selector)].filter((el) => el.getClientRects().length && !el.disabled && getComputedStyle(el).visibility !== 'hidden')
+    // The first and last of a long list stand for the rest.
+    for (const el of new Set([all[0], all.at(-1)].filter(Boolean))) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      const r = el.getBoundingClientRect()
+      const x = r.x + r.width / 2, y = r.y + r.height / 2
+      const run = (dx, dy) => { let n = 0; while (n < 80 && el.contains(at(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 1; return n }
+      const taken = [...root.querySelectorAll('button, a[href], input, textarea')].filter((other) => {
+        if (other === el || el.contains(other) || other.contains(el) || !other.getClientRects().length) return false
+        const b = other.getBoundingClientRect()
+        const [ox, oy] = [b.x + b.width / 2, b.y + b.height / 2]
+        // Only the area beyond what is drawn counts: the strip's arrows sit over the thumbnails that scroll beneath them.
+        const drawnOver = ox >= r.left && ox <= r.right && oy >= r.top && oy <= r.bottom
+        return !drawnOver && el.contains(at(ox, oy))
+      }).map(name)
+      out.push({ kind, name: name(el), height: run(0, -1) + run(0, 1), width: run(-1, 0) + run(1, 0), taken })
+    }
+  }
+  return out
+}, Object.entries(selectors))
+
+for (const width of [390, 768]) {
+  test.describe(`touch areas at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 1024 }, hasTouch: true, isMobile: true })
+
+    test('are 44 high and wide and take no neighbour\'s middle', async ({ page }) => {
+      test.setTimeout(120_000)
+      const { panel } = await setup(page)
+      expect(await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)).toBe(true)
+      await pickColour(page, panel, ACTION, NEW)
+      const found = await hitAreas(panel, TOUCH)
+      // The grips are on the Pages tab; the marks, and so Clear, need a "Shows on" link to more than one page.
+      if (width >= 768) {
+        await panel.locator('.xk-ed .xk-link').filter({ hasText: /^[1-9]\d* pages?$/ }).first().click()
+        await expect(panel.locator('.xk-mk')).toBeVisible()
+      } else await panel.getByRole('tab', { name: /^Pages/ }).click()
+      found.push(...await hitAreas(panel, TOUCH))
+      console.log(`touch areas at ${width}: ${JSON.stringify(found)}`)
+      for (const kind of ['save line button', 'text link', 'grip', ...(width >= 768 ? ['Clear'] : [])]) expect.soft(found.map((f) => f.kind), `no ${kind} was measured`).toContain(kind)
+      expect.soft(found.filter((f) => f.height < 44 || f.width < 44), 'under 44').toEqual([])
+      expect.soft(found.filter((f) => f.taken.length), 'covers a neighbour\'s middle').toEqual([])
+    })
+  })
+}
+
+// ---- the zoomed page on a phone ----------------------------------------------------------------------------------------------
+test.describe('the zoomed page', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  test('keeps "Show the whole page" outside the picture, where a screen reader can reach it', async ({ page }) => {
+    test.setTimeout(90_000)
+    const { panel } = await setup(page)
+    await panel.getByLabel(PAGE_COLOUR).focus()
+    const unzoom = panel.getByRole('button', { name: 'Show the whole page', exact: true })
+    await expect(unzoom).toBeVisible()
+    // What is inside role="img" is presentational by the ARIA rules; Chromium's own tree does not enforce it, so ask the page.
+    expect(await unzoom.evaluate((el) => el.parentElement.closest('[role="img"]') === null)).toBe(true)
+  })
+})
