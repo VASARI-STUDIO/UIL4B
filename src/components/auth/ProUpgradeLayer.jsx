@@ -152,7 +152,7 @@ export default function ProUpgradeLayer({ step, leaving, cadence, onCadence, onS
   const [mode, setMode] = useState('signup')
   const ctl = useRef(null)
   const back = () => { if (!ctl.current?.back?.()) onClose() }
-  const dialogRef = useModalDialog(back)
+  const dialogRef = useModalDialog(back, { back: false })
   useEffect(() => { beginProSignup(); return endProSignup }, [])
 
   const handOff = (offer) => {

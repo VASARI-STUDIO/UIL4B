@@ -182,8 +182,8 @@ export function ProjectProvider({ children }) {
   // What each per-project document on the account holds, as of the last pull
   // or push. See writeRemoteProjects(): it limits a push to what changed here.
   const storedRef = useRef(new Map())
-  // The account `storedRef` was read from. Without that record a push would rewrite every project,
-  // over a newer edit from another device, so nothing is pushed until a read succeeds.
+  // The account whose list `storedRef` was read from. Until a read succeeds a push can't know what
+  // it would write over, so it checks each project's own document first (writeRemoteProjects, `unread`).
   const storedUidRef = useRef(null)
   // The account whose first pull has finished, whether it worked or not. A
   // device with no local copy of an account's projects has an empty list until
@@ -718,8 +718,9 @@ export function ProjectProvider({ children }) {
   const pullNow = useCallback(async (signal) => {
     if (!uid || !userKey) return
     suppressPushRef.current = true
-    // Another account's map must never decide what this one pushes.
-    storedRef.current = new Map()
+    // Another account's map must never decide what this one pushes. A repeat read of the same account
+    // keeps it, so if that fails, projects it already holds aren't checked again one by one.
+    if (signal) storedRef.current = new Map()
     storedUidRef.current = null
     // Signing out or switching account mid-read must leave nothing of this one behind.
     const stale = () => !!signal?.cancelled || uidRef.current !== uid
@@ -794,8 +795,9 @@ export function ProjectProvider({ children }) {
   }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, tombstoneStore])
 
   const pushNow = useCallback(async () => {
-    // Nothing is sent before the account has been read; the changes stay marked unsent.
-    if (!uid || storedUidRef.current !== uid) return
+    if (!uid) return
+    // A read that failed doesn't hold back what was changed here.
+    const unread = storedUidRef.current !== uid
     // Ticket taken as the push starts: an edit made while it is in flight is not
     // in what it sends, so it must leave the mark in place.
     const ticket = unsentRef.current.begin()
@@ -803,13 +805,15 @@ export function ProjectProvider({ children }) {
       const fs = await loadFirestore()
       if (uidRef.current !== uid) return
       const result = await writeRemoteProjects(fs, uid, {
-        list: projects, tombstones, stored: storedRef.current,
+        list: projects, tombstones, stored: storedRef.current, unread,
       })
       // Marked before the account check: sign-out asks whether anything is still unsent.
       unsentRef.current.finish(ticket, !!result.ok)
       if (uidRef.current !== uid) return
       if (result.ok) {
-        if (result.stored instanceof Map) storedRef.current = result.stored
+        // A read that landed meanwhile knows the whole account; what this push saw is only part of it.
+        const readSince = unread && storedUidRef.current === uid
+        if (result.stored instanceof Map && !readSince) storedRef.current = result.stored
         reportSyncOk(SYNC_CHANNEL)
         return
       }
@@ -829,7 +833,8 @@ export function ProjectProvider({ children }) {
   // order, so the retry is wired up before the first pull can fail and hand
   // the notice a button.
   useEffect(() => {
-    retryRef.current = () => { pullNow(); pushNow() }
+    // The pull pushes once it settles, read or not.
+    retryRef.current = () => { pullNow() }
     pushRef.current = pushNow
   }, [pullNow, pushNow])
 
@@ -883,7 +888,7 @@ export function ProjectProvider({ children }) {
     if (suppressPushRef.current) return
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current)
     pushTimerRef.current = setTimeout(() => {
-      // An account that was never read is read first; the pull pushes once it lands.
+      // An account that was never read is tried again first; the pull pushes once it settles.
       if (storedUidRef.current === uid) pushNow()
       else pullNow()
     }, PUSH_DEBOUNCE_MS)

@@ -214,13 +214,14 @@ test.describe('Contrast Checker · a shared link sets the pair', () => {
     await expect(bgInput(page)).toHaveValue('#FFFFFF')
   })
 
-  test('the address bar is read once and never written while typing', async ({ page }) => {
+  test('an edited pair is written to the address, in place of the entry it had', async ({ page }) => {
     watch(page, 'someone editing a pair they were sent')
     await go(page, '/create/contrast?fg=1F2937&bg=F8FAFC')
-    const before = page.url()
+    const entries = await page.evaluate(() => history.length)
     await fgInput(page).fill('#000000')
     await expect(page.locator('.cc-ratio-num')).toHaveText('20.07:1')
-    expect(page.url()).toBe(before)
+    await expect(page).toHaveURL(/\?fg=000000&bg=F8FAFC$/)
+    expect(await page.evaluate(() => history.length)).toBe(entries)
   })
 })
 
@@ -465,6 +466,7 @@ test.describe('Contrast Checker · the "How contrast is measured" link', () => {
     await go(page, '/create/contrast?fg=1F2937&bg=F8FAFC')
     await expect(page.locator('.cc-ratio-num')).toHaveText('14.02:1')
     await fgInput(page).fill('#374151')
+    await expect(page, 'the address keeps up with the pair').toHaveURL(/fg=374151&bg=F8FAFC$/)
     const before = page.url()
     const colours = [await fgInput(page).inputValue(), await bgInput(page).inputValue()]
     expect(colours).toEqual(['#374151', '#F8FAFC'])

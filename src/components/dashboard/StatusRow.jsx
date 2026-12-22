@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { useBackOnPhone } from '../../hooks/useCloseOnBack'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -31,6 +32,7 @@ function Greeting({ hello, first }) {
   const btnRef = useRef(null)
   const inputRef = useRef(null)
   const lineRef = useRef(null)
+  useBackOnPhone(open, () => { setOpen(false); btnRef.current?.focus() }, wrapRef)
 
   useEffect(() => {
     if (!open) return undefined

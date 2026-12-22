@@ -12,6 +12,7 @@ export function useToast({ listen = true } = {}) {
   // What is on screen, and an action toast (`returns`) waiting behind a plain one that covered it.
   const shown = useRef(null) // { msg, kind, act, until }
   const waiting = useRef(null)
+  const covers = useRef(0) // how many sheets are over the page, hiding the toast
 
   useEffect(() => {
     return () => clearTimeout(timer.current)
@@ -31,7 +32,7 @@ export function useToast({ listen = true } = {}) {
     setVisible(true)
     clearTimeout(timer.current)
     lastMs.current = ms
-    timer.current = setTimeout(end, ms)
+    if (!covers.current) timer.current = setTimeout(end, ms)
   }, [])
 
   // The toast on screen is done: bring back an action it covered, else hide.
@@ -93,8 +94,21 @@ export function useToast({ listen = true } = {}) {
   const hold = useCallback(() => { clearTimeout(timer.current) }, [])
   const release = useCallback(() => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => onEnd.current?.(), lastMs.current || 1800)
+    if (!covers.current) timer.current = setTimeout(() => onEnd.current?.(), lastMs.current || 1800)
   }, [])
+
+  // A sheet that hides the page's messages dispatches 'uil4b:toast-cover' with
+  // `detail.on` true when it opens and false when it closes. The clock stops
+  // while one is open, so a message is still there to read afterwards.
+  useEffect(() => {
+    const onCover = (event) => {
+      covers.current = Math.max(0, covers.current + (event.detail?.on ? 1 : -1))
+      if (covers.current) hold()
+      else release()
+    }
+    window.addEventListener('uil4b:toast-cover', onCover)
+    return () => window.removeEventListener('uil4b:toast-cover', onCover)
+  }, [hold, release])
 
   return { message, visible, type, action, toast, dismiss, hold, release }
 }

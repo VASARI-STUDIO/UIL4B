@@ -165,9 +165,9 @@ test('a family name carrying markup or a path is refused or neutralised, never p
 // ---- wordmark and slug ----
 const nameOf = (projectName) => make(teal(), projectName)
 
-test('the wordmark keeps Latin letters, digits, spaces and . , & \' - only', () => {
+test('the wordmark keeps Latin letters and their accents, digits, spaces and . , & \' - only', () => {
   assert.equal(nameOf('Tide & Co.').name, 'Tide & Co.')
-  assert.equal(nameOf(`Caf${String.fromCodePoint(0xE9)} ${String.fromCodePoint(0x1F600)}${String.fromCodePoint(0x1F9D1, 0x200D, 0x1F680)}`).name, 'Cafe')
+  assert.equal(nameOf(`Caf${String.fromCodePoint(0xE9)} ${String.fromCodePoint(0x1F600)}${String.fromCodePoint(0x1F9D1, 0x200D, 0x1F680)}`).name, 'Café')
   assert.equal(nameOf('"Quoted" <b>x</b> */ /*').name, 'Quoted bxb')
   assert.equal(nameOf('../../a\\b/c').name, 'abc')
   assert.equal(nameOf('Acme Co.').name, 'Acme Co.')

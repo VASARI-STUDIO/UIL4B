@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { markScrollContainers } from '../utils/scrollContainment.js'
+import { useBackOnPhone } from './useCloseOnBack.js'
 
 // The keyboard + dismissal contract every NON-MODAL popover in the app owes its
 // user. Modals get useModalDialog (focus trapped, background inert); popovers
@@ -278,6 +279,9 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
     triggerRef.current?.focus?.()
     closeRef.current?.()
   }, [])
+
+  // On a phone these are sheets and pickers, so Back closes them.
+  useBackOnPhone(open, closeToTrigger, popRef)
 
   // Placement runs before paint so the panel is never seen in the wrong place.
   //
