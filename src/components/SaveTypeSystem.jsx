@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import { NavLink } from 'react-router-dom'
 import { useSaveTypeSystem } from '../hooks/useSaveTypeSystem'
 
@@ -243,6 +244,7 @@ export default function SaveTypeSystem(props) {
       document.removeEventListener('keydown', onKey)
     }
   }, [open, setOpen])
+  useBackOnPhone(open, () => setOpen(false), wrapRef)
 
   return (
     <div className="svt-wrap" ref={wrapRef}>
