@@ -13,8 +13,9 @@
 //   6. every open field has a label and every Edit button its own name;
 //   7. Bio is a textarea with a live count, Enter adds a line, Ctrl or Cmd
 //      plus Enter saves;
-//   8. on a wide screen the page column is 960px, the sections are a pill bar above it,
-//      and the single-column sections stop at 760px;
+//   8. on a wide screen the page column fills the 1168px frame, the sections are a pill bar above it,
+//      and the single-column sections stop at 760px; from 768 to 1199 every
+//      section's cards reach the frame's right edge;
 //   9. at 390 and 360 no section scrolls sideways and its controls are 44px;
 //  10. the fact labels and values read at 4.5:1 or better, light and dark;
 //  11. labels use the UI sans, in sentence case; settings.css holds no raw
@@ -26,7 +27,7 @@
 //   PasswordChange renders its row for a Google-only account    -> "a Google-only account has no Password row ..."
 //   the Bio Ctrl/Cmd+Enter branch removed from EditField        -> "Bio saves on Ctrl+Enter ..."
 //   the (min-width: 1024px) grid on #set-account .settings-cards removed -> "Public profile, Sign-in and security and Delete account are siblings ..."
-//   `.app-page:has(> .stg)` max-width lowered from 1312px        -> "at 1440 the page column is 1240px ..."
+//   `.app-page:has(> .stg)` max-width 960px put back on .sec.stg -> "at 1440 the page column fills the frame ..."
 //   `.settings-nav` flex-direction row -> column                 -> the same test (the bar wraps)
 //   `.settings-row-label` font-size 14px -> 13px                 -> "labels use the UI sans ..."
 import fs from 'node:fs'
@@ -475,7 +476,25 @@ test.describe('settings hierarchy: type', () => {
 })
 
 test.describe('settings hierarchy: measure', () => {
-  test('at 1440 the page column is 960px, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
+  test('from 768 to 1199 the cards reach the right edge of the frame', async ({ page }) => {
+    watch(page, 'a person on a tablet or a small laptop')
+    await stubPrices(page)
+    await signIn(page, { plan: 'pro', subscription: proSub() })
+    await go(page, '/settings')
+    for (const width of [768, 1024, 1199]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const id of ['accessibility', 'language', 'data', 'privacy']) {
+        await openSection(page, id)
+        const gap = await page.locator(`#set-${id}`).evaluate((el) => {
+          const edge = document.querySelector('.settings-content').getBoundingClientRect().right
+          return edge - Math.max(...[...el.querySelectorAll('.settings-card')].map((c) => c.getBoundingClientRect().right))
+        })
+        expect(Math.abs(gap), `${id} at ${width}: the cards stop ${gap}px short of the frame`).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+
+  test('at 1440 the page column fills the frame, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
     watch(page, 'a person on a wide screen')
     await stubPrices(page)
     await signIn(page, { plan: 'pro', subscription: proSub() })
@@ -484,12 +503,17 @@ test.describe('settings hierarchy: measure', () => {
     const width = (selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().width)
     for (const id of ['account', 'support', 'accessibility', 'language', 'data', 'privacy']) {
       await openSection(page, id)
-      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(960, 0)
+      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(1168, 0)
       const cards = await page.locator(`#set-${id} .settings-card`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
       expect(cards.length, `${id}: no card found`).toBeGreaterThan(0)
       // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
-      const cap = id === 'account' || id === 'support' ? 960.5 : 760.5
+      const cap = id === 'account' || id === 'support' ? 1168.5 : 760.5
       for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
+      const gap = await page.locator(`#set-${id}`).evaluate((el) => {
+        const edge = document.querySelector('.settings-content').getBoundingClientRect().right
+        return edge - Math.max(...[...el.querySelectorAll('.settings-card')].map((c) => c.getBoundingClientRect().right))
+      })
+      expect(Math.abs(gap), `${id}: the cards stop ${gap}px short of the frame`).toBeLessThanOrEqual(2)
     }
     await openSection(page, 'accessibility')
     expect(await width('#set-accessibility .settings-card'), 'a single-column card is not held at 760px').toBeCloseTo(760, 0)

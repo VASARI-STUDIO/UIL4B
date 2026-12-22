@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { themeById } from '../../config/exportFormats'
-import { proRows } from '../../config/planFacts'
+import { THEME_FACTS, proRows } from '../../config/planFacts'
 import { usePrices } from '../../hooks/usePrices'
 import { useProLayer } from '../../contexts/ProLayerContext'
 import { FreeList, ProList } from './PlanLists'
@@ -139,7 +139,7 @@ export default function HomePlans() {
                   <h3 className="hpl-plan">Pro</h3>
                   {facts?.trialBadge && <span className="hpl-badge">{facts.trialBadge}</span>}
                 </div>
-                <p className="hpl-tagline">Full Access &amp; Every Export Theme.</p>
+                <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
                 {facts && (
                   <>
                     <p className="hpl-price">

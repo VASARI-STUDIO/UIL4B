@@ -79,7 +79,7 @@ export default function SpectrumMobile() {
         <section className="mk-intro mk-intro--solo mk-wrap" aria-labelledby="mk-h1">
           <div className="mk-intro-copy">
             <h1 className="mk-h1" id="mk-h1">The same tools on a phone.</h1>
-            <p className="mk-lead">Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.</p>
+            <p className="mk-lead">Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.</p>
             <InkPill to="/projects">Open the toolkit</InkPill>
           </div>
         </section>

@@ -46,9 +46,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SURFACE_LINE, line } from '../src/data/positioning.js'
 import { AI_LIMITS } from '../src/config/plans.js'
-import { FREE_TOOL_EXPORT_LINE } from '../src/config/planFacts.js'
-import { freeFormats, proOnlyFormats, unbuiltFormats } from '../src/config/exportFormats.js'
-import { cheapestPerMonth, formatMoney, resolvePlanLadder } from '../src/config/planLadder.js'
+import { FREE_TOOL_EXPORT_LINE, THEME_FACTS, numberWord } from '../src/config/planFacts.js'
+import { freeFormats, unbuiltFormats } from '../src/config/exportFormats.js'
 import { CREATE_GROUPS, DISCOVER_GROUPS, createTools } from '../src/data/toolTree.js'
 import { LEARN_ARTICLES } from '../src/data/learnIndex.js'
 import { COMPARE_ROUTES } from './compare-copy.mjs'
@@ -56,7 +55,7 @@ import { pageName } from '../src/data/routeMetaMap.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { TOOL_ENTRIES } from '../src/data/toolIndex.js'
 import { canonicalUrl } from '../src/utils/routeMeta.js'
-import { CURRENCY_CODE, pricingSentence } from './site-pricing.mjs'
+import { priceLine, pricingSentence } from './site-pricing.mjs'
 import { prerenderRoutes } from './route-matrix.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -153,12 +152,8 @@ export function llmsClaims() {
   // The UI kit is named on its own: it is not a style guide format.
   const kit = freeFormats().filter((f) => f.kit).map(shortName)
   const free = freeFormats().filter((f) => !f.kit).map(shortName)
-  const pro = proOnlyFormats().map((f) => f.name)
   const unbuilt = unbuiltFormats().map((f) => f.name)
-  const lead = cheapestPerMonth(resolvePlanLadder())
-  const proPrice = lead
-    ? `from ${formatMoney(lead.perMonth, lead.currency)} ${CURRENCY_CODE} a month`
-    : 'priced on the plans page'
+  const proPrice = priceLine() || 'priced on the plans page'
   // Every code copy is free and each tool gives Free one image download; the kits are the
   // part that is priced by format. A list that comes back empty drops its
   // clause rather than printing "in ." to a crawler.
@@ -166,7 +161,8 @@ export function llmsClaims() {
     kit.length ? `${listNames(kit)} export` : '',
     free.length ? `style guide export in ${listNames(free)}, with a "Made with UI L4B" footer line` : '',
   ].filter(Boolean)
-  const proAdds = pro.length ? `adds ${listNames(pro)} and every other export format` : 'adds every other export format'
+  // The guidelines come free in the free kit, so Pro is named by the kits it adds.
+  const proAdds = `adds the other ${numberWord(THEME_FACTS.proCount)} kits and every export format`
   return {
     summary: `${line(SURFACE_LINE.llmsSummary)} ${pricingSentence()}`,
     freePlan: `Free: ${AI_LIMITS.free.daily} AI generations a day and ${AI_LIMITS.free.monthly} a month; `
