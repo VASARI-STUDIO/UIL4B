@@ -607,10 +607,10 @@
    a see-through bar would show the page through it. */
 .cc [inert] :is(.cc-details, .tl-export-btn), .cc :is(.cc-details, .tl-export-btn)[inert] { opacity: .35; filter: grayscale(1); }
 
-/* Very short phone (600px tall and under): the preview's room comes from the chrome above it. The two
+/* Short phone (720px tall and under): the preview's room comes from the chrome above it. The two
    fields sit side by side with their words over them, the ratio card is one slim row, and the toolbar,
    gaps, scene row and the Form sample's rows close up. Every control stays, at 44px. */
-@media (max-width: 767px) and (max-height: 600px) {
+@media (max-width: 767px) and (max-height: 720px) {
   .cc .tl-toolbar { padding-block: var(--s-1); }
   .cc .tl-grid, .cc .tl-main { gap: var(--s-1); }
   .cc .cc-pairbar { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); grid-template-rows: auto; gap: 2px; align-items: end; }
