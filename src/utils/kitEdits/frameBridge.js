@@ -18,7 +18,33 @@ const CSP_META = /<meta http-equiv="Content-Security-Policy" content="[^"]*">/i
 const NUM_LIMIT = 100000
 const MAX_WORDS = 200
 
+/**
+ * Where the word's tag goes: beside the word `r`, then above, below or before it, then further up or down, taking the first place that
+ * covers none of the page's words (`texts`, boxes {x,y,w,h}) and stays inside `area` (the part of the page on screen); failing that,
+ * the one that covers least. Runs inside the frame too (its
+ * source is put into the bridge), so it uses nothing from outside itself.
+ */
+export function placeTag(r, w, h, area, u, texts) {
+  var e = 4 * u, l = area.x + e, top = area.y + e, rt = area.x + area.w - e, bt = area.y + area.h - e
+  var mid = r.y + r.h / 2 - h / 2, x = Math.max(l, Math.min(r.x, rt - w)), above = r.y - 8 * u - h, below = r.y + r.h + 8 * u
+  var at = [[r.x + r.w + 12 * u, mid], [x, above], [x, below], [r.x - 12 * u - w, mid]]
+  for (var k = 1; k <= 6; k++) at.push([x, above - k * (h + e)], [x, below + k * (h + e)])
+  var best = null, least = Infinity
+  for (var i = 0; i < at.length; i++) {
+    var px = at[i][0], py = at[i][1], cover = 0
+    if (px < l || py < top || px + w > rt || py + h > bt) continue
+    for (var j = 0; j < texts.length; j++) {
+      var t = texts[j]
+      cover += Math.max(0, Math.min(px + w, t.x + t.w) - Math.max(px, t.x)) * Math.max(0, Math.min(py + h, t.y + t.h) - Math.max(py, t.y))
+    }
+    if (cover < least) { best = { x: px, y: py }; least = cover }
+    if (!cover) break
+  }
+  return best || { x: x, y: Math.max(top, above >= top ? above : below) }
+}
+
 export const BRIDGE_SOURCE = `(function () {
+  var placeTag = ${placeTag};
   var TAG = ${JSON.stringify(FRAME_TAG)};
   var slots = new Map(), unit = 1, hoverId = '', markId = '', label = '', layer = null, hoverLayer = null, tag = null;
   function send(m) { m.tag = TAG; parent.postMessage(m, '*'); }
@@ -76,17 +102,18 @@ export const BRIDGE_SOURCE = `(function () {
     });
     send({ t: 'defaults', list: list.slice(0, 200) });
   }
-  // How much room is to the right of the words before the next slot on the same band, so the tag never covers a neighbour.
-  function roomRight(id, r) {
-    var best = document.body.clientWidth - (r.x + r.w);
-    slots.forEach(function (list, other) {
-      if (other === id) return;
-      for (var i = 0; i < list.length; i++) {
-        var o = rectOf(list[i]);
-        if (o.x >= r.x + r.w - 1 && o.y < r.y + r.h && o.y + o.h > r.y) best = Math.min(best, o.x - (r.x + r.w));
-      }
-    });
-    return best;
+  // The boxes of every line of words the page draws, but the marked one's own and the marks'.
+  function wordBoxes(skip) {
+    var out = [], o = document.body.getBoundingClientRect(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (var n = walk.nextNode(); n; n = walk.nextNode()) {
+      var p = n.parentElement;
+      if (!n.nodeValue.trim() || !p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || skip.contains(n) || (layer && layer.contains(n))) continue;
+      var r = document.createRange();
+      r.selectNodeContents(n);
+      var list = r.getClientRects();
+      for (var i = 0; i < list.length; i++) if (list[i].width > 0 && list[i].height > 0) out.push({ x: list[i].left - o.left, y: list[i].top - o.top, w: list[i].width, h: list[i].height });
+    }
+    return out;
   }
   function dark(el) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
@@ -144,14 +171,11 @@ export const BRIDGE_SOURCE = `(function () {
     s.position = 'absolute'; s.whiteSpace = 'nowrap'; s.background = '#E9FF64'; s.color = '#0F0F10'; s.font = '600 ' + 11 * u + 'px/1.2 system-ui, sans-serif';
     s.padding = 2 * u + 'px ' + 6 * u + 'px'; s.borderRadius = 3 * u + 'px'; s.top = '0'; s.left = '0';
     layer.appendChild(t);
-    var w = t.offsetWidth, h = t.offsetHeight, W = document.body.clientWidth;
-    if (roomRight(markId, r) >= w + 16 * u) {
-      s.left = r.x + r.w + 12 * u + 'px'; s.top = Math.max(4 * u, r.y + r.h / 2 - h / 2) + 'px';
-    } else {
-      var above = r.y - 8 * u - h;
-      s.left = Math.max(4 * u, Math.min(r.x, W - 4 * u - w)) + 'px';
-      s.top = Math.max(4 * u, above >= 4 * u ? above : r.y + r.h + 8 * u) + 'px';
-    }
+    // A unit under 1 means the app has zoomed in on the word by 1 / unit: only that window of the page is on screen.
+    var W = document.body.clientWidth, H = document.body.clientHeight, z = Math.min(1, u);
+    var area = { x: Math.max(0, Math.min(W - W * z, r.x + r.w / 2 - W * z / 2)), y: Math.max(0, Math.min(H - H * z, r.y + r.h / 2 - H * z / 2)), w: W * z, h: H * z };
+    var at = placeTag(r, t.offsetWidth, t.offsetHeight, area, u, wordBoxes(el));
+    s.left = at.x + 'px'; s.top = at.y + 'px';
     send({ t: 'rect', id: markId, x: r.x, y: r.y, w: r.w, h: r.h });
   }
   function drawHover() {

@@ -4,6 +4,11 @@
 .xk-eh{gap:var(--s-2);padding:0 12px 0 16px}
 .xk-eh .xk-title{flex:1}
 .xk-eh-u{display:flex;gap:var(--s-1,4px)}
+/* wide: the header's title and buttons sit as far from the top of the panel as from its sides */
+@media (min-width:1200px){
+  .xk[data-kit-editing] .xk-b{grid-template-rows:64px minmax(0,1fr) auto}
+  .xk[data-kit-editing] .xk-hd.xk-eh{height:64px;padding:24px 24px 0}
+}
 
 .xk-ed{gap:20px}
 .xk-tabs{display:flex;position:sticky;top:0;z-index:1}
@@ -155,7 +160,9 @@ button.xk-pn{min-height:44px;justify-content:center}
   .xk[data-kit-editing] .xk-ft{position:sticky;bottom:0;max-height:none;overflow:visible}
   .xk[data-kit-editing] .xk-fileline{display:none}
   .xk[data-kit-editing][data-kb] .xk-ft{display:none}
-  .xk[data-kit-editing] .xk-tabs{top:-12px}
+  /* the tabs pin 12px under the preview, on a band of the form's own background that fills the gap and both sides */
+  .xk[data-kit-editing] .xk-tabs{top:0}
+  .xk[data-kit-editing] .xk-tabs::after{inset:-12px -16px -8px}
   .xk[data-kit-editing] .xk-tabs button{height:44px}
   .xk-ib:disabled{opacity:.3}
 }
