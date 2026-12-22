@@ -79,3 +79,15 @@ test('390x844: a colour changed in the Details sheet is still in the address aft
   expect(pairIn(page.url())).toEqual([chosen, 'FFFFFF'])
   await ctx.close()
 })
+
+// BREAK: drop the effect on the router's key; the bare address stays and a reload shows the default pair.
+test('choosing Contrast Checker again from the Tools menu keeps the pair in the address', async ({ page }) => {
+  watch(page, 'someone picking the tool they are already on')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
+  await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
+  await page.getByRole('region', { name: 'Tools menu' }).getByRole('link', { name: /Contrast/ }).first().click()
+  await expect.poll(() => pairIn(page.url())).toEqual(['112233', 'EEDDCC'])
+  await page.reload()
+  await expectPair(page)
+})

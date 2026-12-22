@@ -38,6 +38,8 @@
 
 /* Show parts: one outline per group with a failing part, 12px outside its content, no label. */
 .ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:12px;border-radius:2px}
+/* Nothing fails: Show parts outlines the same groups in the pass colour, so the switch always answers. */
+.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:12px;border-radius:2px}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
 .su-signin{display:inline-flex;padding:10px 18px;border:1px solid var(--pair-fg);border-radius:999px;font-size:15px;font-weight:600}
@@ -193,7 +195,8 @@
 .is-narrow .al-acct .al-sum{order:3}
 .is-narrow .al-visual{order:2;margin-top:28px}
 .is-narrow .al-photo{aspect-ratio:16 / 10}
-.is-narrow .al-toast{left:var(--gut);right:var(--gut)}
+.is-narrow .al-toast{left:var(--gut);right:var(--gut);width:auto}
+.is-narrow .al-toast u{margin-left:auto}
 
 /* ── Text: an article page ───────────────────────────────────────────────── */
 .ctd-pg--text,.ctd-pg--form{--gut:56px}
