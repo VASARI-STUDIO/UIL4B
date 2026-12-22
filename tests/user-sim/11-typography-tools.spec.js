@@ -1298,6 +1298,13 @@ test.describe('the font picker is browsable', () => {
       expect(clipped.map((s) => `${s.name} ${s.lines} lines in a ${s.clamp}-line clamp @${s.px}px`),
         `@${width}: these specimens are trimmed or overflow their tile`).toEqual([])
 
+      // Close what is open before the next width: an open sheet holds a history
+      // entry on a phone, and widening the window hands it back mid-load.
+      while (await page.getByRole('dialog').count()) {
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(400)
+      }
+
       // And the specimen is still SET at a readable size rather than shrunk to
       // fit — the other way this could go green.
       const tiny = seen.filter((s) => s.px < 13)
