@@ -107,7 +107,8 @@ export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
             <tbody>{RATIO_ROWS.map(([r, n, s]) => <tr key={r}><td>{r}</td><td>{n}</td><td>{s}</td></tr>)}</tbody>
           </table>
         </div>
-        <aside>
+        {/* Sample page content, so it is not announced as a landmark of this site. */}
+        <aside role="presentation">
           <div className="tv-h3" data-role="heading">On this page</div>
           {CONTENTS.map((c, i) => <span key={c} className={i === 0 ? 'tv-a tv-on' : 'tv-a'} data-role="body">{c}</span>)}
           <div className="tv-try">
