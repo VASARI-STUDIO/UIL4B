@@ -21,7 +21,7 @@ export function tints(theme, size, ctx) {
   s += t(P, { id: 'text-b', f: 'm', x: a4 ? g.col(0) : cx0, y: a4 ? 1008 : 620, size: 12, c: 'quiet', h: B.copy.tintsKey });
   STEP_NAMES.forEach((n, k) => { s += t(P, { id: 'text-c', f: 'm', x: cx0 + k * (ch + cg), y: 96, w: ch, ta: 'center', size: 12, c: 'quiet', h: String(n) }); });
   fieldList().forEach((field, i) => {
-    const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = ownRamp(field, theme.source?.tintScale?.ten), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();
+    const y = y0 + i * pitch, sy = a4 ? y + 32 : y, R = ownRamp(field, theme.source?.tintScale), lo = Math.max(0, Math.min(R.best - 3, 5)), levels = R.steps.slice(lo, lo + 5).map((x) => x.hex).reverse();
     s += t(P, { id: 'text-d', x: g.col(0), y, size: a4 ? g.body.size : 16, wt: 500, h: fieldName(theme, i) });
     s += t(P, { id: 'text-e', f: 'm', ...(a4 ? { x: g.col(1), y: y + 3 } : { x: g.col(0), y: y + 28 }), size: 12, c: 'quiet', h: field.toUpperCase() });
     const sp = heat(P, { ...B.artefact.heat.before, at: 0.2 + (i % 3) * 0.22, mode: B.artefact.heat.before.mode + (i % 3 - 1) * 0.04, x: sx, y: sy, w: sw, h: sh, cell: 8, hi: field, lo: C.paper, seed: i + 1, steps, gain: 1.7, tint: levels });

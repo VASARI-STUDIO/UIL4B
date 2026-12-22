@@ -149,7 +149,7 @@ function ramps(theme, size, ctx) {
   let s = '';
   cs.forEach((c, r) => {
     // the colour the Tints tool scales shows the person's own ten steps
-    ownRamp(c.hex, theme.source?.tintScale?.ten).steps.forEach((st, i) => {
+    ownRamp(c.hex, theme.source?.tintScale).steps.forEach((st, i) => {
       const tt = T(st.hex).ink, y = y0 + r * rh;
       s += rect(P, { x: i * cw, y, w: Math.ceil(cw), h: rh, bg: st.hex });
       s += t(P, { id: 'text', f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });
