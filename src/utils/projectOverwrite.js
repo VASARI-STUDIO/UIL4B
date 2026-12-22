@@ -1,0 +1,106 @@
+// Saving the working design over a project that is already saved.
+//
+// The working design is often only part of a system: a blank board, or a font
+// pair and nothing else. A part it does not hold must never empty the same part
+// of the project, so each part is taken from the board only when the board has
+// one. DOM-free and React-free so a unit test can pin it.
+
+import { DEFAULT_DESIGN } from '../data/designDefaults.js'
+import { designsMatch } from './parkedDesign.js'
+import { tintScaleOf, tintsCurrent, hasTints } from './projectTints.js'
+import { partsPresent } from './userHome.js'
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+
+const PARTS = [
+  { id: 'palette', name: 'palette', key: 'palette' },
+  { id: 'type-scale', name: 'type scale', key: 'typeScale' },
+  { id: 'fonts', name: 'font pair', key: 'fonts' },
+  { id: 'semantic', name: 'semantic colours', key: 'states' },
+]
+// Work a project keeps beside its four parts.
+const EXTRAS = { gradient: 'gradient', logo: 'logo', keptTints: 'kept tints', identity: 'brand details' }
+const HANDLED = new Set([...PARTS.map((p) => p.key), 'tints', 'chosen', 'identity', 'source'])
+
+const isBlank = (v) => v === null || v === undefined || v === ''
+  || (Array.isArray(v) && v.length === 0) || (isObj(v) && Object.values(v).every(isBlank))
+const holds = (key, design) => !isBlank(design?.[key])
+  && !designsMatch({ [key]: design[key] }, { [key]: DEFAULT_DESIGN[key] })
+const sameAt = (key, a, b) => designsMatch({ [key]: a?.[key] }, { [key]: b?.[key] })
+const colours = (design) => (design?.palette?.colors || []).join().toLowerCase()
+
+/**
+ * What saving `board` over `saved` would do.
+ *   design    the design to store
+ *   replaced  names of saved parts that would change to the board's
+ *   kept      names of saved parts the board has nothing for
+ *   empty     the board holds nothing at all
+ *   unchanged storing it would change nothing
+ */
+export function planOverwrite(saved, board) {
+  const mine = saved || {}
+  // An entry that is missing altogether reads as the default, not as a choice.
+  const theirs = { ...DEFAULT_DESIGN, ...board }
+  const has = partsPresent(theirs)
+  const had = partsPresent({ ...DEFAULT_DESIGN, ...mine })
+  const design = { ...theirs, ...mine }
+  delete design.source
+  const chosen = { ...mine.chosen }
+  const replaced = []
+  const kept = []
+  let found = false
+
+  for (const { id, name, key } of PARTS) {
+    // A change too small to count as a part still beats having nothing.
+    const wins = has[id] || (!had[id] && holds(key, theirs))
+    if (!wins) {
+      if (had[id]) kept.push(name)
+      continue
+    }
+    found = true
+    design[key] = theirs[key]
+    delete chosen[id]
+    if (theirs.chosen?.[id] === true) chosen[id] = true
+    if (id === 'palette') {
+      design.tints = theirs.tints
+      // A ramp drawn by hand for this same colour is still its ramp.
+      if (!hasTints(theirs) && tintsCurrent({ ...theirs, tints: mine.tints })) design.tints = mine.tints
+      if (had.palette && colours(mine) !== colours(theirs)) replaced.push(name)
+      else if (hasTints(mine) && tintScaleOf(mine).join() !== tintScaleOf(design).join()) replaced.push('tints')
+    } else if (had[id] && !sameAt(key, mine, theirs)) replaced.push(name)
+  }
+  if (Object.keys(chosen).length) design.chosen = chosen
+  else delete design.chosen
+
+  // Brand details are separate answers, so one left blank keeps the saved one.
+  const answers = Object.entries(theirs.identity || {}).filter(([, v]) => !isBlank(v))
+  if (answers.length) {
+    found = true
+    design.identity = { ...mine.identity, ...Object.fromEntries(answers) }
+    if (answers.some(([k, v]) => !isBlank(mine.identity?.[k]) && mine.identity[k] !== v)) replaced.push(EXTRAS.identity)
+  }
+
+  for (const key of Object.keys(theirs)) {
+    if (HANDLED.has(key) || !holds(key, theirs)) continue
+    found = true
+    design[key] = theirs[key]
+    if (holds(key, mine) && !sameAt(key, mine, theirs)) replaced.push(EXTRAS[key] || 'other settings')
+  }
+  for (const key of Object.keys(EXTRAS)) {
+    if (!isBlank(mine[key]) && isBlank(theirs[key]) && key !== 'gradient') kept.push(EXTRAS[key])
+  }
+  if (holds('gradient', mine) && !holds('gradient', theirs)) kept.push(EXTRAS.gradient)
+
+  return {
+    design: found ? design : mine,
+    replaced: [...new Set(replaced)],
+    kept,
+    empty: !found,
+    unchanged: !found || designsMatch(design, mine),
+  }
+}
+
+/** "palette", "palette and logo", "palette, type scale and logo" */
+export const listNames = (names) => (names.length < 2
+  ? names.join('')
+  : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)

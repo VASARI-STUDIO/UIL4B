@@ -16,7 +16,8 @@ import { onAccountApplied } from '../utils/accountEvents'
 import { registerAccountFlush, registerUnsentCheck, registerUnstoredCheck } from '../hooks/useFirestoreSync'
 import { createUnsentTracker } from '../utils/unsentTracker'
 import { projectSnapshot } from '../utils/designPatch'
-import { PARKED_KEY, PARKED_SHELF_KEY, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
+import { planOverwrite } from '../utils/projectOverwrite'
+import { PARKED_KEY, PARKED_SHELF_KEY, designsMatch, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
 import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stampEdited } from '../utils/kitSession'
 import { editKey } from '../utils/brandKitChooser'
 import { addSavedColour } from '../utils/savedColours'
@@ -29,6 +30,7 @@ const ProjectContext = createContext()
 const PUT_ASIDE = 'Started a new brand kit. Your last one is in Your workspace.'
 const PUT_ASIDE_OPENED = 'Your unsaved brand kit is in Your workspace.'
 // A save that reached neither this browser's storage nor the account, and one with no project left to update.
+const UNDO_LATE = 'That project has changed since, so it was left as it is now.'
 const UPDATE_GONE = 'That project was deleted, so it wasn’t updated. Your work is kept here. Save it as a new project.'
 
 // Offline, a change storage refuses would live only until the tab closes, so a
@@ -481,21 +483,61 @@ export function ProjectProvider({ children }) {
     updateProject(id, { name: name.trim() })
   }, [updateProject])
 
+  // What saving the working design over this project would replace and keep (utils/projectOverwrite).
+  // Null when there is no such project any more.
+  const overwritePlan = useCallback((id) => {
+    const project = latestProjects().find((p) => p.id === id)
+    return project ? planOverwrite(project.design, projectSnapshot(design)) : null
+  }, [design, latestProjects])
+
   // `opts` folds a caller's same-event changes into the saved copy, as saveProject does.
+  // A part the working design does not hold keeps its saved version. The exception is a design
+  // opened from this same project: it began with every part, so one that is back on its default
+  // was put there. `opts.keepMissing` is for a control that cannot show the difference.
   // Throws when there is no such project any more, so no caller can report an update that did not happen.
+  // Returns an undo, which throws in words when it can no longer put the project back.
   const overwriteProject = useCallback((id, opts = {}) => {
-    if (!userKey) return
+    if (!userKey) return undefined
     if (!latestProjects().some((p) => p.id === id)) {
       reloadProjects()
       throw new Error(UPDATE_GONE)
     }
-    const next = changeExisting(projectStore, userKey, id, (p) => (
-      { ...p, design: JSON.parse(JSON.stringify(projectSnapshot(design, opts))), updatedAt: new Date().toISOString() }
-    ), holdRefused())
+    const whole = design.source?.projectId === id && !opts.keepMissing
+    const board = projectSnapshot(design, opts)
+    let before = null
+    let after = null
+    const next = changeExisting(projectStore, userKey, id, (p) => {
+      before = p.design
+      after = JSON.parse(JSON.stringify(whole ? board : planOverwrite(p.design, board).design))
+      return { ...p, design: after, updatedAt: new Date().toISOString() }
+    }, holdRefused())
     if (!next) throw notSavedError()
     setAllProjects(next)
-    setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id } }))
-  }, [design, userKey, latestProjects, reloadProjects, projectStore])
+    const boardBefore = design
+    if (whole) setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id } }))
+    else {
+      const now = { ...DEFAULT_DESIGN, ...after, source: { projectId: id } }
+      designRef.current = now
+      setDesign(now)
+    }
+
+    return () => {
+      if (uidRef.current !== uid) throw new Error(UNDO_LATE)
+      const held = latestProjects().find((p) => p.id === id)
+      if (!held || !designsMatch(held.design, after)) { reloadProjects(); throw new Error(UNDO_LATE) }
+      const undone = changeExisting(projectStore, userKey, id, (p) => (
+        { ...p, design: before, updatedAt: new Date().toISOString() }
+      ), holdRefused())
+      if (!undone) throw notSavedError()
+      setAllProjects(undone)
+      // The board goes back too, unless it has been worked on since.
+      if (designsMatch(designRef.current, after)) {
+        designRef.current = boardBefore
+        setDesign(boardBefore)
+        remountTool()
+      }
+    }
+  }, [design, uid, userKey, latestProjects, reloadProjects, projectStore, remountTool])
 
   // Open a saved project as the working design. Unsaved work already on the
   // board is parked first. Returns true when it was parked (so a caller with a
@@ -842,6 +884,7 @@ export function ProjectProvider({ children }) {
     saveProject,
     duplicateProject,
     overwriteProject,
+    overwritePlan,
     // Exported for the workspace's project icon, which is stored ON the project so it syncs with
     // it. An icon write passes { touch: false } and stamps `iconAt` instead of `updatedAt`, so
     // choosing an icon never changes when a project was last edited.
