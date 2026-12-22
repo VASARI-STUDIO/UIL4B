@@ -43,8 +43,9 @@ for (const viewport of SIZES) {
       await page.getByRole('tab', { name: 'Animation', exact: true }).tap()
       await shown(page).locator('input[type=file]').first().setInputFiles(await makeFrames(page))
       await shown(page).getByRole('button', { name: 'Build GIF' }).tap()
-      // BREAK: put "about 9 MB" back in JobStatus.jsx.
-      await expect(shown(page).locator('.fc-status')).toContainText('about 31 MB')
+      // About 9 MB is downloaded; 32 MB is its unpacked size.
+      // BREAK: say "about 31 MB" in JobStatus.jsx.
+      await expect(shown(page).locator('.fc-status')).toContainText('about 9 MB')
       const bar = shown(page).locator('.fc-actionbar-row')
       const download = bar.getByRole('button', { name: /^Download GIF/ })
       await expect(download).toBeVisible({ timeout: 120_000 })

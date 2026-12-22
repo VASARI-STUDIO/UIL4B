@@ -343,7 +343,7 @@ export default function FileConverter({ toast }) {
             <p>
               It all runs in your browser and your files are never uploaded. Image
               conversion works offline. The video tools download a converter engine,
-              about 31 MB, from a public code CDN the first time you use one, then keep
+              about 9 MB, from a public code CDN the first time you use one, then keep
               it cached.
             </p>
             {/* A .blend file is written only by Blender itself. */}
@@ -1638,7 +1638,7 @@ function VideoConvert({ toast, visible, onHold }) {
     const target = fmt
     let ffmpeg
     try {
-      // The size sentence is the promise; the bytes are the evidence.
+      // The 9 MB sentence is the promise; the share arrived is the evidence.
       // Measured 2026-09-09: the engine download showed a spinner and that one
       // sentence for its whole duration, at every width — on a phone connection
       // that is a minute of nothing moving. JobStatus shows the count against
