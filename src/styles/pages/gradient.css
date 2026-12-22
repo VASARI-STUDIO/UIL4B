@@ -1767,3 +1767,11 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   .grd .grd-stage { aspect-ratio: auto; height: var(--grd-phone-stage, 280px); max-height: none; }
 }
 .grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > .tl-sec-head { margin-top: 0; padding-top: 0; }
+
+/* The PNG's shape, above its download row in the Save or share menu. */
+.grd .grd-shape-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 4px 4px 10px;
+  font-size: 13px; font-weight: 500;
+}
+.grd .grd-shape-row .tl-pills { flex-wrap: nowrap; }

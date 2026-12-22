@@ -41,7 +41,7 @@ export const COMPARE = {
       ['Contrast checker', 'Yes: “Calculate the contrast ratio of text and background colors.”', 'Yes. Tests normal text AA 4.5:1 and AAA 7:1, large text AA 3:1 and AAA 4.5:1, and interface parts at 3:1, and offers the nearest colours that pass.'],
       ['Tint and shade scale, 50 to 950', 'Tailwind colours tool: “Create and preview your tailwind palettes on real UI designs”.', 'Yes. 9, 11 or 13 steps, named 50 to 950, spaced by perceived lightness or evenly.'],
       ['Type scale and font pairing', 'Not in its Tools menu on 12 December. It lists “Free Fonts” under Discover.', 'Type scale generator with CSS, Tailwind and SCSS output, plus font pairing and a Google Fonts gallery.'],
-      ['Gradients', 'Gradient maker and gradient palettes.', 'Linear, radial and conic gradients; copy the CSS or a Tailwind class.'],
+      ['Gradients', 'Gradient maker and gradient palettes.', 'Linear, radial, conic and mesh gradients; copy the CSS or a Tailwind class.'],
       ['Apps and plugins', 'iOS app, Figma plugin, Adobe extension and Chrome extension.', 'Runs in the browser.'],
       ['AI', '“Color Bot”: “Chat with our AI-powered bot and get color suggestions”.', 'An alt text generator, which needs a free account. No colour chatbot.'],
       ['Export', 'A palette export dialog that lists PDF, image, CSS, ASE and SVG.', 'CSS variables and hex copy are free with no account. A palette image download needs a free account.'],

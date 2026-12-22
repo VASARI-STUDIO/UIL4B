@@ -162,6 +162,8 @@ html:has(.fpr-sheet-layer) .fbd-overlay { z-index: 150; }
 .fpr-sheet .fpr-lock { grid-area: 2 / 1 / 3 / -1; justify-self: end; margin-inline-start: 0; }
 .fpr-sheet .fpr-fam-acts { grid-area: 3 / 1 / 4 / 2; display: flex; gap: 8px; }
 .fpr-sheet .fpr-wmenu { grid-area: 3 / 2 / 4 / 3; }
+/* The failed-font notice gets a whole row, under the buttons and any weights. */
+.fpr-sheet .fpr-fam-fail { grid-area: 5 / 1 / 6 / -1; }
 .fpr-sheet .fpr-suggest { padding: 16px 4px 8px; }
 .fpr-sheet .fpr-suggest-grid { margin: 0 -8px; }
 
@@ -287,7 +289,7 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
 .fpr-page .fpr-pill-l { font-size: 12px; line-height: 12px; color: var(--tl-dim); }
 /* The name wraps to a second line (12px, the floor) rather than cutting to "Instrum…", so the
    Heading and Body pills read as the two families they are. */
-.fpr-page .fpr-pill-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; font-family: var(--fpr-fam-ff, var(--font)); font-weight: var(--fpr-fam-fw, 400); font-size: 12px; line-height: 12px; overflow-wrap: anywhere; text-align: start; }
+.fpr-page .fpr-pill-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; font-family: var(--fpr-fam-ff, var(--font)); font-weight: var(--fpr-fam-fw, 400); font-size: 12px; line-height: 12px; text-align: start; }
 @media (max-width: 767px) {
   .fpr-page .fpr-dock .fpr-copy-primary { margin-left: 0; flex: none; }
   .fpr-page .fpr-dock-save { flex: none; }
@@ -297,6 +299,10 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
   .fpr-page .fpr-dock .svt-trigger .svt-trigger-label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
+}
+/* Four items share 336px at 360: the pills give their side padding to the name. */
+@media (max-width: 389px) {
+  .fpr-page .fpr-pill { padding-inline: 8px 4px; }
 }
 /* At 359px and below the row cannot hold four items: Save lives in More. */
 @media (max-width: 359px) {

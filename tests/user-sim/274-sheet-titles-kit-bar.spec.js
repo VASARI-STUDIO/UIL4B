@@ -24,6 +24,8 @@ import { go, watch } from './helpers.js'
 
 const ROUTE = '/create/type-scale'
 const NAME = 'Scale ratio'
+// A phone shows the mobile end of the scale, and the dropdown says so.
+const PHONE_NAME = 'Mobile ratio'
 
 const head = (page) => page.locator('.menu-select-sheet-head')
 const trigger = (page) => page.locator('#tsc-ratio')
@@ -42,11 +44,11 @@ test.describe('Phone dropdown sheets', () => {
     watch(page, 'phone user opening the Scale ratio dropdown')
     await openPage(page)
     await trigger(page).click()
-    const list = page.getByRole('listbox', { name: NAME })
+    const list = page.getByRole('listbox', { name: PHONE_NAME })
     await expect(list).toBeVisible()
 
     // The title is the listbox's own name, drawn in full and inside the sheet.
-    await expect(head(page).locator('.menu-select-sheet-title')).toHaveText(NAME)
+    await expect(head(page).locator('.menu-select-sheet-title')).toHaveText(PHONE_NAME)
     const geo = await page.evaluate(() => {
       const h = document.querySelector('.menu-select-sheet-head').getBoundingClientRect()
       const l = document.querySelector('.menu-select-list').getBoundingClientRect()

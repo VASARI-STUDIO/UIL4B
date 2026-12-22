@@ -20,6 +20,7 @@
 const page = {
   Checkout: () => import('../pages/Checkout'),
   Community: () => import('../pages/Community'),
+  CommunityPiece: () => import('../pages/CommunityPiece'),
   Compare: () => import('../pages/Compare'),
   Credits: () => import('../pages/Credits'),
   DesignPrinciples: () => import('../pages/DesignPrinciples'),
@@ -108,6 +109,7 @@ function loaderFor(pathname) {
   // /learn/<guide>: every other single-segment Learn path is LearnArticle.
   if (/^\/learn\/[^/]+$/.test(p)) return page.LearnArticle
   if (/^\/compare\/[^/]+$/.test(p)) return page.Compare
+  if (/^\/community\/[^/]+$/.test(p)) return page.CommunityPiece
   return undefined
 }
 

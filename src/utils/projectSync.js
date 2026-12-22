@@ -286,6 +286,18 @@ export function payloadBytes(payload) {
   return encoder.encode(JSON.stringify(payload ?? null)).length
 }
 
+/** What is true of a change the browser refused to store: only the open tab has it. */
+export const UNSTORED_MESSAGE = 'Some changes couldn’t be saved in this browser. Keep this tab open until they reach your account.'
+
+/**
+ * Say how a save went: `message` when it was stored, and the plain fact when
+ * the browser refused it (`held`), whatever the account does with it later.
+ */
+export function sayKept(say, held, message, ...rest) {
+  if (held) say?.(UNSTORED_MESSAGE, 'error')
+  else say?.(message, ...rest)
+}
+
 /**
  * The sentence the user reads when sync stops.
  *
@@ -293,15 +305,19 @@ export function payloadBytes(payload) {
  * that names its cause is the whole point of the fix, and a component that
  * mapped error codes to prose would put that mapping out of reach of a unit
  * test. Every branch says the same two things first — your work is safe, and
- * this device is still the copy that has it.
+ * this device is still the copy that has it, unless `held`: the browser
+ * refused a write, so those changes live only in the open tab.
  */
-export function syncFailureMessage(reason, detail) {
-  const safe = 'Everything is still saved on this device.'
+export function syncFailureMessage(reason, detail, { held = false } = {}) {
+  const safe = held
+    ? UNSTORED_MESSAGE
+    : 'Everything is still saved on this device.'
   if (reason === 'too-large') {
     return `Your projects are too large to sync to your account (${detail || 'over the size limit'}). ${safe} Deleting or archiving a project with a large logo will let syncing resume.`
   }
   if (reason === 'permission-denied') {
-    return `Your account refused the sync. ${safe} Signing out and back in usually clears it.`
+    // Signing out drops what only this tab holds, so it is not suggested then.
+    return `Your account refused the sync. ${safe}${held ? '' : ' Signing out and back in usually clears it.'}`
   }
   if (reason === 'offline') {
     return `Your projects aren’t syncing. This device looks offline. ${safe} Syncing resumes on its own once you’re back.`
@@ -418,16 +434,54 @@ export async function pullRemoteProjects(fs, uid, opts = {}) {
 }
 
 /**
+ * Settle one project, or one delete, with whatever its document holds at that
+ * moment, by the rules a pull merges by. In a transaction, so an edit from
+ * another device can't land between the check and the write.
+ *
+ * @returns {{ wrote: boolean, holds: object }} `holds` is what the document has now
+ */
+async function settleUnread(fs, uid, id, { project = null, deletedAt = null, now }) {
+  const ref = projectRef(fs, uid, id)
+  return fs.runTransaction(fs.db, async (tx) => {
+    const snap = await tx.get(ref)
+    const there = snap.exists() ? snap.data() || {} : {}
+    const theirs = there.project && !there.deletedAt ? there.project : null
+    const merged = mergeProjects(project ? [project] : [], theirs ? [theirs] : [], {
+      localTombstones: deletedAt ? { [id]: deletedAt } : {},
+      remoteTombstones: there.deletedAt ? { [id]: there.deletedAt } : {},
+      now,
+    })
+    const keep = merged.list[0] || null
+    const gone = keep ? null : merged.tombstones[id] || there.deletedAt || null
+    const holds = {
+      updatedAt: keep?.updatedAt || null,
+      iconAt: keep?.iconAt || null,
+      colorsAt: keep?.colorsAt || null,
+      deletedAt: gone,
+    }
+    const same = keep ? !!theirs && projectListsEqual([keep], [theirs]) : gone === (there.deletedAt || null)
+    if (same) return { wrote: false, holds }
+    tx.set(ref, { project: keep, updatedAt: holds.updatedAt, deletedAt: gone, _updatedAt: now })
+    return { wrote: true, holds }
+  })
+}
+
+/**
  * Push the account's projects.
  *
  * NEVER THROWS, and never silently succeeds either — it returns what happened
  * so the caller can put it on screen. `{ ok: false, reason }` is the whole
  * reason this function exists as something other than a setDoc call.
  *
+ * `opts.unread: true` is for an account whose list could not be read. Each
+ * project is then checked against its own document as it is written (see
+ * settleUnread), and nothing is said about the projects this device cannot see.
+ *
  * @returns {{ ok: boolean, reason?: string, bytes?: number, written?: number,
  *             error?: Error }}
  */
 export async function writeRemoteProjects(fs, uid, opts = {}) {
+  const unread = !!opts.unread
   const now = opts.now ?? Date.now()
   // A JSON round-trip strips `undefined`, which Firestore rejects outright —
   // that rejection used to land in an empty catch and stop sync forever.
@@ -455,6 +509,12 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
       const colorsAt = project.colorsAt || null
       if (there && !there.deletedAt && there.updatedAt === updatedAt && (there.iconAt || null) === iconAt
         && (there.colorsAt || null) === colorsAt) continue
+      if (unread) {
+        const settled = await settleUnread(fs, uid, project.id, { project, deletedAt: tombstones[project.id], now })
+        stored.set(project.id, settled.holds)
+        if (settled.wrote) written += 1
+        continue
+      }
       await fs.setDoc(
         projectRef(fs, uid, project.id),
         { project, updatedAt, deletedAt: null, _updatedAt: now },
@@ -465,6 +525,15 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
     }
     for (const [id, deletedAt] of Object.entries(tombstones)) {
       if (stored.get(id)?.deletedAt === deletedAt) continue
+      if (unread) {
+        // Still in the list, so settled above by the same rules.
+        if (list.some((p) => p?.id === id)) continue
+        const settled = await settleUnread(fs, uid, id, { deletedAt, now })
+        // A newer edit there outlives this delete. Noted as answered, so it is not asked again.
+        stored.set(id, settled.wrote ? settled.holds : { ...settled.holds, deletedAt })
+        if (settled.wrote) written += 1
+        continue
+      }
       await fs.setDoc(
         projectRef(fs, uid, id),
         { project: null, updatedAt: null, deletedAt, _updatedAt: now },
@@ -472,6 +541,12 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
       )
       stored.set(id, { updatedAt: null, deletedAt })
       written += 1
+    }
+    if (unread) {
+      // The shared document is only touched. Its index and version describe the whole account, and
+      // a version set here would stop an unread older list from being moved across.
+      await fs.setDoc(legacyRef(fs, uid), { _updatedAt: now }, { merge: true })
+      return { ok: true, written, stored }
     }
     await fs.setDoc(
       legacyRef(fs, uid),
@@ -494,7 +569,7 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
  *
  * SAFE TO RUN TWICE, and the two properties that make it so are worth naming:
  *
- *   1. It is a write-if-newer, not a write. A project whose per-document copy
+ *   1. It is a write-if-newer, not a write, checked again as each one is written. A project whose per-document copy
  *      already carries the same `updatedAt` is skipped, so a second run writes
  *      nothing at all and `migrated` comes back 0.
  *   2. IT NEVER DELETES THE v1 DOCUMENT. `list` is left exactly as it was, as a
@@ -549,12 +624,11 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
         skipped += 1
         continue
       }
-      await fs.setDoc(
-        projectRef(fs, uid, project.id),
-        { project, updatedAt: project.updatedAt || null, deletedAt: null, _updatedAt: now },
-        { merge: false },
-      )
-      migrated += 1
+      // Settled, not written: this can still be running after the pull gave up on it, and an edit or a
+      // delete sent since then is newer than what was read above.
+      const settled = await settleUnread(fs, uid, project.id, { project, now })
+      if (settled.wrote) migrated += 1
+      else skipped += 1
     }
     for (const [id, deletedAt] of Object.entries(tombstones)) {
       const there = already.get(id)
@@ -564,12 +638,9 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
         skipped += 1
         continue
       }
-      await fs.setDoc(
-        projectRef(fs, uid, id),
-        { project: null, updatedAt: null, deletedAt, _updatedAt: now },
-        { merge: false },
-      )
-      migrated += 1
+      const settled = await settleUnread(fs, uid, id, { deletedAt, now })
+      if (settled.wrote) migrated += 1
+      else skipped += 1
     }
     await fs.setDoc(
       legacyRef(fs, uid),

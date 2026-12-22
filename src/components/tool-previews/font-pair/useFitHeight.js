@@ -9,6 +9,8 @@ import { useLayoutEffect } from 'react'
 
 const BELOW = 84
 const MIN = 360
+// A phone gives the host the room there is, down to this, so its footer never sits under the dock.
+const PHONE_MIN = 240
 
 /** Height of everything that follows `el` inside the tool's body, and that body's bottom padding. */
 function phoneBelow(el) {
@@ -23,7 +25,7 @@ function phoneBelow(el) {
   return below
 }
 
-export default function useFitHeight(hostRef, enabled, phone = false, min = MIN) {
+export default function useFitHeight(hostRef, enabled, phone = false, min = phone ? PHONE_MIN : MIN) {
   useLayoutEffect(() => {
     const el = hostRef.current
     if (!el) return undefined

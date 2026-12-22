@@ -79,7 +79,7 @@ export function exportCopy() {
   const free = freeEditionKitNames()
   const pro = kits.filter((n) => n !== free)
   return {
-    body: `Your colour, type and spacing leave as a brand guidelines kit: book PNG pages, a guidelines website or HTML. Pick a kit: ${joinAnd(kits)}.`,
+    body: `Your colour, type and spacing leave as a brand guidelines kit: PNG pages, a guidelines website or HTML. Pick a kit: ${joinAnd(kits)}.`,
     note: free
       ? `${free} is free. ${joinAnd(pro)} ${pro.length === 1 ? 'is' : 'are'} Pro, and so are the other file types.`
       : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro.`,

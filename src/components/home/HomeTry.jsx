@@ -59,7 +59,7 @@ const TOOLS = [
     name: 'Palette Builder',
     short: 'Palette',
     lead: 'Build a full palette from one colour, with tints, shades and accessible pairings.',
-    next: `Your five colours open there. ${numberWord(FREE_SYSTEMS)} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
+    next: `Your five colours open there. ${numberWord(FREE_SYSTEMS, { capital: true })} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
     body: <PaletteTool />,
   },
   {
@@ -67,7 +67,7 @@ const TOOLS = [
     name: 'Icon Library',
     short: 'Icons',
     lead: 'A searchable library of the popular open-source icon packs.',
-    next: `Flip, rotate and copy as SVG. ${numberWord(FREE_PACKS)} packs with a free account; Pro adds ${numberWord(PRO_PACKS)}, with logos, flags and emoji.`,
+    next: `Flip, rotate and copy as SVG. ${numberWord(FREE_PACKS, { capital: true })} packs with a free account; Pro adds ${numberWord(PRO_PACKS)}, with logos, flags and emoji.`,
     body: <IconTool />,
   },
   {

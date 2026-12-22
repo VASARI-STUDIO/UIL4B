@@ -26,7 +26,7 @@ import { readSeed, seedChip } from './palette-helpers.js'
 const LOCKED_MSG = 'Every colour is locked. Unlock one to shuffle.'
 const HEX_HINT = 'Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().'
 // The contrast checker has its own field and its own wording; D19 did not touch it.
-const CONTRAST_HINT = 'Use a hex like #1A2B3C'
+const CONTRAST_HINT = 'Try #1A2B3C'
 
 const phone = (width, height = 844) => ({ viewport: { width, height }, isMobile: true, hasTouch: true })
 
@@ -118,12 +118,12 @@ test.describe('Hex fields that refuse what was typed', () => {
   })
 
   test('the contrast field says why a short wrong value went back', async ({ page }) => {
-    watch(page, 'someone typing red into a contrast field')
+    watch(page, 'someone typing a word that is not a colour')
     await go(page, '/create/contrast')
     const input = page.locator('.cc input.cc-hex-input').first()
     const hint = page.locator('.cc .cc-hint').first()
     const kept = await input.inputValue()
-    await input.fill('red')
+    await input.fill('zzz')
     await expect(hint, 'three characters is not yet a finished attempt').toHaveText('')
     await input.press('Enter')
     await expect(input).toHaveValue(kept)
