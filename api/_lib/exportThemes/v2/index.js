@@ -249,7 +249,8 @@ function guardPages(theme, free, edits, single) {
 // is the page asked for.
 const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours', 'tint-steps': 'The tints, from light to dark' } }
 function addToolPage(theme, themeId, single) {
-  const title = TOOL_ONLY_PAGES[themeId]?.[single]
+  const pages = TOOL_ONLY_PAGES[themeId]
+  const title = pages && Object.hasOwn(pages, single || '') ? pages[single] : ''
   if (!title) return
   const list = theme.pagelist
   const after = (ids) => (ids.includes('palette') ? ids.flatMap((id) => (id === 'palette' ? [id, single] : [id])) : ids)
