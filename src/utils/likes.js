@@ -1,4 +1,4 @@
-// Liked palettes and gradients: the stored ids, and the "Liked" filter's gate.
+// Liked palettes and gradients: the stored ids.
 //
 // The keys are account keys (utils/accountSync.js), so what is written here
 // follows the person between devices; the account announces what it wrote and
@@ -11,7 +11,7 @@ import { onAccountApplied } from './accountEvents.js'
 export const PALETTE_LIKES_KEY = 'vs-palette-likes'
 export const GRADIENT_LIKES_KEY = 'vs-gradient-likes'
 
-const CHANGED_EVENT = 'vs-likes-changed'
+const CHANGED_EVENT = 'uil4b:likes-changed'
 
 export function loadLikes(key, storage = globalThis.localStorage) {
   try {
@@ -41,6 +41,3 @@ export function watchLikes(key, onChange) {
   const off = onAccountApplied([key], () => onChange(loadLikes(key)))
   return () => { window.removeEventListener(CHANGED_EVENT, local); off() }
 }
-
-/** A row matcher that lets through only liked rows, then applies `match`. */
-export const likedOnly = (likes, match) => (row) => (likes.has(row.id) ? match(row) : false)

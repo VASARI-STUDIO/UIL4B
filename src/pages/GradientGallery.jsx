@@ -19,7 +19,7 @@ import { countGallery, gateFor, gradientPublicMatch } from '../utils/galleryCoun
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
 import useLikes from '../hooks/useLikes'
-import { GRADIENT_LIKES_KEY, likedOnly } from '../utils/likes'
+import { GRADIENT_LIKES_KEY } from '../utils/likes'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
 import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
@@ -225,16 +225,15 @@ export default function GradientGallery({ toast }) {
   const liked = tag === 'liked'
   const mood = liked ? 'all' : tag
   const counts = useMemo(() => {
-    const matchOpen = (g) => {
-      if (!matchesGradientFacets(g, mood, types)) return false
-      if (!query) return true
-      const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
-      return hay.includes(query)
-    }
-    const matchPublic = gradientPublicMatch({ tag: mood, types, query })
     return countGallery(rows, split, {
-      matchOpen: liked ? likedOnly(likes, matchOpen) : matchOpen,
-      matchPublic: liked ? likedOnly(likes, matchPublic) : matchPublic,
+      matchOpen: (g) => {
+        if (liked && !likes.has(g.id)) return false
+        if (!matchesGradientFacets(g, mood, types)) return false
+        if (!query) return true
+        const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
+        return hay.includes(query)
+      },
+      matchPublic: gradientPublicMatch({ tag: mood, types, query, ids: liked ? likes : null }),
     })
   }, [rows, split, mood, types, query, liked, likes])
   const visible = counts.open

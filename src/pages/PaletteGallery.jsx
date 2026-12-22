@@ -26,7 +26,7 @@ import { countGallery, gateFor, palettePublicMatch } from '../utils/galleryCount
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
 import useLikes from '../hooks/useLikes'
-import { PALETTE_LIKES_KEY, likedOnly } from '../utils/likes'
+import { PALETTE_LIKES_KEY } from '../utils/likes'
 import { communityBy, paletteMeta } from '../utils/galleryMeta'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -264,18 +264,17 @@ export default function PaletteGallery({ toast }) {
   const liked = group === 'liked'
   const collection = liked ? 'all' : group
   const counts = useMemo(() => {
-    const matchOpen = (palette) => {
-      if (collection !== 'all' && palette.kind !== collection) return false
-      // One line for all eight moods, because there is no per-mood branching
-      // left to get wrong: the classifier answers, the id indexes the answer.
-      if (mood !== 'all' && !moodsById.get(palette.id)[mood]) return false
-      if (q && !haystacks.get(palette.id).includes(q)) return false
-      return true
-    }
-    const matchPublic = palettePublicMatch({ group: collection, mood, query: q })
     return countGallery(rows, split, {
-      matchOpen: liked ? likedOnly(likes, matchOpen) : matchOpen,
-      matchPublic: liked ? likedOnly(likes, matchPublic) : matchPublic,
+      matchOpen: (palette) => {
+        if (liked && !likes.has(palette.id)) return false
+        if (collection !== 'all' && palette.kind !== collection) return false
+        // One line for all eight moods, because there is no per-mood branching
+        // left to get wrong: the classifier answers, the id indexes the answer.
+        if (mood !== 'all' && !moodsById.get(palette.id)[mood]) return false
+        if (q && !haystacks.get(palette.id).includes(q)) return false
+        return true
+      },
+      matchPublic: palettePublicMatch({ group: collection, mood, query: q, ids: liked ? likes : null }),
     })
   }, [rows, split, collection, mood, q, moodsById, haystacks, liked, likes])
   const visible = counts.open

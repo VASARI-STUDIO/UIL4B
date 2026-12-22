@@ -12,7 +12,7 @@ test('both libraries offer a Liked filter', () => {
 })
 
 test('a like is stored, read back and undone', async () => {
-  const { flipLike, loadLikes, likedOnly } = await import('../../src/utils/likes.js')
+  const { flipLike, loadLikes } = await import('../../src/utils/likes.js')
   const data = new Map()
   const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) }
   flipLike('k', 'a', storage)
@@ -20,10 +20,15 @@ test('a like is stored, read back and undone', async () => {
   flipLike('k', 'a', storage)
   const likes = loadLikes('k', storage)
   assert.deepEqual([...likes], ['b'])
-  const match = likedOnly(likes, () => null)
-  assert.equal(match({ id: 'a' }), false)
-  // A liked row that cannot say whether it matches stays unknown.
-  assert.equal(match({ id: 'b' }), null)
+})
+
+test('the public matchers keep only liked rows, without reading colours', async () => {
+  const { palettePublicMatch, gradientPublicMatch } = await import('../../src/utils/galleryCounts.js')
+  const ids = new Set(['b'])
+  for (const match of [palettePublicMatch({ ids }), gradientPublicMatch({ ids })]) {
+    assert.equal(match({ id: 'a' }), false)
+    assert.equal(match({ id: 'b' }), true)
+  }
 })
 
 test('the count line says "liked"', async () => {
