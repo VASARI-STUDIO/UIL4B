@@ -1,6 +1,8 @@
 import { useRef, useEffect, useMemo, useState } from 'react'
 import { useNavigate, Navigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useSubscription } from '../contexts/SubscriptionContext'
+import { FREE_SAVE_LIMITS } from '../config/plans'
 import { useProject } from '../contexts/ProjectContext'
 import { FIRST_WINS, FIRST_WIN_SKIPPED } from '../utils/firstWin'
 import { trackFirstWinChoice, startTimeToValue } from '../utils/analytics'
@@ -120,6 +122,7 @@ function BackButton({ onBack }) {
 export default function Onboarding() {
   const { user, userProfile, profileLoaded, updateProfile, loading, signupVerification, emailVerificationOwed } = useAuth()
   const { saveProject } = useProject()
+  const { isPro } = useSubscription()
   const navigate = useNavigate()
   const location = useLocation()
   const headingRef = useRef(null)
@@ -182,7 +185,39 @@ export default function Onboarding() {
     return () => clearTimeout(id)
   }, [gated])
 
+  const goTo = (n, back = false) => {
+    clearTimeout(moveRef.current)
+    focusRef.current = n === 3 && !back ? '#onb-name' : back ? '[data-go]' : '[data-h1]'
+    setBeat(n)
+    setPlay(!back)
+    setExiting(false)
+    setRepaint(false)
+    setStatus('')
+  }
+
+  // Each step after the first is its own history entry, so the browser's Back
+  // and Forward move between steps. The answers stay in this component's state.
+  const stepInHistory = location.state?.beat || 1
+  const seenKey = useRef(location.key)
   useEffect(() => {
+    if (seenKey.current === location.key) return
+    seenKey.current = location.key
+    if (stepInHistory !== beat) goTo(stepInHistory, stepInHistory < beat)
+    // Only a history move changes the step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key])
+  // Mounted on a later step's entry (a reload, or Back after finishing): the
+  // answers for it are gone, so step back to the first step's entry.
+  const rewound = useRef(false)
+  useEffect(() => {
+    if (rewound.current) return
+    rewound.current = true
+    if (stepInHistory > 1) navigate(1 - stepInHistory)
+  }, [stepInHistory, navigate])
+
+  useEffect(() => {
+    // A phone starts each step at the top, where its main button is in view.
+    if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0)
     const target = focusRef.current
     const el = (target && document.querySelector(target)) || document.querySelector('[data-h1]')
     el?.focus({ preventScroll: true })
@@ -230,7 +265,8 @@ export default function Onboarding() {
   // finishing can send the visitor away.
   // (`fresh`, `known` and `settled` are computed above, beside the focus effect.)
   if (user && userProfile && !leaving && !fresh && settled !== '/onboarding') {
-    return <Navigate to={settled} replace />
+    // From a later step's entry the rewind above runs first, so one Back is enough.
+    return stepInHistory > 1 ? null : <Navigate to={settled} replace />
   }
 
   // A finished account signing in on a new device has no local flag, and its
@@ -364,14 +400,8 @@ export default function Onboarding() {
     }, 0)
   }
 
-  const goTo = (n, back = false) => {
-    clearTimeout(moveRef.current)
-    focusRef.current = n === 3 && !back ? '#onb-name' : back ? '[data-go]' : '[data-h1]'
-    setBeat(n)
-    setPlay(!back)
-    setExiting(false)
-    setRepaint(false)
-    setStatus('')
+  const forward = (n) => {
+    navigate(`${location.pathname}${location.search}`, { state: { ...location.state, beat: n } })
   }
 
   const setHex = (t) => {
@@ -444,17 +474,17 @@ export default function Onboarding() {
         clearTimeout(debounceRef.current)
         setCol(normalised)
       }
-      if (prefersReducedMotion()) { goTo(2); return }
+      if (prefersReducedMotion()) { forward(2); return }
       setExiting(true)
       clearTimeout(moveRef.current)
-      moveRef.current = setTimeout(() => goTo(2), 100)
+      moveRef.current = setTimeout(() => forward(2), 100)
       return
     }
-    if (beat === 2) { goTo(3); return }
+    if (beat === 2) { forward(3); return }
     save()
   }
 
-  const back = () => { if (!saving) goTo(Math.max(1, beat - 1), true) }
+  const back = () => { if (!saving && beat > 1) navigate(-1) }
 
   const onRootKey = (event) => {
     if (event.key === 'Escape' && beat > 1 && !saving && !event.defaultPrevented) {
@@ -684,6 +714,7 @@ export default function Onboarding() {
                   </p>
                 )}
                 {!errored && <p className="ob-status" role="status">{statusText}</p>}
+                {!isPro && <p className="ob-help" data-testid="onboarding-free-limit">A free account keeps {FREE_SAVE_LIMITS.projects} saved projects.</p>}
               </div>
             </>
           )}
