@@ -439,8 +439,8 @@ const pad2 = (n, total) => String(n).padStart(String(total).length, '0');
 // ---- the new chrome: running head (name and part, top-left), folio (mono, bottom-right), Free credit. A page passes the colours of the ground each sits on.
 import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 function runHead(P, th, G, o) {   // o: x, part, c (name), c2 (part), size
-  const row = G.m / 2, size = o.size || 12;
-  return T(P, { x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+  const row = G.m / 2, size = o.size || 12, stack = o.w && headBox(th, G, o.part).w - G.m - 16 > o.w;   // o.w: the room on a narrow panel; a longer name wraps in it and the part goes under
+  return T(P, { x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: stack ? `width:${o.w}px;display:flex;flex-direction:column;white-space:normal;` : 'display:flex;gap:16px;white-space:nowrap;' });
 }
 // the running head's box on a page (page coordinates), measured: the name, a 16 px gap and the part, at 12 px, with 16 px of margin each side
 function headBox(th, G, part) {

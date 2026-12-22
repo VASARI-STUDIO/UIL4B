@@ -3525,7 +3525,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     { id: 'contrast', inline: false, menu: { label: 'Check contrast', icon: 'check-circle', onSelect: () => openInContrast() } },
     { id: 'history', inline: false, menu: { label: 'History', icon: 'arrow-counter-clockwise', onSelect: () => { closeAllMenus(); setHistOpen(true) } } },
     { id: 'reset', inline: false, menu: { label: 'Reset palette', icon: 'arrow-clockwise', onSelect: resetPalette } },
-    { id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } },
+    // Not on a phone, which has no keys to press.
+    ...(phone ? [] : [{ id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } }]),
   ]
 
   return (

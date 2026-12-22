@@ -31,22 +31,48 @@ function useLineLength(ref, onMeasure, deps) {
   }, deps)
 }
 
+/** Set a headline at its own size, or smaller when the longest word would break: a wide face keeps whole words. */
+function useWholeWords(ref, deps) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const fit = () => {
+      el.style.fontSize = ''
+      el.style.overflowWrap = 'normal'
+      const room = el.clientWidth
+      const need = el.scrollWidth
+      if (room && need > room) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) * Math.max(0.4, room / (need + 2)))}px`
+      el.style.overflowWrap = ''
+    }
+    fit()
+    const fonts = document.fonts
+    fonts?.ready?.then(fit)
+    fonts?.addEventListener?.('loadingdone', fit)
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
+    watch?.observe(el.parentElement)
+    return () => { fonts?.removeEventListener?.('loadingdone', fit); watch?.disconnect() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+}
+
 const repeat = (text, n) => Array.from({ length: n }, () => text).join(' ')
 
 export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
   const bodyRef = useRef(null)
+  const headRef = useRef(null)
   const title = text || 'Modular type scales'
   const lead = text || 'How a modular type scale works: size = base x ratio^step, which ratio suits which interface, why a ratio compounds, and how clamp() joins two scales.'
   const p1 = text ? repeat(text, 3) : ARTICLE_P1
   const p2 = text ? repeat(text, 2) : ARTICLE_P2
   const quote = text || 'Two numbers is the whole appeal.'
   useLineLength(bodyRef, onMeasure, [bodyRef, onMeasure, faces.h.name, faces.b.name, faces.h.weight, faces.b.weight, text, phone, theme])
+  useWholeWords(headRef, [headRef, title, faces.h.name, faces.h.weight, phone])
   if (phone) {
     return (
       <Root theme={theme} fonts={fonts} className="tv-art tv-ph" name="Article">
         <header>
           <small>Learn, type</small>
-          <div className="tv-h1" data-role="heading">{title}</div>
+          <div className="tv-h1" data-role="heading" ref={headRef}>{title}</div>
           <p className="tv-lead" data-role="body">{lead}</p>
         </header>
         <div className="tv-bw">
@@ -66,7 +92,7 @@ export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
       </nav>
       <header>
         <small>Learn, type</small>
-        <div className="tv-h1" data-role="heading">{title}</div>
+        <div className="tv-h1" data-role="heading" ref={headRef}>{title}</div>
         <p className="tv-lead" data-role="body">{lead}</p>
       </header>
       <div className="tv-cols">
@@ -81,7 +107,8 @@ export function ArticleScene({ theme, fonts, faces, text, phone, onMeasure }) {
             <tbody>{RATIO_ROWS.map(([r, n, s]) => <tr key={r}><td>{r}</td><td>{n}</td><td>{s}</td></tr>)}</tbody>
           </table>
         </div>
-        <aside>
+        {/* Sample page content, so it is not announced as a landmark of this site. */}
+        <aside role="presentation">
           <div className="tv-h3" data-role="heading">On this page</div>
           {CONTENTS.map((c, i) => <span key={c} className={i === 0 ? 'tv-a tv-on' : 'tv-a'} data-role="body">{c}</span>)}
           <div className="tv-try">
@@ -140,13 +167,15 @@ export function AppScene({ theme, fonts, text, phone, scale }) {
 }
 
 /** An A3 poster (842 by 1191): the heading face at 132 px over the body face at 24. */
-export function PosterScene({ theme, fonts, text, phone }) {
+export function PosterScene({ theme, fonts, faces, text, phone }) {
+  const headRef = useRef(null)
   const head = text || 'Two numbers and one operation.'
   const para = text ? repeat(text, 3) : ARTICLE_P1
+  useWholeWords(headRef, [headRef, head, faces?.h.name, faces?.h.weight, phone])
   return (
     <Root theme={theme} fonts={fonts} className={phone ? 'tv-pos tv-pos--ph' : 'tv-pos'} name="Poster">
       <span className="tv-k" data-role="body">UI L4B Learn</span>
-      <div className="tv-h1" data-role="heading">{head}</div>
+      <div className="tv-h1" data-role="heading" ref={headRef}>{head}</div>
       <p data-role="body">{para}</p>
       <div className="tv-ft" data-role="strong"><span>Modular type scales</span><span>uil4b.com/learn</span></div>
     </Root>
@@ -154,7 +183,7 @@ export function PosterScene({ theme, fonts, text, phone }) {
 }
 
 export const FONT_PAIR_SCENES = [
-  { id: 'article', name: 'Article', hint: '1280', width: 1280, height: 800, fill: true, Scene: ArticleScene },
-  { id: 'app', name: 'App screen', hint: '1280', width: 1280, height: 800, fill: true, Scene: AppScene },
-  { id: 'poster', name: 'Poster', hint: 'A3', width: 842, height: 1191, fill: false, Scene: PosterScene },
+  { id: 'article', name: 'Article', short: 'Article', hint: '1280', width: 1280, height: 800, fill: true, Scene: ArticleScene },
+  { id: 'app', name: 'App screen', short: 'App', hint: '1280', width: 1280, height: 800, fill: true, Scene: AppScene },
+  { id: 'poster', name: 'Poster', short: 'Poster', hint: 'A3', width: 842, height: 1191, fill: false, Scene: PosterScene },
 ]

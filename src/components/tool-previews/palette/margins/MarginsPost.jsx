@@ -4,12 +4,13 @@
 // the post; this draws it at post size, with a 1 px edge that stays 1 px on screen.
 import { useRef } from 'react'
 import { marginsVars } from './marginsVars.js'
-import { preloadFonts, useSheetEdge } from '../lowtide/sheetEdge.js'
+import { useSheetFonts, useSheetEdge } from '../lowtide/sheetEdge.js'
 import '../../../../styles/scenes/tidemark-fonts.css'
 import '../lowtide/lowtide.css'
 import './margins.css'
 
-preloadFonts(['/fonts/newsreader/Newsreader-var.latin.woff2', '/fonts/newsreader/Newsreader-Italic-var.latin.woff2', '/fonts/instrument-sans-latin.woff2'])
+const FONT_FILES = ['/fonts/newsreader/Newsreader-var.latin.woff2', '/fonts/newsreader/Newsreader-Italic-var.latin.woff2', '/fonts/instrument-sans-latin.woff2']
+const FONTS = ['400 16px "Newsreader"', 'italic 400 16px "Newsreader"', '400 16px "Instrument Sans"']
 
 // Twelve ticks across 464 px: x = i * 464 / 11. July (i = 6) is the dot at 253.1, so it gets no tick.
 const TICKS = Array.from({ length: 12 }, (_, i) => i).filter((i) => i !== 6).map((i) => +((i * 464) / 11).toFixed(1))
@@ -24,6 +25,7 @@ const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 export default function MarginsPost({ roles, extras = [], theme = 'light' }) {
   const ref = useRef(null)
   useSheetEdge(ref)
+  useSheetFonts(ref, FONT_FILES, FONTS)
   return (
     <div ref={ref} className="pps mg" style={marginsVars(roles, extras)} role="img" aria-label={`Margins Books social post preview using your palette, ${theme} theme`}>
       <div className="mg-mast"><b>Margins</b><span>Books, Fitzroy</span></div>

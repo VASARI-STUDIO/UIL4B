@@ -77,7 +77,7 @@ export const LEARN_SOURCES = Object.freeze({
   ],
   'improving-value-proposition': [
     { label: 'Norton, Mochon and Ariely (2012): The IKEA effect: when labor leads to love', href: 'https://dash.harvard.edu/handle/1/12136084' },
-    { label: 'Marsh, Kanngiesser and Hood (2018): Ontogeny and mechanisms of the IKEA effect', href: 'https://eprints.nottingham.ac.uk/47966/' },
+    { label: 'Marsh, Kanngiesser and Hood (2018): Ontogeny and mechanisms of the IKEA effect', href: 'https://doi.org/10.1016/j.cognition.2017.10.012' },
     { label: 'Northcraft and Neale (1987): Experts, amateurs and real estate', href: 'https://ideas.repec.org/a/eee/jobhdp/v39y1987i1p84-97.html' },
     { label: 'Schley and Weingarten: Fifty years of anchoring effects: a meta-analysis', href: 'https://pubsonline.informs.org/doi/fpi/10.1287/mnsc.2023.03238' },
     { label: 'Klein and others (2014): Many Labs 1: investigating variation in replicability', href: 'https://research.tilburguniversity.edu/en/publications/investigating-variation-in-replicability-a-many-labs-replication-/' },

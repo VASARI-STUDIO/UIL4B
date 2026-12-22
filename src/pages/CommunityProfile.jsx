@@ -227,6 +227,7 @@ function Profile({ hub, person, own, toast }) {
           <LiveList rows={hub.live} hub={hub} />
         ) : shown.length > 0 ? (
           <div className="cm-swap" key={tab}>
+            <h2 className="sr-only">{tab === 'made' ? 'Made' : 'Inspiration'}</h2>
             <PieceGrid pieces={shown} actions={actions} tileMenu={tileMenu} showMaker={false} label={tab === 'made' ? 'Made' : 'Inspiration'} />
           </div>
         ) : (
