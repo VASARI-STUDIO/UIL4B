@@ -35,7 +35,7 @@ function Sheet({ className = '', onClose, focus, children, ...attrs }) {
 export function LimitDialog({ projects, limit, onDelete, onClose }) {
   const [pick, setPick] = useState(false)
   return (
-    <Sheet onClose={onClose} focus={pick ? '.gone button' : '.does a'} data-testid="project-create-refusal">
+    <Sheet onClose={onClose} focus={pick ? '.ws-gone button' : '.ws-does a'} data-testid="project-create-refusal">
       {pick ? (
         <>
           <h2 id="ws-dialog-t">Delete a project</h2>

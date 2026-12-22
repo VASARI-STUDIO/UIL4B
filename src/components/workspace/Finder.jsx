@@ -213,7 +213,7 @@ export default function Finder({ query, colour, onQuery, sheet, onSheet, project
           <>
             {wide && (
               <div className="ws-th">
-                {!q && !signedOut && <button type="button" className="ws-txt" onClick={() => setPinning((v) => !v)}>{pinning ? 'Done pinning' : 'Choose pinned tools'}</button>}
+                {!q && !signedOut && <button type="button" className={pinning ? 'ws-btn' : 'ws-txt'} onClick={() => setPinning((v) => !v)}>{pinning ? 'Done pinning' : 'Choose pinned tools'}</button>}
               </div>
             )}
             <ul className="ws-tools">

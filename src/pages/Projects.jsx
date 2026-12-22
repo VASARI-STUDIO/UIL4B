@@ -172,9 +172,9 @@ export default function Projects({ toast }) {
   }
   const note = offline && <span className="ws-off">Offline. Changes are kept on this device.</span>
 
-  // New project stands beside the heading once there is work and no empty tile to say it, and while
-  // the count is being checked. When the list could not be read, Try again is the only thing to do.
-  const showNew = !resolving && !signedOut && !failed && (checking || (ready && live.length > 0 && !room))
+  // New project stands beside the heading once there is work and no empty tile to say it. While the
+  // list loads there is nothing to press, and when it could not be read there is only Try again.
+  const showNew = !resolving && !signedOut && ready && live.length > 0 && !room
 
   let head
   if (signedOut) {
@@ -227,10 +227,8 @@ export default function Projects({ toast }) {
         <div className="ws-newwrap">
           <button
             type="button"
-            className={`ws-btn${full || !ready ? '' : ' ws-solid'}`}
+            className={`ws-btn${full ? '' : ' ws-solid'}`}
             data-new=""
-            disabled={checking}
-            aria-busy={checking || undefined}
             aria-label={full ? `New project. All ${projectLimit} free projects are used` : 'New project'}
             aria-haspopup={full ? 'dialog' : undefined}
             onClick={startNew}

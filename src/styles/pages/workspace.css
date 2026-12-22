@@ -76,7 +76,8 @@
 .ws .ws-tile .ws-pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:7px}
 .ws .ws-tile .ws-pin svg{width:15px;height:15px}
 .ws .ws-tile .ws-pin:focus-visible,.ws .ws-pinning .ws-tile .ws-pin{opacity:1;pointer-events:auto}
-.ws .ws-pinning .ws-tile .ws-pin:not([aria-pressed=true]){color:var(--t2)}
+.ws .ws-pinning .ws-tile .ws-pin:not([aria-pressed=true]){color:var(--t1)}
+.ws .ws-pinning .ws-tile .ws-pin span{width:32px;height:32px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1px var(--border)}
 .ws .ws-pinning .ws-nm{padding-right:32px}
 .ws .ws-pinning .ws-mark{display:none}
 .ws .ws-seek .ws-cover:not(.ws-hit){opacity:.4}
@@ -181,9 +182,10 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-ph .ws-pw{display:none}
 .ws.ws-out .ws-ph{grid-column:1/-1}
 .ws.ws-out .ws-ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.ws.ws-out .ws-odd>.ws-cover:first-child{--ah:clamp(112px,calc(100dvh - 552px),230px)}
 .ws.ws-out .ws-picks{width:100%;justify-content:space-between;margin:4px -6px 0;width:calc(100% + 12px)}
 .ws .ws-third{display:none}
-.ws .ws-menu{position:fixed;inset:auto 0 0!important;width:auto;padding:12px 8px 20px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:0 0 0 100vmax var(--scrim)}
+.ws .ws-menu{position:fixed;inset:auto 0 0!important;width:auto;padding:12px 8px 20px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:none}
 .ws .ws-menu>button{min-height:48px;font-size:16px}
 .ws .ws-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--r-l) var(--r-l) 0 0}
 }
@@ -254,7 +256,7 @@ html.ws-sheet-open .ws .ws-list{display:block;flex:1;min-height:0;overflow:auto;
 .ws .ws-parked{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;margin-top:20px;font-size:14px;line-height:20px;color:var(--t1)}
 .ws .ws-pk-a{display:flex;gap:16px}
 .ws .ws-pk-err{width:100%;color:var(--t0)}
-.ws .ws-scrim{position:fixed;inset:0;z-index:69;background:var(--scrim)}
+.ws .ws-scrim{position:fixed;inset:0;z-index:69;background:var(--scrim);touch-action:none}
 .ws .ws-hold{grid-column:1/-1}
 @media(min-width:768px){.ws{--gutter:24px;--bar:0px}}
 @media(min-width:1100px){.ws{--gutter:32px}}
@@ -262,7 +264,9 @@ html[data-reduced-motion="true"] .ws *,html[data-reduced-motion="true"] .ws *::b
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ws *,html:not([data-reduced-motion="false"]) .ws *::before,html:not([data-reduced-motion="false"]) .ws *::after{animation:none!important;transition:none!important}}
 .ws .ws-slot .ws-art{padding:0 12px;text-align:center}
 .ws .ws-slot .ws-btn svg{width:16px;height:16px}
-.ws .ws-type{display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:600;color:var(--t1);text-transform:uppercase}
+.ws .ws-type{display:grid;place-items:center;font-size:12px;line-height:16px;font-weight:600;color:var(--t0);text-transform:uppercase;background:var(--card);box-shadow:inset 0 0 0 1px var(--border)}
+/* The page already says its projects did not load, with its own Try again. */
+body:has(.ws-fail) .sync-notice[data-sync-channel=projects]{display:none}
 .ws .ws-menu-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 4px 12px}
 .ws .ws-menu-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:24px;font-weight:600}
 .ws :is(.ws-tile,.ws-row,.ws-cover)>a:hover{text-decoration:none}
