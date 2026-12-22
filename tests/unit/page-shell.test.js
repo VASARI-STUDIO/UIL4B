@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
+import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js'
 import { pageName } from '../../src/data/routeMetaMap.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
@@ -42,6 +43,28 @@ const shellFor = (route) => applyPageShell(indexHtml, shellContentFor(route, bod
 const rootOf = (html) => html.slice(html.indexOf('<div id="root">'), html.indexOf('<noscript>'))
 
 const routes = prerenderRoutes().filter((r) => !HOME_SHELL_ROUTES.has(r))
+
+// The pages whose shell carries their own rendered text, each with words only that
+// page says. Listed here, not imported, so a page wired to the wrong route fails.
+const WORD_PAGES = {
+  '/community': 'Every piece here is a sample',
+  '/credits': 'icon sets',
+  '/discover': 'Picked for today',
+  '/discover/buttons': 'Ten buttons for the jobs a button does',
+  '/discover/gradients': 'Open the Gradient Generator',
+  '/discover/palettes': 'named for the job they do',
+  '/feedback': 'Feature request',
+  '/info': 'keyboard shortcuts',
+  '/learn/help': 'Search help and guides',
+  '/learn/principles': 'measured when the page loaded',
+  '/mobile': 'Every tool works on a phone',
+  '/plans': 'Pro lifts AI',
+  '/privacy': 'About this policy',
+  '/terms': 'Who we are and acceptance',
+  '/u/uil4b': 'Sample kit',
+  ...Object.fromEntries(SHOWCASE_PIECES.map((p) => [`/community/${p.id}`,
+    `Kind ${p.kind}${p.look ? ` Export look ${p.look.name}` : ''} Made in ${p.madeIn}`])),
+}
 const guideRoutes = routes.filter((r) => guideFor(r))
 
 test('the matrix has tool routes and guide routes to cover', () => {
@@ -105,6 +128,10 @@ test('non-guide routes take their words from the route table', () => {
         : routes.filter((r) => toolSlugFor(r))
       for (const href of want) assert.ok(hrefs.includes(href), `${route} links ${href} in its shell`)
       assert.doesNotMatch(prose, /<h2>/, `${route} carries links, not guide text`)
+    } else if (route in WORD_PAGES) {
+      // Its own page's rendered text, unaltered, and no other page's.
+      assert.equal(prose, bodies[route], `${route} carries the text rendered for it`)
+      assert.ok(plain(prose).toLowerCase().includes(WORD_PAGES[route].toLowerCase()), `${route} says "${WORD_PAGES[route]}"`)
     } else assert.equal(prose, '', `${route} has no guide text`)
   }
 })
