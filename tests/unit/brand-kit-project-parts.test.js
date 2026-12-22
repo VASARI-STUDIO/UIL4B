@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import { BRAND_KIT_STEPS, savePatch } from '../../src/utils/brandKitGuide.js'
 import { projectDigest, partsPresent } from '../../src/utils/userHome.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
-import { activeColour, deriveTints, tintScaleOf, tintsCurrent, tintsFor, tintsNeedWrite, tintsStale } from '../../src/utils/projectTints.js'
+import { exportRampOf, activeColour, deriveTints, tintScaleOf, tintsCurrent, tintsFor, tintsNeedWrite, tintsStale } from '../../src/utils/projectTints.js'
 import { reconcileStudioPalette, sameColours, studioBaseColours } from '../../src/utils/studioPalette.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
 import { generateHarmony, generateTintScale, applyAdjust } from '../../src/utils/colors.js'
@@ -72,7 +72,7 @@ test('the semantic step, moved past with Next, marks the semantic part as chosen
   assert.equal(partsPresent(out).fonts, false)
 })
 
-test('tintScaleOf shows the saved ramp while it is current, and the derived one when stale or absent', () => {
+test('tintScaleOf shows the saved ramp while it is recorded as current, else the derived one', () => {
   const design = withPalette(FIVE)
   assert.deepEqual(tintScaleOf(design), deriveTints(design).scale, 'no ramp saved: derived')
   design.tints = { ...design.tints, scale: ['#111111', '#222222'], from: FIVE[0] }
@@ -80,7 +80,10 @@ test('tintScaleOf shows the saved ramp while it is current, and the derived one 
   design.tints = { ...design.tints, from: '#FF0000' }
   assert.equal(tintScaleOf(design).length, 11, 'a ramp made from another colour is replaced')
   design.tints = { ...design.tints, from: undefined }
-  assert.deepEqual(tintScaleOf(design), ['#111111', '#222222'], 'a legacy ramp with no record is kept')
+  assert.deepEqual(savePatch(design, ALL).tints, undefined, 'a ramp with no record stays stored')
+  assert.deepEqual(design.tints.scale, ['#111111', '#222222'])
+  assert.deepEqual(tintScaleOf(design), deriveTints(design).scale, 'but what is shown is made from the active colour')
+  assert.deepEqual(exportRampOf(design, FIVE[0]), deriveTints(design).scale, 'and so is what is exported')
 })
 
 test('a tint ramp made from the active colour is kept, not replaced by the derived one', () => {

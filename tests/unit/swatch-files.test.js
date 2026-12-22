@@ -17,6 +17,7 @@ const DESIGN = {
   tints: {
     ...TINTS,
     scale: generateTintScale({ ...tintConfigFor({ ...DEFAULT_DESIGN, tints: TINTS, palette: { base: '#1F4B8E' } }) }),
+    from: '#1F4B8E',
   },
 }
 const ONE_COLOUR = { palette: { base: '#C2410C', colors: ['#C2410C'] } }

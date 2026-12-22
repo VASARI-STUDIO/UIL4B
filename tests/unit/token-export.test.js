@@ -33,6 +33,7 @@ const DESIGN = {
   tints: {
     ...TINTS,
     scale: generateTintScale({ ...tintConfigFor({ ...DEFAULT_DESIGN, tints: TINTS, palette: { base: '#1F4B8E' } }) }),
+    from: '#1F4B8E',
   },
   gradient: {
     stops: [{ color: '#1F4B8E', position: 0 }, { color: null, position: 100 }],
