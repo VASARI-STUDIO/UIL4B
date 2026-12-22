@@ -25,7 +25,6 @@ import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher
 import useOfflineGate from './nav/useOfflineGate'
 import { menuSheetCount } from './nav/menuModel'
 import '../styles/menu-stage.css'
-import '../styles/nav-bar.css'
 import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.

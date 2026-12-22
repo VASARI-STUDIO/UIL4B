@@ -1,5 +1,5 @@
 /* THE HEADER BAR, 768 and up: split triggers, location mark, search field.
-   Loaded after global.css and v3-shell.css; the doubled `.pnav.pnav` wins over
+   Loaded by main.jsx right after global.css; the doubled `.pnav.pnav` wins over
    their older shell rules. Tokens only. The one gradient is the chroma ring on
    a hovered trigger pair (global.css, "THE CHROMATIC OUTLINE"). */
 

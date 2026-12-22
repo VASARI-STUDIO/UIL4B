@@ -19,6 +19,9 @@ import { prepareReload } from './components/spectrum/usePageAnchors'
 import { exampleLoading } from './components/palette/examples/loading'
 import { awaitRouteChunks } from './utils/routeChunks'
 import './styles/global.css'
+// Here, not in PillNav: a component's sheet loads before this one in the live build, and the
+// older header rules in global.css then win.
+import './styles/nav-bar.css'
 import './styles/v3-shell.css'
 import './styles/v3-menus.css'
 import './styles/v3-overlays.css'
