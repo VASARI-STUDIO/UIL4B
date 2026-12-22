@@ -22,7 +22,7 @@ const TOOLS = [
     await page.getByRole('menuitem', { name: 'Download tints page', exact: true }).click()
   } },
   { name: 'Semantic', route: '/create/semantic-color', title: 'Download colour roles page', open: async (page) => {
-    await page.getByRole('button', { name: 'Download colour roles page' }).first().click()
+    await page.getByRole('button', { name: /^Download (colour roles page|page, colour roles)$/ }).first().click()
   } },
 ]
 
@@ -99,6 +99,16 @@ test.describe('Palette: the sheet at 390 on a phone', () => {
     await close.click()
     await expect(sheet).toBeHidden()
   })
+
+  // MUTATION: drop useCloseOnBack from KitPageSheet.jsx; Back leaves the tool with the sheet still up.
+  for (const tool of TOOLS) {
+    test(`${tool.name}: Back closes the sheet and stays on the tool`, async ({ page }) => {
+      const sheet = await openSheet(page, tool)
+      await page.goBack()
+      await expect(sheet).toBeHidden()
+      expect(new URL(page.url()).pathname).toBe(tool.route)
+    })
+  }
 })
 
 for (const tool of TOOLS.slice(1)) {

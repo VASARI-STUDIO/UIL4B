@@ -56,6 +56,12 @@ test('4. shares are whole and add to 100', () => {
   assert.deepEqual(wholePercents([0.228, 0.114, 0.114, 0.4, 0.114]), [23, 11, 11, 44, 11], 'equal colours print equal shares')
   const shares = v2BrandFrom(E.projectToBrand({ design: DESIGN, fit: true }), DESIGN).colours.map((c) => c.share)
   assert.equal(shares.reduce((a, b) => a + b, 0), 100)
+  const many = { palette: { base: COLOURS[0], colors: [...COLOURS, '#7A2E2E', '#2E4A7A', '#7A6A2E', '#5A2E7A', '#2E7A76', '#7A2E5E', '#444B2A', '#A86A3D'] } }
+  const raw = E.projectToBrand({ design: many, fit: true }), listed = v2BrandFrom(raw, many).colours, sum = raw.colours.filter((c) => c.role !== 'label').slice(0, 9).reduce((a, c) => a + c.share, 0)
+  assert.equal(listed.length, 9)
+  assert.equal(listed.reduce((a, c) => a + c.share, 0), 100)
+  const ground = raw.colours.find((c) => c.role === 'ground').share / sum * 100
+  assert.ok(Math.abs(Math.max(...listed.map((c) => c.share)) - ground) <= 3, 'the largest is not given the unlisted colours')
 })
 
 test('5. the Foundry mark page draws a ground under its page number', async () => {

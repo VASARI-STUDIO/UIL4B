@@ -6,6 +6,7 @@ import { useProModal } from '../../contexts/ProModalContext'
 import { usePrices } from '../../hooks/usePrices'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useToolSheet from '../../hooks/useToolSheet'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { loadAuthSdk } from '../../utils/firebaseAccess'
 import { requestKitPage } from '../../utils/exportThemeRequest'
 import { documentDesign } from '../../utils/exportDocument'
@@ -106,6 +107,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const shown = pages[look] || ''
 
   useToolSheet(true, onClose, { ref: sheetRef })
+  useCloseOnBack(true, onClose)
 
   const kit = LOOKS.find((k) => k.id === look)
   const pageId = kitPageFor(tool, look)
