@@ -489,11 +489,13 @@ for (const width of [390, 1440]) {
   })
 }
 
+// On a phone the two panes sit side by side and are drawn small enough to show the scene whole, so there is
+// no place to keep: at 390 the check is that nothing is cut off. At 1440 the panes scroll.
 for (const width of [390, 1440]) {
-  test(`at ${width}px Semantic Colour keeps the light preview's place through Both themes`, async ({ page }) => {
+  test(`at ${width}px Semantic Colour ${width < 768 ? 'shows the whole scene in both panes through' : "keeps the light preview's place through"} Both themes`, async ({ page }) => {
     watch(page, `a Pro designer comparing both themes part way down a preview at ${width}px`)
-    // At 1440 by 800 both compared panes fit whole, so there is no place to keep: a shorter window.
-    await page.setViewportSize({ width, height: width >= 768 ? 600 : HEIGHT })
+    // At 800 tall the preview fits whole at both widths, so there is no place to keep: a shorter window.
+    await page.setViewportSize({ width, height: width >= 768 ? 600 : 664 })
     await signIn(page, { plan: 'pro' })
     const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Semantic Colour'))
     const stages = root.locator('.tp-stage:visible')
@@ -515,6 +517,10 @@ for (const width of [390, 1440]) {
     await pressBoth()
     await expect(stages).toHaveCount(2)
     await settle()
+    if (width < 768) {
+      await expect.poll(async () => (await stageState(root)).map((r) => r.max), 'both panes show the scene whole').toEqual([0, 0])
+      return
+    }
     await expect.soft.poll(async () => {
       const [light] = await stageState(root)
       return light.top > 0 && Math.abs(light.top - Math.min(before.top, light.max)) <= 1
