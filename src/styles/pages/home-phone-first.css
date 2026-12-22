@@ -17,6 +17,7 @@
     --c3: #E9C46A; --t3: #0F0F10;
     --c4: #DAD8CF; --t4: #0F0F10;
     --c5: #1E40AF; --t5: #FFFFFF;
+    --m1: #DAD8CF;
     font-family: var(--hm-font);
     color: var(--hm-ink);
     background: var(--hm-ground);
@@ -48,18 +49,18 @@
   .mh .mh-band:nth-child(4) { transition-delay: 105ms; }
   .mh .mh-band:nth-child(5) { transition-delay: 140ms; }
   .mh-kept { margin-left: 8px; font-size: .875rem; font-weight: 400; }
-  .mh-hex { margin-left: auto; margin-right: 14px; font: 400 .875rem/1.5 'Geist Mono', monospace; font-variant-numeric: tabular-nums; }
+  .mh-hex { margin-left: auto; margin-right: 14px; font: 400 .875rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
   .mh-band svg { width: 20px; height: 20px; }
   .spectrum.spectrum-home .mh .mh-band:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
   [data-theme="dark"] .mh .mh-band.mh-b2 { box-shadow: inset 0 -1px var(--hm-line); }
 
   .mh-act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 12px 0 8px; }
   .mh .mh-act p { flex: none; max-width: 7em; font-size: .875rem; line-height: 1.36; color: var(--hm-ink-2); }
-  .mh .mh-mix { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border: 2px solid currentColor; border-radius: 26px; font-size: 1.25rem; letter-spacing: -.02em; font-weight: 600; transition: transform 150ms ease-out; }
+  .mh .mh-mix { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border: 2px solid currentColor; border-radius: var(--btn-radius); font-size: 1.25rem; letter-spacing: -.02em; font-weight: 600; transition: transform 150ms ease-out; }
   .mh-mix svg { width: 22px; height: 22px; stroke-width: 2; }
   .mh .mh-mix:active { transform: scale(.97); }
   .mh .mh-mix:disabled { opacity: .45; transform: none; cursor: default; }
-  .mh .mh-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 20px 0 22px; border-radius: 26px; background: var(--hm-ink); color: var(--hm-ground); font-size: 1rem; font-weight: 500; text-decoration: none; transition: transform 150ms ease-out; }
+  .mh .mh-go { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 20px 0 22px; border-radius: var(--btn-radius); background: var(--hm-ink); color: var(--hm-ground); font-size: 1rem; font-weight: 500; text-decoration: none; transition: transform 150ms ease-out; }
   .mh-go svg { width: 20px; height: 20px; }
   .mh .mh-go:active { transform: scale(.97); }
 }
@@ -80,6 +81,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mh .mh-band, .mh .mh-mix, .mh .mh-go { transition: none; }
-  .mh .mh-mix:active, .mh .mh-go:active { transform: none; }
+  html:not([data-reduced-motion="false"]) .mh .mh-band, html:not([data-reduced-motion="false"]) .mh .mh-mix, html:not([data-reduced-motion="false"]) .mh .mh-go { transition: none; }
+  html:not([data-reduced-motion="false"]) .mh .mh-mix:active, html:not([data-reduced-motion="false"]) .mh .mh-go:active { transform: none; }
 }
+/* The same, for reduced motion switched on in Settings. */
+html[data-reduced-motion="true"] .mh .mh-band, html[data-reduced-motion="true"] .mh .mh-mix, html[data-reduced-motion="true"] .mh .mh-go { transition: none; }
+html[data-reduced-motion="true"] .mh .mh-mix:active, html[data-reduced-motion="true"] .mh .mh-go:active { transform: none; }

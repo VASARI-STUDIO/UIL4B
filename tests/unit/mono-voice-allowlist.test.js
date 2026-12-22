@@ -245,6 +245,12 @@ const ALLOWED = {
   'pages/tools-map.css': {
     '.tm-route': 'code',
   },
+  'pages/home-phone-first.css': {
+    '.mh-hex': 'token',
+  },
+  'pages/home-phone.css': {
+    '.mh-name': 'code',
+  },
   'pages/home-try.css': {
     '.ht-cv-bytes': 'value',
     '.ht-cv-chip': 'value',

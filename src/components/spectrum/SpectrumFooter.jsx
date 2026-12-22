@@ -4,6 +4,7 @@ import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import { PHONE_QUERY } from '../home/phone/phoneCopy'
 import PhGlyph from './PhGlyph'
 import { PH_ARROW_UP_RIGHT } from './phosphorNav'
 import { crossRouteHashClick, salesHref } from './salesLinks'
@@ -187,6 +188,8 @@ function Sky() {
 // `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
 export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true, inApp = false, theme }) {
+  // The sales page has no Bookmarks section on a phone.
+  const phone = useMediaQuery(PHONE_QUERY)
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
@@ -231,7 +234,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
             </Column>
             {(pageColumn || !home) && (
               <Column heading={home ? 'This page' : 'Project'}>
-                {PROJECT.map(([hash, label]) => {
+                {(phone ? PROJECT.filter(([to]) => to !== '#bookmarks') : PROJECT).map(([hash, label]) => {
                   const href = salesHref(hash, pathname)
                   return (
                     <li key={hash}>

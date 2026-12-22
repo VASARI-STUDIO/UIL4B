@@ -1,6 +1,6 @@
 // The sales page on a phone: the first screen, the colour rows, the hand-off to
 // Palette and Back, no sideways scroll, and the wide page unchanged from 768.
-import { test, expect } from '@playwright/test'
+import { test, expect } from './base.js'
 import { go } from './helpers.js'
 
 const rows = (page) => page.locator('.mh-first .mh-band')
@@ -67,4 +67,14 @@ test('768 shows the wide page and asks for none of the phone files', async ({ pa
   await expect(page.locator('.hh-hero h1')).toBeVisible()
   await expect(page.locator('.mh')).toHaveCount(0)
   expect(asked.filter((u) => /\/home-phone\/|PhoneHome/.test(u))).toEqual([])
+})
+
+// BREAK: list every section link in SpectrumFooter whatever the width.
+test('every link to a part of this page in the footer has somewhere to go', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await go(page, '/')
+  await expect(rows(page)).toHaveCount(5)
+  const hrefs = await page.locator('footer a[href*="#"]').evaluateAll(els => els.map(a => a.hash.slice(1)))
+  expect(hrefs.length).toBeGreaterThan(0)
+  for (const id of hrefs) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1)
 })

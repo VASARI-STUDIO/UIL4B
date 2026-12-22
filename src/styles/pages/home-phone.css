@@ -45,7 +45,7 @@
 
   .mh-out { padding-top: 64px; }
   .mh .mh-file { margin-top: 28px; padding: 0 var(--g); }
-  .mh-name { display: flex; align-items: center; gap: 10px; min-height: 56px; font: 400 .875rem/1.5 'Geist Mono', monospace; overflow-wrap: anywhere; }
+  .mh-name { display: flex; align-items: center; gap: 10px; min-height: 56px; font: 400 .875rem/1.5 var(--mono); overflow-wrap: anywhere; }
   .mh .mh-name svg { width: 22px; height: 22px; }
   .mh .mh-see { display: block; font-weight: 500; text-decoration: none; }
   .mh a.mh-see > span { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
@@ -77,7 +77,7 @@
   .mh .mh-sm { margin-top: 8px; font-size: .875rem; line-height: 1.43; color: var(--hm-ink-2); }
   .mh .mh-plans ul { list-style: none; padding: 0; margin: 16px 0 8px; }
   .mh-plans li { padding: 10px 0; border-top: 1px solid var(--hm-line); font-size: 1rem; line-height: 1.5; }
-  .mh .mh-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; margin-top: 12px; padding: 0 20px 0 22px; border: 2px solid var(--hm-ink); border-radius: 26px; color: var(--hm-ink); font-size: 1rem; font-weight: 600; text-decoration: none; transition: transform 150ms ease-out; }
+  .mh .mh-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; margin-top: 12px; padding: 0 20px 0 22px; border: 2px solid var(--hm-ink); border-radius: var(--btn-radius); color: var(--hm-ink); font-size: 1rem; font-weight: 600; text-decoration: none; transition: transform 150ms ease-out; }
   .mh-pill svg { width: 18px; height: 18px; }
   .mh .mh-pill:active { transform: scale(.97); }
   .mh .mh-cancel { margin-top: 12px; }
@@ -90,6 +90,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mh .mh-pill { transition: none; }
-  .mh .mh-pill:active { transform: none; }
+  html:not([data-reduced-motion="false"]) .mh .mh-pill { transition: none; }
+  html:not([data-reduced-motion="false"]) .mh .mh-pill:active { transform: none; }
 }
+/* The same, for reduced motion switched on in Settings. */
+html[data-reduced-motion="true"] .mh .mh-pill { transition: none; }
+html[data-reduced-motion="true"] .mh .mh-pill:active { transform: none; }
