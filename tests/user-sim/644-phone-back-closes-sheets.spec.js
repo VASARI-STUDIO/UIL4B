@@ -3,12 +3,15 @@
 //
 // What breaks it, in the source:
 //   - the useBackOnPhone call in useModalDialog.js or usePopover.js: Back leaves the page
-//   - the replaceState wrapper in useCloseOnBack.js: a filter chosen in a sheet is lost
+//   - the replaceState wrapper in useCloseOnBack.js: an address written while a sheet is open is lost
 //     from the address on Back
 //   - the pushState wrapper there: the jump from /info or a navigation leaves a spare entry
-//   - `back: false` in LoginPopup.jsx: Back closes the popup instead of leaving the page
+//   - `hold` there: a page change made just after a sheet closes is undone
+//   - `back: false` in LoginPopup.jsx: the popup takes its own entry, and the first Back
+//     closes it instead of the sheet under it
+//   - `back: false` in ProUpgradeModal.jsx or ProUpgradeLayer.jsx: the dialog takes an entry
 import { test, expect } from './base.js'
-import { go, watch, openChosenDialog, overlaysSettled } from './helpers.js'
+import { go, watch, openChosenDialog, overlaysSettled, signIn } from './helpers.js'
 
 test.use({ hasTouch: true, isMobile: true })
 
@@ -20,6 +23,7 @@ const SHEETS = [
 ]
 
 const entry = (page) => page.evaluate(() => ({ idx: history.state?.idx, overlays: (history.state?.__overlays || []).length }))
+const path = (page) => new URL(page.url()).pathname
 
 async function open(page, s) {
   await page.locator(s.opener).first().tap()
@@ -60,24 +64,100 @@ test('jumping from the Info centre sheet adds one entry, so one Back returns', a
   await expect.poll(() => new URL(page.url()).hash).not.toBe('')
   await page.goBack()
   await expect.poll(() => new URL(page.url()).hash).toBe('')
-  expect(new URL(page.url()).pathname).toBe('/info')
+  expect(path(page)).toBe('/info')
 })
 
-test('an address written from the gradient filters survives closing the sheet by Back', async ({ page }) => {
-  watch(page, 'someone filtering gradients on a phone')
+// The write is made the way the router makes it, with state that knows nothing of
+// overlays. No sheet's own control serves: the pages whose sheets write the
+// address also write it again from their own state, which hides a lost write.
+test('an address written while a sheet is open survives closing it by Back', async ({ page }) => {
+  watch(page, 'someone filtering on a phone')
   await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/info')
   await go(page, '/discover/gradients')
-  const plain = page.url()
   await open(page, SHEETS[0])
-  await page.locator(`${SHEETS[0].sheet} [aria-pressed="false"], ${SHEETS[0].sheet} [aria-checked="false"]`).first().tap()
-  await expect.poll(() => page.url()).not.toBe(plain)
-  const filtered = page.url()
+  await page.evaluate(() => {
+    const state = { ...history.state }
+    delete state.__overlays
+    history.replaceState(state, '', '?written=1')
+  })
   await page.goBack()
   await expect(page.locator(SHEETS[0].sheet)).toBeHidden()
-  await expect.poll(() => page.url()).toBe(filtered)
+  await overlaysSettled(page, 'the gradient filters')
+  await expect.poll(() => new URL(page.url()).search).toBe('?written=1')
+  expect(path(page)).toBe('/discover/gradients')
 })
 
-test('the sign-in popup opts out: it takes no history entry and Back leaves the page', async ({ page }) => {
+// The Escape key and an in-app link, both pressed from inside the page, so that
+// the time between them is exact.
+const pressEscape = `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
+const clickTools = `document.querySelector('a[href="/tools"]').click()`
+
+async function landsOnTools(page, from, what) {
+  await expect.poll(() => path(page), what).toBe('/tools')
+  await overlaysSettled(page, what)
+  // Long enough for a step back still on its way to undo the page change.
+  await page.waitForTimeout(400)
+  expect(path(page), what).toBe('/tools')
+  await page.goBack()
+  await expect.poll(() => path(page), what).toBe(from)
+  expect((await entry(page)).overlays, `${what}: a spare overlay entry is left`).toBe(0)
+}
+
+// A menu opened inside the type scale's settings sheet: two entries.
+async function openNested(page) {
+  await go(page, '/create/type-scale')
+  await open(page, SHEETS[2])
+  await page.locator('#tsc-sheet [aria-haspopup]:visible').first().tap()
+  await expect.poll(async () => (await entry(page)).overlays).toBe(2)
+}
+
+for (const delay of [0, 1, 3, 8, 20]) {
+  test(`a page change ${delay}ms after a sheet closes is kept`, async ({ page }) => {
+    test.setTimeout(120000)
+    watch(page, 'someone closing a sheet and moving on')
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (let i = 0; i < 10; i += 1) {
+      await go(page, '/discover/gradients')
+      await open(page, SHEETS[0])
+      await page.evaluate(`{ ${pressEscape}; setTimeout(() => ${clickTools}, ${delay}) }`)
+      await landsOnTools(page, '/discover/gradients', `delay ${delay}, round ${i + 1}`)
+    }
+  })
+
+  test(`a page change ${delay}ms after two overlays close is kept`, async ({ page }) => {
+    test.setTimeout(120000)
+    watch(page, 'someone closing a menu and a sheet and moving on')
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (let i = 0; i < 10; i += 1) {
+      await openNested(page)
+      await page.evaluate(`{ ${pressEscape}; setTimeout(() => { ${pressEscape}; setTimeout(() => ${clickTools}, ${delay}) }, 0) }`)
+      await landsOnTools(page, '/create/type-scale', `delay ${delay}, round ${i + 1}`)
+    }
+  })
+}
+
+test('nested overlays close one for each Back', async ({ page }) => {
+  watch(page, 'someone backing out of a menu inside a sheet')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openNested(page)
+  await page.goBack()
+  await expect.poll(async () => (await entry(page)).overlays).toBe(1)
+  await expect(page.locator(SHEETS[2].sheet)).toBeVisible()
+  await page.goBack()
+  await expect(page.locator(SHEETS[2].sheet)).toBeHidden()
+  expect(path(page)).toBe('/create/type-scale')
+})
+
+test('a page change from stacked overlays leaves no spare entry', async ({ page }) => {
+  watch(page, 'someone following a link from a menu inside a sheet')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openNested(page)
+  await page.evaluate(clickTools)
+  await landsOnTools(page, '/create/type-scale', 'both open')
+})
+
+test('the sign-in popup takes no history entry, so Back leaves the page', async ({ page }) => {
   watch(page, 'someone signing in on a phone')
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/info')
@@ -86,5 +166,45 @@ test('the sign-in popup opts out: it takes no history entry and Back leaves the 
   await expect(page.getByRole('dialog')).toBeVisible()
   await overlaysSettled(page, 'the menu sheet')
   await page.goBack()
-  await expect.poll(() => new URL(page.url()).pathname).toBe('/info')
+  await expect.poll(() => path(page)).toBe('/info')
+})
+
+test('with sign-in open over a sheet, Back closes the sheet and then leaves the page', async ({ page }) => {
+  watch(page, 'someone asked to sign in with a sheet open')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/info')
+  await go(page, '/discover/gradients')
+  await open(page, SHEETS[0])
+  // The sheet covers the header's button, so it is pressed from inside the page.
+  await page.evaluate(() => [...document.querySelectorAll('button, a')]
+    .find((el) => el.getClientRects().length && /^\s*log in\s*$/i.test(el.textContent)).click())
+  const signInDialog = page.getByRole('dialog').filter({ has: page.locator('input[type="email"]') })
+  await expect(signInDialog).toBeVisible()
+  await page.goBack()
+  await expect(page.locator(SHEETS[0].sheet)).toBeHidden()
+  await expect(signInDialog).toBeVisible()
+  expect(path(page)).toBe('/discover/gradients')
+  await page.goBack()
+  await expect.poll(() => path(page)).toBe('/info')
+})
+
+test('the Pro sign-up layer takes no overlay entry', async ({ page }) => {
+  watch(page, 'someone looking at Pro sign-up on a phone')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/plans?up=1')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect((await entry(page)).overlays).toBe(0)
+})
+
+test('the upgrade dialog takes no overlay entry', async ({ page }) => {
+  watch(page, 'someone on the free plan pressing a Pro control on a phone')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, { plan: 'free' })
+  await go(page, '/create/icons')
+  await page.locator('.ig .ic').first().click()
+  await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
+  const before = await entry(page)
+  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
+  await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
+  expect(await entry(page)).toEqual(before)
 })

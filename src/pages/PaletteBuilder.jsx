@@ -76,6 +76,7 @@ import ChunkBoundary from '../components/home/ChunkBoundary'
 import SaveShareMenu from '../components/tool/SaveShareMenu'
 import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
@@ -1129,6 +1130,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // swaps the palette or changes how many columns there are closes it; a stale
   // index would point past the end and leave an open panel nobody can see.
   const colPanelRef = useRef(null)
+  const colPanelBackRef = useRef(null)
   useLayoutEffect(() => { colPanelRef.current = colPanel })
   useEffect(() => { setColPanel((cur) => (cur ? null : cur)) }, [colors.length])
   // Closing the panel hands focus back to the control that opened it: the
@@ -1141,6 +1143,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (cur) panelReturnRef.current = { i: cur.i, opener: panelOpenerRef.current }
     setColPanel(null)
   }, [])
+  // On a phone Back closes the column's tints, values or nearest-match panel.
+  useBackOnPhone(colPanel != null, closeColPanel, colPanelBackRef)
   useLayoutEffect(() => {
     const back = panelReturnRef.current
     if (!back) return

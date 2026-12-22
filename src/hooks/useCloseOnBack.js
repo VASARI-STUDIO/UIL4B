@@ -31,6 +31,13 @@ import { useEffect, useRef } from 'react'
 // entry is on top takes that entry's place, so no spare copy of the page is
 // left behind. A replace keeps the overlay's marker, and the newer address is
 // carried down to the entry underneath when the overlay's entry is left.
+//
+// CHANGING PAGE WHILE A STEP BACK IS PENDING. A push or replace made then
+// (close the sheet, await something, navigate) is written over the current
+// entry at once, so the router reads the new address, and is also remembered.
+// The pending step leaves that entry; when it lands, the router is not told,
+// and the remembered calls are made again on the entry underneath. A push from
+// an overlay stacked on another uses the same route to take both entries off.
 const PHONE_QUERY = '(max-width: 767px)'
 const session = Math.random().toString(36).slice(2, 7)
 
@@ -40,6 +47,8 @@ let flushDue = false
 let queued = []
 let explicit = false
 let carried = null
+let held = []
+let original = null
 const released = new Set()
 const shared = new Map()
 
@@ -60,6 +69,8 @@ export function whenSettled(fn) {
 // Takes every closed overlay off the top of the stack with one traversal.
 function flush() {
   flushDue = false
+  // The entry on top is already being left; the landing runs this again.
+  if (pendingBacks > 0) return
   const stack = stackOf(window.history.state)
   let count = 0
   while (count < stack.length && released.has(stack[stack.length - 1 - count])) count += 1
@@ -109,12 +120,26 @@ function install() {
   const { history } = window
   const push = history.pushState
   const replace = history.replaceState
+  original = { push, replace }
+
+  // Written over the current entry now; made for real once the step back lands.
+  const hold = (kind, state, title, url) => {
+    replace.call(history, state, title, url)
+    held.push({ kind, state, title, url: window.location.href })
+  }
 
   history.pushState = function pushState(state, title, url) {
-    const leaving = stackOf(history.state).length > 0 && !stackOf(state).length
-    return (leaving ? replace : push).call(history, state, title, url)
+    if (pendingBacks > 0) return hold('push', state, title, url)
+    const depth = stackOf(history.state).length
+    if (!depth || stackOf(state).length) return push.call(history, state, title, url)
+    if (depth === 1) return replace.call(history, state, title, url)
+    hold('push', state, title, url)
+    pendingBacks += 1
+    history.go(-depth)
+    return undefined
   }
   history.replaceState = function replaceState(state, title, url) {
+    if (pendingBacks > 0) return hold('replace', state, title, url)
     const over = stackOf(history.state)
     if (!over.length) return replace.call(history, state, title, url)
     const rest = { ...state }
@@ -126,7 +151,8 @@ function install() {
 
   // Capture phase, so both run before the router reads the address.
   window.addEventListener('popstate', (event) => {
-    if (pendingBacks > 0) {
+    const ours = pendingBacks > 0
+    if (ours) {
       pendingBacks -= 1
       event.__overlaySelf = true
     }
@@ -134,9 +160,19 @@ function install() {
       const { state, url } = carried
       carried = null
       // The same router index means the entry directly under the overlay.
-      if (state.idx === event.state?.idx) window.history.replaceState(state, '', url)
+      if (state.idx === event.state?.idx) original.replace.call(history, state, '', url)
     }
-    if (event.__overlaySelf) queueMicrotask(runQueued)
+    if (!ours) return
+    if (held.length) {
+      // The router already shows where these calls lead, so it must not hear
+      // of the step back.
+      event.stopImmediatePropagation()
+      const calls = held
+      held = []
+      // Through the wrappers: what is underneath may be another overlay's entry.
+      calls.forEach((c) => history[`${c.kind}State`](c.state, c.title, c.url))
+    }
+    scheduleFlush()
   }, true)
 }
 if (typeof window !== 'undefined') install()
