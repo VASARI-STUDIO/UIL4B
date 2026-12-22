@@ -17,6 +17,7 @@ import ColorPickerPop from '../components/ColorPickerPop'
 import IconFacetBar from '../components/library/IconFacetBar'
 import { SORT_KEYS, setLibrarySort, sortLibraryList, sortOptions, useLibrarySort } from '../utils/librarySort'
 import useMediaQuery from '../hooks/useMediaQuery'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
@@ -240,6 +241,10 @@ const logodevUrl = (ref, size = 128, theme) => {
 // an icon opens at its own pack's width (`nativeStroke`) until the slider is moved here.
 let sessionStroke = null
 const rememberStroke = (v) => { sessionStroke = v }
+
+// Edits left unsaved when Back closed the editor on a phone, for this page session: opening
+// the same icon again picks them up. Keyed by account, so one person's never reach another.
+const keptEdits = new Map()
 
 // The preview ground is a viewing choice, not part of the icon: it is remembered
 // per browser like the stroke, never exported and never saved with a custom.
@@ -1847,8 +1852,12 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const hostRef = useRef(null)
   const restoreRef = useRef(typeof document !== 'undefined' ? document.activeElement : null)
 
-  const [pasted, setPasted] = useState(null)      // { svg, isStroke } for add-mode
-  const [pasteText, setPasteText] = useState('')
+  const keptKey = `${user?.uid || 'guest'}|${icon ? (icon.id || icon.key || `${icon.pack || 'emb'}:${icon.name}`) : 'add'}`
+  const [kept] = useState(() => keptEdits.get(keptKey) || null)
+  useEffect(() => { keptEdits.delete(keptKey) }, [keptKey])
+
+  const [pasted, setPasted] = useState(() => kept?.pasted || null)      // { svg, isStroke } for add-mode
+  const [pasteText, setPasteText] = useState(() => kept?.pasteText || '')
   const [pasteErr, setPasteErr] = useState(false)
 
   const activeIcon = useMemo(() => {
@@ -1860,7 +1869,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // Seed controls from a re-opened custom's saved values, then from a validated
   // homepage draft (`draftSize` / `draftStroke` — bounded values, nothing else),
   // then from the defaults.
-  const [size, setSize] = useState(() => (icon?.custom && icon.size) || icon?.draftSize || CUSTOMISER_DEFAULTS.size)
+  const [size, setSize] = useState(() => kept?.size || (icon?.custom && icon.size) || icon?.draftSize || CUSTOMISER_DEFAULTS.size)
   // The size rail. `size` is the committed export size; the rest is the Custom radio
   // and its field. Custom is "open" when it is chosen (or when the size is one the
   // rail has no cell for), and `lastCustom` keeps the last custom value for this open.
@@ -1880,7 +1889,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const sizeInputRef = useRef(null)
   const sizeCancelRef = useRef(false)
   const sizeRowRef = useRef(null)
-  const [color, setColor] = useState(() => (icon?.custom && icon.color) || CUSTOMISER_DEFAULTS.color)
+  const [color, setColor] = useState(() => kept?.color ?? ((icon?.custom && icon.color) || CUSTOMISER_DEFAULTS.color))
   // A saved custom keeps its own stroke; anything else opens at the width set earlier in this
   // session, else at the icon's own (seeded below once its artwork is read), else the default.
   // Both arrive in whatever unit their era used, so both go through the pixel
@@ -1888,7 +1897,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // the homepage draft is a user-unit number for a 24-grid glyph. Converting at
   // the boundary means a saved icon re-opens at the weight it was saved at.
   const [stroke, setStroke] = useState(() => (
-    (icon?.custom ? customIconStroke(icon)?.px : null)
+    kept?.stroke
+    ?? (icon?.custom ? customIconStroke(icon)?.px : null)
     ?? draftStrokePx(icon?.draftStroke)
     ?? sessionStroke
     ?? CUSTOMISER_DEFAULTS.stroke
@@ -1896,19 +1906,19 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // True once the width is someone's choice (saved, drafted, set this session or moved here);
   // until then it follows the open icon's own width.
   const strokeTouched = useRef(
-    (icon?.custom && customIconStroke(icon) != null)
+    !!kept || (icon?.custom && customIconStroke(icon) != null)
       || draftStrokePx(icon?.draftStroke) != null || sessionStroke != null,
   )
-  const [absStroke, setAbsStroke] = useState(() => !!(icon?.custom && icon.absStroke))
-  const [cap, setCap] = useState(() => (icon?.custom && icon.cap) || CUSTOMISER_DEFAULTS.cap)
-  const [join, setJoin] = useState(() => (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
+  const [absStroke, setAbsStroke] = useState(() => kept?.absStroke ?? !!(icon?.custom && icon.absStroke))
+  const [cap, setCap] = useState(() => kept?.cap || (icon?.custom && icon.cap) || CUSTOMISER_DEFAULTS.cap)
+  const [join, setJoin] = useState(() => kept?.join || (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
   // The ends and corners grid under the Line style tiles; open only when someone opens it.
   const [splitOpen, setSplitOpen] = useState(false)
   // The Weight control's Custom segment: it reveals the slider and the number field.
   const [weightCustom, setWeightCustom] = useState(false)
-  const [rotate, setRotate] = useState(CUSTOMISER_DEFAULTS.rotate)
-  const [flipH, setFlipH] = useState(CUSTOMISER_DEFAULTS.flipH)
-  const [flipV, setFlipV] = useState(CUSTOMISER_DEFAULTS.flipV)
+  const [rotate, setRotate] = useState(() => kept?.rotate ?? CUSTOMISER_DEFAULTS.rotate)
+  const [flipH, setFlipH] = useState(() => kept?.flipH ?? CUSTOMISER_DEFAULTS.flipH)
+  const [flipV, setFlipV] = useState(() => kept?.flipV ?? CUSTOMISER_DEFAULTS.flipV)
   // What the stage is drawn on. Only the ground switch changes it: not the colour,
   // not the pack, not the theme (the Page ground follows the theme by itself).
   const [ground, setGround] = useState(readGround)
@@ -1924,7 +1934,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [copiedMark, setCopiedMark] = useState(null)
   // The file format the Download button hands over; it follows the account.
   const [dlFormat, setDlFormat] = useState(() => readDownloadFormat())
-  const [savedState, setSavedState] = useState(() => (icon?.custom ? 'saved' : 'idle'))
+  const [savedState, setSavedState] = useState(() => (icon?.custom && !kept ? 'saved' : 'idle'))
   // Save-to-project picker: saving is a two-step flow — choose a project, then
   // write — so the free per-PROJECT icon cap can be enforced at pick time.
   const [savePickerOpen, setSavePickerOpen] = useState(false)
@@ -2817,6 +2827,17 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     || cap !== CUSTOMISER_DEFAULTS.cap || join !== CUSTOMISER_DEFAULTS.join
     || rotate !== CUSTOMISER_DEFAULTS.rotate || flipH !== CUSTOMISER_DEFAULTS.flipH
     || flipV !== CUSTOMISER_DEFAULTS.flipV
+
+  // On a phone Back steps out of an open picker first, then closes the editor and stays in the
+  // library. Unsaved edits are kept for the next time this icon is opened.
+  useBackOnPhone(true, () => {
+    if (savePickerOpen) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName(''); return }
+    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return }
+    if (savedState !== 'saved' && (edited || pasted || pasteText)) {
+      keptEdits.set(keptKey, { size, color, stroke, absStroke, cap, join, rotate, flipH, flipV, pasted, pasteText })
+    }
+    onClose()
+  }, panelRef)
 
   const savedProjectName = useMemo(() => {
     if (!savedProjectId) return null

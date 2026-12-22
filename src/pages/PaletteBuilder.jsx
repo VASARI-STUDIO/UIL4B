@@ -1924,6 +1924,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // A closed menu has no save waiting on the account and nothing to reopen on a remount.
     setPendingSave(null); clearPendingSave()
   }, [])
+  // On a phone Back closes Explore, and the colour editor, and stays on the palette.
+  useBackOnPhone(galleryOpen, closeAllMenus, galleryRef)
+  const pickerBackRef = useRef(null)
+  useBackOnPhone(pickerIdx != null, () => setPickerIdx(null), pickerBackRef)
   // A row in the Save or share menu closing it: the refusal under the field goes too.
   const closeSaveMenu = useCallback(() => {
     setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote('')
