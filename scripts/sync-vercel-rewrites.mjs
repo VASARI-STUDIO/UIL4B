@@ -64,6 +64,9 @@ export function buildRewrites(routes, clientOnly = clientOnlyRoutes()) {
     // soft 404. Anything that matches no rule now falls to Vercel, which
     // serves the same dist/404.html with status 404.
     ...clientOnly.map(r => ({ source: r, destination: '/404.html' })),
+    // One client-rendered page per icon name, too many to list. The page says
+    // so itself when no pack draws the name.
+    { source: '/create/icons/:name/styles', destination: '/404.html' },
   ]
 }
 
