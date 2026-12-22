@@ -46,6 +46,7 @@ import {
   categoryPillFor,
   liveDestination,
   matchRank,
+  matchesQuery,
   offerableCategories,
   queryCommandIndex,
   searchHints,
@@ -557,4 +558,10 @@ test('no mega-menu row links to a Create category home that only redirects', () 
       }
     }
   }
+})
+
+test('both spellings of colour find the same tools', () => {
+  const found = (q) => TOOL_ENTRIES.filter((e) => matchesQuery(e, q)).map((e) => e.id).sort()
+  assert.ok(found('colour').length >= 4, 'the colour tools went missing')
+  assert.deepEqual(found('color'), found('colour'))
 })

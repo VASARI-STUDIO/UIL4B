@@ -16,7 +16,7 @@
 .pnav-label{display:grid;position:relative;font:500 14px/20px var(--font)}
 .pnav-label::before{content:attr(data-copy);grid-area:1/1;height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .pnav-label>span{grid-area:1/1;text-align:center}
-.pnav-dest-link[data-label]::after{content:none}
+.pnav.pnav .pnav-dest-link[data-label]::after{content:none}
 .pnav-dest.is-active .pnav-label,.pnav-dest.is-active .pnav-label>span{font-weight:600}
 .pnav-dest.is-active .pnav-dest-link::before{content:none}
 

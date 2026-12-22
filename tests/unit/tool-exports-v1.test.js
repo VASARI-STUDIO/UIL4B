@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { canonicalUrl } from '../../src/utils/canonicalUrl.js'
 import { glyphPngBlob } from '../../src/utils/glyphExport.js'
 
 const source = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
@@ -13,7 +14,7 @@ test('JSON-LD copy keeps closing script text inside its JSON value', () => {
   const fields = { name: '</script><p>My business & shop</p>', url: 'https://example.com' }
   const script = vm.runInNewContext(`${code.slice(code.indexOf('function clean('), code.indexOf('// Module-level'))}
     ${code.slice(start, end)}; json`, {
-    useMemo: (fn) => fn(), type: 'WebSite', f: fields, faqs: [],
+    useMemo: (fn) => fn(), type: 'WebSite', f: fields, faqs: [], canonicalUrl,
   })
   assert.equal((script.match(/<\/script>/gi) || []).length, 1)
   const json = script.slice(script.indexOf('\n') + 1, script.lastIndexOf('\n'))

@@ -114,7 +114,7 @@ const SECTIONS = [
               (src/hooks/useExportGate.js), so saving and syncing are no
               longer the only things sign-in is for. Opening and using a tool,
               and copying a value, still need nothing. */}
-          <li><strong>No account needed:</strong> open any tool and start working. Sign in with Google if you want saved projects and synced settings.</li>
+          <li><strong>No account needed for most tools:</strong> open one and start working. Alt Text asks you to sign in. Sign in with Google if you want saved projects and synced settings.</li>
           {/* THE PIN BULLET IS GONE, NOT REWORDED. It read "drag any tool from
               the sidebar onto the dashboard, or right-click it to pin", and the
               product has no sidebar, no dashboard and no pin control:
@@ -227,7 +227,7 @@ const SECTIONS = [
         {/* "is optional —" is deleted: the same e2309608 export gate as the
             getting-started bullet above. Using a tool needs no account;
             taking a file out of one does. */}
-        <p>You can use every core tool without an account. Signing in (Google or email) saves your projects and syncs your preferences across devices.</p>
+        <p>You can use most tools without an account. Signing in (Google or email) saves your projects and syncs your preferences across devices.</p>
         <p>Sign in from the top-right, or wherever you see a prompt. Manage your profile, email and password in <Link to="/settings">Settings → Account</Link>.</p>
       </>
     ),
@@ -272,7 +272,7 @@ const SECTIONS = [
       <>
       <ul>
         <li><strong>An AI tool isn&rsquo;t responding?</strong> AI features need you to be signed in. If it keeps failing, the service may be briefly busy. Give it a moment and try again.</li>
-        <li><strong>Something looks off?</strong> A hard refresh (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>) clears most glitches.</li>
+        <li><strong>Something looks off?</strong> Reload the page. On a phone, tap your browser&rsquo;s reload button, or close the tab and open the page again. On a computer, a hard refresh (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>) clears most glitches.</li>
         <li><strong>Working offline?</strong> Core tools run entirely in your browser and keep going; sign-in, sync and AI need a connection.</li>
         <li><strong>Lost something?</strong> Saved projects live in <Link to="/projects">Projects</Link>, and you can export a full backup any time from <Link to="/settings">Settings → Your data</Link>.</li>
       </ul>

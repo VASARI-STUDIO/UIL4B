@@ -202,7 +202,7 @@ export const PAGE_DESCRIPTIONS = {
   '/feedback': 'Share your feedback, report bugs, or request features for UI L4B. We read every submission.',
   '/compare/coolors': 'How UI L4B and Coolors differ. Coolors is a palette generator with apps and plugins. UI L4B adds type scales, tint scales and WCAG fixes in one site.',
   '/compare/guideit': 'Guideit makes brand guideline documents inside Adobe Illustrator. UI L4B is a browser toolkit for colour, type and exports. See which fits.',
-  '/learn/help': 'Start with any UI L4B tool without an account or setup. What each tool opens with, what the free plan covers, and where your work is stored.',
+  '/learn/help': 'Start with most UI L4B tools without an account or setup. What each tool opens with, what the free plan covers, and where your work is stored.',
   '/learn/principles': 'The rules UI L4B holds to when building an interface system, each one shown beside the tool that enforces it and the measurement that proves it.',
   '/info': 'The UI L4B Information Centre: one searchable guide to every tool, keyboard shortcuts, privacy, and a live screen-size inspector.',
   '/seo': 'Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.',
