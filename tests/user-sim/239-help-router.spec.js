@@ -156,7 +156,8 @@ test.describe('Help router: today\'s content is still here', () => {
     // Colour: the built, ungated formats, under "Leaves as".
     const colour = HELP_JOBS.find((j) => j.id === 'colour')
     await openJob(page, colour)
-    await expect(page.locator('.hlr-leaves h3')).toHaveText('Leaves as')
+    // With no free file there is no block at all, rather than a heading over nothing.
+    await expect(page.locator('.hlr-leaves h3')).toHaveText(FREE_FORMATS.length ? ['Leaves as'] : [])
     const files = await page.locator('.hlr-leaves li').allInnerTexts()
     expect(files.map((s) => s.trim())).toEqual(FREE_FORMATS.map((f) => f.name))
     await expect(page.locator('.hlp-start-opens').first()).toHaveText('Opens with a generated palette')
