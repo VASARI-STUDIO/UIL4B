@@ -38,7 +38,7 @@
 .tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-wrap{padding-left:calc(var(--g) + 104px)}
 .tsd-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--cg)}
 .tsd-muted{color:var(--pv-muted)}
-.tsd-num{font-variant-numeric:tabular-nums lining-nums}
+.tsd-num{font-variant-numeric:lining-nums}
 .tsd-ph{overflow:hidden;background:var(--pv-surface)}
 .tsd-ph img{display:block;width:100%;height:100%;object-fit:cover;outline:1px solid oklch(0 0 0 / .1);outline-offset:-1px}
 .tsd-scene[data-theme="dark"] .tsd-ph img{outline-color:oklch(1 0 0 / .1)}
