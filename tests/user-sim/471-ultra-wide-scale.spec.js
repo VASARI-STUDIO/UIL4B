@@ -18,12 +18,15 @@ import { go, signIn, watch } from './helpers.js'
 // Ink span at 1440, read off the build before this change. A move here is a regression.
 // The home reads 1307 (was 1336): the .hp-in cap is still 1336px, but the community band no longer has a
 // right-hand figure column, so the rightmost ink is the Plans pill (right edge 1359) rather than the cap.
+// FRAME: the page takes the shared reading-page frame, so its ink is as wide as the content box of
+// .app-page, read from /info: a different page, so a page that drifts off the frame still fails.
+const FRAME = 'frame'
 const AT_1440 = {
   '/': 1307,
   '/tools': 1336,
   '/discover': 1240,
   '/discover/palettes': 1168,
-  '/learn': 1240,
+  '/learn': FRAME,
   // 1300: the "Try" row's first chip starts at 82px, 17px left of the search field, inside the grid's own
   // 46-1394 column; it widens the ink, not the layout (it was 1282 before that row).
   '/create/icons': 1300,
@@ -55,6 +58,13 @@ function inkSpan() {
     hi = Math.max(hi, r.right)
   }
   return { lo, hi, span: Math.round(hi - lo) }
+}
+
+// Content width of the shared frame: its box less its side padding.
+function frameWidth() {
+  const el = document.querySelector('.app-page')
+  const cs = getComputedStyle(el)
+  return el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
 }
 
 // Longest line of body copy, in characters (text length over rendered line count).
@@ -108,13 +118,19 @@ for (const url of PAGES) {
 
     test('content cap: unchanged at 1440, larger at 2560 and 3440, and it keeps growing', async ({ browser }) => {
       const got = {}
+      let expected = AT_1440[url]
       for (const w of [1440, 2560, 3440]) {
         const { ctx, page } = await open(browser, url, w, 'light')
         got[w] = (await page.evaluate(inkSpan)).span
         await ctx.close()
       }
+      if (expected === FRAME) {
+        const { ctx, page } = await open(browser, '/info', 1440, 'light')
+        expected = await page.evaluate(frameWidth)
+        await ctx.close()
+      }
       spans[url] = got
-      if (AT_1440[url]) expect(Math.abs(got[1440] - AT_1440[url]), `${url} at 1440 moved: ${got[1440]} vs ${AT_1440[url]}`).toBeLessThanOrEqual(6)
+      if (expected) expect(Math.abs(got[1440] - expected), `${url} at 1440 moved: ${got[1440]} vs ${expected}`).toBeLessThanOrEqual(6)
       if (KEEPS_WIDTH.has(url)) return
       expect(got[2560], `${url} 2560 vs 1440`).toBeGreaterThan(got[1440] * 1.08)
       expect(got[3440], `${url} 3440 vs 2560`).toBeGreaterThan(got[2560] * 1.08)
