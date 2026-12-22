@@ -198,7 +198,7 @@ export function shellContentFor(route, guideBodies = {}) {
   return {
     h1: dataHeading(r) || own?.h1 || pageName(PAGE_TITLES[r]) || PAGE_TITLES[r],
     intro: own?.intro || PAGE_DESCRIPTIONS[r] || DEFAULT_DESCRIPTION,
-    prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : hubProseFor(r),
+    prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : hubProseFor(r) || guideBodies[r] || '',
     size: own?.size || DEFAULT_LAYOUT.size,
     w: own?.w || DEFAULT_LAYOUT.w,
   }

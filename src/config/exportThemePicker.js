@@ -3,7 +3,7 @@
 // drawn from, the page shape, and the picture paths. No theme code is here: the previews are pictures of the sample brands' pages.
 
 import { FREE_KIT, OFFERED_THEMES, hasFreeEdition, isThemeExportPro, themeHasRow } from '../data/exportThemes.js'
-import { fileName } from '../utils/exportFileName.js'
+import { fileName, kitFileWord } from '../utils/exportFileName.js'
 
 // Page counts of the two documents, checked against the engine's page lists by tests/unit/export-theme-picker.test.js.
 // A guidelines-only theme writes twelve of the guidelines pages (the engine's list keeps their order).
@@ -109,9 +109,9 @@ export const themeFitsFile = (themeId, fileId) => {
 const THEMED_ZIPS = Object.freeze({ 'guidelines-html': 'brand-guidelines', 'guidelines-png': 'brand-guidelines' })
 const THEMED_ZIP_SUFFIX = Object.freeze({ 'guidelines-png': '-png' })
 
-/** The kit website or PNG archive name, or an empty string for a print document. */
+/** The kit website or PNG archive name, or an empty string for a print document. The kit goes by the name people see. */
 export const themedZipName = (project, fileId, themeId) => (
-  Object.hasOwn(THEMED_ZIPS, fileId) ? fileName(project, `${THEMED_ZIPS[fileId]}-${themeId}${THEMED_ZIP_SUFFIX[fileId] || ''}`, 'zip') : ''
+  Object.hasOwn(THEMED_ZIPS, fileId) ? fileName(project, `${THEMED_ZIPS[fileId]}-${kitFileWord(themeId)}${THEMED_ZIP_SUFFIX[fileId] || ''}`, 'zip') : ''
 )
 
 /**

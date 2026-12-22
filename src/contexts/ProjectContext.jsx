@@ -31,7 +31,12 @@ const PUT_ASIDE = 'Started a new brand kit. Your last one is in Your workspace.'
 const PUT_ASIDE_OPENED = 'Your unsaved brand kit is in Your workspace.'
 // A save that reached neither this browser's storage nor the account, and one with no project left to update.
 const UNDO_LATE = 'That project has changed since, so it was left as it is now.'
-const NOTHING_TO_SAVE = 'Your current design is empty, so nothing was saved.'
+// A design opened from this project, which has not been saved since.
+const savesWhole = (design, project, opts) => {
+  const { projectId, at } = design.source || {}
+  return !opts.keepMissing && projectId === project.id && !!at && at === project.updatedAt
+}
+const NOTHING_TO_SAVE = 'You haven’t made any changes yet, so nothing was saved.'
 const UPDATE_GONE = 'That project was deleted, so it wasn’t updated. Your work is kept here. Save it as a new project.'
 
 // Offline, a change storage refuses would live only until the tab closes, so a
@@ -491,10 +496,15 @@ export function ProjectProvider({ children }) {
   }, [updateProject])
 
   // What saving the working design over this project would replace and keep (utils/projectOverwrite).
+  // `own` is a design opened from this project that nobody has saved since; it is stored whole.
   // Null when there is no such project any more.
-  const overwritePlan = useCallback((id) => {
+  const overwritePlan = useCallback((id, opts = {}) => {
     const project = latestProjects().find((p) => p.id === id)
-    return project ? planOverwrite(project.design, projectSnapshot(design)) : null
+    if (!project) return null
+    const board = projectSnapshot(design, opts)
+    const plan = planOverwrite(project.design, board)
+    if (plan.empty || !savesWhole(design, project, opts)) return { ...plan, own: false }
+    return { ...plan, own: true, unchanged: designsMatch(board, project.design) }
   }, [design, latestProjects])
 
   // `opts` folds a caller's same-event changes into the saved copy, as saveProject does.
@@ -516,10 +526,11 @@ export function ProjectProvider({ children }) {
     let before = null
     let after = null
     const next = changeExisting(projectStore, userKey, id, (p) => {
-      const { projectId, at: openedAt } = design.source || {}
-      const whole = !opts.keepMissing && projectId === id && !!openedAt && openedAt === p.updatedAt
-      plan = whole ? null : planOverwrite(p.design, board)
-      if (plan?.empty) throw new Error(NOTHING_TO_SAVE)
+      const whole = savesWhole(design, p, opts)
+      plan = planOverwrite(p.design, board)
+      // An empty design is never a save, not even over the project it came from.
+      if (plan.empty) throw new Error(NOTHING_TO_SAVE)
+      if (whole) plan = null
       before = p.design
       after = JSON.parse(JSON.stringify(plan ? plan.design : board))
       return { ...p, design: after, updatedAt: at }
@@ -803,6 +814,9 @@ export function ProjectProvider({ children }) {
         // A read that landed meanwhile knows the whole account; what this push saw is only part of it.
         const readSince = unread && storedUidRef.current === uid
         if (result.stored instanceof Map && !readSince) storedRef.current = result.stored
+        // Sent, but the list on screen may still be short of what the account holds, so the failed
+        // read stays on show with its Try again. With nothing here, the page itself says so.
+        if (unread && !readSince && projects.length) return
         reportSyncOk(SYNC_CHANNEL)
         return
       }

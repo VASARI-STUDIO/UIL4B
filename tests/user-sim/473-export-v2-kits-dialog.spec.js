@@ -119,7 +119,7 @@ test(`pro: Fieldwork guidelines download as PDF, HTML and PNG pages with a book 
   // HTML: the kit's website as a zip
   await chooseFormat(panel, 'guidelines-html', 'Fieldwork')
   const [site] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
-  expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork\.zip$/)
+  expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-fieldwork\.zip$/)
   const siteZip = await zipOf(site)
   const index = Object.keys(siteZip.files).find((f) => /(^|\/)index\.html$/.test(f))
   expect(index, 'the website has an index').toBeTruthy()
@@ -128,7 +128,7 @@ test(`pro: Fieldwork guidelines download as PDF, HTML and PNG pages with a book 
   // PNG: one picture a page
   await chooseFormat(panel, 'guidelines-png', 'Fieldwork')
   const [pngs] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), primaryButton(panel).click()])
-  expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork-png\.zip$/)
+  expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-fieldwork-png\.zip$/)
   const pngZip = await zipOf(pngs)
   expect(Object.keys(pngZip.files).filter((f) => /page-\d+\.png$/.test(f))).toHaveLength(bookPages)
   expect(page.url()).not.toMatch(/\/plans/)

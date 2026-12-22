@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import usePopover from '../../hooks/usePopover'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useProject } from '../../contexts/ProjectContext'
+import { useSaveOver } from '../../contexts/SaveOverContext'
 // The free cap's refusal, rendered under the field that was refused, with the way
 // forward as a link. Shared with the Palette Builder and /projects.
 import SaveRefusal from '../SaveRefusal'
@@ -14,7 +15,7 @@ import SemIcon from './SemIcon'
 const NAME_LABEL = 'Project name'
 
 export default function ProjectPanel({ mode, onClose, toast }) {
-  const { saveProject, projects, loadProject, overwriteProject, remountTool, sayProjectKept } = useProject()
+  const { saveProject, projects, loadProject, design, remountTool, sayProjectKept } = useProject()
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -28,7 +29,10 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     onClose()
   }, [onClose, opener])
   const { popRef } = usePopover(true, close)
-  const recent = projects.slice(-5)
+  const saveOver = useSaveOver()
+  // The project the design was opened from is offered before a new one.
+  const current = mode === 'save' ? projects.find((p) => p.id === design?.source?.projectId) : null
+  const recent = projects.filter((p) => p !== current).slice(-5)
 
   // One commit path for Enter in the field and the Save button, so a refusal is
   // handled the same way by both.
@@ -43,12 +47,8 @@ export default function ProjectPanel({ mode, onClose, toast }) {
       setError(err?.message || 'Couldn’t save')
     }
   }
-  // An overwrite replaces a record that already exists, so the cap cannot refuse it,
-  // but a missing record still throws.
-  const overwrite = (p) => {
-    try { overwriteProject(p.id); sayProjectKept(toast, `Updated: ${p.name}`); close() }
-    catch (err) { toast?.(err?.message || 'Couldn’t save', 'error') }
-  }
+  // An overwrite replaces a record that already exists, so the cap cannot refuse it.
+  const overwrite = (p) => saveOver(p, { onDone: (result) => { if (result !== 'undone') close() } })
   const open = (p) => {
     // Unsaved work that was put aside has its own toast, with Undo, that names this project.
     const putAside = loadProject(p.id)
@@ -61,13 +61,19 @@ export default function ProjectPanel({ mode, onClose, toast }) {
   const title = mode === 'save' ? 'Save to a project' : 'Open a project'
   const body = mode === 'save' ? (
     <>
+      {current && (
+        <>
+          <button type="button" className="tl-btn tl-btn--accent stc-save-current" onClick={() => overwrite(current)}><span>Save to {current.name}</span></button>
+          <div className="stc-save-sub">Or save as a new project</div>
+        </>
+      )}
       <div className="stc-save-row">
         <input
           type="text" className="stc-save-input" value={name} aria-label={NAME_LABEL} placeholder="Name this project"
           onChange={(e) => { setName(e.target.value); if (error) setError('') }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
         />
-        <button type="button" className="tl-btn tl-btn--accent stc-save-go" onClick={commit}>Save</button>
+        <button type="button" className={`tl-btn${current ? '' : ' tl-btn--accent'} stc-save-go`} onClick={commit}>Save</button>
       </div>
       {error && <SaveRefusal message={error} testId="semantic-save-refusal" />}
       {recent.length > 0 && <div className="stc-save-sub">Or replace one of these</div>}
