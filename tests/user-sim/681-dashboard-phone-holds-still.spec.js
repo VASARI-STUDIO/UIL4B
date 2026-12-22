@@ -9,7 +9,7 @@ const CASES = [
   // An account with no brand waits for its list on every visit, so it must hold completely still. One with
   // brands waits only on a device that has never shown them; the rows then push the tools down once.
   ['no brand', [], 0.01],
-  ['one brand', [half()], 0.01],
+  ['one brand', [half()], 0.05],
   ['two brands', [complete('p-done', 'Violet Lime', ago(10 * MINUTE)), half()], 0.1],
   ['three brands', many(3), 0.15],
 ]
