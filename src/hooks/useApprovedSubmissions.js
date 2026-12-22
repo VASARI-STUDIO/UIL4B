@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { listApproved } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { createApprovedLoader, filterApproved } from '../utils/approvedSubmissions'
 
 // The approved community submissions of one kind, for a gallery to merge into
@@ -15,7 +15,7 @@ import { createApprovedLoader, filterApproved } from '../utils/approvedSubmissio
 // and a sign-in or account switch reads afresh.
 const EMPTY = Object.freeze([])
 const load = createApprovedLoader({
-  list: () => listApproved({ kinds: ['gradient', 'palette'], max: Infinity }),
+  list: () => loadCommunityQueue().then((api) => api.listApproved({ kinds: ['gradient', 'palette'], max: Infinity })),
 })
 
 /** The approved documents of `kind` ('gradient' | 'palette'), newest first. */

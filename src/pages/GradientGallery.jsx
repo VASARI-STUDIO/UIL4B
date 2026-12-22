@@ -21,7 +21,7 @@ import useResultsScroll from '../hooks/useResultsScroll'
 import { useHeldLikes } from '../hooks/useLikes'
 import { GRADIENT_LIKES_KEY } from '../utils/likes'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
-import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
 import { communityGradientRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
@@ -137,7 +137,8 @@ export default function GradientGallery({ toast }) {
     let cancelled = false
     const uid = user?.uid
     if (!uid) return undefined
-    listMySubmissions(uid, 'gradient')
+    loadCommunityQueue()
+      .then((api) => api.listMySubmissions(uid, 'gradient'))
       .then((server) => {
         if (cancelled) return
         const items = server
@@ -174,6 +175,7 @@ export default function GradientGallery({ toast }) {
       // be found there and published again.
       removeLegacyGradientSubmission(s.localId)
       keepGradients.recount()
+      const { deleteSubmission } = await loadCommunityQueue()
       await deleteSubmission(s.docId)
       setQueue(q => ({ ...q, items: q.items.filter(x => x.docId !== s.docId) }))
       toast?.(s.status === 'pending' ? 'Submission withdrawn' : 'Submission removed')
