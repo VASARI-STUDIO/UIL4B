@@ -934,6 +934,7 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
                 </li>
               ))}
             </ul>
+            {oneColumn && nextLinks}
             {drop}
           </div>
 
