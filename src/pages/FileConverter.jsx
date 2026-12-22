@@ -11,7 +11,8 @@ import AnimationBuilder from '../components/converter/AnimationBuilder'
 import EditBar from '../components/converter/EditBar'
 import useEditHistory from '../components/converter/useEditHistory'
 import {
-  claimKept, enforceKeptLimit, releaseKept, takeTooBig, useKept, useKeptGeneration, watchAccount,
+  claimKept, enforceKeptLimit, releaseKept, takeTooBig, useKept, useKeptGeneration,
+  useStoppedByLeaving, watchAccount,
 } from '../components/converter/keptStore'
 import JobStatus from '../components/converter/JobStatus'
 import {
@@ -1456,6 +1457,8 @@ function VideoConvert({ toast, visible, onHold }) {
     return () => cancelAnimationFrame(raf)
   }, [result])
 
+  useStoppedByLeaving('vid.running', working, () => toast('Converting stopped when you left. Your file and settings are still here.', 'info'))
+
   // An encode still running in the worker is stopped on leaving rather than
   // left to finish for nobody. The file and any finished result are kept.
   const liveRef = useRef({})
@@ -2329,6 +2332,7 @@ function VideoFrames({ toast, visible, onHold }) {
   const [rangeStart, setRangeStart] = useKept('fr.rangeStart', 0)
   const [rangeEnd, setRangeEnd] = useKept('fr.rangeEnd', null) // null = to the end
   const [extracting, setExtracting] = useState(false)
+  useStoppedByLeaving('fr.running', extracting, () => toast('Extracting stopped when you left. Your video and settings are still here.', 'info'))
   const [progress, setProgress] = useState(0)
   const [frames, setFrames] = useKept('fr.frames', [])
   const [zipping, setZipping] = useState(false)

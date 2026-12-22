@@ -99,3 +99,13 @@ export function useKept(key, initial, stays = false) {
   useEffect(() => { if (stays || born === generation) kept.set(key, state) }, [key, born, state, stays, now])
   return [state, setState]
 }
+
+/** Calls `tell` once on arrival when leaving cut short a job that was `running`. */
+export function useStoppedByLeaving(key, running, tell) {
+  const [wasRunning, setWasRunning] = useKept(key, false)
+  useEffect(() => {
+    if (wasRunning) tell()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only what was true on arrival counts.
+  }, [])
+  useEffect(() => { setWasRunning(running) }, [running, setWasRunning])
+}
