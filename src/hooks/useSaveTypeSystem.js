@@ -6,6 +6,7 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
 import { isCountUnknownError } from '../utils/projectCount'
+import { isNotSavedError } from '../utils/sharedStore'
 
 // The connected half of components/SaveTypeSystem.jsx: the store, the
 // entitlement and every refusal, with no markup. That file's header explains
@@ -30,7 +31,7 @@ import { isCountUnknownError } from '../utils/projectCount'
  *          menu; `menuProps` is everything SaveTypeSystemMenu takes.
  */
 export function useSaveTypeSystem({ gate, label, summary, toast }) {
-  const { saveProject, overwriteProject, projects, canSaveProjects, projectLimit } = useProject()
+  const { saveProject, overwriteProject, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
   const { isPro } = useSubscription()
   const { requireLogin } = useLoginPrompt()
   const { openProModal } = useProModal()
@@ -93,24 +94,25 @@ export function useSaveTypeSystem({ gate, label, summary, toast }) {
       saveProject(trimmed)
       setName('')
       setOpen(false)
-      toast?.(`${trimmed} saved, with fonts and type scale`)
+      sayProjectKept(toast, `${trimmed} saved, with fonts and type scale`)
     } catch (err) {
       // Not the cap: the account's list is still loading or did not load. Nothing was
       // created and the menu stays open so the name can be sent again.
-      if (isCountUnknownError(err)) { toast?.(err.message, 'error'); return }
+      if (isCountUnknownError(err) || isNotSavedError(err)) { toast?.(err.message, 'error'); return }
       // Otherwise saveProject threw on the cap. Name the paid edge rather than
       // surfacing its raw message as a failure (P-003: a gate must never read
       // as the product breaking).
       setOpen(false)
       raiseWall()
     }
-  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast])
+  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast, sayProjectKept])
 
   const overwrite = useCallback((project) => {
-    overwriteProject(project.id)
+    // A refusal leaves the menu open, where the same work can be saved as a new project.
+    try { overwriteProject(project.id) } catch (err) { toast?.(err.message, 'error'); return }
     setOpen(false)
-    toast?.(`Updated: ${project.name}`)
-  }, [overwriteProject, toast])
+    sayProjectKept(toast, `Updated: ${project.name}`)
+  }, [overwriteProject, setOpen, toast, sayProjectKept])
 
   return {
     open,

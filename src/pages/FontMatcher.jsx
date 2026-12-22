@@ -15,6 +15,7 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
+import { DEFAULT_DESIGN } from '../data/designDefaults'
 import useToolSheet from '../hooks/useToolSheet'
 import useFaceStatus from '../hooks/useFaceStatus'
 import { trackFontCopy } from '../utils/analytics'
@@ -27,6 +28,7 @@ import {
 } from '../utils/fontImport'
 import { categoryLabel, categoryWord, weightCount } from '../utils/fontGallery'
 import { shortFamilyName } from '../utils/familyLabel'
+import FamilyWords from '../components/tool/FamilyWords'
 import { getLenis } from '../hooks/useSmoothScroll.js'
 import { consumePairDraft, ownTypeScale, readPairDraft, setScaleDraft } from '../utils/typeHandoff'
 // The shared sheets for the font picker, the catalogue notice and the loader,
@@ -264,13 +266,15 @@ export default function FontMatcher({ onCopy, toast }) {
   // "Inter + Inter" under a lede that says "Two families". The one thing this
   // tool exists to demonstrate was the one thing its first paint did not show.
   //
-  // Keyed on the two being EQUAL rather than on either matching the default:
-  // a heading that equals the body is a non-pairing however it got there, and
-  // comparing against the default cannot tell "never chose" from "chose Inter".
-  // A real choice carried in from another tool still wins, because the only
-  // case this rejects is the one with nothing to show; both slots then open on
-  // the sample brand's pair.
-  const seedPairs = Boolean(seedHeading?.family) && seedHeading.family !== seedBody?.family
+  // Only that untouched default is replaced. Any other saved pair is someone's choice, one family at
+  // two weights included (the page itself opens on one), so it comes back as it was left.
+  // (The same two Inters picked by hand look untouched too, and open on the kit's pair.)
+  const untouched = ['heading', 'body'].every((side) => {
+    const at = side === 'heading' ? seedHeading : seedBody
+    const first = DEFAULT_DESIGN.fonts[side]
+    return at?.family === first.family && (at.weight || first.weight) === first.weight
+  })
+  const seedPairs = Boolean(seedHeading?.family) && Boolean(seedBody?.family) && !untouched
   const seed = seedPairs ? { heading: seedHeading, body: seedBody } : PAIR_FALLBACK
   // The pair the page opened on, kept for Reset; `seed` follows the project's
   // fonts and moves with every change.
@@ -327,6 +331,34 @@ export default function FontMatcher({ onCopy, toast }) {
     scrollPageTo(window.scrollY + head.getBoundingClientRect().top - barBottom - 12)
   }
   const sheetShown = phone && (sheet !== null || moreOpen)
+  // On a phone the toast sits just above whatever is at the foot: the open sheet, or the preview's controls and its
+  // "More below" button. Measured again whenever either changes size or a part opens inside them (the weight list,
+  // Show faces), and once more when the layout has settled.
+  useEffect(() => {
+    if (!phone) return undefined
+    const html = document.documentElement
+    const place = () => {
+      const open = sheetShown && document.querySelector('.tl-sheet-layer .tl-sheet')
+      const tops = [...document.querySelectorAll('.fpr-page .ps-dock, .fpr-page .tp-more-band, .fpr-page .tp-more')]
+        .map((el) => el.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top)
+      const foot = open ? open.offsetHeight : tops.length ? window.innerHeight - Math.min(...tops) : 0
+      if (foot > 0) html.style.setProperty('--fpr-toast-bottom', `${Math.min(foot, window.innerHeight - 130) + 8}px`)
+    }
+    let frame = 0
+    let settled = 0
+    const soon = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(settled)
+      frame = requestAnimationFrame(place)
+      settled = setTimeout(place, 350)
+    }
+    soon()
+    const watching = new MutationObserver(() => { if (document.querySelector('.toast.show')) soon() })
+    watching.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-pressed'] })
+    window.addEventListener('resize', soon)
+    return () => { cancelAnimationFrame(frame); clearTimeout(settled); watching.disconnect(); window.removeEventListener('resize', soon) }
+  }, [phone, sheetShown])
+  useEffect(() => () => document.documentElement.style.removeProperty('--fpr-toast-bottom'), [])
   useEffect(() => { if (phone && moreOpen) revealHeadline() }, [phone, moreOpen]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!sheetShown) return undefined
@@ -440,25 +472,36 @@ export default function FontMatcher({ onCopy, toast }) {
     })
   }, [toast, restorePair])
 
+  // Every change saves the whole pair. The page can open on a pair the project does not hold yet
+  // (PAIR_FALLBACK), so saving one side alone would leave the other to change on the next load.
+  const savePair = useCallback((side, font, weight) => {
+    const h = side === 'heading' ? font : headingFont
+    const b = side === 'body' ? font : bodyFont
+    setFonts({
+      ...(h ? { heading: { family: h.family, weight: side === 'heading' ? weight : headingW, category: h.category } } : {}),
+      ...(b ? { body: { family: b.family, weight: side === 'body' ? weight : bodyW, category: b.category } } : {}),
+    })
+  }, [headingFont, bodyFont, headingW, bodyW, setFonts])
+
   const chooseHeading = useCallback((font) => {
     const w = font.variants.includes(headingW) ? headingW : headingWeight(font)
     if (font.family !== headingName) remember()
     setHeadingName(font.family)
     setHeadingW(w)
-    setFonts({ heading: { family: font.family, weight: w, category: font.category } })
+    savePair('heading', font, w)
     // The phone has no room to see the pair change under the sheet, so it
     // confirms a new heading the way a new body is confirmed.
     if (!desktop && font.family !== headingName) pairToast(snapshot, font.family, bodyName)
-  }, [headingW, headingName, bodyName, desktop, snapshot, remember, setFonts, pairToast])
+  }, [headingW, headingName, bodyName, desktop, snapshot, remember, savePair, pairToast])
 
   const chooseBody = useCallback((font) => {
     const w = font.variants.includes(bodyW) ? bodyW : bodyWeight(font)
     if (font.family !== bodyName) remember()
     setBodyName(font.family)
     setBodyW(w)
-    setFonts({ body: { family: font.family, weight: w, category: font.category } })
+    savePair('body', font, w)
     if (font.family !== bodyName) pairToast(snapshot, headingName, font.family)
-  }, [bodyW, bodyName, headingName, snapshot, remember, setFonts, pairToast])
+  }, [bodyW, bodyName, headingName, snapshot, remember, savePair, pairToast])
 
   // NB: not named `usePair` — a `use…` identifier makes the rules-of-hooks lint
   // treat every call site as a hook call, which it is not.
@@ -805,7 +848,7 @@ export default function FontMatcher({ onCopy, toast }) {
       onPickFont={chooseHeading}
       onWeight={(w) => {
         setHeadingW(w)
-        setFonts({ heading: { family: headingFont.family, weight: w, category: headingFont.category } })
+        savePair('heading', headingFont, w)
       }}
       headAction={shuffleButton}
     />
@@ -821,7 +864,7 @@ export default function FontMatcher({ onCopy, toast }) {
       onPickFont={chooseBody}
       onWeight={(w) => {
         setBodyW(w)
-        setFonts({ body: { family: bodyFont.family, weight: w, category: bodyFont.category } })
+        savePair('body', bodyFont, w)
       }}
       headAction={(
         <ToolButton
@@ -859,8 +902,7 @@ export default function FontMatcher({ onCopy, toast }) {
           <label className="fpr-label" htmlFor="fpr-text">Preview text</label>
           {previewInput('fpr-text', 'fpr-input')}
           <p className="fpr-hint">
-            Your words go in the headings. The body keeps a real paragraph, so you
-            can judge the face on running text.
+            Your words fill the headings and the body text, repeated to make full paragraphs.
           </p>
         </div>
       )}
@@ -881,7 +923,7 @@ export default function FontMatcher({ onCopy, toast }) {
       ref={varsRef({ '--fpr-fam-ff': fontStack(font), '--fpr-fam-fw': String(weight) })}
     >
       <span className="fpr-pill-l">{label}</span>
-      <span className="fpr-pill-n">{shortFamilyName(font.family)}</span>
+      <span className="fpr-pill-n"><FamilyWords name={shortFamilyName(font.family)} /></span>
     </button>
   )
 

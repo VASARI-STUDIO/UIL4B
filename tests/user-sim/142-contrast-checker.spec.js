@@ -384,9 +384,9 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     watch(page, 'someone mistyping a hex')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#6B72Z')
-    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #6B7280.')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #6B7280.')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
-    await expect(fgInput(page)).toHaveAccessibleDescription(/Use a hex like #1A2B3C/)
+    await expect(fgInput(page)).toHaveAccessibleDescription(/Try #1A2B3C, rgb\(\) or a name/)
     // Only the field that is wrong speaks, and it speaks politely, not as an alert.
     await expect(hint(page, 'bg')).toHaveText('')
     await expect(bgInput(page)).toHaveAttribute('aria-invalid', 'false')
@@ -395,8 +395,8 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     // And the result never blanks: it is still the last valid pair.
     await expect(page.locator('.cc-ratio-num')).toHaveText('4.83:1')
 
-    await bgInput(page).fill('GGGGGG')
-    await expect(hint(page, 'bg')).toHaveText('Use a hex like #1A2B3C. Still checking #FFFFFF.')
+    await bgInput(page).fill('#GGGGGG')
+    await expect(hint(page, 'bg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #FFFFFF.')
   })
 
   // Leaving the field puts the last valid colour back, so the field is valid
@@ -405,6 +405,49 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
   //
   // MUTATION: in ContrastChecker.jsx make the field's onBlur do nothing; the
   // field keeps "#6B72Z" while the hint stays, and the revert expectation goes red.
+  // BREAK: drop the hex part of stillTyping and "#1a2b" is called wrong on the way to "#1a2b3c".
+  test('a hex is never called wrong while it is being typed', async ({ page }) => {
+    watch(page, 'someone typing a hex one key at a time')
+    await go(page, '/create/contrast')
+    await fgInput(page).fill('')
+    for (const key of '#1a2b3c') {
+      await fgInput(page).press(key)
+      await expect(hint(page, 'fg'), await fgInput(page).inputValue()).toHaveText('')
+    }
+  })
+
+  // BREAK: refuse with the last colour read ("dee" in "deeppurple") and the text turns #DDEEEE.
+  test('a refused word puts back the colour from before typing', async ({ page }) => {
+    watch(page, 'someone typing a colour name that does not exist')
+    await go(page, '/create/contrast?fg=112233&bg=FFFFFF')
+    await fgInput(page).fill('')
+    await fgInput(page).pressSequentially('deeppurple')
+    await fgInput(page).press('Enter')
+    await expect(fgInput(page)).toHaveValue('#112233')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #112233.')
+  })
+
+  // BREAK: read only hex on blur and each of these is refused.
+  test('rgb(), hsl(), a name and a short hex are read when the field is left', async ({ page }) => {
+    watch(page, 'someone pasting a colour from a stylesheet')
+    await go(page, '/create/contrast')
+    for (const [typed, hex] of [['rgb(0, 0, 0)', '#000000'], ['hsl(0 100% 25%)', '#800000'], ['navy', '#000080'], ['abc', '#AABBCC']]) {
+      await fgInput(page).fill(typed)
+      await expect(hint(page, 'fg'), `${typed} is not called wrong while typing`).toHaveText('')
+      await fgInput(page).press('Enter')
+      await expect(fgInput(page)).toHaveValue(hex)
+      await expect(hint(page, 'fg')).toHaveText('')
+    }
+    await fgInput(page).fill('rgb(0 0 0 / 50%)')
+    await fgInput(page).press('Enter')
+    await expect(hint(page, 'fg')).toHaveText('Use a solid colour. Still checking #AABBCC.')
+    for (const typed of ['#12', 'reddish']) {
+      await fgInput(page).fill(typed)
+      await fgInput(page).press('Enter')
+      await expect(hint(page, 'fg'), typed).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #AABBCC.')
+    }
+  })
+
   test('on blur the field returns to the last valid colour and the hint stays until a value reads', async ({ page }) => {
     watch(page, 'someone tabbing away from a typo')
     await go(page, '/create/contrast')
@@ -413,7 +456,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await bgInput(page).focus()
     await expect(fgInput(page)).toHaveValue('#6B7280')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'false')
-    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #6B7280.')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #6B7280.')
 
     // A valid edit survives a blur untouched, and clears the hint.
     await fgInput(page).fill('#1F2937')
@@ -426,7 +469,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(hint(page, 'fg')).not.toHaveText('')
     await fgInput(page).press('Enter')
     await expect(fgInput(page)).toHaveValue('#1F2937')
-    await expect(hint(page, 'fg')).toHaveText('Use a hex like #1A2B3C. Still checking #1F2937.')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Still checking #1F2937.')
   })
 })
 

@@ -80,7 +80,8 @@ export function editKey(design) {
   if (!design || typeof design !== 'object') return JSON.stringify(design ?? null)
   // eslint-disable-next-line no-unused-vars
   const { baseColors, globalAdjust, locked, ...palette } = design.palette || {}
-  return JSON.stringify({ ...design, palette: { ...palette, colors: JSON.parse(colourKey(design)) } })
+  // Which project it came from counts; when that project was last saved does not.
+  return JSON.stringify({ ...design, source: design.source?.projectId, palette: { ...palette, colors: JSON.parse(colourKey(design)) } })
 }
 
 /**

@@ -166,6 +166,34 @@ test.describe('sync has a visible state, in both directions', () => {
       .toBe(2)
   })
 
+  test('a change sent after a refused read leaves what the account holds newer, or never handed over, alone', async ({ page }) => {
+    watch(page, 'a designer whose account will not hand back what it holds, with newer work on it from another device')
+    const MIDDLE = '2026-09-02T09:00:00.000Z'
+    const LATEST = '2026-09-09T09:00:00.000Z'
+    const uid = 'test-uid-free'
+    const row = (project) => ({ [`users/${uid}/projects/${project.id}`]: { project, updatedAt: project.updatedAt, deletedAt: null } })
+    await signIn(page, {
+      plan: 'free',
+      projects: [projectRecord('mine', 'Edited here', MIDDLE), projectRecord('both', 'Old copy here', MIDDLE), projectRecord('gone', 'Deleted there', MIDDLE)],
+      docs: {
+        ...row(projectRecord('mine', 'Before the edit', OLDER)),
+        ...row(projectRecord('both', 'Newer copy there', LATEST)),
+        ...row(projectRecord('unseen', 'Only on the account', OLDER)),
+        [`users/${uid}/projects/gone`]: { project: null, updatedAt: null, deletedAt: LATEST },
+      },
+      deny: [{ path: 'sync/projects', ops: ['get'] }],
+    })
+    await go(page, '/projects')
+    const onAccount = async () => {
+      const { list, deleted } = await pushed(page, uid)
+      return { names: list.map((p) => p.name).sort(), deleted: Object.keys(deleted) }
+    }
+    await expect.poll(onAccount, { message: 'the edit made here is sent, and nothing else changes', timeout: 10_000 })
+      .toEqual({ names: ['Edited here', 'Newer copy there', 'Only on the account'], deleted: ['gone'] })
+    await expect(page.locator('[data-testid="sync-notice"]')).toHaveCount(0, { timeout: 10_000 })
+    expect(await onAccount()).toEqual({ names: ['Edited here', 'Newer copy there', 'Only on the account'], deleted: ['gone'] })
+  })
+
   test('thirty logo projects sync without reaching any ceiling', async ({ page }) => {
     // A brand logo is capped at 32 KB, so thirty logo projects used to fill a
     // single shared document. Each project now has a document of its own.
