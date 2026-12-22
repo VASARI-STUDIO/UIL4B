@@ -31,7 +31,7 @@
 .mx-row[data-soon]{color:var(--t2);font-weight:400}
 .mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 @media(hover:hover){.mx-row:not([data-soon]):hover{background:var(--bg-2)}.mx-row:not([data-soon]):hover .mx-gl{color:var(--t0)}}
-@media(max-width:1099px){.mx-cols{column-gap:24px;padding:24px}.mx-row{padding:0 8px;gap:8px}}
+@media(max-width:1099px){.mx-cols{column-gap:24px;padding:24px}.mx-row{padding:0 8px;gap:8px}.mx-fam h3{padding-left:8px}}
 
 .mx-promo{grid-area:promo;min-width:0;display:flex;flex-direction:column;border-top:1px solid var(--border);padding:24px 32px}
 @media(min-width:1280px){.mx-promo{border-top:0;border-left:1px solid var(--border)}}
