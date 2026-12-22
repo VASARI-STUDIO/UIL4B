@@ -807,7 +807,6 @@ function AppHeader() {
                 <>
                   <AccountSwitcher onDone={closeAccountMenuAndRestoreFocus} />
                   <div className="pnav-pop-sep" />
-                  <p className="pnav-pop-head">Appearance</p>
                   <ThemeSeg />
                   <div className="pnav-pop-sep" />
                   <Link className="pnav-pop-item" to="/settings" onClick={closeAll}>

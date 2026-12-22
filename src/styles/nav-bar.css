@@ -7,7 +7,7 @@
 .pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px)) max(var(--s-4,16px),env(safe-area-inset-right,0px))}
 @media(min-width:768px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-5,24px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
 @media(min-width:1100px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-6,32px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
-.pnav.pnav .pnav-logo{min-width:44px;min-height:44px}
+.pnav.pnav .pnav-logo{min-width:44px;min-height:44px;margin-left:-4px}
 @media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:var(--s-2,8px)}}
 @media(min-width:900px){.pnav.pnav .pnav-logo{margin-right:var(--s-6,32px)}}
 .pnav.pnav .pnav-dests{gap:0}
@@ -71,7 +71,10 @@ html[data-reduced-motion="true"] .pnav-dest::before{transition:opacity 120ms lin
 
 /* THE RIGHT SIDE (HeaderActions): words, then you. Every control is a 44 box;
    what is drawn is a 36 pill behind it, so only the fill changes by state. */
-.pnav.pnav .pnav-actions{gap:0;margin-left:auto}
+.pnav.pnav .pnav-actions{position:relative;gap:0;margin-left:auto}
+/* The Export popover hangs from the page margin, like the account menu. */
+.pnav.pnav .pnav-export-wrap{position:static}
+@media(min-width:768px){.pnav.pnav .pnav-actions{gap:var(--s-2,8px)}}
 .pnav-act{--fill:transparent;position:relative;isolation:isolate;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:var(--s-2,8px);min-width:44px;height:44px;margin:0;padding:0 var(--s-3,12px);border:0;border-radius:var(--radius-pill);background:none;color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;cursor:pointer;transition:color 120ms ease-out}
 .pnav-act::before{content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:inherit;background:var(--fill);transition:background-color 120ms ease-out}
 .pnav-act-ico{flex:0 0 auto}
@@ -111,6 +114,7 @@ html[data-reduced-motion="true"] :is(.pnav-act,.pnav-act::before){transition:non
 /* The header's popovers: 280 wide, 8 under the bar, never taller than the window. */
 .pnav.pnav .pnav-actions .pnav-pop{top:calc(100% + 18px);right:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;overscroll-behavior:contain}
 .pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/20px var(--font)}
+.pnav-pop-note b{display:block;color:var(--t0);font-weight:600}
 .pnav.pnav .pnav-pop--export .pnav-pop-item{min-height:44px}
 /* Phones: a sheet on the bottom edge. */
 @media(max-width:767px){

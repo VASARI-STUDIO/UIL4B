@@ -89,7 +89,7 @@ export default function HeaderActions({
       </button>
 
       {exporter.show && (
-        <div className="pnav-pop-wrap">
+        <div className="pnav-pop-wrap pnav-export-wrap">
           <button
             type="button"
             ref={exportRef}
@@ -104,7 +104,7 @@ export default function HeaderActions({
           </button>
           {exportOpen && (
             <div className="pop pnav-pop pnav-pop--export" ref={exportPopRef} id="pnav-export-pop" role="group" aria-label="Export" tabIndex={-1}>
-              <p className="pnav-pop-note">{exporter.hint}</p>
+              <p className="pnav-pop-note"><b>Nothing to export here yet</b>{exporter.hint}</p>
               <Link className="pnav-pop-item" to="/create/palette" onClick={onCloseMenu}><span>Open Palette</span></Link>
               {path !== '/projects' && <Link className="pnav-pop-item" to="/projects" onClick={onCloseMenu}><span>Go to your dashboard</span></Link>}
             </div>
