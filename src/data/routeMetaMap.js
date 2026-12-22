@@ -16,7 +16,7 @@ import { LEARN_PAGE_DESCRIPTIONS, LEARN_PAGE_TITLES } from './learnIndex.js'
 // The 3D Model Converter's description lists its formats from the same table its loader
 // dispatch reads, so it cannot advertise a format the page does not open.
 // Plain data, no three.js — safe in the entry graph and in Node.
-import { COMMUNITY_PIECE_DESCRIPTIONS, COMMUNITY_PIECE_TITLES } from './communityPieceMeta.js'
+import { COMMUNITY_PIECE_DESCRIPTIONS, COMMUNITY_PIECE_TITLES } from './communityPieceMetaMap.js'
 import { INPUT_FORMATS, listForProse, outputLabels } from '../utils/meshFormats.js'
 
 // Every input by name no longer fits a search result (160 characters), so the
