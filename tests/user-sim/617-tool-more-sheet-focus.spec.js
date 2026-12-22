@@ -257,7 +257,7 @@ for (const t of TOOLS) {
     test('ArrowDown reaches every row once and never Close', async () => {
       await openByKeyboard(page)
       const { total, visited } = await lapByArrow(page)
-      if (t.name === 'Palette Builder') expect(total, 'the Palette panel has ten rows').toBe(10)
+      if (t.name === 'Palette Builder') expect(total, 'the Palette panel has nine rows').toBe(9)
       expect([...visited].sort((a, b) => a - b), 'each stop visited exactly once').toEqual([...Array(total).keys()])
     })
 

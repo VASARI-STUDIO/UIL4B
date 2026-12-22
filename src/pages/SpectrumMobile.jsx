@@ -84,7 +84,7 @@ export default function SpectrumMobile() {
           </div>
         </section>
 
-        <section className="mk-sec mk-sec--last mk-sec--phones mk-wrap" aria-label="Phone screens">
+        <section className="mk-sec mk-sec--last mk-sec--phones mk-wrap">
           <div
             ref={strip}
             id="mk-phones"
