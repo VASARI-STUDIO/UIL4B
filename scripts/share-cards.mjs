@@ -164,7 +164,7 @@ export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'plans',
     label: 'Plans',
-    blurb: 'The whole toolkit is free. Pro adds room',
+    blurb: 'Every tool is free. Pro adds more',
     hue: 'colour',
     group: null,
     tools: Object.freeze(['Free forever', 'Pro monthly', 'Pro yearly']),
