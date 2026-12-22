@@ -218,8 +218,8 @@ test.describe('Semantic Colour system workflow', () => {
     // A bad hex is explained under the field, in the row, and linked to it.
     const hexErr = success.locator('#stc-hexmsg-success')
     await expect(hexErr).toHaveText('')
-    await successHex.fill('bad')
-    await expect(hexErr).toHaveText('Enter a six-digit hex, for example #2563EB')
+    await successHex.fill('bad!')
+    await expect(hexErr).toHaveText(/^Try #2563EB, rgb\(\) or a name\. Still using #[0-9A-F]{6}\.$/)
     await expect(successHex).toHaveAttribute('aria-invalid', 'true')
     await expect(successHex).toHaveAttribute('aria-describedby', 'stc-hexmsg-success')
     // The explanation goes away once the text is a hex.

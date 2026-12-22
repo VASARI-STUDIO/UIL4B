@@ -338,6 +338,56 @@ test.describe('Semantic Colour, rebuilt', () => {
     await ctx.close()
   })
 
+  // ── 6b. The hex field takes what people paste, and says what it did ────────
+  //
+  // MUTATION: in RoleBlock `leave`, drop the readTypedColour call: #0F8, rgb() and names
+  // stop reading. Drop the grey check in `applyHex`: white turns the role lime.
+  for (const phone of [false, true]) {
+    test(`the hex field reads short hex, rgb() and names, and explains the rest${phone ? ' on a phone' : ''}`, async ({ browser }) => {
+      const { ctx, page } = await openPage(browser, phone ? { width: 390, height: 664, phone } : {})
+      if (phone) await openRoles(page)
+      const toggle = page.locator('.stc-rb[data-role="success"] .stc-rb-toggle')
+      if (phone && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+      const block = roleBlock(page, 'success')
+      const hex = page.getByRole('textbox', { name: 'Success hex' })
+      const now = block.locator('.stc-rb-hex')
+      const said = block.locator('.stc-hexmsg')
+      const note = block.locator('.stc-note')
+      const give = async (text) => { await hex.fill(text); await hex.press('Enter') }
+
+      // Mid-word: no complaint yet.
+      await hex.fill('#0F')
+      await expect(said).toBeEmpty()
+      for (const text of ['#0FC', 'rgb(20, 184, 166)', 'teal']) {
+        await give('#22C55E')
+        const start = await now.textContent()
+        await give(text)
+        await expect(now, text).not.toHaveText(start)
+        await expect(hex, 'the field shows the colour in use').toHaveValue(await now.textContent())
+        await expect(note).toContainText(`became ${await now.textContent()}`)
+        await expect(said).toBeEmpty()
+      }
+
+      // Yellow is outside Success: the page says what it became.
+      await give('#FFFF00')
+      await expect(note).toContainText('#FFFF00 became')
+      const kept = await now.textContent()
+      for (const [text, words] of [['#FFFFFF', 'no hue to use'], ['gray', 'no hue to use'], ['banana', 'Try #2563EB'], ['#1D4ED8F', 'Try #2563EB'], ['transparent', 'solid colour']]) {
+        await hex.focus()
+        await give(text)
+        await expect(said, text).toContainText(words)
+        await expect(said).toContainText(`Still using ${kept}`)
+        await expect(now, `${text} changes nothing`).toHaveText(kept)
+        await expect(hex).toHaveValue(kept)
+      }
+      // A chip clears the words.
+      await block.getByRole('button', { name: 'Green', exact: true }).click()
+      await expect(said).toBeEmpty()
+      await expect(note).toHaveCount(0)
+      await ctx.close()
+    })
+  }
+
   // MUTATION: in useSemanticRoles `bundleRoles` use `bundle.config.info` for the purple
   // family too: picking a set with Purple on puts Blue's index into the purple list and
   // the hex assertion goes red.
@@ -434,8 +484,8 @@ test.describe('Semantic Colour, rebuilt', () => {
         await page.locator('.tl-sheet .stc-mi', { hasText: 'Custom' }).click()
       }
       const hex = page.getByRole('textbox', { name: 'Information hex' })
-      await hex.fill('nope')
-      await expect(roleBlock(page, 'info').locator('.stc-hexmsg')).toContainText('six-digit hex')
+      await hex.fill('nope!')
+      await expect(roleBlock(page, 'info').locator('.stc-hexmsg')).toContainText('Try #2563EB, rgb() or a name.')
       const busy = await overflow()
       expect(busy.doc, 'still not wider with everything open').toBeLessThanOrEqual(0)
       expect(busy.wide).toEqual([])
