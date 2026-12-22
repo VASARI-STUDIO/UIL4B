@@ -14,7 +14,7 @@
 // rows. Or delete the overflow button — the narrow widths report actions that
 // cannot be reached.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 // An action's accessible name starts with its label; a disabled one may add a
 // reason after it.
@@ -362,10 +362,17 @@ test('/create/gradient · an action run from the phone overflow still does its j
   // something to undo.
   await page.setViewportSize({ width: 360, height: 844 })
   await go(page, '/create/gradient')
+  // The code well lives in the Controls sheet, which makes the toolbar inert while open: open it to read, close it to press.
   const code = page.locator('.grd-code-text code')
-  const initial = await code.textContent()
+  const readCode = async () => {
+    await openGradientControls(page)
+    const text = await code.textContent()
+    await closeGradientControls(page)
+    return text
+  }
+  const initial = await readCode()
   await page.getByRole('button', { name: 'Random', exact: true }).click()
-  await expect.poll(async () => code.textContent()).not.toBe(initial)
+  await expect.poll(readCode).not.toBe(initial)
   await page.getByRole('button', { name: 'More', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'More' })
   await expect(sheet).toBeVisible()
@@ -374,7 +381,7 @@ test('/create/gradient · an action run from the phone overflow still does its j
   expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(843)
   await sheet.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect(sheet).toBeHidden()
-  await expect.poll(async () => code.textContent()).toBe(initial)
+  await expect.poll(readCode).toBe(initial)
 })
 
 test('/create/palette · Reset run from the phone Extra tools sheet still resets', async ({ page }) => {

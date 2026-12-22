@@ -22,6 +22,8 @@ import useShiftSelect from '../hooks/useShiftSelect'
 import { rangeOf, toggleIn, shiftGroup, removable } from '../utils/stopSelection'
 import { emptyHistory, recordLook, undoLook, redoLook, canUndo, canRedo, startsBurst, isTextEntry, historyShortcut } from '../utils/gradientHistory'
 import useMediaQuery from '../hooks/useMediaQuery'
+import useToolSheet from '../hooks/useToolSheet'
+import { useEscapeLayer } from '../components/palette/escapeLayer'
 import { hexToOklch } from '../utils/colors'
 import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
 import { labelFor, paletteChips, activeShades } from '../utils/paletteRoles'
@@ -402,6 +404,13 @@ const samePatch = (stop, patch) => !stop || Object.keys(patch).every((k) => Stri
 // there are six digits (with or without #) and on a paste; Enter and blur also
 // take a 3-digit hex. Text that is not a hex leaves the stop's last colour in
 // place, and blur or Escape put that colour back in the field.
+// A field where Escape means "undo my edit": text-like inputs and textareas, not buttons, boxes or sliders.
+function isEditingField(el) {
+  if (!el || !el.tagName) return false
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true
+  return el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(el.type)
+}
+
 function StopHexInput({ color, label, onCommit }) {
   const [draft, setDraft] = useState(color.toUpperCase())
   // Enter and Escape blur the field themselves; the blur that follows has nothing left to do.
@@ -432,8 +441,11 @@ function StopHexInput({ color, label, onCommit }) {
             e.currentTarget.blur()
           } else if (e.key === 'Escape') {
             revert()
-            handled.current = true
-            e.currentTarget.blur()
+            // In the phone sheet focus stays put, so a second Escape can close the sheet.
+            if (!e.currentTarget.closest('.grd-sheet')) {
+              handled.current = true
+              e.currentTarget.blur()
+            }
           }
         }}
         onBlur={() => {
@@ -894,6 +906,90 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }
   const openPreview = () => setPreview({ mode: siteTheme, scene: lastScene })
   const stageRef = useRef(null)
+  const runRef = useRef(null)
+  const sheetOpenRef = useRef(false)
+  // On a phone the stage fills the room between its top and the dock (less what sits under it), so the page never scrolls.
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el || !phoneBar) return undefined
+    // Set on <html>, not on the page's own elements: an inline custom property on an element makes the
+    // style snapshot treat everything under it as tinted. Inherited, so the CSS reads them as before.
+    const root = document.documentElement
+    const run = () => {
+      const dock = document.querySelector('.tl-dock')
+      const stageMin = window.innerWidth <= 340 ? 72 : 96
+      // On a short phone the open sheet cannot leave the stage room under the type and preview bars, so
+      // while the sheet is open those two bars step aside (the sheet has every other control) and the
+      // stage moves up. The page behind a modal sheet is not interactive anyway; they return on close.
+      let tight = root.classList.contains('grd-sheet-tight')
+      if (tight && !sheetOpenRef.current) { root.classList.remove('grd-sheet-tight'); tight = false }
+      if (!tight) {
+        const dockT = dock ? dock.getBoundingClientRect().top : window.innerHeight
+        const need = sheetOpenRef.current && dockT - el.getBoundingClientRect().top - stageMin < 200
+        if (need) { root.classList.add('grd-sheet-tight'); tight = true }
+      }
+      const rect = el.getBoundingClientRect()
+      let below = 0
+      for (let n = el.nextElementSibling, last = rect.bottom; n; n = n.nextElementSibling) {
+        const r = n.getBoundingClientRect()
+        if (r.height) { below += r.bottom - last; last = r.bottom }
+      }
+      const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
+      // While the bars are away the stage keeps the height it had, so closing the sheet does not resize it.
+      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The open sheet leaves about 150px of the live stage showing above it. On short phones it shrinks
+      // (its body scrolls) so at least stageMin px of stage stay visible, and it keeps a 200px floor where
+      // that still fits.
+      const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight
+      const avail = Math.round(dockTop - rect.top)
+      const sheetMax = Math.max(200, Math.min(Math.round(window.innerHeight * 0.55), avail - 150))
+      // Never below a usable height (a negative room would drop the cap and let the sheet grow past the screen),
+      // and never so tall that its top rises above the site header.
+      const headTop = 64
+      const cap = Math.max(160, Math.round(dockTop - headTop))
+      root.style.setProperty('--grd-sheet-max', `${Math.min(cap, Math.max(160, Math.min(sheetMax, avail - stageMin)))}px`)
+    }
+    runRef.current = run
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(document.body)
+    return () => {
+      window.removeEventListener('resize', run); ro?.disconnect()
+      root.style.removeProperty('--grd-phone-stage'); root.style.removeProperty('--grd-sheet-max')
+      root.classList.remove('grd-sheet-tight'); runRef.current = null
+    }
+  }, [phoneBar])
+  const sheetBtn = useRef(null)
+  const sheetRef = useRef(null)
+  const sheetWas = useRef(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const closeSheet = useCallback(() => setSheetOpen(false), [])
+  // Escape in a text or number field answers the field first (revert, keep focus) and the sheet stays
+  // open; the field is then "armed", so the next Escape closes the sheet. While a field is focused and
+  // not armed, the sheet is not an Escape layer, so the key reaches the field instead of the layer.
+  const [inField, setInField] = useState(false)
+  const [escArmed, setEscArmed] = useState(false)
+  const escTarget = useRef(null)
+  useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), closeSheet)
+  useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
+  useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false })
+  // The sheet is modal, so the dock behind it is inert: dimmed, out of reach of taps and assistive tech,
+  // and given back on close (before the effect below returns focus to the Controls pill).
+  useLayoutEffect(() => {
+    if (!(sheetOpen && phoneBar)) return undefined
+    const dock = document.querySelector('.tl-dock')
+    // Open: the sheet's height is re-fitted to the room before it first paints.
+    sheetOpenRef.current = true; runRef.current?.()
+    if (!dock) return () => { sheetOpenRef.current = false; runRef.current?.() }
+    dock.setAttribute('inert', ''); dock.setAttribute('aria-hidden', 'true')
+    return () => { sheetOpenRef.current = false; dock.removeAttribute('inert'); dock.removeAttribute('aria-hidden'); runRef.current?.() }
+  }, [sheetOpen, phoneBar])
+  useEffect(() => {
+    if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
+    else if (sheetWas.current) sheetBtn.current?.focus()
+    sheetWas.current = sheetOpen
+  }, [sheetOpen])
   const [drawingFill, setDrawingFill] = useState(false)
   // The one scene the stage draws: the place, or on Fill the fill style.
   const previewAs = previewId('fill', fillStyle)
@@ -2049,6 +2145,285 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     }
   }
 
+  // The code well sits under the rail; on a phone it moves into the sheet (the dock still copies it).
+  const codeEl = (
+          <div className="grd-code" onKeyDown={onCodeKeyDown}>
+            <div className="grd-fmt">
+              <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
+                {EXPORT_FORMATS.filter(f => caps.exports.includes(f.id)).map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={effFmt === f.id}
+                    className={`tl-pill grd-fmt-btn${effFmt === f.id ? ' is-on' : ''}`}
+                    onClick={() => { setFmt(f.id); clearTimeout(copiedTimer.current); setCopied(false) }}
+                  >{f.label}</button>
+                ))}
+              </div>
+              {/* Seam: the "+ finishes" toggle (spec 11.2) goes here, just left of
+                  Copy. Copy's margin-left:auto keeps it at the right edge either way. */}
+              <button
+                type="button"
+                className={`grd-copy${copied ? ' is-copied' : ''}`}
+                onClick={copyCode}
+                aria-label={copied ? 'Copied' : `Copy ${fmtLabel}`}
+              >
+                <span className="grd-copy-stack" aria-hidden="true">
+                  <CopyFace icon="copy" className="grd-copy-idle">Copy<span className="grd-copy-fmt"> {fmtLabel}</span></CopyFace>
+                  <CopyFace icon="check" className="grd-copy-done">Copied</CopyFace>
+                  {/* Hidden faces that hold the width at the widest label. */}
+                  {EXPORT_FORMATS.map((f) => (
+                    <CopyFace key={f.id} icon="copy" className="grd-copy-size">Copy<span className="grd-copy-fmt"> {f.label}</span></CopyFace>
+                  ))}
+                  <CopyFace icon="check" className="grd-copy-size">Copied</CopyFace>
+                </span>
+              </button>
+            </div>
+            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{exportCode}</code></pre>
+          </div>
+  )
+
+  // On a phone the controls panel sits in a bottom sheet, opened from the Controls pill in the dock.
+  const panelEl = (
+        <ToolPanel label="Gradient controls" className="grd-panel" onKeyDown={onPanelKey}>
+          {/* Two columns at tablet width;
+              everywhere else the wrappers dissolve and the sections stack. */}
+          <div className="grd-col">
+
+
+
+
+          <ToolSection
+            label="Stops"
+            aside={(
+              <span className="grd-sec-tools">
+                {multi || selMode ? (
+                  <>
+                    <span className="grd-sel-count">{targets.length} selected</span>
+                    <button type="button" className="grd-sel-clear" onClick={endSelection}>{selMode ? 'Done' : 'Clear'}</button>
+                  </>
+                ) : (
+                  <>
+                    {stops.length > 3 && (
+                      <span className="grd-stops-count">{`${stopScroll.first}–${Math.min(stops.length, stopScroll.first + 2)} of ${stops.length}`}</span>
+                    )}
+                    {/* A finger has no Shift or Ctrl and may not find the long
+                        press, so selecting stops gets a button of its own. */}
+                    {coarse && <button type="button" className="grd-sel-clear" onClick={startSelecting} aria-label="Select stops">Select</button>}
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="grd-iconbtn grd-add"
+                  onClick={addStop}
+                  aria-label="Add a stop"
+                  aria-disabled={stops.length >= MAX_STOPS || undefined}
+                  data-tip={stops.length >= MAX_STOPS ? `${MAX_STOPS} stops is the most` : 'Add a stop'}
+                >
+                  <ToolIcon name="plus" size={13} />
+                </button>
+              </span>
+            )}
+          >
+            {/* The page's one spoken region for stop edits and selections. The palette
+                row has only its own visible status line, so no press is said twice. */}
+            <div className="sr-only" role="status">{pickNote}</div>
+            <div
+              ref={stopListRef}
+              className={`grd-stops${stopScroll.above ? ' is-above' : ''}${stopScroll.below ? ' is-below' : ''}`}
+              role="group"
+              aria-label="Stop list"
+              aria-describedby="grd-stops-hint"
+              onScroll={syncStopScroll}
+              onKeyDown={onStopListKey}
+            >
+            {stops.map((s, i) => {
+              const role = labelFor(s.color, roleDesign)
+              const inSel = multi ? picked.includes(i) : activeStop === i
+              return (
+              <div
+                key={i}
+                className={`grd-stop${inSel ? ' is-on' : ''}${multi && inSel ? ' is-multi' : ''}`}
+                onContextMenu={(e) => {
+                  if (isOnLink(e.target)) return
+                  // A finger's long press selects; the Tints button opens the menu there.
+                  if (coarse) { e.preventDefault(); return }
+                  openTintMenu(e, i, e.currentTarget.querySelector('.grd-stop-select'))
+                }}
+              >
+                {/* The swatch opens this stop's colour picker. Selecting the
+                    stop is the colour/position label beside it. */}
+                <span className="grd-stop-pick" onClick={() => { if (!(multi && picked.includes(i))) selectOnly(i) }}>
+                  <ColorPickerPop
+                    value={s.color}
+                    onChange={(hex) => updateStops(targetsFor(i), { color: hex.toUpperCase() })}
+                    ariaLabel={`Pick stop ${i + 1} colour`}
+                    triggerClassName="grd-stop-swatch"
+                    triggerChildren={<span className="grd-stop-chip" style={{ background: s.color }} aria-hidden="true" />}
+                    popClassName="grd-cpk-pop"
+                    disabled={editLocked}
+                    onDisabledClick={guardEdit}
+                    portal
+                  />
+                </span>
+                <button
+                  type="button"
+                  className="grd-stop-select"
+                  data-stop={i}
+                  onClick={(e) => clickStop(i, e)}
+                  onPointerDown={(e) => holdStart(i, e)}
+                  onPointerUp={holdEnd}
+                  onPointerCancel={holdEnd}
+                  onPointerLeave={holdEnd}
+                  aria-pressed={inSel}
+                  aria-label={`Select stop ${i + 1}, ${s.color.toUpperCase()}`}
+                  aria-describedby={`grd-stop-role-${i}`}
+                  title={`${role.label}, ${s.color.toUpperCase()}, ${Math.round(s.position)}%${coarse ? '' : '. Shift-click to select more'}`}
+                >
+                  {/* The role and shade ("Primary 500"), or "Custom" when the
+                      colour is not one of the palette's. The accessible name
+                      stays "Select stop N, #HEX"; this is its description. */}
+                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === 0 ? 'Start' : i === stops.length - 1 ? 'End' : 'Mid') : role.label}</span>
+                  <span className="grd-stop-hex">{s.color.toUpperCase()}</span>
+                  <span className="grd-stop-pos">{Math.round(s.position)}%</span>
+                </button>
+                <LockBtn
+                  on={!!s.lockColour}
+                  onClick={() => toggleStopLock(i, 'colour')}
+                  className="grd-stop-lock"
+                  label={multi && inSel ? keepLabel(!!s.lockColour, `the ${picked.length} selected stops' colours`, true) : keepLabel(!!s.lockColour, `stop ${i + 1}'s colour`)}
+                />
+                {/* Always drawn, so the row keeps its columns; it only works
+                    while there are more than two stops. */}
+                <button
+                  type="button"
+                  className="grd-iconbtn grd-stop-x"
+                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0)}
+                  aria-disabled={stops.length <= MIN_STOPS || undefined}
+                  aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
+                  aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
+                  data-tip={stops.length <= MIN_STOPS ? 'Needs two stops' : multi && inSel ? 'Remove selected stops' : 'Remove this stop'}
+                >
+                  <ToolIcon name="x" size={12} />
+                </button>
+              </div>
+              )
+            })}
+            </div>
+            <p className="grd-lock-legend">
+              <ToolIcon name="lock-simple" size={12} /> A lock keeps that value when you press Random.
+            </p>
+            {/* The reason the × is inert at two stops. A press also says it in a
+                toast, which is how a finger or the keyboard sees it. */}
+            {stops.length <= MIN_STOPS && <span id="grd-stop-min-hint" className="sr-only">A gradient needs at least two stops</span>}
+            <span id="grd-stops-hint" className="sr-only">Shift-click selects a run of stops. Ctrl-click adds or removes one. From the keyboard, Shift with Enter or Space does the same as Shift-click. On a touch screen, use the Select button or press and hold. Shift with the up or down arrow extends the selection, Control A selects all, Escape clears it.</span>
+            {/* THE PALETTE ROW. Every colour on offer, one press from the highlighted
+                stop; the line above says which stop a press paints, and after a press
+                what it did. The shades are an extra and sit at the foot. */}
+            <div className="grd-paint" ref={chipsRef} {...chipRoving}>
+              <div className="grd-paint-head">
+                <p id="grd-paint-status" className="grd-paint-label" role="status" aria-live="polite" aria-atomic="true">
+                  {noteNow ? noteNow.text + (noteNow.n % 2 ? '​' : '') : paintLine}
+                </p>
+                {sparse && srcKey === 'starter' && <Link to="/create/palette" className="grd-paint-link">Make a palette</Link>}
+                <MenuSelect
+                  className="grd-paint-src"
+                  ariaLabel="Colour source"
+                  value={srcKey}
+                  options={sourceOptions}
+                  onChange={setPaintSrc}
+                />
+              </div>
+              {allLocked && <span id="grd-paint-locked" className="sr-only">Every colour is locked.</span>}
+              <div className="grd-chips" role="group" aria-label="Palette colours">
+                {shownRow.map((c) => (
+                  <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
+                ))}
+                {hiddenRow > 0 && (
+                  <Link to="/create/palette" className="grd-chips-more">
+                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette Builder</span>
+                  </Link>
+                )}
+              </div>
+              {shades && (
+                <div className="grd-shades">
+                  <span className="grd-paint-sub" id="grd-shades-label">{shades.role} shades</span>
+                  <div className="grd-chips grd-chips--shades" role="group" aria-labelledby="grd-shades-label">
+                    {shades.items.map((c) => (
+                      <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </ToolSection>
+          </div>
+
+          <div className="grd-col">
+          <ToolSection className="grd-selected-stop" label={multi ? `${targets.length} stops` : `Stop ${activeStop + 1}`} aside={<span className="grd-selected-chip" style={{ background: selected?.color }} aria-hidden="true" />}>
+            {selected && (
+              <div className="grd-pick">
+                <StopHexInput
+                  color={selected.color}
+                  label={multi ? `Hex for the ${picked.length} selected stops` : `Stop ${activeStop + 1} hex`}
+                  onCommit={(v) => updateStops(targets, { color: v }, false)}
+                />
+                <button
+                  type="button"
+                  className="grd-iconbtn grd-tints-btn"
+                  onClick={(e) => {
+                    // A second press closes the menu it opened. The menu leaves a
+                    // press on this button alone (ignoreDownOn), so this click is
+                    // what sees it.
+                    if (tintMenu?.fromButton && tintMenu.idx === activeStop) { closeTintMenu(); return }
+                    openTintMenu(e, activeStop, e.currentTarget, true)
+                  }}
+                  aria-haspopup="menu"
+                  aria-expanded={tintMenu?.idx === activeStop}
+                  aria-label={isPro ? `Tints of stop ${activeStop + 1}` : `Tints of stop ${activeStop + 1} (Pro)`}
+                  title={isPro ? 'Tints of this stop' : 'Tints of this stop (Pro)'}
+                >
+                  <ToolIcon name="swatches" size={14} />
+                  <span className="grd-tints-label">Tints</span>
+                  {!isPro && <span className="grd-pro-tag">Pro</span>}
+                </button>
+              </div>
+            )}
+            <div className="grd-row grd-row--pos">
+              <ToolSlider
+                label="Position"
+                value={Math.round(selected?.position ?? 0)}
+                min={0}
+                max={100}
+                step={1}
+                onChange={(v) => updateStop(activeStop, { position: v })}
+                display={multi ? 'Mixed' : `${Math.round(selected?.position ?? 0)}%`}
+                track={railCss}
+                ariaLabel="Stop position"
+                ariaValueText={multi ? 'Mixed' : `${Math.round(selected?.position ?? 0)}%`}
+                disabled={editLocked || multi}
+              />
+              <LockBtn
+                on={!!selected?.lockPosition}
+                onClick={() => toggleStopLock(activeStop, 'position')}
+                className="grd-pos-lock"
+                label={multi ? keepLabel(!!selected?.lockPosition, `the ${picked.length} selected stops' positions`, true) : keepLabel(!!selected?.lockPosition, `stop ${activeStop + 1}'s position`)}
+              />
+            </div>
+          </ToolSection>
+
+          {isMesh && <GradientArtworkEditor paint={paintCss} layout={layouts.mesh}
+            stops={stops} oklch={fxOklch} onEdit={editArtwork} onAddPoint={addStop} onColour={updateStop} locked={editLocked} />}
+          </div>
+        </ToolPanel>
+  )
+  const sheetPill = phoneBar && (
+    <button ref={sheetBtn} type="button" className="grd-sheet-pill" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => { if (!sheetOpen && tuneOpen) { writeSession('vs-gradient-tune-open', '0'); setTuneOpen(false) } setSheetOpen(!sheetOpen) }}>
+      <ToolIcon name="sliders-horizontal" size={18} />Controls
+    </button>
+  )
+
   return (
     <ToolLayout
       className="grd"
@@ -2123,6 +2498,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       ]}
       primary={(
         <>
+          {sheetPill}
           {/* On a phone the dock's own action is the tool's: copy the code. Save or
               share stays one press away as the icon beside it. */}
           <ToolButton
@@ -2385,275 +2761,39 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             </div>
           </div>
 
-          <div className="grd-code" onKeyDown={onCodeKeyDown}>
-            <div className="grd-fmt">
-              <div className="grd-fmt-tabs" role="tablist" aria-label="Export format">
-                {EXPORT_FORMATS.filter(f => caps.exports.includes(f.id)).map(f => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={effFmt === f.id}
-                    className={`tl-pill grd-fmt-btn${effFmt === f.id ? ' is-on' : ''}`}
-                    onClick={() => { setFmt(f.id); clearTimeout(copiedTimer.current); setCopied(false) }}
-                  >{f.label}</button>
-                ))}
-              </div>
-              {/* Seam: the "+ finishes" toggle (spec 11.2) goes here, just left of
-                  Copy. Copy's margin-left:auto keeps it at the right edge either way. */}
-              <button
-                type="button"
-                className={`grd-copy${copied ? ' is-copied' : ''}`}
-                onClick={copyCode}
-                aria-label={copied ? 'Copied' : `Copy ${fmtLabel}`}
-              >
-                <span className="grd-copy-stack" aria-hidden="true">
-                  <CopyFace icon="copy" className="grd-copy-idle">Copy<span className="grd-copy-fmt"> {fmtLabel}</span></CopyFace>
-                  <CopyFace icon="check" className="grd-copy-done">Copied</CopyFace>
-                  {/* Hidden faces that hold the width at the widest label. */}
-                  {EXPORT_FORMATS.map((f) => (
-                    <CopyFace key={f.id} icon="copy" className="grd-copy-size">Copy<span className="grd-copy-fmt"> {f.label}</span></CopyFace>
-                  ))}
-                  <CopyFace icon="check" className="grd-copy-size">Copied</CopyFace>
-                </span>
-              </button>
-            </div>
-            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{exportCode}</code></pre>
-          </div>
+          {!phoneBar && codeEl}
         </ToolMain>
-
-        <ToolPanel label="Gradient controls" className="grd-panel" onKeyDown={onPanelKey}>
-          {/* Two columns at tablet width;
-              everywhere else the wrappers dissolve and the sections stack. */}
-          <div className="grd-col">
-
-
-
-
-          <ToolSection
-            label="Stops"
-            aside={(
-              <span className="grd-sec-tools">
-                {multi || selMode ? (
-                  <>
-                    <span className="grd-sel-count">{targets.length} selected</span>
-                    <button type="button" className="grd-sel-clear" onClick={endSelection}>{selMode ? 'Done' : 'Clear'}</button>
-                  </>
-                ) : (
-                  <>
-                    {stops.length > 3 && (
-                      <span className="grd-stops-count">{`${stopScroll.first}–${Math.min(stops.length, stopScroll.first + 2)} of ${stops.length}`}</span>
-                    )}
-                    {/* A finger has no Shift or Ctrl and may not find the long
-                        press, so selecting stops gets a button of its own. */}
-                    {coarse && <button type="button" className="grd-sel-clear" onClick={startSelecting} aria-label="Select stops">Select</button>}
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="grd-iconbtn grd-add"
-                  onClick={addStop}
-                  aria-label="Add a stop"
-                  aria-disabled={stops.length >= MAX_STOPS || undefined}
-                  data-tip={stops.length >= MAX_STOPS ? `${MAX_STOPS} stops is the most` : 'Add a stop'}
-                >
-                  <ToolIcon name="plus" size={13} />
-                </button>
-              </span>
-            )}
-          >
-            {/* The page's one spoken region for stop edits and selections. The palette
-                row has only its own visible status line, so no press is said twice. */}
-            <div className="sr-only" role="status">{pickNote}</div>
-            <div
-              ref={stopListRef}
-              className={`grd-stops${stopScroll.above ? ' is-above' : ''}${stopScroll.below ? ' is-below' : ''}`}
-              role="group"
-              aria-label="Stop list"
-              aria-describedby="grd-stops-hint"
-              onScroll={syncStopScroll}
-              onKeyDown={onStopListKey}
-            >
-            {stops.map((s, i) => {
-              const role = labelFor(s.color, roleDesign)
-              const inSel = multi ? picked.includes(i) : activeStop === i
-              return (
-              <div
-                key={i}
-                className={`grd-stop${inSel ? ' is-on' : ''}${multi && inSel ? ' is-multi' : ''}`}
-                onContextMenu={(e) => {
-                  if (isOnLink(e.target)) return
-                  // A finger's long press selects; the Tints button opens the menu there.
-                  if (coarse) { e.preventDefault(); return }
-                  openTintMenu(e, i, e.currentTarget.querySelector('.grd-stop-select'))
-                }}
-              >
-                {/* The swatch opens this stop's colour picker. Selecting the
-                    stop is the colour/position label beside it. */}
-                <span className="grd-stop-pick" onClick={() => { if (!(multi && picked.includes(i))) selectOnly(i) }}>
-                  <ColorPickerPop
-                    value={s.color}
-                    onChange={(hex) => updateStops(targetsFor(i), { color: hex.toUpperCase() })}
-                    ariaLabel={`Pick stop ${i + 1} colour`}
-                    triggerClassName="grd-stop-swatch"
-                    triggerChildren={<span className="grd-stop-chip" style={{ background: s.color }} aria-hidden="true" />}
-                    popClassName="grd-cpk-pop"
-                    disabled={editLocked}
-                    onDisabledClick={guardEdit}
-                    portal
-                  />
-                </span>
-                <button
-                  type="button"
-                  className="grd-stop-select"
-                  data-stop={i}
-                  onClick={(e) => clickStop(i, e)}
-                  onPointerDown={(e) => holdStart(i, e)}
-                  onPointerUp={holdEnd}
-                  onPointerCancel={holdEnd}
-                  onPointerLeave={holdEnd}
-                  aria-pressed={inSel}
-                  aria-label={`Select stop ${i + 1}, ${s.color.toUpperCase()}`}
-                  aria-describedby={`grd-stop-role-${i}`}
-                  title={`${role.label}, ${s.color.toUpperCase()}, ${Math.round(s.position)}%${coarse ? '' : '. Shift-click to select more'}`}
-                >
-                  {/* The role and shade ("Primary 500"), or "Custom" when the
-                      colour is not one of the palette's. The accessible name
-                      stays "Select stop N, #HEX"; this is its description. */}
-                  <span id={`grd-stop-role-${i}`} className={`grd-stop-role${role.custom ? ' is-custom' : ''}`}>{role.custom ? (i === 0 ? 'Start' : i === stops.length - 1 ? 'End' : 'Mid') : role.label}</span>
-                  <span className="grd-stop-hex">{s.color.toUpperCase()}</span>
-                  <span className="grd-stop-pos">{Math.round(s.position)}%</span>
-                </button>
-                <LockBtn
-                  on={!!s.lockColour}
-                  onClick={() => toggleStopLock(i, 'colour')}
-                  className="grd-stop-lock"
-                  label={multi && inSel ? keepLabel(!!s.lockColour, `the ${picked.length} selected stops' colours`, true) : keepLabel(!!s.lockColour, `stop ${i + 1}'s colour`)}
-                />
-                {/* Always drawn, so the row keeps its columns; it only works
-                    while there are more than two stops. */}
-                <button
-                  type="button"
-                  className="grd-iconbtn grd-stop-x"
-                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0)}
-                  aria-disabled={stops.length <= MIN_STOPS || undefined}
-                  aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
-                  aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
-                  data-tip={stops.length <= MIN_STOPS ? 'Needs two stops' : multi && inSel ? 'Remove selected stops' : 'Remove this stop'}
-                >
-                  <ToolIcon name="x" size={12} />
-                </button>
-              </div>
-              )
-            })}
-            </div>
-            <p className="grd-lock-legend">
-              <ToolIcon name="lock-simple" size={12} /> A lock keeps that value when you press Random.
-            </p>
-            {/* The reason the × is inert at two stops. A press also says it in a
-                toast, which is how a finger or the keyboard sees it. */}
-            {stops.length <= MIN_STOPS && <span id="grd-stop-min-hint" className="sr-only">A gradient needs at least two stops</span>}
-            <span id="grd-stops-hint" className="sr-only">Shift-click selects a run of stops. Ctrl-click adds or removes one. From the keyboard, Shift with Enter or Space does the same as Shift-click. On a touch screen, use the Select button or press and hold. Shift with the up or down arrow extends the selection, Control A selects all, Escape clears it.</span>
-            {/* THE PALETTE ROW. Every colour on offer, one press from the highlighted
-                stop; the line above says which stop a press paints, and after a press
-                what it did. The shades are an extra and sit at the foot. */}
-            <div className="grd-paint" ref={chipsRef} {...chipRoving}>
-              <div className="grd-paint-head">
-                <p id="grd-paint-status" className="grd-paint-label" role="status" aria-live="polite" aria-atomic="true">
-                  {noteNow ? noteNow.text + (noteNow.n % 2 ? '​' : '') : paintLine}
-                </p>
-                {sparse && srcKey === 'starter' && <Link to="/create/palette" className="grd-paint-link">Make a palette</Link>}
-                <MenuSelect
-                  className="grd-paint-src"
-                  ariaLabel="Colour source"
-                  value={srcKey}
-                  options={sourceOptions}
-                  onChange={setPaintSrc}
-                />
-              </div>
-              {allLocked && <span id="grd-paint-locked" className="sr-only">Every colour is locked.</span>}
-              <div className="grd-chips" role="group" aria-label="Palette colours">
-                {shownRow.map((c) => (
-                  <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
-                ))}
-                {hiddenRow > 0 && (
-                  <Link to="/create/palette" className="grd-chips-more">
-                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette Builder</span>
-                  </Link>
-                )}
-              </div>
-              {shades && (
-                <div className="grd-shades">
-                  <span className="grd-paint-sub" id="grd-shades-label">{shades.role} shades</span>
-                  <div className="grd-chips grd-chips--shades" role="group" aria-labelledby="grd-shades-label">
-                    {shades.items.map((c) => (
-                      <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </ToolSection>
-          </div>
-
-          <div className="grd-col">
-          <ToolSection className="grd-selected-stop" label={multi ? `${targets.length} stops` : `Stop ${activeStop + 1}`} aside={<span className="grd-selected-chip" style={{ background: selected?.color }} aria-hidden="true" />}>
-            {selected && (
-              <div className="grd-pick">
-                <StopHexInput
-                  color={selected.color}
-                  label={multi ? `Hex for the ${picked.length} selected stops` : `Stop ${activeStop + 1} hex`}
-                  onCommit={(v) => updateStops(targets, { color: v }, false)}
-                />
-                <button
-                  type="button"
-                  className="grd-iconbtn grd-tints-btn"
-                  onClick={(e) => {
-                    // A second press closes the menu it opened. The menu leaves a
-                    // press on this button alone (ignoreDownOn), so this click is
-                    // what sees it.
-                    if (tintMenu?.fromButton && tintMenu.idx === activeStop) { closeTintMenu(); return }
-                    openTintMenu(e, activeStop, e.currentTarget, true)
-                  }}
-                  aria-haspopup="menu"
-                  aria-expanded={tintMenu?.idx === activeStop}
-                  aria-label={isPro ? `Tints of stop ${activeStop + 1}` : `Tints of stop ${activeStop + 1} (Pro)`}
-                  title={isPro ? 'Tints of this stop' : 'Tints of this stop (Pro)'}
-                >
-                  <ToolIcon name="swatches" size={14} />
-                  <span className="grd-tints-label">Tints</span>
-                  {!isPro && <span className="grd-pro-tag">Pro</span>}
-                </button>
-              </div>
-            )}
-            <div className="grd-row grd-row--pos">
-              <ToolSlider
-                label="Position"
-                value={Math.round(selected?.position ?? 0)}
-                min={0}
-                max={100}
-                step={1}
-                onChange={(v) => updateStop(activeStop, { position: v })}
-                display={multi ? 'Mixed' : `${Math.round(selected?.position ?? 0)}%`}
-                track={railCss}
-                ariaLabel="Stop position"
-                ariaValueText={multi ? 'Mixed' : `${Math.round(selected?.position ?? 0)}%`}
-                disabled={editLocked || multi}
-              />
-              <LockBtn
-                on={!!selected?.lockPosition}
-                onClick={() => toggleStopLock(activeStop, 'position')}
-                className="grd-pos-lock"
-                label={multi ? keepLabel(!!selected?.lockPosition, `the ${picked.length} selected stops' positions`, true) : keepLabel(!!selected?.lockPosition, `stop ${activeStop + 1}'s position`)}
-              />
-            </div>
-          </ToolSection>
-
-          {isMesh && <GradientArtworkEditor paint={paintCss} layout={layouts.mesh}
-            stops={stops} oklch={fxOklch} onEdit={editArtwork} onAddPoint={addStop} onColour={updateStop} locked={editLocked} />}
-          </div>
-        </ToolPanel>
+        {!phoneBar && panelEl}
       </ToolGrid>
+      {phoneBar && sheetOpen && (
+        <div ref={sheetRef} className="grd-sheet" role="dialog" aria-modal="true" aria-label="Gradient controls" tabIndex={-1}
+          onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
+          onBlur={() => setInField(false)}
+          onInput={() => setEscArmed(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
+          <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
+          <p className="grd-sheet-t">Controls</p>
+          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
+          <div className="grd-sheet-body" onClick={(e) => {
+            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
+            // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
+            const body = e.currentTarget
+            requestAnimationFrame(() => {
+              const row = sheetRef.current?.querySelector('.grd-selected-stop')
+              let box = body
+              while (box && box !== sheetRef.current && box.scrollHeight <= box.clientHeight) box = box.parentElement
+              if (!row || !box) return
+              const r = row.getBoundingClientRect()
+              const b = box.getBoundingClientRect()
+              const dy = r.bottom > b.bottom ? r.bottom - b.bottom : r.top < b.top ? r.top - b.top : 0
+              if (dy) box.scrollBy({ top: dy, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+            })
+          }}>
+            {panelEl}
+            {codeEl}
+          </div>
+        </div>
+      )}
 
       {/* The question about gradients this browser holds comes last in the editor,
           after the code well and the controls: it mounts once the account is known,

@@ -1613,3 +1613,34 @@ export async function openTintControls(page) {
   if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
   await page.locator('.tt-sheet').waitFor()
 }
+
+// Gradient (GRD-17): below 768 px the controls panel and code well sit in a bottom sheet opened by
+// the "Controls" pill. No-op at 768 and wider; idempotent (does not toggle an open sheet shut).
+export async function openGradientControls(page) {
+  await page.locator('.grd').first().waitFor()
+  const pill = page.locator('.grd-sheet-pill')
+  if (!(await pill.isVisible())) return
+  if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
+  await page.locator('.grd-sheet').waitFor()
+}
+
+// The counterpart: the sheet is a modal that makes the toolbar, the angle and interpolation bar and the
+// Random settings tray inert, so a test that presses one of those closes the sheet first. A no-op when
+// there is no sheet (768 and wider, or already closed).
+export async function closeGradientControls(page) {
+  const sheet = page.locator('.grd-sheet')
+  if (!(await sheet.count())) return
+  await page.locator('.grd-sheet-x').click()
+  await sheet.waitFor({ state: 'detached' })
+}
+
+// Runs `fn` with the Gradient Controls sheet closed (the toolbar, the type and angle bar, the Random tray and the
+// preset menu are inert behind the open sheet), then reopens the sheet if it was open. Both halves are no-ops
+// where there is no sheet (768 and wider).
+export async function outsideGradientControls(page, fn) {
+  const wasOpen = (await page.locator('.grd-sheet').count()) > 0
+  await closeGradientControls(page)
+  const out = await fn()
+  if (wasOpen) await openGradientControls(page)
+  return out
+}

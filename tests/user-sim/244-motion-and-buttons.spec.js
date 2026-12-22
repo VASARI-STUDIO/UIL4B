@@ -9,7 +9,7 @@
 //   - default ToolBack to /projects                                -> "Back goes to the tools index"
 //   - hide .grd-pro-tag at 360                                     -> "Tints shows Pro at 360"
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openGradientControls } from './helpers.js'
 
 const pillIndicator = (page) => page.evaluate(() => {
   const g = document.querySelector('.tl-pills[data-slide]')
@@ -80,6 +80,7 @@ test.describe('360px', () => {
     watch(page, 'free designer at 360')
     await signIn(page, { plan: 'free' })
     await go(page, '/create/gradient')
+    await openGradientControls(page)
     const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
     await expect(button).toBeVisible()
     await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
