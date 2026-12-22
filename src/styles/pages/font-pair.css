@@ -415,3 +415,10 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .typ-notice > div > strong, .fpr-page .typ-notice > div > span { grid-column: 1; }
   .fpr-page .typ-notice > div > .typ-notice-retry { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-self: center; }
 }
+
+/* A family that did not load says so on its own card. */
+:is(.fpr-page, .fpr-sheet) .fpr-fam-fail { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: var(--err-ink, var(--err)); }
+
+/* With a family sheet open the toast sits at the top, over the scrim, so it never
+   covers the sheet's heading or Close. */
+html:has(.fpr-sheet-layer) body .toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; }

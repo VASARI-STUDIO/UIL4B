@@ -6,14 +6,18 @@
 //   3. v2/index.js names only the first role's stand-in font
 //   4. sites/42-fieldwork.html goes back to a fixed size for the line on the billboard, or one unsized line on the van
 //   5. pages7.js sets the two gradient labels on one line whatever their length
+//   7. flatLogo.js or allWhite reads a drawing of any length, or loses the lookbehinds that keep a long run of letters linear
+//   8. appExports.js or brandData.js gives the free kit the groups the Pro files hold
 //   6. the name fitter in brandData.js measures a piece waiting in the sideways strip against the window
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { crc32, deflateSync } from 'node:zlib'
+import { crc32, deflateSync, inflateRawSync } from 'node:zlib'
+import { buildKit, zipEntries } from '../../scripts/kit-zip-trees.mjs'
+import { flatLogo } from '../../api/_lib/exportThemes/v2/flatLogo.js'
 import { loadEngine, renderKitWhole } from '../../api/_lib/exportThemeRoute.js'
 import { pictureLogo } from '../../api/_lib/exportThemes/v2/logoPicture.js'
-import { layout } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js'
+import { allWhite, layout } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js'
 import { measure, wrap } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/fit.js'
 
 const chunk = (kind, body) => {
@@ -99,4 +103,25 @@ test('6. a piece off screen in a sideways strip is measured against the strip, n
   const piece = { offsetWidth: 400, parentElement: strip, getBoundingClientRect: () => ({ left: 3000, right: 3400, width: 400 }) }
   const room = new Function('innerWidth', 'document', 'getComputedStyle', `${code}return room`)(1200, { body: {} }, (b) => ({ overflowX: b === strip ? 'auto' : 'visible', display: 'block', paddingRight: '0', borderRightWidth: '0' }))
   assert.equal(room(piece), 3400)
+})
+
+test('7. a very long logo drawing never holds the export up', () => {
+  for (const n of [40000, 200000]) for (const svg of [`<svg><g transform="${'a'.repeat(n)}"></g></svg>`, `<svg><g ${'a'.repeat(n)}></g></svg>`, `<svg><style>${'a'.repeat(n)}</style><path fill="#fff"/></svg>`]) {
+    const start = performance.now()
+    flatLogo(svg); allWhite(svg)
+    assert.ok(performance.now() - start < 400, `${n} letters took ${Math.round(performance.now() - start)} ms`)
+  }
+})
+
+test('8. the free kit holds the same groups of code as before: no brand, tint or status groups in tokens.json, no ramps in the website', async () => {
+  const tint = { scale: ['#FFFFFF', '#085FAB', '#000000'], from: '#085FAB' }
+  const design = { palette: { base: '#085FAB', colors: ['#085FAB', '#C9563C', '#F3F0E8', '#12263A'] }, tints: tint }
+  const read = async (free) => {
+    const { zip } = await buildKit('45-uil4b', { free, design })
+    const file = (re) => { const e = zipEntries(zip).find((x) => re.test(x.name)), from = e.off + 30 + zip.readUInt16LE(e.off + 26) + zip.readUInt16LE(e.off + 28), raw = zip.subarray(from, from + e.comp); return (zip.readUInt16LE(e.off + 8) ? inflateRawSync(raw) : raw).toString('utf8') }
+    return { colour: Object.keys(JSON.parse(file(/(^|\/)code\/tokens\.json$/)).colour), tints: JSON.parse(/id="brand">([\s\S]*?)<\/script>/.exec(file(/index\.html$/))[1]).tints.length }
+  }
+  assert.deepEqual(await read(true), { colour: ['light', 'dark'], tints: 0 })
+  const pro = await read(false)
+  assert.ok(pro.colour.includes('brand') && pro.tints > 0)
 })

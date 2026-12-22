@@ -5,7 +5,7 @@
 //   4. The font import is a stylesheet line, not an address.    Break: return url from fontImportLine.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { schemaMissing } from '../../src/utils/schemaMissing.js'
+import { schemaMissing } from '../../src/utils/schemaGaps.js'
 import { csvCell, tabRows } from '../../src/utils/csv.js'
 import { sizeWarning } from '../../src/utils/stillEdit.js'
 import { buildFontImportUrl, fontImportLine } from '../../src/utils/fontImport.js'

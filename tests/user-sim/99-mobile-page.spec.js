@@ -41,7 +41,7 @@ test.describe('/mobile renders as its own page', () => {
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.locator('h1')).toHaveAccessibleName('The same tools on a phone.')
     await expect(page.locator('main')).toHaveCount(1)
-    await expect(page.locator('.mk-lead')).toContainText('Every tool runs the same on a phone.')
+    await expect(page.locator('.mk-lead')).toContainText('Every tool works on a phone.')
     await expect(page.locator('.mk-fig figcaption')).toHaveText([
       /^Palette Builder, full controls/,
       /^Icon Library, recolour and export/,

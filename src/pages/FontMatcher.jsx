@@ -16,6 +16,7 @@ import {
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
 import useToolSheet from '../hooks/useToolSheet'
+import useFaceStatus from '../hooks/useFaceStatus'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, suggestPairings,
@@ -99,6 +100,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
   // Only the weights this family has are offered, so 100-900 never shows a
   // weight the face cannot draw.
   const weights = font.variants
+  const [face, retryFace] = useFaceStatus(font.family, [weight])
   const [weightsOpen, setWeightsOpen] = useState(false)
   const triggerRef = useRef(null)
   const trayRef = useRef(null)
@@ -148,7 +150,7 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
         </div>
       </div>
       <div className="fpr-fam-row">
-        <span className="fpr-fam-name">{font.family}</span>
+        <span className="fpr-fam-name" data-face={face}>{font.family}</span>
         <button
           ref={triggerRef}
           type="button"
@@ -163,6 +165,12 @@ function FamilyCard({ label, intent, fonts, font, weight, onPickFont, onWeight, 
           <ToolIcon name="caret-down" size={14} />
         </button>
       </div>
+      {face === 'failed' && (
+        <p className="fpr-fam-fail">
+          <span role="status">{font.family} didn&rsquo;t load.</span>
+          <ToolButton variant="quiet" onClick={retryFace} aria-label={`Retry loading ${font.family}`}>Retry</ToolButton>
+        </p>
+      )}
       <div className="fpr-fam-foot">
         <span className="fpr-fam-meta">{categoryLabel(font.category)} · {weightCount(count)}</span>
         <ToolButton

@@ -83,7 +83,7 @@ export const keptRamps = (design) => (Array.isArray(design?.keptTints?.ramps) ? 
 
 /** The kept ramps of colours the palette does not hold: a download lists these on their own. */
 export function extraRamps(design) {
-  const held = (design?.palette?.colors || []).map((c) => String(c).toUpperCase())
+  const held = (Array.isArray(design?.palette?.colors) ? design.palette.colors : []).map((c) => String(c).toUpperCase())
   return keptRamps(design).filter((r) => !held.includes(r.from.toUpperCase()))
 }
 

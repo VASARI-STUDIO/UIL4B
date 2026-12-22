@@ -1,7 +1,7 @@
 import MenuSelect from '../tool/MenuSelect'
 import { useState, useMemo, useId } from 'react'
 import { canonicalUrl } from '../../utils/canonicalUrl'
-import { schemaMissing } from '../../utils/schemaMissing'
+import { schemaMissing } from '../../utils/schemaGaps'
 
 // Structured-data (JSON-LD) generator. Pick a schema type, fill the fields, and
 // get copy-ready <script type="application/ld+json"> markup. Client-side only.

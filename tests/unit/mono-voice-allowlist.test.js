@@ -164,7 +164,7 @@ const ALLOWED = {
   },
   'pages/community.css': {
     '.cm-area': 'code',
-    '.cm-sw::after': 'hex',
+    '.cm-swatches li': 'hex',
   },
   'pages/contrast.css': {
     '.cc .cc-hex-input': 'hex',

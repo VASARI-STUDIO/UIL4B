@@ -229,7 +229,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
     version: cleanText(b.version, 80),
     contact, free: free === true, ...(free === true ? { proFiles: PRO_FILES_NOTE } : {}),
     paper: byHex(pal.ground) || colours[0].name, ink: byHex(pal.ink) || colours[0].name, accent: byHex(pal.accent) || colours[Math.min(1, colours.length - 1)].name,
-    colours, ...(status.length ? { status } : {}), tints, mark: markOf(theme, design), font, voice, words,
+    colours, ...(status.length ? { status } : {}), tints: free ? [] : tints, mark: markOf(theme, design), font, voice, words,
   }
 }
 

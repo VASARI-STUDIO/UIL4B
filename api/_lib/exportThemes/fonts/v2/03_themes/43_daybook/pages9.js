@@ -129,7 +129,7 @@ export const event = page((P, g, ctx, th) => {
   // pull-up banner: panel, mark, a line, a base bar
   s += rect(P, { x: ban.x, y: ban.y, w: ban.w, h: ban.h, bg: gc });
   s += mk(P, th, ban.x + (ban.w - markW(th, 36)) / 2, ban.y + 40, 36, ink, 'ev1');
-  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? th.brand.line || th.brand.name : 'Labels, cards and packaging' });
+  s += t(P, { id: 'text', x: ban.x + 16, y: ban.y + ban.h - 176, w: ban.w - 32, ta: 'center', size: 24, line: 32, wt: 600, c: ink, st: 'text-wrap:balance;', h: br ? th.brand.name : 'Labels, cards and packaging' });
   s += t(P, { id: 'text-b', x: ban.x + 16, y: ban.y + ban.h - 52, w: ban.w - 32, ta: 'center', size: 13, line: 17, c: ink, h: br ? th.brand.site || 'Come and say hello' : 'North Hobart' });
   s += rect(P, { x: ban.x - 8, y: floor - 12, w: ban.w + 16, h: 12, bg: C.iron6 });
   // table: top, cloth with the mark, goods on the top
