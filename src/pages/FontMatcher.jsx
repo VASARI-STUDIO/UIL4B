@@ -323,6 +323,24 @@ export default function FontMatcher({ onCopy, toast }) {
     scrollPageTo(window.scrollY + head.getBoundingClientRect().top - barBottom - 12)
   }
   const sheetShown = phone && (sheet !== null || moreOpen)
+  // On a phone the toast sits just above whatever is at the foot: the open sheet, or the preview's controls and its
+  // "More below" button. Measured again after each change here, and once more when the layout has settled.
+  useEffect(() => {
+    if (!phone) return undefined
+    const html = document.documentElement
+    const place = () => {
+      const open = sheetShown && document.querySelector('.tl-sheet-layer .tl-sheet')
+      const tops = [...document.querySelectorAll('.fpr-page .ps-dock, .fpr-page .tp-more-band, .fpr-page .tp-more')]
+        .map((el) => el.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top)
+      const foot = open ? open.offsetHeight : tops.length ? window.innerHeight - Math.min(...tops) : 0
+      if (foot > 0) html.style.setProperty('--fpr-toast-bottom', `${Math.min(foot, window.innerHeight - 130) + 8}px`)
+    }
+    const frame = requestAnimationFrame(place)
+    const settled = setTimeout(place, 350)
+    window.addEventListener('resize', place)
+    return () => { cancelAnimationFrame(frame); clearTimeout(settled); window.removeEventListener('resize', place) }
+  })
+  useEffect(() => () => document.documentElement.style.removeProperty('--fpr-toast-bottom'), [])
   useEffect(() => { if (phone && moreOpen) revealHeadline() }, [phone, moreOpen]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!sheetShown) return undefined

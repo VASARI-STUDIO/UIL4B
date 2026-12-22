@@ -761,7 +761,7 @@ test('at 1024x768 the faces line under the Font Pair preview names a face', asyn
 })
 
 // BREAK: put --toast-dock back to the page dock alone and the message covers the scene picker.
-for (const [width, height] of [[320, 568], [390, 664]]) {
+for (const [width, height] of [[320, 568], [390, 664], [390, 844]]) {
   test(`at ${width}x${height} the "Using … with …" message leaves Font Pair's preview controls clear`, async ({ page }) => {
     watch(page, `someone changing the pair on a ${width}px phone`)
     await page.setViewportSize({ width, height })
@@ -776,6 +776,30 @@ for (const [width, height] of [[320, 568], [390, 664]]) {
     const t = await toast.boundingBox()
     const d = await root.locator('.ps-dock').boundingBox()
     expect(t.y + t.height, 'the message ends above the control row').toBeLessThanOrEqual(d.y)
+    const more = root.locator('.tp-more')
+    if (await more.count()) expect(t.y + t.height, 'and above "More below"').toBeLessThanOrEqual((await more.first().boundingBox()).y)
     expect(t.y, 'and stays on the screen').toBeGreaterThan(60)
+  })
+}
+
+// BREAK: give the message one fixed lift and it covers the sheet's Close at 320 and its Lock at 390.
+for (const [width, height] of [[320, 568], [360, 640], [390, 664], [390, 844]]) {
+  test(`at ${width}x${height} the "Using … with …" message leaves an open font sheet clear`, async ({ page }) => {
+    watch(page, `someone picking a body font on a ${width}px phone`)
+    await page.setViewportSize({ width, height })
+    await openStage(page, PREVIEWS.find((p) => p.name === 'Font Pair'))
+    const openBody = page.locator('.fpr-dock button').filter({ hasText: 'Body' })
+    await openBody.click()
+    const sheet = page.getByRole('dialog', { name: 'Body family' })
+    await sheet.getByRole('button', { name: /^Use .+ with /i }).first().click()
+    if (!(await sheet.isVisible())) await openBody.click()
+    const toast = page.locator('.toast.show')
+    await expect(toast).toContainText('Using')
+    await page.waitForTimeout(600)
+    const t = await toast.boundingBox()
+    expect(t.y + t.height, 'the message ends above the sheet').toBeLessThanOrEqual((await sheet.boundingBox()).y)
+    expect(t.y, 'and stays on the screen').toBeGreaterThan(0)
+    await sheet.getByRole('button', { name: 'Close body family' }).click()
+    await expect(sheet).toBeHidden()
   })
 }

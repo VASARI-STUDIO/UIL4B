@@ -260,12 +260,12 @@
    scrolls clear of it. On phones it sits on the tab bar, so both are counted. */
 html:has(.fpr-page) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 html.has-tabbar:has(.fpr-page) { scroll-padding-bottom: calc(var(--tabbar-h) + 72px + env(safe-area-inset-bottom, 0px)); }
-/* On a phone the toast rides above the dock: the dock's height (10px + a 44px
-   control + 10px + the hairline) is published for the toast's bottom offset in
-   global.css, plus the preview's own control row and its "More below" button,
-   so the message covers part of the scene and never a control. From 768px the toast's own lift already clears the shorter dock. */
+/* On a phone the toast sits above the open sheet, or above the preview's controls and its "More below" button, so
+   it covers part of the scene and never a control. FontMatcher measures that height; 188px stands in until it has,
+   and lifts whatever else follows the toast. From 768px the toast's own lift already clears the shorter dock. */
 @media (max-width: 767px) {
   html:has(.fpr-page .fpr-dock) { --toast-dock: 188px; }
+  html:has(.fpr-page .fpr-dock) .toast { bottom: var(--fpr-toast-bottom, calc(var(--tabbar-h, 0px) + 204px)); }
 }
 .fpr-page .fpr-dock-note { flex: 1; margin: 0; font-size: 13px; color: var(--tl-dim); }
 .fpr-page .fpr-dock-save { display: flex; }
