@@ -56,7 +56,7 @@
   .ctd .ps--index .ps-foot .ps-flag{position:relative;flex:none;max-width:none}
   .ctd .ps--index .ps-foot .ps-flag>svg{margin-right:0}
   .ctd .ps--index .ps-foot .ps-flag>span{position:absolute;inset:0}
-  .ctd .ps--index .ps-foot .ps-flag .ctd-flag-short{display:none}
+  .ctd .ps--index .ps-foot .ps-flag :is(.ctd-flag-short,.ps-flag-short){display:none}
 }
 .ctd .ctd-flag-short{display:inline}
 .ctd .ctd-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
