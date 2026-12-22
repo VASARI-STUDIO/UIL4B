@@ -22,7 +22,7 @@ import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stamp
 import { editKey } from '../utils/brandKitChooser'
 import { addSavedColour } from '../utils/savedColours'
 import { countUnknownError } from '../utils/projectCount'
-import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../utils/sharedStore'
+import { sharedStore, deleteWithTombstone, changeExisting, changedElsewhereError, notSavedError } from '../utils/sharedStore'
 
 const ProjectContext = createContext()
 
@@ -517,6 +517,9 @@ export function ProjectProvider({ children }) {
     let after = null
     const next = changeExisting(projectStore, userKey, id, (p) => {
       const { projectId, at: openedAt } = design.source || {}
+      // The board was opened from this project, which has been saved somewhere else since. A caller that
+      // asks to be told gets to write only what was changed here.
+      if (opts.ifCurrent && projectId === id && openedAt && openedAt !== p.updatedAt) throw changedElsewhereError()
       const whole = !opts.keepMissing && projectId === id && !!openedAt && openedAt === p.updatedAt
       plan = whole ? null : planOverwrite(p.design, board)
       if (plan?.empty) throw new Error(NOTHING_TO_SAVE)

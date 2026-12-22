@@ -156,3 +156,27 @@ test('B was deleted in another tab while the menu was open: it stays deleted and
   assert.doesNotMatch(app.toasts.at(-1) ?? '', /^Updated/)
   assert.ok(app.toasts.length, 'the person is told')
 })
+
+test('the open project was saved in another tab since: its newer parts stay and only the pick goes in', () => {
+  const app = openApp({ B })
+  app.context().loadProject('B')
+  app.open('FontMatcher')
+  pickFont(app, 'Heading family', LORA)
+  const newer = { colors: ['#123456', '#654321'], base: '#123456' }
+  const saved = app.overwrite('B', (list) => list.map((p) => ({
+    ...p, updatedAt: '2026-09-02T09:00:00.000Z', design: { ...p.design, palette: newer, typeScale: { ...p.design.typeScale, base: 31 } },
+  })))
+  assert.equal(saved.fonts.heading.family, 'Lora')
+  assert.deepEqual(saved.palette, newer)
+  assert.equal(saved.typeScale.base, 31)
+  assert.match(app.toasts.at(-1), /^Updated: B\. It was changed elsewhere, so only your type changes went in/)
+})
+
+test('the open project, unchanged elsewhere, takes the whole board', () => {
+  const app = openApp({ B })
+  app.context().loadProject('B')
+  app.open('FontMatcher')
+  pickFont(app, 'Heading family', LORA)
+  assert.equal(app.overwrite('B').fonts.heading.family, 'Lora')
+  assert.equal(app.toasts.at(-1), 'Updated: B')
+})

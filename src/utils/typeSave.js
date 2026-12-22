@@ -137,15 +137,17 @@ export const newProjectPatch = (shown) => ({ ...asPatch(shown), chosen: { fonts:
  * Returns `{ patch }` when the board was opened from this project (the board is
  * that project with its edits), `{ design }` to store in any other project, which
  * keeps everything but the chosen fields, or null when nothing was chosen.
+ * `changedElsewhere` is for a project that has been saved since the board was opened
+ * from it: the board's other parts are an older copy, so it is treated like any other.
  */
-export function planTypeOverwrite(project, { board, picks = {} }) {
+export function planTypeOverwrite(project, { board, picks = {}, changedElsewhere = false }) {
   const changes = { ...typeChanges(board), ...picks }
   const touched = Object.keys(changes)
   // Only a part that was touched is marked as chosen. Marking both would put the board's untouched
   // one over whatever another tab has saved to the project since it was opened.
   const chosen = Object.fromEntries(touched.map((field) => [partOf(field), true]))
   const sourceId = board?.source?.projectId
-  if (sourceId && sourceId === project.id) return { patch: { ...asPatch(picks), chosen } }
+  if (sourceId && sourceId === project.id && !changedElsewhere) return { patch: { ...asPatch(picks), chosen } }
   if (!touched.length) return null
   const { fonts, typeScale } = DEFAULT_DESIGN
   return { design: applyDesignPatch({ fonts, typeScale, chosen: {}, ...project.design }, { ...asPatch(changes), chosen }) }
