@@ -9,6 +9,7 @@
 //   5. pages20.js opens the 500 step in place of the person's colour                       -> "tints: the row that opens..."
 //   6. v2/index.js takes `mark` without the hex check and pages20.js falls back to step 500 -> "tints: a bad mark is ignored"
 //   7. exportDocument.js documentDesign drops tints.mark                                   -> "tints: the request carries mark"
+import { semanticPairs } from '../../src/utils/semanticRoleModel.js'
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -67,9 +68,10 @@ const count = (texts, s) => texts.filter((x) => x === s).length
 test('status: the usual hues sit at step 500 and a colour that covers two places is drawn once', async () => {
   const texts = await status()
   assert.equal(count(texts, 'Step 500'), 4)
-  assert.equal(count(texts, 'Chosen, also on dark'), 4)
+  // green and amber read on dark as they are; red and blue go one step lighter there, as they do in the tool
+  assert.equal(count(texts, 'Chosen, also on dark'), 2)
   assert.equal(count(texts, 'On light'), 4)
-  assert.equal(count(texts, 'On dark'), 0)
+  assert.equal(count(texts, 'On dark'), 2)
   assert.equal(count(texts, '#22C55E'), 1)
 })
 
@@ -79,6 +81,19 @@ test('status: a moved base step is the chosen one, and its own dark value is dra
   assert.equal(count(texts, 'Chosen'), 2)
   assert.equal(count(texts, 'On dark'), 2)
   assert.equal(count(texts, '#DC2626'), 1)
+})
+
+test('status: every value is the tool\'s own text colour, a rose or pink Error included', async () => {
+  // -29 is how the tool keeps a pink: its Error range runs through 0
+  for (const states of [{}, { error: { custom: -29 } }, { baseStep: '600', success: 2, warning: { custom: 60 } }, { baseStep: '400', error: { custom: 340 }, info: 3 }]) {
+    const texts = await status(states)
+    for (const mode of ['light', 'dark']) {
+      for (const role of semanticPairs({ states }, mode)) {
+        const hex = role.pairs.find((p) => p.id === 'text-wash').fg
+        assert.ok(texts.includes(hex), `${role.role} on ${mode}: ${hex} is not on the page`)
+      }
+    }
+  }
 })
 
 // Steps that no colour system would draw by itself, light to dark.

@@ -4,6 +4,11 @@
 import { semanticShades, SEMANTIC_STEPS, readSemanticStates } from '../../../../src/data/semanticPresets.js'
 import { ratio } from '../engine/color.js'
 
+// The page and the tint the Semantic Colour tool measures its text on (GROUNDS and washOver in src/utils/semanticRoleModel.js, a file the
+// deployed function does not carry). tests/unit/export-kit-free-pages.test.js compares the two.
+const GROUNDS = { light: '#FFFFFF', dark: '#111215' }
+const washOver = (ground, hex, amount = 0.14) => `#${[1, 3, 5].map((i) => Math.round(parseInt(ground.slice(i, i + 2), 16) * (1 - amount) + parseInt(hex.slice(i, i + 2), 16) * amount).toString(16).padStart(2, '0')).join('')}`
+
 const ROLE_OF = { success: 'success', warning: 'warning', danger: 'error', info: 'info' }
 const KEYS = ['success', 'warning', 'error', 'info', 'infoHue', 'baseStep']
 
@@ -19,8 +24,11 @@ function readable(shades, from, grounds, dir) {
   return dir > 0 ? shades.length - 1 : 0
 }
 
-/** { light, dark } status tones, `role: { hex, step, base, tint }` for success, warning, danger and info; null when none were set. */
-export function statusTones(states, roles) {
+/**
+ * { light, dark } status tones, `role: { hex, step, base, tint }` for success, warning, danger and info; null when none were set.
+ * `asTool` also asks for what the Semantic Colour tool asks of its text colour: 4.5:1 on its own page and on the colour's own tint.
+ */
+export function statusTones(states, roles, { asTool = false } = {}) {
   if (!ownStates(states)) return null
   const shades = semanticShades(states)
   const at = SEMANTIC_STEPS.indexOf(readSemanticStates(states).baseStep)
@@ -28,7 +36,8 @@ export function statusTones(states, roles) {
   const out = { light: {}, dark: {} }
   for (const [key, id] of Object.entries(ROLE_OF)) {
     const s = shades[id]
-    const li = readable(s, at, grounds(roles.light), 1), di = readable(s, at, grounds(roles.dark), -1)
+    const on = (mode) => [...grounds(roles[mode]), ...(asTool ? [GROUNDS[mode], washOver(GROUNDS[mode], s[at])] : [])]
+    const li = readable(s, at, on('light'), 1), di = readable(s, at, on('dark'), -1)
     out.light[key] = { hex: s[li], step: SEMANTIC_STEPS[li], base: s[at], tint: s[0] }
     out.dark[key] = { hex: s[di], step: SEMANTIC_STEPS[di], base: s[at], tint: s[9] }
   }

@@ -23,8 +23,8 @@ PAGES['status-colours'] = page((P, g, ctx, th) => {
   const a4 = g.a4, { W, H, M } = LAYOUT[a4 ? 'a4' : 'wide'], G = GRID[a4 ? 'a4' : 'wide'];
   // the person's states, or the usual hues at step 500
   const states = th.states && Object.keys(th.states).length ? th.states : { baseStep: '500' };
-  const grounds = { light: { surface: C.bone, raised: C.white, sunken: C.stone }, dark: { surface: C.night, raised: C.nightSurf, sunken: C.pageDark } };
-  const tones = statusTones(states, grounds) || statusTones({ baseStep: '500' }, grounds);
+  const grounds = { light: { surface: C.bone }, dark: { surface: C.night } }, tool = { asTool: true };
+  const tones = statusTones(states, grounds, tool) || statusTones({ baseStep: '500' }, grounds, tool);
   const base = states.baseStep || '500';
   let body = a4 ? rect(P, { x: 0, y: 670, w: W, h: H - 670, bg: C.night }) : rect(P, { x: 640, y: 0, w: W - 640, h: H, bg: C.night });
 

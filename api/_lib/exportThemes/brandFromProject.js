@@ -277,7 +277,7 @@ const cleanStates = (v) => {
   for (const r of STATE_ROLES) {
     const x = s[r];
     if (Number.isInteger(x) && x >= 0 && x <= 9) out[r] = x;
-    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: clamp(x.custom, 0, 360) };
+    else if (x && typeof x === 'object' && !Array.isArray(x) && typeof x.custom === 'number' && Number.isFinite(x.custom)) out[r] = { custom: ((x.custom % 360) + 360) % 360 };
   }
   if (s.infoHue === 'purple' || s.infoHue === 'blue') out.infoHue = s.infoHue;
   return out;
