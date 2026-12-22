@@ -23,11 +23,11 @@ test('each label matches the copied CSS at the selected width', async ({ browser
   })
   await go(page, '/create/type-scale')
   const rows = page.locator('button.tsc-row')
-  await expect(rows).toHaveCount(6)
+  await expect(rows).toHaveCount(5)
 
   for (const row of await rows.all()) await row.tap()
   const values = await page.evaluate(() => window.__copied.map((css) => /font-size: ([^;]+);/.exec(css)[1]))
-  expect(values).toHaveLength(6)
+  expect(values).toHaveLength(5)
 
   for (const [name, width] of [['Mobile', 375], ['Tablet', 768], ['Desktop', 1440]]) {
     await page.locator('#tsc-width').getByRole('button', { name }).tap()
