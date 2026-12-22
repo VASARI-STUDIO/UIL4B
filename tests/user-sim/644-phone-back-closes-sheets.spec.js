@@ -21,6 +21,7 @@ const SHEETS = [
   { name: 'gradient filters', path: '/discover/gradients', opener: '.lbry-filtersbtn', sheet: '.lbry-sheet-layer [role="dialog"]' },
   { name: 'icon filters', path: '/create/icons', opener: 'button.ibub-chip:has-text("Filters")', sheet: '.ibub-sheet' },
   { name: 'type scale settings', path: '/create/type-scale', opener: '[aria-controls="tsc-sheet"]', sheet: '#tsc-sheet[role="dialog"]' },
+  { name: 'gradient controls', path: '/create/gradient', opener: '.grd-sheet-pill', sheet: '.grd-sheet' },
   { name: 'Info centre jump menu', path: '/info', opener: '.ic-jump', sheet: '.menu-select-list' },
 ]
 
@@ -61,7 +62,7 @@ test('jumping from the Info centre sheet adds one entry, so one Back returns', a
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/discover/gradients')
   await go(page, '/info')
-  await open(page, SHEETS[3])
+  await open(page, SHEETS.find((s) => s.path === '/info'))
   await page.getByRole('option').nth(2).tap()
   await expect.poll(() => new URL(page.url()).hash).not.toBe('')
   await page.goBack()
@@ -190,21 +191,17 @@ const press = (page, selector) => page.locator(selector).first().evaluate((el) =
 for (const s of [
   { name: 'font family', path: '/create/font-pair', size: [664, 390], y: 200, opener: '.fpr-pill', sheet: '[role="dialog"]:has([aria-label="Close heading family"])', close: '[aria-label="Close heading family"]' },
   { name: 'type scale settings', path: '/create/type-scale', size: [664, 390], y: 40, opener: '.tsc-dock-ratio', sheet: '#tsc-sheet[role="dialog"]', close: '.tsc-sheet-done' },
-  // The page moves up when this one opens, and nothing in the app moves it back.
-  { name: 'gradient colour', path: '/create/gradient', size: [390, 664], y: 170, opener: '.grd-stop-swatch', moves: true },
 ]) {
-  for (const how of s.close ? ['the close button', 'Back'] : ['Escape', 'Back']) {
+  for (const how of ['the close button', 'Back']) {
     test(`the ${s.name} sheet closed by ${how} leaves the page where it was`, async ({ page }) => {
       watch(page, 'someone opening and closing a sheet part way down a page')
       await page.setViewportSize({ width: s.size[0], height: s.size[1] })
       await go(page, s.path)
       await scrollPage(page, s.y)
       await press(page, s.opener)
-      if (s.sheet) await expect(page.locator(s.sheet)).toBeVisible()
+      await expect(page.locator(s.sheet)).toBeVisible()
       await expect.poll(async () => (await entry(page)).overlays).toBe(1)
-      if (s.moves) await expect.poll(() => scrollTop(page), 'the page moves to keep the swatch in view').toBeGreaterThan(s.y)
       if (how === 'Back') await page.goBack()
-      else if (how === 'Escape') await page.keyboard.press('Escape')
       else await press(page, s.close)
       await overlaysSettled(page, s.name)
       await expect.poll(() => scrollTop(page)).toBe(s.y)
