@@ -394,6 +394,13 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
   .stg.stg .settings-edit-line > .btn, .stg.stg .settings-edit-actions > .btn { height: 44px; min-height: 44px; }
   .stg.stg .settings-linkbtn { min-height: 44px; }
 }
+/* The section tabs show as a bar from 720px, so tablets need the target too. */
+@media (min-width: 721px) and (max-width: 1023px), (min-width: 721px) and (pointer: coarse) {
+  .stg.stg .settings-nav-item { height: 44px; min-height: 44px; }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .stg.stg .toggle-switch::before { content: ''; position: absolute; inset: -10px 0; }
+}
 
 /* Desktop: one centred column so the title, tabs and panels share an edge
    instead of hugging the left with the right half empty. The page title is the
