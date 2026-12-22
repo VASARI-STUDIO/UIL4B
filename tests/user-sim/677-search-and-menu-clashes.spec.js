@@ -52,12 +52,11 @@ for (const width of [768, 1024, 1280, 1440]) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
       await go(page, '/tools')
       for (const name of ['Tools', 'Learn']) {
-        let trigger = page.getByRole('button', { name, exact: true }).first()
-        // Narrow headers fold Learn into More.
-        if (!(await trigger.isVisible())) trigger = page.getByRole('button', { name: 'More', exact: true }).first()
+        const trigger = page.getByRole('button', { name: `${name} menu` })
+        // Narrow headers fold Learn away; Tools always has its own button.
+        if (name === 'Learn' && !(await trigger.isVisible())) { expect(width).toBeLessThan(1280); continue }
         await trigger.click()
         const panel = page.locator('#pnav-mega')
-        if (!(await panel.count())) continue
         await expect(panel).toBeVisible()
         expect(await clashes(panel), `${name} menu`).toEqual([])
         await page.keyboard.press('Escape')
