@@ -41,7 +41,7 @@ export default function JobStatus({ job, engineFailed, onCancel }) {
     text = `Preparing frame ${job.done} of ${job.total}`
     bar = { now: job.done, max: job.total, label: 'Frames prepared' }
   } else if (job.stage === 'engine') {
-    text = 'Loading converter engine… (about 9 MB, first run only)'
+    text = 'Loading converter engine… (about 31 MB, first run only)'
     if (job.bytesTotal > 0) bar = { now: job.received, max: job.bytesTotal, label: 'Converter engine download' }
   } else {
     // A clip whose length the browser could not read (a recorded WebM often

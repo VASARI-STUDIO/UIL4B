@@ -264,7 +264,7 @@ export const TOOL_CONTENT = {
     facts: [
       'Runs in the browser. Files are never uploaded.',
       'Image outputs: PNG, JPEG, WebP, AVIF where the browser supports it, and favicon ICO. Animations and video save as GIF, WebP, APNG, MP4 or WebM.',
-      'The video tools download an engine of about 9 MB from a public code CDN on first use, then cache it. Image conversion works offline.',
+      'The video tools download an engine of about 31 MB from a public code CDN on first use, then cache it. Image conversion works offline.',
       'Converting and previewing need no account. Taking the file away needs a free account today.',
       'Files over 50 MB show a “may be slow” warning.',
     ],
