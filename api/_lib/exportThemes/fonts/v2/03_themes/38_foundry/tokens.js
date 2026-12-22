@@ -1,7 +1,7 @@
 // Quarterday's colour tokens. `C` is the demo data and is read only by the data block in index.js.
 // Every page and hook reads colours through tk(theme), which resolves them from theme.colours and theme.roles,
 // so a real brand's colours flow through without a fixed hex in a page function.
-import { ramp, mix, contrast, textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
+import { ramp, ownRamp, mix, contrast, textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 export const C = { ledger: '#16171A', paper: '#F5F5F2', marigold: '#E8B23A', fern: '#2F6B4F', clay: '#C4664A', marker: '#E9FF64', line: '#DAD8CF' };
 
@@ -165,7 +165,7 @@ export function brandRules(R, theme, pal) {
     { name: 'Marigold', hex: L.warning, job: R.colours[2].job }, { name: 'Fern', hex: L.success, job: R.colours[3].job }, { name: 'Clay', hex: L.danger, job: R.colours[4].job },
     { name: 'Lime', hex: hl, job: R.colours[5].job },
     { name: accName, hex: pal.accent.hex, job: 'The accent' },
-    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, theme.source?.tintScale?.ten || hexOf(pal.accent.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),
+    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, ownRamp(pal.accent.hex, theme.source?.tintScale?.ten).steps.map((s) => s.hex)), ...steps('Fern', hexOf(L.success)), ...steps('Clay', hexOf(L.danger)),
   ];
   const fn = faceNames(theme);
   return { ...R, colours, accentKey: accName, say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };

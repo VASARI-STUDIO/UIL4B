@@ -42,6 +42,12 @@ export function ramp(hex) {
   return { steps: STEPS.map((s, i) => ({ step: s, hex: out[i], base: i === best })), best };
 }
 
+// `ten` (a project's own 50 to 900) as a ramp of `hex`, when it holds that colour; else the ramp built here. Another colour's steps are never shown as this one's.
+export function ownRamp(hex, ten) {
+  const best = ten ? ten.findIndex((h) => h.toUpperCase() === hex.toUpperCase()) : -1;
+  return best < 0 ? ramp(hex) : { steps: STEPS.map((s, i) => ({ step: s, hex: ten[i].toUpperCase(), base: i === best })), best };
+}
+
 // Ink tones for a ground (SPEC 1.5): ink >= 7:1, quiet >= 5:1, soft >= 3.4:1, hair 30% of ink, wash 8%.
 export function tones(ground, dark = '#0F0F10', light = '#F2F1EC') {
   let ink = contrast(dark, ground) >= contrast(light, ground) ? dark : light;
