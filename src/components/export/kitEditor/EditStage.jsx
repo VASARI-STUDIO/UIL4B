@@ -14,7 +14,7 @@ import EditStrip from './EditStrip'
 
 const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.reducedMotion === 'true' || (document.documentElement.dataset.reducedMotion !== 'false' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
 
-export default function EditStage({ kit, ed, live, liveOk, shape, locked, signedIn, offline, phone, onClose }) {
+export default function EditStage({ kit, ed, live, liveOk, shape, locked, signedIn, offline, phone, onClose, stale }) {
   const svRef = useRef(null)
   const { w, h } = useBox(svRef)
   const size = KIT_SHAPES[shape]
@@ -122,6 +122,9 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
     return ''
   })()
 
+  // A change the page hasn't drawn yet: say so from the moment it is made until the new page is in.
+  const redrawing = !note && Boolean(lastGood) && inBook && (stale || live.status === 'loading' || Boolean(frames.pending))
+
   const heading = stageHeading(counts, current, pageLabel, ed.edited, ed.offNow)
   const at = counts.ids.indexOf(current)
   const step = (d) => { const to = counts.ids[at + d]; if (to) ed.goPage(to) }
@@ -136,6 +139,7 @@ export default function EditStage({ kit, ed, live, liveOk, shape, locked, signed
       )}
       {note && <p className="xk-snote">{note}</p>}
       <div className="xk-sv xk-ev" ref={svRef}>
+        {redrawing && <p className="xk-busy" role="status">Drawing your page…</p>}
         <div className="xk-frame xk-ef-box" style={{ width: fw, height: fh }} role="img" aria-label={`Page ${counts.pager(current) || ''}, ${pageLabel}`}>
           <div className="xk-zoom" style={{ width: fw, height: fh, transform: shift ? `translate(${shift.x}px, ${shift.y}px) scale(2)` : undefined }}>
             {showSample && <img className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, sampleN)} style={{ left: 0, top: 0, width: fw, height: fh }} />}

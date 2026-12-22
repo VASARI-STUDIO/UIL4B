@@ -189,7 +189,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
 
   // The stage comes last in the page for a keyboard (after the choices and the Export button) and first for a phone's eye.
   const stageEl = editorOn ? (
-    <EditStage kit={kit} ed={ed} live={live} liveOk={liveOk} shape={bookShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} />
+    <EditStage stale={liveEdits !== kitEdits} kit={kit} ed={ed} live={live} liveOk={liveOk} shape={bookShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} />
   ) : (
       <KitStage
         kit={kit}
