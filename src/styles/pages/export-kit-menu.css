@@ -151,7 +151,7 @@
   .xk-hd{flex:none;height:68px;padding:12px 12px 0 16px}.xk-hd::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--v3-hl20)}
   .xk-hd.sub{justify-content:flex-start;height:60px;padding:0 12px}.xk-hd.sub::before{display:none}.xk-hd.sub .xd-title{flex:1}
   .xk-mid{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  .xk-st{display:block;container-type:normal;padding-bottom:0;flex:none}
+  .xk-st{display:block;container-type:normal;padding-bottom:0;flex:1 0 auto}
   .xk-pk{overflow:visible;flex:none}
   /* the shape and the file share one line; a website has no file to pick, so the shapes take all of it */
   .xk-row{display:flex;gap:8px}.xk-row .xk-seg{flex:3}.xk-row .xk-seg+.xk-seg{flex:2}.xk-row .xk-seg button{flex:1 1 auto;padding:0 6px}
