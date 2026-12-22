@@ -25,22 +25,27 @@ export function appModel(theme) {
     brand.push({ key, name: String(c.name), hex: c.hex.toUpperCase(), cmyk: Array.isArray(c.cmyk) && c.cmyk.length === 4 && c.cmyk.every((v) => Number.isFinite(v) && v >= 0 && v <= 100) ? c.cmyk : cmykText(c.hex).split(' ').map(Number) });  // a theme's own CMYK wins; else the plain sRGB conversion (a starting point, not a press proof)
   }
   const mix = (hex, pct) => '#' + hex2rgb(hex).map((v) => Math.round(255 - (255 - v) * (pct / 100)).toString(16).padStart(2, '0')).join('').toUpperCase();
-  const tints = brand.flatMap((c) => TINTS.map((p) => ({ key: `${c.key}-${p}`, name: `${c.name} ${p}`, hex: mix(c.hex, p) })));
+  // a project's own ramps, step for step; a kit's sample brand has none, so it takes plain mixes with white
+  const ramps = (theme.source?.tintRamps || []).map((r) => ({ key: brand.find((c) => c.hex === r.of)?.key || kebab(r.name), name: r.name, of: r.of, steps: r.steps }));
+  const tints = ramps.length ? ramps.flatMap((r) => r.steps.map((s) => ({ key: `${r.key}-${s.step}`, name: `${r.name} ${s.step}`, hex: s.hex })))
+    : brand.flatMap((c) => TINTS.map((p) => ({ key: `${c.key}-${p}`, name: `${c.name} ${p}`, hex: mix(c.hex, p) })));
+  // the status colours the person chose, as chosen; the roles hold the step of each that reads as text on the mode's surfaces
+  const status = theme.status ? [['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['error', 'Error', 'danger'], ['information', 'Information', 'info']].map(([key, name, k]) => ({ key, name, hex: String(theme.status.light[k].base).toUpperCase() })) : [];
   const roles = {};
   for (const mode of ['light', 'dark']) {
     roles[mode] = Object.entries(theme.roles?.[mode] || {}).filter(([, v]) => typeof v === 'string' && HEX6.test(v)).map(([k, v]) => ({ key: kebab(k), name: human(k), hex: v.toUpperCase() }));
   }
   // every distinct colour once, named: a brand colour first, then a tint, then a plain shade named by its hex
   const prim = new Map();
-  for (const [group, list] of [['brand', brand], ['tint', tints]]) for (const c of list) if (!prim.has(c.hex)) prim.set(c.hex, { path: `color.${group}.${c.key}`, hex: c.hex });
-  const all = [...brand.map((c) => ['brand', c]), ...tints.map((c) => ['tint', c])];
+  for (const [group, list] of [['brand', brand], ['tint', tints], ['status', status]]) for (const c of list) if (!prim.has(c.hex)) prim.set(c.hex, { path: `color.${group}.${c.key}`, hex: c.hex });
+  const all = [...brand.map((c) => ['brand', c]), ...tints.map((c) => ['tint', c]), ...status.map((c) => ['status', c])];
   for (const mode of ['light', 'dark']) for (const r of roles[mode]) if (!prim.has(r.hex)) prim.set(r.hex, { path: `color.shade.${r.hex.slice(1).toLowerCase()}`, hex: r.hex });
   const fam = (css) => /'([^']+)'/.exec(String(css))?.[1] || String(css || '').split(',')[0].replace(/['"]/g, '').trim();
   const families = { display: fam(theme.fonts?.display), body: fam(theme.fonts?.body), mono: fam(theme.fonts?.mono) };
   const steps = (theme.uiType || []).filter((s) => s && Number.isFinite(s.size)).map((s) => ({ key: kebab(s.name), name: String(s.name), size: s.size, line: Number.isFinite(s.line) ? s.line : s.size, weight: Number.isFinite(s.weight) ? s.weight : 400, role: s.f === 'd' ? 'display' : s.f === 'm' ? 'mono' : 'body', ...(Number.isFinite(s.ls) ? { ls: s.ls } : {}) }));
   const weights = [...new Set([...steps.map((s) => s.weight), 400])].sort((a, b) => a - b).map((w) => ({ w, key: WEIGHT_KEY[w] || `w${w}` }));
   const radius = Object.entries(theme.radius || {}).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => ({ key: kebab(k), value: v }));
-  return { brand, tints, roles, prim, all, families, steps, weights, radius };
+  return { brand, ramps, tints, status, roles, prim, all, families, steps, weights, radius };
 }
 
 // ---- Figma: W3C design tokens (DTCG), one file per mode ----------------------------------------------------------------------
@@ -123,6 +128,7 @@ export function adobeFiles(model, name) {
     { name: 'Roles light', colours: model.roles.light.map((r) => ({ name: r.name, hex: r.hex })) },
     { name: 'Roles dark', colours: model.roles.dark.map((r) => ({ name: r.name, hex: r.hex })) },
     { name: 'Tints', colours: model.tints.map((c) => ({ name: c.name, hex: c.hex })) },
+    { name: 'Status', colours: model.status.map((c) => ({ name: c.name, hex: c.hex })) },
   ].filter((g) => g.colours.length);
   const cm = model.brand.filter((c) => c.cmyk);
   if (cm.length) groups.push({ name: 'CMYK', colours: cm.map((c) => ({ name: `${c.name} CMYK`, cmyk: c.cmyk })) });
@@ -132,8 +138,9 @@ export function adobeFiles(model, name) {
 }
 
 // ---- the old code-friendly tokens.json, kept for code users -------------------------------------------------------------------
-export function codeTokensJson(theme) {
-  return JSON.stringify({ colour: { light: theme.roles.light, dark: theme.roles.dark }, font: theme.fonts.display === theme.fonts.body ? { body: theme.fonts.body, mono: theme.fonts.mono } : { display: theme.fonts.display, body: theme.fonts.body, mono: theme.fonts.mono }, radius: theme.radius, type: (theme.uiType || []).map(({ name, size, line, weight }) => ({ name, size, line, weight })) }, null, 2) + '\n';
+export function codeTokensJson(theme, model = appModel(theme)) {
+  const flat = (list) => Object.fromEntries(list.map((c) => [c.key, c.hex]));
+  return JSON.stringify({ colour: { brand: flat(model.brand), ...(model.ramps.length ? { tint: Object.fromEntries(model.ramps.map((r) => [r.key, Object.fromEntries(r.steps.map((s) => [s.step, s.hex]))])) } : {}), ...(model.status.length ? { status: flat(model.status) } : {}), light: theme.roles.light, dark: theme.roles.dark }, font: theme.fonts.display === theme.fonts.body ? { body: theme.fonts.body, mono: theme.fonts.mono } : { display: theme.fonts.display, body: theme.fonts.body, mono: theme.fonts.mono }, radius: theme.radius, type: (theme.uiType || []).map(({ name, size, line, weight }) => ({ name, size, line, weight })) }, null, 2) + '\n';
 }
 
 // ---- words ------------------------------------------------------------------------------------------------------------------
@@ -197,7 +204,7 @@ export function appFiles({ theme, ttf = [], notShipped = [], notes = [], top = '
   Object.assign(out, figmaFiles(model, name), adobeFiles(model, name));
   out['figma/tokens-studio.json'] = tokensStudioFile(model, name);
   out['figma/HOW-TO-figma.txt'] = howToFigma(name);
-  out['code/tokens.json'] = codeTokensJson(theme);
+  out['code/tokens.json'] = codeTokensJson(theme, model);
   for (const f of ttf) out[`fonts/desktop/${f.file}`] = f.bytes;
   out['INSTALL FONTS FIRST.txt'] = installFonts({ name, ttf, notShipped, notes });
   out['README.txt'] = readme({ name, s, hasFonts: ttf.length > 0, notShipped, logos, book, appReady });

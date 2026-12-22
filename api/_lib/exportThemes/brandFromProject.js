@@ -7,7 +7,8 @@ import { colorName } from '../../../src/utils/paletteNames.js';
 import { readDesign, typeLadder } from '../../../src/utils/styleGuideExport.js';
 import { semanticShades, BASE_STEPS } from '../../../src/data/semanticPresets.js';
 import { SPACING, RADIUS } from '../../../src/data/uiKitFoundations.js';
-import { activeColour, tintsStale, tintLabelsFor, tintRampForHex } from '../../../src/utils/paletteRoles.js';
+import { activeColour, tintLabelsFor, tintRampForHex } from '../../../src/utils/paletteRoles.js';
+import { exportRampOf } from '../../../src/utils/projectTints.js';
 import { toOklch, fromOklch, ratio, luminance } from './engine/color.js';
 import { loadBrand } from './engine/brand.js';
 import { BrandInputError } from './engine/validate.js';
@@ -105,7 +106,8 @@ function darkRoles(design, primary) {
   const text = reach(dk(0.95, 0.01), all, 4.5), quiet = reach(dk(0.72), [surface, raised], 4.5), dis = dk(0.26);
   const a = actionStates(reach(primary, [surface], 3), [surface, text, '#FFFFFF', '#000000']);
   const shades = semanticShades(design?.states);
-  const tone = (role) => { const bg = shades[role][9]; return { fg: reach(shades[role][3], [bg, surface], 4.5), bg }; };
+  // one preset's darkest step is still a mid orange: it is deepened until white reads on it, so the choice is drawn and never refused
+  const tone = (role) => { const bg = reach(shades[role][9], ['#FFFFFF'], 4.5); return { fg: reach(shades[role][3], [bg, surface], 4.5), bg }; };
   return {
     surface, raised, sunken, text, textSoft: reach(dk(0.86), all, 4.5), quiet, quietOnSunken: reach(quiet, [sunken], 4.5),
     border: reach(dk(0.6), [surface], 3), divider: dk(0.3), ...a, focus: ownInfo(design) ? reach(fromOklch(0.78, 0.1, 250), all, 3) : reach(text, all, 3),
@@ -295,21 +297,18 @@ const cleanTintScale = (tints) => {
 const resample = (scale, n) => Array.from({ length: n }, (_, i) => scale[Math.round((i * (scale.length - 1)) / (n - 1))]);
 const TEN = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
 const FIVE = ['50', '300', '500', '800', '950'];
-// The scale sent, unless it records a colour other than the active one; with none to send, the active colour's own ramp. On a ramp with step
-// names, `ten` and `five` are picked by name, never by position, and a step it lacks is built from its darkest named step, so it stays darker
-// than that one. A ramp without names is resampled. `of` names the colour the scale belongs to; a scale sent with no record of one has no `of`.
+// The active colour's ramp by the app's own download rule (exportRampOf): the saved one when it records that colour, else the one made from it.
+// `ten` and `five` are picked by step name, never by position, and a step the ramp lacks is built from its darkest named step, so it stays darker
+// than that one. `of` names the colour the scale belongs to.
 const tintScaleBlock = (design) => {
-  const hex = activeColour(design), sent = tintsStale(design.tints, hex) ? null : cleanTintScale(design.tints);
-  const scale = sent || (hex && cleanTintScale({ scale: tintRampForHex(hex).map((s) => s.hex) }));
+  const hex = activeColour(design), scale = hex && cleanTintScale({ scale: exportRampOf(design, hex) });
   if (!scale) return null;
-  const of = hex && (!sent || HEX.test(String(design.tints.from))) ? { of: up(hex) } : null;
   const labels = tintLabelsFor(scale.length);
-  if (labels[0] === '1') return { ...of, five: resample(scale, 5), nine: resample(scale, 9), ten: resample(scale, 10) };
   const named = new Map(labels.map((label, i) => [label, scale[i]]));
   const last = ['950', '900', '800'].find((l) => named.has(l));
   const fill = new Map(tintRampForHex(named.get(last), 11, 0, { at: last }).map((s) => [s.label, up(s.hex)]));
   const at = (label) => named.get(label) || fill.get(label);
-  return { ...of, five: FIVE.map(at), nine: resample(scale, 9), ten: TEN.map(at) };
+  return { of: up(hex), five: FIVE.map(at), nine: resample(scale, 9), ten: TEN.map(at) };
 };
 // The same choices for the kit pages' status colours, which also read the shade step the roles sit on. Nothing else passes.
 export const cleanPageStates = (v) => { const out = cleanStates(v), b = plain(v).baseStep; return BASE_STEPS.includes(b) ? { ...out, baseStep: b } : out; };

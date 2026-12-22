@@ -75,7 +75,7 @@ const sameHex = (a, b) => String(a).toUpperCase() === String(b).toUpperCase()
 const savedShape = (scale) => Array.isArray(scale) && [9, 11, 13].includes(scale.length) && scale.every((c) => HEX_RE.test(String(c)))
 
 // The most ramps a project keeps beside its own.
-const MAX_KEPT = 24
+export const MAX_KEPT = 24
 
 /** The ramps kept beside the project's own, one per colour. */
 export const keptRamps = (design) => (Array.isArray(design?.keptTints?.ramps) ? design.keptTints.ramps : [])
@@ -120,6 +120,24 @@ export function exportRampOf(design, hex) {
   const usable = hasTints(design) && saved.every((c) => HEX_RE.test(String(c))) && tintLabelsFor(saved.length).length === saved.length
   if (usable && active && sameHex(active, hex) && tintsCurrent(design)) return saved
   return keptRamps(design).find((r) => sameHex(r.from, hex))?.scale || tintsFor(hex).scale
+}
+
+/**
+ * The design a tints page is drawn from: the ramp on screen (`scale`, made from
+ * `hex`) as the project's own, with `hex` its active colour. A colour the
+ * palette does not hold comes first; the project's saved ramps stay.
+ */
+export function tintPageDesign(design, hex, scale) {
+  const palette = design?.palette || {}, colors = Array.isArray(palette.colors) ? palette.colors : []
+  const at = colors.findIndex((c) => sameHex(String(c), hex)), active = activeColour(design)
+  const ramps = keptRamps(design).filter((r) => !sameHex(r.from, hex))
+  if (tintsCurrent(design) && !sameHex(active, hex)) ramps.push({ from: active, scale: design.tints.scale })
+  return {
+    ...design,
+    palette: at >= 0 ? { ...palette, activeIdx: at } : { ...palette, base: hex, colors: [hex, ...colors], activeIdx: 0 },
+    tints: { ...design?.tints, scale, from: hex },
+    keptTints: { ...design?.keptTints, ramps },
+  }
 }
 
 /**

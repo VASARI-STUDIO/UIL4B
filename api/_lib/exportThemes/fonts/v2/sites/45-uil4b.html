@@ -277,7 +277,7 @@ const guard = (b = {}) => {
   const ct = O(b.contact), line = A(b.line).slice(0, 2).map(l => S(l, 120)); if (!line.length) line.push("");
   return { name: S(b.name, 80) || 'Your name', file: S(b.file, 60).replace(/[^a-z0-9-]/g, '') || 'brand', line, about: S(b.about), support: S(b.support), version: S(b.version, 80), free: b.free === true,
     contact: { site: S(ct.site, 120), name: S(ct.name, 80), role: S(ct.role, 80), email: S(ct.email, 120), phone: S(ct.phone, 40) },
-    paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), mark, font,
+    paper: has(b.paper), ink: has(b.ink), accent: has(b.accent), colours: cs, status: A(b.status).slice(0, 4).map(c => ({ name: S(O(c).name, 60), hex: HEX(O(c).hex), job: S(O(c).job, 120) })), tints: A(b.tints).slice(0, 40).map(r => ({ name: S(O(r).name, 60), steps: A(O(r).steps).slice(0, 13).map(q => [S(A(q)[0], 4), HEX(A(q)[1])]) })), mark, font,
     voice: A(b.voice).slice(0, 6).map(v => ({ title: S(O(v).title, 160), example: S(O(v).example, 300) })), words: A(b.words).slice(0, 8).map(w => ({ write: S(O(w).write, 200), not: S(O(w).not, 200) })),
     proFiles: b.proFiles && S(O(b.proFiles).group, 60) && S(O(b.proFiles).note, 200) ? { group: S(O(b.proFiles).group, 60), note: S(O(b.proFiles).note, 200) } : null,
     files: A(b.files).slice(0, 16).map(g => ({ group: S(O(g).group, 60), links: A(O(g).links).slice(0, 24).map(l => ({ label: S(O(l).label, 60), href: HREF(O(l).href) })).filter(l => l.label && l.href) })).filter(g => g.group && g.links.length) };
@@ -432,13 +432,14 @@ async function saveLockup(c, tag) {
   if (M.img) { const im = new Image(); im.src = M.img; await im.decode().catch(() => {}); x.fillStyle = PAPER; x.fillRect(0, 0, M.w, M.h); x.drawImage(im, 0, 0, M.w, M.h); } else x.fill(new Path2D(M.d), M.nz ? 'nonzero' : 'evenodd');
   cv.toBlob(b => save(b, `${B.file}-logo-name-${tag}.png`));
 }
-const css = () => `:root {\n${[...B.colours, ...B.status].map(c => `  --${slug(c.name)}: ${c.hex};`).join('\n')}\n}\n`;
+const css = () => `:root {\n${[...B.colours.map(c => [slug(c.name), c.hex]), ...B.status.map(c => [slug(c.name), c.hex]), ...B.tints.flatMap(r => r.steps.map(([n, h]) => [`${slug(r.name)}-${n}`, h]))].map(([n, h]) => `  --${n}: ${h};`).join('\n')}\n}\n`;
+const list = () => [...B.colours, ...B.status].map(({ name, hex, job }) => { const r = B.tints.find(q => q.name === name); return { name, hex, use: job, ...(r ? { tints: Object.fromEntries(r.steps) } : {}) }; }).concat(B.tints.filter(r => !B.colours.some(c => c.name === r.name)).map(r => ({ name: r.name, tints: Object.fromEntries(r.steps) })));
 const get = {
   shown: () => saveMark(root.getPropertyValue('--fieldMark')),
   'mark-ink': () => saveMark(INK), 'mark-light': () => saveMark(PAPER), 'mark-accent': () => saveMark(ACC),
   'lockup-light': () => saveLockup(PAPER, 'light'), 'lockup-dark': () => saveLockup(INK, 'dark'),
   css: () => save(new Blob([css()], { type: 'text/css' }), `${B.file}-colours.css`),
-  json: () => save(new Blob([JSON.stringify([...B.colours, ...B.status].map(({ name, hex, job }) => ({ name, hex, use: job })), null, 2)], { type: 'application/json' }), `${B.file}-colours.json`)
+  json: () => save(new Blob([JSON.stringify(list(), null, 2)], { type: 'application/json' }), `${B.file}-colours.json`)
 };
 async function copy(text, btn) {
   try { await navigator.clipboard.writeText(text); }

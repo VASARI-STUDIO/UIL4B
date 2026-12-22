@@ -10536,7 +10536,7 @@
     "sample"
    ]
   },
-  "tints.text11": {
+  "tints.text2": {
    "type": "text",
    "default": "Raw Graphite",
    "size": 12,
@@ -10550,7 +10550,7 @@
     "project"
    ]
   },
-  "tints.text21": {
+  "tints.text3": {
    "type": "text",
    "default": "Soft Terrazzo",
    "size": 12,
@@ -10564,7 +10564,7 @@
     "project"
    ]
   },
-  "tints.text31": {
+  "tints.text4": {
    "type": "text",
    "default": "Warm Alabaster",
    "size": 12,

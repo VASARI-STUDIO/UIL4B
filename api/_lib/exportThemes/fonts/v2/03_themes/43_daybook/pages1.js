@@ -204,17 +204,17 @@ export const toneScale = page((P, g, ctx, th) => {
     s += lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex.toUpperCase() });
     s += rl(P, { x: x + pad, y: fy + 46, c: ink, wt: 400 }, n, r) + lab(P, { fixed: true, x: x + pad, y: fy + 63, c: ink, h: verdictWord(r) });
   });
-  // the Gradient tool: Pale to Dark in nine joined steps
+  // the Gradient tool: Pale to Dark in joined steps; a project's own ramp is drawn whole, however many steps it has
+  const mine = th.source?.tintRamps?.find((r) => r.mine) || th.source?.tintRamps?.[0], ramp = mine ? mine.steps.map((q) => q.hex) : Array.from({ length: 9 }, (_, i) => mix(C.straw100, C.rust, i / 8)), nr = ramp.length;
   const rx = a4 ? m : 800, rw = a4 ? g.inner : 432, gy = a4 ? 524 : 144, barH = a4 ? 56 : 72;
-  s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
-  const ramp = Array.from({ length: 9 }, (_, i) => th.source?.tintScale?.nine[i] || mix(C.straw100, C.rust, i / 8));
+  s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? `${mine ? mine.name : 'Gradient'}: light to dark, ${nr} steps` : 'Gradient: Lightest to Darkest, 9 steps' });
   let rb = '';
-  ramp.forEach((hex, i) => { const a = Math.round((rw * i) / 9), b = Math.round((rw * (i + 1)) / 9); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
+  ramp.forEach((hex, i) => { const a = Math.round((rw * i) / nr), b = Math.round((rw * (i + 1)) / nr); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
   s += demo('swatch', rb);
   const hy = gy + 32 + barH + 8;
   s += lab(P, { id: 'label-b', f: 'm', x: rx, y: hy, c: C.iron, wt: 400, h: ramp[0].toUpperCase() });
-  s += lab(P, { id: 'label-c', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[4].toUpperCase() });
-  s += lab(P, { id: 'label-d', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[8].toUpperCase() });
+  s += lab(P, { id: 'label-c', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[(nr - 1) / 2 | 0].toUpperCase() });
+  s += lab(P, { id: 'label-d', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[nr - 1].toUpperCase() });
   // the Tint and shade tool: ten swatches, each with its best ratio
   const ty = a4 ? 676 : 328;
   s += t(P, { id: 'tint-shade', x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
@@ -250,8 +250,8 @@ const NEUTRAL_ITEMS = [{ state: 'fresh', word: 'Open' }, { state: 'low', word: '
 function statusBands(P, g, ctx, th) {
   const a4 = g.a4, m = g.margin, ink0 = C.iron;
   const own = th.status?.light;   // the project's own status colours, at their Base step, when it set any
-  const info = own ? own.info.hex : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(firstColour(th));
-  const rows = [['Success', 'fresh', own ? own.success.hex : C.fresh], ['Warning', 'low', own ? own.warning.hex : C.low], ['Error', 'sold', th.roles?.light?.danger || C.sold], ['Info', 'info', info]];
+  const R = th.roles.light, info = own ? own.info.base : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(firstColour(th));
+  const rows = [['Success', 'fresh', own ? own.success.base : R.success], ['Warning', 'low', own ? own.warning.base : R.warning], ['Error', 'sold', own ? own.danger.base : R.danger], ['Info', 'info', info]];
   let s = head(P, th, 'statusPage', a4);
   const lead = 'Every state is a word and an icon. The colour repeats it, never says it alone.', lw = a4 ? g.inner : 420;
   s += t(P, { id: 'lead', x: a4 ? m : g.right - lw, y: a4 ? 56 + 52 + 20 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });

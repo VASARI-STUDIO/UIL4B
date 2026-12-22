@@ -18,6 +18,7 @@ import { loadEngine } from '../../api/_lib/exportThemeRoute.js'
 import { KIT_TOOL_PAGES, KIT_PAGE_TOOLS, kitPageFor, isKitToolPage } from '../../src/config/kitToolPages.js'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
 import { FREE_KIT } from '../../src/data/exportThemes.js'
+import { DEFAULT_BASE_STEP, SEMANTIC_STEPS, semanticShades } from '../../src/data/semanticPresets.js'
 
 mock.method(console, 'warn', () => {})
 mock.method(console, 'error', () => {})
@@ -141,14 +142,13 @@ test('every tool and kit draws one page, no folio', async () => {
   }
 })
 
-test('a role colour the dark ground cannot carry answers 422 { code: "contrast" }, not a 400 or a 500', async () => {
-  // Warning preset 4 on the dark ground is 3.79:1 against the 4.5:1 the page needs.
+test('a status colour whose darkest step is still too light for white words is drawn on a deeper ground, not refused', async () => {
+  // Warning preset 4's darkest step gives white 3.79:1, and the page needs 4.5:1.
   const refused = { ...design, states: { warning: 4 } }
   const r = await call({ theme: FOUNDRY, pageId: kitPageFor('semantic', FOUNDRY), design: refused }, { plan: PRO })
-  assert.equal(r.status, 422)
-  assert.deepEqual(r.body, { code: 'contrast' })
-  const ok = await call({ theme: FOUNDRY, pageId: kitPageFor('semantic', FOUNDRY), design: { ...design, states: { warning: 3 } } }, { plan: PRO })
-  assert.equal(ok.status, 200, 'a role that does reach the contrast is drawn')
+  assert.equal(r.status, 200)
+  const chosen = semanticShades({ warning: 4 }).warning[SEMANTIC_STEPS.indexOf(DEFAULT_BASE_STEP)]
+  assert.ok(r.body.html.toUpperCase().includes(chosen.toUpperCase()), `the chosen warning ${chosen} is on the page`)
 })
 
 // MUTATIONS for the kit edits below (each turns the test named red):

@@ -29,7 +29,7 @@ import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
-import { activeColour, openedRamp, tintsFor, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
+import { activeColour, openedRamp, tintsFor, tintPageDesign, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
 import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
@@ -728,8 +728,7 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    // The ramp on screen goes without `from`, so the page draws it even when its colour is not the project's.
-    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex), from: undefined } }, projectName: exportProjectName({ projects, design }) }) },
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: tintPageDesign(design, selected.hex, scale.steps.map((t) => t.hex)), projectName: exportProjectName({ projects, design }) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`

@@ -481,17 +481,18 @@ const tints = page((P, B, a4, ctx, theme) => {
   const TOK = { textSoft: 'text-soft', actionLabel: 'action-label' }, toks = {};
   // every role token carries its theme: L (light) or D (dark), because most tokens are a different step in each theme
   const seen = {};
-  ['light', 'dark'].forEach((m) => Object.entries(RS.roles[m]).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
+  const at = (m) => (theme.status ? { ...RS.roles[m], success: `Fern ${theme.status[m].success.step}`, danger: `Clay ${theme.status[m].danger.step}` } : RS.roles[m]);
+  ['light', 'dark'].forEach((m) => Object.entries(at(m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
   Object.entries(seen).forEach(([step, ns]) => { toks[step] = ns; });
   theme.colours.filter((c) => c.token).forEach((c) => { toks[c.name] = [`--${c.token}`]; });
   // wide: ten steps in one row under a header of step numbers. A4: five a row, the step number inside the swatch (the pitch is too short for ten)
-  const lab = a4 ? 72 : 56, X = B.x + (a4 ? 24 : 20), per = a4 ? 5 : 10, gx = X + lab, pitch = (B.w - (a4 ? 48 : 40) - lab) / per, cw = pitch - (a4 ? 8 : 6), sh = 32;
+  const lab = a4 ? 72 : 56, X = B.x + (a4 ? 24 : 20), stepNo = (c) => c.name.split(' ').pop(), head = scales.map((c) => of(c.name).map(stepNo)).reduce((a, b) => (b.length > a.length ? b : a)), per = a4 ? 5 : head.length, gx = X + lab, pitch = (B.w - (a4 ? 48 : 40) - lab) / per, cw = pitch - (a4 ? 8 : 6), sh = 32;
   let s = '', y = B.y + (a4 ? 24 : 44);
-  if (!a4) of(scales[0].name).forEach((c, i) => { s += t(P, { id: 'text', f: 'm', x: gx + i * pitch, y: B.y + 16, size: 12, c: 'quiet', h: c.name.split(' ').pop() }); });
+  if (!a4) head.forEach((n, i) => { s += t(P, { fixed: true, f: 'm', x: gx + i * pitch, y: B.y + 16, size: 12, c: 'quiet', h: n }); });
   const swatch = (c, x, yy, num) => {
     const tc = textOn(c.hex, theme.inkDark, theme.inkLight);
     let r = rect(P, { x, y: yy, w: cw, h: sh, bg: c.hex, bd: edge(c.hex), r: 8 });
-    if (num) r += t(P, { id: 'text-b', f: 'm', x: x + 10, y: yy + 8, size: 12, c: tc, h: num }) + t(P, { fixed: true, f: 'm', right: x + cw - 10, y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
+    if (num) r += t(P, { fixed: true, f: 'm', x: x + 10, y: yy + 8, size: 12, c: tc, h: num }) + t(P, { fixed: true, f: 'm', right: x + cw - 10, y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
     else r += t(P, { fixed: true, f: 'm', x: a4 ? x + 10 : x, w: a4 ? undefined : cw, ta: a4 ? undefined : 'center', y: yy + 8, size: 12, c: tc, h: c.hex.toUpperCase() });
     return r;
   };
@@ -499,11 +500,11 @@ const tints = page((P, B, a4, ctx, theme) => {
     let h0 = 0;
     for (let k = 0; k < steps.length; k += per) {
       const ch = steps.slice(k, k + per), n = Math.max(0, ...ch.map((c) => (toks[c.name] || []).length)), yy = y + h0;
-      if (k === 0) s += t(P, { id: 'text-c', x: X, y: yy + 8, size: 12, wt: 500, h: name });
+      if (k === 0) s += t(P, { id: 'text-c', x: X, y: yy + 8, size: 12, wt: 500, h: (name === RS.accentKey && RS.accentRow) || name });
       ch.forEach((c, i) => {
-        const x = gx + i * pitch;
+        const x = gx + (a4 || !numbers ? i : head.indexOf(stepNo(c))) * pitch;   // wide: each step under its own number
         s += swatch(c, x, yy, numbers && a4 ? c.name.split(' ').pop() : null);
-        (toks[c.name] || []).forEach((tn, j) => { s += t(P, a4 ? { id: 'token', f: 'm', x, y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn } : { id: 'token', f: 'm', x: x + cw / 2 - 60, w: 120, ta: 'center', y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn }); }); // wide: centred under the swatch, so two long names side by side keep clear of each other
+        (toks[c.name] || []).forEach((tn, j) => { s += t(P, a4 ? { id: 'token', f: 'm', x, y: yy + sh + 6 + j * 16, size: 12, c: 'quiet', h: tn } : { id: 'token', f: 'm', x: x + cw / 2 - 60, w: 120, ta: 'center', y: yy + sh + 6 + j * 16, size: per > 11 ? 11 : 12, c: 'quiet', h: tn }); }); // wide: centred under the swatch, so two long names side by side keep clear of each other
       });
       h0 += sh + (n ? 6 + 16 * n : 0) + 10;
     }

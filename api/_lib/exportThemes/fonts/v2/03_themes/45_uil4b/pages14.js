@@ -201,6 +201,8 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
     const rows = [
       { label: `${S.word} surface`, key: 'surface', hex: R.surface, val: num(P, up(R.surface)) },
       ...[['Text on surface', 'text'], ['Soft text on surface', 'textSoft'], ['Quiet text on surface', 'quiet']].map(([label, key]) => { const r = contrast(R[key], R.surface); return { label, key, hex: R[key], val: `${num(P, ratioTxt(r))} ${gradeOf(r)}` }; }),
+      // the status colours a project chose, each with the shade of it that reads as text here
+      ...(th.status ? [['Success', 'success'], ['Warning', 'warning'], ['Error', 'danger'], ['Information', 'info']].map(([label, key]) => { const q = th.status[S.mode][key], r = contrast(q.hex, R.surface); return { label, key, chip: q.base, hex: q.hex, val: `${num(P, ratioTxt(r))} ${gradeOf(r)}` }; }) : []),
     ];
     const oldTTop = (a4 ? (si === 0 ? 7 * G.m - 32 : limit - 24) : limit - 24) - rows.length * rowH;   // the table hangs from the foot (or the split) at most; it rises to follow the text above it
     const tTop = Math.min(oldTTop, Math.ceil((y + (a4 ? 24 : 40)) / 8) * 8), nameX = x0 + (a4 ? 190 : 180);
@@ -208,7 +210,8 @@ PAGES['colour-roles'] = page((P, g, ctx, th) => {
       const ry = tTop + i * rowH;
       body += hair(P, x0, ry, w, 1, R.border);
       body += T(P, { id: 'label', x: x0, y: ry, size: 12, line: rowH, wt: 500, c: R.text, h: r.label, st: 'white-space:nowrap;' });
-      body += T(P, { fixed: true, x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });
+      body += T(P, { fixed: true, x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: r.chip ? `${up(r.chip)}${up(r.chip) === up(r.hex) ? '' : `, text ${up(r.hex)}`}` : roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });
+      if (r.chip) body += rect(P, { x: nameX - 24, y: ry + (rowH - 12) / 2, w: 12, h: 12, bg: r.chip });
       body += T(P, { id: 'text-d', right: x0 + w, y: ry, size: 12, line: rowH, wt: 400, c: R.text, html: r.val, st: 'white-space:nowrap;' });
     });
   });

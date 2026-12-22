@@ -1882,20 +1882,6 @@
     "project"
    ]
   },
-  "files.text-b17": {
-   "type": "text",
-   "default": "tokens.json",
-   "size": 12,
-   "lines": 1,
-   "width": 380,
-   "limit": 41,
-   "pages": [
-    "files"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "files.text-b2": {
    "type": "text",
    "default": "png/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png",

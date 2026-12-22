@@ -222,6 +222,8 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   if (Number.isFinite(theme.headingSpacing)) font.spacing = theme.headingSpacing
   // the status colours the person set, at their Base step; a project that set none carries none
   const status = theme.status ? STATUS.map(([key, name, job]) => ({ name, hex: String(theme.status.light[key].base).toUpperCase(), job })).filter((c) => HEX.test(c.hex)) : []
+  // every ramp, under the name its colour has on this page, for the CSS and JSON the page saves
+  const tints = (theme.source?.tintRamps || []).map((r) => ({ name: colours.find((c) => c.hex === r.of)?.name || cleanText(r.name, 60) || 'Colour', steps: r.steps.filter((s) => HEX.test(s.hex)).map((s) => [cleanText(String(s.step), 4), s.hex]) }))
   const prose = (v, n) => { const s = cleanText(v, n); return PLACEHOLDER.test(s) || FILLER.test(s) ? '' : s }
   const card = (v) => { const s = cleanText(v, 120); return s && !PLACEHOLDER.test(s) ? s : '' }
   const contact = {}
@@ -236,7 +238,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
     version: cleanText(b.version, 80),
     contact, free: free === true, ...(free === true ? { proFiles: PRO_FILES_NOTE } : {}),
     paper: byHex(pal.ground) || colours[0].name, ink: byHex(pal.ink) || colours[0].name, accent: byHex(pal.accent) || colours[Math.min(1, colours.length - 1)].name,
-    colours, ...(status.length ? { status } : {}), mark: markOf(theme, design), font, voice, words,
+    colours, ...(status.length ? { status } : {}), tints, mark: markOf(theme, design), font, voice, words,
   }
 }
 
@@ -415,6 +417,14 @@ export function listCovers(list, path) {
   return path === 'index.html' || list.some((g) => (g.covers || []).some((c) => path.startsWith(c)) || g.links.some((l) => l.href === path))
 }
 
+/** The names in the zip's fonts folder: { web, desktop, text }. The kits' files pages print these, so a page never names a font the zip lacks. */
+export function kitFontNames(theme, brand, design) {
+  const bundle = {}, data = siteData(theme, brand, design, { bundle }), dk = desktopFonts(theme)
+  const names = (o) => Object.keys(o).filter((p) => p.startsWith('fonts/')).map((p) => p.slice(6))
+  return { web: names(bundle), desktop: dk.ttf.map((f) => f.file), text: names(fontLicenceFiles(shippedFamilies(data, dk))) }
+}
+const shippedFamilies = (data, dk) => [data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]
+
 /**
  * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is
  * more files for the zip (the logo pack, the book PDF), made by the caller; the page lists them.
@@ -431,7 +441,7 @@ export function buildKitSite({ themeId, theme, brand, design, free = true, extra
   // figma/ or adobe/ (Figma variables, Tokens Studio, .ase, .aco) leaves the server in a Free zip; the page list below is made from
   // the files that remain, so it cannot link one. Pro is untouched. Code tokens (code/), fonts and logos stay free.
   if (free) for (const p of Object.keys(files)) if (PRO_ONLY_PATH.test(p)) delete files[p]
-  Object.assign(files, fontLicenceFiles([data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]))
+  Object.assign(files, fontLicenceFiles(shippedFamilies(data, dk)))
   data.files = downloadList(Object.keys(files))
   return { html: assemble(templateOf(themeId), data), files, data }
 }
