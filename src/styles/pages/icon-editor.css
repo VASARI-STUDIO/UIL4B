@@ -628,10 +628,11 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-chips .cpk-wrap{display:flex}
 }
 
-/* a short phone (under 700 high): the card is 140px with the file chip under the icon, the sheet
-   rises to 24px from the top, the head is one line shorter, and the caption and the value chips go
-   so the settings get the room */
-@media (max-width:767px) and (max-height:699px){
+/* a shorter phone: the card is 140px with the file chip under the icon, the sheet rises to 24px
+   from the top, the head is one line shorter and the caption goes, so the settings get the room.
+   The value chips join at 755 and the roomier card from 807, each only once the screen has grown by
+   what it costs: a taller screen never gives the settings less than 699 does (274px). */
+@media (max-width:767px) and (max-height:806px){
   .ied{--ied-art:56px;height:min(calc(100% - max(24px,env(safe-area-inset-top))),calc(100 * var(--ied-vh,1dvh) - max(24px,env(safe-area-inset-top))))}
   .ied-card{height:140px}
   .ied-fig{padding:40px 12px 44px}
@@ -640,7 +641,15 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-hd{height:56px;padding:12px 8px 0 16px}
   .ied-hd .ied-note{font-size:13px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ied-sizes{padding-top:8px}
+}
+@media (max-width:767px) and (max-height:754px){
   .ied-jump{display:none}
+}
+/* from 807 up the card takes the height as it arrives, 140px to its full 208px at 875 */
+@media (max-width:767px) and (min-height:807px){
+  .ied{--ied-art:clamp(56px,calc(100dvh - 751px),112px)}
+  .ied-card{height:clamp(140px,calc(100dvh - 667px),208px)}
+  .ied-fig{padding:40px 12px 44px}
 }
 
 /* 568 high: the head loses its sub line and the foot is one row:
