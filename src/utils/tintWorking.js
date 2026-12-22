@@ -31,6 +31,8 @@ export function parseTintWorking(raw, basis) {
   return {
     sources,
     selected: clamp(r.selected, 0, sources.length - 1, 0),
+    // The ramp the project saved, while the first colour still shows exactly that. A saved ramp has no record of its sliders.
+    saved: Array.isArray(r.saved) && r.saved.length === r.steps && r.saved.every((h) => /^#[0-9a-f]{6}$/i.test(h)) ? r.saved : null,
     steps: r.steps,
     curve: [0, 1, 2].includes(r.curve) ? r.curve : 0,
     spacing: r.spacing === 'linear' ? 'linear' : 'perceived',

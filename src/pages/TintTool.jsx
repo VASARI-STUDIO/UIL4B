@@ -328,7 +328,10 @@ export default function TintTool({ onCopy, toast }) {
 
   // A saved ramp does not record its sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
   const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
-  const [held, setHeld] = useState(() => opened && !working && { id: sources[0].id, scale: opened.scale, settings })
+  const [held, setHeld] = useState(() => {
+    const own = working ? working.saved : opened?.scale
+    return own?.length === steps ? { id: sources[0].id, scale: own, settings } : null
+  })
   if (held && held.settings !== settings) setHeld(null)
 
   const scales = useMemo(() => sources.map((s) => {
@@ -369,7 +372,9 @@ export default function TintTool({ onCopy, toast }) {
     if (!ownColours) return undefined
     if (first && !(projectHex && !carried && !opened?.from && tintsNeedWrite(design?.tints, projectHex))) return undefined
     const from = selected?.hex
-    const t = setTimeout(() => setTints({ scale: keptRamp, from, curve: 0 }), first ? 0 : 200)
+    // Back on the first colour while it still shows its saved ramp: that ramp, not a plain one.
+    const own = selIndex === 0 && held ? { scale: held.scale.map((h) => h.toLowerCase()), curve } : { scale: keptRamp, curve: 0 }
+    const t = setTimeout(() => setTints({ ...own, from }), first ? 0 : 200)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptKey])
@@ -378,12 +383,24 @@ export default function TintTool({ onCopy, toast }) {
   const everything = JSON.stringify({ sources: sources.map(({ hex, at: step }) => ({ hex, at: step })), selected: selIndex, steps, curve, spacing, lightness, saturation })
   const openedWith = useRef(everything)
   const keeping = useRef(!!working || !!carried)
+  const lastKept = useRef(working ? everything : null)
   const basis = tintBasis(design, partsPresent(design).palette ? normaliseHex(activeColour(design)) : null)
+  const saved = held ? held.scale : null
   useEffect(() => {
     if (everything !== openedWith.current) keeping.current = true
     if (!keeping.current) return
-    try { sessionStorage.setItem(TINT_WORKING_KEY, JSON.stringify({ basis, ...JSON.parse(everything) })) } catch { /* storage blocked: the tool still works */ }
-  }, [everything, basis])
+    try {
+      // The project changed but nothing here did, and the record is gone: a sign-out cleared it. Leave it cleared,
+      // or the next person in this tab would get these colours.
+      if (everything === lastKept.current && !sessionStorage.getItem(TINT_WORKING_KEY)) {
+        keeping.current = false
+        openedWith.current = everything
+        return
+      }
+      sessionStorage.setItem(TINT_WORKING_KEY, JSON.stringify({ basis, saved, ...JSON.parse(everything) }))
+      lastKept.current = everything
+    } catch { /* storage blocked: the tool still works */ }
+  }, [everything, basis, saved])
 
   // The notes list scrolls inside its card when the window is short: a fade at the
   // edge that has more says so. data-fade is "top", "bottom", "top bottom" or absent.
