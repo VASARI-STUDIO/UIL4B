@@ -164,7 +164,7 @@ export const misuse = page((P, g, ctx, th) => {
     // a customer's six: the mark's
     b1: () => abs(cx - 36, cyy, mw * 1.6, mh, `<div style="transform:scale(1.6,1);transform-origin:0 0">${drawMark(th, mh, C.iron, 'ms1', false)}</div>`),
     b2: () => abs(cx, cyy, mw, mh, `<div style="transform:rotate(-14deg)">${drawMark(th, mh, C.iron, 'ms2', false)}</div>`),
-    b3: () => abs(cx, cyy, mw, mh, drawMark(th, mh, C.flare, 'ms3', false)),
+    b3: () => abs(cx, cyy, mw, mh, drawMark(th, mh, th.logo?.image ? C.iron : C.flare, 'ms3', false)),
     b4: () => abs(cx, cyy, mw, mh, drawMark(th, mh, faint, 'ms4', false)),
     b5: () => abs(cx - 40, cyy, mw, mh, drawMark(th, mh, C.iron, 'ms5', false)) + abs(cx - 40 + mw + 2, cyy + 10, 160, 28, `<div style="font-family:${th.fonts.display};font-size:${fitWord((th.brand.name.length <= 10 ? th.brand.name : th.brand.name.split(/\s+/)[0]), faceFor(th, 'display'), 160, 24, { floor: 12 })}px;line-height:28px;color:${C.iron};white-space:nowrap">${esc((th.brand.name.length <= 10 ? th.brand.name : th.brand.name.split(/\s+/)[0]))}</div>`),
     b6: () => thumb(),

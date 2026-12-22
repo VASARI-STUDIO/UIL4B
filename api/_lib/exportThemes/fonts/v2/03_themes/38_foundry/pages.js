@@ -1296,6 +1296,8 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
     // a long name is scaled into its tile here too, for a view that runs no script
     const wide = theme.source && f.kind !== 'serif' ? (61 + measure(theme.brand.name, faceFor(theme, 'display', theme.type.displayWeight), 30, theme.type.track(30))) * (wrap ? 1.55 : 1) : 0;
+    const set = f.kind === 'serif' && theme.source ? 61 + 16 * Math.max(...theme.brand.name.split(/\s+/).map((w) => w.length)) : 0;   // the serif example wraps at its spaces, so only its longest word can be too wide
+    if (set > tw - 48) wrap = `transform:scale(${((tw - 48) / set).toFixed(3)})`;
     if (wide > tw - 48) wrap = `transform:scale(${((tw - 48) / wide).toFixed(3)})${wrap ? ' scaleX(1.55)' : ''}`;
     s += rect(P, { id: 'all.logo', shared: true, kind: 'logo', x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });
     s += t(P, { id: 'text', x, y: y + th + 8, w: tw, size: 12, c: 'ink', ...(f.kind === 'tint' ? { html: rule(theme, 'markTint') } : { h: f.cap }) });

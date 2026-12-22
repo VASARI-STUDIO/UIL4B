@@ -59,6 +59,11 @@ export function wrap(text, font, size, maxWidth, track = 0) {
     if (measure(next, font, size, track) <= maxWidth) { cur = next; continue; }
     if (cur) lines.push(cur);
     cur = w;
+    // a word of more than 24 letters that is wider than the line is broken at the width, as the page itself breaks it
+    while (w.length > 24 && cur.length > 1 && measure(cur, font, size, track) > maxWidth) {
+      let k = cur.length - 1; while (k > 1 && measure(cur.slice(0, k), font, size, track) > maxWidth) k--;
+      lines.push(cur.slice(0, k)); cur = cur.slice(k);
+    }
   }
   if (cur) lines.push(cur);
   return lines.length ? lines : [''];

@@ -149,7 +149,8 @@ export const receipt = page((P, g, ctx, th) => {
   const nmFace = br ? faceFor(th, 'body', 600) : null, nm16 = br ? wrap(th.brand.name, nmFace, 16, iw) : [0];
   const nmFit = nm16.length <= 2 ? { size: 16, lines: nm16 } : fitName(th.brand.name, nmFace, iw, [13], { maxLines: 3 }), nmLine = nmFit.size === 16 ? 24 : 17;
   b += t(P, { id: 'all.name', x: rx + pad, y, w: iw, ta: 'center', size: nmFit.size, line: nmLine, wt: 600, c: C.iron, h: th.brand.name }); y += nmFit.lines.length * nmLine;
-  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: br ? (th.brand.site || th.brand.name) : 'North Hobart' }); y += 17 + 16;
+  const place = br ? (th.brand.site || th.brand.name) : 'North Hobart';
+  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: place }); y += 17 * (br ? wrap(place, faceFor(th, 'body', 400), 13, iw).length : 1) + 16;
   const topY = y; b += rl(y); y += 12;
   b += t(P, { fixed: true, x: rx + pad, y, size: 13, line: 17, c: C.iron, html: `${br ? 'Receipt' : 'Order'} ${nm(P, '0114')}` }) + t(P, { id: 'text', right: rx + RW - pad, y, size: 13, line: 17, c: C.iron, html: nm(P, br ? '09:15' : '07:42') });
   y += 17 + 12; b += rl(y); y += 4;

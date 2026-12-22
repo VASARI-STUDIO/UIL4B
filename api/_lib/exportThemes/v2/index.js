@@ -134,7 +134,7 @@ function faceInfoFor(faces, files) {
     const roles = ['display', 'body', 'mono'].filter((r) => faces[r].family === fam)
     const face = faces[roles[0]]
     const row = { role: roles.map((r) => ROLE_OF[r]).join(' and '), family: fam, weights: files.filter((x) => x.family === fam).map((x) => x.weight).join(', ') }
-    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${drawnFont(face)}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
+    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
   })
 }
 
