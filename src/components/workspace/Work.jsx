@@ -1,10 +1,11 @@
 // The work under the heading row: saved projects, the labelled samples for someone with none,
 // recent exports, loading and failed.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toolRoute } from '../../data/toolTree'
 import { formatBytes } from '../../utils/recentExports'
+import { quietSync } from '../../utils/syncStatus'
 import Cover from './Cover'
 import { KIND, PICKS, SECOND_SAMPLE, on, sampleView } from './coverArt'
 import { PAGE_TOOLS } from './toolInfo'
@@ -67,13 +68,17 @@ export const Loading = () => (
   </>
 )
 
-export const Failed = ({ onRetry }) => (
-  <div className="ws-fail" role="alert">
-    <h3>Your projects didn’t load</h3>
-    <p>Your tools still work. Try again, or check your connection.</p>
-    <button type="button" className="ws-btn ws-solid" onClick={onRetry}>Try again</button>
-  </div>
-)
+export function Failed({ onRetry }) {
+  // This says it and offers the retry, so the site-wide strip need not repeat it.
+  useEffect(() => quietSync('projects'), [])
+  return (
+    <div className="ws-fail" role="alert">
+      <h3>Your projects didn’t load</h3>
+      <p>Your tools still work. Try again, or check your connection.</p>
+      <button type="button" className="ws-btn ws-solid" onClick={onRetry}>Try again</button>
+    </div>
+  )
+}
 
 /** Where an export's row goes: its project when the page holds it, else the tool that made it. */
 function exportHref(entry, projects) {

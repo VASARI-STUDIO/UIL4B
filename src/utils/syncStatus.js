@@ -38,6 +38,8 @@
 
 const entries = new Map()
 const listeners = new Set()
+// Channels whose trouble the open page already explains, with its own way to retry.
+const quiet = new Set()
 
 /* THE SNAPSHOT IS CACHED, and it has to be.
  *
@@ -52,7 +54,9 @@ function build() {
   const all = [...entries.entries()].map(([channel, e]) => ({ channel, ...e }))
   const errors = all.filter((e) => e.level === 'error')
   const notices = all.filter((e) => e.level === 'notice')
-  return { errors, notices, first: errors[0] || notices[0] || null }
+  // Only the strip's pick skips a quiet channel: signing out reads `errors` to protect unsent work.
+  const loud = (e) => !quiet.has(e.channel)
+  return { errors, notices, first: errors.find(loud) || notices.find(loud) || null }
 }
 
 function emit() {
@@ -110,8 +114,16 @@ export function clearSyncEntry(channel) {
   emit()
 }
 
+/** Keep this channel off the strip while a page shows the same trouble itself. Returns the undo. */
+export function quietSync(channel) {
+  quiet.add(channel)
+  emit()
+  return () => { quiet.delete(channel); emit() }
+}
+
 /** Test seam: forget everything. Never called from src/. */
 export function resetSyncStatus() {
   entries.clear()
+  quiet.clear()
   emit()
 }

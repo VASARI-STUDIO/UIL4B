@@ -221,7 +221,7 @@ export default function Projects({ toast }) {
     <div className={`ws${signedOut ? ' ws-out' : ''}`}>
       <h1>{signedOut ? 'Design tools' : 'Your workspace'}</h1>
       <Finder query={query} colour={colour} onQuery={setQuery} sheet={sheet} onSheet={setSheet} projects={live} signedOut={signedOut} toast={toast} onHits={setHits} />
-      {!signedOut && <ParkedLine />}
+      <ParkedLine />
       <div className="ws-ph">{head}</div>
       {showNew && (
         <div className="ws-newwrap">
