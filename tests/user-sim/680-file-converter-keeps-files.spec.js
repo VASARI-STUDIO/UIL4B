@@ -318,7 +318,11 @@ test.describe('inside an app’s browser', () => {
     const t = await toast.boundingBox()
     const d = await shown(page).locator('.fc-dl').boundingBox()
     expect(t.y + t.height <= d.y || t.y >= d.y + d.height).toBe(true)
-    const tops = await shown(page).locator('.fc-actionbar-row .fc-btn:visible').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
-    expect(new Set(tops).size).toBe(1)
+    for (const width of [390, 375, 360]) {
+      await page.setViewportSize({ width, height: 600 })
+      const tops = await shown(page).locator('.fc-actionbar-row .fc-btn:visible').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
+      expect(tops).toHaveLength(3)
+      expect(new Set(tops).size, `${width}px`).toBe(1)
+    }
   })
 })

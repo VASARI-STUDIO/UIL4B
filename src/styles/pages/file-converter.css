@@ -1282,11 +1282,19 @@
   .fc .fc-grid > li.fc-card:only-child .fc-thumb { height: 76px; }
 }
 
-/* The bar's three actions share one row where they fit. */
+/* The bar's three actions share one row down to 360. The account note sits under
+   Download, which is what makes room for them. */
 @media (max-width: 480px) {
   .fc .fc-actionbar .fc-actionbar-row { gap: 6px; }
   .fc .fc-actionbar .fc-actionbar-row .fc-btn { min-width: 44px; padding-inline: 10px; }
   .fc .fc-actionbar .fc-actionbar-row .fc-btn--wide { flex-basis: auto; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn:has(.acct-hint) { flex-direction: column; gap: 0; line-height: 16px; }
+  .fc .fc-actionbar .acct-hint { font-size: 11px; line-height: 14px; }
+  .fc .fc-actionbar .acct-hint-dot { display: none; }
+}
+@media (max-width: 374px) {
+  .fc .fc-actionbar .fc-actionbar-row { gap: 4px; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn { padding-inline: 8px; }
 }
 
 /* 600px and under: the same 44px floor whatever the pointer reports. */
