@@ -115,7 +115,7 @@ export function AppScene({ t, theme, phone }) {
         <span><Ico name="compass" />Discover</span>
         <span><Ico name="sliders-horizontal" />Settings</span>
       </aside>
-      <div>
+      <div className="pp-main">
         <div className="pp-hd">
           <div><div className="pp-h1">Brand kits</div><p className="pp-muted">Four kits. Each one holds colour, type, icons and a logo.</p></div>
           <span className="pp-sp" />

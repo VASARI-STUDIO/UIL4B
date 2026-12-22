@@ -30,3 +30,20 @@ for (const [name, route, open, inPage] of TOOLS) {
     }
   })
 }
+
+// BREAK: style the sample's body by a tag it no longer uses and it falls into one unpadded column.
+test('the Palette and Font Pair app screens keep their two columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  watch(page, 'someone judging their colours and type on an app screen')
+  const columns = async (root, sel) => {
+    await root.getByRole('tab', { name: /^App screen/ }).click()
+    const body = root.locator(sel)
+    await expect(body).toBeVisible()
+    return body.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  }
+  await go(page, '/create/palette')
+  await clickPaletteAction(page, 'Preview')
+  expect(await columns(page.getByRole('dialog').first(), '.pp-app .pp-main')).toBe(2)
+  await go(page, '/create/font-pair')
+  expect(await columns(page.locator('.fpr-stage'), '.tv-ui .tv-main')).toBe(2)
+})

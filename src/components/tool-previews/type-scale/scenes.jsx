@@ -71,7 +71,7 @@ export function AppScene({ theme, fonts, steps, text, width, onLines }) {
             <span className="tv-nav">Font pair</span><span className="tv-nav tv-on">Brand kits</span><span className="tv-nav">Settings</span>
           </aside>
         )}
-        <div>
+        <div className="tv-main">
           <Blk s={p.head} as="div">{text || 'Brand kits'}</Blk>
           <Blk s={p.lede}>Every kit keeps its palette, type and icons together.</Blk>
           <div className="tv-gap">
