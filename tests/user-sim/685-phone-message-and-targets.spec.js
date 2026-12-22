@@ -6,7 +6,11 @@
 //   - drop `width:fit-content;margin-inline:auto` from that rule: "leaves the
 //     sheet's Close clear" fails;
 //   - delete the two `.toast.toast` transform rules: "sits in the middle" fails;
-//   - remove the `brief` cap in useToast.js: "a plain confirmation leaves" fails;
+//   - cap `ms` at 2500 in useToast.js: "a long message stays" fails;
+//   - delete the `.toast-x{display:none}` rule in global.css: "the header button
+//     under a plain message" fails;
+//   - delete the `.fpr-sheet-layer` toast rule in font-pair.css: "clear of the
+//     sheet" fails;
 //   - delete the `.ht-tabs { overflow: visible; }` rule in home-try.css: "the
 //     preview tabs take a 44px tap" fails.
 
@@ -49,16 +53,44 @@ test.describe('the message on a phone', () => {
     expect(t.x + t.width <= c.x || t.y + t.height <= c.y, 'Close is clear').toBe(true)
   })
 
-  test('a plain confirmation leaves after 2.5 seconds, an error stays', async ({ page }) => {
+  test('a long message stays long enough to read', async ({ page }) => {
     await go(page, '/seo')
-    const long = 'Copied every one of the tags for this page to the clipboard'
-    await raise(page, long)
+    await raise(page, 'A gradient needs two different colours. Add another to the board first')
+    await page.waitForTimeout(3200)
     await expect(page.locator('.toast.show')).toBeVisible()
-    await page.waitForTimeout(3000)
+    await expect(page.locator('.toast.show')).toHaveCount(0, { timeout: 4000 })
+  })
+
+  test('the header button under a plain message still works; an error keeps its Dismiss', async ({ page }) => {
+    await go(page, '/seo')
+    const search = page.locator('header').getByRole('button', { name: /search/i }).first()
+    const at = await search.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
+    // Long enough to lie over the whole header.
+    await raise(page, 'Copied every one of the tags for this page to the clipboard')
+    await expect(page.locator('.toast.show')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(await search.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), at), 'the tap reaches Search').toBe(true)
+    await raise(page, 'Could not save', 'error')
+    const dismiss = page.locator('.toast.show').getByRole('button', { name: 'Dismiss' })
+    await dismiss.tap()
     await expect(page.locator('.toast.show')).toHaveCount(0)
-    await raise(page, long, 'error')
-    await page.waitForTimeout(3000)
+  })
+})
+
+test.describe('the message on a tablet with a family sheet open', () => {
+  test.use({ viewport: { width: 768, height: 900 }, hasTouch: true, isMobile: true })
+
+  test('shows at the top, clear of the sheet', async ({ page }) => {
+    await go(page, '/create/font-pair')
+    await page.evaluate(() => {
+      const layer = document.createElement('div')
+      layer.className = 'fpr-sheet-layer'
+      document.body.append(layer)
+    })
+    await raise(page, 'Copied')
     await expect(page.locator('.toast.show')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect((await page.locator('.toast.show').boundingBox()).y).toBeLessThan(20)
   })
 })
 
