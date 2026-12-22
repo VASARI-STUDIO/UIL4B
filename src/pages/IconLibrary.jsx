@@ -8,6 +8,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { useProModal, reportUpgradeGate } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { lockScroll } from '../utils/scrollLock'
+import { getLenis } from '../hooks/useSmoothScroll'
 import useResultsScroll from '../hooks/useResultsScroll'
 import useExportGate from '../hooks/useExportGate'
 import { snapToTarget, stepFromKey } from '../utils/sliderKeys'
@@ -5843,6 +5844,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const packsProAddsCount = useMemo(() => packsProAdds(ALL_PACKS), [])
   // The signed-out sample's sets, named under the gate so "outline sets" points at something real.
   const anonPackNames = useMemo(() => ALL_PACKS.filter((p) => tierOf(p) === 'anon').map(packLabel), [])
+  // During a search the end band counts and names the sets the results came from.
+  const resultPacks = useMemo(() => [...new Set(icons.map((i) => i.pack))], [icons])
   const openGate = useCallback((need) => {
     // The reason string follows the convention every gate in this app uses — a
     // short lowercase verb phrase naming the action, which LoginPopup renders
@@ -6089,7 +6092,39 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // A new search, typed from deep in the last one, brings the search row and the
   // first results back under the nav; again once they arrive. The sentinel marks
   // the row's place in the page, which the stuck row itself cannot.
-  useResultsScroll(bandSentinelRef, [query, query ? loading : false])
+  // Once someone has scrolled by hand, late results leave the page where they put it.
+  const userScrolledRef = useRef(false)
+  useEffect(() => { userScrolledRef.current = false }, [query])
+  useEffect(() => {
+    const scrolled = () => { userScrolledRef.current = true }
+    const onKey = (e) => {
+      // Page keys scroll the page from anywhere; the others only outside a text field.
+      const typing = e.target instanceof Element && e.target.closest('input, textarea, select')
+      if (e.key === 'PageUp' || e.key === 'PageDown' || (!typing && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Tab'].includes(e.key))) scrolled()
+    }
+    // A press on the page's own scrollbar lands beyond the document's width.
+    const onPress = (e) => { if (e.clientX >= document.documentElement.clientWidth) scrolled() }
+    const events = [['wheel', scrolled], ['touchmove', scrolled], ['keydown', onKey], ['mousedown', onPress]]
+    for (const [type, fn] of events) window.addEventListener(type, fn, { passive: true })
+    return () => { for (const [type, fn] of events) window.removeEventListener(type, fn) }
+  }, [])
+  const [resultsTarget] = useState(() => ({ get current() { return userScrolledRef.current ? null : bandSentinelRef.current } }))
+  useResultsScroll(resultsTarget, [query, query ? loading : false])
+  // Typing on a short screen (a phone with its keyboard up): the header would leave no room for a
+  // result, so the search row moves up under the nav. 260px is the row and one row of icons.
+  useEffect(() => {
+    const mark = bandSentinelRef.current
+    if (!query || !mark || userScrolledRef.current || document.activeElement !== searchInputRef.current) return
+    const line = parseFloat(getComputedStyle(mark).scrollMarginTop) || 0
+    const top = mark.getBoundingClientRect().top
+    if (top <= line || top + 260 <= (window.visualViewport?.height || window.innerHeight)) return
+    const y = Math.round(window.scrollY + top - line)
+    const lenis = getLenis()
+    if (lenis) {
+      lenis.resize()
+      lenis.scrollTo(y)
+    } else window.scrollTo({ top: y, behavior: 'instant' })
+  }, [query, loading])
   useEffect(() => {
     const band = bandRef.current
     const sentinel = bandSentinelRef.current
@@ -6850,9 +6885,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
                 body={teaseBand === 'anon'
-                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
-                  : ICON_GATE_COPY.end.anon.body(icons.length, anonPackNames.length, freeSetCount)}
-                names={anonPackNames.join(', ')}
+                  ? `${ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
+                  : ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)}
+                names={(query ? resultPacks.map(packLabel) : anonPackNames).join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
                 onAction={() => openGate('free')}
                 secondary={ICON_GATE_COPY.end.anon.secondary}
