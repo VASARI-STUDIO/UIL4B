@@ -101,6 +101,7 @@ import GalleryEndGate from '../components/library/GalleryEndGate'
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import { isCountUnknownError } from '../utils/projectCount'
+import { isNotSavedError } from '../utils/sharedStore'
 import '../styles/deferred/library.css'
 import '../styles/pages/icon-editor.css'
 import '../styles/deferred/tool-shell.css'
@@ -2652,7 +2653,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     } catch (err) {
       setSavePickerOpen(false)
       // Not the cap: the account's list is still loading or did not load, and nothing was created.
-      if (isCountUnknownError(err)) { setSavedState('error'); return }
+      if (isCountUnknownError(err) || isNotSavedError(err)) { setSavedState('error'); return }
       showProGate('projects')
     }
   }

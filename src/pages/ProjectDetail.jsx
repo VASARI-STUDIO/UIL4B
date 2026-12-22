@@ -200,7 +200,7 @@ function ProjectDetail({ id, toast }) {
       : `${digest.done} of ${digest.total} parts set.${status.edited ? ` Edited ${status.edited}.` : ''}`
 
   const onSave = () => {
-    overwriteProject(project.id)
+    try { overwriteProject(project.id) } catch (err) { toast(err.message, 'error'); return }
     setSaved(true)
     toast(`Saved over "${project.name}"`)
   }

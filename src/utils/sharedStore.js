@@ -3,32 +3,123 @@
 //
 // A tab's own copy is only as new as its last read, so writing it back would
 // drop what another tab has saved since. Every change is therefore made on a
-// fresh read of storage and written at once. DOM-free so a unit test can pin it.
+// fresh read of storage and written at once. A change storage refuses (full or
+// blocked) is held in this tab, laid over every fresh read, and written again
+// with the next save. DOM-free so a unit test can pin it.
+
+/** The error a save throws when nothing was stored; the code tells it from the project cap. */
+export const notSavedError = () => Object.assign(
+  new Error('That project could not be saved. Your work is kept here. Try again.'), { code: 'project-not-saved' },
+)
+export const isNotSavedError = (error) => error?.code === 'project-not-saved'
+
+// An account's entry is a list of records with ids, or a map of id to value.
+const byId = (value) => (Array.isArray(value)
+  ? new Map(value.map((item) => [item.id, item]))
+  : new Map(Object.entries(value || {})))
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const isRecord = (value) => !!value && typeof value === 'object'
+
+/** Add what turns `before` into `after` to the changes still to be written. */
+function note(changes, before, after) {
+  const was = byId(before)
+  const now = byId(after)
+  for (const [id, value] of now) {
+    const old = was.get(id)
+    if (was.has(id) && same(old, value)) continue
+    const held = changes.get(id)
+    // `fields` names what an edit changed; null means the whole value is new.
+    let fields = null
+    if (was.has(id) && isRecord(value) && !(held && !held.gone && !held.fields)) {
+      const keys = Object.keys({ ...old, ...value }).filter((key) => !same(old[key], value[key]))
+      fields = [...new Set([...(held?.fields || []), ...keys])]
+    }
+    changes.set(id, { value, fields })
+  }
+  for (const id of was.keys()) if (!now.has(id)) changes.set(id, { gone: true })
+}
+
+/** Lay the held changes over a fresh copy of the entry. */
+function lay(entry, { list, changes }) {
+  const out = byId(entry)
+  for (const [id, { value, fields, gone }] of changes) {
+    const fresh = out.get(id)
+    if (gone) out.delete(id)
+    else if (!fields) out.set(id, value)
+    // An edit to a record another tab has since deleted leaves it deleted.
+    else if (fresh) {
+      const mine = Object.fromEntries(fields.map((key) => [key, value[key]]))
+      const theirsIsNewer = fresh.updatedAt > value.updatedAt
+      out.set(id, theirsIsNewer ? { ...mine, ...fresh } : { ...fresh, ...mine })
+    }
+  }
+  return list ? [...out.values()] : Object.fromEntries(out)
+}
 
 export function sharedStore(key, storage = () => globalThis.localStorage) {
-  // What a refused write (full or blocked storage) left only in this tab.
-  let unwritten = null
+  // What storage refused, by account.
+  const held = new Map()
 
-  const read = () => {
-    if (unwritten) return unwritten
+  const stored = () => {
     try { return JSON.parse(storage().getItem(key) || '{}') || {} } catch { return {} }
+  }
+  const read = () => {
+    const all = stored()
+    for (const [account, pending] of held) all[account] = lay(all[account], pending)
+    return all
+  }
+  const write = (all) => {
+    try {
+      storage().setItem(key, JSON.stringify(all))
+      held.clear()
+      return true
+    } catch {
+      return false
+    }
   }
 
   return {
     read,
-    /** Change one account's entry on the latest copy, write it, and return the whole map. */
-    update(account, change) {
+    /**
+     * Change one account's entry on the latest copy, write it, and return the
+     * whole map. With `keepRefused: false` a refused write changes nothing and
+     * returns null.
+     */
+    update(account, change, { keepRefused = true } = {}) {
       const all = read()
-      const next = { ...all, [account]: change(all[account]) }
-      try {
-        storage().setItem(key, JSON.stringify(next))
-        unwritten = null
-      } catch {
-        unwritten = next
-      }
+      const before = all[account]
+      const after = change(before)
+      const next = { ...all, [account]: after }
+      if (write(next)) return next
+      if (!keepRefused) return null
+      const pending = held.get(account) || { list: Array.isArray(after), changes: new Map() }
+      note(pending.changes, before, after)
+      held.set(account, pending)
       return next
     },
-    /** Another writer has replaced the stored copy: read it, not this tab's unwritten one. */
-    forget() { unwritten = null },
+    /** Try again to write what storage refused. */
+    flush() { if (held.size) write(read()) },
+    /** The account's data was cleared from this browser: drop what was held for it. */
+    forget() { held.clear() },
   }
+}
+
+/**
+ * Delete a record and note that it was deleted. The note is written first, so
+ * a tab that reads between the two writes never takes the record for a new one.
+ */
+export function deleteWithTombstone(list, tombstones, account, id, record) {
+  const notes = tombstones.update(account, record)
+  const next = list.update(account, (items) => (items || []).filter((item) => item.id !== id))
+  return [next, notes]
+}
+
+/**
+ * Change the record with this id on the latest copy. Returns null when it is
+ * no longer there (deleted elsewhere), or when the write was refused and
+ * `keepRefused` is false.
+ */
+export function changeExisting(store, account, id, change, opts) {
+  if (!(store.read()[account] || []).some((item) => item.id === id)) return null
+  return store.update(account, (items) => (items || []).map((item) => (item.id === id ? change(item) : item)), opts)
 }

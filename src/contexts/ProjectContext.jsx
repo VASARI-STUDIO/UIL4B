@@ -21,13 +21,19 @@ import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stamp
 import { editKey } from '../utils/brandKitChooser'
 import { addSavedColour } from '../utils/savedColours'
 import { countUnknownError } from '../utils/projectCount'
-import { sharedStore } from '../utils/sharedStore'
+import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../utils/sharedStore'
 
 const ProjectContext = createContext()
 
 // What the toast says when unsaved work has been moved out of the way.
 const PUT_ASIDE = 'Started a new brand kit. Your last one is in Your workspace.'
 const PUT_ASIDE_OPENED = 'Your unsaved brand kit is in Your workspace.'
+// A save that reached neither this browser's storage nor the account, and one with no project left to update.
+const UPDATE_GONE = 'That project was deleted, so it wasn’t updated. Your work is kept here. Save it as a new project.'
+
+// Offline, a change storage refuses would live only until the tab closes, so a
+// save says it failed. Online it is held in the tab and sent to the account.
+const holdRefused = () => ({ keepRefused: globalThis.navigator?.onLine !== false })
 
 const CURRENT_KEY = 'vs-current-design'
 const PROJECTS_KEY = 'vs-projects'
@@ -136,8 +142,6 @@ export function ProjectProvider({ children }) {
   const [allProjects, setAllProjects] = useState(projectStore.read)
   const [allTombstones, setAllTombstones] = useState(tombstoneStore.read)
   const reloadProjects = useCallback(() => {
-    projectStore.forget()
-    tombstoneStore.forget()
     setAllProjects(projectStore.read())
     setAllTombstones(tombstoneStore.read())
   }, [projectStore, tombstoneStore])
@@ -154,6 +158,9 @@ export function ProjectProvider({ children }) {
   // What each per-project document on the account holds, as of the last pull
   // or push. See writeRemoteProjects(): it limits a push to what changed here.
   const storedRef = useRef(new Map())
+  // The account `storedRef` was read from. Without that record a push would rewrite every project,
+  // over a newer edit from another device, so nothing is pushed until a read succeeds.
+  const storedUidRef = useRef(null)
   // The account whose first pull has finished, whether it worked or not. A
   // device with no local copy of an account's projects has an empty list until
   // then, so "no such project" cannot be said before it (see projectsLoading).
@@ -202,16 +209,26 @@ export function ProjectProvider({ children }) {
   // Sign-out removes the saved projects from this browser (utils/signOutClear).
   // The lists in state are read again, or the next save would write the
   // previous person's projects straight back into storage.
-  useEffect(() => onAccountApplied([PROJECTS_KEY, TOMBSTONES_KEY], reloadProjects), [reloadProjects])
+  useEffect(() => onAccountApplied([PROJECTS_KEY, TOMBSTONES_KEY], () => {
+    projectStore.forget()
+    tombstoneStore.forget()
+    reloadProjects()
+  }), [projectStore, tombstoneStore, reloadProjects])
 
   // Another tab saved, edited or deleted a project (a null key is a cleared store).
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === null || e.key === PROJECTS_KEY || e.key === TOMBSTONES_KEY) reloadProjects()
+      if (e.key !== null && e.key !== PROJECTS_KEY && e.key !== TOMBSTONES_KEY) return
+      // Removed, not rewritten: signed out in another tab, so nothing held here may be written back.
+      if (e.newValue === null) {
+        if (e.key !== TOMBSTONES_KEY) projectStore.forget()
+        if (e.key !== PROJECTS_KEY) tombstoneStore.forget()
+      }
+      reloadProjects()
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, [reloadProjects])
+  }, [projectStore, tombstoneStore, reloadProjects])
 
   const projects = useMemo(() => {
     if (!userKey) return []
@@ -224,9 +241,13 @@ export function ProjectProvider({ children }) {
   }, [allTombstones, userKey])
 
   // Every change to an account's list goes through here: `change` gets the latest stored list.
-  const writeProjects = useCallback((change) => {
-    setAllProjects(projectStore.update(userKey, (list) => change(list || [])))
-  }, [projectStore, userKey])
+  // False when the write was refused and `opts` said not to hold it.
+  const writeProjects = useCallback((change, opts) => {
+    tombstoneStore.flush()
+    const next = projectStore.update(userKey, (list) => change(list || []), opts)
+    if (next) setAllProjects(next)
+    return !!next
+  }, [projectStore, tombstoneStore, userKey])
   const latestProjects = useCallback(() => projectStore.read()[userKey] || [], [projectStore, userKey])
 
   const updateDesign = useCallback((patch) => {
@@ -357,7 +378,7 @@ export function ProjectProvider({ children }) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }
-    writeProjects((list) => [...list, project])
+    if (!writeProjects((list) => [...list, project], holdRefused())) throw notSavedError()
     // P-001 ACTIVATION. A saved project is the first thing that requires an
     // account and survives the session — the audit's own definition of the
     // first real win — so this is the moment the product became useful to
@@ -404,7 +425,7 @@ export function ProjectProvider({ children }) {
       createdAt: now,
       updatedAt: now,
     }
-    writeProjects((list) => [...list, copy])
+    if (!writeProjects((list) => [...list, copy], holdRefused())) throw notSavedError()
     return copy.id
   }, [userKey, latestProjects, writeProjects, projectLimit])
   // `opts.touch === false` writes the patch and leaves `updatedAt` alone. "Last edited" and the
@@ -430,12 +451,13 @@ export function ProjectProvider({ children }) {
     const at = new Date().toISOString()
     const result = addSavedColour(project.savedColors, hex, { name, at })
     if (!result.added) return { added: false, hex: result.hex }
-    writeProjects((list) => list.map(p => p.id === id
+    const kept = writeProjects((list) => list.map(p => p.id === id
       // `colorsAt`, not `updatedAt`: a saved colour is not an edit to the design, so it must not
       // outrank another device's design edit in the newest-wins merge (projectSync unions the
       // colours by hex instead).
       ? { ...p, savedColors: addSavedColour(p.savedColors, hex, { name, at }).list, colorsAt: at }
-      : p))
+      : p), holdRefused())
+    if (!kept) throw notSavedError()
     return { added: true, hex: result.hex }
   }, [userKey, latestProjects, writeProjects])
 
@@ -444,13 +466,20 @@ export function ProjectProvider({ children }) {
   }, [updateProject])
 
   // `opts` folds a caller's same-event changes into the saved copy, as saveProject does.
+  // Throws when there is no such project any more, so no caller can report an update that did not happen.
   const overwriteProject = useCallback((id, opts = {}) => {
     if (!userKey) return
-    writeProjects((list) => list.map(p => p.id === id
-      ? { ...p, design: JSON.parse(JSON.stringify(projectSnapshot(design, opts))), updatedAt: new Date().toISOString() }
-      : p))
+    if (!latestProjects().some((p) => p.id === id)) {
+      reloadProjects()
+      throw new Error(UPDATE_GONE)
+    }
+    const next = changeExisting(projectStore, userKey, id, (p) => (
+      { ...p, design: JSON.parse(JSON.stringify(projectSnapshot(design, opts))), updatedAt: new Date().toISOString() }
+    ), holdRefused())
+    if (!next) throw notSavedError()
+    setAllProjects(next)
     setDesign(prev => ({ ...projectSnapshot(prev, opts), source: { projectId: id } }))
-  }, [design, userKey, writeProjects])
+  }, [design, userKey, latestProjects, reloadProjects, projectStore])
 
   // Open a saved project as the working design. Unsaved work already on the
   // board is parked first. Returns true when it was parked (so a caller with a
@@ -490,9 +519,11 @@ export function ProjectProvider({ children }) {
    */
   const deleteProject = useCallback((id) => {
     if (!userKey) return
-    writeProjects((list) => list.filter(p => p.id !== id))
-    setAllTombstones(tombstoneStore.update(userKey, (mine) => pruneTombstones({ ...mine, [id]: new Date().toISOString() })))
-  }, [userKey, writeProjects, tombstoneStore])
+    const [list, notes] = deleteWithTombstone(projectStore, tombstoneStore, userKey, id,
+      (mine) => pruneTombstones({ ...mine, [id]: new Date().toISOString() }))
+    setAllProjects(list)
+    setAllTombstones(notes)
+  }, [userKey, projectStore, tombstoneStore])
 
   const resetDesign = useCallback((toast) => {
     parkWorkingDesign(toast)
@@ -600,12 +631,14 @@ export function ProjectProvider({ children }) {
     suppressPushRef.current = true
     // Another account's map must never decide what this one pushes.
     storedRef.current = new Map()
+    storedUidRef.current = null
     try {
       const fs = await loadFirestore()
       if (signal?.cancelled) return
       const remote = await pullRemoteProjects(fs, uid, { step: (promise) => withTimeout(promise, PULL_TIMEOUT_MS) })
       if (signal?.cancelled) return
       storedRef.current = remote.stored instanceof Map ? remote.stored : new Map()
+      storedUidRef.current = uid
 
       // Read from the store rather than from state: every mutator on this
       // provider, in any tab, writes through to storage before it returns.
@@ -670,7 +703,8 @@ export function ProjectProvider({ children }) {
   }, [uid, userKey, retry, latestProjects, writeProjects, tombstoneStore])
 
   const pushNow = useCallback(async () => {
-    if (!uid) return
+    // Nothing is sent before the account has been read; the changes stay marked unsent.
+    if (!uid || storedUidRef.current !== uid) return
     // Ticket taken as the push starts: an edit made while it is in flight is not
     // in what it sends, so it must leave the mark in place.
     const ticket = unsentRef.current.begin()
@@ -742,11 +776,15 @@ export function ProjectProvider({ children }) {
     unsentRef.current.markChanged()
     if (suppressPushRef.current) return
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current)
-    pushTimerRef.current = setTimeout(() => { pushNow() }, PUSH_DEBOUNCE_MS)
+    pushTimerRef.current = setTimeout(() => {
+      // An account that was never read is read first; the pull pushes once it lands.
+      if (storedUidRef.current === uid) pushNow()
+      else pullNow()
+    }, PUSH_DEBOUNCE_MS)
     return () => {
       if (pushTimerRef.current) clearTimeout(pushTimerRef.current)
     }
-  }, [uid, pushNow])
+  }, [uid, pushNow, pullNow])
 
   const value = {
     design,

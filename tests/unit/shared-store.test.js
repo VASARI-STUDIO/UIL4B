@@ -2,7 +2,7 @@
 // what another has written.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sharedStore } from '../../src/utils/sharedStore.js'
+import { sharedStore, deleteWithTombstone, changeExisting } from '../../src/utils/sharedStore.js'
 
 const memory = () => {
   const held = new Map()
@@ -47,12 +47,57 @@ test('another account’s entry is left as it was', () => {
   assert.deepEqual(a.read().other, [{ id: 'theirs' }])
 })
 
-test('a refused write stays in this tab until another writer replaces the copy', () => {
+test('a refused write survives another tab’s save, and is written at the next one', () => {
+  const [a, b, storage] = twoTabs()
+  a.update('me', add('kept'))
+  a.update('me', add('old'))
+  storage.full = true
+  a.update('me', add('mine'))
+  a.update('me', (list) => list.map((p) => (p.id === 'kept' ? { ...p, name: 'Renamed' } : p)))
+  a.update('me', (list) => list.filter((p) => p.id !== 'old'))
+  storage.full = false
+  b.update('me', add('theirs'))
+  assert.deepEqual(ids(a), ['kept', 'theirs', 'mine'])
+  assert.equal(a.read().me[0].name, 'Renamed')
+  a.flush()
+  assert.deepEqual(ids(b), ['kept', 'theirs', 'mine'])
+})
+
+test('a held edit does not bring back a project another tab deleted', () => {
+  const [a, b, storage] = twoTabs()
+  a.update('me', add('one'))
+  storage.full = true
+  a.update('me', (list) => list.map((p) => ({ ...p, name: 'Renamed' })))
+  storage.full = false
+  b.update('me', () => [])
+  assert.deepEqual(ids(a), [])
+})
+
+test('a refused write that may not be held changes nothing', () => {
   const [a, , storage] = twoTabs()
   storage.full = true
+  assert.equal(a.update('me', add('one'), { keepRefused: false }), null)
+  assert.deepEqual(ids(a), [])
+})
+
+test('a delete is noted before the project leaves the list', () => {
+  const storage = memory()
+  const written = []
+  const setItem = storage.setItem.bind(storage)
+  storage.setItem = (k, v) => { written.push(k); setItem(k, v) }
+  const list = sharedStore('list', () => storage)
+  const notes = sharedStore('notes', () => storage)
+  list.update('me', add('one'))
+  written.length = 0
+  deleteWithTombstone(list, notes, 'me', 'one', (mine) => ({ ...mine, one: 'now' }))
+  assert.deepEqual(written, ['notes', 'list'])
+  assert.deepEqual(ids(list), [])
+})
+
+test('updating a project another tab deleted is a failure', () => {
+  const [a, b] = twoTabs()
   a.update('me', add('one'))
-  a.update('me', add('two'))
-  assert.deepEqual(ids(a), ['one', 'two'])
-  a.forget()
+  b.update('me', () => [])
+  assert.equal(changeExisting(a, 'me', 'one', (p) => ({ ...p, name: 'x' })), null)
   assert.deepEqual(ids(a), [])
 })
