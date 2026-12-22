@@ -7,8 +7,8 @@
 //
 // Seam: the real tools. Schibsted is chosen through each tool's own font browser, the preview is opened as
 // a visitor opens it, and every punctuation mark is measured with a DOM Range, one character at a time. A
-// punctuation box that is wider than 0.6 of the widest digit beside it fails. Lining figures put "." at
-// about 0.4 of the widest digit; tabular ones put it at about 1.0, so 0.6 separates the two.
+// punctuation box wider than MAX_PUNCT_OF_DIGIT of the widest digit beside it fails. Lining figures put "." at
+// about 0.4 of the widest digit; tabular ones put it at about 1.0.
 //
 // Font Pair (on the page): "." and "," in the Article table (not on a phone) and the App screen table. A
 // cell with no digit is compared with the digits in its table.
@@ -28,7 +28,9 @@ import { openTypeScalePreview } from './type-scale-view.js'
 
 const CATALOGUE = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
 const FAMILY ='Schibsted Grotesk'
-const MAX_PUNCT_OF_DIGIT = 0.6
+// CI (Linux) rounds widths to whole pixels, so a proportional mark reads 6/10 (0.6000000000000001 in
+// floating point); the fault (tabular figures) reads 1.0. The limit sits between them.
+const MAX_PUNCT_OF_DIGIT = 0.75
 
 const TOOLS = [
   { name: 'Font Pair', route: '/create/font-pair', host: 'font-pair', scenes: ['Article', 'App screen'] },
