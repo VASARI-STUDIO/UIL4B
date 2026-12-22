@@ -7,7 +7,6 @@ import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
 import { isCountUnknownError } from '../utils/projectCount'
 import { isNotSavedError } from '../utils/sharedStore'
-import { typeSystemPatch } from '../utils/designPatch'
 
 // The connected half of components/SaveTypeSystem.jsx: the store, the
 // entitlement and every refusal, with no markup. That file's header explains
@@ -27,13 +26,11 @@ import { typeSystemPatch } from '../utils/designPatch'
  * @param {string} summary  one line naming the families/values that will be
  *                          written, so the user can see what a save captures.
  * @param {Function} toast  the page's toast channel.
- * @param {object} shown    what the tool has on screen: base, ratio, the other
- *                          scale settings, and the heading and body faces.
  * @returns {{open: boolean, setOpen: Function, trigger: Function, menuProps: object}}
  *          `trigger` asks for the account when one is needed, then toggles the
  *          menu; `menuProps` is everything SaveTypeSystemMenu takes.
  */
-export function useSaveTypeSystem({ gate, label, summary, toast, shown }) {
+export function useSaveTypeSystem({ gate, label, summary, toast }) {
   const { saveProject, overwriteProject, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
   const { isPro } = useSubscription()
   const { requireLogin } = useLoginPrompt()
@@ -94,7 +91,7 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown }) {
       return
     }
     try {
-      saveProject(trimmed, { patch: typeSystemPatch(shown) })
+      saveProject(trimmed)
       setName('')
       setOpen(false)
       sayProjectKept(toast, `${trimmed} saved, with fonts and type scale`)
@@ -108,14 +105,14 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown }) {
       setOpen(false)
       raiseWall()
     }
-  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast, sayProjectKept, shown])
+  }, [name, projects.length, projectLimit, raiseWall, saveProject, toast, sayProjectKept])
 
   const overwrite = useCallback((project) => {
     // A refusal leaves the menu open, where the same work can be saved as a new project.
-    try { overwriteProject(project.id, { patch: typeSystemPatch(shown) }) } catch (err) { toast?.(err.message, 'error'); return }
+    try { overwriteProject(project.id) } catch (err) { toast?.(err.message, 'error'); return }
     setOpen(false)
     sayProjectKept(toast, `Updated: ${project.name}`)
-  }, [overwriteProject, setOpen, toast, sayProjectKept, shown])
+  }, [overwriteProject, setOpen, toast, sayProjectKept])
 
   return {
     open,

@@ -15,21 +15,6 @@ export function applyDesignPatch(base, patch) {
 }
 
 /**
- * The patch for saving a type system: what the tool shows, defaults included,
- * marked as chosen so a value equal to the blank project's seed still counts.
- * A role the screen does not show is left as the design has it.
- */
-export function typeSystemPatch({ heading, body, ...scale }) {
-  const fonts = {}
-  for (const [slot, font] of Object.entries({ heading, body })) {
-    if (font?.family) fonts[slot] = { family: font.family, weight: font.weight, category: font.category || 'sans-serif' }
-  }
-  const chosen = { 'type-scale': true }
-  if (Object.keys(fonts).length) chosen.fonts = true
-  return { typeScale: scale, fonts, chosen }
-}
-
-/**
  * The design a saved project keeps. `identityName` names the kit in the saved
  * copy for a caller that set the working design's identity in the same event.
  * `patch` is for a caller that has just changed the working design in that
