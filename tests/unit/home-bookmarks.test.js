@@ -62,13 +62,12 @@ test('the window lists the listed non-beta tools', () => {
   assert.equal(LIVE_TOOLS.length, TOOL_COUNT)
 })
 
-test('the window header counts the rows it shows, never more', () => {
-  // Mutation: put TOOL_COUNT (every listed tool, beta included) back in the header over the non-beta rows.
+test('the window states no tool count of its own', () => {
+  // The window leaves out beta tools, so a count here would disagree with /tools.
+  // Mutation: put `{TOOLS.length} tools` back in either header.
   for (const file of ['src/components/home/BookmarkPhone.jsx', 'src/components/home/HomeBookmarks.jsx']) {
     const src = stripComments(read(file))
-    assert.ok(!/TOOL_COUNT/.test(src), `${file} counts something other than its rows`)
-    assert.match(src, /win-n">\{TOOLS\.length\} tools</, `${file} header is not the row count`)
-    assert.match(src, /numberWord\(TOOLS\.length\)/, `${file} window name is not the row count`)
+    assert.doesNotMatch(src, /TOOLS\.length\b.{0,3}tools|numberWord\(TOOLS\.length\)/, `${file} counts the rows`)
   }
 })
 

@@ -140,5 +140,6 @@ export function exampleKit(kind) {
         title: 'Every kit has four parts', wrap: true, region: 'Example brand kit',
         meta: 'This one is an example: the UI L4B kit. No account needed to start.',
       }
-  return { ...head, face: null, pill: null, parts: [palette, scale, fonts, semantic] }
+  // Marked as an example, so no part reads as a step the visitor has done.
+  return { ...head, example: true, face: null, pill: null, parts: [palette, scale, fonts, semantic] }
 }
