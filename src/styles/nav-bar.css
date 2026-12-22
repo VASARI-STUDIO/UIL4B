@@ -32,8 +32,8 @@
 .pnav-dest--menu>.pnav-dest-link{padding:0 2px 0 var(--s-4,16px)}
 .pnav.pnav .pnav-dest--menu+.pnav-dest>.pnav-dest-link{padding-left:6px}
 .pnav-dest--menu>.pnav-dest-arrow{position:relative;justify-items:start;padding-left:6px}
-.pnav-dest-link--more{gap:14px}
-.pnav-dest-link--more .pnav-chev{width:12px;height:12px}
+.pnav-dest-link--more{gap:8px}
+.pnav-dest-link--more .pnav-chev{width:12px;height:12px;opacity:1}
 .pnav-dest-arrow{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
 .pnav-dest-link{transition:none}
 

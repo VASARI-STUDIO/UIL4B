@@ -218,9 +218,10 @@ test.describe('app header touch actions', () => {
           const button = el.querySelector(selector)
           const rect = button.getBoundingClientRect()
           const hit = getComputedStyle(button, '::after')
-          // Probe outside the visible circle but inside the 44px target.
+          // Probe outside the visible circle but inside the 44px target. Neighbours touch, and a
+          // probe is rounded to a whole pixel, so the sides are probed a full pixel in.
           const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2
-          const receivesTouch = [[0, -21.5], [0, 21.5], [-21.5, 0], [21.5, 0]].every(([dx, dy]) => {
+          const receivesTouch = [[0, -21.5], [0, 21.5], [-21, 0], [21, 0]].every(([dx, dy]) => {
             const reached = document.elementFromPoint(cx + dx, cy + dy)
             return reached === button || button.contains(reached)
           })
