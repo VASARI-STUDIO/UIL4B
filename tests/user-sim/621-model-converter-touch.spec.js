@@ -26,7 +26,7 @@ for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
       expect(choosers).toBe(0)
     })
 
-    test('a swipe up over a loaded model scrolls, and the format is chosen from the dock', async ({ page }) => {
+    test('the format is chosen from the dock, and Download takes over from Convert', async ({ page }) => {
       test.setTimeout(60_000)
       watch(page, PERSONA)
       await go(page, ROUTE)
@@ -41,9 +41,18 @@ for (const size of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
       await page.getByTestId('v3d-convert').tap()
       await expect(page.getByTestId('v3d-result')).toContainText('.obj')
       await expect(page.getByTestId('v3d-download')).toBeInViewport({ ratio: 1 })
+    })
 
+    test('a swipe up that starts on a loaded model scrolls the page', async ({ page }) => {
+      test.setTimeout(60_000)
+      watch(page, PERSONA)
+      await go(page, ROUTE)
+      await page.getByRole('button', { name: 'Try a sample' }).click()
+      await expect(page.getByTestId('v3d-facts')).toBeVisible({ timeout: 35_000 })
       await page.evaluate(() => window.scrollTo(0, 0))
-      await swipe(page, { x: size.width / 2, y: size.height / 2 }, { dy: -250 })
+      const model = await page.locator('canvas').first().boundingBox()
+      const from = { x: model.x + model.width / 2, y: model.y + model.height / 2 }
+      await swipe(page, from, { dy: -250 })
       await expect.poll(() => scrollY(page)).toBeGreaterThan(100)
     })
   })
