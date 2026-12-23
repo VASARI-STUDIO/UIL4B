@@ -1343,3 +1343,46 @@ for (const [w, h, touch] of [[1440, 900, false], [768, 1024, true], [390, 664, t
     })
   })
 }
+
+// A long list on a phone: the list and the Controls sheet both scroll, and rows shift as the list gets shorter.
+for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
+  test.describe(`removing from a long stop list with the keyboard at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+    async function twelveStops(page) {
+      await open(page)
+      while ((await stopRows(page).count()) < 12) await addButton(panelOf(page)).click()
+      await windowSettled(page)
+    }
+    /** How much of the focused control shows, and whether anything covers its middle. */
+    const focusShown = (page) => page.evaluate(async () => {
+      const el = document.activeElement
+      const shown = await new Promise((done) => { const io = new IntersectionObserver(([e]) => { io.disconnect(); done(e.intersectionRatio) }); io.observe(el) })
+      const r = el.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return el.matches('.grd-stop-x, .grd-stop-select') && shown >= 0.9 && (top === el || el.contains(top))
+    })
+
+    test('the focused Remove is in view after every press', async ({ page }) => {
+      await twelveStops(page)
+      await removeButtons(panelOf(page)).nth(7).focus()
+      for (let n = 1; n <= 9; n++) {
+        await page.keyboard.press('Enter')
+        await expect(stopRows(page)).toHaveCount(12 - n)
+        await windowSettled(page)
+        await expect.poll(() => focusShown(page), `after ${n} presses`).toBe(true)
+      }
+    })
+
+    test('the focused control is in view after a group is removed', async ({ page }) => {
+      await twelveStops(page)
+      await panelOf(page).getByRole('button', { name: /^Select/ }).filter({ hasText: /^Select$/ }).click()
+      for (const i of [1, 2, 3]) { await page.locator('.grd-stop-select').nth(i).focus(); await page.keyboard.press('Enter') }
+      await page.locator('.grd-stop-x').nth(3).focus()
+      await page.keyboard.press('Enter')
+      await expect.poll(() => stopRows(page).count(), 'the group went, not one row').toBeLessThan(10)
+      await windowSettled(page)
+      await expect.poll(() => focusShown(page)).toBe(true)
+    })
+  })
+}

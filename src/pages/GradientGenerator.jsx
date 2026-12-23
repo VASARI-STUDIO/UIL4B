@@ -1977,6 +1977,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const x = row?.querySelector('.grd-stop-x')
     const target = x && x.getAttribute('aria-disabled') !== 'true' ? x : row?.querySelector('.grd-stop-select')
     target?.focus()
+    // Focusing the × that already has focus scrolls nothing, so bring it into view too.
+    target?.scrollIntoView({ block: 'nearest' })
   }, [stops.length])
   const [stopScroll, setStopScroll] = useState({ above: false, below: false, first: 1 })
   const syncStopScroll = useCallback(() => {
