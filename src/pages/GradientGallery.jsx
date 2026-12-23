@@ -10,6 +10,7 @@ import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
 import { clearLabel, clearPhrase } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import LibraryGate from '../components/library/LibraryGate'
 import { reportUpgradeGate } from '../contexts/ProModalContext'
 import GalleryCloseCta from '../components/discover/GalleryCloseCta'
@@ -267,9 +268,9 @@ export default function GradientGallery({ toast }) {
   // Resetting leaves focus in the search field, so the next keystroke starts a
   // new search instead of landing on a button that has just left the page.
   const root = useRef(null)
-  const clearAll = () => {
+  const clearAll = (event) => {
     setRawQuery(''); setTag('all'); setTypes(['all'])
-    root.current?.querySelector('.lbry-search input')?.focus()
+    focusAfterReset(event, { field: '.grg-wrap .lbry-search input', landing: '#grg-grid-heading' })
     // A mood in the URL would otherwise survive the reset and come back on reload.
     if (searchParams.has('mood')) {
       const next = new URLSearchParams(searchParams)

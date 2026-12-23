@@ -4,6 +4,7 @@ import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalog
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
 import { clearLabel } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import useModalDialog from '../hooks/useModalDialog'
 import { whenSettled } from '../hooks/useCloseOnBack'
 import {
@@ -1244,7 +1245,10 @@ export default function FontGallery({ onCopy, toast }) {
             className="fg-empty"
             title="Nothing matches that yet."
             clearLabel={clearLabel(query, category !== 'all' || activeStyle !== 'any')}
-            onClear={clearFilters}
+            onClear={(event) => {
+              clearFilters()
+              focusAfterReset(event, { field: '.fg-search input', landing: '#fg-count' })
+            }}
           />
         ) : (
           <>
