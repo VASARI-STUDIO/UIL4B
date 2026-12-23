@@ -198,7 +198,8 @@
   .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(30cqw, 128px); }
   .cc .tf-side, .cc .tf-panel--scroll { max-height: none; overflow: visible; }
 }
-@media (prefers-reduced-motion: reduce) { .cc-start-dialog button:active { transform: none; } }
+html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .cc-start-dialog button:active { transform: none; } }
 @media (forced-colors: active) {
   .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot, .cc-picker .cpk-trigger-chip { forced-color-adjust: none; }
   .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot { box-shadow: inset 0 0 0 1px CanvasText; }
