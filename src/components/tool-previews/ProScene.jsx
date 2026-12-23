@@ -76,16 +76,13 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
   const { currency, loaded } = useProPrice()
   const { prices } = usePrices()
   const { cta, terms } = proOffer({ prices, currency, loaded })
-  // The words that point at the piece are only used while there is one to point at.
   const piece = scene.piece && !noPiece
   return (
     <section className="psc-offer" data-piece={Boolean(piece)} aria-labelledby="psc-offer-title">
       {piece && <ProPiece src={scene.piece} colors={colors} onStills={onStills} onFail={onNoPiece} />}
       <div className="psc-words">
         {piece && <div className="psc-chips" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
-        <h3 id="psc-offer-title">
-          {piece && scene.title ? <><span className="psc-wide">{scene.title}</span><span className="psc-narrow">{scene.titlePhone || scene.title}</span></> : scene.name}
-        </h3>
+        <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
         <p>{scene.line}</p>
         <Link className="psc-btn" to="/plans">{cta}</Link>
         <p className="psc-terms">{terms}</p>

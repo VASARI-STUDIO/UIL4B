@@ -191,7 +191,7 @@ test('Escape inside the scene closes the preview, and the same message from else
 })
 
 // The offer with its piece: the page that draws it is public, and the price comes from the price service.
-const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'This box is in your colours.', titlePhone: 'This lid is in your colours.' }
+const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'Want better sample pages?', line: 'Get them all with Pro, in your colours.' }
 const PRICES = { monthly: { usd: 9 }, yearly: { usd: 48 }, currencyAvailability: { monthly: { usd: true }, yearly: { usd: true } }, source: { monthly: 'live', yearly: 'live' } }
 async function setupPiece(page, { piece = 200, prices = true, as = 'free' } = {}) {
   await setup(page, { as, row: PIECE })
@@ -218,20 +218,19 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
       const words = el.querySelector('.psc-words')
       const piece = el.querySelector('.psc-piece').getBoundingClientRect()
       const spill = Math.max(...[...el.querySelectorAll('h3, p, a, button')].map((n) => { const r = n.getBoundingClientRect(); return Math.max(r.bottom - card.bottom, r.right - card.right, card.top - r.top, card.left - r.left) }))
-      const heading = el.querySelector('h3').innerText.trim()
       const still = el.closest('.psc').querySelector('.psc-still')
       const paint = document.createElement('canvas').getContext('2d')
       paint.drawImage(still, 0, 0, 1, 1)
       const ground = '#' + [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')
-      return { ground, off: Math.abs((card.top + card.bottom) - (cover.top + cover.bottom)) / 2, spill, outside: Math.max(card.bottom - cover.bottom, cover.top - card.top, card.right - cover.right), scrolls: words.scrollHeight - words.clientHeight, upright: piece.height > piece.width, heading, area: Math.min(piece.width, piece.height) }
+      return { ground, off: Math.abs((card.top + card.bottom) - (cover.top + cover.bottom)) / 2, spill, outside: Math.max(card.bottom - cover.bottom, cover.top - card.top, card.right - cover.right), scrolls: words.scrollHeight - words.clientHeight, area: Math.min(piece.width, piece.height) }
     })
     expect(out.spill, 'every word and button is inside the card').toBeLessThanOrEqual(0)
     expect(out.outside, 'the card is inside the stage').toBeLessThanOrEqual(0)
     expect(out.off, 'the card is in the middle of the stage').toBeLessThanOrEqual(1)
     expect(out.ground, 'the blurred still is in the colours of the palette').toBe((await offer.locator('.psc-chips i').first().evaluate((el) => '#' + getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join(''))))
     expect(out.scrolls, 'nothing to scroll').toBeLessThanOrEqual(1)
-    expect(out.area, 'the piece is big enough to read').toBeGreaterThanOrEqual(110)
-    expect(out.heading, 'the heading names the piece that is drawn').toBe(out.upright ? PIECE.title : PIECE.titlePhone)
+    expect(out.area, 'the piece is big enough to read').toBeGreaterThanOrEqual(width >= 360 && width < 768 && height >= 660 ? 220 : 110)
+    await expect(offer.getByRole('heading', { name: PIECE.title })).toBeVisible()
   })
 }
 
@@ -243,10 +242,10 @@ test('Not now goes back to the free scene, and the keyboard stays in the preview
   expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
 })
 
-test('without the piece the offer names the scene, and without a price it promises no trial', async ({ page }) => {
+test('without the piece the offer still stands, and without a price it promises no trial', async ({ page }) => {
   const dialog = await setupPiece(page, { piece: 404, prices: false })
   const offer = dialog.locator('.psc-offer[data-piece="false"]')
-  await expect(offer.getByRole('heading', { name: 'Sample scene' })).toBeVisible()
+  await expect(offer.getByRole('heading', { name: PIECE.title })).toBeVisible()
   await expect(offer.locator('.psc-piece')).toHaveCount(0)
   await expect(offer.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
   await expect(offer).not.toContainText(/trial|\$/)
