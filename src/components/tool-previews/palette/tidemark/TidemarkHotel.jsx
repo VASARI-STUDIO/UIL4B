@@ -2,24 +2,14 @@
 // nothing focusable. Colour comes from `roles` through tidemarkVars(): Primary is the booking bar only,
 // Accent the room price lines (as text), Secondary the Slow days band (as a tint), Deep the closing band
 // and footer. The two photographs are UI L4B's own sample set (public/samples/from-image).
+import { useRef } from 'react'
 import { tidemarkVars } from './tidemarkVars.js'
+import { useSheetFonts } from '../lowtide/sheetEdge.js'
 import '../../../../styles/scenes/tidemark-fonts.css'
 import './tidemark.css'
 
-// The two serif faces are fetched when the dialog chunk loads, so picking this scene paints Newsreader, not Georgia.
-if (typeof document !== 'undefined') {
-  for (const href of ['/fonts/newsreader/Newsreader-var.latin.woff2', '/fonts/newsreader/Newsreader-Italic-var.latin.woff2']) {
-    if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) continue
-    const link = document.createElement('link')
-    link.rel = 'preload'
-    link.as = 'font'
-    link.type = 'font/woff2'
-    link.crossOrigin = 'anonymous'
-    link.href = href
-    document.head.appendChild(link)
-  }
-}
-
+const FONT_FILES = ['/fonts/newsreader/Newsreader-var.latin.woff2', '/fonts/newsreader/Newsreader-Italic-var.latin.woff2', '/fonts/instrument-sans-latin.woff2']
+const FONTS = ['400 16px "Newsreader"', 'italic 400 16px "Newsreader"', '400 16px "Instrument Sans"']
 const COAST ='/samples/from-image/coast.webp'
 const INTERIOR = '/samples/from-image/interior.webp'
 
@@ -32,8 +22,11 @@ const INTERIOR = '/samples/from-image/interior.webp'
  * @param {boolean} [props.eager] the opening scene: the hero loads eagerly
  */
 export default function TidemarkHotel({ roles, extras = [], theme = 'light', phone = false, eager = false }) {
+  const ref = useRef(null)
+  useSheetFonts(ref, FONT_FILES, FONTS)
   return (
     <div
+      ref={ref}
       className={`pps tm${phone ? ' tm--phone' : ''}`}
       style={tidemarkVars(roles, extras)}
       role="img"

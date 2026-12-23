@@ -742,7 +742,8 @@
 .dc-b .sw i { display: block; background: var(--raised); }
 .dc-b .sw i.none { background: var(--bg-3); }
 .dc-b .sw:has(i.none) { gap: 1px; background: var(--bg-4); }
-.dc-b .tx { display: grid; gap: 4px; min-width: 0; }
+/* the column is held to the row's width, so a long name wraps and never widens it */
+.dc-b .tx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .dc-b .bn { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; color: var(--ink); text-decoration: none; }
 a.bn { display: inline-block; width: max-content; max-width: 100%; }
 a.bn::after { content: ''; position: absolute; inset: 0; z-index: 0; }
@@ -760,6 +761,14 @@ a.bn:focus-visible { outline: 0; }
 .dc-b.sk .sw { background: var(--raised); }
 .dc-b.sk .tx i { display: block; height: 10px; border-radius: 5px; background: var(--raised); }
 .dc-bsk { margin: 0; }
+/* a narrow column, as on a phone: the button goes under the text, which keeps the row's width */
+.dc-brands ul[data-testid="brand-rows"], .dc-brands .dc-arch { container: dc-rows / inline-size; }
+@container dc-rows (max-width: 479px) {
+  .dc-b { grid-template-columns: 44px minmax(0, 1fr); }
+  .dc-b .dc-btn2, .dc-b .db-newwrap { grid-column: 2; justify-self: start; margin-top: 8px; }
+  .dc-b.first { grid-template-columns: minmax(0, 1fr); }
+  .dc-b.first .db-newwrap { grid-column: 1; }
+}
 .dc-bm { padding: 0; }
 .dc-bm .bn { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 17px; color: var(--ink); }
 .dc-arch { margin-top: 8px; }
@@ -855,6 +864,13 @@ a.bn:focus-visible { outline: 0; }
   /* no brand yet: New brand sits above the tool lists so it is in the first screen, clear of the tab bar */
   #dc-lists { display: flex; flex-direction: column; }
   .dc-brands.empty { order: -1; }
+  .dc-bsk.one { min-height: 144px; }
+  /* the failed line takes the same place as the skeleton, so the tools below stay put */
+  .dc-brands.empty .dc-note { box-sizing: border-box; min-height: 128px; padding: 8px 16px; line-height: 1.3; }
+  .dc-brands.empty .dc-note p { margin-bottom: 6px; }
+  /* its button takes no height here: the block that follows has it lower down */
+  .dc-brands:has(.dc-bsk.one) .hd .db-newwrap { margin-block: -10px; }
+  .dc-bsk.one :is(.dc-b:nth-child(n + 2), .sw) { display: none; }
   .dc-b { grid-template-columns: 44px minmax(0, 1fr); padding: 16px 0; }
   .dc-b .dc-btn2 { grid-column: 2; justify-self: start; margin-top: 8px; }
   .dc-b.first { grid-template-columns: minmax(0, 1fr); }

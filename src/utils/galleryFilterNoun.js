@@ -7,7 +7,7 @@
 //   filters  { type, mood, collection, query, many }
 //              type        one gradient type, when exactly one is selected
 //              mood        a mood label ("Warm"), or null
-//              collection  'brand' or 'curated' (palettes only), or null
+//              collection  'brand', 'curated' or 'community' (palettes), 'liked' (both), or null
 //              query       the trimmed search text, or ''
 //              many        true when a filter is set that has no word of its own
 //                          (two gradient types at once)
@@ -28,6 +28,7 @@ export function filterNoun(kind, filters = {}, count = 2) {
   const single = count === 1
   const { type, mood, collection, query, many } = filters
   const lead = []
+  if (collection === 'liked') lead.push('liked')
   if (mood) lead.push(String(mood).toLowerCase())
   if (type) lead.push(String(type).toLowerCase())
 

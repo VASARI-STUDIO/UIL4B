@@ -180,7 +180,7 @@ test('with the post limits on, Keep posts one gradient and stops without an erro
   assert.equal(q.docs.size, 1, 'one gradient got through')
   assert.equal(attempts, 2, 'the run stopped at the first refusal')
   assert.equal(toasts.length, 1)
-  assert.equal(toasts[0][1], undefined, 'not an error toast')
+  assert.equal(toasts[0][1], 'info', 'a notice, not an error')
   assert.ok(toasts[0][0].includes(POST_LIMIT_RULE), toasts[0][0])
   assert.ok(!/try again/i.test(toasts[0][0]), 'a limit is not offered as something to retry now')
   assert.equal(settled[0].limited, true)

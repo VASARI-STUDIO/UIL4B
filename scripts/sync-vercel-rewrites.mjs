@@ -26,6 +26,7 @@
 // `redirects` ahead of `rewrites`, so a path listed in both would 301 and never
 // reach the catch-all — which is the entire point, since the catch-all serves
 // the `noindex` 404 shell.
+import { PRIVATE_SHELL_ROUTES } from './private-shells.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,7 +64,10 @@ export function buildRewrites(routes, clientOnly = clientOnlyRoutes()) {
     // the file it serves, so every typo, probe and dead link answered 200: a
     // soft 404. Anything that matches no rule now falls to Vercel, which
     // serves the same dist/404.html with status 404.
-    ...clientOnly.map(r => ({ source: r, destination: '/404.html' })),
+    ...clientOnly.map(r => ({ source: r, destination: PRIVATE_SHELL_ROUTES.includes(r) ? `${r}/index.html` : '/404.html' })),
+    // One client-rendered page per icon name, too many to list. The page says
+    // so itself when no pack draws the name.
+    { source: '/create/icons/:name/styles', destination: '/404.html' },
   ]
 }
 

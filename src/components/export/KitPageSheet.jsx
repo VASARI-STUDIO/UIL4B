@@ -5,6 +5,7 @@ import { useSubscription } from '../../contexts/SubscriptionContext'
 import { useProModal } from '../../contexts/ProModalContext'
 import { usePrices } from '../../hooks/usePrices'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
+import useAfter from '../../hooks/useAfter'
 import useToolSheet from '../../hooks/useToolSheet'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { loadAuthSdk } from '../../utils/firebaseAccess'
@@ -15,7 +16,7 @@ import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadd
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
-import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
+import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
 // A tool's PNG: the page of the kit the person picks, in their own colours or type. The sheet, top to bottom: the page itself (the same
@@ -77,7 +78,7 @@ function useLookPages({ tool, design, projectName, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
-  const key = useMemo(() => JSON.stringify(documentDesign(design, { withTool: true })), [design])
+  const key = useMemo(() => JSON.stringify(documentDesign(design)), [design])
   useEffect(() => {
     let live = true
     const ctl = new AbortController()
@@ -147,6 +148,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [openProModal])
 
   const download = async () => {
+    if (waiting) return
     const out = await exporter.run({ theme: look, pageId, design, projectName })
     if (out.status === 'done') {
       toast(`Saved ${out.file}`)
@@ -154,11 +156,15 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
     } else if (out.status === 'pro-required') openPro()
   }
 
-  const { busy, error, retryIn } = exporter
+  const { busy, retryIn } = exporter
+  // Said by the button, not `disabled`: a disabled button drops keyboard focus to the page behind the sheet.
+  const waiting = busy || retryIn > 0
+  const slow = useAfter(busy, SLOW_AFTER_MS)
+  const error = exporter.error || (retryIn > 0 ? LIMIT_LINE : '')
   const primary = !allowed
     ? <button type="button" className="kps-btn kps-btn--primary" onClick={openPro}>Start the 7-day free trial</button>
     : (
-      <button type="button" className="kps-btn kps-btn--primary" onClick={download} disabled={busy || retryIn > 0} aria-busy={busy || undefined}>
+      <button type="button" className="kps-btn kps-btn--primary" onClick={download} aria-disabled={waiting || undefined} aria-busy={busy || undefined}>
         {busy ? 'Making the PNG…' : retryIn > 0 ? `Try again in ${retryIn}s` : 'Download PNG'}
       </button>
     )
@@ -235,6 +241,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
         <footer className="kps-bar">
           {/* Beside the button that failed, so a short screen never scrolls it out of sight. */}
           {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error === FAILED_LINE ? `${error} Try again.` : error}</p>}
+          {slow && <p className="kps-note kps-slow" role="status">{SLOW_LINE}</p>}
           {primary}
           {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook PNG</button>}
         </footer>

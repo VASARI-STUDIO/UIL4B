@@ -198,7 +198,7 @@ test('the stage caption and the file chip agree on one export size', async ({ br
   await page.getByRole('button', { name: 'Download formats', exact: true }).click()
   await page.getByRole('menuitemradio').filter({ hasText: /^PNG 48px/ }).click()
   await expect(page.locator('.ied-fchip')).toHaveAttribute('title', /-48px\.png$/)
-  await expect(page.locator('.ied-cap'), 'the caption names the PNG size, not the export size').toContainText('Exports at 48px')
+  await expect(page.locator('.ied-cap'), 'the caption names the PNG size, not the export size').toContainText('The 2x PNG exports at 48px')
   await ctx.close()
 })
 

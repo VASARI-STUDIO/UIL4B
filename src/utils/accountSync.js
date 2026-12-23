@@ -197,12 +197,21 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-gradient-keep-dismissed': { scope: 'session', why: 'Keep-these-gradients question answered "Not mine" for this tab session (vs-gradient-keep-dismissed:<uid>)' },
   'vs-pending-save': { scope: 'session', why: 'A save waiting on sign-up (tool and project name), so the Save menu can reopen after onboarding; this tab only' },
   'vs-gradient-shuffle-filters': { scope: 'session', why: 'Gradient Shuffle settings (types, stop counts, Keep the angle), this tab only' },
+  'vs-draft-seo-meta': { scope: 'session', why: 'SEO Inspector meta fields being typed, this tab only' },
+  'vs-draft-seo-schema': { scope: 'session', why: 'SEO Inspector structured data fields being typed, this tab only' },
+  'vs-draft-seo-content': { scope: 'session', why: 'SEO Inspector page copy being analysed, this tab only' },
+  'vs-draft-feedback': { scope: 'session', why: 'Feedback message being typed, this tab only; cleared once sent' },
+  'vs-draft-owner': { scope: 'session', why: 'Which account the drafts in this tab belong to, so they are dropped at sign-out or switch' },
+  'vs-emoji-tone': { scope: 'device', why: 'Chosen emoji skin tone' },
+  'vs-font-view': { scope: 'device', why: 'Font Gallery list or grid view' },
+  'vs-font-compare': { scope: 'device', why: 'Fonts picked for comparing in the Font Gallery' },
   'vs-gradient-locks': { scope: 'session', why: 'Gradient geometry locks (type, angle, interpolation space) for Random and Shuffle, this tab only' },
   'vs-gradient-preview': { scope: 'session', why: 'Gradient preview place (Fill, Hero, Card, Button, Poster, …), this tab only' },
   'vs-gradient-fill': { scope: 'session', why: 'Gradient Fill preview style (Plain, Grain, …), this tab only' },
   'vs-gradient-gen-more': { scope: 'session', why: 'Gradient Random section: whether More options is open, this tab only' },
   'vs-gradient-finish-strength': { scope: 'session', why: 'Gradient Fill finish strength (0 to 100), this tab only' },
   'vs-gradient-tune-open': { scope: 'session', why: 'Gradient Tune panel: whether it is open, this tab only' },
+  'vs-tint-working': { scope: 'session', why: 'Tint colours, steps, curve, spacing and sliders, so Reload and Back return to the same ramp; this tab only' },
   'vs-icon-draft': { scope: 'session', why: 'No writer in src/; sign-out still clears it from a tab that holds one' },
   'vs-sync-meta': { scope: 'bookkeeping', why: 'Owner, per-key stamps and fingerprints for this module' },
   'vs-sync-updatedAt': { scope: 'bookkeeping', why: 'Legacy device clock; migrated into vs-sync-meta and removed' },
@@ -231,6 +240,12 @@ export const UNTOUCHED_DEFAULTS = Object.freeze({
 export function isUntouched(key, value) {
   if (value === undefined || value === null) return true
   if (!Object.hasOwn(UNTOUCHED_DEFAULTS, key)) return false
+  // A pick that was undone leaves an empty record on the working design. It names no project and no pick, so
+  // it is not work either.
+  if (key === 'vs-current-design' && value.source && !value.source.projectId && !Object.keys(value.source.picked || {}).length) {
+    const { source: _empty, ...rest } = value
+    return sameValue(rest, UNTOUCHED_DEFAULTS[key])
+  }
   return sameValue(value, UNTOUCHED_DEFAULTS[key])
 }
 

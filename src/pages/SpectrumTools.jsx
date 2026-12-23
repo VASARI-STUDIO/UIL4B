@@ -16,7 +16,7 @@ export default function SpectrumTools() {
           <ToolsMap />
         </div>
       </main>
-      <SpectrumFooter toolkitTo="/projects" home pageColumn={false} />
+      <SpectrumFooter toolkitTo="/projects" home />
     </div>
   )
 }

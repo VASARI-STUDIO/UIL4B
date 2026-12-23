@@ -3,6 +3,7 @@
 // Panels run edge to edge between the head rule and the foot rule, so the running head and foot stay readable on the paper page behind them.
 import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, secondColour, chapterColours } from './tokens.js';
 import { bigLine } from './pages.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -125,7 +126,7 @@ function space(theme, size, ctx) {
   const H = a4 ? 440 : 280, X = H / 9, boxW = H + 2 * X, cx = a4 ? g.col(0) : g.col(1), cy = y0 + Math.round((a4 ? 60 : (h - boxW) / 2));
   let s = rect(P, { x: cx, y: cy, w: boxW, h: boxW, bg: T(field).wash }) + rect(P, { x: cx, y: cy, w: boxW, h: boxW, st: `border:1px dashed ${tt};box-sizing:border-box;` });
   s += rect(P, { id: 'box', x: cx + X, y: cy + X, w: H, h: H, html: markFor(theme, H, tt, 'sp') });
-  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: tt, h: 'X' });
+  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: T(T(field).wash).ink, h: 'X' });
   const mx = a4 ? g.col(0) : cx + boxW + 64, my = a4 ? cy + boxW + 48 : cy;
   s += t(P, { id: 'leave-every-side', f: 'd', x: mx, y: my, w: a4 ? g.inner : g.col(11) + g.span(1) - mx, size: a4 ? 40 : 64, line: a4 ? 48 : 72, c: tt, html: 'Leave one X<br>on every side.' });
   s += t(P, { id: 'never-smaller-than', x: mx, y: my + (a4 ? 104 : 160), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: 'Never smaller than 18 px on screen or 5 mm in print. The name with it, never under 24 px or 8 mm tall.' });
@@ -143,17 +144,23 @@ function pictures(theme, size, ctx) {
   });
   return fwFrame(P, s);
 }
-// ---- ramps: each colour's ten steps as one full-width row
+// ---- ramps: each colour's steps as one full-width row
 function ramps(theme, size, ctx) {
-  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), cs = own(theme).slice(0, 8), rh = Math.floor(h / cs.length), cw = g.w / 10;
+  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), kept = (theme.source?.tintRamps || []).filter((r) => r.extra).map((r) => ({ name: r.name, hex: r.of }));
+  // a ramp kept for a colour outside the palette gets a row too, while each row keeps the height its labels need
+  const cs = [...own(theme), ...kept].slice(0, Math.floor(h / 56)), rh = Math.floor(h / cs.length);
   let s = '';
   cs.forEach((c, r) => {
-    // the colour the Tints tool scales shows the person's own ten steps
-    ownRamp(c.hex, theme.source?.tintScale).steps.forEach((st, i) => {
+    // a name too long for the first step's cell takes its own line, over the steps
+    const R = ownRamp(c.hex, theme.source), cw = g.w / R.steps.length, px = a4 ? 40 : 48, long = measure(`${c.name}  50`, faceFor(theme, 'mono', 400), 12) > cw - px - 4;
+    // the colour the Tints tool scales shows the person's own steps
+    R.steps.forEach((st, i) => {
       const tt = T(st.hex).ink, y = y0 + r * rh;
       s += rect(P, { x: i * cw, y, w: Math.ceil(cw), h: rh, bg: st.hex });
-      s += t(P, { id: 'text', f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + 8, size: 12, c: tt, h: i ? String(st.step) : `${c.name}  ${st.step}` });
-      if (st.base) s += t(P, { fixed: true, f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
+      // one slot a row, the colour's name; the step numbers are the ramp's own, so a longer ramp never moves a slot
+      if (!i) s += t(P, { id: 'text', f: 'm', x: px, y: y + (long ? 24 : 8), size: 12, c: tt, h: long ? c.name : `${c.name}  ${st.step}`, ...(long ? { st: 'white-space:nowrap;z-index:1;' } : {}) });
+      if (i || long) s += t(P, { fixed: true, f: 'm', x: i ? i * cw + 12 : px, y: y + 8, size: 12, c: tt, h: String(st.step) });
+      if (st.base) s += t(P, { fixed: true, f: 'm', x: i * cw + (i ? 12 : (a4 ? 40 : 48)), st: 'white-space:nowrap;z-index:1;', y: y + rh - 24, size: 12, c: tt, h: c.hex.toUpperCase() });
     });
   });
   return fwFrame(P, s);
@@ -161,9 +168,9 @@ function ramps(theme, size, ctx) {
 // ---- status: four full-height colour columns (rows on A4)
 // Info is the first brand colour whose hue is clear of the three status hues (Pico's Poppy is red, so Info takes Plum), else the first colour.
 const hueGap = (a, b) => { const d = Math.abs(oklch(a).h - oklch(b).h) % 360; return Math.min(d, 360 - d); };
-const infoColour = (theme, used) => theme.status ? theme.status.light.info.hex : chapterColours(theme, C.ink, C.paper).find((h) => used.every((u) => hueGap(h, u) > 45)) || firstColour(theme);
+const infoColour = (theme, used) => theme.status ? theme.status.light.info.base : chapterColours(theme, C.ink, C.paper).find((h) => used.every((u) => hueGap(h, u) > 45)) || firstColour(theme);
 function status(theme, size, ctx) {
-  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), r = theme.roles.light, cs = [['Success', r.success], ['Warning', r.warning], ['Error', r.danger], ['Info', infoColour(theme, [r.success, r.warning, r.danger])]];
+  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), set = theme.status?.light, r = set ? { success: set.success.base, warning: set.warning.base, danger: set.danger.base } : theme.roles.light, cs = [['Success', r.success], ['Warning', r.warning], ['Error', r.danger], ['Info', infoColour(theme, [r.success, r.warning, r.danger])]];
   const cw = a4 ? g.w : g.w / 4, ch = a4 ? h / 4 : h;
   let s = '';
   // status hues a person set close together still read as four: a rule in the text colour sits between the fields
@@ -197,7 +204,7 @@ function scale(theme, size, ctx) {
   const name = theme.brand.name, first = name.split(' ')[0];
   let y = g.liveTop - 8, s = '';
   sizes.forEach((sz) => {
-    const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? first : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
+    const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? (measure(first, faceFor(theme, 'display'), sz) > g.inner - 72 ? 'Aa Bb Cc' : first) : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
     s += t(P, { id: 'text', f: 'm', x: g.col(0), y: y + Math.round(line / 2) - 8, size: 12, c: tt, h: String(sz) });
     s += t(P, { id: 'text-b', f: 'd', x: g.col(0) + 72, y, w: g.inner - 72, size: sz, line, c: tt, h: txt });
     y += line + (a4 ? 88 : sz > 48 ? 8 : 12);

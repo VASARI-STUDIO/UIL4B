@@ -4,7 +4,7 @@
 // print size, with a 1 px edge that stays 1 px on screen (sheetEdge.js).
 import { useRef } from 'react'
 import { lowTideVars } from './lowtideVars.js'
-import { preloadFonts, useSheetEdge } from './sheetEdge.js'
+import { useSheetFonts, useSheetEdge } from './sheetEdge.js'
 import '../../../../styles/scenes/preview-fonts.css'
 import '../../../../styles/scenes/tidemark-fonts.css'
 import './lowtide.css'
@@ -44,14 +44,15 @@ function tidePath() {
   for (let x = -4; x <= 1194; x += 5) d += `${d ? 'L' : 'M'}${x} ${(MID + AMP * Math.cos((2 * Math.PI * (x - 72)) / 370)).toFixed(1)}`
   return d
 }
-preloadFonts(['/fonts/barlow-condensed/BarlowCondensed-700.latin.woff2', '/fonts/barlow-condensed/BarlowCondensed-600.latin.woff2', '/fonts/instrument-sans-latin.woff2'])
+const FONT_FILES = ['/fonts/barlow-condensed/BarlowCondensed-700.latin.woff2', '/fonts/barlow-condensed/BarlowCondensed-600.latin.woff2', '/fonts/instrument-sans-latin.woff2']
+const FONTS = ['700 16px "Barlow Condensed"', '600 16px "Barlow Condensed"', '400 16px "Instrument Sans"']
 const LINES = reflection()
 const TIDE = tidePath()
 
 const DAYS = [
-  ['Friday 6 March', 'Low tide 6.42 pm', ['Late Ferry', 'Paper Harbour', 'The Long Swell']],
-  ['Saturday 7 March', 'Low tide 7.31 pm', ['Saltwater Choir', 'Jetty Static', 'Gale Watch', 'Sandspit Radio']],
-  ['Sunday 8 March', 'Low tide 8.17 pm', ['Kelp Forest Orchestra', 'Mudflat', 'Slack Water, closing set']],
+  ['Friday 5 March', 'Low tide 6.42 pm', ['Late Ferry', 'Paper Harbour', 'The Long Swell']],
+  ['Saturday 6 March', 'Low tide 7.31 pm', ['Saltwater Choir', 'Jetty Static', 'Gale Watch', 'Sandspit Radio']],
+  ['Sunday 7 March', 'Low tide 8.17 pm', ['Kelp Forest Orchestra', 'Mudflat', 'Slack Water, closing set']],
 ]
 
 /**
@@ -63,6 +64,7 @@ const DAYS = [
 export default function LowTidePoster({ roles, extras = [], theme = 'light' }) {
   const ref = useRef(null)
   useSheetEdge(ref)
+  useSheetFonts(ref, FONT_FILES, FONTS)
   return (
     <div ref={ref} className="pps lt" style={lowTideVars(roles, extras)} role="img" aria-label={`Low Tide Sessions poster preview using your palette, ${theme} theme`}>
       <svg className="lt-device" width="1190" height="1684" viewBox="0 0 1190 1684" aria-hidden="true" focusable="false">
@@ -79,7 +81,7 @@ export default function LowTidePoster({ roles, extras = [], theme = 'light' }) {
         </g>
       </svg>
 
-      <div className="lt-top"><span>Three nights of music on the Williamstown waterfront</span><b>6, 7 and 8 March 2027</b></div>
+      <div className="lt-top"><span>Three nights of music on the Williamstown waterfront</span><b>5, 6 and 7 March 2027</b></div>
       <h1 className="lt-title">Low tide<br />sessions</h1>
       <p className="lt-tag">Every set starts at low tide.</p>
 

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
+import { DRAFT_KEYS, onDraftsDropped, readKept, writeKept } from '../utils/keptValues'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../contexts/I18nContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -63,6 +64,11 @@ const OfflineGlyph = () => (
 // not put an address of its own into the form.
 const sitePath = (value) => (/^\/(?!\/)\S{0,199}$/.test(value || '') ? value : '')
 
+// A message that lands is no longer a draft, even if the page was left meanwhile.
+pageFeedbackSend.subscribe(() => {
+  if (pageFeedbackSend.getSnapshot().status === 'sent') writeKept(DRAFT_KEYS.feedback, undefined, { session: true })
+})
+
 export default function Feedback({ toast }) {
   const { t } = useI18n()
   const online = useOnline()
@@ -73,7 +79,7 @@ export default function Feedback({ toast }) {
   const brokenPage = reason ? '' : sitePath(params.get('page'))
   const brokenFrom = brokenPage ? sitePath(params.get('referrer')) : ''
   const paymentFailed = PAYMENT_FAILED.has(params.get('reason')) || PAYMENT_FAILED.has(params.get('ref'))
-  const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot)
+  const delivery = useSyncExternalStore(pageFeedbackSend.subscribe, pageFeedbackSend.getSnapshot, pageFeedbackSend.getSnapshot)
   const sentHeadingRef = useRef(null)
   const retryRef = useRef(null)
   const visibleRef = useRef(false)
@@ -87,17 +93,29 @@ export default function Feedback({ toast }) {
   // A draft kept from a failed send comes back as it was; otherwise the form
   // starts from the link: read once, for the first render, since the form is the
   // user's after that.
-  const restored = delivery.status === 'sent' ? null : delivery.draft
+  // Failing that, what was being typed comes back after a reload or Back. A
+  // link that seeds its own message, or names another type, wins over a draft
+  // started somewhere else.
+  const [saved] = useState(() => {
+    const kept = readKept(DRAFT_KEYS.feedback, { session: true })
+    const seeded = !!brokenPage || paymentFailed
+    if (!TYPES.some(x => x.id === kept?.type)) return null
+    // Typed on this very link: it stays, even if another type was chosen since.
+    if (kept.from === window.location.search) return kept
+    return !seeded && (!typeParam || kept.type === typeParam) ? kept : null
+  })
+  const restored = delivery.status === 'sent' || delivery.status === 'sending' ? delivery.draft : delivery.draft ?? saved
+  const seedMessage = brokenPage
+    ? `The link to ${brokenPage}${brokenFrom ? ` on ${brokenFrom}` : ''} doesn't work.`
+    : ''
+  const seedSubject = paymentFailed ? PAYMENT_SUBJECT : brokenPage ? `Broken link: ${brokenPage}` : ''
   const [type, setType] = useState(
     () => restored?.type ?? (params.get('from') === 'support' || reason ? 'help' : typeParam || 'feature'),
   )
   // A help request asks a person to answer, so it needs somewhere to send it.
   const replyNeeded = paymentFailed || type === 'help'
-  const [message, setMessage] = useState(() => restored?.message ?? (brokenPage
-    ? `The link to ${brokenPage}${brokenFrom ? ` on ${brokenFrom}` : ''} doesn't work.`
-    : ''))
-  const [subject, setSubject] = useState(() => restored?.subject
-    ?? (paymentFailed ? PAYMENT_SUBJECT : brokenPage ? `Broken link: ${brokenPage}` : ''))
+  const [message, setMessage] = useState(() => restored?.message ?? seedMessage)
+  const [subject, setSubject] = useState(() => restored?.subject ?? seedSubject)
   const [contact, setContact] = useState(() => restored?.contact ?? '')
   const [contactError, setContactError] = useState('')
   const submitted = delivery.status === 'sending' || delivery.status === 'sent'
@@ -123,6 +141,20 @@ export default function Feedback({ toast }) {
     return () => { visibleRef.current = false }
   }, [])
   useEffect(() => guardSupportUnload(busy || !!sendError), [busy, sendError])
+  // Only what the person changed is stored, and only for this tab.
+  useEffect(() => {
+    if (delivery.status === 'sent') return
+    const typed = (message !== seedMessage || subject !== seedSubject || contact !== '') && !!(message || subject || contact)
+    // Arriving from a link that seeds its own message leaves an earlier draft alone.
+    if (!typed && (seedMessage || seedSubject || typeParam) && readKept(DRAFT_KEYS.feedback, { session: true })?.from !== window.location.search) return
+    writeKept(DRAFT_KEYS.feedback, typed ? { type, subject, message, contact, from: window.location.search } : undefined, { session: true })
+  }, [type, subject, message, contact, seedMessage, seedSubject, typeParam, delivery.status])
+  useEffect(() => onDraftsDropped(() => {
+    setType('feature')
+    setSubject('')
+    setMessage('')
+    setContact('')
+  }), [])
   useEffect(() => pageFeedbackSend.subscribe(() => {
     const current = pageFeedbackSend.getSnapshot()
     const draft = current.draft

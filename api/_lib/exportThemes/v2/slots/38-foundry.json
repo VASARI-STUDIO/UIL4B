@@ -1492,7 +1492,7 @@
   },
   "device.hello-yourbrand": {
    "type": "text",
-   "default": "hello at yourbrand",
+   "default": "name@example.com",
    "size": 24,
    "lines": 1,
    "width": 368,

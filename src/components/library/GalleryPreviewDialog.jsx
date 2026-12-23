@@ -135,7 +135,7 @@ export default function GalleryPreviewDialog({ kind, items, index, onIndex, onCl
       toast?.(`Copied ${itemName} CSS`)
       return true
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
       return false
     }
   }, [toast, itemName])

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useModalDialog from '../hooks/useModalDialog'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
 import { trackFontCopy } from '../utils/analytics'
 import {
@@ -34,10 +35,6 @@ const DRAG_JITTER = 12
 // How long the sheet takes to slide off before the pop-up unmounts (ms); a
 // little under the 200ms transform transition in font-detail.css.
 const DRAG_EXIT_MS = 180
-
-// The scheduled removal of the history entry the last pop-up pushed; a pop-up
-// that opens before it runs takes the entry over instead of pushing another.
-let pendingBack = null
 
 // Set CSS custom properties on a node: the no-inline-styles route for values
 // that are genuinely per-item (a family, a weight).
@@ -219,7 +216,7 @@ function carriesLine(weights) {
 // weight in the typed words (or the house line), lets the reader choose which
 // weights the CSS carries, and holds Copy CSS, Copy font import, Use as body in
 // Font Pair and Open in Type Scale. Tab and weight choices are this sheet's own.
-function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, onUndoBody }) {
+function PhoneSheetBody({ font, fam, words, ownWords, onCopy, onSendToScale, onUseBody, onUndoBody }) {
   const [tab, setTab] = useState('specimen')
   // The reader's weights for the CSS, recorded against the font they were
   // chosen for, so another font starts from its own defaults.
@@ -283,7 +280,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
       {tab === 'specimen' && (
         <div className="fgd-spec" id="fgd-panel-specimen" role="tabpanel" aria-labelledby="fgd-tab-specimen" tabIndex={0}>
           <section className="fgd-spec-sec" aria-labelledby="fgd-h-weights">
-            <h3 className="fgd-h" id="fgd-h-weights">Every weight, in your words</h3>
+            <h3 className="fgd-h" id="fgd-h-weights">{ownWords ? 'Every weight, in your words' : 'Every weight'}</h3>
             <WeightRows font={font} fam={fam} words={words} restNote="The CSS below has the import for the rest." />
           </section>
 
@@ -360,45 +357,13 @@ export default function FontDetailDialog({
   const exitTimer = useRef(null)
   // Whether the press that ends in an overlay click began on the overlay too.
   const pressedOverlay = useRef(false)
-  // Read by the history listener, which is set up once.
-  const closeRef = useRef(onClose)
   const scripts = useMemo(() => formatSubsets(font.subsets), [font.subsets])
   const weights = font.variants.length
   const fam = fontStack(font)
   const phone = layout === 'phone'
 
-  useEffect(() => { closeRef.current = onClose }, [onClose])
-
-  // The back button (Android's gesture) closes the pop-up instead of leaving the
-  // page: opening pushes one history entry marked as ours, and a pop off that
-  // entry closes. Closing any other way takes the entry back off, but only while
-  // it is still the current one, so a close that came from navigating away
-  // (Find a pairing) never steps back out of the page it just went to. The
-  // removal waits a tick, which also lets a dev-mode remount keep its entry.
-  useEffect(() => {
-    let popped = false
-    if (pendingBack) {
-      clearTimeout(pendingBack)
-      pendingBack = null
-    } else {
-      window.history.pushState({ ...window.history.state, fgd: true }, '')
-    }
-    // Any pop while open means the reader left our entry, so the pop-up closes,
-    // except the pop a dialog opened on top makes when it closes itself.
-    const onPop = (event) => {
-      if (event.__overlaySelf) return
-      popped = true
-      closeRef.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => {
-      window.removeEventListener('popstate', onPop)
-      pendingBack = setTimeout(() => {
-        pendingBack = null
-        if (!popped && window.history.state?.fgd) window.history.back()
-      }, 0)
-    }
-  }, [])
+  // Back closes the pop-up at every width, not only on a phone.
+  useCloseOnBack(true, onClose)
 
   useEffect(() => () => clearTimeout(exitTimer.current), [])
 
@@ -574,6 +539,7 @@ export default function FontDetailDialog({
                 font={font}
                 fam={fam}
                 words={previewText.trim() || PHONE_LINE}
+                ownWords={!!previewText.trim()}
                 onCopy={onCopy}
                 onSendToScale={onSendToScale}
                 onUseBody={onUseBody}

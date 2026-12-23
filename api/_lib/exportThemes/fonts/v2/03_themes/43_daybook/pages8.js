@@ -47,7 +47,7 @@ function sheetModel(P, th) {
   return {
     main: th.colours.map((c) => ({ name: c.name, hex: String(c.hex).toUpperCase(), job: ruleSpan(th, `job.${c.name}`), per: same(c.name, hlN) ? per : null, hl: same(c.name, hlN) })),
     steps: [],
-    status: [['Success', th.status ? th.status.light.success.hex : C.fresh, 'success'], ['Warning', th.status ? th.status.light.warning.hex : C.low, 'warning'], ['Error', th.status ? th.status.light.danger.hex : C.sold, 'error']].map(([name, hex, role]) => ({ name, hex: hex.toUpperCase(), role })),
+    status: [['Success', 'success', 'success'], ['Warning', 'warning', 'warning'], ['Error', 'danger', 'error']].map(([name, key, role]) => [name, th.status ? th.status.light[key].base : th.roles.light[key], role]).map(([name, hex, role]) => ({ name, hex: hex.toUpperCase(), role })),
     type: r.type.map((x) => ({ role: x.role === 'Price' ? 'Figure' : x.role, face: first(th.fonts[x.face]), weight: x.face === 'display' ? th.type.displayWeight : x.weight, size: x.size, line: x.line })),
     say: [['highlight', `One ${hlN} moment on a page, never two.`], ['tagOrder', `The stamp reads ISSUED, then PART, always in that order.`], ['tagGround', `The stamp sits on ${gr}, never on ${ink}.`], ['mark', `The mark is ${ink} or ${gr}. Never ${hlN}.`],
       ['roles', 'Use only the colours in this book’s colour part.'], ['flareText', `${hlN} text is big, 24 px or more. Small text is never ${hlN}.`], ['status', 'Success, Warning and Error each carry a word and an icon, never colour alone.'],
@@ -128,14 +128,17 @@ export const rules = page((P0, g, ctx, th) => {
   const fv = (k) => (th.rules.facts.find((f) => f.key === k) || {}).value;
   const mo = monoSpan, br = !!th.source;
   const row = (label, k, fmt) => (fv(k) == null ? null : [label, fmt(fv(k))]);
-  const FACT_GROUPS = (br ? [] : [['Times', [row('Open from', 'open', mo), row('Close at', 'close', mo)]]]).concat([
+  // more than seven colours leave less room on a wide page: the facts lose their head and run three across
+  const dense = br && !a4 && M.main.length > 7;
+  let FACT_GROUPS = (br ? [] : [['Times', [row('Open from', 'open', mo), row('Close at', 'close', mo)]]]).concat([
     ['Sizes', [row('Stamp size', 'stamp-size', (v) => mo(`${v} px`)), row('Stamp clear space', 'stamp-clear', (v) => mo(`${v} px`)), row('Space around the mark', 'clear-x', () => 'Half its height'),
       row('Smallest mark on screen', 'min-screen', (v) => mo(`${v} px`)), row('Smallest mark in print', 'min-print', (v) => mo(`${v} mm`)), br ? null : row('Receipt paper', 'receipt-mm', (v) => mo(`${v} mm`))]],
     ['Where to look', br ? [['Contact', `page ${ctx.total}`]] : [['Price board', 'page 18'], ['Bags and boxes', 'pages 15 and 16'], ['Contact', 'page 31']]],
   ]).map(([hd, rs]) => [hd, rs.filter(Boolean)]);
+  if (dense) FACT_GROUPS = [['Sizes', FACT_GROUPS[0][1].slice(0, 3)], ['Smallest sizes', FACT_GROUPS[0][1].slice(3)], FACT_GROUPS[1]];
   const facts = (x, y, w) => {
-    let b = topHead(x, y, w, br ? 'Sizes and where to look' : 'Times, sizes and where to look');
-    const n = FACT_GROUPS.length, gap = 24, fr = n === 3 ? [0.24, 0.44, 0.32] : [0.6, 0.4], top = y + 34;
+    let b = dense ? hl1(P, x, y - 4, w) : topHead(x, y, w, br ? 'Sizes and where to look' : 'Times, sizes and where to look');
+    const n = FACT_GROUPS.length, gap = 24, fr = dense ? [0.38, 0.38, 0.24] : n === 3 ? [0.24, 0.44, 0.32] : [0.6, 0.4], top = dense ? y : y + 34;
     let h = 0, cx = x;
     FACT_GROUPS.forEach(([hd, rs], gi) => {
       const cw = Math.floor((w - gap * (n - 1)) * fr[gi]);
@@ -156,7 +159,7 @@ export const rules = page((P0, g, ctx, th) => {
     const LW = 490, RX = m + LW + 30, RW = g.right - RX, CW2 = 290, BX = RX + CW2 + 24, CWB = RW - CW2 - 24;
     put(ruleList(m, 120, LW, [4, 4]), 120);   // DU2: one pitch down the list
     s += topHead(RX, 120, RW, 'For designers and printers');
-    const y = put(colours(RX, 154, RW), 154) + 10;
+    const y = put(colours(RX, 154, RW), 154) + (dense ? 6 : 10);
     let ya = y;
     if (M.steps.length) ya = put(steps(RX, ya, CW2), ya) + 8;
     ya = put(status(RX, ya, CW2), ya);
@@ -192,8 +195,20 @@ const FOLDERS = [
   ['price', MENU_FILES],   // the same list p18 prints (menufiles.js)
 ];
 const FONT_BYTES = { 'Anybody-150-800.woff2': 13096, 'InstrumentSans-400.woff2': 16860, 'InstrumentSans-600.woff2': 17408, 'SplineSansMono-400.woff2': 12888 };
+// A project's folders, as its download holds them. A name with * stands for the files of that kind.
+function ownTree(th) {
+  const { fonts } = th.deliver(), web = fonts.web.length > 3 ? ['*.woff2'] : fonts.web;
+  return [
+    ['logos', 'Every logo version', [['svg/*.svg', 'SVG', 'Vector, any size'], ['png/*.png', 'PNG', 'Image, slides, web'], ['pdf/*.pdf', 'PDF', 'Vector, for print']]],
+    ['figma', 'For Figma', [...['primitives', 'light', 'dark'].map((n) => [`${n}.tokens.json`, 'JSON', 'Variables']), ['tokens-studio.json', 'JSON', 'Tokens Studio']]],
+    ['adobe', 'For Adobe apps', [['*-palette.ase', 'ASE', 'Swatches'], ['*-palette.aco', 'ACO', 'Photoshop']]],
+    ['code', 'For developers', [['tokens.json', 'JSON', 'All values']]],
+    ['fonts', 'Web and desktop', [...web.map((n) => [n, 'WOFF2', 'Web font']), ...(fonts.desktop.length ? [['desktop/*.ttf', 'TTF', 'To install']] : [])]],
+  ].map(([name, note, leaves]) => ({ name, note, leaves: leaves.map((l) => [...l, null]), total: null }));
+}
 function fileTree(th) {
   const br = !!th.source;
+  if (br && th.deliver) return ownTree(th);
   const bytes = (f) => (br ? null : (FONT_BYTES[String(f).split('/').pop()] ?? 0) / 1024 || null);
   const fonts = (th.fonts.files || []).slice(0, 4).map((f) => {
     const ext = String(f.file).split('.').pop().toLowerCase();
@@ -246,7 +261,7 @@ export const files = page((P, g, ctx, th) => {
     tree.forEach((fo, i) => {
       const x = m + i * step;
       s += hair(P, x, ty2, cw);
-      s += t(P, { id: 'text-f', x, y: ty2 + 8, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { id: 'text-g', right: x + cw, y: ty2 + 8, size: 13, line: 17, c: C.iron, html: size(fo.total) });
+      s += t(P, { id: 'text-f', x, y: ty2 + 8, size: 13, line: 17, wt: 600, c: C.iron6, h: fo.note || plural(fo.leaves.length) }) + t(P, { id: 'text-g', right: x + cw, y: ty2 + 8, size: 13, line: 17, c: C.iron, html: size(fo.total) });
     });
     const fy = ty2 + 56, fw = 368;
     s += sect(P, m, fy, g.inner, 'Typefaces and their licences');
@@ -259,7 +274,7 @@ export const files = page((P, g, ctx, th) => {
       const top = y;
       s += trunk(x + 5, top, 28 + (fo.leaves.length - 1) * pitch + 9);
       s += tick(x + 5, top + 11) + t(P, { id: 'text-h', x: x + 22, y: top, size: 16, line: 24, wt: 600, c: C.iron, h: fo.name });
-      s += t(P, { id: 'text-i', x: x + 250, y: top + 3, size: 13, line: 17, wt: 600, c: C.iron6, h: plural(fo.leaves.length) }) + t(P, { id: 'text-j', right: g.right, y: top + 3, size: 13, line: 17, c: C.iron, html: size(fo.total) });
+      s += t(P, { id: 'text-i', x: x + 250, y: top + 3, size: 13, line: 17, wt: 600, c: C.iron6, h: fo.note || plural(fo.leaves.length) }) + t(P, { id: 'text-j', right: g.right, y: top + 3, size: 13, line: 17, c: C.iron, html: size(fo.total) });
       fo.leaves.forEach(([name, fmt, use, kb], k) => {
         const ly = top + 28 + k * pitch;
         s += tick(x + 5, ly + 8);

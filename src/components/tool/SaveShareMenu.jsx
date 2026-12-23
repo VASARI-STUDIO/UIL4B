@@ -24,7 +24,8 @@ import '../../styles/deferred/save-share-menu.css'
 //   saveError      the free cap's refusal, shown with its link to the plans page
 //   refusalTestId  data-testid for that refusal
 //   projects       the saved projects; the newest five are offered to overwrite
-//   onOverwrite    (project) => void
+//   onOverwrite    (project) => void, also for `current`
+//   current        the project the design was opened from, offered first
 //   onClose        close the menu: ('button' | 'escape' | 'outside') => void
 //   share          rows under "Share"
 //   exports        rows under "Export"
@@ -43,13 +44,14 @@ import '../../styles/deferred/save-share-menu.css'
 export default function SaveShareMenu({
   label,
   name, onNameChange, onSave, busy = false, nameError, note, sheetBelow = 640, saveError, refusalTestId,
-  projects = [], onOverwrite,
+  projects = [], onOverwrite, current = null,
   onClose,
   share, exports, after,
   dismiss = false, triggerRef, focusOnOpen = false, selectOnFocus = false,
 }) {
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
+  const currentRef = useRef(null)
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose })
   // Mounted only while open. Below sheetBelow it is a bottom sheet, and Back closes it.
@@ -63,6 +65,7 @@ export default function SaveShareMenu({
     const opener = document.activeElement
     const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
     if (coarse) dialogRef.current?.focus({ preventScroll: true })
+    else if (currentRef.current && !selectRef.current) currentRef.current.focus({ preventScroll: true })
     else {
       inputRef.current?.focus({ preventScroll: true })
       if (selectRef.current) inputRef.current?.select()
@@ -115,6 +118,8 @@ export default function SaveShareMenu({
     }
   }, [dismiss, triggerRef])
 
+  const others = projects.filter(p => p.id !== current?.id)
+
   return (
     <div className={`plb-menuwrap plb-float${sheetBelow === 768 ? ' plb-float--sheet768' : ''}`}>
       <div className="plb-menu plb-savemenu" role="dialog" aria-label={label} tabIndex={-1} ref={dialogRef} data-lenis-prevent>
@@ -122,6 +127,14 @@ export default function SaveShareMenu({
           <div className="plb-menu-title">Save to a project</div>
           <button type="button" className="plb-pop-x" aria-label="Close" onClick={() => onClose?.('button')}><CloseIcon /></button>
         </div>
+        {current && (
+          <>
+            <button ref={currentRef} type="button" className="btn btn-s btn-accent ssm-current" onClick={() => onOverwrite?.(current)}>
+              <span>Save to {current.name}</span>
+            </button>
+            <div className="plb-menu-sub">Or save as a new project</div>
+          </>
+        )}
         <div className="plb-menu-row">
           <input
             ref={inputRef}
@@ -139,7 +152,7 @@ export default function SaveShareMenu({
           />
           <button
             type="button"
-            className="btn btn-s btn-accent"
+            className={current ? 'btn btn-s' : 'btn btn-s btn-accent'}
             onClick={press}
             disabled={busy}
             aria-busy={busy || undefined}
@@ -149,11 +162,11 @@ export default function SaveShareMenu({
         {note && !nameError && <p className="plb-menu-note" role="status">{note}</p>}
         {nameError && <p className="plb-menu-error" id="ssm-name-error" role="alert" key={pressed}>{nameError}</p>}
         {saveError && <SaveRefusal message={saveError} testId={refusalTestId} replaceBelow={projects.length > 0} />}
-        {projects.length > 0 && (
+        {others.length > 0 && (
           <>
             <div className="plb-menu-sub">Overwrite existing</div>
             <div className="plb-scrolllist">
-              {projects.slice(-5).map(p => (
+              {others.slice(-5).map(p => (
                 <button key={p.id} type="button" className="plb-menu-item" onClick={() => onOverwrite?.(p)}>
                   {p.name}
                 </button>

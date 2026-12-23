@@ -562,11 +562,11 @@
     },
     {
       "source": "/checkout",
-      "destination": "/404.html"
+      "destination": "/checkout/index.html"
     },
     {
       "source": "/checkout/return",
-      "destination": "/404.html"
+      "destination": "/checkout/return/index.html"
     },
     {
       "source": "/create/ai-prompt",
@@ -610,26 +610,30 @@
     },
     {
       "source": "/login",
-      "destination": "/404.html"
+      "destination": "/login/index.html"
     },
     {
       "source": "/onboarding",
-      "destination": "/404.html"
+      "destination": "/onboarding/index.html"
     },
     {
       "source": "/projects",
-      "destination": "/404.html"
+      "destination": "/projects/index.html"
     },
     {
       "source": "/reset-password",
-      "destination": "/404.html"
+      "destination": "/reset-password/index.html"
     },
     {
       "source": "/settings",
-      "destination": "/404.html"
+      "destination": "/settings/index.html"
     },
     {
       "source": "/style-guide",
+      "destination": "/404.html"
+    },
+    {
+      "source": "/create/icons/:name/styles",
       "destination": "/404.html"
     }
   ],

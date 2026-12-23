@@ -10,6 +10,7 @@ import { MakerMark } from './CommunityPiece'
 import { isInspiration, makerByHandle, piecesBy } from '../data/communityShowcase'
 import { gradientCss } from '../data/gradientGallery'
 import { PAGE_TITLES } from '../data/routeMetaMap'
+import useTryAgain from '../hooks/useTryAgain'
 import '../styles/pages/community.css'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -122,6 +123,16 @@ function LiveList({ rows, hub = null }) {
   )
 }
 
+function ReadFailed({ onRetry }) {
+  const { busy, tries, run } = useTryAgain(onRetry)
+  return (
+    <div className="cm-empty cm-empty-left" role="alert">
+      <p key={tries} className="cm-empty-t">Your submissions didn’t load.</p>
+      <div className="cm-row"><button type="button" className="cm-btn cm-btn-tonal" aria-disabled={busy || undefined} onClick={run}>{busy ? 'Trying…' : 'Try again'}</button></div>
+    </div>
+  )
+}
+
 function Submissions({ hub }) {
   const headRef = useRef(null)
   const { hash } = useLocation()
@@ -129,10 +140,18 @@ function Submissions({ hub }) {
     if (hash === '#your-submissions') headRef.current?.focus()
   }, [hash])
   const { rows } = hub
+  // An empty list means nothing was shared only once every read has answered.
+  const read = hub.designsRead && hub.iconsRead && hub.gradientsRead
+  // The button goes with the failure; the heading takes its focus.
+  const retry = async () => {
+    const ok = await hub.retryReads()
+    if (ok) headRef.current?.focus()
+  }
   return (
     <section className="cm-subs" id="your-submissions" aria-labelledby="cm-subs-h">
       <h2 className="cm-h2" id="cm-subs-h" tabIndex={-1} ref={headRef}>Your submissions</h2>
-      {rows.length === 0 ? (
+      {hub.readFailed && <ReadFailed onRetry={retry} />}
+      {rows.length === 0 ? (!hub.readFailed && read && (
         <div className="cm-empty cm-empty-left">
           <h3 className="cm-empty-h">{hub.live.length > 0 ? 'Nothing waiting for review' : 'Nothing shared yet'}</h3>
           <p className="cm-empty-t">Share a project from your dashboard, or upload an image that shaped your work.</p>
@@ -141,7 +160,7 @@ function Submissions({ hub }) {
             <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('upload')}>Upload inspiration</button>
           </div>
         </div>
-      ) : (
+      )) : (
         <ul className="cm-sub-list">
           {rows.map((row) => {
             const status = hub.statusOf(row)
@@ -216,7 +235,7 @@ function Profile({ hub, person, own, toast }) {
         <div className="cm-p-copy">
           <h1 className="cm-h1 cm-p-h1">{person.name}</h1>
           {person.line && <p className="cm-lead">{person.line}</p>}
-          <p className="cm-sample-line">{own ? `@${person.handle} · ${n} ${n === 1 ? 'submission' : 'submissions'}` : 'Sample kit'}</p>
+          <p className="cm-sample-line">{own ? [`@${person.handle}`, !hub.readFailed && `${n} ${n === 1 ? 'submission' : 'submissions'}`].filter(Boolean).join(' · ') : 'Sample kit'}</p>
         </div>
         {own && <Link to="/settings" className="cm-btn cm-btn-tonal cm-p-edit">Edit profile</Link>}
       </header>
@@ -225,8 +244,11 @@ function Profile({ hub, person, own, toast }) {
       <div role="tabpanel" id="cm-tabpanel" aria-labelledby={`cm-tab-${tab}`} className="cm-tabpanel">
         {own && tab === 'made' && hub.live.length > 0 ? (
           <LiveList rows={hub.live} hub={hub} />
+        ) : own && tab === 'made' && hub.readFailed ? (
+          null // Your submissions, below, says so once
         ) : shown.length > 0 ? (
           <div className="cm-swap" key={tab}>
+            <h2 className="sr-only">{tab === 'made' ? 'Made' : 'Inspiration'}</h2>
             <PieceGrid pieces={shown} actions={actions} tileMenu={tileMenu} showMaker={false} label={tab === 'made' ? 'Made' : 'Inspiration'} />
           </div>
         ) : (

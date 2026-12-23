@@ -34,7 +34,7 @@ function fillShares(all, role) {
 // second: the next dark after ink. highlight: the lightest chromatic colour that is not the accent. A role the palette cannot supply
 // is built from the nearest colour and flagged in `synth`, so a page can say so.
 export function normalise(colours) {
-  if (!Array.isArray(colours) || colours.length < 3 || colours.length > 9) throw new Error(`palette needs 3 to 9 colours, got ${colours?.length}`);
+  if (!Array.isArray(colours) || colours.length < 3 || colours.length > 12) throw new Error(`palette needs 3 to 12 colours, got ${colours?.length}`);
   const all = annotate(colours), synth = {};
   const pick = (list, score) => list.slice().sort((a, b) => score(a) - score(b))[0];
   const pale = all.filter((c) => c.o.l >= 0.82), dark = all.filter((c) => c.o.l <= 0.42);
@@ -92,7 +92,8 @@ export function fields(pal, k = 6) {
   return out;
 }
 
-// Semantic hues for status roles. A palette colour within 40 degrees of the target hue (and saturated enough) is used; else the default.
+// Semantic hues for status roles. A palette colour (saturated enough) serves only the status whose hue is nearest to it, within 40 degrees.
+// Each status takes the closest of its own colours; else the default.
 const SEM = { success: { h: 150, d: '#2F6B4F' }, warning: { h: 75, d: '#8A5F00' }, danger: { h: 28, d: '#A8432A' } };
 const hdist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
@@ -100,8 +101,10 @@ const hdist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 export function rolesFrom(pal, pins) {
   if (pins?.light && pins?.dark) return pins;
   const g = pal.ground.hex, ik = pal.ink.hex, acc = pal.accent.hex, hue = pal.accent.o.h;
+  const nearest = (h) => Object.keys(SEM).reduce((a, b) => (hdist(h, SEM[b].h) < hdist(h, SEM[a].h) ? b : a));
   const sem = (key, bg) => {
-    const m = pal.chromatic.find((c) => hdist(c.o.h, SEM[key].h) < 40 && c.o.c > 0.07);
+    const [m] = pal.chromatic.filter((c) => c.o.c > 0.07 && nearest(c.o.h) === key && hdist(c.o.h, SEM[key].h) < 40)
+      .sort((a, b) => hdist(a.o.h, SEM[key].h) - hdist(b.o.h, SEM[key].h));
     return ensureContrast(m ? m.hex : SEM[key].d, bg, 4.5);
   };
   const surface = g, raised = mix(g, '#FFFFFF', 0.7), sunken = mix(g, ik, 0.05);
@@ -115,10 +118,8 @@ export function rolesFrom(pal, pins) {
   const dark = {
     surface: dsurf, raised: draised, sunken: dsunk, text: ensureContrast(g, dsurf, 12), textSoft: ensureContrast(mix(g, dsurf, 0.22), dsurf, 7), quiet: ensureContrast(mix(g, dsurf, 0.4), dsurf, 4.6),
     border: mix(dsurf, g, 0.2), focus: ensureContrast(pal.highlight ? pal.highlight.hex : acc, dsurf, 3), action: g, actionLabel: dsurf,
-    success: ensureContrast(sem('success', dsurf), dsurf, 4.5), warning: ensureContrast(SEM.warning.d, dsurf, 4.5), danger: ensureContrast(sem('danger', dsurf), dsurf, 4.5),
+    success: sem('success', dsurf), warning: ensureContrast(SEM.warning.d, dsurf, 4.5), danger: sem('danger', dsurf),
   };
-  // the semantic helper darkens for light grounds; on the dark surface lift each one with its own hue
-  for (const k of ['success', 'danger']) { const m = pal.chromatic.find((c) => hdist(c.o.h, SEM[k].h) < 40 && c.o.c > 0.07); dark[k] = ensureContrast(m ? m.hex : SEM[k].d, dsurf, 4.5); }
   return { light, dark };
 }
 

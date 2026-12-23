@@ -319,6 +319,7 @@
   flex-direction: column;
   gap: var(--grd-row-gap);
   height: calc(var(--grd-row) * 3 + var(--grd-row-gap) * 2);
+  overflow-anchor: none;
   box-sizing: content-box;
   border-block: 1px solid transparent;
   overflow-y: auto;
@@ -1744,7 +1745,10 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
 }
+/* Scroll anchoring off, here and on the stop list: the browser would follow a row that moves up when
+   another is removed, and slide the sheet by one row under the finger. */
 .grd .grd-sheet-body {
+  overflow-anchor: none;
   display: grid;
   gap: var(--s-4);
   min-height: 0;
@@ -1767,3 +1771,17 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   .grd .grd-stage { aspect-ratio: auto; height: var(--grd-phone-stage, 280px); max-height: none; }
 }
 .grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > .tl-sec-head { margin-top: 0; padding-top: 0; }
+
+/* The PNG's shape, above its download row in the Save or share menu. */
+.grd .grd-shape-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 4px 4px 10px;
+  font-size: 13px; font-weight: 500;
+}
+.grd .grd-shape-row .tl-pills { flex-wrap: nowrap; }
+
+/* The four types stay on one row on the narrowest phones, which leaves the stage room above the dock. */
+@media (max-width: 359px) {
+  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills { flex-wrap: nowrap; gap: 2px; }
+  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills button { padding-inline: 7px; }
+}

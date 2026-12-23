@@ -47,6 +47,7 @@ import { loadPreviewDialog } from '../components/palette/previewLoader'
 import HarmonyWheel from '../components/palette/HarmonyWheel'
 import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -76,6 +77,7 @@ import ChunkBoundary from '../components/home/ChunkBoundary'
 import SaveShareMenu from '../components/tool/SaveShareMenu'
 import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
@@ -613,9 +615,6 @@ const IcoGrip = () => (
 const IcoMore = () => (
   <Ico><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Ico>
 )
-const IcoSliders = () => (
-  <Ico><path d="M4 21v-7" /><path d="M4 10V3" /><path d="M12 21v-9" /><path d="M12 8V3" /><path d="M20 21v-5" /><path d="M20 12V3" /><path d="M2 14h4" /><path d="M10 8h4" /><path d="M18 16h4" /></Ico>
-)
 const IcoContrast = () => (
   <Ico size={13}><circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M12 7a5 5 0 0 1 0 10" /></Ico>
 )
@@ -850,7 +849,8 @@ const SUBMIT_SURFACE = 'palette'
 // share link stays on `onCopy` and is not an activation — see
 // src/config/activationExports.js for why that decision lives in CreateTool.
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
-  const { design, setPalette, saveProject, overwriteProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign } = useProject()
+  const { design, setPalette, saveProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
+  const saveOver = useSaveOver()
   const { registerExport, clearExport } = useExport()
   const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
@@ -1129,6 +1129,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // swaps the palette or changes how many columns there are closes it; a stale
   // index would point past the end and leave an open panel nobody can see.
   const colPanelRef = useRef(null)
+  const colPanelBackRef = useRef(null)
   useLayoutEffect(() => { colPanelRef.current = colPanel })
   useEffect(() => { setColPanel((cur) => (cur ? null : cur)) }, [colors.length])
   // Closing the panel hands focus back to the control that opened it: the
@@ -1141,6 +1142,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (cur) panelReturnRef.current = { i: cur.i, opener: panelOpenerRef.current }
     setColPanel(null)
   }, [])
+  // On a phone Back closes the column's tints, values or nearest-match panel.
+  useBackOnPhone(colPanel != null, closeColPanel, colPanelBackRef)
   useLayoutEffect(() => {
     const back = panelReturnRef.current
     if (!back) return
@@ -1347,9 +1350,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         // The coach's job is done: it closes for good, and the one next step is offered.
         dismissCoach()
         setCoachGone(true)
-        toast?.('Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
+        sayProjectKept(toast, 'Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
       } else {
-        toast?.('Project saved')
+        sayProjectKept(toast, 'Project saved')
       }
     } catch (err) {
       // The cap's refusal went out as the SUCCESS toast — green tick, 1.8
@@ -1358,7 +1361,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // as a link — the treatment /projects already gives the same refusal.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, toast, coachOn, navigate])
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, toast, coachOn, navigate, sayProjectKept])
   useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
@@ -1700,9 +1703,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return clearExport
   }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
   const clampedRef = useRef(false)
+  // The board shows something that is never saved: a free-cap trim or a Pro trial.
+  const displayOnlyRef = useRef(false)
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
     // The free-cap trim on load is display only: it is never saved.
+    displayOnlyRef.current = clampedRef.current || !!catching
     if (clampedRef.current) { clampedRef.current = false; return }
     // A Pro trial is never saved: leaving the page, Back or a reload with the
     // catch open would otherwise keep it, since the undo runs on this page only.
@@ -1824,7 +1830,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // Every swatch locked leaves nothing to shuffle. Say so, in the same words
     // Font Pair uses, rather than doing nothing.
     if (colors.length > 0 && colors.every((_, i) => locked.has(i))) {
-      toast?.('Every colour is locked. Unlock one to shuffle.')
+      toast?.('Every colour is locked. Unlock one to shuffle.', 'error')
       return
     }
     // Same free-system guard as regen: a free user randomising from a paid/brand
@@ -1845,7 +1851,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     } catch {
       rolled = null
       fresh = ROLES.map(() => hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30)))
-      toast?.('Colour engine fell back to a simple random palette')
+      toast?.('Colour engine fell back to a simple random palette', 'info')
     }
     setColors(prev => prev.map((c, i) => {
       if (locked.has(i)) return c
@@ -1920,6 +1926,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // A closed menu has no save waiting on the account and nothing to reopen on a remount.
     setPendingSave(null); clearPendingSave()
   }, [])
+  // On a phone Back closes Explore, and the colour editor, and stays on the palette.
+  useBackOnPhone(galleryOpen, closeAllMenus, galleryRef)
+  const pickerBackRef = useRef(null)
+  useBackOnPhone(pickerIdx != null, () => setPickerIdx(null), pickerBackRef)
   // A row in the Save or share menu closing it: the refusal under the field goes too.
   const closeSaveMenu = useCallback(() => {
     setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote('')
@@ -1994,7 +2004,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // The phone swatch menu is a shared Menu portalled to `.v3m-layer`; it
       // closes itself on an outside press, so a press inside it is not one here.
       const dockedHeld = wideDock && galleryOpen && !saveOpen && !imgOpen && !histOpen
-      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer')) closeAllMenus()
+      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer')) closeAllMenus()
       if (!e.target.closest('.plb-pop, .v3m-layer') && (anyPopover || e.target.closest('.plb-col') !== columnRefs.current[toolsIdx])) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
@@ -2088,7 +2098,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const hex = String(adjusted[colourSaveIdx] || '').toUpperCase()
     try {
       const { added } = saveColourToProject(project.id, hex, columnNames[colourSaveIdx])
-      toast?.(added ? `Saved ${hex} to ${project.name}.` : `${hex} is already in ${project.name}.`, added ? 'success' : 'info')
+      if (added) sayProjectKept(toast, `Saved ${hex} to ${project.name}.`, 'success')
+      else toast?.(`${hex} is already in ${project.name}.`, 'info')
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save that colour', 'error')
     }
@@ -2170,7 +2181,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // `viaMenu` is for the phone sheet, whose rows give no click event to read.
   const removeCol = (i, event, viaMenu = false) => {
-    if (colors.length <= 2) { toast?.('A palette needs at least two colours'); return }
+    if (colors.length <= 2) { toast?.('A palette needs at least two colours', 'error'); return }
     if (outIdx != null) return // let the current close animation finish first
     const keyboard = event?.detail === 0
     const fromMenu = viaMenu || event?.currentTarget?.closest?.('.plb-ctx') != null
@@ -2202,7 +2213,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Single insert path for the Add block AND the click-between gaps — gates
   // the caps, shifts locks right, and flags the slot for the grow-in animation.
   const insertAt = (idx, hex) => {
-    if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
+    if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return false }
     if (!isPro && colors.length >= PRO_MAX) {
       // The picture carries the colour being added: the free eight, then this one on the Pro side.
       const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
@@ -2240,7 +2251,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Enforces both caps itself rather than relying on insertAt.
   const insertBetweenMany = (i, n) => {
     const hardRoom = HARD_MAX - colors.length
-    if (n > hardRoom) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return }
+    if (n > hardRoom) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return }
     const ceiling = isPro ? HARD_MAX : PRO_MAX
     const room = ceiling - colors.length
     if (n > room) {
@@ -3110,7 +3121,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const openInGradient = () => {
     closeAllMenus()
     if (!setGradientDraft(adjusted)) {
-      toast?.('A gradient needs two different colours. Add another to the board first')
+      toast?.('A gradient needs two different colours. Add another to the board first', 'error')
       return
     }
     setLiveMsg('Opening your palette in the Gradient Generator')
@@ -3118,7 +3129,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       navigate('/create/gradient')
     } catch {
       resetGradientDraft()
-      toast?.('Couldn’t open the Gradient Generator. Try again')
+      toast?.('Couldn’t open the Gradient Generator. Try again', 'error')
     }
   }
 
@@ -3145,14 +3156,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
 
   const openInTint = (hex) => {
-    if (!setTintDraft([hex])) { toast?.('That colour couldn’t be handed over. Try another'); return }
+    if (!setTintDraft([hex])) { toast?.('That colour couldn’t be handed over. Try another', 'error'); return }
     setTintsIdx(null)
     setLiveMsg(`Opening ${hex} in the Tint Generator`)
     try {
       navigate('/create/tint')
     } catch {
       resetTintDraft()
-      toast?.('Couldn’t open the Tint Generator. Try again')
+      toast?.('Couldn’t open the Tint Generator. Try again', 'error')
     }
   }
 
@@ -3260,7 +3271,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!queued) {
       // No signed-in user — the local copy stands, and the message says so
       // rather than claiming it reached a reviewer.
-      toast?.('Saved to this browser. Sign in to submit it for review.')
+      toast?.('Saved to this browser. Sign in to submit it for review.', 'info')
       return
     }
     try {
@@ -3273,7 +3284,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // gets its own words, because trying again at once cannot work.
       toast?.(isPostLimit(err)
         ? `${err.message} Your palette is saved in this browser.`
-        : 'Saved locally. We could not reach the review queue. Try again later.')
+        : 'Saved locally. We could not reach the review queue. Try again later.', 'error')
     }
   }
 
@@ -3516,7 +3527,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     { id: 'contrast', inline: false, menu: { label: 'Check contrast', icon: 'check-circle', onSelect: () => openInContrast() } },
     { id: 'history', inline: false, menu: { label: 'History', icon: 'arrow-counter-clockwise', onSelect: () => { closeAllMenus(); setHistOpen(true) } } },
     { id: 'reset', inline: false, menu: { label: 'Reset palette', icon: 'arrow-clockwise', onSelect: resetPalette } },
-    { id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } },
+    // Not on a phone, which has no keys to press.
+    ...(phone ? [] : [{ id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } }]),
   ]
 
   return (
@@ -3532,7 +3544,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       back={false}
       bleed
       overflowLabel="Extra tools"
-      overflowIcon="sliders-horizontal"
       data-coach-ring={coachOn && coachBeat === 0 && !seedOnRow ? 'more' : undefined}
       items={toolbarItems}
       primary={(
@@ -3694,7 +3705,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       aria-expanded={pickerIdx === i}
                       onClick={() => openHctPicker(i)}
                     >
-                      <ToolIcon name="sliders-horizontal" size={15} />
+                      <ToolIcon name="pencil-simple" size={15} />
                     </button>
                     {adjusted.length > 1 && (
                       <button
@@ -3794,7 +3805,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       aria-expanded={pickerIdx === i}
                       onClick={() => openHctPicker(i)}
                     >
-                      <ToolIcon name="sliders-horizontal" size={12} />
+                      <ToolIcon name="pencil-simple" size={12} />
                     </button>
                   </div>
                   <div className="plb-role">{role}</div>
@@ -3803,11 +3814,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <span
                   className="plb-aa"
                   title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
-                  aria-label={`${ratio.toFixed(1)}:1 contrast on ${inkWord}`}
+                  aria-label={`${ratio.toFixed(1)}:1 contrast with ${inkWord}`}
                   role="img"
                 >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> on {inkWord}</span>
+                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> with {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (
@@ -4145,7 +4156,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               { id: 'copy', label: 'Copy hex', icon: <IcoCopy />, onSelect: stay(() => onCopy?.(adjusted[i])) },
               { id: 'save', label: 'Save to project', icon: <ToolIcon name="bookmark-simple" size={14} />, onSelect: () => openSaveColour(i) },
               { id: 'seed', label: 'Use as seed', icon: <IcoShuffle />, onSelect: stay(() => setFromSeedInput(adjusted[i])) },
-              { id: 'hct', label: 'Edit in HCT', icon: <IcoSliders />, onSelect: () => openHctPicker(i) },
+              { id: 'hct', label: 'Edit in HCT', icon: <ToolIcon name="pencil-simple" size={15} />, onSelect: () => openHctPicker(i) },
               { id: 'tints', label: 'View tints', icon: <IcoEye />, onSelect: () => openColPanel('tints', i) },
               { id: 'values', label: 'Colour values', icon: <ToolIcon name="swatches" size={14} />, onSelect: () => openColPanel('values', i) },
               { id: 'match', label: 'Nearest named colours', icon: <ToolIcon name="tag" size={14} />, pro: planKnown && !isPro, onSelect: () => openColPanel('match', i) },
@@ -4184,7 +4195,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { onCopy?.(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoCopy /> Copy hex</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openSaveColour(ctxMenu.i)}><ToolIcon name="bookmark-simple" size={14} /> Save to project</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { setFromSeedInput(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoShuffle /> Use as seed</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openHctPicker(ctxMenu.i)}><IcoSliders /> Edit in HCT</button>
+          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openHctPicker(ctxMenu.i)}><ToolIcon name="pencil-simple" size={15} /> Edit in HCT</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('tints', ctxMenu.i)}><IcoEye /> View tints</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('values', ctxMenu.i)}><ToolIcon name="swatches" size={14} /> Colour values</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('match', ctxMenu.i)}><ToolIcon name="tag" size={14} /> Nearest named colours{planKnown && !isPro && <span className="plb-ctx-pro">Pro</span>}</button>
@@ -4279,10 +4290,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           focusOnOpen={saveFromCoach}
           selectOnFocus={saveFromCoach}
           projects={projects}
-          onOverwrite={(p) => {
-            try { overwriteProject(p.id); closeSaveMenu(); toast?.('Updated: ' + p.name) }
-            catch (err) { toast?.(err?.message || 'Couldn’t save', 'error') }
-          }}
+          current={projects.find((p) => p.id === design?.source?.projectId) || null}
+          onOverwrite={(p) => saveOver(p, {
+            // As for a new project: the colours on screen, not the ones from before the short save delay.
+            patch: displayOnlyRef.current ? undefined : { palette: liveBoardRef.current },
+            onDone: (result) => { if (result !== 'undone') closeSaveMenu() },
+          })}
           onClose={closeAllMenus}
           share={(
             <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(shareLink()); closeSaveMenu() }}><IcoCopy /> Copy link to this palette</button>

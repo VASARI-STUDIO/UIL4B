@@ -3,7 +3,7 @@
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
 import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { faceFor, wrap } from '../../08_v2_book/lib/brand/fit.js';
+import { faceFor, measure, widestWord, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 
 const NEUTRAL_PARTS = ['Open', 'Set up', 'Make', 'Hand over', 'Tell', 'Close'];
@@ -134,28 +134,28 @@ export const cover = page((P, g, ctx, th) => {
   const inFoot = !a4 && ctx.free;
   if (!inFoot && !ctx.single) s += lab(P, { fixed: true, f: 'm', right: g.right, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
   // A4 cover: the 3D tag starts at x 218, so the Pro foot is the name alone (the full line ended 6 px short of the bevel)
-  // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and drops to the first words of the name if it would not fit
+  // FX1a2: a long name must not run into the 3D tag: the foot keeps 32 px clear of its bevel, and says Visual guidelines alone if the name would not fit (the headline above carries the whole name)
   const room = ox - d - 32 - m, fits = (str) => str.length * 6.8 <= room;
   let foot = a4 ? name : `${name} Visual guidelines`;
-  if (!fits(foot)) { const w = name.split(' '); let k = w.length; while (k > 1 && !fits(w.slice(0, k).join(' '))) k--; foot = w.slice(0, k).join(' '); }
+  if (!fits(foot)) foot = fits(name) ? name : 'Visual guidelines';
   return frame(P, s, { head: false, tag: false, folio: inFoot ? 'left' : false, foot });
 });
 
 // ================================================================== palette
 export const palette = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, list = br ? normalise(th.colours).all.slice().sort((a, b) => b.share - a.share) : th.colours;
-  const y0 = a4 ? 176 : 144, y1 = a4 ? 1000 : 600, total = a4 ? y1 - y0 : g.inner, floor = a4 ? 80 : 96;
+  const y0 = a4 ? 176 : 144, y1 = a4 ? 1000 : 600, total = a4 ? y1 - y0 : g.inner, floor = Math.min(a4 ? 80 : 96, Math.floor(total / (list.length + 2)));   // more colours, lower floor: the largest band always keeps room for its own text
   const { out, fixed } = sizes(list.map((c) => c.share), total, floor);
-  const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk';
+  const nI = br ? 'Ink' : 'Iron', nL = br ? 'Light' : 'Chalk', face = faceFor(th, 'body', 600);
   let s = head(P, th, 'palette', a4), at = a4 ? y0 : m;
   list.forEach((c, i) => {
     const hex = c.hex.toUpperCase(), ink = textOn(hex, C.iron, C.chalk), w = a4 ? g.inner : out[i], h = a4 ? out[i] : y1 - y0, x = a4 ? m : at, y = a4 ? at : y0;
-    const nm = c.name, pad = a4 ? 16 : w < 130 ? 10 : 16, rI = contrast(C.iron, hex), rL = contrast(C.chalk, hex), tok = br ? '' : `--${slug(nm)}`;
+    const nm = c.name, pad = a4 ? 16 : list.length > 8 && w < 100 ? 6 : w < 130 ? 10 : 16, rI = contrast(C.iron, hex), rL = contrast(C.chalk, hex), tok = br ? '' : `--${slug(nm)}`;
     let b = rect(P, { x, y, w, h, bg: hex });
     const share = `${Math.round(c.share)}%`;
     if (a4) {
       b += t(P, { id: 'text', x: x + pad, y: y + 12, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
-      b += t(P, { id: 'text-b', x: x + 96, y: y + 12, size: 16, wt: 600, c: ink, h: nm }) + (tok ? lab(P, { fixed: true, x: x + 96, y: y + 38, c: ink, wt: 400, html: `${num(P, hex)}  ${num(P, tok)}` }) : lab(P, { fixed: true, f: 'm', x: x + 96, y: y + 38, c: ink, wt: 400, h: hex }));
+      b += t(P, { id: 'text-b', x: x + 96, y: y + 12, size: [16, 15, 14, 13, 12, 11].find((z) => measure(nm, face, z) <= 192) ?? 11, line: 24, wt: 600, c: ink, h: nm }) + (tok ? lab(P, { fixed: true, x: x + 96, y: y + 38, c: ink, wt: 400, html: `${num(P, hex)}  ${num(P, tok)}` }) : lab(P, { fixed: true, f: 'm', x: x + 96, y: y + 38, c: ink, wt: 400, h: hex }));
       b += lab(P, { id: 'label', x: x + 296, y: y + 12, w: 200, c: ink, h: br ? c.role || '' : c.role });
       const rx = x + w - pad - 150;
       b += rl(P, { x: rx, y: y + 12, w: 150, c: ink, ta: 'right' }, nI, rI).replace('</div>', `  ${vw(rI)}</div>`);
@@ -164,11 +164,9 @@ export const palette = page((P, g, ctx, th) => {
       b += t(P, { id: 'text-c', x: x + pad, y: y + 16, size: 24, line: 32, c: ink, h: share, st: 'font-variant-numeric:tabular-nums;' });
       b += lab(P, { id: 'label-b', x: x + pad, y: y + 56, w: w - 2 * pad, c: ink, h: br ? c.role || '' : c.role });
       const fy = y1 - 16 - (br ? 126 : 146), ln = (yy, r, n) => rl(P, { x: x + pad, y: yy, c: ink, wt: 400 }, n, r) + lab(P, { id: 'label-c', x: x + pad, y: yy + 17, c: ink, h: vw(r) });
-      // A thin band cannot hold its name on one line: past what fits, the name drops to 14 px and wraps (a long word breaks), up to three lines, rising off the hex below it.
-      const inner = w - 2 * pad, fit16 = nm.length * 8.8 <= inner, ns = fit16 ? 16 : 14, per = fit16 ? 8.8 : 7.7;
-      let nl = 1, cur = 0;
-      if (!fit16) { nl = 0; for (const wd of String(nm).split(' ')) { const wl = Math.ceil(wd.length * per / inner), add = (cur ? cur + per : 0) + wd.length * per; if (cur && add <= inner) cur = add; else { nl += wl; cur = (wd.length * per) % inner || inner; if (wl > 1) cur = (wd.length * per) % inner; } } nl = Math.min(3, Math.max(1, nl)); }
-      const rise = nl > 1 ? nl * 18 - 22 : 0;
+      // A thin band cannot hold its name on one line: the name wraps at the largest size that keeps every word whole, and rises off the hex below it.
+      const inner = w - 2 * pad, parts = nm.replace(/-(?=\S)/g, '- '), fit16 = measure(nm, face, 16) <= inner, ns = fit16 ? 16 : [14, 13, 12, 11, 10].find((z) => widestWord(parts, face, z) <= inner) ?? 10;
+      const nl = fit16 ? 1 : wrap(parts, face, ns, inner).length, rise = nl > 1 ? nl * 18 - 22 : 0;
       b += t(P, { id: 'text-d', x: x + pad, y: fy - rise, w: inner, size: ns, line: fit16 ? 24 : 18, wt: 600, c: ink, st: 'overflow-wrap:anywhere;', h: nm }) + lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex });
       if (tok) b += lab(P, { id: 'label-d', f: 'm', x: x + pad, y: fy + 44, c: ink, wt: 400, h: tok });
       const r0 = fy + (tok ? 72 : 52);
@@ -204,17 +202,17 @@ export const toneScale = page((P, g, ctx, th) => {
     s += lab(P, { fixed: true, f: 'm', x: x + pad, y: fy + 24, c: ink, wt: 400, h: hex.toUpperCase() });
     s += rl(P, { x: x + pad, y: fy + 46, c: ink, wt: 400 }, n, r) + lab(P, { fixed: true, x: x + pad, y: fy + 63, c: ink, h: verdictWord(r) });
   });
-  // the Gradient tool: Pale to Dark in nine joined steps
+  // the Gradient tool: Pale to Dark in joined steps; a project's own ramp is drawn whole, however many steps it has
+  const mine = th.source?.tintRamps?.find((r) => r.mine) || th.source?.tintRamps?.[0], ramp = mine ? mine.steps.map((q) => q.hex) : Array.from({ length: 9 }, (_, i) => mix(C.straw100, C.rust, i / 8)), nr = ramp.length;
   const rx = a4 ? m : 800, rw = a4 ? g.inner : 432, gy = a4 ? 524 : 144, barH = a4 ? 56 : 72;
-  s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? 'Gradient: light to dark, 9 steps' : 'Gradient: Lightest to Darkest, 9 steps' });
-  const ramp = Array.from({ length: 9 }, (_, i) => th.source?.tintScale?.nine[i] || mix(C.straw100, C.rust, i / 8));
+  s += t(P, { id: 'text-b', x: rx, y: gy, size: 16, wt: 600, c: C.iron, h: br ? `${mine ? mine.name : 'Gradient'}: light to dark, ${nr} steps` : 'Gradient: Lightest to Darkest, 9 steps' });
   let rb = '';
-  ramp.forEach((hex, i) => { const a = Math.round((rw * i) / 9), b = Math.round((rw * (i + 1)) / 9); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
+  ramp.forEach((hex, i) => { const a = Math.round((rw * i) / nr), b = Math.round((rw * (i + 1)) / nr); rb += rect(P, { x: rx + a, y: gy + 32, w: b - a, h: barH, bg: hex }); });
   s += demo('swatch', rb);
   const hy = gy + 32 + barH + 8;
   s += lab(P, { id: 'label-b', f: 'm', x: rx, y: hy, c: C.iron, wt: 400, h: ramp[0].toUpperCase() });
-  s += lab(P, { id: 'label-c', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[4].toUpperCase() });
-  s += lab(P, { id: 'label-d', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[8].toUpperCase() });
+  s += lab(P, { id: 'label-c', f: 'm', x: rx + rw / 2 - 40, y: hy, w: 80, ta: 'center', c: C.iron, wt: 400, h: ramp[(nr - 1) / 2 | 0].toUpperCase() });
+  s += lab(P, { id: 'label-d', f: 'm', right: rx + rw, y: hy, c: C.iron, wt: 400, h: ramp[nr - 1].toUpperCase() });
   // the Tint and shade tool: ten swatches, each with its best ratio
   const ty = a4 ? 676 : 328;
   s += t(P, { id: 'tint-shade', x: rx, y: ty, size: 16, wt: 600, c: C.iron, h: 'Tint and shade' });
@@ -250,8 +248,8 @@ const NEUTRAL_ITEMS = [{ state: 'fresh', word: 'Open' }, { state: 'low', word: '
 function statusBands(P, g, ctx, th) {
   const a4 = g.a4, m = g.margin, ink0 = C.iron;
   const own = th.status?.light;   // the project's own status colours, at their Base step, when it set any
-  const info = own ? own.info.hex : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(firstColour(th));
-  const rows = [['Success', 'fresh', own ? own.success.hex : C.fresh], ['Warning', 'low', own ? own.warning.hex : C.low], ['Error', 'sold', th.roles?.light?.danger || C.sold], ['Info', 'info', info]];
+  const R = th.roles.light, info = own ? own.info.base : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(firstColour(th));
+  const rows = [['Success', 'fresh', own ? own.success.base : R.success], ['Warning', 'low', own ? own.warning.base : R.warning], ['Error', 'sold', own ? own.danger.base : R.danger], ['Info', 'info', info]];
   let s = head(P, th, 'statusPage', a4);
   const lead = 'Every state is a word and an icon. The colour repeats it, never says it alone.', lw = a4 ? g.inner : 420;
   s += t(P, { id: 'lead', x: a4 ? m : g.right - lw, y: a4 ? 56 + 52 + 20 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });

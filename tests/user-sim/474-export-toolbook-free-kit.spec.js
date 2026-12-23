@@ -98,7 +98,7 @@ for (const plan of ['free', 'pro']) {
     // HTML: the kit's website as a zip.
     await chooseFormat(panel, 'guidelines-html')
     const [site] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
-    expect(site.suggestedFilename()).toBe(`tidewater-brand-guidelines-${KIT.id}.zip`)
+    expect(site.suggestedFilename()).toBe(`tidewater-brand-guidelines-toolbook.zip`)
     expect(answers.at(-1).status).toBe(200)
     const siteZip = await zipOf(site)
     const index = Object.keys(siteZip.files).find((f) => /(^|\/)index\.html$/.test(f))

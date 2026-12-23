@@ -467,7 +467,7 @@ export default {
     const R = t.roles, ink = pal.ink.hex, ground = pal.ground.hex, acc = pal.accent.hex, hl = (pal.highlight || pal.accent).hex;
     // A palette with no dark colour (pale, soft) shows its own colour on the opener grounds: its most chromatic colour, with the ink on it. A dark palette keeps the app's dark neutral.
     const paleBook = pal.all.every((c) => c === pal.ink || c.o.l >= 0.8), dark = paleBook ? pal.all.filter((c) => c !== pal.ink && c !== pal.ground).sort((a, b) => b.o.c - a.o.c)[0].hex : R.dark.surface;
-    const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], n = pal.all.length;
+    const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], n = pal.all.length;
     const T = { ...t, ground };
     return {
       ground, darkGround: dark, inkDark: R.light.text, inkLight: ground, marker: hl, markerInk: onFill({ pal }, hl),
@@ -480,7 +480,7 @@ export default {
       pagelist: ((pl) => (k.voice || k.words ? pl : { ...pl, SECTIONS: pl.SECTIONS.map((s) => (s.key === 'parts' ? { ...s, name: 'Components' } : s)) }))(trimList((() => {
         const keep = (l) => l.filter((x) => !CUSTOMER_DROP.includes(x));
         return { ...t.pagelist, PRO: keep(t.pagelist.PRO), FREE: keep(t.pagelist.FREE), SECTIONS: t.pagelist.SECTIONS.map((s) => ({ ...s, ids: keep(s.ids) })),
-          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Pictures' } };
+          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', tints: 'Scales, light to dark', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Pictures' } };
       })(), omit)),
       // every row of the type scale shows something in its own style: the name, then letters and figures (none of Quarterday's sentences)
       uiType: t.uiType.map((u, i) => ({ ...u, sample: [b.name, b.name, 'Aa Bb Cc Dd Ee Ff Gg', 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Aa Bb Cc', u.sample][i] })),

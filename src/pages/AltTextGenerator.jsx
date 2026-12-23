@@ -8,6 +8,7 @@ import {
 import MenuSelect from '../components/tool/MenuSelect'
 import { AI_LIMITS } from '../config/plans'
 import { useAuth } from '../contexts/AuthContext'
+import { createAltKeeper, onAltCleared } from '../utils/altTextStore'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -20,7 +21,7 @@ import {
 import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
-import { toCsv } from '../utils/csv'
+import { tabRows, toCsv } from '../utils/csv'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
 import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTarget } from '../utils/aiEmailGate'
@@ -205,6 +206,37 @@ export default function AltTextGenerator({ toast }) {
   // is requested, because that is the step that sends the image to /api/ai and
   // spends an allowance the server meters per account.
   const { user, loading: authLoading } = useAuth()
+  const uid = user?.uid || null
+  // Rows are kept through a reload and Back (utils/altTextStore.js). They belong
+  // to one account: signing out or switching empties the page, decided during
+  // render so the old rows are never saved under the new account.
+  const [account, setAccount] = useState(null)
+  if (!authLoading && account !== uid) {
+    setAccount(uid)
+    if (account) setItems([])
+  }
+  const [keeper] = useState(createAltKeeper)
+  // Whose pictures have been read in; nothing is saved for an account before that.
+  const [loadedFor, setLoadedFor] = useState()
+  useEffect(() => {
+    if (authLoading) return undefined
+    let cancelled = false
+    keeper.load(uid).then(rows => {
+      if (cancelled) return
+      if (rows.length) setItems(prev => [...rows.filter(r => !prev.some(p => p.id === r.id)), ...prev])
+      setLoadedFor(uid)
+    })
+    return () => { cancelled = true }
+  }, [keeper, authLoading, uid])
+  useEffect(() => {
+    if (loadedFor === uid) keeper.save(uid, items)
+  }, [keeper, loadedFor, items, uid])
+  // Another tab cleared the data or signed out: empty this page too.
+  useEffect(() => onAltCleared(() => {
+    stopRef.current = true
+    keeper.forget()
+    setItems([])
+  }), [keeper])
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {
@@ -215,7 +247,7 @@ export default function AltTextGenerator({ toast }) {
   const handleFiles = useCallback(async (files) => {
     const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     if (!imageFiles.length) {
-      toast?.('No images found in selection')
+      toast?.('No images found in selection', 'error')
       return
     }
     const next = imageFiles.map(f => ({
@@ -232,15 +264,23 @@ export default function AltTextGenerator({ toast }) {
     }))
     setItems(prev => [...prev, ...next])
 
+    const seen = [...items]
     for (const it of next) {
       try {
         const { base64, mimeType, previewUrl } = await fileToResizedBase64(it.file)
+        const twin = seen.find(p => p.size === it.size && p.base64 === base64)
+        if (twin) {
+          setItems(prev => prev.filter(p => p.id !== it.id))
+          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`, 'info')
+          continue
+        }
+        seen.push({ ...it, base64 })
         setItems(prev => prev.map(p => p.id === it.id ? { ...p, base64, mimeType, previewUrl, status: 'ready' } : p))
       } catch (err) {
         setItems(prev => prev.map(p => p.id === it.id ? { ...p, status: 'error', error: err.message } : p))
       }
     }
-  }, [toast])
+  }, [items, toast])
 
   const onInputChange = (e) => {
     handleFiles(e.target.files)
@@ -253,8 +293,14 @@ export default function AltTextGenerator({ toast }) {
     handleFiles(e.dataTransfer.files)
   }
 
-  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id))
-  const clearAll = () => setItems([])
+  const removeItem = (id) => {
+    keeper.remove([id])
+    setItems(prev => prev.filter(it => it.id !== id))
+  }
+  const clearAll = () => {
+    keeper.remove(items.map(it => it.id))
+    setItems([])
+  }
 
   const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -272,7 +318,7 @@ export default function AltTextGenerator({ toast }) {
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
       const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
-      toast?.(why)
+      toast?.(why, 'error')
       return false
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
@@ -397,12 +443,12 @@ export default function AltTextGenerator({ toast }) {
 
   const copyAll = async () => {
     if (!outputRows.length) return
-    const text = outputRows.map(it => `${it.name}\t${altOf(it)}`).join('\n')
+    const text = tabRows(outputRows.map(it => [it.name, altOf(it)]))
     try {
       await navigator.clipboard.writeText(text)
       toast?.(`Copied ${outputRows.length} alt text${outputRows.length === 1 ? '' : 's'}`)
     } catch {
-      toast?.('Copy failed')
+      toast?.('Copy failed', 'error')
     }
   }
 

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import LibrarySearch from '../components/library/LibrarySearch'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import useModalDialog from '../hooks/useModalDialog'
+import { whenSettled } from '../hooks/useCloseOnBack'
 import {
   ToolLayout, ToolToolbar, ToolButton, ToolPills, ToolSelect,
 } from '../components/tool/ToolLayout'
@@ -12,18 +15,21 @@ import FontDetailDialog from '../components/FontDetailDialog'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { useStored } from '../utils/keptValues'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont,
-  verifyFontLoaded,
 } from '../utils/googleFonts'
+import { fontImportLine } from '../utils/fontImport'
+import useFaceStatus from '../hooks/useFaceStatus'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
-import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
+import { GALLERY_CATEGORIES, categoryWord, familyMatches, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
+import { pickFonts } from '../utils/typeSave'
 import {
   backdropFor, backdropKind, backdropReady, backdropUrls, backdropVars, loadBackdrop, loadBackdropsInTurn,
 } from '../utils/galleryBackdrop'
@@ -88,6 +94,7 @@ const PAGE_SIZE = 24
 // button adds rows, so the end of the page (and what sits below it) is reachable.
 const AUTO_PAGES = 2
 const MAX_COMPARE = 3
+const isCompareList = list => Array.isArray(list) && list.length <= MAX_COMPARE && list.every(f => typeof f?.family === 'string')
 
 // The three layouts. `name` is the band's name size and the size the list
 // opens at; `floor` is how far a long name may shrink before it is clipped;
@@ -284,59 +291,29 @@ function useFontReady(font, weight, { defer = true, extraWeights } = {}) {
   // render, so the weights travel as a stable string and are parsed back inside.
   const extraKey = extraWeights ? extraWeights.join(',') : ''
 
-  // WHAT IS READY IS A REQUEST, NOT A BOOLEAN.
-  // This was `useState(false)` plus `setReady(false)` as the first statement of
-  // the effect — a setState synchronous with an effect body, which is one of
-  // the three `react-hooks/set-state-in-effect` warnings this file carried, and
-  // a cascading render on every specimen the grid mounts. Recording WHICH
-  // request succeeded instead means a changed family is not-ready by
-  // derivation, in the same render that changed it, with no second commit.
-  //
-  // It is also a frame more honest than the reset was: the old shape kept the
-  // previous family's `true` for one commit after `font` changed, so the
-  // specimen painted the OUTGOING family in the incoming family's row before
-  // the placeholder came back. That is the precise failure the hook's own
-  // comment calls "the fallback masquerading as the family".
-  const key = font ? `${font.family}|${weight}|${defer ? 1 : 0}|${extraKey}` : ''
-  const [readyKey, setReadyKey] = useState(null)
-  const ready = !!key && readyKey === key
+  // A deferred specimen asks for its face only once it is near the viewport.
+  const [near, setNear] = useState(false)
+  const extra = extraKey ? extraKey.split(',').map(Number) : []
+  const [status, retry] = useFaceStatus(
+    font?.family || '',
+    font ? [bodyWeight(font), weight, ...extra] : [weight],
+    !!font && (!defer || near),
+  )
 
   useEffect(() => {
-    if (!font) return undefined
-    let cancelled = false
-
-    const start = () => {
-      const extra = extraKey ? extraKey.split(',').map(Number) : []
-      loadFont(font.family, [weight, bodyWeight(font), ...extra])
-      verifyFontLoaded(font.family, bodyWeight(font))
-        .then(async status => {
-          // The name paints in `weight`, a separate file that only starts
-          // downloading once text is drawn in it. Wait for that cut too, so the
-          // first fit is measured in the real face. Its result is ignored: a
-          // heading cut that fails must not hold the band at a skeleton.
-          if (status === 'ok' && weight !== bodyWeight(font)) await verifyFontLoaded(font.family, weight)
-          return status
-        })
-        .then(status => {
-          if (!cancelled && status === 'ok') setReadyKey(key)
-        })
-    }
-
-    if (!defer) { start(); return () => { cancelled = true } }
-
+    if (!font || !defer) return undefined
     const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') { start(); return () => { cancelled = true } }
-
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined }
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       obs.disconnect()
-      start()
+      setNear(true)
     }, { rootMargin: '200px' })
     obs.observe(el)
-    return () => { cancelled = true; obs.disconnect() }
-  }, [font, weight, defer, extraKey, key])
+    return () => obs.disconnect()
+  }, [font, defer])
 
-  return [ready, ref]
+  return [status === 'ready', ref, status === 'failed', retry]
 }
 
 // This tool's dialog plumbing — focus trap, Escape, background scroll lock and
@@ -454,7 +431,7 @@ function GalleryCard({
   }, [open, backdropIn])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
-  const [ready, ref] = useFontReady(font, heading, { extraWeights: ladder })
+  const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
   const weights = font.variants.length
   const typed = previewText.trim()
   const nameRef = useFitName(
@@ -514,7 +491,7 @@ function GalleryCard({
         {/* The band is decorative to assistive tech: the button's own label
             already names the family, its category and its weight count, so the
             name, pangram and weights would only say them again. */}
-        <span className={ready ? 'fg-card-preview' : 'fg-card-preview fg-card-preview--pending'} aria-hidden="true">
+        <span className={ready ? 'fg-card-preview' : `fg-card-preview fg-card-preview--pending${failed ? ' fg-card-preview--failed' : ''}`} aria-hidden="true">
           {ready
             ? <span className="fg-card-name fg-card-sample" ref={nameRef}>{typed || font.family}</span>
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
@@ -522,6 +499,12 @@ function GalleryCard({
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
         <span className="fg-card-meta" aria-hidden="true">{meta}</span>
       </button>
+      {failed && (
+        <p className="fg-card-fail">
+          <span role="status">Font didn&rsquo;t load.</span>
+          <button type="button" onClick={retry} aria-label={`Retry loading ${font.family}`}>Retry</button>
+        </p>
+      )}
       {!tiles && (
         <button
           type="button"
@@ -678,7 +661,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
                   className="fg-compare-copy"
                   onClick={() => {
                     trackFontCopy(font.family)
-                    onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
+                    onCopy?.(fontImportLine(getFontImportUrl([{ family: font.family, weights: importWeights(font) }])))
                   }}
                 >
                   Copy import
@@ -722,16 +705,29 @@ function MoreProject() {
 export default function FontGallery({ onCopy, toast }) {
   const navigate = useNavigate()
   const mode = useLayoutName()
-  const { setFonts, design } = useProject()
+  const { updateDesign, design } = useProject()
   const { setTheme } = useTheme()
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
 
   // Arriving via /create/font-gallery?font=Family (e.g. a deep link) seeds the search
   // so the family is already on screen rather than buried in the grid.
-  const [query, setQuery] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get('font') || '' } catch { return '' }
+  // Search and category are also written to the address (replace), so a reload
+  // or Back returns to them.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? searchParams.get('font') ?? '')
+  const [category, setCategory] = useState(() => {
+    const asked = searchParams.get('category')
+    return CATS.some(c => c.id === asked) ? asked : 'all'
   })
-  const [category, setCategory] = useState('all')
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams)
+    if (query !== next.get('font')) {
+      next.delete('font')
+      if (query) next.set('q', query); else next.delete('q')
+    }
+    if (category === 'all') next.delete('category'); else next.set('category', category)
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
+  }, [query, category, searchParams, setSearchParams])
   const [style, setStyle] = useState('any')
   const [sort, setSort] = useState('popularity')
   const [previewText, setPreviewText] = useState('')
@@ -754,9 +750,9 @@ export default function FontGallery({ onCopy, toast }) {
     setPage(1)
   }
   const [selected, setSelected] = useState(null)
-  const [compare, setCompare] = useState([])
+  const [compare, setCompare] = useStored('vs-font-compare', [], { accept: isCompareList })
   const [showCompare, setShowCompare] = useState(false)
-  const [view, setView] = useState('list')
+  const [view, setView] = useStored('vs-font-view', 'list', { accept: v => v === 'list' || v === 'grid' })
   const [sheetOpen, setSheetOpen] = useState(false)
   const sentinelRef = useRef(null)
 
@@ -795,8 +791,7 @@ export default function FontGallery({ onCopy, toast }) {
 
   const filtered = useMemo(() => {
     let out = galleryCatalog
-    const q = query.trim().toLowerCase()
-    if (q) out = out.filter(f => f.family.toLowerCase().includes(q))
+    if (query.trim()) out = out.filter(f => familyMatches(f.family, query))
     if (category !== 'all') out = out.filter(f => f.category === category)
     if (activeStyle !== 'any') out = out.filter(f => matchesFontStyle(f, activeStyle))
     if (sort === 'alphabetical') out = [...out].sort((a, b) => a.family.localeCompare(b.family))
@@ -834,7 +829,7 @@ export default function FontGallery({ onCopy, toast }) {
       }
       return [...prev, font]
     })
-  }, [toast])
+  }, [toast, setCompare])
 
   const compareFromDetail = useCallback((font) => {
     toggleCompare(font)
@@ -849,39 +844,60 @@ export default function FontGallery({ onCopy, toast }) {
       heading: { family: heading.family, weight: headingWeight(heading), category: heading.category },
       body: body ? { family: body.family, weight: bodyWeight(body), category: body.category } : null,
     }
-    setFonts({
+    updateDesign(pickFonts(design, {
       heading: draft.heading,
       ...(draft.body ? { body: draft.body } : {}),
-    })
-    if (!setPairDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
+    }))
+    if (!setPairDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.', 'error'); return }
     setSelected(null)
     navigate('/create/font-pair')
-  }, [navigate, setFonts, toast])
+  }, [design, navigate, updateDesign, toast])
 
   const sendToScale = useCallback((font) => {
     const draft = {
       heading: { family: font.family, weight: headingWeight(font), category: font.category },
       body: { family: font.family, weight: bodyWeight(font), category: font.category },
     }
-    setFonts(draft)
-    if (!setScaleDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
+    updateDesign(pickFonts(design, draft))
+    if (!setScaleDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.', 'error'); return }
     setSelected(null)
     navigate('/create/type-scale')
-  }, [navigate, setFonts, toast])
+  }, [design, navigate, updateDesign, toast])
 
   // "Use as body" writes the body slot of the project's fonts, the same write
   // the switcher reads, and hands back the slot it replaced so the sheet can
   // undo it. The heading slot is left alone.
   const setAsBody = useCallback((font) => {
-    const before = design?.fonts?.body ?? null
-    setFonts({ body: { family: font.family, weight: bodyWeight(font), category: font.category } })
+    const before = design?.fonts?.body ? { body: design.fonts.body, picked: design.source?.picked } : null
+    updateDesign(pickFonts(design, { body: { family: font.family, weight: bodyWeight(font), category: font.category } }))
     return before
-  }, [design, setFonts])
+  }, [design, updateDesign])
   const undoBody = useCallback((before) => {
-    if (before) setFonts({ body: before })
-  }, [setFonts])
+    if (before) updateDesign({ fonts: { body: before.body }, source: { picked: before.picked } })
+  }, [updateDesign])
 
   const ready = status !== 'loading'
+
+  // A new search or filter starts from its first result: further down the page,
+  // the best matches would sit above the screen, behind the pinned search. The
+  // Filters sheet pins the page while it is open, so its choices wait for it to
+  // close; a passive effect here runs after the sheet has let go.
+  const resultsRef = useRef(null)
+  const listKey = `${query.trim()}|${category}|${style}|${sort}`
+  const shownKey = useRef(listKey)
+  useEffect(() => {
+    if (sheetOpen || shownKey.current === listKey) return
+    shownKey.current = listKey
+    const toFirst = () => {
+      const el = resultsRef.current
+      if (!el) return
+      const clear = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+      if (el.getBoundingClientRect().top < clear) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    // On a phone, closing the sheet also steps history back, and the browser
+    // then restores the old scroll position; the next frame is after that.
+    whenSettled(() => { toFirst(); requestAnimationFrame(toFirst) })
+  }, [listKey, sheetOpen])
 
   // The switcher's two answers: the project's own faces, or the sample pair the
   // other two tools open on. The faces are loaded so the switcher paints in them.
@@ -1162,7 +1178,7 @@ export default function FontGallery({ onCopy, toast }) {
   // measures and folds on its own; it has no title and no feedback entry (the
   // tool bar above owns both).
   const row2 = rowItems && (
-    <ToolToolbar className="fg-row2" back={false} items={rowItems} overflowLabel="More" feedback={false} />
+    <ToolToolbar className="fg-row2" back={false} items={rowItems} overflowLabel="Filters" overflowIcon="sliders-horizontal" feedback={false} />
   )
 
   // The tablet and phone second row, below the sticky bar, for the layouts that
@@ -1191,7 +1207,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle={mode !== 'phone'} back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1207,7 +1223,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle={mode !== 'phone'} back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1221,14 +1237,18 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={bandVars}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
         {filtered.length === 0 ? (
           <LibraryEmpty
             className="fg-empty"
             title="Nothing matches that yet."
-            onClear={clearFilters}
+            clearLabel={clearLabel(query, category !== 'all' || activeStyle !== 'any')}
+            onClear={(event) => {
+              clearFilters()
+              focusAfterReset(event, { field: '.fg-search input', landing: '#fg-count' })
+            }}
           />
         ) : (
           <>

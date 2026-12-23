@@ -365,6 +365,8 @@ html{scroll-behavior:smooth}
    down the file still apply on top of this. */
 html[data-reduced-motion="true"],html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]),html:not([data-reduced-motion="false"]) *,html:not([data-reduced-motion="false"]) *::before,html:not([data-reduced-motion="false"]) *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}}
+/* A sheet waiting for its fonts (sheetEdge.js) is hidden with no transition at all. */
+html [data-font-hold],html [data-font-hold] *{transition:none!important}
 body{font-family:var(--font);font-weight:400;background:var(--bg-0);color:var(--t0);line-height:1.65;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
 /* V2: selection is one of the four sanctioned --hi appearances (with the hero
    headline mark, the AAA contrast badge and the Pro pricing row). It is global
@@ -872,10 +874,10 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 /* ─── Toast ─── */
 .toast{position:fixed;bottom:calc(24px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom,0px));right:max(24px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:11px;max-width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--bh);box-shadow:var(--shadow-m);color:var(--t0);padding:11px 16px 11px 11px;border-radius:var(--radius);font-family:var(--font);transform:translateY(12px);opacity:0;transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out);z-index:9999;pointer-events:none}
 .toast.show{transform:translateY(0);opacity:1}
-/* The Feedback button (.global-feedback-btn) floats in the same bottom-right
-   corner and is hidden only on a coarse pointer, so everywhere else the toast
-   stack rides above it: 44px clears the 36px desktop button, 52px clears the
-   compact icon-only form used on narrow or short viewports.
+/* On a phone the toast lies over the foot of the screen, where the account menu and the sign-out warnings are read and pressed. It waits for them. */
+@media(max-width:767px){body:has(.pnav-pop--account,.mx-sheet--account,.pnav-signout-alert,.settings-sync-alert) .toast{visibility:hidden}}
+/* Where the floating Feedback button is drawn (see its rules below) the toast
+   rides above it: --toast-lift is set there and is 0 everywhere else.
    A page whose own bar is docked to the foot of the screen sets --toast-dock
    on <html> to that bar's height (excluding the safe-area inset the toast
    already counts); the toast adds it to its bottom offset. Unset, it is 0. */
@@ -884,8 +886,6 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
    Grey (a wash) is reserved for :disabled and [aria-disabled]. */
 :root{--field-fill:var(--inp);--field-line:var(--edge)}
 :where(input,textarea,select):disabled,:where(input,textarea,select)[aria-disabled="true"]{--field-fill:var(--bg-2)}
-@media not all and (pointer:coarse){:root{--toast-lift:44px}}
-@media (pointer:fine) and (max-width:640px),(pointer:fine) and (max-height:500px){:root{--toast-lift:52px}}
 .toast-ico{flex-shrink:0;width:26px;height:26px;border-radius:var(--radius-s);display:flex;align-items:center;justify-content:center}
 .toast-ico svg{width:15px;height:15px}
 .toast-msg{font-size:var(--fs-13);font-weight:500;line-height:1.35;color:var(--t0);letter-spacing:-.005em}
@@ -907,6 +907,17 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 .toast-action:hover{background:var(--bg-2);border-color:var(--bh)}
 .toast:not(.show) .toast-action{pointer-events:none}
 @media(pointer:coarse){.toast-action{min-height:44px;margin:-8px 0}}
+/* On a phone the foot of the screen is where the next button is, in the page and
+   in a sheet, so the message slides down from the top instead, over the header.
+   It hugs its words and sits in the middle, which leaves a sheet's Close clear.
+   !important and the doubled class: page bars also place the toast from the foot. */
+@media(max-width:767px){
+  html body .toast.toast{inset-block:calc(8px + env(safe-area-inset-top,0px)) auto!important;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:fit-content;max-width:calc(100vw - 24px);margin-inline:auto}
+  html body .toast.toast.show{transform:none}
+  html body .toast.toast:not(.show){transform:translateY(-12px)}
+  /* A plain message leaves by itself. Its Dismiss would take the tap meant for the header button under it. */
+  html body .toast.toast:not(.toast-error,.has-action):has(.toast-msg:not(:empty)) .toast-x{display:none}
+}
 .uh-save-refusal{margin:var(--s-3) 0 0;max-width:58ch;font-size:var(--fs-caption);line-height:1.6;color:var(--err-strong)}
 
 /* ─── First-load skeleton system (sk-) + first-load motion (fl-) ─── */
@@ -1108,16 +1119,6 @@ img,svg,video{max-width:100%;height:auto}
   .tint-grid-responsive{grid-template-columns:repeat(auto-fill,minmax(min(56px,calc((100% - 32px)/4)),1fr))!important}
   .tint-controls-grid{grid-template-columns:1fr!important;gap:12px!important}
 }
-
-@media(max-width:640px){
-
-  /* Toast */
-  .toast{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom,0px));max-width:none}}
-/* The phone tab bar is fixed over the foot of the screen; a toast sits above it. */
-@media(max-width:767px){
-  html.has-tabbar .toast{bottom:calc(var(--tabbar-h) + 12px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom))}
-}
-
 
 /* Small phone (≤480px) */
 
@@ -1656,58 +1657,39 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    #F5F5F2 frost measures 9.37:1, #EFEEEA at .62 on #060607 6.84:1. */
 .global-feedback-btn{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:80;display:inline-flex;align-items:center;gap:7px;box-sizing:border-box;min-width:44px;height:44px;padding:0 16px;justify-content:center;border:1px solid rgba(var(--ink-rgb),.09);border-radius:var(--btn-radius);background:rgba(var(--page-rgb),.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-13);font-weight:500;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 .global-feedback-btn:hover{background:color-mix(in srgb,rgb(var(--ink-rgb)) 7%,rgb(var(--page-rgb)));color:rgb(var(--ink-rgb))}
-/* On a touch screen the floating button would sit over
-   real controls (gallery Like/Open/Copy, Settings Edit, /plans, Projects Load).
-   It does not float there at all: "Send feedback" is in the account popover and
-   the phone menu sheet, and right-click reporting is a pointer feature anyway.
-   A narrow mouse window is the same screen as a phone as far as the page is
-   concerned: the button covers text there, so it is hidden below the tablet
-   breakpoint whatever the pointer. The footer link and the right-click menu
-   still reach the form. */
-@media (pointer:coarse),(max-width:767px){.global-feedback-btn{display:none}}
-/* S-01: reserve the floating control plus a 16px gap in the page flow and
-   when keyboard focus scrolls a row into view. Match the button visibility. */
-@media (min-width:768px) and (pointer:fine),(min-width:768px) and (pointer:none){
-  html:has(.global-feedback-btn){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);scroll-padding-bottom:var(--feedback-inset)}
+/* The floating button is drawn only where it cannot cover page content: with a
+   fine pointer (or none) and a window wide enough that the page column ends
+   clear of the labelled pill. That is 1440px on most routes, 1520px on the
+   dashboard (--w1520) and 1720px on /community (--w1720). Below that, and on
+   touch screens, feedback is reached from the footer link, the account menu,
+   the phone menu sheet and the right-click menu. */
+@media (pointer:coarse),(max-width:1439px){.global-feedback-btn{display:none}}
+@media (max-width:1519px){.global-feedback-btn.global-feedback-btn--w1520{display:none}}
+@media (max-width:1719px){.global-feedback-btn.global-feedback-btn--w1720{display:none}}
+/* Where it is drawn, reserve it plus a 16px gap in the page flow and when
+   keyboard focus scrolls a row into view, and lift the toast above it (44px).
+   These queries match the visibility above. */
+@media (min-width:1440px) and (pointer:fine),(min-width:1440px) and (pointer:none){
+  html:has(.global-feedback-btn:not(.global-feedback-btn--w1520,.global-feedback-btn--w1720)){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
+}
+@media (min-width:1520px) and (pointer:fine),(min-width:1520px) and (pointer:none){
+  html:has(.global-feedback-btn--w1520){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
+}
+@media (min-width:1720px) and (pointer:fine),(min-width:1720px) and (pointer:none){
+  html:has(.global-feedback-btn--w1720){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
 }
 .global-feedback-btn svg{flex-shrink:0}
-/* SET-03: below 1440 the labelled pill (112px wide) reaches over the page's right
-   padding and its right-aligned controls (Sign out, Edit). From 768 to 1439 it is
-   the 44px icon only, in the corner, with the same accessible name. At 1440 and
-   up the 1240px page column ends clear of the 132px the labelled pill occupies. */
-@media(min-width:768px) and (max-width:1439px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(8px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px))}}
-/* The compact form fires on EITHER axis. It used to be width-only, so the one
-   device class with the least vertical room — a phone held sideways, 844–932px
-   WIDE — never got it and carried the full 117x38 labelled bar on a 390px-tall
-   viewport (S5, mobile-audit-2026-08).
-
-   500px is measured, not inherited, and that matters: PR #271 established
-   `max-height:460px` for the login modal and reusing it here would have been
-   wrong — occlusion was measured at a 500px-tall viewport, which 460 does not
-   reach. Every landscape phone in the audit matrix (390 and 430 tall) sits well
-   inside 500, and every ordinary laptop keeps its label (verified: 1366x600 and
-   1280x720 still render the labelled form).
-
-   WHAT THIS DOES NOT DO, because the audit implies otherwise. S5 reads as though
-   a short-viewport rule removes the overlap. It does not, and no threshold can:
-   sweeping 844px wide from 900px tall down to 360px, occluded controls go
-   0,0,0,0,0,0,1,1,0,0,0,0,0,0,3,3,3,0 — the fault appears at 530–500, clears at
-   480–430, returns at 420–390 and clears again at 360. It tracks where the page
-   happens to put controls at that height, not the height itself, so there is no
-   boundary to draw. What this rule does is shrink the footprint: at 844x390
-   three covered controls become two, and each drops from 2 of 3 sampled points
-   blocked to 1 of 3. Nothing is ever permanently covered — measured 0 occluded
-   at the scroll extremity at every viewport tested. */
-@media(max-width:640px),(max-height:500px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px))}}
+/* Icon only on a short window, where the labelled pill takes too much of the height. */
+@media(max-height:500px){.global-feedback-btn span{display:none}.global-feedback-btn{padding:0;width:44px;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px))}}
 /* On the sign-in and payment forms (FeedbackButton's FORM_ROUTE) the bubble sat
    over the fields and the submit button on a small screen, 320x640 and 390x640.
    Gone there; the form scrolls, with nothing fixed over it. */
-@media(max-width:640px),(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
-/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn only
-   where the bubble is not, so a screen never carries both. */
+@media(max-height:500px){.global-feedback-btn.global-feedback-btn--form{display:none}}
+/* Its replacement there: a quiet in-flow link (ReportProblemLink), drawn
+   wherever the bubble is not, so a screen always carries one and never both. */
 .report-problem{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:none;border:0;font-family:var(--font);font-size:var(--fs-13);color:var(--t2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .report-problem:hover{color:var(--t0)}
-@media(max-width:640px),(max-height:500px){.report-problem{display:inline-flex}}
+@media(pointer:coarse),(max-width:1439px),(max-height:500px){.report-problem{display:inline-flex}}
 
 /* ─── Feedback modal (global floating feedback button popup) ─── */
 .fb-overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:var(--scrim);animation:cp-fade var(--dur-2) var(--ease-entrance)}
@@ -3388,6 +3370,13 @@ html.lenis{scroll-behavior:auto!important}
 .maint-logo{display:block;padding:4px 2px;font-size:var(--fs-19);color:rgb(var(--ink-rgb))}
 .maint-logo .brand-logo{display:block;height:.85em}
 .app-page>*{min-width:0}
+/* While sign-in is being checked, and in the empty frame of its redirect, the footer is not drawn:
+   it sat under the loader and jumped. Hidden by a timed animation, so it always comes back. */
+.app-page:has(>[data-auth-wait])~.sp-footer,.app-page:empty~.sp-footer{animation:sp-footer-hold 8s step-end}
+@keyframes sp-footer-hold{0%,100%{visibility:hidden}}
+/* Reading pages (guides, legal, help, credits, compare, feedback, sitemap, settings) share
+   the .app-page left edge and this title size. */
+:root{--fs-page-title:clamp(34px,5vw,calc(48px * var(--ws-t,1)))}
 /* The full-screen view of a library (?view=full, utils/libraryView.js): the shell
    renders no PillNav and no footer, so the nav's height leaves the offsets that
    clear it (the notice strip, the page's top padding, scroll-margin) and the page
@@ -4327,6 +4316,8 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
    that is not working. */
 .notice-stack{position:fixed;top:calc(var(--nav-top) + var(--nav-h));left:0;right:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:119;background:var(--card);border-bottom:1px solid var(--bh)}
 .notice-stack:empty{display:none}
+/* An open account menu drops from under the bar into the strip's place; the strip goes beneath the bar's layer so every row stays pressable. */
+body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 /* The app-level offline notice — a row in the strip above, which is where its
    placement and z-index are now argued. */
 .offline-banner{display:flex;align-items:flex-start;gap:10px;width:min(560px,100%);margin:0 auto;padding:11px 16px}
@@ -4359,18 +4350,11 @@ button.plb-varrow{padding:7px 8px;cursor:pointer;transition:background var(--t)}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
 @keyframes bill-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (max-width:520px){
-  /* Full width below 520px, which puts the banner directly over the feedback
-     FAB (.global-feedback-btn, bottom:20px right:20px). The banner wins on
-     z-index, so measured at 320px the FAB was covered and unclickable. Sitting
-     above it keeps both reachable rather than trading one for the other. */
   .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:auto}
 }
 /* Where the phone tab bar is fixed along the bottom, the banner stacks above
-   it instead of under it. */
+   it instead of under it. The 74px in both leaves a toast its own row below. */
 @media (max-width:767px){
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom))}
-}
-@media (max-width:520px){
   html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
 }
 html[data-reduced-motion="true"] .bill-banner{animation:none}
@@ -4900,9 +4884,12 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .lockt-rowcell[data-step="1"]{background:var(--bg-4)}
 .lockt-rowcell[data-step="2"]{background:var(--bg-2)}
 .lockt-rowcell[data-step="3"]{background:var(--bg-4)}
-.svt-menu{position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
+/* Font Pair's Save sits at the right end of its dock, so the menu opens leftward from it. */
+.svt-menu{position:absolute;bottom:calc(100% + 8px);right:0;left:auto;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
+/* In a toolbar at the top of the page there is no room above, so it opens downward. */
+@media (min-width:768px){.tl-toolbar .svt-menu{top:calc(100% + 8px);bottom:auto}}
 .svt-wall-btn{margin-top:12px;width:100%}
-@media (max-width:560px){
+@media (max-width:767px){
   /* The menu opens UPWARD from a button that sits mid-screen, and at the
      project cap the wall makes it 419px tall: at 390px the wall's heading was
      24px above the viewport, the first thing it says cut off.
@@ -4912,6 +4899,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   .svt-menu::before{content:'';display:block;width:36px;height:4px;margin:0 auto 12px;border-radius:var(--radius-pill);background:var(--border)}
   /* Above the phone tab bar, as .menu-select-list does, so the last row stays tappable. */
   html.has-tabbar .svt-menu{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom));max-height:min(calc(76dvh - var(--tabbar-h)),560px);padding-bottom:16px}
+  .svt-menu :is(.svt-input,.svt-save,.svt-item,.svt-wall-btn){min-height:44px}
   .svt-wrap{width:100%}
   .svt-trigger{width:100%;justify-content:center}
 }
@@ -5112,6 +5100,19 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    row above. The address can be long and has no break points: it wraps
    anywhere rather than pushing the button off the row. */
 .notice-stack>.verify-notice:not(:first-child){border-top:1px solid var(--bh)}
+/* A sync notice the page has sent to the foot of a phone screen (the dashboard
+   with projects on the device): it rides above the tab bar and moves nothing.
+   The strip drops below sheets, the toast and the billing banner ride above the
+   notice, and the page gains the room to scroll its last row clear. */
+@media (max-width:767px){
+  .notice-stack:has(>.sync-notice--foot){z-index:40}
+  .notice-stack:not(:has(>:not(.sync-notice--foot))){background:none;border:0}
+  .sync-notice--foot{position:fixed;left:8px;right:8px;bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px) + 8px);width:auto;background:var(--card);border:1px solid var(--bh);border-radius:var(--radius);box-shadow:var(--shadow-m)}
+  html[data-foot-notice]{--toast-dock:calc(var(--foot-notice-h,0px) + 8px)}
+  html.has-tabbar[data-foot-notice]{scroll-padding-bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 16px)}
+  html[data-foot-notice] .app-shell{padding-bottom:calc(var(--foot-notice-h,0px) + 16px)}
+  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 82px)}
+}
 /* ONE HEIGHT IN EVERY STATE. The bar keeps the same height whatever it says
    (idle, sending, sent, failed, verified) at a given width: 62px above 520px
    (12 + two 13px lines or the 38px button + 12) and 54px at 520px and below
@@ -5216,7 +5217,7 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
    hairline is --hm-line. */
 [data-theme="dark"]{
   --hm-ground:#060607;--hm-frame:#0F1012;--hm-deep:#0B0C0E;--hm-well:#131416;
-  --hm-line:rgba(239,238,234,.12);--hm-slot-line:rgba(239,238,234,.12);
+  --hm-line:rgba(239,238,234,.12);
   --hm-ink:#EFEEEA;--hm-ink-rgb:239,238,234;--hm-ink-2:rgba(239,238,234,.74);--hm-ink-3:rgba(239,238,234,.62);
   --hm-fill:#EFEEEA;--hm-fill-hover:#F7F6F2;--hm-on-fill:#0B0C0E;--hm-on-fill-rgb:11,12,14;
   --hm-kit:#2A60E8;
@@ -5225,7 +5226,7 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 }
 [data-theme="light"]{
   --hm-ground:#F5F5F2;--hm-frame:#FFFFFF;--hm-deep:#EDECE7;--hm-well:#EDECE7;
-  --hm-line:#DAD8CF;--hm-slot-line:#9A978D;
+  --hm-line:#DAD8CF;
   --hm-ink:#0F0F10;--hm-ink-rgb:15,15,16;--hm-ink-2:rgba(15,15,16,.74);--hm-ink-3:rgba(15,15,16,.62);
   --hm-fill:#0F0F10;--hm-fill-hover:#2C313B;--hm-on-fill:#F5F5F2;--hm-on-fill-rgb:245,245,242;
   --hm-kit:#2A60E8;

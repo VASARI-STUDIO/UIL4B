@@ -1592,7 +1592,7 @@
    "default": "Outlined, so they open without the font installed",
    "size": 12,
    "lines": 1,
-   "width": 738,
+   "width": 747,
    "limit": 58,
    "pages": [
     "files"
@@ -1692,7 +1692,7 @@
    "default": "Web fonts, desktop fonts and their licences",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 43,
    "pages": [
     "files"
@@ -1707,7 +1707,7 @@
    "default": "Variables and tokens for Figma",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 30,
    "pages": [
     "files"
@@ -1722,7 +1722,7 @@
    "default": "Swatches for Adobe apps",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 25,
    "pages": [
     "files"
@@ -1737,7 +1737,7 @@
    "default": "For the build",
    "size": 12,
    "lines": 1,
-   "width": 327,
+   "width": 335,
    "limit": 25,
    "pages": [
     "files"
@@ -1765,7 +1765,7 @@
   "files.text-b": {
    "type": "text",
    "default": "svg/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.svg",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1780,7 +1780,7 @@
   "files.text-b10": {
    "type": "text",
    "default": "OFL.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1795,7 +1795,7 @@
   "files.text-b11": {
    "type": "text",
    "default": "{primitives,light,dark}.tokens.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1810,7 +1810,7 @@
   "files.text-b12": {
    "type": "text",
    "default": "tokens-studio.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1825,7 +1825,7 @@
   "files.text-b13": {
    "type": "text",
    "default": "HOW-TO-figma.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1840,7 +1840,7 @@
   "files.text-b14": {
    "type": "text",
    "default": "ui-l4b-palette.ase",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1855,7 +1855,7 @@
   "files.text-b15": {
    "type": "text",
    "default": "ui-l4b-palette.aco",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1870,7 +1870,7 @@
   "files.text-b16": {
    "type": "text",
    "default": "tokens.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1882,24 +1882,10 @@
     "project"
    ]
   },
-  "files.text-b17": {
-   "type": "text",
-   "default": "tokens.json",
-   "size": 15,
-   "lines": 1,
-   "width": 380,
-   "limit": 41,
-   "pages": [
-    "files"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "files.text-b2": {
    "type": "text",
    "default": "png/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1914,7 +1900,7 @@
   "files.text-b3": {
    "type": "text",
    "default": "pdf/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.pdf",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1929,7 +1915,7 @@
   "files.text-b4": {
    "type": "text",
    "default": "Geist-400.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1944,7 +1930,7 @@
   "files.text-b5": {
    "type": "text",
    "default": "Geist-500.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1959,7 +1945,7 @@
   "files.text-b6": {
    "type": "text",
    "default": "Geist-600.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1974,7 +1960,7 @@
   "files.text-b7": {
    "type": "text",
    "default": "GeistMono-400.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1989,7 +1975,7 @@
   "files.text-b8": {
    "type": "text",
    "default": "desktop/*.ttf",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2004,7 +1990,7 @@
   "files.text-b9": {
    "type": "text",
    "default": "FONTS.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2019,7 +2005,7 @@
   "files.text2": {
    "type": "text",
    "default": "ui-l4b-brand-guidelines-45-uil4b.zip",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -2034,7 +2020,7 @@
   "files.text3": {
    "type": "text",
    "default": "logos",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -2049,7 +2035,7 @@
   "files.text4": {
    "type": "text",
    "default": "fonts",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2064,7 +2050,7 @@
   "files.text5": {
    "type": "text",
    "default": "figma",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2079,7 +2065,7 @@
   "files.text6": {
    "type": "text",
    "default": "adobe",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2094,7 +2080,7 @@
   "files.text7": {
    "type": "text",
    "default": "code",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,

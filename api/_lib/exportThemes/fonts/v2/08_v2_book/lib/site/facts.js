@@ -1,11 +1,11 @@
 // Facts rows (SPEC 1.2): the one native layer under a page in the reader. What a picture of a page cannot do:
 // copy a value, be read at 390, be read by a screen reader. Built from the theme data the page used, nothing else.
 // factsFor(theme, id, { edition, logos }) -> html string ('' when the page has none).
-import { plainLetters } from '../../../../../../../../src/config/kitLetters.js';
+import { fileWord } from '../../../../../../../../src/config/kitLetters.js';
 import { esc } from '../blocks.js';
 import { contrast, ratioText, oklchText, rgbText, ramp, verdict } from '../tones.js';
 
-export const slug = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const slug = (s) => fileWord(s);
 const kebab = (k) => k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 
 // A Copy button. Both labels sit in one grid cell, so its width never changes when it says Copied.

@@ -6,6 +6,7 @@
 import { rect, t as blockT, hr, kit, tones as tonesBase, esc } from '../../08_v2_book/lib/blocks.js';
 import { contrast, oklch, mix, ramp } from '../../08_v2_book/lib/tones.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
+import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 
 // The book's colours. Ink, Paper and the six section fields are not fixed names: usePalette(theme) reads them from theme.colours
 // (3 to 9 colours, any hue) before every page is drawn. The keys are legacy slot names: butter is the field of section 1, clay 2, moss 3, lilac 4, stone 5, sage 6.
@@ -209,10 +210,13 @@ export function fwHead(P, sz = 24) {
     (ctx.free && P.theme.pagelist?.PRO?.includes(ctx.id) ? t(P, { fixed: true, f: 'm', right: g.right, base: g.headBase, size: 12, c: 'quiet', h: `Pro page ${P.theme.pagelist.PRO.indexOf(ctx.id) + 1}` }) : '');
 }
 export function fwFoot(P, o = {}) {
-  const { g, ctx, theme } = P, mid = ctx.free ? 'Made with UI L4B' : ctx.secName;
+  const { g, ctx, theme } = P;
+  // a long name keeps its whole line: the words after it go first, then the section name beside it (the credit always stays)
+  const room = g.footMidX - g.margin - 16, fits = (x) => measure(x, faceFor(theme, 'body', 400), 12) <= room, whole = `${theme.brand.name} Visual guidelines`;
+  const line = !theme.source || fits(whole) ? whole : theme.brand.name, mid = ctx.free ? 'Made with UI L4B' : fits(line) || !theme.source ? ctx.secName : '';
   let s = '';
   if (o.line !== false) s += hr(P, g.margin, g.footY, g.inner, 'ink');
-  s += t(P, { id: 'all.footer', x: g.margin, base: g.footBase, size: 12, c: 'quiet', h: `${theme.brand.name} Visual guidelines` });
+  s += t(P, { id: 'all.footer', x: g.margin, base: g.footBase, size: 12, c: 'quiet', h: line });
   s += t(P, { fixed: true, x: g.footMidX, base: g.footBase, size: 12, c: 'quiet', h: mid });
   // The foot carries the mark: 18 px, Ink, falling. The contact page draws its own meter and takes no foot mark (R5i).
   if (ctx.id !== 'contact') {

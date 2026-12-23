@@ -12,6 +12,7 @@ import useOnline from '../hooks/useOnline'
 import useModalDialog from '../hooks/useModalDialog'
 import { getLenis } from '../hooks/useSmoothScroll'
 import { flushAccountSync, anyUnsent } from '../hooks/useFirestoreSync'
+import { changesWouldBeLost, LOST_CHANGES_NOTE } from '../utils/signOutFlush'
 import { getSyncState } from '../utils/syncStatus'
 import { loadFirestore, openFirebaseGate } from '../utils/firebaseAccess'
 import { AI_TERMS_PATH } from '../config/aiImageConsent'
@@ -40,6 +41,8 @@ import ThemeChoice from '../components/ThemeChoice'
 import { useTheme } from '../contexts/ThemeContext'
 import { clearCommunitySubmissions, COMMUNITY_SUBMISSIONS_KEY } from '../utils/communitySubmissions'
 import { collectStorage, buildExport, keysToClear } from '../utils/dataExport'
+import { dropAltKept } from '../utils/altTextStore'
+import { dropDrafts } from '../utils/keptValues'
 import { isRememberDevice, setRememberDevice, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
 import { initialOf } from '../utils/initials'
 import { checkWebsite } from '../utils/websiteUrl'
@@ -1130,7 +1133,7 @@ export default function Settings({ toast }) {
         clearTimeout(timer)
         if (flushed === 'held' || getSyncState().errors.length || anyUnsent()) {
           setSigningOut(false)
-          setSignOutIssue('unsynced')
+          setSignOutIssue(changesWouldBeLost() ? 'losing' : 'unsynced')
           return
         }
       }
@@ -1148,7 +1151,7 @@ export default function Settings({ toast }) {
   const changeRememberDevice = () => {
     const next = !rememberDevice
     if (setRememberDevice(browserStorage(), next)) setRememberDeviceState(next)
-    else toast('Could not save that choice on this browser.')
+    else toast('Could not save that choice on this browser.', 'error')
   }
 
   // Custom profile photo: any user can override their avatar. The picked file
@@ -1214,14 +1217,14 @@ export default function Settings({ toast }) {
     try {
       dataUrl = await processAvatarImage(file)
     } catch (err) {
-      toast(err?.message || 'Could not use that image')
+      toast(err?.message || 'Could not use that image', 'error')
       return
     }
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: dataUrl }, 'photo'), 'Profile photo updated')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.')
+      toast('Your photo could not be saved. Nothing was changed.', 'error')
     } finally {
       setPhotoBusy(false)
     }
@@ -1252,7 +1255,7 @@ export default function Settings({ toast }) {
     try {
       saidSaved(await saveProfile({ photoURL: providerPhoto }, 'photo'), providerPhoto ? 'Photo reset to your account image' : 'Profile photo removed')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.')
+      toast('Your photo could not be saved. Nothing was changed.', 'error')
     } finally {
       setPhotoBusy(false)
     }
@@ -1430,12 +1433,12 @@ export default function Settings({ toast }) {
         const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
         const gap = `Exported, but your ${list} could not be read, so ${missing.length > 1 ? 'they’re' : 'it’s'} not in the file. Try again.`
         setExportGap(gap)
-        toast(gap)
+        toast(gap, 'info')
       } else {
         toast(t('settings.dataExported') || 'Data exported')
       }
     } catch {
-      toast('Could not build your export. Please try again.')
+      toast('Could not build your export. Please try again.', 'error')
     } finally {
       setExporting(false)
     }
@@ -1452,6 +1455,8 @@ export default function Settings({ toast }) {
     keysToClear(window.localStorage)
       .filter((key) => key !== COMMUNITY_SUBMISSIONS_KEY)
       .forEach((key) => localStorage.removeItem(key))
+    dropDrafts()
+    await dropAltKept()
     setConfirmClear(false)
     // Signed in, the account's copy comes straight back — this cleared the
     // browser, not the account. The sync bookkeeping went with the other keys,
@@ -2060,16 +2065,27 @@ export default function Settings({ toast }) {
                         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
                       </svg>
                       <span>
-                        {signOutIssue === 'unsynced'
+                        {signOutIssue === 'losing'
+                          ? LOST_CHANGES_NOTE
+                          : signOutIssue === 'unsynced'
                           ? 'Some recent changes haven’t reached your account yet. If you sign out now, they stay on this device and are sent the next time you sign in here with this account. Signing in with a different account first discards them.'
                           : 'Signing out didn’t finish, so you’re still signed in. Check your connection and try again.'}
                       </span>
                       <span className="settings-sync-alert-actions">
-                        <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
-                        {signOutIssue === 'unsynced' && (
+                        {signOutIssue === 'losing' ? (
                           <>
-                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
-                            <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay signed in</button>
+                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Continue and lose them</button>
+                          </>
+                        ) : (
+                          <>
+                            <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
+                            {signOutIssue === 'unsynced' && (
+                              <>
+                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
+                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                              </>
+                            )}
                           </>
                         )}
                       </span>

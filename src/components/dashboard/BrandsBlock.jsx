@@ -9,7 +9,7 @@ import { miniOf } from './OtherProjects'
 // the page (Projects.jsx).
 //
 //   Free     "2 of 3 brands on Free" once there are two or more
-//   loading  three reserved rows, so the block does not jump
+//   loading  three reserved rows, so the block does not jump; on a phone holding no brand, the height of `none`
 //   failed   one line and Try again; the tools above still work
 //   none     one row that says what a brand keeps, with New brand as its action
 //   out      one line and Log in
@@ -62,9 +62,14 @@ function Row({ m, onOpenBrand }) {
   )
 }
 
-function Skeleton() {
+// Whether this browser holds a brand for anyone. Known before the account answers, unlike the list itself.
+function brandHere() {
+  try { return Object.values(JSON.parse(localStorage.getItem('vs-projects')) || {}).some((list) => list?.length > 0) } catch { return false }
+}
+
+function Skeleton({ first }) {
   return (
-    <ul className="dc-bsk" aria-hidden="true">
+    <ul className={`dc-bsk${first ? ' one' : ''}`} aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <li key={i} className="dc-b sk">
           <span className="sw" />
@@ -75,10 +80,13 @@ function Skeleton() {
   )
 }
 
-export default function BrandsBlock({ projects, loading, failed, onRetry, onOpenBrand, meter, newControl, signedOut }) {
+export default function BrandsBlock({ projects, loading, failed, refused, onRetry, onOpenBrand, meter, newControl, signedOut }) {
   const { openLogin } = useLoginPrompt()
   const [all, setAll] = useState(false)
   const [archivedOpen, setArchivedOpen] = useState(false)
+  // On a phone a block with no brand sits above the tools. With none in this browser the account most
+  // likely has none, so the wait is spent in that place, and the block keeps it for the visit.
+  const [first] = useState(() => loading && !brandHere())
   const minis = projects.map(miniOf)
   const live = minis.filter((m) => !m.archived)
   const archived = minis.filter((m) => m.archived)
@@ -86,7 +94,7 @@ export default function BrandsBlock({ projects, loading, failed, onRetry, onOpen
   const none = !loading && !failed && !signedOut && live.length === 0
 
   return (
-    <section className={`dc-brands${none ? ' empty' : ''}`} aria-labelledby="dc-br">
+    <section className={`dc-brands${none || first ? ' empty' : ''}`} aria-labelledby="dc-br">
       <div className="hd">
         <h2 id="dc-br">Brands</h2>
         {archived.length > 0 && (
@@ -97,10 +105,10 @@ export default function BrandsBlock({ projects, loading, failed, onRetry, onOpen
         {!none && newControl}
       </div>
       {meter && <p className="dc-meter">{meter}</p>}
-      {loading && <Skeleton />}
+      {loading && <Skeleton first={first} />}
       {!loading && failed && (
         <div className="dc-note" role="alert">
-          <p>Your brands didn't load. Tools still work.</p>
+          <p>Your brands didn't load. Tools still work.{refused && ' Signing out and back in usually clears it.'}</p>
           <button type="button" className="dc-btn2" onClick={onRetry}>Try again</button>
         </div>
       )}

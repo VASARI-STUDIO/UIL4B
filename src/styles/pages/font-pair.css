@@ -260,11 +260,9 @@
    scrolls clear of it. On phones it sits on the tab bar, so both are counted. */
 html:has(.fpr-page) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 html.has-tabbar:has(.fpr-page) { scroll-padding-bottom: calc(var(--tabbar-h) + 72px + env(safe-area-inset-bottom, 0px)); }
-/* On a phone the toast rides above the dock: the dock's height (10px + a 44px
-   control + 10px + the hairline) is published for the toast's bottom offset in
-   global.css. From 768px the toast's own lift already clears the shorter dock. */
 @media (max-width: 767px) {
-  html:has(.fpr-page .fpr-dock) { --toast-dock: 65px; }
+  /* The scene picker and Faces open over the preview: the message waits behind them. */
+  html:has(.fpr-page .ps-sheet) .toast { visibility: hidden; }
 }
 .fpr-page .fpr-dock-note { flex: 1; margin: 0; font-size: 13px; color: var(--tl-dim); }
 .fpr-page .fpr-dock-save { display: flex; }
@@ -415,3 +413,10 @@ html[data-reduced-motion="true"] .fpr-page .fpr-card-apply { transition: none; }
   .fpr-page .typ-notice > div > strong, .fpr-page .typ-notice > div > span { grid-column: 1; }
   .fpr-page .typ-notice > div > .typ-notice-retry { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-self: center; }
 }
+
+/* A family that did not load says so on its own card. */
+:is(.fpr-page, .fpr-sheet) .fpr-fam-fail { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: var(--err-ink, var(--err)); }
+
+/* With a family sheet open the toast sits at the top, over the scrim, so it never
+   covers the sheet's heading or Close. */
+html:has(.fpr-sheet-layer) body .toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; }

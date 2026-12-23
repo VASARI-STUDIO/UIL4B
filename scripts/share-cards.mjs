@@ -65,6 +65,7 @@
 import { CREATE_GROUPS } from '../src/data/toolTree.js'
 import { LEARN_ARTICLES, LEARN_ARTICLE_ROUTES, TOPICS } from '../src/data/learnIndex.js'
 import { HOME_SHARE_IMAGE } from '../src/data/routeMetaMap.js'
+import { COMMUNITY_PIECE_DESCRIPTIONS } from '../src/data/communityPieceMetaMap.js'
 
 export const CARD_DIR = '/previews'
 
@@ -164,7 +165,7 @@ export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'plans',
     label: 'Plans',
-    blurb: 'The whole toolkit is free. Pro adds room',
+    blurb: 'Every tool is free. Pro adds more',
     hue: 'colour',
     group: null,
     tools: Object.freeze(['Free forever', 'Pro monthly', 'Pro yearly']),
@@ -214,7 +215,19 @@ for (const section of SECTIONS) {
  * homepage card, which is what it would have got anyway — the point of this
  * function is that a route which HAS a section can no longer silently miss it.
  */
+/**
+ * A community piece's card is its own picture, fitted whole onto 1200x630
+ * (scripts/og-piece-cards.mjs), or undefined for any other route.
+ */
+function pieceCardFor(route) {
+  const id = /^\/community\/([^/]+)$/.exec(route)?.[1]
+  const about = id && COMMUNITY_PIECE_DESCRIPTIONS[route]
+  return about ? { id: `piece-${id}`, file: `pieces/${id}.jpg`, alt: about.split('. ')[0] } : undefined
+}
+
 export function cardFor(pathname) {
+  const piece = pieceCardFor(norm(pathname))
+  if (piece) return piece
   const section = BY_ROUTE.get(norm(pathname))
   if (!section) return DEFAULT_CARD
   return {

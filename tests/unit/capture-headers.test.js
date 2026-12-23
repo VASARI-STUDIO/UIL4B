@@ -108,9 +108,10 @@ const EXEMPT = (rel) => {
   const parts = rel.split('/')
   if (parts.length === 1) return true
   if (parts[0] === 'og' || parts[0] === 'fonts' || parts[0] === 'iconify' || parts[0] === 'data') return true
-  // previews/tools/ holds the per-tool share cards (scripts/og-tool-cards.mjs): og:image only,
+  // previews/tools/ and previews/pieces/ hold the per-tool and per-community-piece share cards
+  // (scripts/og-tool-cards.mjs, scripts/og-piece-cards.mjs): og:image only,
   // fetched by Slack and X from their own servers, so CORP would break the unfurl. Same as the root cards.
-  if (parts[0] === 'previews' && (parts.length === 2 || parts[1] === 'vendor' || parts[1] === 'tools')) return true
+  if (parts[0] === 'previews' && (parts.length === 2 || parts[1] === 'vendor' || parts[1] === 'tools' || parts[1] === 'pieces')) return true
   return false
 }
 
@@ -165,8 +166,8 @@ test('fonts, /assets and the API carry no CORP', () => {
 // pictures social sites unfurl, and nothing else in that folder is.
 test('the real preview files ask not to be indexed', () => {
   const files = [
-    // previews/tools/ are share cards (og:image), indexable like the root cards.
-    ...walk(path.join(PUBLIC, 'previews')).map(urlOf).filter((u) => u.split('/').length > 3 && !u.startsWith('/previews/tools/')),
+    // previews/tools/ and previews/pieces/ are share cards (og:image), indexable like the root cards.
+    ...walk(path.join(PUBLIC, 'previews')).map(urlOf).filter((u) => u.split('/').length > 3 && !/^\/previews\/(tools|pieces)\//.test(u)),
     ...walk(path.join(PUBLIC, 'locked-images')).map(urlOf),
     ...walk(path.join(PUBLIC, 'export-themes')).map(urlOf),
   ]
@@ -191,6 +192,15 @@ test('share cards, pages and the API are not noindexed by these rules', () => {
 test('the per-tool share cards get neither CORP nor noindex, so Slack and X can unfurl them', () => {
   const cards = walk(path.join(PUBLIC, 'previews', 'tools')).map(urlOf).filter((u) => u.endsWith('.png'))
   assert.ok(cards.length >= 14, `only ${cards.length} tool cards found`)
+  for (const u of cards) {
+    assert.equal(corp(u), undefined, `${u} is an og:image; CORP would break its unfurl`)
+    assert.notEqual(robots(u), 'noindex', `${u} is an og:image; it stays indexable like the root cards`)
+  }
+})
+
+test('the community piece share cards get neither CORP nor noindex, so Slack and X can unfurl them', () => {
+  const cards = walk(path.join(PUBLIC, 'previews', 'pieces')).map(urlOf).filter((u) => u.endsWith('.jpg'))
+  assert.ok(cards.length >= 10, `only ${cards.length} piece cards found`)
   for (const u of cards) {
     assert.equal(corp(u), undefined, `${u} is an og:image; CORP would break its unfurl`)
     assert.notEqual(robots(u), 'noindex', `${u} is an og:image; it stays indexable like the root cards`)

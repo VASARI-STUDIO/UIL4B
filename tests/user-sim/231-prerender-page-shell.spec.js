@@ -16,6 +16,7 @@
 import { test, expect } from './base.js'
 import { goHoldingApp, watch } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
+import { PAGE_HEADINGS } from '../../src/data/pageHeadings.js'
 
 const TOOLS = ['/create/contrast', '/create/type-scale', '/create/palette']
 const shellUrl = (route) => `${route}/index.html`
@@ -60,7 +61,7 @@ test.describe('the shell on screen, with the app held back', () => {
     // the page, so what it sees is the server's markup and nothing else.
     await goHoldingApp(page, shellUrl(`/learn/${article.slug}`), async () => {
       const h1 = page.locator('#boot-shell h1.boot-h1')
-      await expect(h1).toHaveText(article.title)
+      await expect(h1).toHaveText(PAGE_HEADINGS[`/learn/${article.slug}`] || article.title)
       await expect(page.locator('#boot-shell .boot-intro')).toHaveText(article.dek)
 
       // The article is in the document but takes no room and is not exposed.

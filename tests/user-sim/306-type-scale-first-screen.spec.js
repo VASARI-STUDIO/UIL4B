@@ -95,7 +95,7 @@ test.describe('Type Scale · the foot of the screen', () => {
       await expect(dock, 'the shell dock is the phone’s foot bar').toBeVisible()
       await expect(dock.getByRole('button'), 'three actions in the dock').toHaveCount(3)
       // In the order the thumb meets them: the scale trigger, Save, then Copy CSS.
-      await expect(dock.getByRole('button').nth(0), 'the scale trigger opens the settings sheet').toHaveAccessibleName(/Golden ratio 1\.618\. Scale, families and fine tuning/)
+      await expect(dock.getByRole('button').nth(0), 'the scale trigger opens the settings sheet').toHaveAccessibleName(/^Mobile: Minor third 1\.2\. Scale, families and fine tuning/)
       await expect(dock.getByRole('button').nth(1), 'Save keeps its name when drawn as an icon').toHaveAccessibleName('Save to a project')
       await expect(dock.getByRole('button').nth(2)).toHaveAccessibleName('Copy CSS')
       await expect(dock.locator('a, input, select, [role="button"]'), 'nothing else is in the dock').toHaveCount(0)
@@ -232,7 +232,7 @@ test.describe('Type Scale · the ladder starts on the first screen of a phone', 
           await showTypeScaleLadder(page)
           await expect(page.locator('#tsc-sheet .tsc-row'), `${when}: the sheet holds no second ladder`).toHaveCount(0)
           const rows = page.locator('.tsc-output .tsc-row')
-          await expect(rows, `${when}: six steps`).toHaveCount(6)
+          await expect(rows, `${when}: five steps`).toHaveCount(5)
           const first = rows.first()
           const lastRow = rows.last()
           await lastRow.scrollIntoViewIfNeeded()
@@ -311,13 +311,13 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     const k = await box(page.locator('.tsc-preview-btn, .tsc-preview-tb'))
     expect(k.y + k.height, 'the Preview button is above the width segment').toBeLessThanOrEqual(s.y + 1)
     await showTypeScaleLadder(page)
-    await expect(page.locator('.tsc-output .tsc-row'), 'the ladder is on the page, once').toHaveCount(6)
+    await expect(page.locator('.tsc-output .tsc-row'), 'the ladder is on the page, once').toHaveCount(5)
     await expect(page.locator('#tsc-sheet .tsc-row'), 'the sheet holds no second copy of the ladder').toHaveCount(0)
   })
 
   // MUTATION: put the page-level Base and Ratio strip back above the work on a
   // phone, show the ratio's name in long form, or move Specimen ground out of the sheet.
-  test('Base, Ratio and Specimen ground are in the sheet, and the ratio trigger reads "Golden 1.618"', async ({ page }) => {
+  test('Base, Ratio and Specimen ground are in the sheet, and the ratio trigger reads "Minor third 1.2", the ratio of the phone width shown', async ({ page }) => {
     watch(page, 'someone tuning a scale on a phone')
     await go(page, ROUTE)
     await expect(page.locator('.tsc-row').first()).toBeAttached()
@@ -332,7 +332,7 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(sheet.locator('#tsc-base'), 'Base is in Settings').toBeAttached()
     await expect(sheet.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     const ratio = sheet.locator('#tsc-ratio')
-    await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Golden\s*1\.618$/)
+    await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Minor third\s*1\.2$/)
     await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
     // The ground moved out of Settings into the preview dialog's Light / Dark switch. On a phone it
     // sits in the dialog's head, so close the Settings sheet and open the dialog from the Preview button.
@@ -432,6 +432,14 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     watch(page, 'someone checking the type steps on a phone')
     await go(page, ROUTE)
     expect(await settleTypeScaleView(page)).toBe('stack')
+    // The opening sizes all pass, so add a smaller step for the flag to report.
+    await page.locator('.tsc-dock-ratio').tap()
+    await page.locator('#tsc-down').evaluate((el) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '1')
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.tsc-output .tsc-row')).toHaveCount(6)
     const dialog = await openTypeScalePreview(page)
     // The failing step is told by the dialog's flag, not by a chip's colour: words plus a warning icon.
     const flag = dialog.locator('.ps-flag')
@@ -452,7 +460,7 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(page.locator('.tsc-fit-note'), 'nothing is fitted at the phone width').toHaveCount(0)
     await page.locator('#tsc-width').getByRole('button', { name: /Desktop/ }).tap()
     await expect(page.locator('.tsc-fit-note')).toHaveText('Preview sizes are fitted between 8px and 96px to keep the preview readable. The code keeps the true values.')
-    await expect(page.locator('.tsc-row .tsc-row-num')).toHaveText(['102.8px', '63.54px', '39.27px', '24.27px', '15px', '9.27px'])
+    await expect(page.locator('.tsc-row .tsc-row-num')).toHaveText(['102.8px', '63.54px', '39.27px', '24.27px', '15px'])
   })
 })
 

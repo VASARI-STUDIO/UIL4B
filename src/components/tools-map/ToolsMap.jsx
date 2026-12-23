@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
-import { CREATE_TOOL_SEARCH, matchRank, matchesQuery } from '../../data/toolIndex'
+import { CREATE_TOOL_SEARCH, bestRank, matchesAny, matchesQuery } from '../../data/toolIndex'
+import { SEARCH_PAGES, searchQueries } from '../../data/searchTerms'
+import { useAuth } from '../../contexts/AuthContext'
 import { TOOLS_LEAD } from '../../data/toolsLead'
 import { route } from '../spectrum/spectrumFacts'
 import { useLiftSearch } from '../../hooks/useLiftSearch'
@@ -14,6 +16,8 @@ import { inputSinceNavigation } from '../../utils/navOrigin'
 import { getLenis } from '../../hooks/useSmoothScroll'
 import '../../styles/pages/spectrum-tools.css'
 import '../../styles/pages/tools-map.css'
+import { clearLabel } from '../library/clearReset'
+import { focusAfterReset } from '../../utils/focusAfterReset'
 
 // /tools as the map: every live public tool once, in the groups the header menu and the home index
 // use (src/data/toolGroups.js), grouped, filterable, with the drawn plate of the hovered row beside
@@ -31,11 +35,15 @@ const CATEGORY_IDS = new Set(GROUPS.map((g) => slug(g.label)))
 // same tools for the same query.
 const searchItem = (tool) => ({ label: tool.label, description: describeTool(tool.id), keywords: CREATE_TOOL_SEARCH[tool.id]?.keywords })
 const normalise = (q) => q.trim().toLowerCase().replace(/\s+/g, ' ')
-const matches = (tool, q) => !q || matchesQuery(searchItem(tool), q)
+// Decided over every tool, so a category filter cannot change what a word means, and over the pages
+// a visitor looks for by name, so "pricing" is not taken for a slip of "pairing".
+const ALL_ITEMS = [...GROUPS.flatMap((g) => g.tools).map(searchItem), ...SEARCH_PAGES]
+const queriesFor = (q) => searchQueries(q, ALL_ITEMS, matchesQuery)
+const matches = (tool, q) => !q || matchesAny(searchItem(tool), queriesFor(q))
 
 // While searching, the closest match comes first: the tool whose name was typed, not one that only
 // mentions the word. Sorting is stable, so equal matches keep the menu's order.
-const rankOf = (tool, q) => matchRank(searchItem(tool), q)
+const rankOf = (tool, q) => bestRank(searchItem(tool), queriesFor(q))
 
 function ranked(groups, q) {
   if (!q) return groups
@@ -116,6 +124,10 @@ export default function ToolsMap() {
     .filter((g) => g.tools.length), normalise(q)), [category, q])
   const all = shownGroups.flatMap((g) => g.tools)
   const [shown, intent] = useIntent(all[0]?.id, normalise(q))
+  const { user } = useAuth()
+  // No tool by that name, but it may be a page: the empty state then leads there.
+  const pages = all.length || !q.trim() ? [] : SEARCH_PAGES
+    .filter((p) => !(user && p.id === 'go-login') && matchesAny(p, queriesFor(normalise(q))))
   const focused = all.find((t) => t.id === shown) || all[0]
 
   // Back from a tool: bring the opened row to the middle of the view and focus it. The app resets
@@ -261,7 +273,8 @@ export default function ToolsMap() {
       {all.length === 0 ? (
         <div className="tm-empty">
           <p>{`No tool matches "${q.trim()}".`}</p>
-          <button type="button" className="tm-clear ui-pill-out" onClick={clear}>Clear filters</button>
+          {pages.map((p) => <Link key={p.id} className="tm-clear ui-pill-out" to={p.path}>{p.label}</Link>)}
+          <button type="button" className="tm-clear ui-pill-out" onClick={(event) => { clear(); focusAfterReset(event, { field: '#tm-q', landing: '#tm-h1' }) }}>{clearLabel(q, Boolean(category))}</button>
         </div>
       ) : (
         <div className="tm-body">

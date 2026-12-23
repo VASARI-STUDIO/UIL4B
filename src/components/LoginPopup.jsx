@@ -3,6 +3,7 @@ import { useI18n } from '../contexts/I18nContext'
 import { useTheme } from '../contexts/ThemeContext'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useModalDialog from '../hooks/useModalDialog'
+import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import AuthForm from './auth/AuthForm'
 import { Art } from './auth/AuthWall'
 import { AUTH_WALL } from '../data/authWall'
@@ -135,8 +136,14 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
   // and in switch mode the email is already filled, so it is the password. The
   // reset form has no Google button, so it starts at the email.
   const dialogRef = useModalDialog(requestDismiss, {
+    back: false,
     initialFocus: passwordOnly ? '#ui-login-password' : openAsReset ? '#ui-login-email' : '.auth-google-btn',
   })
+
+  // A phone's Back goes one screen back inside the form, then closes the popup.
+  // While a request is in flight it does neither, and the popup keeps its entry.
+  const formRef = useRef(null)
+  useBackOnPhone(true, () => { if (!formRef.current?.back()) requestDismiss() }, dialogRef)
 
   const isEntry = mode === 'login' || mode === 'signup'
   const interrupt = !!reason && isEntry
@@ -168,6 +175,7 @@ export default function LoginPopup({ reason, reasons, unlocks, free = true, init
             initialEmail={initialEmail}
             lockEmail={lockEmail}
             onSuccess={onSuccess}
+            controlRef={formRef}
             // The dialog always sits over a page that has its own h1.
             headingLevel={2}
             reason={reason}

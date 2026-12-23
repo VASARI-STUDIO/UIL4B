@@ -232,7 +232,7 @@ test.describe('saving a gradient to the account', () => {
     expect(before).toHaveLength(1)
     await menuOf(page).locator('.plb-scrolllist .plb-menu-item').first().click()
 
-    await expect(toastOf(page)).toContainText('Updated: Seeded Project 1')
+    await expect(toastOf(page)).toContainText('Saved over “Seeded Project 1”')
     await expect(menuOf(page)).toHaveCount(0)
     const after = await storedProjects(page)
     expect(after, 'overwriting must not add a project').toHaveLength(1)
@@ -501,7 +501,7 @@ test.describe('share and export rows on the gradient', () => {
     await dialog.getByLabel('Gradient name for the community').fill('Harbour fade')
     await dialog.getByRole('button', { name: 'Submit gradient' }).click()
     await expect(page.getByTestId('community-submit-done')).toContainText('Your submissions')
-    await expect(dialog.getByRole('link', { name: 'See your submissions' })).toHaveAttribute('href', '/discover/gradients')
+    await expect(dialog.getByRole('link', { name: 'See your submissions' })).toHaveAttribute('href', '/discover/gradients#your-submissions')
     // Nothing is written to the browser queue.
     expect(await page.evaluate(() => localStorage.getItem('vs-gradient-submissions'))).toBeNull()
   })
