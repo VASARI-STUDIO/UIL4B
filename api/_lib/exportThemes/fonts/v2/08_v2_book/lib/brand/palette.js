@@ -97,6 +97,13 @@ export function fields(pal, k = 6) {
 const SEM = { success: { h: 150, d: '#2F6B4F' }, warning: { h: 75, d: '#8A5F00' }, danger: { h: 28, d: '#A8432A' } };
 const hdist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
+// Info where a project set no status colours: the first brand colour with real colour whose hue is at least `gap` degrees from
+// every status colour drawn beside it; none clear, undefined (the kit uses its ink).
+export function infoColourFrom(candidates, statuses, gap = 40) {
+  const used = statuses.map((s) => oklch(s).h);
+  return candidates.find((hex) => { const o = oklch(hex); return o.c > 0.03 && used.every((h) => hdist(o.h, h) >= gap); });
+}
+
 // roles { light, dark }: the 13 role colours the system page lists, derived from the palette. `pins` (demo brands only) win.
 export function rolesFrom(pal, pins) {
   if (pins?.light && pins?.dark) return pins;
