@@ -1433,7 +1433,7 @@ export default function Settings({ toast }) {
         const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
         const gap = `Exported, but your ${list} could not be read, so ${missing.length > 1 ? 'they’re' : 'it’s'} not in the file. Try again.`
         setExportGap(gap)
-        toast(gap)
+        toast(gap, 'info')
       } else {
         toast(t('settings.dataExported') || 'Data exported')
       }

@@ -1462,7 +1462,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // stands and the toast says so.
     const mood = poolMatching(pool, filters.hue, filters.tone)
     applyRoll(rollGradient(Math.random, { ...rollOptions('palette'), palette: mood.pool }), 'palette')
-    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'))
+    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'),
+      everyColourKept || mood.note ? 'info' : 'success')
   }, [pool, filters.hue, filters.tone, usingPicks, randomise, applyRoll, rollOptions, toast, stops])
 
   // The toolbar's Random: it follows the Colours row.

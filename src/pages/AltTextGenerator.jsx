@@ -318,7 +318,7 @@ export default function AltTextGenerator({ toast }) {
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
       const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
-      toast?.(why)
+      toast?.(why, 'error')
       return false
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
