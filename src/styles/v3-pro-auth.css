@@ -105,7 +105,7 @@
 .pf .report-problem,.pp .report-problem{display:none;align-items:center;min-height:44px;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;color:var(--v3-ink);cursor:pointer;text-decoration:none}
 .pf .report-problem:focus-visible,.pp .report-problem:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media(hover:hover){.pf .report-problem:hover,.pp .report-problem:hover{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:640px),(max-height:500px){.pf .report-problem,.pp .report-problem{display:inline-flex}}
+@media(pointer:coarse),(max-width:1439px),(max-height:500px){.pf .report-problem,.pp .report-problem{display:inline-flex}}
 
 /* ---- The wall ------------------------------------------------------------ */
 .pw{position:absolute;inset:0;overflow:hidden;background:var(--v3-raised);pointer-events:none}

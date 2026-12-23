@@ -31,8 +31,8 @@ import { go, watch, expectRendered } from './helpers.js'
 
 const PERSONA = 'someone who followed a dead link and is looking for a way out'
 
-// The widths the collision was measured at, plus 1080 tall where it also bit.
-const CASES = [[981, 900], [1440, 900], [1920, 1080]]
+// Widths where the button is drawn (1440 and up), plus 1080 tall.
+const CASES = [[1440, 900], [1920, 1080]]
 
 // The site footer is on reading and legal pages only, and a 404 is neither, so
 // the shortest footer page is /credits. The fault guarded is the same: the

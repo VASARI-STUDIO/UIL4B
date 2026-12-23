@@ -92,15 +92,18 @@ const NO_BUTTON = new Set([
 
 // ROUTES WHERE THE BUTTON STAYS BUT STEPS ASIDE ON A SMALL SCREEN.
 //
-// The sign-in and payment forms fill a phone's width, and the fixed bubble sat
-// over their fields and submit button at 320x640 and 390x640. They keep the
-// button on a roomy screen (a visitor with a sign-in problem can still report
-// it); on a small one global.css hides it and a quiet "Report a problem" link
+// The sign-in and payment forms fill a small screen, so the fixed bubble would
+// sit over their fields and submit button. global.css draws it there only where
+// there is room, and on a small screen a quiet "Report a problem" link
 // (ReportProblemLink) in the form itself opens this same dialog. The right-click
 // menu is no substitute there: a touch-only phone does not offer it.
 // A pattern, not a second literal list: the test beside NO_BUTTON reads every
 // quoted path in this file as a route the button is absent from.
 const FORM_ROUTE = /^\/(?:login|checkout)$/
+
+// Routes whose page column reaches further right, so the button needs a wider
+// window before it can sit beside the content (widths in global.css).
+const WIDER = { '/projects': 'w1520', '/community': 'w1720' }
 
 export default function FeedbackButton() {
   const location = useLocation()
@@ -143,7 +146,8 @@ export default function FeedbackButton() {
       {showButton && (
         <button
           type="button"
-          className={'global-feedback-btn' + (onForm ? ' global-feedback-btn--form' : '')}
+          className={'global-feedback-btn' + (onForm ? ' global-feedback-btn--form' : '') +
+            (Object.hasOwn(WIDER, path) ? ` global-feedback-btn--${WIDER[path]}` : '')}
           onClick={openFromButton}
           onPointerEnter={warmFeedbackModal}
           onFocus={warmFeedbackModal}

@@ -38,6 +38,9 @@
 
 const entries = new Map()
 const listeners = new Set()
+// What the page on screen does with a channel's news: 'said' (the page says a
+// failed read itself) or 'foot' (the notice sits at the foot of a phone screen).
+const claims = new Map()
 
 /* THE SNAPSHOT IS CACHED, and it has to be.
  *
@@ -52,7 +55,10 @@ function build() {
   const all = [...entries.entries()].map(([channel, e]) => ({ channel, ...e }))
   const errors = all.filter((e) => e.level === 'error')
   const notices = all.filter((e) => e.level === 'notice')
-  return { errors, notices, first: errors[0] || notices[0] || null }
+  // A failed save is never `readOnly`, so no page can take it off the screen.
+  const shown = [...errors, ...notices].find((e) => !(e.readOnly && claims.get(e.channel) === 'said'))
+  const first = shown ? { ...shown, foot: claims.get(shown.channel) === 'foot' } : null
+  return { errors, notices, first }
 }
 
 function emit() {
@@ -75,15 +81,24 @@ export function subscribeSync(fn) {
   return () => listeners.delete(fn)
 }
 
+/** A page takes over how one channel is shown. Returns the release. */
+export function claimSyncChannel(channel, how) {
+  claims.set(channel, how)
+  emit()
+  return () => { claims.delete(channel); emit() }
+}
+
 /**
  * Sync is failing on this channel, and here is the sentence that says so.
  *
  * @param {string} channel  'projects' | 'preferences'
  * @param {string} message  written by projectSync.syncFailureMessage()
  * @param {function} [retry] called by the notice's Try again button
+ * @param {object} [about] `readOnly`: only a read failed and nothing is waiting
+ *   to be sent. `refused`: the account refused it.
  */
-export function reportSyncFailure(channel, message, retry) {
-  entries.set(channel, { level: 'error', message, retry: retry || null, at: Date.now() })
+export function reportSyncFailure(channel, message, retry, { readOnly = false, refused = false } = {}) {
+  entries.set(channel, { level: 'error', message, retry: retry || null, readOnly, refused, at: Date.now() })
   emit()
 }
 

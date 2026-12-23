@@ -112,12 +112,14 @@ export function ColourDemo() {
         <b>{T_LABELS[pick]} {stop.toUpperCase()}</b>
         <span>{best.name} text on it: {best.ratio.toFixed(2)}:1, {verdict(best.ratio)}</span>
       </p>
-      <div className="hlr-leaves">
-        <h3>Leaves as</h3>
-        <ul>
-          {files.map((f) => <li key={f.id}>{f.name}</li>)}
-        </ul>
-      </div>
+      {files.length > 0 && (
+        <div className="hlr-leaves">
+          <h3>Leaves as</h3>
+          <ul>
+            {files.map((f) => <li key={f.id}>{f.name}</li>)}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

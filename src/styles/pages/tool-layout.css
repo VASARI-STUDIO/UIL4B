@@ -692,7 +692,6 @@
   /* Everything else that floats at the foot of the screen rides above the dock. */
   html.has-tool-dock:not(.bkit-on) { scroll-padding-bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 8px); }
   html.has-tool-dock:not(.bkit-on) body .toast { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 12px + var(--toast-lift)); }
-  html.has-tool-dock:not(.bkit-on) body .global-feedback-btn { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 14px); }
   html.has-tool-dock:not(.bkit-on) body .bill-banner { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 20px); }
 }
 @media (max-width: 520px) {

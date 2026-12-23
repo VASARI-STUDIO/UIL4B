@@ -84,7 +84,8 @@ const noSideways = (page) => page.evaluate(() => document.documentElement.scroll
  * floating button is hidden. Returns the control that opened it.
  */
 async function openFeedback(page, { phone }) {
-  await go(page, '/community')
+  // /community draws the floating button only from 1720px, so the desktop opens it from /credits.
+  await go(page, phone ? '/community' : '/credits')
   if (!phone) {
     const opener = page.getByRole('button', { name: 'Share feedback' })
     await opener.click()
