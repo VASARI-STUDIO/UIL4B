@@ -9,16 +9,16 @@ export const saved = JSON.parse(readFileSync(join(REPO, 'tests/fixtures/icon-sea
 
 export async function loadSearch(root = REPO) {
   const load = path => import(pathToFileURL(join(root, 'src', path)).href)
-  const [concepts, rank, search, collapse, order, editable, regular, lexiconData] = await Promise.all([
+  const [concepts, rank, search, collapse, order, editable, regular] = await Promise.all([
     'data/iconConcepts.js', 'utils/iconSearchRank.js', 'utils/iconSearch.js', 'utils/iconWeightCollapse.js',
-    'utils/iconPackOrder.js', 'utils/iconEditable.js', 'data/iconRegularRules.js', 'data/iconLexicon.js'].map(load))
+    'utils/iconPackOrder.js', 'utils/iconEditable.js', 'data/iconRegularRules.js'].map(load))
   const page = readFileSync(join(root, 'src/pages/IconLibrary.jsx'), 'utf8').replace(/\r\n/g, '\n')
   const between = (from, to) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)))
   const matchesWeight = new Function('matchesRegular', `${between('const WEIGHT_RULES =', 'function buildSvgUrl')}; return matchesWeight`)(regular.matchesRegular)
   const drawnWeight = new Function(`${between('const drawnWeight =', 'const weightPacks =')}; return drawnWeight`)()
   const allPacks = [...page.match(/const INTERFACE_PACKS = \[(.*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1])
   const body = between('useCallback(function doSearch(', '  // Consume the homepage draft').trim()
-  const lexicon = search.buildLexicon({ groups: lexiconData.ICON_SYNONYM_GROUPS, vocabulary: lexiconData.ICON_VOCABULARY })
+  const lexicon = await search.loadLexicon()
 
   /** The tiles a search for `word` puts in the grid, in order, and the requests it made. */
   return async function run(word, scope = {}) {
@@ -43,7 +43,7 @@ export async function loadSearch(root = REPO) {
       setIcons: icons => { if (icons.length) finish(icons) },
       renderLocal: () => finish([]),
     }
-    for (const name of ['setSearchTease', 'setTeasePending', 'setSearchCorrection', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
+    for (const name of ['setSearchTease', 'setTeasePending', 'setSearchRead', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
     const callback = new Function(...Object.keys(deps), `return ${body}`)(...Object.values(deps))
     callback(word, scope)
     const tiles = await done

@@ -1,5 +1,5 @@
 // Saves the icon service's answers (ids only) for the search order tests, which run offline.
-//   node scripts/icon-search-fixtures.mjs            every curated word not yet saved
+//   node scripts/icon-search-fixtures.mjs            every curated or saved word
 //   node scripts/icon-search-fixtures.mjs --fresh    ask everything again
 // Answers are trimmed to the first few sets per name, so the file stays small and keeps every name.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,7 +16,7 @@ const PREFERRED = ['lucide', 'tabler', 'ph', 'heroicons', 'iconoir', 'mdi', 'mat
 
 const saved = existsSync(FILE) && !process.argv.includes('--fresh') ? JSON.parse(readFileSync(FILE, 'utf8')) : { words: {}, answers: {} }
 // Extra words may be named after the script: node scripts/icon-search-fixtures.mjs kitten pasword
-const words = [...new Set([...MAIN_SHAPE_WORDS, ...process.argv.slice(2).filter(arg => !arg.startsWith('--'))])]
+const words = [...new Set([...MAIN_SHAPE_WORDS, ...Object.keys(saved.words), ...process.argv.slice(2).filter(arg => !arg.startsWith('--'))])]
 
 function trim(ids) {
   const perName = new Map()
@@ -45,7 +45,7 @@ async function ask(term) {
 
 const started = Date.now()
 for (const word of words) {
-  if (saved.words[word]) continue
+  // Every word is worked out again, so a change in what is asked is picked up; saved answers are reused.
   // Stop before a long run is cut off; run again to carry on.
   if (Date.now() - started > 75_000) break
   clearSearchCache()

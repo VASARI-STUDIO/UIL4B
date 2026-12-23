@@ -238,7 +238,7 @@ function useProjectColours() {
    in Export group and Save to project; the premade group itself is never changed. */
 function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape }) {
   const [q, setQ] = useState('')
-  const [answer, setAnswer] = useState({ q: '', refs: [], synonym: '', failed: false })
+  const [answer, setAnswer] = useState({ q: '', refs: [], failed: false })
   const [attempt, setAttempt] = useState(0)
   const term = q.trim()
   const asking = term.length >= 2
@@ -247,11 +247,11 @@ function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape 
     let live = true
     const timer = setTimeout(() => {
       searchGroupLibrary(term, tier)
-        .then(async ({ refs, synonym }) => {
+        .then(async ({ refs }) => {
           await loadGroupGlyphs(refsToPlan(refs))
-          if (live) setAnswer({ q: term, refs, synonym, failed: false })
+          if (live) setAnswer({ q: term, refs, failed: false })
         })
-        .catch(() => { if (live) setAnswer({ q: term, refs: [], synonym: '', failed: true }) })
+        .catch(() => { if (live) setAnswer({ q: term, refs: [], failed: true }) })
     }, 300)
     return () => { live = false; clearTimeout(timer) }
   }, [term, asking, tier, attempt])
@@ -281,13 +281,10 @@ function GroupFind({ id, tier, owned, added, onAdd, onRemove, onClear, onEscape 
       <div className="igp-find-status" aria-live="polite">
         {!asking && <p className="igp-find-note">Type two letters or more. Icons you add are included when you export or save this group.</p>}
         {asking && !current && <p className="igp-find-note">Searching…</p>}
-        {current?.failed && <Refused onRetry={() => { setAnswer({ q: '', refs: [], synonym: '', failed: false }); setAttempt((n) => n + 1) }} />}
+        {current?.failed && <Refused onRetry={() => { setAnswer({ q: '', refs: [], failed: false }); setAttempt((n) => n + 1) }} />}
         {current && !current.failed && !shown.length && (
           <p className="igp-find-note">
             {current.refs.length ? 'Everything that matched is already in this group.' : `No icons match “${term}”.`}
-            {current.synonym && (
-              <>{' '}<button type="button" className="igp-find-try" onClick={() => setQ(current.synonym)}>Try “{current.synonym}”</button></>
-            )}
           </p>
         )}
         {added.length > 0 && (

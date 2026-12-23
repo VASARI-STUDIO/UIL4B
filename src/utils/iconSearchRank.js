@@ -1,5 +1,6 @@
 import { mainShapeFor } from '../data/iconMainShapes.js'
 import { COLORED_PACKS } from './iconEditable.js'
+import { respellName } from '../data/iconSpellings.js'
 import { stemWord } from './iconSearch.js'
 
 /** Popularity source hook: replace this reader when server counts are available. */
@@ -46,7 +47,7 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
   // Icons are mostly named in the singular, so robots means robot. A word some icon is named for
   // (glasses, news) leads as itself, and its singular follows.
   const singular = typed.split('-').map(stemWord).join('-')
-  const word = singular !== typed && !ids.some(id => lookOf(id.split(':')[1].toLowerCase()) === typed) ? singular : typed
+  const word = singular !== typed && !ids.some(id => lookOf(respellName(id.split(':')[1].toLowerCase())) === typed) ? singular : typed
   const reversed = word.split('-').reverse().join('-')
   const shape = mainShapeFor(typed) ?? mainShapeFor(word)
   // A concept word with no entry of its own is led by its first name; an alias or phrase by itself.
@@ -71,8 +72,9 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     if (nearSet.has(key) && holds) return [2, 0]
     // The main drawing with something added (a snowflake with a sun) is a thing that holds the word.
     const added = (shape?.main ?? []).some(stem => stem !== word && look.startsWith(`${stem}-`))
-    // A short word starts too many others (cat in category) unless a new part follows it.
-    if ((word.length > 3 ? look.startsWith(word) : look.startsWith(`${word}-`)) && !added) return [3, 0]
+    // A short word starts too many others (cat in category), and so does a plural (boots in
+    // bootstrap), unless a new part follows it.
+    if ((word.length > 3 && word === singular ? look.startsWith(word) : look.startsWith(`${word}-`)) && !added) return [3, 0]
     if (hasParts(look, word) || (holds && added)) return [4, 0]
     if (look === singular) return [5, -1]
     if (nearSet.has(key)) return [5, near.map(sorted).indexOf(key)]
@@ -83,7 +85,8 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
   const packRank = pack => (COMMON_PACKS.indexOf(pack) + 1 || COMMON_PACKS.length + 1)
   const items = ids.map((id, index) => {
     const [pack, name] = id.split(':')
-    const lower = name.toLowerCase()
+    // A name filed under a wrong spelling ranks as if spelled right.
+    const lower = respellName(name.toLowerCase())
     // brand-github and logo-github are the mark itself.
     const drawn = lookOf(lower)
     const look = shape ? drawn : drawn.replace(MARK, '')
@@ -91,7 +94,7 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     const count = Number(copyCounts?.[id])
     // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
     const plain = /\d/.test(lower) ? 2 : lower === drawn && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
-    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: name.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
+    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: lower.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
   })
   // Which repeat of its look each icon is within its step, best-known set first.
   const seen = new Map()
