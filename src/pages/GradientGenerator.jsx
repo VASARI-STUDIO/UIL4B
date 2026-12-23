@@ -871,7 +871,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // straight away instead of only after the user hunts it down and clicks it.
   const handleEls = useRef(new Map())
   const focusStopRef = useRef(null)
-  const focusRemovedRowRef = useRef(false)
+  const focusRemovedRowRef = useRef(null)
   const holdListRef = useRef(false)
 
   // The name of the project this gradient was saved as, for the Spec card.
@@ -1310,13 +1310,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // The selection follows the rows: removing a row above the active one moves
   // it up with them, and removing the active one hands it to the row that slides
   // into its place (or the new last row), so the list does not jump back to row 1.
-  // `keepFocus` is set when the keyboard pressed the row's ×: the rows are keyed
-  // by index, so the pressed button can unmount, and focus is handed on below.
+  // `keyRow` is the row the keyboard pressed Remove on: the rows are keyed by index,
+  // so the pressed button can unmount, and focus is handed on below to the row that
+  // moved into its place (or the new last row).
   // A selection goes together, but never below two stops: it removes as many as
   // it can and says why the rest stayed.
-  // `holdList` is set when a pointer pressed the row's ×: the list then stays put,
-  // so the next press at the same place is on the row that moved up into it.
-  const removeStops = useCallback((idxs, keepFocus = false, holdList = false) => {
+  // `holdList` is set when Remove was pressed in the list: the list then stays put,
+  // so the next press is on the row that moved up, not wherever the selected stop is.
+  const removeStops = useCallback((idxs, keyRow = null, holdList = false) => {
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
@@ -1324,7 +1325,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       say('A gradient needs at least two stops.')
       return
     }
-    if (keepFocus) focusRemovedRowRef.current = true
+    if (keyRow != null) focusRemovedRowRef.current = Math.min(keyRow - remove.filter((r) => r < keyRow).length, stops.length - remove.length - 1)
     holdListRef.current = holdList
     beginEdit(false)
     setStops(prev => prev.length - remove.length >= MIN_STOPS ? prev.filter((_, i) => !remove.includes(i)) : prev)
@@ -1965,13 +1966,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // (and the page) is the same height at 2 stops and at 12. `stopScroll` says
   // which edges have more rows past them (the CSS fades and rules that edge) and
   // `first`, the top visible row, for the "1–3 of 12" count in the header.
-  // After a keyboard remove, focus lands on the active row's ×, or on its label
+  // After a keyboard remove, focus lands on the × of the row that moved up, or on its label
   // button when the × has just gone inert at two stops. A pointer remove leaves
   // focus alone.
   useEffect(() => {
-    if (!focusRemovedRowRef.current) return
-    focusRemovedRowRef.current = false
-    const row = stopListRef.current?.querySelector('.grd-stop.is-on')
+    const at = focusRemovedRowRef.current
+    if (at == null) return
+    focusRemovedRowRef.current = null
+    const row = stopListRef.current?.children[at]
     const x = row?.querySelector('.grd-stop-x')
     const target = x && x.getAttribute('aria-disabled') !== 'true' ? x : row?.querySelector('.grd-stop-select')
     target?.focus()
@@ -2005,7 +2007,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }, [syncStopScroll])
   // Bring the active stop's row into the window (a stop just added, or one picked
   // on the rail) by scrolling the window alone: scrollIntoView would also move
-  // the page. Instant under reduced motion. Not after a pointer pressed Remove (see removeStops).
+  // the page. Instant under reduced motion. Not after Remove was pressed in the list (see removeStops).
   useEffect(() => {
     if (holdListRef.current) { holdListRef.current = false; return }
     const win = stopListRef.current
@@ -2156,7 +2158,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       stopListRef.current?.querySelector(`.grd-stop-select[data-stop="${to}"]`)?.focus()
     } else if (row && multi && picked.includes(Number(row.dataset.stop)) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault()
-      removeStops(picked, true)
+      removeStops(picked, Number(row.dataset.stop), true)
     }
   }
 
@@ -2319,7 +2321,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 <button
                   type="button"
                   className="grd-iconbtn grd-stop-x"
-                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0, e.detail !== 0)}
+                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0 ? i : null, true)}
                   aria-disabled={stops.length <= MIN_STOPS || undefined}
                   aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
                   aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}

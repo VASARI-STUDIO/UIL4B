@@ -1301,3 +1301,45 @@ for (const [w, h] of [[390, 844], [390, 664], [320, 568]]) {
     })
   })
 }
+
+for (const [w, h, touch] of [[1440, 900, false], [768, 1024, true], [390, 664, true]]) {
+  test.describe(`removing stops with the keyboard at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })
+
+    /** Six stops, the last one selected, so the selected row is never the one being removed. */
+    async function sixStops(page, selected = 5) {
+      await open(page)
+      while ((await stopRows(page).count()) < 6) await addButton(panelOf(page)).click()
+      await page.locator('.grd-stop-select').nth(selected).click()
+      await windowSettled(page)
+      return page.locator('.grd-stop-hex').allTextContents()
+    }
+    const hexes = (page) => page.locator('.grd-stop-hex').allTextContents()
+
+    test('each Enter on Remove takes the next colour, and focus stays in view', async ({ page }) => {
+      const start = await sixStops(page)
+      await removeButtons(panelOf(page)).nth(1).focus()
+      for (let n = 1; n <= 4; n++) {
+        await page.keyboard.press('Enter')
+        await expect.poll(() => hexes(page), `after ${n} presses`).toEqual([start[0], ...start.slice(n + 1)])
+        const now = page.locator('.grd-stop').nth(1).locator(n < 4 ? '.grd-stop-x' : '.grd-stop-select')
+        await expect(now, 'focus is on the row that moved up, or its label once two are left').toBeFocused()
+        await windowSettled(page)
+        await expect(now).toBeInViewport({ ratio: 0.9 })
+      }
+      await page.keyboard.press('Enter')
+      await expect(stopRows(page), 'two always stay').toHaveCount(2)
+    })
+
+    test('removing the bottom row moves focus to the new bottom row, with the first stop still selected', async ({ page }) => {
+      const start = await sixStops(page, 0)
+      await removeButtons(panelOf(page)).last().focus()
+      for (let n = 1; n <= 2; n++) {
+        await page.keyboard.press('Enter')
+        await expect.poll(() => hexes(page)).toEqual(start.slice(0, 6 - n))
+        await expect(removeButtons(panelOf(page)).last()).toBeFocused()
+      }
+      await expect(page.locator('.grd-stop-select').first()).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
+}
