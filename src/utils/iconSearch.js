@@ -17,7 +17,7 @@
 // by loadLexicon() when the search field is first used. A search waits briefly for them, so a
 // misspelt word can be asked for as the word meant; without them it goes out as typed.
 
-import { ICON_WRONG_SPELLINGS, RIGHT_SPELLING, respellName } from '../data/iconSpellings.js'
+import { RIGHT_SPELLING, respellName } from '../data/iconSpellings.js'
 
 /** The most /search requests one query may cost. */
 export const MAX_SEARCH_REQUESTS = 3
@@ -144,7 +144,7 @@ const moreThanTwo = (mask) => {
  * for a misspelt word. `groups` is an array of arrays of terms; `vocabulary` is a
  * space-separated string, most common word first.
  */
-export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '' } = {}) {
+export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '', misspelt = '' } = {}) {
   const termGroups = new Map()
   groups.forEach((group, gi) => {
     for (const term of group) {
@@ -222,7 +222,7 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
   /** The likeliest intended word for a misspelling, or ''. */
   const correct = (word) => guesses(word)[0]?.word ?? ''
 
-  return { synonymsOf, known, correct, guesses }
+  return { synonymsOf, known, correct, guesses, misspelt: misspelt.split(' ').filter(Boolean) }
 }
 
 let lexiconPromise = null
@@ -237,7 +237,7 @@ export function loadLexicon() {
     lexiconPromise = import('../data/iconLexicon.js')
       .then((m) => {
         lexiconLoaded = buildLexicon({
-          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS,
+          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS, misspelt: m.ICON_MISSPELT_NAMES,
         })
         return lexiconLoaded
       })
@@ -313,7 +313,8 @@ export function synonymVariants(words, lexicon) {
 export function planSearch(query, lexicon) {
   const typed = tokenise(query)
   const guesses = typed.map((word) => {
-    if (!lexicon) return []
+    // Words joined by a hyphen are an icon's own name, pasted in: they are meant as they are.
+    if (!lexicon || /[a-z]-[a-z]/i.test(query)) return []
     // A plural of a known word is that word, not a slip.
     if (!RIGHT_SPELLING.has(word) && lexicon.known(stemWord(word))) return []
     return lexicon.guesses(word)
@@ -332,12 +333,14 @@ export function planSearch(query, lexicon) {
   }
 }
 
-/** The same words as icon names misspell them, one variant per wrong spelling. */
-export function spellingVariants(words) {
-  return words.flatMap((word, i) => (ICON_WRONG_SPELLINGS[word] || ICON_WRONG_SPELLINGS[stemWord(word)] || []).map((wrong) => {
-    const all = [...words.slice(0, i), wrong, ...words.slice(i + 1)]
-    return { kind: 'spelling', words, query: all.join(' ') }
-  }))
+/** The icons filed under a wrong spelling of these words, from the saved list, so nothing is asked for them. */
+export function misspeltIds(words, lexicon, packs = null) {
+  const forms = words.map((word) => [word, stemWord(word)])
+  const holds = (parts) => forms.every((form) => form.some((word) => parts.includes(word)))
+  return (lexicon?.misspelt ?? []).filter((id) => {
+    const [pack, name] = id.split(':')
+    return (!packs || packs.includes(pack)) && holds(respellName(name).split('-')) && !holds(name.split('-'))
+  })
 }
 
 // Whether the words as typed have enough of their own to be meant as they are.
@@ -478,12 +481,13 @@ function asker(scopeKey, fetchIds) {
  *             Its rejection for the first words asked rejects the search; for any other
  *             variant it is treated as no answer.
  *   packOrder preferred pack order for ranking
+ *   packs     the packs this search may show, or null for any
  *   lexicon   the loaded word lists, null to do without, or omitted to load them
  *
  * Resolves { ids, query, requests }. `query` is the words the answer is for. `requests` counts
  * the fetchIds calls this search made or would have made, never above MAX_SEARCH_REQUESTS.
  */
-export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = [], lexicon } = {}) {
+export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = [], packs = null, lexicon } = {}) {
   if (!tokenise(query).length) return { ids: [], query: '', requests: 0 }
   const ask = asker(scopeKey, fetchIds)
   const quiet = (p) => p.catch(() => [])
@@ -500,7 +504,6 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   const stemKey = stem ? [...stem.words].sort().join(' ') : ''
   const variants = [
     ...(plan.other ? [{ kind: 'literal', words: plan.other.split(' '), query: plan.other }] : []),
-    ...spellingVariants(words),
     ...(stem ? [stem] : []),
     // A synonym that spells the singular again is the same request; it must not take a slot.
     ...synonymVariants(words, lex).filter((v) => [...v.words].sort().join(' ') !== stemKey),
@@ -511,6 +514,7 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   const [literalIds, typedIds, ...rest] = await Promise.all([literalAnswer, typedAnswer || [], ...variants.map((v) => quiet(ask(v.query)))])
   const requests = 1 + (plan.typed ? 1 : 0) + variants.length
   const sources = [{ ...literal, ids: literalIds }, ...variants.map((v, i) => ({ ...v, ids: rest[i] }))]
+  sources.push({ ...(stem ?? literal), kind: 'spelling', ids: misspeltIds(words, lex, packs) })
 
   if (plan.typed) {
     const own = { kind: 'literal', words: tokenise(query), query: plan.typed, ids: typedIds }

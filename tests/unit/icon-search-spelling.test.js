@@ -2,7 +2,7 @@
 // saved pack name lists, so this runs offline.
 //
 // MUTATION: planSearch returns the words as typed         -> the misspellings and two-word tests fail.
-// MUTATION: spellingVariants returns []                   -> "filed under a wrong spelling" fails.
+// MUTATION: misspeltIds returns []                        -> "filed under a wrong spelling" fails.
 // MUTATION: meantAsTyped returns false                    -> "a brand or a word with plenty" fails.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -34,7 +34,7 @@ const pairs = (text) => text.split(' ').map((pair) => pair.split(':'))
 const MISSPELT = pairs('recieve:receive umbrela:umbrella calender:calendar snowflke:snowflake chiler:chiller resturant:restaurant bycicle:bicycle ambulence:ambulance accomodation:accommodation seach:search serach:search setings:settings settigns:settings mesage:message messege:message pasword:password passwrod:password emial:email envelop:envelope envolope:envelope telphone:telephone camra:camera camrea:camera vidoe:video musci:music pictrue:picture imge:image downlod:download dowload:download uplaod:upload delte:delete trsah:trash garabge:garbage pencl:pencil pensil:pencil scisors:scissors sissors:scissors documnet:document foldr:folder fodler:folder notfication:notification notifcation:notification alrm:alarm clok:clock calandar:calendar calnder:calendar shedule:schedule buton:button swich:switch toogle:toggle chekbox:checkbox dashbord:dashboard analitics:analytics grpah:graph chrat:chart wallat:wallet paymnet:payment credti:credit dolar:dollar shoping:shopping baskte:basket delivary:delivery packge:package locaton:location loaction:location navigaton:navigation aiplane:airplane trian:train motorcyle:motorcycle helicoptor:helicopter hosptial:hospital medicin:medicine docter:doctor stethascope:stethoscope thermomiter:thermometer temprature:temperature wether:weather thunderstrom:thunderstorm sunglases:sunglasses mountian:mountain cofee:coffee hambuger:hamburger vegtable:vegetable choclate:chocolate elefant:elephant penguine:penguin flowr:flower heratbeat:heartbeat freind:friend porfile:profile acount:account securty:security sheild:shield microphon:microphone speker:speaker keybord:keyboard batery:battery wirless:wireless databse:database buliding:building libary:library magnifing:magnifying umbrlla:umbrella')
 
 test('100 common misspellings lead with the right word, within the request cap', async () => {
-  assert.equal(MISSPELT.length, 100)
+  assert.ok(MISSPELT.length >= 100)
   const missed = []
   for (const [typed, meant] of MISSPELT) {
     const out = await run(typed)
@@ -65,11 +65,10 @@ test('a brand or a word with plenty of its own icons is left alone', async () =>
 })
 
 test('icons filed under a wrong spelling are found under the right word, in one order both ways', async () => {
-  const extra = [['uil:calender', 'calender'], ['streamline:payment-recieve-7', 'payment-recieve-7'], ['uim:calender', 'calender']]
-  const right = await run('calendar', extra)
-  assert.ok(right.ids.slice(0, 13).includes('uil:calender'), 'ranked as if spelled right')
-  assert.deepEqual((await run('calender', extra)).ids, right.ids)
-  assert.ok((await run('receive', extra)).ids.includes('streamline:payment-recieve-7'))
+  const right = await run('calendar')
+  assert.ok(right.ids.indexOf('uil:calender') < right.ids.indexOf('ph:calendar-bold'), 'ranked as if spelled right')
+  assert.deepEqual((await run('calender')).ids, right.ids)
+  assert.ok((await run('shield')).ids.includes('lets-icons:chield'))
   assert.ok((await run('dimond')).ids.includes('lucide:diamond'))
 })
 
@@ -98,4 +97,16 @@ test('working out a correction takes a few milliseconds', () => {
   const start = performance.now()
   for (const word of words) lexicon.correct(word)
   assert.ok((performance.now() - start) / words.length < 20)
+})
+
+test('they are known in advance: no extra request, and only from the packs being searched', async () => {
+  assert.ok(!(await run('shield')).asked.includes('chield'))
+  clearSearchCache()
+  const out = await searchIcons({ query: 'shield', lexicon, packs: ['ph'], fetchIds: async () => ['ph:shield'] })
+  assert.deepEqual(out.ids, ['ph:shield'])
+})
+
+test("an icon's own name, pasted with its hyphens, is searched as it is", async () => {
+  assert.equal((await run('magnifer-bold')).query, 'magnifer bold')
+  assert.equal((await run('magnifer')).query, 'magnifier')
 })

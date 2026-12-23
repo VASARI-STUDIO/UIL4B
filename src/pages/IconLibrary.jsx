@@ -4999,7 +4999,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         const plan = planSearch(q, lexicon)
         literalQuery = plan.query
         terms = expandQuery(plan.query === tokenise(q).join(' ') ? q : plan.query).terms
-        return searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS, lexicon })
+        return searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS, packs: (params.get('prefix') ?? params.get('prefixes'))?.split(',') ?? null, lexicon })
       })
       .then((answer) => {
         if (!answer || rid !== reqId.current) return

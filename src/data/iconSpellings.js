@@ -1,8 +1,8 @@
 // Spellings the icon search knows about. Small and static: the ranking reads it too.
 
 // Right word -> wrong spellings that icon names are filed under. Found with
-// scripts/find-icon-misspellings.mjs and checked by hand; a search for the right word asks for
-// these too and ranks their icons as if spelled right.
+// scripts/find-icon-misspellings.mjs and checked by hand; a search for the right word finds
+// their icons too (scripts/save-icon-misspelt-names.mjs) and ranks them as if spelled right.
 export const ICON_WRONG_SPELLINGS = {
   archive: ['arhive'],
   balloon: ['ballon'],
@@ -28,6 +28,7 @@ export const ICON_WRONG_SPELLINGS = {
   hourglass: ['hhourglass'],
   label: ['lable'],
   liquid: ['lidquid'],
+  magnifier: ['magnifer'],
   mapping: ['maping'],
   pavilion: ['pavilon'],
   portrait: ['potrait'],

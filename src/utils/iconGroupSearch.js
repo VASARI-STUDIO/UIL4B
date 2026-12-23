@@ -67,7 +67,7 @@ export async function searchGroupLibrary(query, tier, { fetchImpl = null } = {})
   }
   const packs = groupSearchPacks(tier)
   const { ids } = await searchIcons({
-    query, scopeKey: `group|${packs.join(',')}`, fetchIds: fetchRefs, packOrder: packs,
+    query, scopeKey: `group|${packs.join(',')}`, fetchIds: fetchRefs, packOrder: packs, packs,
   })
   return { refs: ids.slice(0, GROUP_SEARCH_LIMIT) }
 }

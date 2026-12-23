@@ -226,10 +226,10 @@ test('a misspelt word is asked for as the word meant, with no offer', async () =
 test('the few icons filed under the slip itself come after the right word', async () => {
   clearSearchCache()
   const out = await searchIcons({
-    query: 'calender', scopeKey: 'mix', lexicon, packOrder: PACKS,
-    fetchIds: async (w) => (w === 'calender' ? ['mdi:calender-old'] : w === 'calendar' ? ['lucide:calendar'] : []),
+    query: 'calandar', scopeKey: 'mix', lexicon, packOrder: PACKS,
+    fetchIds: async (w) => (w === 'calandar' ? ['mdi:calandar-old'] : w === 'calendar' ? ['lucide:calendar'] : []),
   })
-  assert.deepEqual(out.ids, ['lucide:calendar', 'mdi:calender-old'])
+  assert.deepEqual(out.ids, ['lucide:calendar', 'mdi:calandar-old'])
 })
 
 test('the same query is asked once, and a failed ask is asked again', async () => {

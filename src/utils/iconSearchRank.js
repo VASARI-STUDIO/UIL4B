@@ -44,10 +44,10 @@ const toneOf = (pack, name) => (COLORED_PACKS.has(pack) || pack === 'icon-park' 
  */
 export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } = {}) {
   const typed = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-') || concept?.key || ''
-  // Icons are mostly named in the singular: robots means robot, but news and canvas are words of their own.
+  // Icons are mostly named in the singular, so robots means robot. A word some icon is named for
+  // (glasses, news) leads as itself, and its singular follows.
   const singular = typed.split('-').map(stemWord).join('-')
-  const named = form => ids.filter(id => hasParts(respellName(id.split(':')[1].toLowerCase()), form)).length
-  const word = singular !== typed && named(singular) > named(typed) ? singular : typed
+  const word = singular !== typed && !ids.some(id => lookOf(respellName(id.split(':')[1].toLowerCase())) === typed) ? singular : typed
   const reversed = word.split('-').reverse().join('-')
   const shape = mainShapeFor(typed) ?? mainShapeFor(word)
   // A concept word with no entry of its own is led by its first name; an alias or phrase by itself.
@@ -72,11 +72,13 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     if (nearSet.has(key) && holds) return [2, 0]
     // The main drawing with something added (a snowflake with a sun) is a thing that holds the word.
     const added = (shape?.main ?? []).some(stem => stem !== word && look.startsWith(`${stem}-`))
-    // A short word starts too many others (cat in category) unless a new part follows it.
-    if ((word.length > 3 ? look.startsWith(word) : look.startsWith(`${word}-`)) && !added) return [3, 0]
+    // A short word starts too many others (cat in category), and so does a plural (boots in
+    // bootstrap), unless a new part follows it.
+    if ((word.length > 3 && word === singular ? look.startsWith(word) : look.startsWith(`${word}-`)) && !added) return [3, 0]
     if (hasParts(look, word) || (holds && added)) return [4, 0]
+    if (look === singular) return [5, -1]
     if (nearSet.has(key)) return [5, near.map(sorted).indexOf(key)]
-    if (stems.some(stem => hasParts(look, stem))) return [6, 0]
+    if (hasParts(look, singular) || stems.some(stem => hasParts(look, stem))) return [6, 0]
     return [holds ? 7 : 8, 0]
   }
 

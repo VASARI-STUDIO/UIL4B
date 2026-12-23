@@ -55,6 +55,9 @@ facebook | facebook brand-facebook logo-facebook | brand-facebook logo-facebook 
 youtube | youtube brand-youtube logo-youtube | brand-youtube logo-youtube |
 coffee cup | coffee-cup coffee | | cup-off
 shopping carts | shopping-cart | | shopping-bag
+glasses | glasses | | glass
+boots | boots | boot |
+shorts | shorts shorts-line | shorts-pants | shortcut
 news | newspaper news | | plus
 canvas | canvas | |
 check | check | tick done |
