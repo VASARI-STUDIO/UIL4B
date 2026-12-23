@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { wallLayout } from '../../utils/exportWall'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
-import { bookWithLayout, dealPages, spreadOf, wallColumns } from './kitWall'
+import { bookWithLayout, dealPages, sideLayout, spreadOf, wallColumns } from './kitWall'
 
-// The Export menu's dark stage: the page wall (one frame holds the whole book; real buttons lie over its pages), one page at a time,
+// The Export menu's stage, a light wall: the pages (sideways on a phone, scrolling down otherwise) (one frame holds the whole book; real buttons lie over its pages), one page at a time,
 // or the kit's website. Every plan sees the sample brand as ready-made pictures; "Your brand" is drawn by the server (useLivePage).
 
 const Icon = ({ d, size = 16, sw = 2 }) => (
@@ -35,7 +35,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setDevice, setOwn, phone, wide, view, setView, offline, onClose, full }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const a4 = shape === 'a4-portrait'
@@ -53,30 +53,35 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   // Typing in Edit content can shorten the book while one of its last pages is open: step back to the last one.
   useEffect(() => { if (one && liveOk && one > count) setOne(count) }, [one, liveOk, count, setOne])
 
-  const columns = wallColumns({ width, phone, a4 })
-  const pairs = a4 && wide && !phone
+  // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
+  const every = !web && !one && (desk || view === 'all')
+  const side = !web && !one && !every
+  const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
+  const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
 
-  const order = useMemo(() => dealPages(book, count, phone ? 2 : columns + 1), [book, count, phone, columns])
+  const order = useMemo(() => dealPages(book, count, side ? 2 : columns), [book, count, side, columns])
 
   const layout = useMemo(() => {
     if (!width || web) return { css: '', height: 0, boxes: [] }
     if (spread) {
       const p = spread.length
       const gap = 2
-      const fit = Math.min(width - 48, Math.max(120, (height - 64) * (size.w / size.h) * p) + (p - 1) * gap)
+      const fit = Math.min(width - (desk ? 80 : 32), Math.max(120, height * (size.w / size.h) * p) + (p - 1) * gap)
       const w = Math.max(120, Math.floor(fit))
       return { ...wallLayout({ count, size, columns, width: w, one: p > 1 ? spread : spread[0], gap, pad: 0, peek: 0 }), frameW: w }
     }
-    const pad = phone ? 16 : 24
-    return { ...wallLayout({ count, size, columns, width, order, lead: book.lead, gap: phone ? 8 : 12, pad, peek: phone ? 0 : 0.42 }), frameW: width }
-  }, [width, height, web, spread && spread.join(), count, size, columns, order, book, phone])
+    if (side) {
+      const run = sideLayout({ order, size, width, height })
+      return { ...run, frameW: run.width }
+    }
+    const pad = phone ? 16 : desk ? 24 : 32
+    return { ...wallLayout({ count, size, columns, width, order, lead: book.lead, gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
+  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, book, phone, desk])
 
   const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, layout.css) : ''), [liveOk, live.html, layout.css])
 
-  // Phone opening: the lead and two more; "See all" shows the rest.
-  const shown = phone && !one && view !== 'all' ? layout.boxes.slice(0, 3) : layout.boxes
-  const frameH = phone && !one && view !== 'all' ? Math.max(0, ...shown.map((b) => b.y + b.h)) + 4 : layout.height
+  const shown = layout.boxes
 
   // The arrow keys move between the pages of the wall; one tab stop.
   const [rove, setRove] = useState(0)
@@ -120,10 +125,12 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
+  // What the pages on show are, said in one line.
+  const about = !canLive ? 'Sample pages. Pro makes them in your brand' : !signedIn ? 'Log in to see every page in your brand' : null
+
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> You can still look through the pages.</>
     if (own && !canLive) return null
-    if (own && canLive && !signedIn) return 'These are the sample pages. Log in to see your own brand here.'
     if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
     if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
     if (drawing) return 'Drawing your pages…'
@@ -132,6 +139,17 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   const sampleFallback = !(liveOk || drawing) || !own || !canLive
   const label = `${kit.name}, ${count} pages`
+
+  const pictures = (sampleFallback || !srcDoc) && !drawing
+  const frame = srcDoc && !sampleFallback && (
+    <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
+  )
+  const turn = (d) => {
+    const to = d < 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
+    const off = to < 1 || to > count
+    return <button type="button" className="xk-ib" aria-label={d < 0 ? 'Previous page' : 'Next page'} aria-disabled={off || undefined} onClick={() => !off && setOne(to)}><Icon d={d < 0 ? ICON.l : ICON.r} /></button>
+  }
+  const grid = <Icon d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" size={18} />
 
   // ── what the stage shows
   let body
@@ -143,64 +161,79 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
-      <div className="xk-one">
-        <div className="xk-view" style={{ height: Math.max(0, height - 64) }}>
-          <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="img" aria-label={`${kit.name}, ${names1}`}>
-            {srcDoc && !sampleFallback && <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} style={{ width: layout.frameW, height: layout.height }} />}
-            {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
-              <img key={b.n} className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
-            ))}
-          </div>
-        </div>
-        <div className="xk-cap">
-          <button type="button" className="xk-ib" aria-label="Previous page" aria-disabled={spread[0] <= 1 || undefined} onClick={() => spread[0] > 1 && setOne(spread[0] - 1)}><Icon d={ICON.l} /></button>
-          <p id="xk-one-t" tabIndex={-1}><b>{names1}</b><span>, {spread.join(' and ')} of {count}</span></p>
-          <button type="button" className="xk-ib" aria-label="Next page" aria-disabled={spread[spread.length - 1] >= count || undefined} onClick={() => spread[spread.length - 1] < count && setOne(spread[spread.length - 1] + 1)}><Icon d={ICON.r} /></button>
-        </div>
+      <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="img" aria-label={`${kit.name}, ${names1}`}>
+        {frame}
+        {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
+          <img key={b.n} className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+        ))}
       </div>
     )
   } else {
     body = (
-      <>
-        <div className={`xk-wall ${a4 ? 'a4' : ''} ${srcDoc && !sampleFallback ? 'is-live' : ''}`} style={{ width: layout.frameW, height: frameH }} role="group" aria-label={`${label}. Use the arrow keys to move between them.`} onKeyDown={onWallKey}>
-          {srcDoc && !sampleFallback && <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden="true" style={{ width: layout.frameW, height: layout.height }} />}
-          {shown.map((b, i) => (
-            <button
-              key={b.n}
-              type="button"
-              className={`xk-pg ${drawing ? 'is-wait' : ''}`}
-              data-n={b.n}
-              style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: i === 0 ? 10 : undefined }}
-              aria-label={`Open page ${b.n}, ${nameOf(b.n)}`}
-              tabIndex={(rove ? rove === b.n : i === 0) ? 0 : -1}
-              ref={(el) => { btns.current[b.n] = el }}
-              onFocus={() => setRove(b.n)}
-              onClick={() => setOne(b.n)}
-            >
-              {(sampleFallback || !srcDoc) && !drawing && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
-              <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
-            </button>
-          ))}
-        </div>
-        {phone && view !== 'all' && <button type="button" className="xk-seeall" onClick={() => setView('all')}>See all {count} pages</button>}
-      </>
+      <div className={`xk-wall ${a4 ? 'a4' : ''} ${frame ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${label}. Use the arrow keys to move between them.`} onKeyDown={onWallKey}>
+        {frame}
+        {shown.map((b, i) => (
+          <button
+            key={b.n}
+            type="button"
+            className={`xk-pg ${drawing ? 'is-wait' : ''}`}
+            data-n={b.n}
+            style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+            aria-label={`Open page ${b.n}, ${nameOf(b.n)}`}
+            tabIndex={(rove ? rove === b.n : i === 0) ? 0 : -1}
+            ref={(el) => { btns.current[b.n] = el }}
+            onFocus={() => setRove(b.n)}
+            onClick={() => setOne(b.n)}
+          >
+            {pictures && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
+          </button>
+        ))}
+      </div>
     )
   }
 
+  const whose = (
+    <Seg label="Whose brand" value={own && canLive && signedIn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
+  )
+
   return (
     <section className="xk-st" aria-label="Preview" data-full={full ? '' : undefined}>
-      {!full && (
+      {desk && (
         <div className="xk-sbar">
-          <div><Seg label="Whose brand" value={own && canLive && signedIn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">Sample: </span>{kit.sampleBrand}</>]]} /></div>
-          {!phone && (web
-            ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
-            : <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />)}
+          {whose}
+          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
+          {about && <p className="xk-about">{about}</p>}
         </div>
       )}
-      {!full && stageNote && <p className="xk-snote">{stageNote}</p>}
-      <div className="xk-sv" ref={svRef} data-mode={web ? 'web' : one ? 'one' : 'wall'}>{body}</div>
+      {stageNote && <p className="xk-snote">{stageNote}</p>}
+      <div className="xk-sv" ref={svRef} data-mode={web ? 'web' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
+      {desk && one > 0 && !web && (
+        <div className="xk-cap">
+          {turn(-1)}
+          <p id="xk-one-t" tabIndex={-1}><b>{spread.map(nameOf).join(' and ')}</b><span> {spread.join(' and ')} of {count}</span></p>
+          {turn(1)}
+        </div>
+      )}
+      {!desk && !full && (
+        <>
+          {!one && about && <p className="xk-about">{about}</p>}
+          <div className="xk-row">
+            {whose}
+            {side && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All {count} pages</button>}
+            {one > 0 && !web && (
+              <div className="xk-pager" role="group" aria-label="Page">
+                <button type="button" className="xk-ib" aria-label="All pages" onClick={() => setOne(0)}>{grid}</button>
+                {turn(-1)}
+                <p id="xk-one-t" tabIndex={-1} aria-live="polite">{spread.join(' and ')} of {count}</p>
+                {turn(1)}
+              </div>
+            )}
+          </div>
+        </>
+      )}
       {/* Last in the page, so Tab ends here and the dialog's trap wraps to the rail; laid over the bar's right end. */}
-      {!phone && !full && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button></div>}
+      {desk && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button></div>}
     </section>
   )
 }

@@ -44,3 +44,28 @@ export function bookWithLayout(html, css) {
   const style = `<style>${String(css).replace(/<\/style/gi, '<\\/style')}</style>`
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${style}</head>`) : style + html
 }
+
+/**
+ * The phone's opening view, swiped sideways: one large page and the rest in pairs. Returns a box for each page in `order`, the width of
+ * the whole run, and the layout CSS for the live book (the same rules wallLayout writes for the wall).
+ */
+export function sideLayout({ order, size, width, height, gap = 8, pad = 16 }) {
+  const ratio = size.w / size.h
+  if (!(width > 0) || !(height > 0)) return { css: '', boxes: [], width: 0, height: 0 }
+  // A wide page leaves the next pair showing at the right edge; a tall one takes the height.
+  const h = ratio > 1 ? Math.min(height, (width - 60) / ratio) : height
+  const small = (h - gap) / 2
+  const boxes = order.map((n, i) => {
+    if (!i) return { n, x: pad, y: 0, w: h * ratio, h }
+    const col = Math.floor((i - 1) / 2)
+    return { n, x: pad + h * ratio + gap + col * (small * ratio + gap), y: ((i - 1) % 2) * (small + gap), w: small * ratio, h: small }
+  })
+  const run = Math.max(...boxes.map((b) => b.x + b.w)) + pad
+  const css = [
+    'html,html body{margin:0;padding:0;background:transparent;display:block;gap:0}',
+    `html body{position:relative;width:${run}px;height:${h}px;overflow:hidden}`,
+    'html body section.pg{position:absolute;margin:0;transform-origin:0 0;break-after:auto}',
+    ...boxes.map((b) => `html body section.pg[data-n="${b.n}"]{left:${b.x}px;top:${b.y}px;transform:scale(${b.w / size.w})}`),
+  ].join('\n')
+  return { css, boxes, width: run, height: h }
+}
