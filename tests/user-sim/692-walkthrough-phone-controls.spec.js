@@ -2,7 +2,8 @@
 //
 // MUTATIONS (each makes a test below go red):
 //   - PaletteBuilder.jsx: the seed chip in Extra tools without `portal` -> "seed colour"
-//   - semantic-color.css: drop the html.bkit-on rules for the download button -> "toolbar"
+//   - semantic-color.css: drop the html.bkit-on rules for the download button or the title -> "toolbar"
+//   - usePopover.js: drop inPanelOpenedHere from onKey -> "seed colour", in the walkthrough
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -41,21 +42,29 @@ for (const [width, height] of SIZES) {
       await hex.fill('#1D3557')
       await page.keyboard.press('Enter')
       await expect(chip.locator('.plb-seedchip-hex')).toHaveText('#1D3557')
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeHidden()
+      if (!inKit) return
+      await expect(chip, 'Escape closes the picker and leaves the menu open').toBeVisible()
+      await expect(chip).toBeFocused()
     })
   }
-
-  test(`no toolbar button is cut off on Semantic Colour in the walkthrough at ${width}x${height}`, async ({ page }) => {
-    watch(page, PERSONA)
-    await guided(page)
-    await page.setViewportSize({ width, height })
-    await go(page, '/create/semantic-color')
-    const download = page.getByRole('button', { name: 'Download page, colour roles' })
-    await expect(download).toBeVisible()
-    await expect.poll(() => download.evaluate(el => el.getBoundingClientRect().right <= innerWidth)).toBe(true)
-    expect(await download.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44)
-    await expect.poll(() => lands(download)).toBe(true)
-  })
 }
+
+test('no toolbar button is cut off on Semantic Colour in the walkthrough, from the smallest phone to a tablet', async ({ page }) => {
+  watch(page, PERSONA)
+  await guided(page)
+  await page.setViewportSize({ width: 320, height: 664 })
+  await go(page, '/create/semantic-color')
+  const download = page.getByRole('button', { name: /^Download (page, )?colour roles/ })
+  await expect(download).toBeVisible()
+  for (const width of [320, 360, 390, 399, 400, 402, 412, 430, 479, 480, 559, 560, 600, 767, 768, 820]) {
+    await page.setViewportSize({ width, height: 664 })
+    await expect.poll(() => download.evaluate(el => Math.ceil(el.getBoundingClientRect().right) <= innerWidth), `inside the screen at ${width}`).toBe(true)
+    expect(await download.evaluate(el => el.getBoundingClientRect().width), `wide enough to tap at ${width}`).toBeGreaterThanOrEqual(44)
+    await expect.poll(() => lands(download), `a tap lands at ${width}`).toBe(true)
+  }
+})
 
 test('outside the walkthrough the download button keeps its words', async ({ page }) => {
   watch(page, PERSONA)
