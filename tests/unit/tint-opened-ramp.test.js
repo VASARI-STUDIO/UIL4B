@@ -2,7 +2,7 @@
 // the project's active colour. Break: make openedRamp return null, or drop its nearest-500 sort.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openedRamp } from '../../src/utils/projectTints.js'
+import { openedRamp, tintSavePatch } from '../../src/utils/projectTints.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 
 const OWN = '#249EAF'
@@ -14,6 +14,21 @@ for (const steps of [9, 11, 13]) {
     assert.deepEqual(openedRamp(design(ramp(steps), OWN)), { steps, at: '300', scale: ramp(steps) })
   })
 }
+
+const TUNE = { spacing: 'linear', lightness: 20, saturation: 70 }
+const tuned = tintRampForHex(OWN, 11, 1, { ...TUNE, at: '500' }).map((s) => s.hex.toLowerCase())
+
+test('the sliders a ramp was saved with reopen with it', () => {
+  const { patch } = tintSavePatch(design([], OWN), { hex: OWN, scale: tuned, curve: 1, tune: TUNE, hasPalette: true })
+  assert.deepEqual(openedRamp({ ...design([], OWN), ...patch }).tune, TUNE)
+  const kept = tintSavePatch(design(ramp(11), OWN), { hex: '#C2410C', scale: tintRampForHex('#C2410C', 11, 0, TUNE).map((s) => s.hex), tune: TUNE, hasPalette: true })
+  assert.deepEqual(openedRamp({ ...design(ramp(11), OWN), ...kept.patch }).tune, TUNE, 'a ramp kept beside the palette')
+})
+
+test('sliders left behind by a later ramp are not used', () => {
+  const later = { palette: { base: OWN, colors: [OWN] }, tints: { scale: ramp(11), from: OWN, curve: 0, tune: TUNE } }
+  assert.equal(openedRamp(later).tune, undefined)
+})
 
 test('a ramp with no record of its colour, or made from another colour, is not reopened', () => {
   assert.equal(openedRamp(design(ramp(9), undefined)), null)

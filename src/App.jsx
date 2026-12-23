@@ -155,6 +155,9 @@ const CHROMELESS_PATHS = new Set(chromelessRoutes())
 // Routes that return above PillNav, so the phone bar is not drawn (scripts/phone-bar-shell.mjs NO_BAR_ROUTES).
 const NO_BAR_PATHS = new Set(['/login', '/onboarding'])
 
+// Pages that fill the window. Known by address, so the page does not start narrow and jump wide.
+const EDGE_TO_EDGE = /^\/(?:community|u)(?:\/|$)/i
+
 // The client-side answer for a retired path: the same <Navigate>, with the
 // visitor's own query string carried to the destination (see
 // mergeRedirectQuery), as the edge redirect does.
@@ -696,7 +699,7 @@ function AppInner({ toast }) {
     <div className="app-shell">
       {!fullScreen && <PillNav />}
 
-      <main className={fullScreen ? 'app-page app-page--full' : 'app-page'} id="main" tabIndex={-1} key={location.pathname}>
+      <main className={`app-page${fullScreen ? ' app-page--full' : ''}${EDGE_TO_EDGE.test(location.pathname) ? ' app-page--edge' : ''}`} id="main" tabIndex={-1} key={location.pathname}>
         <RouteErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<RouteLoading onPending={setRoutePending} />}>
             <Routes location={location}>
