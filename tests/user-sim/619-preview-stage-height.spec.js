@@ -753,7 +753,7 @@ test('at 1024x768 the faces line under the Font Pair preview names a face', asyn
   expect((await chip.boundingBox()).width).toBeGreaterThan(60)
 })
 
-// BREAK: put --toast-dock back to the page dock alone and the message covers the scene picker.
+// BREAK: delete the phone `.toast.toast` rule in global.css and the message leaves the top of the screen.
 for (const [width, height] of [[320, 568], [390, 664], [390, 844]]) {
   test(`at ${width}x${height} the "Using … with …" message leaves Font Pair's preview controls clear`, async ({ page }) => {
     watch(page, `someone changing the pair on a ${width}px phone`)
@@ -771,7 +771,8 @@ for (const [width, height] of [[320, 568], [390, 664], [390, 844]]) {
     expect(t.y + t.height, 'the message ends above the control row').toBeLessThanOrEqual(d.y)
     const more = root.locator('.tp-more')
     if (await more.count()) expect(t.y + t.height, 'and above "More below"').toBeLessThanOrEqual((await more.first().boundingBox()).y)
-    expect(t.y, 'and stays on the screen').toBeGreaterThan(60)
+    expect(t.y, 'and sits at the top of the screen').toBeGreaterThan(0)
+    expect(t.y).toBeLessThan(20)
   })
 }
 
