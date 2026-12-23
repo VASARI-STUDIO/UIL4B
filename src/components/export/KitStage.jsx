@@ -49,7 +49,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const book = useMemo(() => (liveOk ? bookFor(kit, live.ids) : kit.sample), [kit, liveOk, live.ids])
   const count = liveOk ? live.count : book.names.length
   const names = book.names
-  const nameOf = (n) => names[n - 1] || `Page ${n}`
+  // ", opener" tells two pages of one name apart in a list; beside the page itself its first word is enough.
+  const nameOf = (n) => (names[n - 1] || `Page ${n}`).replace(/, opener$/, '')
 
   // Typing in Edit content can shorten the book while one of its last pages is open: step back to the last one.
   useEffect(() => { if (one && liveOk && one > count) setOne(count) }, [one, liveOk, count, setOne])
@@ -224,7 +225,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
-          <p id="xk-one-t" tabIndex={-1}><b>{spread.map(nameOf).join(' and ')}</b><span> {spread.join(' and ')} of {count}</span></p>
+          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {spread.join(' and ')} of {count}</span></p>
           {turn(1)}
         </div>
       )}
@@ -254,7 +255,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 // The kit's website: the sample's own page as a file, or the server's page for the person's brand. Its script runs in a frame with no
 // access to the app (never allow-same-origin). Its first screen is drawn at a fixed size (a desktop's, or a phone's) and scaled to fit,
 // so each shows its own layout at any window size. Desktop carries the name of the file above it.
-const SCREEN = { desk: { w: 1280, h: 640 }, mob: { w: 390, h: 664 } }
+const SCREEN = { desk: { w: 1280, h: 800 }, mob: { w: 390, h: 664 } }
 
 function WebFrame({ kit, doc, waiting, device, phone, box, fileName }) {
   const site = useRef(null)

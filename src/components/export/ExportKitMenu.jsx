@@ -84,8 +84,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   // when they came with a palette of their own, and never for a Pro kit.
   const owner = `${user?.uid || ''}:${isPro}`
   const colourNo = kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1
-  const canMine = !user && canLive && online && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web
-  const colour = useColourPage({ kit: kit.id, allowed: canMine && own && !tool, design, name, owner, page: bookShape === '16x9' ? undefined : bookShape })
+  const maybeMine = !user && canLive && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web
+  const colour = useColourPage({ kit: kit.id, allowed: maybeMine && online && own && !tool, design, name, owner, page: bookShape === '16x9' ? undefined : bookShape })
+  // Offline, a page that was already drawn stays; one that wasn't can't be asked for.
+  const canMine = maybeMine && (online || Boolean(colour.html))
   const mine = canMine && own && !colour.failed
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
@@ -229,7 +231,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           <h3 id="xk-run-h" tabIndex={-1}>Making your {noun}</h3>
           <p>{slow ? SLOW_LINE : isPdf ? 'A print window opens when it’s ready.' : 'Keep this open until it’s done.'}</p>
           <div className="xk-bar" role="progressbar" aria-label={`Making your ${noun}`}><span /></div>
-          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; runner.cancel(); toPrimary() }}>Cancel</button>
+          <button type="button" className="xk-primary xk-hollow ui-pill-out" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; runner.cancel(); toPrimary() }}>Cancel</button>
         </>
       )}
       {run === 'done' && (
@@ -286,6 +288,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             <div className="xk-ch-in" inert={!!run || undefined}>
               <section className="xk-mid xk-pk" aria-label="Export options">
                 <KitRail
+                  note={user ? '' : 'Your words show on the pages once you log in.'}
                   kitId={kit.id}
                   onKit={pickKit}
                   isPro={isPro}
