@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clearLabel, clearPhrase } from '../../src/components/library/clearReset.js'
+import { clearLabel, clearPhrase, noFamilyReason } from '../../src/components/library/clearReset.js'
 
 const read = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
 
@@ -26,4 +26,11 @@ test('every page with a search and filters asks the helper', () => {
     ['components/FontBrowseDialog.jsx', "clearLabel(query, category !== 'all')"],
     ['components/tools-map/ToolsMap.jsx', 'clearLabel(q, Boolean(category))'],
   ]) assert.ok(read(file).includes(call), `${file} calls ${call}`)
+})
+
+test('an empty family list names the category that is hiding matches', () => {
+  assert.equal(noFamilyReason(' Lora ', 'Mono'), 'No Mono family contains “Lora”.')
+  assert.equal(noFamilyReason('Lora', undefined), 'Nothing in the loaded catalogue contains “Lora”.')
+  assert.equal(noFamilyReason('', 'Mono'), 'Nothing in the loaded catalogue is in this category.')
+  assert.ok(read('components/FontBrowseDialog.jsx').includes('noFamilyReason(query, CATS.find('))
 })

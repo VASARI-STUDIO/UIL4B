@@ -9,3 +9,11 @@ export function clearLabel(search, filtered) {
 export function clearPhrase(search, filtered) {
   return clearLabel(search, filtered).replace('Clear ', 'clear the ')
 }
+
+// Why a family list is empty. A chosen category hides families the search would
+// otherwise find, so the sentence names it rather than blaming the catalogue.
+export function noFamilyReason(search, category) {
+  const q = search.trim()
+  if (!q) return `Nothing in the loaded catalogue ${category ? 'is in this category' : 'matches'}.`
+  return category ? `No ${category} family contains “${q}”.` : `Nothing in the loaded catalogue contains “${q}”.`
+}
