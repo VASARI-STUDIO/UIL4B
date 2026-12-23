@@ -25,3 +25,33 @@ for (const [w, h] of [[320, 568], [360, 640], [390, 664]]) {
     }
   })
 }
+
+// Every scene's name is whole in the top bar and in the scene button, and the top bar holds no clipped second line.
+// Fails on: one-line names ("Orders dash…" in the scene button, "Editorial …" and "Kettlebir…" in the top bar).
+for (const [w, h] of [[320, 568], [360, 640], [390, 664], [430, 740]]) {
+  test.describe(`preview scene names at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true })
+    for (const tool of ['Palette', 'Type Scale']) {
+      test(`${tool}: every name is whole`, async ({ page }) => {
+        await signIn(page, { plan: 'pro' })
+        await TOOLS[tool](page)
+        const pick = page.locator('.ps--phone .ps-pick')
+        await pick.click()
+        const tabs = page.locator('.ps-sheet [data-scene-id]')
+        const count = await tabs.count()
+        expect(count).toBeGreaterThan(1)
+        for (let i = 0; i < count; i++) {
+          if (i) await pick.click()
+          await tabs.nth(i).click()
+          await expect(page.locator('.ps-sheet')).toHaveCount(0)
+          const cut = await page.evaluate(() => [...document.querySelectorAll('.ps--phone .ps-title--keyed, .ps--phone .ps-title--keyed :is(b, small), .ps--phone .ps-pick-n')]
+            .filter((el) => el.checkVisibility() && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2))
+            .map((el) => `${el.className || el.tagName}: ${el.innerText}`))
+          expect(cut, `scene ${i + 1}`).toEqual([])
+          const bars = await page.evaluate(() => ['.ps-head', '.ps-pick'].map((s) => Math.round(document.querySelector(`.ps--phone ${s}`).getBoundingClientRect().height)))
+          expect(bars, 'the bars keep their height').toEqual([60, 48])
+        }
+      })
+    }
+  })
+}
