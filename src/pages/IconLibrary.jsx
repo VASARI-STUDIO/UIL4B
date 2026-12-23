@@ -55,7 +55,7 @@ import {
   parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
-import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
+import { MITER_LIMIT, applyBake, dotCap, measureBake, namesAStroke, takeDots, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
@@ -2153,6 +2153,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         if (k !== 1) el.style.setProperty('--ig-k', String(k))
       }
     }
+    // A dot takes the end the exported file gives it.
+    const art = host.querySelector('svg')
+    if (art) for (const el of takeDots(art)) el.style.setProperty('--ig-cap', 'var(--ig-dot-cap)')
   }, [rendersInline, baseSvgText, color, isColoredPack])
 
   // Live preview via the ONLY permitted inline-style channel: setProperty.
@@ -2188,6 +2191,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     stage.style.setProperty('--ig-stroke', String(strokeAttr ?? STROKE_PX.default))
     stage.style.setProperty('--ig-color', color || themeInk)
     stage.style.setProperty('--ig-cap', cap)
+    stage.style.setProperty('--ig-dot-cap', dotCap(cap))
     stage.style.setProperty('--ig-join', join)
     stage.style.setProperty('--ig-miter', String(join === 'miter' ? MITER_LIMIT : 4))
     const tf = []
