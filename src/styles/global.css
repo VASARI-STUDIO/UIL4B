@@ -365,6 +365,8 @@ html{scroll-behavior:smooth}
    down the file still apply on top of this. */
 html[data-reduced-motion="true"],html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]),html:not([data-reduced-motion="false"]) *,html:not([data-reduced-motion="false"]) *::before,html:not([data-reduced-motion="false"]) *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}}
+/* A sheet waiting for its fonts (sheetEdge.js) is hidden with no transition at all. */
+html [data-font-hold],html [data-font-hold] *{transition:none!important}
 body{font-family:var(--font);font-weight:400;background:var(--bg-0);color:var(--t0);line-height:1.65;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
 /* V2: selection is one of the four sanctioned --hi appearances (with the hero
    headline mark, the AAA contrast badge and the Pro pricing row). It is global
@@ -905,6 +907,15 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
 .toast-action:hover{background:var(--bg-2);border-color:var(--bh)}
 .toast:not(.show) .toast-action{pointer-events:none}
 @media(pointer:coarse){.toast-action{min-height:44px;margin:-8px 0}}
+/* On a phone the foot of the screen is where the next button is, in the page and
+   in a sheet, so the message slides down from the top instead, over the header.
+   It hugs its words and sits in the middle, which leaves a sheet's Close clear.
+   !important and the doubled class: page bars also place the toast from the foot. */
+@media(max-width:767px){
+  html body .toast.toast{inset-block:calc(8px + env(safe-area-inset-top,0px)) auto!important;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:fit-content;max-width:calc(100vw - 24px);margin-inline:auto}
+  html body .toast.toast.show{transform:none}
+  html body .toast.toast:not(.show){transform:translateY(-12px)}
+}
 .uh-save-refusal{margin:var(--s-3) 0 0;max-width:58ch;font-size:var(--fs-caption);line-height:1.6;color:var(--err-strong)}
 
 /* ─── First-load skeleton system (sk-) + first-load motion (fl-) ─── */
@@ -1106,16 +1117,6 @@ img,svg,video{max-width:100%;height:auto}
   .tint-grid-responsive{grid-template-columns:repeat(auto-fill,minmax(min(56px,calc((100% - 32px)/4)),1fr))!important}
   .tint-controls-grid{grid-template-columns:1fr!important;gap:12px!important}
 }
-
-@media(max-width:640px){
-
-  /* Toast */
-  .toast{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom,0px));max-width:none}}
-/* The phone tab bar is fixed over the foot of the screen; a toast sits above it. */
-@media(max-width:767px){
-  html.has-tabbar .toast{bottom:calc(var(--tabbar-h) + 12px + var(--toast-lift) + var(--toast-dock,0px) + env(safe-area-inset-bottom))}
-}
-
 
 /* Small phone (≤480px) */
 

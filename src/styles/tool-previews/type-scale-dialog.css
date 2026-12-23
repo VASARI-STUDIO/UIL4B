@@ -287,7 +287,7 @@
 .tsd-d-lbl{color:var(--c-ink);font-weight:600!important}
 .tsd-d-st{color:var(--c-dim)}
 .tsd-d-copy{margin-left:auto;display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid var(--c-line);border-radius:6px;color:var(--c-ink)}
-.tsd-d-pre{display:block;margin:0;padding:18px 20px 20px;overflow-x:auto;white-space:pre;line-height:1.7;tab-size:2;scrollbar-width:thin;overflow-wrap:normal}
+.tsd-d-pre{display:block;margin:0;padding:18px 20px 20px;white-space:pre-wrap;line-height:1.7;tab-size:2;overflow-wrap:anywhere}
 .tsd-d-pre .k,.tsd-d-pre .p{color:var(--c-dim)}
 .tsd-d-pre .s{color:var(--c-ink)}
 .tsd-d-helpful{margin-top:64px;padding-top:24px;border-top:1px solid var(--pv-border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -326,7 +326,6 @@
 .tsd-scene.is-narrow .tsd-d-endpoint{padding:8px 12px}
 .tsd-scene.is-narrow .tsd-d-req{margin-left:0}
 .tsd-scene.is-narrow .tsd-d-pre{padding:16px}
-.tsd-scene.is-narrow .tsd-d-pre.is-scroll{padding-right:40px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 .tsd-scene.is-narrow .tsd-d-helpful{margin-top:48px}
 .tsd-scene.is-narrow .tsd-d-pager{grid-template-columns:minmax(0,1fr);margin-bottom:40px}
 

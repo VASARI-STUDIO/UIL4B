@@ -18,6 +18,10 @@ import { paletteHaystack } from '../utils/paletteSearch'
 import ProLibraryStatus from '../components/library/ProLibraryStatus'
 import { useProLibrary } from '../hooks/useProLibrary'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import LibraryReadFailed from '../components/library/LibraryReadFailed'
+import { focusWhenDrawn } from '../utils/focusAfterRemoval'
+import useMediaQuery from '../hooks/useMediaQuery'
+import { COLLAPSE_QUERY } from '../components/library/LibraryFilterGroup'
 import { communityPaletteRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import { LIBRARY_PALETTE_ROWS } from '../data/paletteLibrary'
 import { LIBRARY_TOTALS } from '../data/libraryTotals'
@@ -90,6 +94,8 @@ const GROUP_FILTERS = [
   { id: 'brand', label: 'Brand' },
   { id: 'liked', label: 'Liked', glyph: <HeartGlyph /> },
 ]
+
+const COMMUNITY_FILTER = { id: 'community', label: 'Community' }
 
 // The dots the shared tray already knows how to draw. Anything not named here
 // renders as a plain word, which is the default and the right one.
@@ -196,14 +202,36 @@ export default function PaletteGallery({ toast }) {
   // Palettes the community made and a reviewer approved: read signed in or out
   // (a refused read is an empty list), added after the library's own
   // rows and always open. A palette the library already holds is not added twice.
-  const approved = useApprovedSubmissions('palette')
-  const communityRows = useMemo(() => newCommunityRows(rows, communityPaletteRows(approved)), [rows, approved])
+  const { docs: approved, failed: communityFailed, retry: retryCommunity } = useApprovedSubmissions('palette')
+  // Held until a Pro library has arrived, so a card already drawn never moves.
+  const proPending = pro.active && !ready
+  const communityRows = useMemo(() => (proPending ? [] : newCommunityRows(rows, communityPaletteRows(approved))), [proPending, rows, approved])
+  const retryRead = async () => {
+    const ok = await retryCommunity()
+    focusWhenDrawn(ok ? ['.lib-v3 .vpt[data-id^="c-"] .vpt-open', '.lib-v3 .drh-head p'] : ['.lib-v3 .lockt-status button'])
+  }
+  // Community rows arrive after the first draw, so their option must not push
+  // the ones already there. Where the collections are a closed menu it joins the
+  // menu; elsewhere it is a switch of its own: after Mood on a wide screen, and
+  // in the Filters sheet on a phone, where the collection row has no room.
+  const phone = useMediaQuery('(max-width:640px)')
+  const inMenu = useMediaQuery(COLLAPSE_QUERY)
+  const hasCommunity = communityRows.length > 0
   const groupOptions = useMemo(
-    () => (communityRows.length
-      // Community joins the collections, ahead of the personal one.
-      ? [...GROUP_FILTERS.slice(0, -1), { id: 'community', label: 'Community' }, ...GROUP_FILTERS.slice(-1)]
+    () => (hasCommunity && inMenu
+      ? [...GROUP_FILTERS.slice(0, -1), COMMUNITY_FILTER, ...GROUP_FILTERS.slice(-1)]
       : GROUP_FILTERS),
-    [communityRows.length],
+    [hasCommunity, inMenu],
+  )
+  const communitySwitch = hasCommunity && !inMenu && (
+    <LibraryFilterGroup
+      key="community"
+      label="Filter palettes by community"
+      value={group}
+      onChange={() => setGroup(group === 'community' ? 'all' : 'community')}
+      options={[COMMUNITY_FILTER]}
+      heading={phone ? 'Show' : undefined}
+    />
   )
   // The Community option leaves the menu when its rows go (a sign-out, a refresh);
   // a filter left on it would show an empty page, so it falls back to All.
@@ -338,7 +366,6 @@ export default function PaletteGallery({ toast }) {
   // the cap answers with "none" is exactly when the way on is wanted. Never while
   // a Pro library is on its way.
   const anonymous = tier === 'anonymous'
-  const proPending = pro.active && !ready
   const proFailed = pro.status === 'error' || pro.status === 'refused'
   const gate = gateFor({ tier, counts, pending: proPending })
   // Where the viewer stands on the ladder, in words, for the close.
@@ -371,7 +398,7 @@ export default function PaletteGallery({ toast }) {
 
       <LibraryToolbar
         className="pgl-toolbar"
-        sheetTitle="Mood"
+        sheetTitle={phone && hasCommunity ? 'Filters' : 'Mood'}
         sheetClassName="lib-v3"
         quick={0}
         activeFilters={(group !== 'all' ? 1 : 0) + (mood !== 'all' ? 1 : 0)}
@@ -399,6 +426,7 @@ export default function PaletteGallery({ toast }) {
           onChange={setGroup}
           options={groupOptions}
         />
+        {phone && communitySwitch}
         {/* A MENU, at every width, and that is measured rather than assumed —
             see the `alwaysCollapsed` note in LibraryFilterGroup. Nine options
             wrapped this toolbar to 314px on a 320px phone and to two rows at
@@ -416,7 +444,9 @@ export default function PaletteGallery({ toast }) {
           onChange={setMood}
           options={MOOD_FILTERS}
           alwaysCollapsed
+          heading={phone && hasCommunity ? 'Mood' : undefined}
         />
+        {!phone && communitySwitch}
       </LibraryToolbar>
 
       {/* THE RESULTS REGION IS THE SAME REGION IN EVERY STATE.
@@ -522,6 +552,7 @@ export default function PaletteGallery({ toast }) {
             })}
           />
         )}
+        {communityFailed && <LibraryReadFailed onRetry={retryRead}>Community palettes didn’t load.</LibraryReadFailed>}
       </section>
 
       {/* The tier gate, after the results and before the closing line, in every
