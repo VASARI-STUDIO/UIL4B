@@ -77,8 +77,9 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const copy = async () => {
     try { await navigator.clipboard.writeText(css); setCopied('CSS copied.') } catch { setCopied('Copying didn’t work. Select the text and copy it.') }
   }
-  const go = () => {
-    if (checking || wait) return
+  // Cancel gives its place back to this button, so the second click of a double-click never starts an export.
+  const go = (e) => {
+    if (checking || wait || e?.detail > 1) return
     if (code) { copy(); return }
     if (locked) { onClose(); openProModal({ ...KIT_PAGE_PRO }); return }
     exporter.run({ theme: kit.id, pageId: kitPageFor('palette', kit.id), design, projectName: name })
@@ -162,7 +163,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
 
   const choices = (
     <div className="xk-ch" key="choices">
-      <div className="xk-ch-in" inert={run ? '' : undefined}>
+      <div className="xk-ch-in" inert={!!run || undefined}>
         <section className="xk-mid xk-pk" aria-label="Export options">
           <div className="xk-opt">{desk ? [files, kits] : [kits, files]}</div>
         </section>

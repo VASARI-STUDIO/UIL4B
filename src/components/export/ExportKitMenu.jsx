@@ -168,7 +168,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
   if (notice && !done) msg = `${notice.lead} ${notice.detail}`
 
-  const go = () => { if (disabled) return; onRun(fileId, kit.id, blocked, web ? undefined : shape) }
+  // Cancel gives its place back to this button, so the second click of a double-click never starts an export.
+  const go = (e) => { if (disabled || e?.detail > 1) return; onRun(fileId, kit.id, blocked, web ? undefined : shape) }
 
   // Making, done and failed take the choices' place: focus goes to what they say, and back to the main button after them.
   const ran = useRef(run)
@@ -281,7 +282,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         {!tool && !desk && stageEl}
         {!tool && !full && (
           <div className="xk-ch">
-            <div className="xk-ch-in" inert={run ? '' : undefined}>
+            <div className="xk-ch-in" inert={!!run || undefined}>
               <section className="xk-mid xk-pk" aria-label="Export options">
                 <KitRail
                   kitId={kit.id}
