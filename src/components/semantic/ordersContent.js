@@ -1,9 +1,9 @@
 export const DRAW_ORDER = ['error', 'warning', 'success', 'info']
 export const COMPACT_MESSAGES = { error: 'Card declined', warning: 'Stock is low', success: 'Order sent', info: 'No deliveries' }
 export const MESSAGES = {
-  error: ['Customer’s card was declined', 'Nothing was charged. Send a new link to pay.', 'Send a new link.', 'Send a new link'],
+  error: ['Priya’s card was declined', 'Nothing was charged. Send a new link to pay.', 'Send a new link.', 'Send a new link'],
   warning: ['Blue mugs are running low', '3 left. You sell about 6 a week.'],
-  success: ['Order 1051 is on its way', 'Arrives on Wednesday.'],
+  success: ['Order 1051 is on its way', 'Tom gets it on Wednesday.'],
   info: ['No deliveries on Friday', 'It’s a public holiday. Orders sent on Thursday arrive on Monday.', 'It’s a public holiday.', 'See dates'],
 }
 

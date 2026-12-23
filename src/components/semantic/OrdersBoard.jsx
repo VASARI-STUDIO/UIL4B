@@ -10,13 +10,13 @@ export function Message({ role, short = false, compact = false }) {
 }
 
 const ORDERS = [
-  [1051, 'Customer 1051', '$64.50', 'Sent', 'success'],
-  [1050, 'Customer 1050', '$120.00', 'Packing'],
-  [1049, 'Customer 1049', '$32.00', 'Due Monday', 'info'],
-  [1048, 'Customer 1048', '$75.00', 'Delivered', 'success', 'sc-order-extra'],
-  [1047, 'Customer 1047', '$48.00', 'Delivered', 'success', 'sc-order-low'],
-  [1046, 'Customer 1046', '$156.00', 'Delivered', 'success', 'sc-order-low'],
-  [1045, 'Customer 1045', '$27.50', 'Refunded', null, 'sc-order-last sc-order-low'],
+  [1051, 'Tom Weir', '$64.50', 'Sent', 'success'],
+  [1050, 'Ana Costa', '$120.00', 'Packing'],
+  [1049, 'Sam Okoro', '$32.00', 'Due Monday', 'info'],
+  [1048, 'Jo Lindqvist', '$75.00', 'Delivered', 'success', 'sc-order-extra'],
+  [1047, 'Mina Park', '$48.00', 'Delivered', 'success', 'sc-order-low'],
+  [1046, 'Leo Grant', '$156.00', 'Delivered', 'success', 'sc-order-low'],
+  [1045, 'Ruth Adler', '$27.50', 'Refunded', null, 'sc-order-last sc-order-low'],
 ]
 
 export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
@@ -34,7 +34,7 @@ export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
         <div className="sc-order-table" role="table" aria-label="Sample orders">
           <div className="sc-order-row sc-order-heading" role="row">{['Order', 'Customer', 'Total', 'Status'].map((v) => <span key={v} role="columnheader">{v}</span>)}</div>
           <div className="sc-order-error" style={roleStyle(tokens.error)}>
-            <div className="sc-order-row" role="row"><span role="cell">1052</span><span role="cell">Customer 1052</span><span role="cell">$86.00</span><span className="sc-order-status" role="cell"><SemIcon name="err" />Not paid</span></div>
+            <div className="sc-order-row" role="row"><span role="cell">1052</span><span role="cell">Priya Nair</span><span role="cell">$86.00</span><span className="sc-order-status" role="cell"><SemIcon name="err" />Not paid</span></div>
             <button className="sc-error-detail" {...pick('error')}><span className="sc-message-copy"><b>{MESSAGES.error[0]}</b><span>{MESSAGES.error[1]}</span></span><span className="sc-sample-go">Send a new link</span></button>
           </div>
           {ORDERS.map(([id, customer, total, status, role, extra]) => <div key={id} className={`sc-order-row ${extra || ''}`} role="row">
