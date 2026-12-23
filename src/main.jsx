@@ -1,3 +1,4 @@
+import { sessionIsTemporary } from './utils/storageStandIn'
 import './utils/entryPath'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -41,7 +42,8 @@ window.addEventListener('vite:preloadError', (event) => {
   // "This example didn't load" state, and a reload would close the dialog.
   if (exampleLoading()) return
   let storage
-  try { storage = window.sessionStorage } catch { storage = null }
+  // A store that forgets on reload can't remember that it already reloaded: that would loop.
+  try { storage = sessionIsTemporary ? null : window.sessionStorage } catch { storage = null }
   handlePreloadError(event, {
     online: true,
     storage,
