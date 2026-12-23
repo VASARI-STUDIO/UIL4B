@@ -313,7 +313,8 @@ test('phone keyboard up: the window shrinks to what is left, the foot steps asid
 
 // Lines of words a slot draws, and every other line of words on the same page that they run into.
 const measureSlot = (page, id) => frame(page).locator(`[data-slot="${id}"]`).first().evaluate((el) => {
-  const linesOf = (node) => { const r = document.createRange(); r.selectNodeContents(node); return [...r.getClientRects()].filter((x) => x.width > 0 && x.height > 0) }
+  // A line's box holds blank space over and under its letters, more in large type, so each is cut to the band the letters fill.
+  const linesOf = (node) => { const r = document.createRange(); r.selectNodeContents(node); return [...r.getClientRects()].filter((x) => x.width > 0 && x.height > 0).map((x) => ({ left: x.left, right: x.right, top: x.top + x.height * 0.15, bottom: x.bottom - x.height * 0.15 })) }
   const own = linesOf(el)
   const tops = [...new Set(own.map((r) => Math.round(r.top)))]
   const sheet = el.closest('.pg')
@@ -339,8 +340,8 @@ for (const a4 of [false, true]) {
     const { panel, previews } = await setup(page, { a4 })
     const limits = await panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).locator('.xk-ct').allInnerTexts()
     const least = Math.min(...limits.map((t) => Number(t.split('/')[1])))
-    const narrowest = panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).filter({ has: page.locator('.xk-ct', { hasText: `/ ${least}` }) })
-    const field = narrowest.first().locator('input')
+    // Every name has the same limit, so the tightest place is the swatch the page draws narrowest: the text colour's.
+    const field = panel.getByLabel('Colour name · Text', { exact: true })
     const slot = (await field.getAttribute('id')).replace('xk-f-', '').replace('_', '.')
     const name = 'Deep Harbour Mistwater Evenings'.slice(0, least).replace(/ $/, 's')
     expect(name.length, 'the test name fills the whole limit').toBe(least)
