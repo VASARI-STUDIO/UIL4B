@@ -7,7 +7,7 @@ import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchR
 import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
-import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches } from '../../src/utils/iconSearch.js'
+import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches, holdsSynonym } from '../../src/utils/iconSearch.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
   assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
@@ -88,6 +88,18 @@ test('popularity breaks relevance ties, and plain names from the common sets com
 test('without a concept, the exact name leads and a struck-through one goes last', () => {
   assert.deepEqual(rankIcons(['lucide:megastar', 'ph:star-off', 'ph:star-bold', 'lucide:other'], { query: 'STAR' }),
     ['ph:star-bold', 'lucide:megastar', 'lucide:other', 'ph:star-off'])
+})
+
+test('a short synonym counts only as a word of the name, so a search ends after its real matches', async () => {
+  const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed]))
+  assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
+  assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
+  assert.deepEqual(held('mail', 'letter', ['mailbox']), ['mailbox'], 'a longer synonym may start a word')
+  assert.deepEqual(held('bot', 'bot', ['bottle']), ['bottle'], 'the words typed match as the service matches them')
+  clearSearchCache()
+  const answers = { robots: [], robot: ['tabler:robot'], bot: ['lucide:bot', 'lucide:bottle-wine', 'lucide:panel-bottom'] }
+  const { ids } = await searchIcons({ query: 'robots', fetchIds: async (q) => answers[q] ?? [], lexicon: await loadLexicon() })
+  assert.deepEqual([...ids].sort(), ['lucide:bot', 'tabler:robot'])
 })
 
 test('a broken heart is not a heart, but the broken-line style of one is', () => {
