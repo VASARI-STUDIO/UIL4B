@@ -813,7 +813,6 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
   html.fg-tray .fg-page { padding-bottom: calc(var(--fg-tray-h, 60px) + 24px); }
   html.fg-tray.has-tabbar { scroll-padding-bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + env(safe-area-inset-bottom, 0px) + 8px); }
   html.fg-tray.has-tabbar body .toast { bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + 12px + var(--toast-lift) + env(safe-area-inset-bottom, 0px)); }
-  html.fg-tray.has-tabbar body .global-feedback-btn { bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + 14px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ── The list / grid toggle ───────────────────────────────────────────────── */

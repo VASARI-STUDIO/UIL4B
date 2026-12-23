@@ -205,7 +205,7 @@ test.describe('New project while the allowance is not known', () => {
   test('a failed list stays failed after the sync error clears, and New project still opens the dialog', async ({ page }) => {
     test.setTimeout(120_000)
     watch(page, 'a Free designer with three projects on a new device, list refused, an auto-save then goes through')
-    // The sync notice is recorded as it appears, so "it cleared" is told apart from "it never showed".
+    // The page says the failed read itself, so the sync notice must not show at any moment.
     await page.addInitScript(() => {
       window.__sawSyncNotice = false
       new MutationObserver(() => {
@@ -213,12 +213,14 @@ test.describe('New project while the allowance is not known', () => {
       }).observe(document, { childList: true, subtree: true })
     })
     await fullAccountOnAFreshDevice(page, { deny: [{ path: 'sync/projects', ops: ['get'] }] })
+    const started = Date.now()
     await go(page, '/projects')
     const failed = page.getByRole('alert').filter({ hasText: /Your projects didn.t load\./ })
     await expect(failed).toBeVisible({ timeout: 10_000 })
-    await expect.poll(() => page.evaluate(() => window.__sawSyncNotice), { message: 'the read failure reached the sync notice' }).toBe(true)
-    // The push after the failed read is not denied, so it succeeds and the notice goes.
-    await expect(page.locator('[data-testid="sync-notice"]'), 'the auto-save did not clear the sync error').toHaveCount(0, { timeout: 15_000 })
+    // The push after the failed read is not denied, so it reaches the account and clears the sync error.
+    await expect.poll(() => page.evaluate((path) => window.__UIL4B_TEST_STORE__.get(path)?._updatedAt || 0, `users/${UID}/sync/projects`), { message: 'the auto-save reached the account', timeout: 15_000 }).toBeGreaterThan(started)
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => window.__sawSyncNotice), 'the notice repeated what the page says').toBe(false)
     await expect(failed, 'the failed sheet went with the sync error').toBeVisible()
     await expect(page.getByText(/Projects \d+ of \d+/), 'the page read as an account with a project count').toHaveCount(0)
     await expect(page.getByTestId('brand-rows')).toHaveCount(0)

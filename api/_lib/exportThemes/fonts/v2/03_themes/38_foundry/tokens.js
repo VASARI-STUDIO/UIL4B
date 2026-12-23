@@ -3,6 +3,7 @@
 // so a real brand's colours flow through without a fixed hex in a page function.
 import { ramp, ownRamp, mix, contrast, textOn, oklch, fromOklch } from '../../08_v2_book/lib/tones.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
+import { esc } from '../../08_v2_book/lib/blocks.js';
 export const C = { ledger: '#16171A', paper: '#F5F5F2', marigold: '#E8B23A', fern: '#2F6B4F', clay: '#C4664A', marker: '#E9FF64', line: '#DAD8CF' };
 
 // colour roles a page may ask for: ink (the dark neutral), ground (the page), highlight, positive, warning
@@ -110,6 +111,25 @@ const slotText = (txt, quiet) => {
 // a text line that is only a date, a period, a count of days, a number or the big figure is dropped from a customer's book (with the figure's own caption)
 const DROP = /<div (?:data-role="money" )?class="t[^"]*"(?: data-slot="[^"]*"| data-fixed)? style="[^"]*">\s*(?:<span style="opacity:\.55">(?:00 Mon|Start to end|Q0 FY00|0 days|0000|0,000)<\/span>|(?:saved so far|saved))\s*<\/div>/g;
 const COLOUR_WORDS = [['Ledger', 'Ink'], ['Paper', 'Ground'], ['Marigold', 'Warning'], ['Fern', 'Positive'], ['Clay', 'Danger'], ['Lime', 'Highlight']];
+// The customer's own words are never sample words: a brand called Paper & Clay, a colour called Sun-Bleached Fern or a line that says "in 3 days" keeps
+// every letter. Each of their strings that a rule below would touch is lifted out of the page before the rules run and put back after them.
+const OURS = [...COLOUR_WORDS.map(([a]) => new RegExp('\\b' + a + '\\b')), ...[...REGEX, ...SLOTS].map(([re]) => new RegExp(re.source, re.flags.replace('g', '')))];
+const touched = (s) => OURS.some((re) => re.test(s)) || LITERAL.some(([a]) => s.includes(a) || s.includes(a.replace(/\.$/, '')));
+const SHIELDS = new WeakMap();
+const stringsOf = (v, out = new Set()) => {
+  // a page may print one sentence of a longer text, so each sentence counts as well as the whole
+  if (typeof v === 'string') { for (const s of [v, ...v.split(/(?<=[.!?])\s+|\n+/)]) { const w = s.trim().replace(/[.!?]+$/, ''); if (w && touched(w)) out.add(w); } }
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (k !== 'logo' && k !== 'fonts') stringsOf(x, out);
+  return out;
+};
+function shieldsOf(theme) {
+  if (!SHIELDS.has(theme.source)) {
+    const all = [...stringsOf([theme.source, theme.brand.name, theme.brand.line, (theme.colours || []).map((c) => c.name)])].sort((a, b) => b.length - a.length);
+    const re = (s) => new RegExp('(?<![\\w-])' + s.split(/\s+/).map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:\\s|&nbsp;|<[^>]{0,400}>)+') + (/\s/.test(s) ? '' : '(?! \\d)') + '(?![\\w-])', 'g');
+    SHIELDS.set(theme.source, { many: all.filter((s) => /\s/.test(s)).map(re), one: all.filter((s) => !/\s/.test(s)).map(re) });   // one word ("Paper 100") is still a step of a scale when a number follows
+  }
+  return SHIELDS.get(theme.source);
+}
 export function swapSample(html, theme) {
   if (!theme || !theme.source) return html;
   if (Array.isArray(html)) return html.map((h) => swapSample(h, theme));
@@ -122,7 +142,10 @@ export function swapSample(html, theme) {
   s = s.split('Tax set aside from every invoice.').join(D);
   // a customer's letter mark is an SVG glyph set at 38; at 100 px or less it is artwork, not a size of the book's type, so the size audit skips it (the big mark on p02 stays counted)
   s = s.replace(/<svg width="(\d+)" height="\1" viewBox="0 0 64 64">(<rect [^>]*\/>)<text /g, (m, w, r) => (+w <= 100 ? `<svg data-nocheck width="${w}" height="${w}" viewBox="0 0 64 64">${r}<text ` : m));
+  const kept = [], shields = shieldsOf(theme), lift = (list) => { for (const re of list) s = s.replace(re, (m) => `\u0003${kept.push(m) - 1}\u0004`); };
+  lift(shields.many);
   for (const [a, b] of LITERAL) s = s.split(a).join(b);
+  lift(shields.one);
   for (const [a, b] of REGEX) s = s.replace(a, b);
   // Quarterday's six colour names become role words, unless the customer's own palette uses that name
   const own = new Set((theme.colours || []).map((c) => c.name));
@@ -130,7 +153,9 @@ export function swapSample(html, theme) {
   for (const [a, b] of PHRASES) s = s.replace(a, b);
   const quiet = theme.roles.light.quiet;
   s = s.replace(/>([^<>]+)</g, (m, txt) => '>' + slotText(txt, quiet) + '<');
-  return s.replace(DROP, '');
+  s = s.replace(DROP, '');
+  while (/\u0003\d+\u0004/.test(s)) s = s.replace(/\u0003(\d+)\u0004/g, (m, i) => kept[i]);   // a shorter string can sit inside a longer one
+  return s;
 }
 
 // the faces a customer's book names. The sample says Geist and Geist Mono; a customer's pages read the names from theme.faceInfo, never from here.

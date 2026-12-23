@@ -40,8 +40,8 @@ const BOARD = {
 };
 const BOARD_NEUTRAL = {
   labels: ['Products', 'Services'],
-  rows: [['Item one', 'Item two', 'Item three', 'Item four', 'Item five'].map((x) => [x, 'Price']), ['Item six', 'Item seven', 'Item eight', 'Item nine', 'Item ten'].map((x) => [x, 'Price'])],
-  line: 'Opening hours go here.', head: 'Prices', note: 'Sample prices',
+  rows: [[['Gift card', '$50'], ['Tote bag', '$24'], ['Poster', '$22'], ['Notebook', '$18'], ['Mug', '$16']], [['Consultation', '$80'], ['Workshop', '$45'], ['Repair', '$30'], ['Delivery', '$12'], ['Gift wrap', '$6']]],
+  line: 'Example items and prices.', head: 'Prices', note: 'Sample prices',
 };
 
 // The board is the page. The type scale is its key: a tick at the board's edge beside each thing it sizes.

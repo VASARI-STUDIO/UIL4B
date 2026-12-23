@@ -23,7 +23,7 @@ import {
 } from '../utils/googleFonts'
 import { popPairHistory, pushPairHistory, shufflePair, swapPair } from '../utils/fontPairing'
 import {
-  bodyFaceWeights, describePairImport, headingFaceWeights, pairImportFamilies,
+  bodyFaceWeights, describePairImport, fontImportLine, headingFaceWeights, pairImportFamilies,
 } from '../utils/fontImport'
 import { categoryLabel, categoryWord, weightCount } from '../utils/fontGallery'
 import { shortFamilyName } from '../utils/familyLabel'
@@ -642,7 +642,7 @@ export default function FontMatcher({ onCopy, toast }) {
     if (!importUrl) return
     if (headingFont) trackFontCopy(headingFont.family)
     if (bodyFont && bodyFont.family !== headingFont?.family) trackFontCopy(bodyFont.family)
-    onCopy?.(importUrl)
+    onCopy?.(fontImportLine(importUrl))
   }
 
   const openInTypeScale = () => {
