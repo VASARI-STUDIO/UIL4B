@@ -79,7 +79,7 @@ test.describe('Help & Getting Started', () => {
     // nothing would satisfy every "must not contain" check that follows.
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toBeVisible()
-    await expect(h1).toContainText('Open any tool')
+    await expect(h1).toHaveText('Help')
 
     // A plain headline: no coloured word in it.
     await expect(page.locator('.hlp-hero .home-mark, .hlp-hero h1 mark')).toHaveCount(0)

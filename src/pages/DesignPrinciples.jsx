@@ -62,6 +62,7 @@ import {
 import SpectrumIcon from '../components/spectrum/SpectrumIcon'
 import ReadingNext from '../components/ReadingNext'
 import ReadingEnd from '../components/ReadingEnd'
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 // THIS PAGE NO LONGER IMPORTS styles/deferred/reading.css. Its `.prn-*` rules
 // are replaced wholesale by principles.css, and pulling both in would leave
 // two sets of rules for the same class names cascading by file order — which
@@ -92,7 +93,7 @@ export default function DesignPrinciples() {
     <div className="sec cpg prn" ref={rootRef}>
       <header className="prn-hero">
         <h1 className="prn-h1">
-          Every rule here is enforced by a screen.
+          {PAGE_HEADINGS['/learn/principles']}
         </h1>
         <p className="prn-lede">
           Nothing on this page is only a statement. Each one names the tool that
