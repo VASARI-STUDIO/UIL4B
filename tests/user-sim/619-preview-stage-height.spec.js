@@ -113,19 +113,12 @@ const PREVIEWS = [
   { name: 'Gradient gallery', file: 'components/library/GalleryPreviewDialog.jsx', many: true, open: (p) => galleryPreview(p, '/discover/gradients', 'gradient') },
 ]
 
-// TypeScalePreview.jsx renders a PreviewStage but nothing imports it, so no visitor can open it.
-const UNREACHABLE = ['components/tool-previews/type-scale/TypeScalePreview.jsx']
-
 test('every file that renders a PreviewStage has a preview opened here', () => {
   const src = path.join(process.cwd(), 'src')
   const files = fs.readdirSync(src, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.jsx'))
   const read = (f) => fs.readFileSync(path.join(src, f), 'utf8')
   const hosts = files.filter((f) => /<PreviewStage\b/.test(read(f))).sort()
-  expect(hosts).toEqual([...new Set([...PREVIEWS.map((p) => p.file), ...UNREACHABLE])].sort())
-  for (const f of UNREACHABLE) {
-    const name = path.basename(f, '.jsx')
-    expect(files.filter((o) => o !== f && new RegExp(`/${name}(\\.jsx)?['"]`).test(read(o))), `${name} is now imported: give it an opener`).toEqual([])
-  }
+  expect(hosts).toEqual([...new Set(PREVIEWS.map((p) => p.file))].sort())
 })
 
 // One row per visible scene viewport: its stage, the scene root inside it and the text a person can see.

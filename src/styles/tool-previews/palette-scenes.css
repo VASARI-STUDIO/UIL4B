@@ -52,7 +52,7 @@
 .pp-app aside .pp-wm{padding:0 10px 22px;font-size:19px}
 .pp-app aside > span:not(.pp-wm){height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:12px;font-size:15px;color:var(--p-muted)}
 .pp-app aside > span.pp-on{background:var(--p-tint);color:var(--p-text);font-weight:600}
-.pp-app main{padding:32px 36px;display:grid;grid-template-columns:1fr 380px;gap:24px;align-content:start}
+.pp-app .pp-main{padding:32px 36px;display:grid;grid-template-columns:1fr 380px;gap:24px;align-content:start}
 .pp-hd{grid-column:1/-1;display:flex;align-items:flex-end;gap:12px}
 .pp-hd .pp-h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
 .pp-hd p{font-size:15px;margin-top:6px}

@@ -66,8 +66,8 @@ test.describe('Type Scale Generator', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Type Scale', exact: true })).toBeAttached()
     await showTypeScaleLadder(page)
-    // Default scale: 4 steps up + base + 1 down.
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    // Default scale: 4 steps up + base. A step below 15px would be 9.27px, too small to read.
+    await expect(page.locator('.tsc-row')).toHaveCount(5)
 
     // The five-up `.tsc-status` figure strip is gone (#type-scale-ui-overhaul);
     // the two numbers it reported are the two live controls in `.tsc-scale-bar`
@@ -79,7 +79,7 @@ test.describe('Type Scale Generator', () => {
     // replaces and it is why it is not replaced in kind.
     await expect(page.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     await expect(page.getByLabel('Scale ratio')).toHaveAttribute('value', '1.618')
-    await expect(page.locator('.tsc-scale-range')).toHaveText('6 steps, 9.27px to 102.8px')
+    await expect(page.locator('.tsc-scale-range')).toHaveText('5 steps, 15px to 102.8px')
 
     // The ratio genuinely drives the maths: a smaller ratio must move the top step.
     // 15 × 1.618^4 = 102.8 and 15 × 1.5^4 = 75.94, both exact to two decimals,
@@ -1054,7 +1054,7 @@ test.describe('typography hand-offs', () => {
     // The slot is one-consumption and in-memory only: a fresh load has no draft,
     // so the tool opens on the saved kit rather than someone else's leftovers.
     await showTypeScaleLadder(page)
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    await expect(page.locator('.tsc-row')).toHaveCount(5)
     await expect(page.locator('.toast.show')).toHaveCount(0)
   })
 })

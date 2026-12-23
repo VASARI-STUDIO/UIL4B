@@ -96,6 +96,10 @@ test('Back from the sign-up dialog and returning keeps the converted file', asyn
   await shown(page).getByRole('button', { name: 'Flip horizontal' }).tap()
   await shown(page).locator('.fc-dl').tap()
   await expect(page.getByRole('dialog')).toBeVisible()
+  // On a phone the first Back closes the dialog; the next one leaves.
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.fc-panel')).toHaveCount(1)
   await page.goBack()
   await expect(page.locator('.fc-panel')).toHaveCount(0)
   await page.goForward()

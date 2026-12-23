@@ -50,9 +50,9 @@ const LINES = reflection()
 const TIDE = tidePath()
 
 const DAYS = [
-  ['Friday 6 March', 'Low tide 6.42 pm', ['Late Ferry', 'Paper Harbour', 'The Long Swell']],
-  ['Saturday 7 March', 'Low tide 7.31 pm', ['Saltwater Choir', 'Jetty Static', 'Gale Watch', 'Sandspit Radio']],
-  ['Sunday 8 March', 'Low tide 8.17 pm', ['Kelp Forest Orchestra', 'Mudflat', 'Slack Water, closing set']],
+  ['Friday 5 March', 'Low tide 6.42 pm', ['Late Ferry', 'Paper Harbour', 'The Long Swell']],
+  ['Saturday 6 March', 'Low tide 7.31 pm', ['Saltwater Choir', 'Jetty Static', 'Gale Watch', 'Sandspit Radio']],
+  ['Sunday 7 March', 'Low tide 8.17 pm', ['Kelp Forest Orchestra', 'Mudflat', 'Slack Water, closing set']],
 ]
 
 /**
@@ -81,7 +81,7 @@ export default function LowTidePoster({ roles, extras = [], theme = 'light' }) {
         </g>
       </svg>
 
-      <div className="lt-top"><span>Three nights of music on the Williamstown waterfront</span><b>6, 7 and 8 March 2027</b></div>
+      <div className="lt-top"><span>Three nights of music on the Williamstown waterfront</span><b>5, 6 and 7 March 2027</b></div>
       <h1 className="lt-title">Low tide<br />sessions</h1>
       <p className="lt-tag">Every set starts at low tide.</p>
 

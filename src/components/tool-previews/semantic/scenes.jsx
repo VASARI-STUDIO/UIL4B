@@ -84,7 +84,7 @@ function AppScene({ phone }) {
     </div>
   )
   const body = (
-    <main className="ss-main">
+    <div className="ss-main">
       <div className="ss-head">
         <div className="ss-h2 ss-h">Repairs</div>
         {!phone && <span className="ss-btn ss-btn--out">New repair</span>}
@@ -100,7 +100,7 @@ function AppScene({ phone }) {
           </div>
         </section>
       )}
-    </main>
+    </div>
   )
   return (
     <>
@@ -120,7 +120,7 @@ function FormScene({ phone }) {
       <Top title="Repairs" phone={phone} />
       <div className="ss-body">
         {!phone && <Side />}
-        <main className="ss-main ss-main--form">
+        <div className="ss-main ss-main--form">
           <div className="ss-h2 ss-h">Book in a bike</div>
           <div className="ss-fd is-fail r-error">
             <span className="ss-lab">Customer name</span>
@@ -141,7 +141,7 @@ function FormScene({ phone }) {
             <span className="ss-btn ss-btn--out">Cancel</span>
             <span className="ss-btn ss-btn--off">Book it in</span>
           </div>
-        </main>
+        </div>
       </div>
     </>
   )

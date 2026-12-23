@@ -19,13 +19,15 @@ export function stepLead(exp, px) {
   return Math.round(Math.min(1.5, Math.max(1.1, 1 + 8 / px)) * 20) / 20
 }
 
-/** { base, ratioLabel, hint, list: [{name, px, lead}] } from a base size and a ratio, 4 up and 1 down. */
+/** { base, ratioLabel, hint, list: [{name, px, lead}] } from a base size and a ratio, 4 up and,
+ * when it is still readable (12px or more), 1 down. */
 export function pairScale(base, ratio) {
   const key = Object.keys(NAMES).find((k) => Math.abs(+k - ratio) < 0.0005)
   const [name, hint] = key ? NAMES[key] : ['Custom ratio', '']
   const list = []
   for (let exp = 4; exp >= -1; exp -= 1) {
     const px = stepPx(base, ratio, exp, 'none')
+    if (exp < 0 && px < 12) continue
     list.push({ name: stepName(exp), px, lead: stepLead(exp, px) })
   }
   return { base, ratioLabel: `${name} ${+(+ratio).toFixed(3)}`, hint, list }

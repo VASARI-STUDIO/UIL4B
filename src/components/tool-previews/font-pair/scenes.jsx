@@ -133,7 +133,7 @@ export function AppScene({ theme, fonts, text, phone, scale }) {
           <span className="tv-nav">Font pair</span><span className="tv-nav">Brand kits</span><span className="tv-nav">Settings</span>
         </aside>
       )}
-      <main>
+      <div className="tv-main">
         <div className="tv-hd">
           <div className="tv-h1" data-role="heading">{text || 'Type scale'}</div>
           <p data-role="body">Set a base and a ratio. Every step is worked out for you.</p>
@@ -161,7 +161,7 @@ export function AppScene({ theme, fonts, text, phone, scale }) {
             </tbody>
           </table>
         </div>
-      </main>
+      </div>
     </Root>
   )
 }
