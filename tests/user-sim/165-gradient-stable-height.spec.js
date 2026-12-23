@@ -1389,6 +1389,23 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       await expect(page.locator('.grd-selected-stop')).toBeInViewport()
     })
 
+    test('deselecting a row in Select mode leaves the list where it is', async ({ page }) => {
+      await twelveStops(page)
+      const labels = page.locator('.grd-stop-select')
+      await page.getByRole('button', { name: 'Select stops' }).click()
+      for (const i of [0, 3, 7, 11]) { await labels.nth(i).focus(); await page.keyboard.press('Enter') }
+      for (const i of [0, 3, 7, 11]) {
+        await labels.nth(i).focus()
+        await windowSettled(page)
+        const before = await page.locator('.grd-stops').evaluate((el) => el.scrollTop)
+        await page.keyboard.press('Space')
+        await windowSettled(page)
+        await page.waitForTimeout(150) // the list used to follow the new active stop a frame later
+        expect(await page.locator('.grd-stops').evaluate((el) => el.scrollTop), `row ${i + 1}`).toBe(before)
+        expect(await focusShown(page), `row ${i + 1} in view`).toBe(true)
+      }
+    })
+
     test('the focused control is in view after a group is removed', async ({ page }) => {
       await twelveStops(page)
       await panelOf(page).getByRole('button', { name: /^Select/ }).filter({ hasText: /^Select$/ }).click()

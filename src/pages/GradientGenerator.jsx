@@ -2015,12 +2015,16 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const win = stopListRef.current
     const row = win?.children[activeStop]
     if (!row) return
+    // Deselecting a row in Select mode makes another stop the active one: the list stays with the row just pressed.
+    if (selMode && win.contains(document.activeElement) && !row.contains(document.activeElement)) return
     const top = row.offsetTop
     const bottom = top + row.offsetHeight
     let next = win.scrollTop
     if (top < next) next = top
     else if (bottom > next + win.clientHeight) next = bottom - win.clientHeight
     if (next !== win.scrollTop) win.scrollTo({ top: next, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  // `selMode` is read, not followed: entering or leaving Select mode moves nothing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStop, stops.length])
 
   const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
