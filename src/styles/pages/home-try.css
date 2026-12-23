@@ -396,6 +396,8 @@
 /* ── converter ────────────────────────────────────────────────────────────── */
 
 .ht-tabs { flex: none; align-self: flex-start; display: inline-flex; height: 36px; margin-bottom: 16px; padding: 1px; border: 1px solid var(--ht-line); border-radius: var(--btn-radius); background: transparent; max-width: 100%; overflow: hidden; }
+/* From a tablet up the tabs all fit, so the track need not clip, and each 40px tab keeps its 44px touch area. */
+@media (pointer: coarse) and (min-width: 768px) { .ht-tabs { overflow: visible; } }
 .ht-tabs button { flex: 1 1 auto; height: 32px; padding: 0 14px; border: 0; border-radius: var(--btn-radius); background: transparent; font-size: 13px; font-weight: 500; line-height: 16px; white-space: nowrap; color: rgba(var(--ink), .78); }
 @container (max-width: 459px) { .ht-tabs button { padding: 0 8px; } }
 /* Touch: this sits after the base sizes above so it wins (the shared coarse rule near the top of the file comes first and lost). */
