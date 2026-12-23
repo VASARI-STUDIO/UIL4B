@@ -184,6 +184,30 @@ export function scoreEmoji(entry, query, tokens) {
   return best
 }
 
+// An emoji without its skin tone or the invisible "draw this as an emoji" mark, so
+// 👍🏽 and ❤ find the catalogue's 👍 and ❤️.
+const bareEmoji = (text) => text.replace(/[\u{1F3FB}-\u{1F3FF}]|\uFE0F/gu, '')
+const HAS_EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3]/u
+
+// The emoji somebody pasted into the search box, in the order they pasted them.
+function pastedEmoji(query) {
+  if (!HAS_EMOJI.test(query)) return []
+  const parts = typeof Intl !== 'undefined' && Intl.Segmenter
+    ? [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(query)].map(s => s.segment)
+    : query.split(' ')
+  return [...new Set(parts.filter(p => HAS_EMOJI.test(p)).map(bareEmoji).filter(Boolean))]
+}
+
+// Words run together or joined by marks: "thumbsup", "thumbs_up", ":hot-dog:".
+const joined = (text) => text.replace(/[^\p{L}\p{N}]+/gu, '')
+const MIN_JOINED_QUERY = 4
+
+// Whether a joined-up query is this emoji's name, or its opening from any word on.
+function nameRunsTogether(name, key) {
+  const words = name.split(/[^\p{L}\p{N}]+/u)
+  return words.some((_, i) => words.slice(i).join('').startsWith(key))
+}
+
 // Search across already-category-filtered groups. Returns a flat, ranked array
 // of the parsed items ({ char, tone }) — NOT groups, because a ranked result
 // list that re-sorts itself into categories would bury the best match again.
@@ -193,6 +217,26 @@ export function scoreEmoji(entry, query, tokens) {
 export function searchEmoji(groups, index, rawQuery) {
   const query = normaliseQuery(rawQuery)
   if (!query || !index) return []
+  const pasted = pastedEmoji(query)
+  if (pasted.length) {
+    const byChar = new Map(groups.flatMap(g => g.items).map(item => [bareEmoji(item.char), item]))
+    return pasted.map(p => byChar.get(p)).filter(Boolean)
+  }
+  const found = searchBy(groups, index, query)
+  if (found.length) return found
+  // Only when the words as typed find nothing, so this never reorders a search that works.
+  const key = joined(query)
+  if (key.length < MIN_JOINED_QUERY) return found
+  const names = new Set()
+  return groups.flatMap(g => g.items).filter((item) => {
+    const entry = index.get(item.char)
+    if (!entry || names.has(item.char) || !nameRunsTogether(entry.name, key)) return false
+    names.add(item.char)
+    return true
+  })
+}
+
+function searchBy(groups, index, query) {
   const tokens = query.split(' ')
   const scored = []
   const seen = new Set()
