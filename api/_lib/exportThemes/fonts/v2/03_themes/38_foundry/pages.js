@@ -1653,11 +1653,12 @@ const assets = page((P, B, a4, ctx, theme) => {
       const cw = Math.floor(z.w / 3), y = z.y + Math.round((z.h - 72) / 2);
       // the three status marks are flat discs in the sheet's own colours (Fern, Marigold, Clay), never the platform's colour emoji
       const paper = S('Paper 100'), ledger = S('Ledger 800');
-      const sk = (bg, d) => (theme.source ? onFill(theme, bg) : d), pF = sk(S('Fern'), paper), lM = sk(S('Marigold'), ledger), pC = sk(S('Clay'), paper);
+      const set = theme.status?.light, fern = set ? set.success.base : S('Fern'), gold = set ? set.warning.base : S('Marigold'), clay = set ? set.danger.base : S('Clay');   // a project's own status colours win
+      const sk = (bg, d) => (theme.source ? onFill(theme, bg) : d), pF = sk(fern, paper), lM = sk(gold, ledger), pC = sk(clay, paper);
       const glyph = [
-        [S('Fern'), `<path d="M14 25l7 7 14-15" fill="none" stroke="${pF}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Marigold'), `<path d="M24 13v11l7 5" fill="none" stroke="${lM}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Clay'), `<path d="M24 12v14" fill="none" stroke="${pC}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${pC}"/>`],
+        [fern, `<path d="M14 25l7 7 14-15" fill="none" stroke="${pF}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [gold, `<path d="M24 13v11l7 5" fill="none" stroke="${lM}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [clay, `<path d="M24 12v14" fill="none" stroke="${pC}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${pC}"/>`],
       ];
       [['Lodged'], ['Due 28 Oct'], ['Late']].forEach(([w], i) => {
         const x = z.x + i * cw;

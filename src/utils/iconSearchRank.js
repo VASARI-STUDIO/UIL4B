@@ -63,7 +63,7 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     if (/-(off|slash|x)(-|$)/.test(look) && !hasParts(word, 'off') && !main.includes(key)) return [9, 0]
     if (other.has(key)) return [8, 0]
     // A company's mark for an everyday word (the Snowflake company for snow) is a loose match.
-    if (shape && MARK.test(look)) return [7, 0]
+    if (shape && MARK.test(look) && !main.includes(key)) return [7, 0]
     const at = main.indexOf(key)
     if (at >= 0) return [0, at]
     if (look === word || look === typed) return [1, 0]
@@ -88,9 +88,11 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     // A name filed under a wrong spelling ranks as if spelled right.
     const lower = respellName(name.toLowerCase())
     // brand-github and logo-github are the mark itself.
-    const drawn = lookOf(lower)
+    // Only Solar draws a broken-line style: elsewhere heart-broken is a broken heart.
+    const broken = pack !== 'solar' && hasParts(lower, 'broken')
+    const drawn = broken ? lower : lookOf(lower)
     const look = shape ? drawn : drawn.replace(MARK, '')
-    const [step, at] = stepOf(look)
+    const [step, at] = broken && !hasParts(word, 'broken') ? [9, 0] : stepOf(look)
     const count = Number(copyCounts?.[id])
     // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
     const plain = /\d/.test(lower) ? 2 : lower === drawn && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1

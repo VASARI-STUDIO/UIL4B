@@ -1301,3 +1301,103 @@ for (const [w, h] of [[390, 844], [390, 664], [320, 568]]) {
     })
   })
 }
+
+for (const [w, h, touch] of [[1440, 900, false], [768, 1024, true], [390, 664, true]]) {
+  test.describe(`removing stops with the keyboard at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })
+
+    /** Six stops, the last one selected, so the selected row is never the one being removed. */
+    async function sixStops(page, selected = 5) {
+      await open(page)
+      while ((await stopRows(page).count()) < 6) await addButton(panelOf(page)).click()
+      await page.locator('.grd-stop-select').nth(selected).click()
+      await windowSettled(page)
+      return page.locator('.grd-stop-hex').allTextContents()
+    }
+    const hexes = (page) => page.locator('.grd-stop-hex').allTextContents()
+
+    test('each Enter on Remove takes the next colour, and focus stays in view', async ({ page }) => {
+      const start = await sixStops(page)
+      await removeButtons(panelOf(page)).nth(1).focus()
+      for (let n = 1; n <= 4; n++) {
+        await page.keyboard.press('Enter')
+        await expect.poll(() => hexes(page), `after ${n} presses`).toEqual([start[0], ...start.slice(n + 1)])
+        const now = page.locator('.grd-stop').nth(1).locator(n < 4 ? '.grd-stop-x' : '.grd-stop-select')
+        await expect(now, 'focus is on the row that moved up, or its label once two are left').toBeFocused()
+        await windowSettled(page)
+        await expect(now).toBeInViewport({ ratio: 0.9 })
+      }
+      await page.keyboard.press('Enter')
+      await expect(stopRows(page), 'two always stay').toHaveCount(2)
+    })
+
+    test('removing the bottom row moves focus to the new bottom row, with the first stop still selected', async ({ page }) => {
+      const start = await sixStops(page, 0)
+      await removeButtons(panelOf(page)).last().focus()
+      for (let n = 1; n <= 2; n++) {
+        await page.keyboard.press('Enter')
+        await expect.poll(() => hexes(page)).toEqual(start.slice(0, 6 - n))
+        await expect(removeButtons(panelOf(page)).last()).toBeFocused()
+      }
+      await expect(page.locator('.grd-stop-select').first()).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
+}
+
+// A long list on a phone: the list and the Controls sheet both scroll, and rows shift as the list gets shorter.
+for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
+  test.describe(`removing from a long stop list with the keyboard at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+    async function twelveStops(page) {
+      await open(page)
+      while ((await stopRows(page).count()) < 12) await addButton(panelOf(page)).click()
+      await windowSettled(page)
+    }
+    /** How much of the focused control shows, and whether anything covers its middle. */
+    const focusShown = (page) => page.evaluate(async () => {
+      const el = document.activeElement
+      const shown = await new Promise((done) => { const io = new IntersectionObserver(([e]) => { io.disconnect(); done(e.intersectionRatio) }); io.observe(el) })
+      const r = el.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return el.matches('.grd-stop-x, .grd-stop-select') && shown >= 0.9 && (top === el || el.contains(top))
+    })
+
+    test('the focused Remove is in view after every press', async ({ page }) => {
+      await twelveStops(page)
+      await removeButtons(panelOf(page)).nth(7).focus()
+      for (let n = 1; n <= 9; n++) {
+        await page.keyboard.press('Enter')
+        await expect(stopRows(page)).toHaveCount(12 - n)
+        await windowSettled(page)
+        await expect.poll(() => focusShown(page), `after ${n} presses`).toBe(true)
+      }
+    })
+
+    test('Enter on a stop label selects it and leaves it in view; a tap still brings up its editor', async ({ page }) => {
+      await twelveStops(page)
+      const labels = page.locator('.grd-stop-select')
+      for (const i of [7, 8, 1]) {
+        await labels.nth(i).focus()
+        await page.keyboard.press('Enter')
+        await expect(labels.nth(i)).toHaveAttribute('aria-pressed', 'true')
+        await windowSettled(page)
+        await page.waitForTimeout(150) // the sheet used to scroll a frame after the press
+        expect(await focusShown(page), `label ${i + 1}`).toBe(true)
+      }
+      await labels.nth(2).tap()
+      await expect(page.locator('.grd-selected-stop')).toBeInViewport()
+    })
+
+    test('the focused control is in view after a group is removed', async ({ page }) => {
+      await twelveStops(page)
+      await panelOf(page).getByRole('button', { name: /^Select/ }).filter({ hasText: /^Select$/ }).click()
+      for (const i of [1, 2, 3]) { await page.locator('.grd-stop-select').nth(i).focus(); await page.keyboard.press('Enter') }
+      await page.locator('.grd-stop-x').nth(3).focus()
+      await page.keyboard.press('Enter')
+      await expect.poll(() => stopRows(page).count(), 'the group went, not one row').toBeLessThan(10)
+      await windowSettled(page)
+      await expect.poll(() => focusShown(page)).toBe(true)
+    })
+  })
+}

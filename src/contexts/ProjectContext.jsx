@@ -734,7 +734,7 @@ export function ProjectProvider({ children }) {
   // function it must call is defined below the report that hands it over.
   const retryRef = useRef(null)
   const pushRef = useRef(null)
-  const retry = useCallback(() => { retryRef.current?.() }, [])
+  const retry = useCallback(() => retryRef.current?.(), [])
 
   const failureMessage = useCallback((reason, detail) => syncFailureMessage(reason, detail, {
     held: projectStore.holding() || tombstoneStore.holding(),
@@ -871,7 +871,7 @@ export function ProjectProvider({ children }) {
   // the notice a button.
   useEffect(() => {
     // The pull pushes once it settles, read or not.
-    retryRef.current = () => { pullNow() }
+    retryRef.current = () => pullNow()
     pushRef.current = pushNow
   }, [pullNow, pushNow])
 
@@ -941,6 +941,8 @@ export function ProjectProvider({ children }) {
     projectsLoading,
     projectCountKnown,
     projectCountPending,
+    // Read the account's projects again. Resolves once that read has answered, either way.
+    retryProjects: retry,
     projectLimit,
     atProjectLimit: (allProjects[userKey] || []).length >= projectLimit,
     setPalette,

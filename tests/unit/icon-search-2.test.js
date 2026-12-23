@@ -7,7 +7,7 @@ import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchR
 import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
-import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches } from '../../src/utils/iconSearch.js'
+import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches, holdsSynonym, isRealMatch } from '../../src/utils/iconSearch.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
   assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
@@ -90,6 +90,48 @@ test('without a concept, the exact name leads and a struck-through one goes last
     ['ph:star-bold', 'lucide:megastar', 'lucide:other', 'ph:star-off'])
 })
 
+test('a short synonym counts only as a word of the name, so a search ends after its real matches', async () => {
+  const { known } = await loadLexicon()
+  const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed], known))
+  assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
+  assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
+  assert.deepEqual(held('mic', 'microphone', ['microphone', 'micro-sd']), ['microphone'], 'a name holding the typed word stays')
+  assert.deepEqual(['doghouse', 'dogecoin', 'dog'].filter((name) => holdsSynonym(`x:${name}`, ['dog'], ['puppy'], known)), ['doghouse', 'dog'])
+  assert.deepEqual(['bottle', 'bottom'].filter((name) => holdsSynonym(`x:${name}`, ['bot'], ['robots'], known)), [])
+  assert.deepEqual(held('host', 'server', ['host', 'hosting', 'ghost']), ['host', 'hosting'], 'four letters may start a word, not sit inside one')
+  assert.deepEqual(held('bot', 'bot', ['bottle']), ['bottle'], 'the words typed match as the service matches them')
+  clearSearchCache()
+  const answers = { robots: [], robot: ['tabler:robot'], bot: ['lucide:bot', 'lucide:bottle-wine', 'lucide:panel-bottom'] }
+  const { ids } = await searchIcons({ query: 'robots', fetchIds: async (q) => answers[q] ?? [], lexicon: await loadLexicon() })
+  assert.deepEqual([...ids].sort(), ['lucide:bot', 'tabler:robot'])
+})
+
+test('a short word typed is counted in locked sets only where it is a word of the name', async () => {
+  const lexicon = await loadLexicon()
+  const real = (query, names) => names.filter((name) => isRealMatch(`x:${name}`, query, lexicon))
+  assert.deepEqual(real('pet', ['pets', 'pet-bowl', 'petrol-pump', 'trumpet', 'carpet', 'text-snippet']), ['pets', 'pet-bowl'])
+  assert.deepEqual(real('cale', ['calendar']), ['calendar'], 'a word still being typed is left alone')
+  assert.deepEqual(real('apple', ['pineapple']), ['pineapple'])
+  assert.deepEqual(real('pet', ['trumpet']).length, 0)
+  assert.equal(isRealMatch('x:trumpet', 'pet', null), true, 'without the word lists nothing is judged')
+  assert.deepEqual(lexicon.synonymsOf('hosting').slice(0, 2), ['host', 'server'])
+  assert.deepEqual(lexicon.synonymsOf('server').slice(0, 2), ['database', 'host'])
+})
+
+test('a word with a picture of its own leads its wider group', () => {
+  const snow = ['lucide:cloud-snow', 'lucide:mountain-snow', 'tabler:temperature-snow', 'iconoir:snow', 'lucide:thermometer-snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:snowflake']
+  assert.deepEqual(rankIcons(snow, { query: 'snowflake' }).slice(0, 4), ['lucide:snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:thermometer-snowflake'])
+  for (const [word, rival] of [['laptop', 'monitor'], ['server', 'database'], ['clipboard', 'copy'], ['stopwatch', 'timer'], ['plant', 'flower'], ['photo', 'camera'], ['alert', 'bell']]) {
+    assert.equal(rankIcons([`lucide:${rival}`, `lucide:${word}`], { query: word })[0], `lucide:${word}`, word)
+  }
+})
+
+test('a broken heart is not a heart, but the broken-line style of one is', () => {
+  const ids = ['tabler:heart-broken', 'solar:heart-broken', 'lucide:heart', 'lucide:heart-plus']
+  assert.deepEqual(rankIcons(ids, { query: 'heart' }), ['lucide:heart', 'solar:heart-broken', 'lucide:heart-plus', 'tabler:heart-broken'])
+  assert.equal(rankIcons(ids, { query: 'broken heart' })[0], 'tabler:heart-broken')
+})
+
 test('the replaceable popularity reader tolerates unavailable or invalid storage', () => {
   assert.deepEqual(readIconSearchCopyCounts({ getItem: key => {
     assert.equal(key, 'vs-design-analytics')
@@ -118,7 +160,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, orderIconsByPack,
+    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, holdsSynonym, orderIconsByPack,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
