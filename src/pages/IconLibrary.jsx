@@ -97,7 +97,7 @@ import { ICON_PACK_CREDITS, creditRows, iconifyCredit } from '../data/iconPackCr
 import { iconifyFetch, clearIconifyCooldown, iconifyCooldownUntil, fitsUrl, HELD_HEADER } from '../utils/iconifyFetch'
 import { glyphChunkPlan } from '../utils/iconGroupGlyphs'
 import { fetchCollectionSnapshot } from '../utils/iconCollectionSnapshot'
-import { searchIcons, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
+import { searchIcons, holdsSynonym, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
 import GalleryEndGate from '../components/library/GalleryEndGate'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -4997,7 +4997,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         // fails (a rate limit under the burst) is dropped and the rest still answer.
         const [literal, ...stems] = terms
         return Promise.all([fetchTerm(literal), Promise.allSettled(stems.map(fetchTerm))])
-          .then(([first, rest]) => [...new Set([first, ...rest.map(r => (r.status === 'fulfilled' ? r.value : []))].flat())])
+          // A related word brings only names it is really in: `paw` is asked for with pet, not pawn.
+          .then(([first, rest]) => [...new Set([first, ...rest.map((r, i) => (r.status === 'fulfilled'
+            ? r.value.filter(id => holdsSynonym(id, tokenise(stems[i]), tokenise(literal), lists?.known)) : []))].flat())])
       }
       return fetchTerm(words).then(answer => [...new Set(answer)])
     }

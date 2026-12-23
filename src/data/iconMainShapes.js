@@ -11,7 +11,7 @@ home house | home house home-simple house-simple | door building |
 user person profile account avatar | user user-round | user-circle account account-circle user-square person contact |
 money cash | money banknote cash dollar-sign money-bag money-bill money-bills banknotes bills | dollar currency-dollar coins wallet |
 love | heart hearts favorite | heart-handshake love like thumbs-up | heart-pulse heart-crack heart-broken heart-break broken-heart hand-love-you love-seat loveseat love-hotel
-heart favorite favourite | heart hearts favorite | heart-handshake love thumbs-up |
+heart favorite favourite | heart hearts favorite | heart-handshake love thumbs-up | heart-crack heart-broken heart-break broken-heart
 search find | search magnifying-glass magnifier magnify | zoom zoom-in file-search search-circle |
 time clock hour | clock time clock-circle schedule access-time | watch hourglass timer alarm history |
 settings setting preferences | settings gear cog setting | sliders adjustments tune wrench |
@@ -85,8 +85,8 @@ tree forest | tree tree-pine tree-evergreen trees pine-tree | leaf forest |
 leaf nature eco | leaf leaves eco | tree sprout plant |
 plant | plant potted-plant plant-pot seedling sprout | leaf flower garden |
 flower garden | flower flower-tulip local-florist rose | sprout leaf plant seedling |
-animal pet paw | paw paw-print pets | dog cat bird |
-dog puppy | dog | paw bone dog-side |
+animal pet paw | paw paw-print pets | dog cat bird | hot-dog hotdog food-hot-dog
+dog puppy | dog | paw bone dog-side | hot-dog hotdog food-hot-dog
 cat kitten | cat | paw cat-face |
 bird | bird dove | feather egg |
 fish | fish | fish-simple shrimp |

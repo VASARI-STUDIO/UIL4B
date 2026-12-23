@@ -492,15 +492,18 @@ function asker(scopeKey, fetchIds) {
  * Is this icon really one for the synonym asked? The service matches a word anywhere in a name, so
  * a short synonym also brings strangers: `bot` for robot finds bottle and bottom, `host` finds
  * ghost. A synonym of up to three letters must be, or end, a whole part of the name; one of four
- * must start a part (`signin` counts for `sign in`). The words typed are never held to this.
+ * must start a part (`signin` counts for `sign in`). Two words run together count too (`doghouse`
+ * for dog), told by `known`. The words typed, and names holding one, are never held to this.
  */
-export function holdsSynonym(id, asked, typed) {
+export function holdsSynonym(id, asked, typed, known = () => false) {
   const parts = respellName(String(id).split(':')[1] ?? '').split('-').map((part) => part.replace(/\d+$/, ''))
+  if (typed.every((word) => parts.some((part) => part.includes(word) || part.includes(stemWord(word))))) return true
   const joined = asked.join('')
   if (asked.length > 1 && parts.some((part) => part.includes(joined))) return true
   return asked.every((word) => word.length > 4 || typed.includes(word)
     || parts.some((part) => (word.length === 4 ? part.startsWith(word)
-      : part === word || part === `${word}s` || (word.length === 3 && part.endsWith(word)))))
+      : part === word || part === `${word}s` || (word.length === 3 && (part.endsWith(word)
+        || (part.startsWith(word) && part.length > 6 && known(part.slice(3))))))))
 }
 
 /**
@@ -546,7 +549,7 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   const [literalIds, typedIds, ...rest] = await Promise.all([literalAnswer, typedAnswer || [], ...variants.map((v) => quiet(ask(v.query)))])
   const requests = 1 + (plan.typed ? 1 : 0) + variants.length
   const sources = [{ ...literal, ids: literalIds }, ...variants.map((v, i) => (
-    { ...v, ids: v.kind === 'synonym' ? rest[i].filter((id) => holdsSynonym(id, v.words, words)) : rest[i] }
+    { ...v, ids: v.kind === 'synonym' ? rest[i].filter((id) => holdsSynonym(id, v.words, words, lex?.known)) : rest[i] }
   ))]
   sources.push({ ...(stem ?? literal), kind: 'spelling', ids: misspeltIds(words, lex, packs) })
 

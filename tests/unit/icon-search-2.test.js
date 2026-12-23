@@ -94,6 +94,10 @@ test('a short synonym counts only as a word of the name, so a search ends after 
   const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed]))
   assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
   assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
+  assert.deepEqual(held('mic', 'microphone', ['microphone', 'micro-sd']), ['microphone'], 'a name holding the typed word stays')
+  const { known } = await loadLexicon()
+  assert.deepEqual(['doghouse', 'dogecoin', 'dog'].filter((name) => holdsSynonym(`x:${name}`, ['dog'], ['puppy'], known)), ['doghouse', 'dog'])
+  assert.deepEqual(['bottle', 'bottom'].filter((name) => holdsSynonym(`x:${name}`, ['bot'], ['robots'], known)), [])
   assert.deepEqual(held('host', 'server', ['host', 'hosting', 'ghost']), ['host', 'hosting'], 'four letters may start a word, not sit inside one')
   assert.deepEqual(held('bot', 'bot', ['bottle']), ['bottle'], 'the words typed match as the service matches them')
   clearSearchCache()
@@ -144,7 +148,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, orderIconsByPack,
+    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, holdsSynonym, orderIconsByPack,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
