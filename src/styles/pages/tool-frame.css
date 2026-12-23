@@ -50,11 +50,12 @@
 .tf .tf-b--out { padding: 0 16px; border-color: var(--tf-line); }
 .tf .tf-b--fill { padding: 0 18px; background: var(--v3-ink); color: var(--v3-on-ink); font-weight: 600; }
 .tf .tf-b[aria-pressed="true"] { background: var(--tf-soft); font-weight: 600; }
-.tf .tf-b:disabled { color: var(--v3-t56); opacity: .55; cursor: default; }
-.tf .tf-b:not(:disabled):active { transform: scale(.97); }
+/* aria-disabled keeps a spent Undo in the tab order, so focus stays on it. */
+.tf .tf-b:is(:disabled, [aria-disabled="true"]) { color: var(--v3-t56); opacity: .55; cursor: default; }
+.tf .tf-b:not(:disabled, [aria-disabled="true"]):active { transform: scale(.97); }
 .tf :is(button, a, input):focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 @media (hover: hover) {
-  .tf .tf-b--plain:not(:disabled):hover,
+  .tf .tf-b--plain:not(:disabled, [aria-disabled="true"]):hover,
   .tf .tf-bar .tl-btn--back:hover,
   .tf .tf-bar .tl-btn--square:hover { background: var(--tf-soft); }
   .tf .tf-b--fill:hover { background: var(--v3-ink-hover); }

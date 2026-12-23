@@ -8,7 +8,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // One value with undo and redo. `set(next, { key, held })` adds a step, except that
 // changes sharing a `key` become one step while the control is held or for a second
 // after the last one, so a slider drag or a typed code is undone in one press.
-// `next` may be a function of the value now.
+// `next` may be a function of the value now. `previous` and `next` are the values undo
+// and redo would bring back (undefined when there is none), for a page whose steps also
+// change something outside this value.
 export default function useUndoStack(initial) {
   const [s, setS] = useState(() => ({ past: [], now: typeof initial === 'function' ? initial() : initial, future: [], key: null, at: 0 }))
   const set = useCallback((next, { key = null, held = false } = {}) => {
@@ -27,5 +29,5 @@ export default function useUndoStack(initial) {
     ? { past: o.past.slice(0, -1), now: o.past[o.past.length - 1], future: [o.now, ...o.future], key: null, at: 0 } : o)), [])
   const redo = useCallback(() => setS((o) => (o.future.length
     ? { past: [...o.past, o.now], now: o.future[0], future: o.future.slice(1), key: null, at: 0 } : o)), [])
-  return { value: s.now, set, undo, redo, canUndo: s.past.length > 0, canRedo: s.future.length > 0 }
+  return { value: s.now, previous: s.past[s.past.length - 1], next: s.future[0], set, undo, redo, canUndo: s.past.length > 0, canRedo: s.future.length > 0 }
 }
