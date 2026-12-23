@@ -441,8 +441,10 @@ const palette = page((P, B, a4, ctx, theme) => {
   return s;
 }, { panel: false });
 
+// The step each token's colour is, in one theme: the sheet's, with the person's own status steps where they chose status colours.
+const rolesFor = (theme, m) => { const st = theme.status?.[m], at = theme.rules.roles[m]; return st ? { ...at, success: `Fern ${st.success.step}`, warning: `Marigold ${st.warning.step}`, danger: `Clay ${st.danger.step}` } : at; };
 const system = page((P, B, a4, ctx, theme) => {
-  const R = theme.roles, FROM = theme.rules.roles, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
+  const R = theme.roles, FROM = { light: rolesFor(theme, 'light'), dark: rolesFor(theme, 'dark') }, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
   const rows = [['surface', 'Surface', 'surface'], ['raised', 'Raised', 'raised'], ['sunken', 'Sunken', 'sunken'], ['text', 'Text', 'text'], ['textSoft', 'Text soft', 'text-soft'], ['quiet', 'Quiet', 'quiet'], ['border', 'Border', 'border'], ['focus', 'Focus', 'focus'], ['action', 'Action', 'action'], ['actionLabel', 'Action label', 'action-label'], ['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['danger', 'Danger', 'danger']];
   const against = { text: 'surface', textSoft: 'surface', quiet: 'surface', success: 'surface', warning: 'surface', danger: 'surface', actionLabel: 'action' };
   let s = '';
@@ -481,8 +483,7 @@ const tints = page((P, B, a4, ctx, theme) => {
   const TOK = { textSoft: 'text-soft', actionLabel: 'action-label' }, toks = {};
   // every role token carries its theme: L (light) or D (dark), because most tokens are a different step in each theme
   const seen = {};
-  const at = (m) => (theme.status ? { ...RS.roles[m], success: `Fern ${theme.status[m].success.step}`, danger: `Clay ${theme.status[m].danger.step}` } : RS.roles[m]);
-  ['light', 'dark'].forEach((m) => Object.entries(at(m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
+  ['light', 'dark'].forEach((m) => Object.entries(rolesFor(theme, m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
   Object.entries(seen).forEach(([step, ns]) => { toks[step] = ns; });
   theme.colours.filter((c) => c.token).forEach((c) => { toks[c.name] = [`--${c.token}`]; });
   // wide: ten steps in one row under a header of step numbers. A4: five a row, the step number inside the swatch (the pitch is too short for ten)

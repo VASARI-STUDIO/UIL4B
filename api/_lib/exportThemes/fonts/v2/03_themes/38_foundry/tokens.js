@@ -177,11 +177,26 @@ export function onFill(theme, bg) {
 }
 // The rules sheet rebuilt from the customer's palette, under the sheet's own names so every page that reads a step by name keeps working
 // (Ledger = the ink scale, Paper = the ground scale, Fern, Clay and Marigold = the success, danger and warning roles, Lime = the highlight).
+// The greys the brand's text, surfaces and lines are drawn in sit on the scales at the steps the sheet names for them, and `roles` names the
+// step that holds each token's own colour. A token no step holds (a status colour moved until it reads on dark, say) says so instead.
+const GREYS = { Paper: { 200: ['light', 'sunken'], 300: ['light', 'border'], 400: ['dark', 'textSoft'], 500: ['dark', 'quiet'], 600: ['light', 'quiet'], 700: ['light', 'textSoft'], 900: ['light', 'text'] }, Ledger: { 600: ['dark', 'border'], 700: ['dark', 'raised'], 800: ['dark', 'surface'], 900: ['dark', 'sunken'] } };
+const AT = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900], same = (a, b) => String(a).toUpperCase() === String(b).toUpperCase();
+function withGreys(name, hexes, roles) {
+  const out = hexes.map((hex, i) => { const [mode, key] = GREYS[name][AT[i]] || []; return (mode && roles[mode][key]) || hex; });
+  const l = out.map((hex) => oklch(hex).l);
+  return l.every((v, i) => !i || v <= l[i - 1]) ? out : hexes;   // a scale still runs from light to dark
+}
+export const OFF_SCALE = 'Adjusted';
+function rolesAt(named, roles, colours) {
+  const steps = colours.filter((c) => c.of), keys = colours.filter((c) => !c.of);
+  const find = (hex, step) => (steps.find((c) => c.name === step && same(c.hex, hex)) || steps.find((c) => same(c.hex, hex)) || keys.find((c) => same(c.hex, hex)))?.name || OFF_SCALE;
+  return Object.fromEntries(['light', 'dark'].map((m) => [m, Object.fromEntries(Object.entries(named[m]).map(([k, step]) => [k, find(roles[m][k], step)]))]));
+}
 // The accent gets a scale of its own, named for the brand's accent colour, and takes the place of the Marigold row on the scales page.
 export function brandRules(R, theme, pal) {
   const L = theme.roles.light;
   const ink = pal.ink.hex, ground = pal.ground.hex, hl = (pal.highlight || pal.accent).hex;
-  const steps = (name, hexes, at = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]) => hexes.map((hex, i) => ({ name: `${name} ${at[i]}`, hex, of: name }));
+  const steps = (name, hexes, at = AT) => hexes.map((hex, i) => ({ name: `${name} ${at[i]}`, hex, of: name }));
   const mine = theme.source?.tintRamps?.find((r) => r.mine), scaled = mine ? mine.of : pal.accent.hex, accSteps = ownRamp(scaled, theme.source).steps;
   const hexOf = (hex) => ramp(hex).steps.map((s) => s.hex);
   const PAPER = [mix(ground, '#FFFFFF', 0.7), ground, ...[0.06, 0.14, 0.28, 0.44, 0.62, 0.76, 0.88, 0.96].map((t) => mix(ground, ink, t))];
@@ -191,10 +206,10 @@ export function brandRules(R, theme, pal) {
     { name: 'Marigold', hex: L.warning, job: R.colours[2].job }, { name: 'Fern', hex: L.success, job: R.colours[3].job }, { name: 'Clay', hex: L.danger, job: R.colours[4].job },
     { name: 'Lime', hex: hl, job: R.colours[5].job },
     { name: accName, hex: pal.accent.hex, job: 'The accent' },
-    ...steps('Ledger', hexOf(ink)), ...steps('Paper', PAPER), ...steps(accName, accSteps.map((s) => s.hex), accSteps.map((s) => s.step)), ...steps('Fern', set?.success || hexOf(L.success)), ...steps('Clay', set?.danger || hexOf(L.danger)),
+    ...steps('Ledger', withGreys('Ledger', hexOf(ink), theme.roles)), ...steps('Paper', withGreys('Paper', PAPER, theme.roles)), ...steps(accName, accSteps.map((s) => s.hex), accSteps.map((s) => s.step)), ...steps('Fern', set?.success || hexOf(L.success)), ...steps('Clay', set?.danger || hexOf(L.danger)),
   ];
   const fn = faceNames(theme);
-  return { ...R, colours, accentKey: accName, ...(scaled === pal.accent.hex ? {} : { accentRow: 'Tints' }), say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };
+  return { ...R, colours, roles: rolesAt(R.roles, theme.roles, colours), accentKey: accName, ...(scaled === pal.accent.hex ? {} : { accentRow: 'Tints' }), say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };
 }
 // a hue well away from the palette's accent, for the "do not recolour it" specimens
 export const offPalette = (pal, turn) => { const o = oklch(pal.accent.hex); return fromOklch(0.55, 0.16, (o.h + turn) % 360); };
