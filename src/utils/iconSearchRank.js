@@ -1,6 +1,7 @@
 import { mainShapeFor } from '../data/iconMainShapes.js'
 import { COLORED_PACKS } from './iconEditable.js'
 import { respellName } from '../data/iconSpellings.js'
+import { stemWord } from './iconSearch.js'
 
 /** Popularity source hook: replace this reader when server counts are available. */
 export function readIconSearchCopyCounts(storage) {
@@ -28,6 +29,7 @@ function lookOf(name) {
 }
 
 const sorted = name => name.split('-').filter(part => !SAME_DRAWING.has(part)).sort().join('-')
+const MARK = /^(brand|logo)-/
 // Whole hyphen-separated parts, so `ice` is in `ice-cream` but not in `price` or `device`.
 const hasParts = (name, stem) => `-${name}-`.includes(`-${stem}-`)
 // 0 single colour, 1 two-tone (faint on a dark ground), 2 full colour.
@@ -41,11 +43,15 @@ const toneOf = (pack, name) => (COLORED_PACKS.has(pack) || pack === 'icon-park' 
  * visitor copies and the best-known sets.
  */
 export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } = {}) {
-  const word = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-') || concept?.key || ''
+  const typed = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-') || concept?.key || ''
+  // Icons are mostly named in the singular: robots means robot, but news and canvas are words of their own.
+  const singular = typed.split('-').map(stemWord).join('-')
+  const named = form => ids.filter(id => hasParts(respellName(id.split(':')[1].toLowerCase()), form)).length
+  const word = singular !== typed && named(singular) > named(typed) ? singular : typed
   const reversed = word.split('-').reverse().join('-')
-  const shape = mainShapeFor(word)
+  const shape = mainShapeFor(typed) ?? mainShapeFor(word)
   // A concept word with no entry of its own is led by its first name; an alias or phrase by itself.
-  const main = (shape?.main ?? [word, reversed, ...(word === concept?.key ? concept.stems.slice(0, 1) : [])]).map(sorted)
+  const main = (shape?.main ?? [word, reversed, ...(typed === concept?.key ? concept.stems.slice(0, 1) : [])]).map(sorted)
   const near = [...(shape?.near ?? []), ...(concept?.stems ?? [])]
   const nearSet = new Set(near.map(sorted))
   const other = new Set((shape?.other ?? []).map(sorted))
@@ -53,12 +59,14 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
 
   const stepOf = (look) => {
     const key = sorted(look)
+    // Struck through or crossed out says the opposite.
+    if (/-(off|slash|x)(-|$)/.test(look) && !hasParts(word, 'off') && !main.includes(key)) return [9, 0]
     if (other.has(key)) return [8, 0]
+    // A company's mark for an everyday word (the Snowflake company for snow) is a loose match.
+    if (shape && MARK.test(look)) return [7, 0]
     const at = main.indexOf(key)
     if (at >= 0) return [0, at]
-    // Struck through or crossed out says the opposite.
-    if (/-(off|slash|x)(-|$)/.test(look) && !hasParts(word, 'off')) return [7, 0]
-    if (look === word) return [1, 0]
+    if (look === word || look === typed) return [1, 0]
     // A listed close name that holds the word (a snow cloud for snow) leads the other names holding it.
     const holds = look.includes(word)
     if (nearSet.has(key) && holds) return [2, 0]
@@ -77,11 +85,13 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     const [pack, name] = id.split(':')
     // A name filed under a wrong spelling ranks as if spelled right.
     const lower = respellName(name.toLowerCase())
-    const look = lookOf(lower)
+    // brand-github and logo-github are the mark itself.
+    const drawn = lookOf(lower)
+    const look = shape ? drawn : drawn.replace(MARK, '')
     const [step, at] = stepOf(look)
     const count = Number(copyCounts?.[id])
     // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
-    const plain = /\d/.test(lower) ? 2 : lower === look && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
+    const plain = /\d/.test(lower) ? 2 : lower === drawn && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
     return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: lower.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
   })
   // Which repeat of its look each icon is within its step, best-known set first.

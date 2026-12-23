@@ -85,9 +85,9 @@ test('popularity breaks relevance ties, and plain names from the common sets com
     ['tabler:snowflake', 'ph:snowflake', 'tabler:snowflake-fill', 'ph:snowflake-bold', 'solar:snowflake-linear'])
 })
 
-test('without a concept, the exact name leads and a struck-through one follows', () => {
+test('without a concept, the exact name leads and a struck-through one goes last', () => {
   assert.deepEqual(rankIcons(['lucide:megastar', 'ph:star-off', 'ph:star-bold', 'lucide:other'], { query: 'STAR' }),
-    ['ph:star-bold', 'lucide:megastar', 'ph:star-off', 'lucide:other'])
+    ['ph:star-bold', 'lucide:megastar', 'lucide:other', 'ph:star-off'])
 })
 
 test('the replaceable popularity reader tolerates unavailable or invalid storage', () => {

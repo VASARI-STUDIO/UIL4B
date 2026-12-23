@@ -138,6 +138,7 @@ list | list list-bullets format-list-bulleted | list-checks menu |
 text | type text text-t | file-text article |
 contact | contact contacts contact-book address-book | user phone mail |
 language translate | languages language translate | globe |
+news newspaper | newspaper news | article rss megaphone |
 unlock | lock-open unlock lock-unlocked | key lock |
 history | history clock-history clock-counter-clockwise | clock time |
 support | headset headphones support lifebuoy support-agent | help info |
