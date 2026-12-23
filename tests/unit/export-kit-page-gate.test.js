@@ -157,8 +157,8 @@ test('a status colour whose darkest step is still too light for white words is d
 //   7. exportKitPage.js drops the editsTooLarge check -> "edits over the bounds are 413 edits_too_large"
 test("a Pro request's edited slot text is in the page it gets back", async () => {
   const KIT = '45-uil4b', page = kitPageFor('palette', KIT)
-  const words = 'Edited by the kit page test'
-  const edits = { v: 1, kit: KIT, text: { 'palette.text': words } }
+  const words = 'Edited title'
+  const edits = { v: 1, kit: KIT, text: { 'palette.title': words } }
   const edited = await call({ theme: KIT, pageId: page, design, kitEdits: edits }, { plan: PRO })
   assert.equal(edited.status, 200)
   assert.ok(edited.body.html.includes(words), 'the edited words are drawn in the slot')

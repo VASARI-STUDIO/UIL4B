@@ -3,7 +3,7 @@ import { t, rect, page, C, contrast } from './tokens.js';
 import { faceFor, wrap, measure, widestWord } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID } from './pages12.js';
 import { oklch } from '../../08_v2_book/lib/tones.js';
-import { nc, folio, section } from './pages14.js';
+import { folio, section } from './pages14.js';
 
 export const PAGES = {};
 
@@ -33,7 +33,7 @@ export const title = (P, th, c, text, w, z, max = 3) => {
 };
 // the brand's name: one line, or as many as it needs at 16, always whole
 export const kickFit = (th, w) => { const f = fit(th, th.brand.name, w, [18, 16], { max: 1 }), one = f.n === 1; return one ? { ...f, st: '', line: 24, h: 24 } : { ...f, line: 20, h: f.n * 20 }; };
-export const kick = (P, th, c, w) => { const f = kickFit(th, w); return calc(P, c, f.size, f.line, th.brand.name, { wt: 600, w, st: f.st }); };
+export const kick = (P, th, c, w) => { const f = kickFit(th, w); return calc(P, c, f.size, f.line, th.brand.name, { id: 'all.name', fixed: false, wt: 600, w, st: f.st }); };
 // where the Free credit sits on a page drawn on its own; CREDIT_W is the room the brand's name leaves it
 export const CREDIT_W = 140;
 export const creditAt = (html, at) => html.replace('style="', `style="${Object.entries({ bottom: 'auto', ...at }).map(([k, v]) => `--credit-${k}:${v === 'auto' ? v : `${v}px`};`).join('')}`);
@@ -165,7 +165,7 @@ PAGES.palette = page((P, g, ctx, th) => {
   let z = 16; while (z > 11 && wide(th, 'Added by the kit', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
   const entry = (c) => `<i style="flex:none;box-sizing:border-box;width:32px;height:32px;border-radius:50%;margin-left:${before}px;background:${c.hex};${contrast(c.hex, ground) < 1.5 ? `border:1px solid ${k}3D;` : ''}"></i>`
     + col(`<div style="display:flex;gap:4px">${p(P, k, z, 22, c.name, { id: 'name', wt: 600 })}${val(P, k, z, 22, c.hex)}</div>${calc(P, k, z, 22, c.job)}`);
-  body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Added by the kit') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + nc(folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k));
+  body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Added by the kit') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k);
   boxes.push(f);
   const html = section(g, ctx, ground, k, body + seams(P, boxes));
   if (!ctx.single) return html;

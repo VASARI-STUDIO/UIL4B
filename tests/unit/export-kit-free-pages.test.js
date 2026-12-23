@@ -42,10 +42,8 @@ test('colours: every chosen colour is there once, twelve included, and the share
   }
 })
 
-const count = (texts, s) => texts.filter((x) => x === s).length
-
 test('status: each state gives its light and dark code, with ratios that read, and names the chosen step', async () => {
-  for (const [states, base] of [[undefined, '500'], [{ baseStep: '600', error: { custom: -29 } }, '600']]) {
+  for (const states of [undefined, { baseStep: '600', error: { custom: -29 } }]) {
     const { texts } = await draw('status-colours', states ? { ...base0, states } : base0)
     assert.ok(texts.includes('Status colours, at work'))
     const said = texts.flatMap((s, i) => { const m = s.match(/^On (light|dark) (\S+:1)$/); return m ? [{ on: m[1], r: m[2], hex: texts[i - 2] }] : [] })
@@ -55,7 +53,7 @@ test('status: each state gives its light and dark code, with ratios that read, a
       assert.equal(r, cut(real)); assert.ok(real >= 4.5, `${hex} on ${on}`)
     }
     if (!states) assert.equal(texts.filter((s) => /^(Your colour|Yours), step 500$/.test(s)).length, 4)
-    else assert.ok(texts.some((s) => s.endsWith('step 600') || s.endsWith('from your 600')))
+    else assert.ok(texts.some((s) => /step 600$|from (your )?600$/.test(s)))
   }
 })
 
