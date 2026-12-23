@@ -261,12 +261,12 @@ test('a variant that fails is no answer, and the words as typed still resolve', 
 
 // ── The word lists ──────────────────────────────────────────────────────────
 
-test('the word lists are under 25 KB gzipped', () => {
+test('the word lists are under 42 KB gzipped', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, 'src', 'data', f))
-  const all = Buffer.concat(['iconLexicon.js', 'iconSynonymGroups.js', 'iconVocabulary.js', 'iconRealWords.js'].map(read))
+  const all = Buffer.concat(['iconLexicon.js', 'iconSynonymGroups.js', 'iconVocabulary.js', 'iconRealWords.js', 'iconKeptWords.js', 'iconMisfiled.js', 'iconMainShapes.js'].map(read))
   const gz = zlib.gzipSync(all, { level: 9 }).length
   assert.ok(gz > 5_000, `${gz} bytes: the lists are not loaded`)
-  assert.ok(gz < 25_000, `${gz} bytes gzipped`)
+  assert.ok(gz < 42_000, `${gz} bytes gzipped`)
 })
 
 test('the word lists stay out of the app shell: only a dynamic import reaches them', () => {

@@ -2,7 +2,7 @@
 
 // Right word -> wrong spellings that icon names are filed under. Found with
 // scripts/find-icon-misspellings.mjs and checked by hand; a search for the right word finds
-// their icons too (scripts/save-icon-misspelt-names.mjs) and ranks them as if spelled right.
+// their icons too (scripts/save-icon-misfiled.mjs) and ranks them as if spelled right.
 export const ICON_WRONG_SPELLINGS = {
   archive: ['arhive'],
   balloon: ['ballon'],
@@ -52,8 +52,11 @@ export const ICON_WRONG_SPELLINGS = {
   youtube: ['youtobe'],
 }
 
+// Slips people make that are too far from the word for the general rule to be sure of.
+const COMMON_SLIPS = 'restraunt:restaurant resteraunt:restaurant restaraunt:restaurant ladar:ladder lader:ladder massege:message lightening:lightning cactsu:cactus serach:search sunglases:sunglasses magnifing:magnifying'
+
 /** Wrong spelling -> right word. */
-export const RIGHT_SPELLING = new Map(Object.entries(ICON_WRONG_SPELLINGS).flatMap(([right, wrong]) => wrong.map((w) => [w, right])))
+export const RIGHT_SPELLING = new Map(Object.entries(ICON_WRONG_SPELLINGS).flatMap(([right, wrong]) => wrong.map((w) => [w, right])).concat(COMMON_SLIPS.split(' ').map((pair) => pair.split(':'))))
 
 /** An icon name with its misspelt parts put right. */
 export const respellName = (name) => String(name).split('-').map((part) => RIGHT_SPELLING.get(part) ?? part).join('-')

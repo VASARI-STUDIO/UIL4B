@@ -21,8 +21,6 @@ import { RIGHT_SPELLING, respellName } from '../data/iconSpellings.js'
 
 /** The most /search requests one query may cost. */
 export const MAX_SEARCH_REQUESTS = 3
-/** A word with this many icons of its own is a real word, and is left as typed. */
-export const PLENTY = 20
 /** The longest a search waits for the word lists, in milliseconds. */
 export const LEXICON_WAIT = 1500
 /** The most words of a query that are used. */
@@ -127,6 +125,17 @@ export function typoCost(typed, meant) {
   return d[typed.length][meant.length]
 }
 
+/** The bits that stand for a word in the filter of words to keep, out of `size`. */
+export function keptWordBits(word, size) {
+  let a = 2166136261
+  let b = 5381
+  for (let i = 0; i < word.length; i++) {
+    a = Math.imul(a ^ word.charCodeAt(i), 16777619)
+    b = (Math.imul(b, 33) + word.charCodeAt(i)) | 0
+  }
+  return Array.from({ length: 5 }, (_, i) => ((a >>> 0) + i * ((b | 1) >>> 0)) % size)
+}
+
 // One bit per letter a word holds, to pass over words too different to measure.
 function lettersOf(word) {
   let mask = 0
@@ -144,7 +153,7 @@ const moreThanTwo = (mask) => {
  * for a misspelt word. `groups` is an array of arrays of terms; `vocabulary` is a
  * space-separated string, most common word first.
  */
-export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '', misspelt = '' } = {}) {
+export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '', misspelt = '', kept = '' } = {}) {
   const termGroups = new Map()
   groups.forEach((group, gi) => {
     for (const term of group) {
@@ -188,6 +197,9 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
 
   const known = (word) => rank.has(word) || termGroups.has(word) || real.has(word)
 
+  const keptBits = Uint8Array.from(atob(kept), (c) => c.charCodeAt(0))
+  const holds = (word) => keptWordBits(word, keptBits.length * 8).every((bit) => keptBits[bit >> 3] & (1 << (bit & 7)))
+  const isKept = (word) => keptBits.length > 0 && (holds(word) || (stemWord(word) !== word && holds(stemWord(word))))
   const found = new Map()
   /**
    * The likeliest words meant by a misspelling, as [{ word, cost }]: one, two when they are
@@ -198,7 +210,7 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
     let out = []
     const listed = RIGHT_SPELLING.get(word)
     if (listed) out = [{ word: listed, cost: 0, listed: true }]
-    else if (typoLimit(word) && !known(word) && /^[a-z]+$/.test(word)) {
+    else if (typoLimit(word) && !known(word) && /^[a-z]+$/.test(word) && !isKept(word)) {
       const limit = word.length >= 6 ? 2 : 1
       const most = word.length >= 8 ? 1.6 : word.length >= 5 ? 1.2 : 0.6
       const letters = lettersOf(word)
@@ -209,12 +221,14 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
           if (editDistance(word, cand, limit) > limit) continue
           const cost = typoCost(word, cand)
           // Commonness only settles slips that are about as likely as each other.
-          if (cost <= most) near.push({ word: cand, cost, score: cost + Math.min(r, 6000) / 24000 })
+          if (cost <= most) near.push({ word: cand, cost, score: cost + Math.min(r, 6000) / 40000 })
         }
       }
       near.sort((x, y) => x.score - y.score)
       out = near.filter((n, i) => i === 0 || (i === 1 && n.score - near[0].score < 0.02 && stemWord(n.word) !== stemWord(near[0].word)))
     }
+    // A misspelt plural is looked for as one thing too (bateries).
+    if (!out.length && !known(word) && !isKept(word) && stemWord(word) !== word && !known(stemWord(word))) out = guesses(stemWord(word))
     found.set(word, out)
     return out
   }
@@ -237,7 +251,7 @@ export function loadLexicon() {
     lexiconPromise = import('../data/iconLexicon.js')
       .then((m) => {
         lexiconLoaded = buildLexicon({
-          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS, misspelt: m.ICON_MISSPELT_NAMES,
+          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS, misspelt: m.ICON_MISSPELT_NAMES, kept: m.ICON_KEPT_WORDS,
         })
         return lexiconLoaded
       })
@@ -343,7 +357,11 @@ export function misspeltIds(words, lexicon, packs = null) {
   })
 }
 
-// Whether the words as typed have enough of their own to be meant as they are.
+/** A word with this many icons of its own is a real word, and is left as typed. */
+export const PLENTY = 20
+
+// Whether the words as typed have enough of their own to be meant as they are. Real words and the
+// names in our saved lists never get this far; this is for sets only an unscoped search reaches.
 function meantAsTyped(typed, ids, cost) {
   const words = typed.split(' ')
   let whole = 0
@@ -354,7 +372,6 @@ function meantAsTyped(typed, ids, cost) {
     whole += 1
     if (core.length === words.length) exact = true
   }
-  // An icon named just that is likely a brand, unless the slip is a very common one.
   return whole >= PLENTY || (exact && cost > 0.6)
 }
 

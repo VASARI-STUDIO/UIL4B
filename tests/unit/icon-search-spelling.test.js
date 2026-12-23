@@ -8,7 +8,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
-import { MAX_SEARCH_REQUESTS, clearSearchCache, loadLexicon, searchIcons } from '../../src/utils/iconSearch.js'
+import { MAX_SEARCH_REQUESTS, clearSearchCache, loadLexicon, planSearch, searchIcons } from '../../src/utils/iconSearch.js'
 import { loadSearch } from '../helpers/iconSearchPage.js'
 
 const DIR = new URL('../../public/iconify/collections/', import.meta.url)
@@ -109,4 +109,18 @@ test('they are known in advance: no extra request, and only from the packs being
 test("an icon's own name, pasted with its hyphens, is searched as it is", async () => {
   assert.equal((await run('magnifer-bold')).query, 'magnifer bold')
   assert.equal((await run('magnifer')).query, 'magnifier')
+})
+
+// MUTATION: ICON_KEPT_WORDS is ''  -> every word here is rewritten.
+test('ordinary words and brand names that look like a slip are left alone', async () => {
+  const real = 'mother will stir snarl clove cello viola locket loafer trial quiet dairy plums bride gray dill barge lute sitar liter plough crows brine swine twine whine crime slime untied quite strike blown clop hoot handcuff herring workshop barony cooperate'.split(' ')
+  const brands = 'fiat chase bose dior razer chroma wish shein shopee axios drift neat monday spyder waku parse riot solr weave lada macys modal wise warp stencyl jpeg tide merge'.split(' ')
+  const changed = [...real, ...brands].filter((word) => planSearch(word, lexicon).query !== word)
+  assert.deepEqual(changed, [])
+})
+
+test('slips that used to find nothing', () => {
+  for (const [typed, meant] of [['restraunt', 'restaurant'], ['ladar', 'ladder'], ['bateries', 'battery'], ['chilli peper', 'chilli pepper'], ['massege', 'message']]) {
+    assert.equal(planSearch(typed, lexicon).query, meant)
+  }
 })
