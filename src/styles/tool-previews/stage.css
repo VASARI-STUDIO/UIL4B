@@ -62,8 +62,6 @@
 .ps-lg em{font-style:normal;color:var(--v3-sec);font-variant-numeric:tabular-nums}
 .ps-lg.is-on{background:var(--v3-wash)}
 .ps-label{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ps-label-short{display:none}
-@media (max-width:767px){.ps-label-full{display:none}.ps-label-short{display:inline}}
 .ps-flag{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-weight:500;color:var(--err-strong)}
 .ps-flag.is-ok{color:var(--ok-strong,var(--ok))}
 .ps-flag svg{flex:none}

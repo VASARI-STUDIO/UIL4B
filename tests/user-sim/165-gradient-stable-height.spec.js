@@ -1374,6 +1374,21 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       }
     })
 
+    test('Enter on a stop label selects it and leaves it in view; a tap still brings up its editor', async ({ page }) => {
+      await twelveStops(page)
+      const labels = page.locator('.grd-stop-select')
+      for (const i of [7, 8, 1]) {
+        await labels.nth(i).focus()
+        await page.keyboard.press('Enter')
+        await expect(labels.nth(i)).toHaveAttribute('aria-pressed', 'true')
+        await windowSettled(page)
+        await page.waitForTimeout(150) // the sheet used to scroll a frame after the press
+        expect(await focusShown(page), `label ${i + 1}`).toBe(true)
+      }
+      await labels.nth(2).tap()
+      await expect(page.locator('.grd-selected-stop')).toBeInViewport()
+    })
+
     test('the focused control is in view after a group is removed', async ({ page }) => {
       await twelveStops(page)
       await panelOf(page).getByRole('button', { name: /^Select/ }).filter({ hasText: /^Select$/ }).click()
