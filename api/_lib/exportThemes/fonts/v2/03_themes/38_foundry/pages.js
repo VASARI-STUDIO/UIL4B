@@ -30,7 +30,9 @@ const titleOf = (theme, id) => pageList(theme).TITLES[id] || id;
 const railName = (theme, id) => RAIL_NAME[id] || titleOf(theme, id);
 const range = (x) => (x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`);
 const dk = (P) => P.T.dark;
-const LINE = (P) => (dk(P) ? sheet(P.theme, 'Ledger 600') : C.line);
+// a hairline or an unfilled bar on a dark page: a mid grey that shows on black, whatever the brand's border token is
+const darkLine = (theme) => theme.rules.lineOnDark || sheet(theme, 'Ledger 600');
+const LINE = (P) => (dk(P) ? darkLine(P.theme) : C.line);
 const pnl = (P, x, y, w, h, o = {}) => rect(P, { x, y, w, h, bg: o.bg || (dk(P) ? P.theme.panels.dark : P.theme.panels.light), bd: o.bd || LINE(P), r: o.r ?? 12, st: o.st, cls: o.cls });
 const edge = (hex, ground = '#FFFFFF') => (contrast(hex, ground) < 1.3 ? C.line : null);
 const marker = () => ''; // the left-side bar is retired: the lime marker is only ever a highlight behind words
@@ -441,17 +443,21 @@ const palette = page((P, B, a4, ctx, theme) => {
   return s;
 }, { panel: false });
 
+// The step each token's colour is, in one theme: the sheet's, with the person's own status steps where they chose status colours.
+const rolesFor = (theme, m) => { const st = theme.status?.[m], at = theme.rules.roles[m]; return st ? { ...at, success: `Fern ${st.success.step}`, warning: `Marigold ${st.warning.step}`, danger: `Clay ${st.danger.step}` } : at; };
+// a step reads as its row does on the scales page: the accent's row is titled Tints when the person scaled another colour
+const rowNames = (theme, m) => Object.fromEntries(Object.entries(rolesFor(theme, m)).map(([k, step]) => [k, theme.rules.accentRow && /^Accent \d/.test(step) ? step.replace('Accent', theme.rules.accentRow) : step]));
 const system = page((P, B, a4, ctx, theme) => {
-  const R = theme.roles, FROM = theme.rules.roles, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
+  const R = theme.roles, FROM = { light: rowNames(theme, 'light'), dark: rowNames(theme, 'dark') }, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
   const rows = [['surface', 'Surface', 'surface'], ['raised', 'Raised', 'raised'], ['sunken', 'Sunken', 'sunken'], ['text', 'Text', 'text'], ['textSoft', 'Text soft', 'text-soft'], ['quiet', 'Quiet', 'quiet'], ['border', 'Border', 'border'], ['focus', 'Focus', 'focus'], ['action', 'Action', 'action'], ['actionLabel', 'Action label', 'action-label'], ['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['danger', 'Danger', 'danger']];
   const against = { text: 'surface', textSoft: 'surface', quiet: 'surface', success: 'surface', warning: 'surface', danger: 'surface', actionLabel: 'action' };
   let s = '';
   pans.forEach(([name, roles, bg, from], i) => {
     const flat = i === 0, pw = a4 ? B.w : 584, px = a4 ? B.x : B.x + i * (584 + 16), ph = a4 ? 464 : 552, py = a4 ? 96 + i * (ph + 24) : 96, pad = flat ? 0 : 24, rh = a4 ? 28 : 36, rx = px + pw - pad - (a4 ? 80 : 88);
     // every grey here is a step of the scales: quiet and hairline are Paper 700 and Paper 300 on light, Paper 400 and Ledger 600 on dark
-    const Tn = textOn(bg, theme.inkDark, theme.inkLight), quiet = Tn === theme.inkDark ? sheet(theme, 'Paper 700') : sheet(theme, 'Paper 400'), hair = Tn === theme.inkDark ? sheet(theme, 'Paper 300') : sheet(theme, 'Ledger 600');
+    const Tn = textOn(bg, theme.inkDark, theme.inkLight), quiet = Tn === theme.inkDark ? sheet(theme, 'Paper 700') : sheet(theme, 'Paper 400'), hair = Tn === theme.inkDark ? sheet(theme, 'Paper 300') : darkLine(theme);
     const fromX = px + pad + (a4 ? 300 : 236);
-    if (!flat) s += rect(P, { x: px, y: py, w: pw, h: ph, bg, bd: edge(bg, P.ground) || sheet(theme, 'Ledger 600'), r: 26 }); // the light table sits on Paper, only the dark one is a panel
+    if (!flat) s += rect(P, { x: px, y: py, w: pw, h: ph, bg, bd: edge(bg, P.ground) || darkLine(theme), r: 26 }); // the light table sits on Paper, only the dark one is a panel
     s += t(P, { id: 'theme', x: px + pad, y: py + 24, size: 12, c: quiet, h: `${name} theme` });
     s += t(P, { id: 'from', x: fromX, y: py + 24, size: 12, c: quiet, h: 'From' });
     s += t(P, { id: 'contrast', right: rx, y: py + 24, size: 12, c: quiet, h: 'Contrast' }) + t(P, { id: 'value', right: px + pw - pad, y: py + 24, size: 12, c: quiet, h: 'Value' });
@@ -481,8 +487,7 @@ const tints = page((P, B, a4, ctx, theme) => {
   const TOK = { textSoft: 'text-soft', actionLabel: 'action-label' }, toks = {};
   // every role token carries its theme: L (light) or D (dark), because most tokens are a different step in each theme
   const seen = {};
-  const at = (m) => (theme.status ? { ...RS.roles[m], success: `Fern ${theme.status[m].success.step}`, danger: `Clay ${theme.status[m].danger.step}` } : RS.roles[m]);
-  ['light', 'dark'].forEach((m) => Object.entries(at(m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
+  ['light', 'dark'].forEach((m) => Object.entries(rolesFor(theme, m)).forEach(([k, step]) => { const n = `--${TOK[k] || k} ${m === 'light' ? 'L' : 'D'}`; seen[step] = seen[step] || []; if (!seen[step].includes(n)) seen[step].push(n); }));
   Object.entries(seen).forEach(([step, ns]) => { toks[step] = ns; });
   theme.colours.filter((c) => c.token).forEach((c) => { toks[c.name] = [`--${c.token}`]; });
   // wide: ten steps in one row under a header of step numbers. A4: five a row, the step number inside the swatch (the pitch is too short for ten)
@@ -1668,7 +1673,7 @@ const assets = page((P, B, a4, ctx, theme) => {
     },
     d3: (b, z) => {
       const h = Math.min(100, z.h), w = Math.round(h * 1.2), x = z.x + Math.round((z.w - w) / 2), y = z.y + Math.round((z.h - h) / 2);
-      const side = S('Ledger 700'), face = S('Paper 50'), q = S('Ledger 800');
+      const side = theme.rules.coinSide || S('Ledger 700'), face = S('Paper 50'), q = S('Ledger 800');
       if (theme.source) {
         // BL1a2: a customer's coin keeps the extrusion and carries their own mark on the top face, squashed to the ellipse's perspective
         const m = mk(60, K.ink, K.ink, 'coin').replace(/\swidth="[^"]*"/, ' x="-30" width="60"').replace(/\sheight="[^"]*"/, ' y="-30" height="60"');
