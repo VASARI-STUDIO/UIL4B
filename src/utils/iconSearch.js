@@ -18,6 +18,7 @@
 // misspelt word can be asked for as the word meant; without them it goes out as typed.
 
 import { RIGHT_SPELLING, respellName } from '../data/iconSpellings.js'
+import { STRANGERS } from '../data/iconStrangers.js'
 
 /** The most /search requests one query may cost. */
 export const MAX_SEARCH_REQUESTS = 3
@@ -506,12 +507,28 @@ export function holdsSynonym(id, asked, typed, known = () => false) {
         && ((part.startsWith(word) && known(part.slice(3))) || (part.endsWith(word) && known(part.slice(0, -3))))))))
 }
 
+/** Is the icon named for an unrelated word that only begins like the one searched (category for cat)? */
+function isStranger(id, words) {
+  const starts = words.length === 1 ? STRANGERS[words[0]] ?? STRANGERS[stemWord(words[0])] : null
+  if (!starts) return false
+  const parts = id.slice(id.indexOf(':') + 1).split('-')
+  return parts.some((part) => starts.some((start) => part.startsWith(start)))
+    && !parts.some((part) => stemWord(part) === stemWord(words[0]))
+}
+
+/** The answer without strangers, unless they are all there is. */
+function withoutStrangers(ids, words) {
+  const kept = ids.filter((id) => !isStranger(id, words))
+  return kept.length ? kept : ids
+}
+
 /**
  * Is a match in a set the viewer cannot open one worth counting or showing? A short, whole word
  * typed (`pet`) must be a word of the name, not letters inside another (`trumpet`). Part of a word
  * still being typed is left to the service.
  */
 export function isRealMatch(id, query, lexicon = loadedLexicon()) {
+  if (isStranger(id, tokenise(query))) return false
   const short = lexicon ? tokenise(query).filter((word) => word.length < 5 && lexicon.known(word)) : []
   return !short.length || holdsSynonym(id, short, [], lexicon.known)
 }
@@ -573,7 +590,7 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
     // The few icons filed under the slip itself come last.
     sources.push({ ...own, kind: 'typo' })
   }
-  return { ids: rankIds(sources, packOrder), query: plan.query, requests }
+  return { ids: withoutStrangers(rankIds(sources, packOrder), words), query: plan.query, requests }
 }
 
 // ── Lists searched in the browser ───────────────────────────────────────────
