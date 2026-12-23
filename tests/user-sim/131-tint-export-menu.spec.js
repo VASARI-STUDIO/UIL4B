@@ -245,7 +245,7 @@ test.describe('Tint · Copy or save menu', () => {
     await expect(row(page, 'Download tints page'), 'ArrowUp opens onto the last row').toBeFocused()
     // The last row opens the tints page sheet, with no account asked for. The old design-system dialog and its Code / Export radios are gone.
     await page.keyboard.press('Space')
-    await expect(page.getByRole('dialog', { name: 'Download “Colour roles” page' })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('dialog', { name: 'Download tints page' })).toBeVisible({ timeout: 10000 })
     await expect(page.getByRole('radio', { name: 'Code' })).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: /^Export/ })).toHaveCount(0)
     await expect(page.locator('#ui-login-title')).toHaveCount(0)

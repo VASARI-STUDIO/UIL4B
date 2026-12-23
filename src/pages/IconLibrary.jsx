@@ -5782,6 +5782,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const gateSample = gated ? gateSampleKind({ category, group, pack }) : null
   const phone = useMediaQuery('(max-width: 640px)')
   const tablet = useMediaQuery('(max-width: 1099px)')
+  const tinyPhone = useMediaQuery('(max-width: 349px)')
   const barMode = phone ? 'phone' : tablet ? 'tablet' : 'wide'
 
   // The bubble toolbar's facets, read off the scope state above (category, weight, group, pack). One applyScope
@@ -6537,7 +6538,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             onFocus: preloadIconLexicon,
             onKeyDown: handleSearchKeyDown,
             inputRef: searchInputRef,
-            placeholder: 'Search icons…',
+            // The smallest phones have room for one word; the label still says what is searched.
+            placeholder: tinyPhone ? 'Search' : 'Search icons…',
             label: 'Search icons',
           }}
           style={{ valueLabel: styleValue === 'any' ? '' : labelOf(styleOptions, styleValue), onClear: () => handleStyle('any'), options: styleOptions, value: styleValue, onChange: handleStyle }}
@@ -6911,7 +6913,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 onAction={() => (teaseNeed === 'paid' ? reportUpgradeGate('icon-search-pro') : openGate('free'))}
               />
             )}
-            {endKind === 'anon' && (
+            {/* Not under the "couldn't reach the icon service" notice: logging in would not bring the icons back. */}
+            {endKind === 'anon' && !loadError && (
               <IconEndBand
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
@@ -6931,7 +6934,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 )}
               />
             )}
-            {endKind === 'free' && teaseBand !== 'end' && (
+            {endKind === 'free' && teaseBand !== 'end' && !loadError && (
               <IconEndBand
                 kind="free"
                 heading={ICON_GATE_COPY.end.free.heading}

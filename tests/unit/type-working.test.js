@@ -24,6 +24,10 @@ test('with everything at its default nothing is kept', () => {
 test('a value the page cannot use falls back on its own', () => {
   store.set(DRAFT_KEYS.typeScale, JSON.stringify({ project: '', ...mine, mobileBase: 900, mobileRatioId: 'gone', up: 2.5, rounding: 'gone' }))
   assert.deepEqual(readTypeWorking('', LISTS), { ...D, fluid: false })
+  for (const broken of ['5', '"x"', 'true', '[]']) {
+    store.set(DRAFT_KEYS.typeScale, broken)
+    assert.deepEqual(readTypeWorking('', LISTS), D)
+  }
   store.set(DRAFT_KEYS.typeScale, 'not json')
   assert.deepEqual(readTypeWorking('', LISTS), D)
 })

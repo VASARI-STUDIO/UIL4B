@@ -1,15 +1,31 @@
 // Fixes to drawn kit pages, applied after the slot and edit patches (scripts/sync-v2-kits.mjs), so the next sync keeps them.
 // [file under the copy, what to find, what to put]
-const P14 = '03_themes/45_uil4b/pages14.js'
+import { readFileSync } from 'node:fs'
+
 const BOLD = '03_themes/38_foundry/bold.js'
 const MARK_END = "theme.hooks.mark(S, ink, ink, 'bm')}</div>`);"
 
+// A page file with no source in the kits folder: the committed copy is its source, so a sync writes it back as it is.
+const ownPage = (file) => [file, null, readFileSync(new URL(`../api/_lib/exportThemes/fonts/v2/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')]
+const T45 = '03_themes/45_uil4b'
+const P14 = `${T45}/pages14.js`
+const exported = (find) => [P14, find, `export ${find}`]
+
 export const FIX_PATCHES = [
-  // Toolbook palette: a colour's line is printed whole or not at all, never cut mid sentence
-  [P14, "const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 1) : '';   // a role cut to a single stray word says nothing: it is dropped",
-    "const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 2) : '';   // a sentence that does not fit whole is dropped"],
-  [P14, "sel === 2 ? (one.split(' ').length < 2 && one !== sentence(job) ? '' : one) : clipLines(th, job, Ty.lab, tw, 3)",
-    "sel === 2 ? (one === sentence(job) ? one : '') : clipLines(th, job, Ty.lab, tw, 8)"],
+  // Toolbook palette page: drawn in pages19.js, which takes its chrome helpers from pages14.js
+  ownPage(`${T45}/pages19.js`),
+  // Toolbook's tool-only pages (status colours), in no book list; drawn with pages19.js's helpers
+  ownPage(`${T45}/pages20.js`),
+  [P14, /\/\/ =+ palette\n[\s\S]*?(?=\/\/ =+ colour-roles)/, ''],
+  [P14, 'const nc = (h) =>', 'export { markModel };\nexport const nc = (h) =>'],
+  exported('function runHead('), exported('const folio = (P, ctx, G, colour, inset = G.m)'), exported('const section = (g, ctx'),
+  exported('const partName = (ctx)'), exported('const markAt = (P, th'), exported('function titleBlock('),
+  [`${T45}/pages.js`, 'plain, cover, palette, GROUNDS', 'plain, cover, GROUNDS'],
+  [`${T45}/pages.js`, "import { PAGES as P18 } from './pages18.js';   // files", "import { PAGES as P18 } from './pages18.js';   // files\nimport { PAGES as P19 } from './pages19.js';   // palette"],
+  [`${T45}/pages.js`, "cover, palette, 'colour-roles'", "cover, 'colour-roles'"],
+  [`${T45}/pages.js`, '...P18, ...BOLD_PAGES', '...P18, ...P19, ...BOLD_PAGES'],
+  [`${T45}/pages.js`, "import { PAGES as P19 } from './pages19.js';   // palette", "import { PAGES as P19 } from './pages19.js';   // palette\nimport { PAGES as P20 } from './pages20.js';   // tool-only pages"],
+  [`${T45}/pages.js`, '...P19, ...BOLD_PAGES', '...P19, ...P20, ...BOLD_PAGES'],
   // Foundry mark page: the page number sits on its own patch of the page's ground, whatever part of the mark is behind it
   [BOLD, 'export const mark = page(firstColour, (P, g, theme, K) => {', 'export const mark = page(firstColour, (P, g, theme, K, ctx) => {'],
   [BOLD, MARK_END, `${MARK_END}\n  if (!ctx.single) s += rect(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, r: 999, bg: P.ground });`],
@@ -233,16 +249,6 @@ export const FIX_PATCHES = [
     "tx, G, { head: cl.text, headW: a4 ? undefined : 4 * G.m - 16, part: !a4 && headBox(th,"],
   ["03_themes/45_uil4b/pages14.js", "ite, C.night, C.darkText].sort((a, b) => contras",
     "ite, C.night, C.darkText, '#000000', '#FFFFFF'].sort((a, b) => contras"],
-  ["03_themes/45_uil4b/pages14.js", ", tw) : 0, lab = sel < 1;\n    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * nsl + 4 + Ty.ll ",
-    ", tw) : 0, lab = sel < 1, side = sel > 3;   // 4 sets the share beside the hex\n    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, side, stack: (lab ? 16 + 4 : 0) + (side ? 0 : nl + 16) + nL * nsl + 4 + Ty.ll "],
-  ["03_themes/45_uil4b/pages14.js", "    s += t(P, { f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;",
-    "    if (!L.side) s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' });\n    if (!L.side) yy += L.nl + 16;"],
-  ["03_themes/45_uil4b/pages14.js", "    s += t(P, { f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;",
-    "    s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: L.side ? `${c.hex}  ${Number(c.share) || 0}%` : c.hex }); yy += Ty.ll;"],
-  ["03_themes/45_uil4b/pages14.js", "        const rh = (base + (j < extra ? 1 ",
-    "        const many = kRows > 5, rh = many ? (limit - R.y) / kRows : (base + (j < extra ? 1 "],
-  ["03_themes/45_uil4b/pages14.js", "ack > rh - 40 && sel <= 3; sel++) L = lay(c, w, r",
-    "ack > rh - 40 && sel <= (many ? 4 : 3); sel++) L = lay(c, w, r"],
   ["03_themes/45_uil4b/pages14.js", ")} ${gradeOf(r)}` }; }),",
     ")} ${gradeOf(r)}` }; }),\n      // the status colours a project chose, each with the shade of it that reads as text here\n      ...(th.status ? [['Success', 'success'], ['Warning', 'warning'], ['Error', 'danger'], ['Information', 'info']].map(([label, key]) => { const q = th.status[S.mode][key], r = contrast(q.hex, R.surface); return { label, key, chip: q.base, hex: q.hex, val: `${num(P, ratioTxt(r))} ${gradeOf(r)}` }; }) : []),"],
   ["03_themes/45_uil4b/pages14.js", "      body += T(P, { x: nameX, y: ry, w: x0 + w - nameX - 90, size: 12, line: rowH, wt: 400, c: R.textSoft, h: roleName(th, S.mode, r.key, r.hex), st: 'white-space:nowrap;overflow:hidden;' });",

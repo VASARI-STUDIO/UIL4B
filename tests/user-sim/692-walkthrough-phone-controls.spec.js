@@ -51,12 +51,12 @@ for (const [width, height] of SIZES) {
   }
 }
 
-test('no toolbar button is cut off on Semantic Colour in the walkthrough, from the smallest phone to a tablet', async ({ page }) => {
+test('no toolbar button is cut off on the status colours page in the walkthrough, from the smallest phone to a tablet', async ({ page }) => {
   watch(page, PERSONA)
   await guided(page)
   await page.setViewportSize({ width: 320, height: 664 })
   await go(page, '/create/semantic-color')
-  const download = page.getByRole('button', { name: /^Download (page, )?colour roles/ })
+  const download = page.getByRole('button', { name: /^Download (page, )?status colours/ })
   await expect(download).toBeVisible()
   for (const width of [320, 360, 390, 399, 400, 402, 412, 430, 479, 480, 559, 560, 600, 767, 768, 820]) {
     await page.setViewportSize({ width, height: 664 })
