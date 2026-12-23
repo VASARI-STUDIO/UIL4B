@@ -31,6 +31,9 @@ export const title = (P, th, c, text, w, z, max = 3) => {
   return { n: f.n, l: f.size + 4, html: p(P, c, f.size, f.size + 4, text, { id: 'title', f: 'd', wt: th.type.displayWeight, ls: -0.015, w, st: `text-wrap:balance;${f.st}` }) };
 };
 export const kick = (P, th, c, w) => { const f = fit(th, th.brand.name, w, [18, 16, 14, 12], { max: 1 }); return calc(P, c, f.size, 24, th.brand.name, { wt: 600, w, st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }); };
+// where the Free credit sits on a page drawn on its own; CREDIT_W is the room the brand's name leaves it
+export const CREDIT_W = 140;
+export const creditAt = (html, at) => html.replace('style="', `style="${Object.entries({ bottom: 'auto', ...at }).map(([k, v]) => `--credit-${k}:${v === 'auto' ? v : `${v}px`};`).join('')}`);
 export const col = (html, st = '') => `<div style="display:flex;flex-direction:column;${st}">${html}</div>`;
 // a coloured area with its text inside a padding
 export const area = (P, b, html, pad, st = 'flex-direction:column;justify-content:space-between;') => rect(P, { x: b.x, y: b.y, w: b.w, h: b.h, bg: b.hex, html: `<div style="box-sizing:border-box;height:100%;padding:${pad};display:flex;${st}">${html}</div>`, st: 'overflow:hidden;' });
@@ -80,7 +83,7 @@ PAGES.palette = page((P, g, ctx, th) => {
   const band = equal ? (a4 ? 176 : 128) : 0, h = H - foot - band, head = n === 1 ? 'Our colour' : equal ? 'Our colours, in equal parts' : 'Our colours, by share';
   const others = n === 2 ? `The other one takes the rest, about ${Math.round(rest[0].sh)}%.` : `The other ${WORDS[n - 1] || n - 1} share the rest evenly, about ${Math.round(rest[0]?.sh)}% each.`;
   const say = [n > 1 && even ? `${first.sh}% of the design.` : '', first.job ? `${first.job}.` : '', n > 1 && even ? others : ''].filter(Boolean).join(' ');
-  const boxes = [], ground = C.bone;
+  const boxes = [], ground = C.bone, kw = (w) => (a4 && ctx.single ? w - CREDIT_W : w);
   let body = '';
 
   // ---- the largest colour holds the title
@@ -89,7 +92,7 @@ PAGES.palette = page((P, g, ctx, th) => {
   if (equal) {
     const b = { x: 0, y: 0, w: W, h: band, hex: ground }, k = inkOn(ground), text = `Each colour has an equal share, about ${Math.round(first.sh)}%.`, tw = a4 ? W - 64 : Math.ceil(wide(th, text, 18) * 1.03);
     const hw = a4 ? W - 64 : W - 88 - tw;
-    body += area(P, b, col(kick(P, th, k, hw) + `<div style="height:12px"></div>${title(P, th, k, head, hw, 40, 1).html}`) + p(P, k, 18, 24, text, { w: tw, fixed: true, id: undefined }), `24px ${side}px`, a4 ? 'flex-direction:column;justify-content:space-between;' : 'justify-content:space-between;align-items:flex-end;');
+    body += area(P, b, col(kick(P, th, k, kw(hw)) + `<div style="height:12px"></div>${title(P, th, k, head, hw, 40, 1).html}`) + p(P, k, 18, 24, text, { w: tw, fixed: true, id: undefined, st: a4 ? '' : 'text-align:right;' }), `24px ${side}px`, a4 ? 'flex-direction:column;justify-content:space-between;' : 'justify-content:space-between;align-items:flex-end;');
     boxes.push(b);
   } else {
     const gap = '<div style="height:12px"></div>', part = n === 1 ? 1 : first.sh / 100;
@@ -99,11 +102,11 @@ PAGES.palette = page((P, g, ctx, th) => {
       lead.h = Math.max(lead.h, 48 + 24 + 12 + T.l + 8 + f.n * 24, 48 + 32 + who.h);
       body += area(P, lead, col(kick(P, th, ink, lw) + gap + T.html + '<div style="height:8px"></div>' + p(P, ink, f.size, 24, say, { fixed: true, id: undefined, w: lw })) + col(who.html, 'justify-content:flex-end;'), '24px 32px', 'gap:32px;');
     } else {
-      const lw = lead.w - 2 * side, sw = Math.min(lw, a4 ? 290 : 350), who = id(first, ink, a4 ? 36 : 32, a4 && say ? lw - sw - 32 : lw), T = title(P, th, ink, head, lw, a4 ? 40 : 38);
+      const lw = lead.w - 2 * side, sw = Math.min(lw, 350), oneLine = a4 && wide(th, say, 18) <= sw, who = id(first, ink, a4 ? 36 : 32, a4 && say ? lw - sw - 32 : lw), T = title(P, th, ink, head, lw, a4 ? 40 : 38);
       const big = figure ? calc(P, ink, 56, 60, `${first.sh}%`, { wt: 600 }) : '';
       if (a4) lead.h = Math.max(lead.h, 64 + 36 + T.n * T.l + 20 + who.h + (big ? 60 : 0));
-      const words = say ? p(P, ink, 18, 24, say, { fixed: true, id: undefined, w: sw, st: 'margin-top:16px;' }) : '';
-      body += area(P, lead, col(kick(P, th, ink, lw) + gap + T.html) + (a4 ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">${col(big + who.html)}${words}</div>` : col(big + who.html + words)), `${side}px`);
+      const words = say ? p(P, ink, 18, 24, say, { fixed: true, id: undefined, w: sw, st: `margin-top:16px;${oneLine ? 'text-align:right;' : ''}` }) : '';
+      body += area(P, lead, col(kick(P, th, ink, kw(lw)) + gap + T.html) + (a4 ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">${col(big + who.html)}${words}</div>` : col(big + who.html + words)), `${side}px`);
     }
     boxes.push(lead);
   }
@@ -155,5 +158,7 @@ PAGES.palette = page((P, g, ctx, th) => {
     + col(`<div style="display:flex;gap:4px">${p(P, k, z, 22, c.name, { id: 'name', wt: 600 })}${val(P, k, z, 22, c.hex)}</div>${calc(P, k, z, 22, c.job)}`);
   body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Added by the kit') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + nc(folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k));
   boxes.push(f);
-  return section(g, ctx, ground, k, body + seams(P, boxes));
+  const html = section(g, ctx, ground, k, body + seams(P, boxes));
+  if (!ctx.single) return html;
+  return creditAt(html, a4 ? { top: equal ? 24 : 32, right: equal ? 24 : 32 } : { bottom: 24, right: 20 });
 }, 'bone');

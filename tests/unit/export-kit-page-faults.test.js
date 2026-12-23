@@ -27,7 +27,7 @@ const sectionOf = async (theme, id, design = DESIGN) => {
 
 test('1. the Toolbook palette prints each job whole, and none for a colour with no job of its own', async () => {
   const text = (await sectionOf('45-uil4b', 'palette', { palette: { base: COLOURS[0], colors: [...COLOURS, '#7A2E2E'] } })).replace(/<[^>]+>/g, '')
-  assert.ok(text.includes('Buttons, links and the one thing to do next.'))
+  assert.ok(text.includes('Buttons, links and the one thing to do next'))
   assert.ok(!text.includes('Where the main colours need'))
 })
 

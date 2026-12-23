@@ -6,6 +6,7 @@
 //   2. pages20.js measures the light ratio against C.bone                       -> "status: ..."
 //   3. pages20.js widens step 500 in place of the person's colour               -> "tints: the row that opens..."
 //   4. exportDocument.js documentDesign drops tints.mark                        -> "tints: the request carries mark"
+//   5. v2/index.js CREDIT_CSS goes back to a fixed corner, or a page stops placing it -> "the Free credit..."
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -91,4 +92,16 @@ test('tints: a bad mark is ignored', async () => {
 test('tints: the request carries mark', () => {
   const out = documentDesign({ ...base0, tints: { scale: SCALE, mark: SCALE[5] } })
   assert.deepEqual(out.tints, { scale: SCALE, mark: SCALE[5] })
+})
+
+test('the Free credit stands where each page leaves room for it, never over a colour\'s own words', async () => {
+  const tint = { ...base0, tints: { scale: SCALE.slice(0, 11), mark: SCALE[5] } }
+  for (const [pageId, design] of [['palette', base0], ['status-colours', base0], ['tint-steps', tint]]) for (const page of ['16x9', 'a4-portrait']) {
+    const { html } = await renderThemeKitPage({ theme: '45-uil4b', pageId, page, design, projectName: 'Plain Co', free: true }, E)
+    assert.equal((html.match(/<p class="uil4b-credit">/g) || []).length, 1, pageId)
+    assert.match(html, /\.uil4b-credit\{position:absolute;top:var\(--credit-top,auto\);right:var\(--credit-right,16px\);bottom:var\(--credit-bottom,4px\);/)
+    const at = html.match(/<section\b[^>]*style="([^"]*)/)[1]
+    if (pageId === 'palette' && page === '16x9') assert.match(at, /--credit-bottom:24px;--credit-right:20px;/)
+    else assert.match(at, /--credit-bottom:auto;--credit-top:\d+px;--credit-right:\d+px;/, `${pageId} ${page}`)
+  }
 })
