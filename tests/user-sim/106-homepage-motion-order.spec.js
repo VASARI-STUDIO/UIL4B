@@ -173,7 +173,7 @@ test('a click on a footer link from the top of the page scrolls to it and lands'
   await go(page, '/')
   await expect(page.locator('footer.sp-footer'), 'the footer has a curtain again').not.toHaveAttribute('data-curtain', /.*/)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Sitemap', exact: true }).click({ timeout: 10000 })
+  await page.locator('footer.sp-footer').getByRole('link', { name: 'Sitemap', exact: true }).click({ timeout: 10000 })
   await expect(page).toHaveURL(/\/sitemap$/)
   await ctx.close()
 })

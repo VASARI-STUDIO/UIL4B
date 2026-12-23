@@ -207,7 +207,7 @@
   border-radius: 8px;
   background: rgba(var(--hm-ink-rgb), .06);
 }
-.hx-file svg { flex: none; }
+.hx-file svg { flex: none; stroke: rgba(var(--hm-ink-rgb), .6); }
 .hx-fname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hx-fsize { flex: none; white-space: nowrap; margin-left: auto; }
 .hx-segs { display: flex; gap: 2px; }
@@ -340,7 +340,10 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
+  /* The chip stays dark over a photo in both themes, so its text stays light in both. */
+  --hm-ink-rgb: 239, 238, 234;
   background: rgba(11, 12, 14, .9);
+  color: rgb(var(--hm-ink-rgb));
   white-space: nowrap;
 }
 .hx-chip .hx-mono { font-size: 12px; }

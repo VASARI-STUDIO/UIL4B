@@ -239,14 +239,35 @@ test.describe('Font Gallery bands', () => {
     await expect(page.locator('.fg-count')).toHaveText('1 serif family matches “lor”, most popular first')
   })
 
-  test('the empty state is one plain band with Clear filters', async ({ page }) => {
+  test('the empty state is one plain band with Clear search', async ({ page }) => {
     watch(page, 'someone searching for nothing')
     await open(page, 1440)
     await page.getByLabel('Search font families').fill('zzzzqqq')
     await expect(page.getByText('Nothing matches that yet.')).toBeVisible()
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.locator('.fg-empty').getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card')).toHaveCount(4)
   })
+
+  // The fixture has no monospace family, so that chip alone empties the list.
+  for (const [cause, chip, text, label] of [
+    ['a search', null, 'zzzzqqq', 'Clear search'],
+    ['a filter', 'Mono', '', 'Clear filters'],
+    ['a search and a filter', 'Serif', 'zzzzqqq', 'Clear search and filters'],
+  ]) {
+    for (const width of [1440, 390]) {
+      test(`at ${width}, emptied by ${cause}, one press of "${label}" restores every family`, async ({ page }) => {
+        watch(page, 'someone narrowing the list to nothing')
+        await open(page, width)
+        if (chip) await page.getByRole('group', { name: 'Filter by category' }).getByRole('button', { name: new RegExp(`^${chip}`) }).click()
+        if (text) await page.getByLabel('Search font families').fill(text)
+        await expect(page.locator('.fg-card')).toHaveCount(0)
+        await expect(page.locator('.fg-empty button')).toHaveText(label)
+        await page.locator('.fg-empty button').click()
+        await expect(page.locator('.fg-card')).toHaveCount(4)
+        await expect(page.getByLabel('Search font families')).toHaveValue('')
+      })
+    }
+  }
 
   // The grid is the round-3 boards' tiles: filled and 8px apart with 12px corners, not
   // flush hairline cells. A hover or keyboard focus changes the tile's fill, never its box.
@@ -322,5 +343,49 @@ test.describe('Font Gallery bands', () => {
     await add.click()
     await expect(page.getByRole('button', { name: 'Remove Lora from comparison' })).toBeVisible()
   })
+  })
+})
+
+// A reset removes its own button, so focus has to be sent somewhere. A keyboard goes back to
+// typing; a finger lands on the list, because focusing the field would open the phone keyboard.
+const RESETS = [
+  { page: 'the Font Gallery', route: '/create/font-gallery', field: '.fg-search input', reset: '.fg-empty button', landing: '#fg-count' },
+  { page: 'the Palette Library', route: '/discover/palettes', field: '.pgl-page .lbry-search input', reset: '.pgl-empty button', landing: '#pgl-grid-heading' },
+  { page: 'the Button Library', route: '/discover/buttons', field: '.blib-page .lbry-search input', reset: '.blib-empty button', landing: '#blib-grid-heading' },
+]
+
+async function emptied(page, { route, field, reset }) {
+  await page.route('**/api/fonts', (r) => r.fulfill({ json: CATALOGUE }))
+  await go(page, route)
+  await page.locator(field).fill('zzzzqqq')
+  await expect(page.locator(reset)).toHaveText('Clear search')
+}
+
+test.describe('focus after Clear search', () => {
+  for (const target of RESETS) {
+    test(`with the keyboard on ${target.page}, focus is in the search field`, async ({ page }) => {
+      watch(page, 'a keyboard user undoing a search')
+      await emptied(page, target)
+      await page.locator(target.reset).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator(target.reset)).toHaveCount(0)
+      await expect(page.locator(target.field)).toHaveValue('')
+      await expect(page.locator(target.field)).toBeFocused()
+    })
+  }
+
+  test.describe('on a touch screen', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    for (const target of RESETS) {
+      test(`with a tap on ${target.page}, the search field is not focused`, async ({ page }) => {
+        watch(page, 'someone on a phone undoing a search')
+        await emptied(page, target)
+        await page.locator(target.reset).tap()
+        await expect(page.locator(target.reset)).toHaveCount(0)
+        await expect(page.locator(target.field)).toHaveValue('')
+        await expect(page.locator(target.landing)).toBeFocused()
+        await expect(page.locator(target.field)).not.toBeFocused()
+      })
+    }
   })
 })
