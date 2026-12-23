@@ -265,6 +265,7 @@ const exportThemesStayOnServer = () => ({
  */
 const liveStyleOrder = () => ({
   name: 'live-style-order',
+  apply: 'build',
   transformIndexHtml: {
     order: 'post',
     handler(html, ctx) {
