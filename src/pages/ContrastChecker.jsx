@@ -211,7 +211,12 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead }) {
           onFocus={() => { before.current = committed }}
           onBlur={read}
           // Enter reads the value and keeps the caret here, so the keyboard never loses its place.
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && read()) onRead?.() }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            // Or the same press would also work the button focus moves to.
+            e.preventDefault()
+            if (read()) onRead?.()
+          }}
           inputMode="text"
           autoCapitalize="characters"
           enterKeyHint="done"

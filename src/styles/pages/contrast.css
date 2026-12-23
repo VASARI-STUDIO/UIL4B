@@ -142,11 +142,14 @@
   /* The field's parts join the panel's heading row: the code takes the free width, and what is
      wrong with it reads on the line below. */
   .cc-field { display: contents; }
-  .cc-field-row { flex: 1; min-width: 0; }
-  .cc .cc-hex-input { flex: 1; min-width: 0; width: 100%; height: 44px; font-size: 16px; }
+  .cc-field-row { flex: 1 1 130px; min-width: 0; }
+  .cc-field-row:has(.cc-hex-input:focus-visible) { outline-offset: 0; }
+  /* Enlarged text widens its own column instead of running over the track. */
+  .cc .tf-slide--row { grid-template-columns: minmax(86px, auto) minmax(0, 1fr) minmax(48px, auto); }
+  .cc .cc-hex-input { flex: 1; min-width: 0; width: 100%; height: 44px; padding-right: 2px; font-size: 16px; letter-spacing: -.055em; }
   .cc .cc-picker { width: 44px; height: 44px; margin: 0; }
   .cc .tf-panel:has(.cc-field) .tf-panel-h { flex-wrap: wrap; row-gap: 0; }
-  .cc .tf-panel:has(.cc-field) .tf-panel-t { flex: none; max-width: 40%; }
+  .cc .tf-panel:has(.cc-field) .tf-panel-t { flex: none; max-width: 100%; }
   .cc .tf-panel:has(.cc-field) .tf-done { margin-block: 4px; }
   .cc .tf-done { padding-inline: 14px; }
   .cc .cc-details-panel { display: flex; flex-direction: column; gap: 16px; }
