@@ -1,7 +1,7 @@
 // A visitor with no account opens Export on a free file, can browse the formats and
 // the themes, and is asked to sign in only when they press Export, in the dialog's
 // own dock. After signing in the export they asked for goes ahead.
-import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus, shapeTile } from './export-rows.js'
+import { KIT_NAMES, kitCard, kitGroup, chooseFormat, exportPanel, primaryButton, dockStatus } from './export-rows.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail } from './helpers.js'
 import { mockThemeApi } from './export-theme-mock.js'
@@ -55,20 +55,20 @@ for (const size of SIZES) {
       await expect(primaryButton(panel)).toHaveText('See Pro plans')
     })
 
-    test('the pages shown are marked as the sample, and asking for your own brand opens the log-in', async ({ page }) => {
+    test('the website shown is marked as the sample, and asking for your own brand opens the log-in', async ({ page }) => {
       watch(page, 'a visitor who has not logged in')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
-      // A4 never draws the visitor's own colour page, so every page here is the sample.
-      await shapeTile(panel, 'A4').click()
+      // The website is never drawn for a visitor, so it is always the sample.
+      await panel.getByRole('group', { name: 'File' }).getByRole('button', { name: 'Website' }).click()
       const whose = panel.getByRole('group', { name: 'Whose brand' })
       await expect(whose.getByRole('button', { name: /UI L4B$/ })).toHaveAttribute('aria-pressed', 'true')
       await expect(whose.getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'false')
-      await expect(panel.locator('.xk-about:visible')).toHaveText('Sample pages, in our brand')
+      await expect(panel.locator('.xk-about:visible')).toHaveText('Sample website. Log in to see yours')
       await whose.getByRole('button', { name: 'Your brand' }).click()
       await expect(panel.locator('#ui-login-title')).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(primaryButton(panel)).toHaveText('Save as PDF')
+      await expect(primaryButton(panel)).toHaveText('Download website')
       await expect(primaryButton(panel)).toBeFocused()
     })
 
