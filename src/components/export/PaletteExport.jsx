@@ -81,7 +81,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const go = (e) => {
     if (checking || wait || e?.detail > 1) return
     if (code) { copy(); return }
-    if (locked) { onClose(); openProModal({ ...KIT_PAGE_PRO }); return }
+    if (locked) { onClose(); openProModal({ ...KIT_PAGE_PRO, gate: KIT_PAGE_PRO.gate }); return }
     exporter.run({ theme: kit.id, pageId: kitPageFor('palette', kit.id), design, projectName: name })
   }
 

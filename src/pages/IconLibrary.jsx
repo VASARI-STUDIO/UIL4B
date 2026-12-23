@@ -18,7 +18,7 @@ import ColorPickerPop from '../components/ColorPickerPop'
 import IconFacetBar from '../components/library/IconFacetBar'
 import { SORT_KEYS, setLibrarySort, sortLibraryList, sortOptions, useLibrarySort } from '../utils/librarySort'
 import useMediaQuery from '../hooks/useMediaQuery'
-import { useBackOnPhone } from '../hooks/useCloseOnBack'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
@@ -55,7 +55,7 @@ import {
   parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
-import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
+import { MITER_LIMIT, applyBake, dotCap, measureBake, namesAStroke, takeDots, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
@@ -247,7 +247,7 @@ const logodevUrl = (ref, size = 128, theme) => {
 let sessionStroke = null
 const rememberStroke = (v) => { sessionStroke = v }
 
-// Edits left unsaved when Back closed the editor on a phone, for this page session: opening
+// Edits left unsaved when Back closed the editor, for this page session: opening
 // the same icon again picks them up. Keyed by account, so one person's never reach another.
 const keptEdits = new Map()
 
@@ -2153,6 +2153,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         if (k !== 1) el.style.setProperty('--ig-k', String(k))
       }
     }
+    // A dot takes the end the exported file gives it.
+    const art = host.querySelector('svg')
+    if (art) for (const el of takeDots(art)) el.style.setProperty('--ig-cap', 'var(--ig-dot-cap)')
   }, [rendersInline, baseSvgText, color, isColoredPack])
 
   // Live preview via the ONLY permitted inline-style channel: setProperty.
@@ -2188,6 +2191,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     stage.style.setProperty('--ig-stroke', String(strokeAttr ?? STROKE_PX.default))
     stage.style.setProperty('--ig-color', color || themeInk)
     stage.style.setProperty('--ig-cap', cap)
+    stage.style.setProperty('--ig-dot-cap', dotCap(cap))
     stage.style.setProperty('--ig-join', join)
     stage.style.setProperty('--ig-miter', String(join === 'miter' ? MITER_LIMIT : 4))
     const tf = []
@@ -2841,16 +2845,24 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     || rotate !== CUSTOMISER_DEFAULTS.rotate || flipH !== CUSTOMISER_DEFAULTS.flipH
     || flipV !== CUSTOMISER_DEFAULTS.flipV
 
-  // On a phone Back steps out of an open picker first, then closes the editor and stays in the
-  // library. Unsaved edits are kept for the next time this icon is opened.
-  useBackOnPhone(true, () => {
-    if (savePickerOpen) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName(''); return }
-    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return }
+  // Back steps out of an open picker first (false: the editor stays open), then closes the editor
+  // and stays in the library. Unsaved edits are kept for the next time this icon is opened.
+  useCloseOnBack(true, () => {
+    // A popup over the editor has a Back step of its own on a phone only; elsewhere it closes as on Escape.
+    const at = document.activeElement
+    const over = at?.closest(CHILD_OVERLAY)
+    if (over && !over.contains(panelRef.current) && !panelRef.current?.contains(over)) {
+      at.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      return false
+    }
+    if (savePickerOpen) { closeSavePicker(); return false }
+    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return false }
     if (savedState !== 'saved' && (touched || edited || pasted || pasteText)) {
       keptEdits.set(keptKey, { size, color, stroke, absStroke, cap, join, rotate, flipH, flipV, pasted, pasteText })
     }
     onClose()
-  }, panelRef)
+    return true
+  })
 
   const savedProjectName = useMemo(() => {
     if (!savedProjectId) return null

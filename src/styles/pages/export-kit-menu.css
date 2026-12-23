@@ -154,7 +154,7 @@
 .xk-tv{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 24px;container-type:size}
 .xk-sheet{position:relative;width:min(100cqw,calc(100cqh * 16 / 9));border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--xk-edge)}
 .xk-miss{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--v3-raised)}
-.xk .xk-css{width:min(100%,640px);max-height:100%;margin:0;padding:16px;overflow:auto;border-radius:12px;background:#fff;color:#0F0F10;font:12px/1.7 var(--font-mono,ui-monospace,monospace);box-shadow:0 0 0 1px var(--xk-edge)}
+.xk .xk-css{width:min(100%,640px);max-height:100%;margin:0;padding:16px;overflow:auto;border-radius:12px;background:#fff;color:#0F0F10;font:12px/1.7 var(--mono);box-shadow:0 0 0 1px var(--xk-edge)}
 /* the last line fades out where there is more to scroll to */
 .xk-css::after,.xk-ed::after{content:"";position:sticky;bottom:-16px;display:block;flex:none;height:32px;margin:0 -16px;background:linear-gradient(transparent,#fff);pointer-events:none}
 .xk-ed::after{bottom:-12px;margin:0;background:linear-gradient(transparent,var(--v3-raised))}

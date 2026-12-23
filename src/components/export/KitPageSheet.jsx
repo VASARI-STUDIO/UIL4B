@@ -145,7 +145,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [prices])
 
   const openPro = useCallback(() => {
-    openProModal({ ...KIT_PAGE_PRO })
+    openProModal({ ...KIT_PAGE_PRO, gate: KIT_PAGE_PRO.gate })
   }, [openProModal])
 
   const download = async () => {
