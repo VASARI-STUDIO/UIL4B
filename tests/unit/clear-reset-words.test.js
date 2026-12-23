@@ -19,6 +19,8 @@ test('the reset names only what is narrowing the list', () => {
 test('every page with a search and filters asks the helper', () => {
   for (const [file, call] of [
     ['pages/FontGallery.jsx', "clearLabel(query, category !== 'all' || activeStyle !== 'any')"],
+    ['pages/PaletteGallery.jsx', "clearLabel(query, group !== 'all' || mood !== 'all')"],
+    ['pages/GradientGallery.jsx', "clearLabel(rawQuery, tag !== 'all' || !types.includes('all'))"],
     ['pages/ButtonLibrary.jsx', "clearLabel(query, role !== 'all')"],
     ['pages/PromptLibrary.jsx', "clearLabel(search, access !== 'all' || listCat !== null)"],
     ['components/FontBrowseDialog.jsx', "clearLabel(query, category !== 'all')"],

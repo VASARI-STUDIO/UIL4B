@@ -6,6 +6,7 @@ import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel, clearPhrase } from '../components/library/clearReset'
 import LibraryGate from '../components/library/LibraryGate'
 import { reportUpgradeGate } from '../contexts/ProModalContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -543,7 +544,10 @@ export default function PaletteGallery({ toast }) {
           <LibraryEmpty
             className="pgl-empty"
             title="No palettes match that combination."
-            detail="Try a broader search, or reset the mood and collection filters."
+            detail={query.trim()
+              ? `Try a broader search, or ${clearPhrase(query, group !== 'all' || mood !== 'all')} to see every palette.`
+              : 'Clear the filters to see every palette.'}
+            clearLabel={clearLabel(query, group !== 'all' || mood !== 'all')}
             onClear={clear}
             {...(liked && {
               title: likes.size ? 'None of your liked palettes match.' : 'No liked palettes yet.',

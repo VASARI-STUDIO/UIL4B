@@ -9,6 +9,7 @@ import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel, clearPhrase } from '../components/library/clearReset'
 import LibraryGate from '../components/library/LibraryGate'
 import { reportUpgradeGate } from '../contexts/ProModalContext'
 import GalleryCloseCta from '../components/discover/GalleryCloseCta'
@@ -482,7 +483,10 @@ export default function GradientGallery({ toast }) {
           <LibraryEmpty
             className="grg-empty"
             title={query ? `No gradients match “${rawQuery.trim()}”.` : 'Nothing in the library matches those filters.'}
-            detail="Try a broader search, or reset the mood and type filters to see all of them again."
+            detail={rawQuery.trim()
+              ? `Try a broader search, or ${clearPhrase(rawQuery, tag !== 'all' || !types.includes('all'))} to see every gradient.`
+              : 'Clear the filters to see every gradient.'}
+            clearLabel={clearLabel(rawQuery, tag !== 'all' || !types.includes('all'))}
             onClear={clearAll}
             {...(liked && {
               title: likes.size ? 'None of your liked gradients match.' : 'No liked gradients yet.',

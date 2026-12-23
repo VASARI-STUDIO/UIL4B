@@ -366,7 +366,7 @@ test.describe('Discover libraries share one header', () => {
       const empty = page.locator('.lbry-empty')
       await expect(empty).toBeVisible()
       await expect(empty).toHaveAttribute('role', 'status')
-      await expect(empty.getByRole('button', { name: 'Clear filters' })).toBeVisible()
+      await expect(empty.getByRole('button', { name: 'Clear search' })).toBeVisible()
     }
   })
 
@@ -381,7 +381,7 @@ test.describe('Discover libraries share one header', () => {
     await expect(empty).toBeVisible()
     await expect(empty).toContainText('No gradients match')
 
-    await empty.getByRole('button', { name: 'Clear filters' }).click()
+    await empty.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator(OPEN_TILE).first()).toBeVisible()
     await expect(page.locator('.drh-head p')).toContainText(/\d+ gradients/)
   })
@@ -494,7 +494,7 @@ test.describe('the Palette Library carries the brand systems', () => {
     await expect(page.locator(OPEN_TILE)).toHaveCount(0)
     const empty = page.locator('.pgl-empty')
     await expect(empty).toBeVisible()
-    await empty.getByRole('button', { name: 'Clear filters' }).click()
+    await empty.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator(OPEN_TILE)).toHaveCount(LIBRARY_PALETTES.length)
   })
 
