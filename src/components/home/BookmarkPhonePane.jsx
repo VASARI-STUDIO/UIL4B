@@ -147,7 +147,7 @@ export default function BookmarkPhonePane({ open, hot, paneRef }) {
             </Card>
             <Card j={11} hot={hot?.j} footClass="bmp-nog">
               <div className="bmp-pv bmp-asr">
-                <Photo name="evening" w={224} className="bmp-asp" sizes="62px" />
+                <Photo name="blue-jacket" w={224} className="bmp-asp" sizes="62px" />
                 <div className="bmp-dim"><b>1080<i>w</i></b><b>1350<i>h</i></b><small>4:5</small></div>
               </div>
             </Card>

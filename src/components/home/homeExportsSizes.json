@@ -2,10 +2,11 @@
   "measuredIn": "Chromium 149.0.7827.55",
   "photos": [
     {
-      "id": "evening",
-      "file": "evening.png",
-      "was": 3158540,
-      "now": 301616
+      "id": "blue-jacket",
+      "file": "blue-jacket.png",
+      "was": 970310,
+      "now": 107100,
+      "measuredIn": "Chromium 158.0.8127.18"
     },
     {
       "id": "riders",
