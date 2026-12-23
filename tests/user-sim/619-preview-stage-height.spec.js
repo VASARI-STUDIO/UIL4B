@@ -113,19 +113,12 @@ const PREVIEWS = [
   { name: 'Gradient gallery', file: 'components/library/GalleryPreviewDialog.jsx', many: true, open: (p) => galleryPreview(p, '/discover/gradients', 'gradient') },
 ]
 
-// TypeScalePreview.jsx renders a PreviewStage but nothing imports it, so no visitor can open it.
-const UNREACHABLE = ['components/tool-previews/type-scale/TypeScalePreview.jsx']
-
 test('every file that renders a PreviewStage has a preview opened here', () => {
   const src = path.join(process.cwd(), 'src')
   const files = fs.readdirSync(src, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.jsx'))
   const read = (f) => fs.readFileSync(path.join(src, f), 'utf8')
   const hosts = files.filter((f) => /<PreviewStage\b/.test(read(f))).sort()
-  expect(hosts).toEqual([...new Set([...PREVIEWS.map((p) => p.file), ...UNREACHABLE])].sort())
-  for (const f of UNREACHABLE) {
-    const name = path.basename(f, '.jsx')
-    expect(files.filter((o) => o !== f && new RegExp(`/${name}(\\.jsx)?['"]`).test(read(o))), `${name} is now imported: give it an opener`).toEqual([])
-  }
+  expect(hosts).toEqual([...new Set(PREVIEWS.map((p) => p.file))].sort())
 })
 
 // One row per visible scene viewport: its stage, the scene root inside it and the text a person can see.
@@ -760,7 +753,7 @@ test('at 1024x768 the faces line under the Font Pair preview names a face', asyn
   expect((await chip.boundingBox()).width).toBeGreaterThan(60)
 })
 
-// BREAK: put --toast-dock back to the page dock alone and the message covers the scene picker.
+// BREAK: delete the phone `.toast.toast` rule in global.css and the message leaves the top of the screen.
 for (const [width, height] of [[320, 568], [390, 664], [390, 844]]) {
   test(`at ${width}x${height} the "Using … with …" message leaves Font Pair's preview controls clear`, async ({ page }) => {
     watch(page, `someone changing the pair on a ${width}px phone`)
@@ -778,7 +771,8 @@ for (const [width, height] of [[320, 568], [390, 664], [390, 844]]) {
     expect(t.y + t.height, 'the message ends above the control row').toBeLessThanOrEqual(d.y)
     const more = root.locator('.tp-more')
     if (await more.count()) expect(t.y + t.height, 'and above "More below"').toBeLessThanOrEqual((await more.first().boundingBox()).y)
-    expect(t.y, 'and stays on the screen').toBeGreaterThan(60)
+    expect(t.y, 'and sits at the top of the screen').toBeGreaterThan(0)
+    expect(t.y).toBeLessThan(20)
   })
 }
 

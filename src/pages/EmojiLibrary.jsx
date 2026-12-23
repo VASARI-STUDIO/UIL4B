@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useDeferredValue } from 'react'
+import { useStored } from '../utils/keptValues'
 import usePopover from '../hooks/usePopover'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
@@ -61,7 +62,7 @@ const CATEGORY_OPTIONS = [
 export default function EmojiLibrary({ onCopy }) {
   const [search, setSearch] = useState('')
   const [activeCat, setActiveCat] = useState(null)
-  const [skinTone, setSkinTone] = useState('')
+  const [skinTone, setSkinTone] = useStored('vs-emoji-tone', '', { accept: tone => TONES.includes(tone) })
   const [toneOpen, setToneOpen] = useState(false)
   // The emoji whose detail dialog is open (the untoned catalogue character), or null.
   const [detail, setDetail] = useState(null)
@@ -177,7 +178,7 @@ export default function EmojiLibrary({ onCopy }) {
   }), [search, handleSearch, requestIndex])
 
   const toggleTone = useCallback(() => setToneOpen(o => !o), [])
-  const pickTone = useCallback((tone) => { setSkinTone(tone); setToneOpen(false) }, [])
+  const pickTone = useCallback((tone) => { setSkinTone(tone); setToneOpen(false) }, [setSkinTone])
   const toneAction = useMemo(() => (
     <>
     {/* Skin tone lives in a compact popover instead of six inline buttons —

@@ -52,7 +52,8 @@ export function colorsFromSearch(search, max = 10) {
   try {
     const c = new URLSearchParams(search || '').get('c')
     if (!c) return null
-    const list = c.split(',').map(normaliseHex).filter(Boolean)
+    // Dashes too: other palette sites write their links that way.
+    const list = c.split(/[,-]/).map(normaliseHex).filter(Boolean)
     return list.length >= 2 ? list.slice(0, max) : null
   } catch {
     return null

@@ -96,6 +96,10 @@ test('Back from the sign-up dialog and returning keeps the converted file', asyn
   await shown(page).getByRole('button', { name: 'Flip horizontal' }).tap()
   await shown(page).locator('.fc-dl').tap()
   await expect(page.getByRole('dialog')).toBeVisible()
+  // On a phone the first Back closes the dialog; the next one leaves.
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.fc-panel')).toHaveCount(1)
   await page.goBack()
   await expect(page.locator('.fc-panel')).toHaveCount(0)
   await page.goForward()
@@ -334,7 +338,7 @@ test.describe('inside an app’s browser', () => {
     }), { timeout: 12000 }).toBe(true)
   })
 
-  // BREAK: remove the `html.fc-has-bar.has-tabbar .toast` rule from file-converter.css.
+  // BREAK: delete the phone `.toast.toast` rule in global.css.
   test('the finished message does not cover Download, and the bar is one row', async ({ page }) => {
     await open(page)
     await convertPhoto(page)

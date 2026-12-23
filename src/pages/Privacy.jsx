@@ -150,7 +150,7 @@ function StorageSection() {
   return (
     <>
       <p className="lgl-p">
-        UI L4B writes the following keys to your browser&apos;s localStorage. It also uses your browser&apos;s sessionStorage for short-lived items (for example the record of which crash reports this session has sent), and the sign-in library (Firebase Authentication) keeps your sign-in state in your browser&apos;s IndexedDB database. <strong>Signed out, all of the keys below stay on your device.</strong> When you are signed in, some of it (for example your saved projects and current design) is also copied to your account so it follows you between devices. You can inspect, export, or clear all of this from <Link className="lgl-a" to="/settings">Settings → Your data</Link>.
+        UI L4B writes the following keys to your browser&apos;s localStorage. It also uses your browser&apos;s sessionStorage for short-lived items (for example the record of which crash reports this session has sent), and the sign-in library (Firebase Authentication) keeps your sign-in state in your browser&apos;s IndexedDB database. The Alt Text tool keeps the pictures you added and their written text in IndexedDB too, on this device only, until you remove them, sign out or clear your data. <strong>Signed out, all of the keys below stay on your device.</strong> When you are signed in, some of it (for example your saved projects and current design) is also copied to your account so it follows you between devices. You can inspect, export, or clear all of this from <Link className="lgl-a" to="/settings">Settings → Your data</Link>.
       </p>
       <div className="lgl-table-wrap">
         <table className="storage-table">

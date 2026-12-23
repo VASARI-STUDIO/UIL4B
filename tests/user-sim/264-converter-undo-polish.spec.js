@@ -20,7 +20,7 @@
 //     fails;
 //   - delete the `sr-only` " to " in FileConverter.jsx: "a screen reader hears
 //     both sizes joined by to" fails;
-//   - delete the `html.fc-has-bar.has-tabbar .toast` rule: "the toast sits above
+//   - delete the phone `.toast.toast` rule in global.css: "the toast sits above
 //     the Convert bar" fails at 390;
 //   - return the desktop sentence from ModelConverter.jsx on touch: "the 3D hint
 //     names touch gestures" fails.

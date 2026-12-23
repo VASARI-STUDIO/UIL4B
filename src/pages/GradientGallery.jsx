@@ -1,5 +1,8 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { getLenis } from '../hooks/useSmoothScroll'
+import { useAsked } from '../hooks/useTryAgain'
+import { focusWhenDrawn } from '../utils/focusAfterRemoval'
 import GradientGalleryGrid from '../components/discover/GradientGalleryGrid'
 import DiscoverGalleryHero from '../components/discover/DiscoverGalleryHero'
 import DiscoverResultHead from '../components/discover/DiscoverResultHead'
@@ -24,6 +27,7 @@ import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegac
 import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import LibraryReadFailed from '../components/library/LibraryReadFailed'
 import { communityGradientRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import { splitLockedLibrary, freeOpens, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
@@ -94,8 +98,9 @@ export default function GradientGallery({ toast }) {
   // Gradients the community made and a reviewer approved: read signed in or out
   // (a refused read is an empty list), added after the library's own
   // rows and always open. A gradient the library already holds is not added twice.
-  const approved = useApprovedSubmissions('gradient')
-  const communityRows = useMemo(() => newCommunityRows(rows, communityGradientRows(approved)), [rows, approved])
+  const { docs: approved, failed: communityFailed, retry: retryCommunity } = useApprovedSubmissions('gradient')
+  // Held until a Pro library has arrived, so a card already drawn never moves.
+  const communityRows = useMemo(() => (proPending ? [] : newCommunityRows(rows, communityGradientRows(approved))), [proPending, rows, approved])
   // Anonymous → free account → Pro, exactly as on the Palette Library. Both
   // inputs must be an exact `true` to climb a rung: an entitlement or an auth
   // state still resolving shows the tier below, never the one above.
@@ -128,10 +133,12 @@ export default function GradientGallery({ toast }) {
   // library, and showing them there would imply they had been published.
   const [queue, setQueue] = useState({ uid: null, items: [] })
   const [queueRefresh, setQueueRefresh] = useState(0)
+  const rereadQueue = useCallback(() => setQueueRefresh(n => n + 1), [])
+  const [retryQueue, settleQueue] = useAsked(rereadQueue)
   const [withdrawingId, setWithdrawingId] = useState(null)
   // How many an earlier visit left in this browser (withdrawn ones are not counted); read once, never written.
   const [legacyCount] = useState(() => countLegacyGradientSubmissions())
-  const keepGradients = useGradientSubmissionMigration({ toast, onMigrated: () => setQueueRefresh(n => n + 1) })
+  const keepGradients = useGradientSubmissionMigration({ toast, onMigrated: rereadQueue })
 
   useEffect(() => {
     let cancelled = false
@@ -160,12 +167,27 @@ export default function GradientGallery({ toast }) {
           })
           .filter(Boolean)
         setQueue({ uid, items })
+        settleQueue(true)
       })
-      .catch(() => { /* the list stays as it was; nothing is lost */ })
+      .catch(() => {
+        if (cancelled) return
+        setQueue(q => ({ uid, items: q.uid === uid ? q.items : [], failed: true }))
+        settleQueue(false)
+      })
     return () => { cancelled = true }
-  }, [user?.uid, queueRefresh])
+  }, [user?.uid, queueRefresh, settleQueue])
   // Another person's list never shows through after a sign-out or account switch.
   const submissions = user?.uid && queue.uid === user.uid ? queue.items : []
+  // One failure, one line: under the cards when the community read failed (naming
+  // both if the account's list did too), else in the Your submissions block.
+  const listFailed = !!user?.uid && queue.uid === user.uid && !!queue.failed
+  const ownBlock = submissions.length > 0 || (listFailed && !communityFailed)
+  const retryFailed = async () => {
+    const answers = await Promise.all([communityFailed ? retryCommunity() : true, listFailed ? retryQueue() : true])
+    focusWhenDrawn(answers.every(Boolean)
+      ? [communityFailed && '.grg-wrap .vpt[data-id^="c-"] .vpt-open', listFailed && '.grg-queue-list a', '.grg-wrap .drh-head p']
+      : ['.grg-wrap .lockt-status button'])
+  }
 
   const withdraw = async (s) => {
     if (withdrawingId) return
@@ -278,6 +300,29 @@ export default function GradientGallery({ toast }) {
   // back below the sticky toolbar if the shorter page left it hidden.
   const results = useRef(null)
   useResultsScroll(results, [tag, types, query])
+
+  // To Your submissions, clear of the sticky bar: the link in the count line, and
+  // the hash the generator's message links to (once the list has answered).
+  const goToSubmissions = useCallback(() => {
+    const heading = document.getElementById('grg-queue-heading')
+    const line = document.getElementById('grg-read-failed')
+    const target = heading || line
+    if (!target) return
+    ;(heading || line.querySelector('button')).focus({ preventScroll: true })
+    const lenis = getLenis()
+    if (lenis) {
+      lenis.resize()
+      lenis.scrollTo(target, { immediate: true, force: true })
+    } else target.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [])
+  const { hash } = useLocation()
+  const hasOwn = submissions.length > 0 || listFailed
+  const landed = useRef(false)
+  useEffect(() => {
+    if (hash !== '#your-submissions' || !hasOwn || proPending || landed.current) return undefined
+    const frame = requestAnimationFrame(() => { landed.current = true; goToSubmissions() })
+    return () => cancelAnimationFrame(frame)
+  }, [hash, hasOwn, proPending, goToSubmissions])
   return (
     <div ref={root} className="sec lib-surface lib-v3 grg-wrap">
       {/* NO `description`: the sentence here ran
@@ -309,41 +354,6 @@ export default function GradientGallery({ toast }) {
         </section>
       )}
 
-      {submissions.length > 0 && (
-        <section className="grg-queue" aria-labelledby="grg-queue-heading">
-          <div className="section-h">
-            <h2 id="grg-queue-heading">Your submissions</h2>
-            <span className="meta">Saved with your account</span>
-          </div>
-          <p className="grg-queue-note">
-            A reviewer has to approve a gradient before it joins the library above, so a
-            pending one is not live yet.
-          </p>
-          <ul className="grg-queue-list">
-            {submissions.map(s => (
-              <li key={s.docId} className="grg-queue-item">
-                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
-                <span className="grg-queue-id">
-                  <strong>{s.name}</strong>
-                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
-                </span>
-                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
-                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
-                {s.status !== 'approved' && (
-                  <button
-                    type="button"
-                    className="btn btn-s btn-ghost"
-                    disabled={withdrawingId === s.docId}
-                    onClick={() => withdraw(s)}
-                  >
-                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {/* Signed out with gradients left in this browser by an earlier visit. They
           are not listed (a browser-only list is the thing this replaces); signing
@@ -454,6 +464,7 @@ export default function GradientGallery({ toast }) {
           noun={nounFor(1)}
           nounPlural={nounFor(2)}
           id="grg-grid-heading"
+          link={hasOwn ? { label: 'Your submissions', href: '#your-submissions', onFollow: goToSubmissions } : undefined}
         />
 
         {/* A Pro viewer's library is loading or failed: the line sits directly
@@ -479,6 +490,11 @@ export default function GradientGallery({ toast }) {
               clearLabel: 'Show all gradients',
             })}
           />
+        )}
+        {communityFailed && (
+          <LibraryReadFailed id="grg-read-failed" onRetry={retryFailed}>
+            {listFailed ? 'Community gradients and your submissions didn’t load.' : 'Community gradients didn’t load.'}
+          </LibraryReadFailed>
         )}
       </section>
 
@@ -530,6 +546,46 @@ export default function GradientGallery({ toast }) {
           />
         )
       ) : null}
+      {/* The account's own list and the community read come back after the page
+          has drawn, so both sit under what is already there and move none of it. */}
+      {ownBlock && (
+        <section className="grg-queue" aria-labelledby="grg-queue-heading">
+          <div className="section-h">
+            <h2 id="grg-queue-heading" tabIndex={-1}>Your submissions</h2>
+            <span className="meta">Saved with your account</span>
+          </div>
+          {listFailed && !communityFailed && (
+            <LibraryReadFailed onRetry={retryFailed}>Your submissions didn’t load.</LibraryReadFailed>
+          )}
+          <p className="grg-queue-note">
+            A reviewer has to approve a gradient before it joins the library above, so a
+            pending one is not live yet.
+          </p>
+          <ul className="grg-queue-list">
+            {submissions.map(s => (
+              <li key={s.docId} className="grg-queue-item">
+                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
+                <span className="grg-queue-id">
+                  <strong>{s.name}</strong>
+                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
+                </span>
+                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
+                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
+                {s.status !== 'approved' && (
+                  <button
+                    type="button"
+                    className="btn btn-s btn-ghost"
+                    disabled={withdrawingId === s.docId}
+                    onClick={() => withdraw(s)}
+                  >
+                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       </div>
     </div>
   )

@@ -93,8 +93,14 @@ export function signInWithEmailAndPassword(auth, email, password) {
   if (!isFakeAuth(auth)) return realSignInWithEmailAndPassword(auth, email, password)
   // A session declared with lateSignIn is waiting to be signed in; the form
   // completes it. Any other session has nothing to check a password against.
-  if (auth.awaitingLateSignIn?.()) return Promise.resolve({ user: auth.signInNow() })
+  if (auth.awaitingLateSignIn?.()) return signInAfter(auth, () => auth.signInNow())
   return refuse('Signing in with a password')
+}
+
+// `delays.signIn` holds the answer, so a spec can act while a sign-in is in flight.
+function signInAfter(auth, finish) {
+  const wait = auth.delays.signIn || 0
+  return new Promise((resolve) => (wait ? setTimeout(resolve, wait) : resolve())).then(() => ({ user: finish() }))
 }
 
 export function createUserWithEmailAndPassword(auth, email, password) {
@@ -102,12 +108,14 @@ export function createUserWithEmailAndPassword(auth, email, password) {
   // A `lateSignIn` page is a visitor who has not signed in yet, so the sign-up form
   // may make them a new account (uid test-uid-new). Any other session already has
   // an account and nothing to make one with.
-  if (auth.awaitingLateSignIn?.()) return Promise.resolve({ user: auth.signUpNow(email) })
+  if (auth.awaitingLateSignIn?.()) return signInAfter(auth, () => auth.signUpNow(email))
   return refuse('Creating an account')
 }
 
 export function signInWithPopup(auth, provider, resolver) {
   if (!isFakeAuth(auth)) return realSignInWithPopup(auth, provider, resolver)
+  // Only for a spec that says how long the window stays open; any other is refused.
+  if (auth.awaitingLateSignIn?.() && auth.delays.signIn) return signInAfter(auth, () => auth.signInNow())
   return refuse('The Google popup')
 }
 
