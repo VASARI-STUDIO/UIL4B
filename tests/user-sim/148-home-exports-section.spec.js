@@ -280,7 +280,8 @@ test('the book opens on the palette page with every page in the strip and one st
     await expect(planSwitch(page)).toHaveCount(0)
     await expect(strip(page).locator('.kb-th[data-pro], .kb-lk')).toHaveCount(0)
     await expect(book(page).locator('.kb-cap')).toHaveText("Foundry kit, made with UI L4B's own brand. Every page of the kit, 25 in all.")
-    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('uil4b-foundry-visual-guidelines.pdf')
+    // Red if the bar names a file type again: the app opens the pages ready to print or save, it hands over no PDF file.
+    await expect(card(page, 1).locator('.kb-bar .hx-fname')).toHaveText('Foundry visual guidelines')
     await expect(card(page, 1).locator('.kb-bar .hx-fsize')).toHaveText('25 pages')
   } finally {
     await ctx.close()

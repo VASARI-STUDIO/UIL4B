@@ -1,8 +1,8 @@
-// THE COMMUNITY BAND: IT PRINTS NO FIGURE, AND SAYS WHERE SHARED WORK WILL SHOW.
+// THE COMMUNITY BAND: IT PRINTS NO FIGURE, AND DRAWS NO EMPTY PLACES.
 //
 // The band used to carry placeholder counts (people, exports, saves). None was
 // measured, so they were removed along with the module that held them. What is
-// left is three ways in, three empty dashed slots and a "Share yours." card.
+// left is three ways in and a "Share yours." card.
 // A count may come back only when it is measured; these tests keep the band
 // honest until then.
 import { test } from 'node:test'
@@ -48,14 +48,12 @@ test('there are three ways in, to the community, Discover and feedback, in a lis
   assert.match(SRC.proof, /WAYS\.map/)
 })
 
-test('three empty slots are drawn hidden from assistive tech, beside the Share yours. card', () => {
-  assert.match(SRC.proof, /<div className="hp-slots" aria-hidden="true">/)
-  assert.match(SRC.proof, /\[0, 1, 2\]\.map/)
-  assert.match(SRC.proof, /className="hp-slot"/)
+test('the Share yours. card stands alone: no empty places drawn as if work had not loaded', () => {
+  // Mutation: put the hidden `hp-slots` tiles back beside the card.
+  assert.doesNotMatch(SRC.proof, /hp-slot|aria-hidden="true"/)
+  assert.doesNotMatch(SRC.css, /\.hp-slot|dashed/)
   assert.match(SRC.proof, /<p className="hp-share-h">Share yours\.<\/p>/)
   assert.match(SRC.proof, /<Link className="hp-pill" to="\/community">Share your work<\/Link>/)
-  // The slots are dashed outlines, not filled samples.
-  assert.match(SRC.css, /\.hp-slot\s*\{[^}]*border:\s*1px dashed/)
 })
 
 test('the band says where it is made and loads no data or timer', () => {
