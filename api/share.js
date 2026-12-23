@@ -71,6 +71,25 @@ function palettePng(hexes) {
   ])
 }
 
+// ── a broken link ────────────────────────────────────────────────────────────
+
+// Opens the app's own "That palette link is broken" page. Every character here is
+// fixed: the bad code is never repeated back, so there is nothing to escape.
+const BROKEN_LINK_PAGE = `<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>That palette link is broken | UI L4B</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=/create/palette?c=broken">
+<script>location.replace('/create/palette?c=broken')</script>
+</head>
+<body>
+<p>That palette link is broken. <a href="/create/palette">Open the Palette Generator</a>.</p>
+</body>
+</html>`
+
 // ── handler ──────────────────────────────────────────────────────────────────
 
 export default function handler(req, res) {
@@ -84,6 +103,12 @@ export default function handler(req, res) {
   const rawCode = req.query?.c
   const code = Array.isArray(rawCode) ? '' : String(rawCode || '')
   if (!CODE_RE.test(code)) {
+    // Someone opened a mistyped or cut-off short link: still a 400, but a page that says so.
+    if (code && req.query.img === undefined) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.setHeader('X-Robots-Tag', 'noindex')
+      return res.status(400).send(BROKEN_LINK_PAGE)
+    }
     return res.status(400).json({ error: 'c must be 1-12 comma-separated 6-digit hex colours (no #)' })
   }
   const hexes = code.toUpperCase().split(',')
