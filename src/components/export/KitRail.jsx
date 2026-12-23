@@ -11,7 +11,7 @@ const Icon = ({ d, size = 16 }) => (
 )
 const PEN = 'M4 20h4L19 9l-4-4L4 16z'
 
-export const ProTag = () => (
+const ProTag = () => (
   <span className="xk-tag">
     <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
     Pro

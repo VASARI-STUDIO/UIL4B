@@ -161,7 +161,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           <h3 id="xk-run-h" tabIndex={-1}>Making your image</h3>
           <p>{slow ? SLOW_LINE : 'Keep this open until it’s done.'}</p>
           <div className="xk-bar" role="progressbar" aria-label="Making your image"><span /></div>
-          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={() => { reset(); toPrimary() }}>Cancel</button>
+          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; reset(); toPrimary() }}>Cancel</button>
         </>
       )}
       {run === 'done' && (

@@ -210,7 +210,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           <h3 id="xk-run-h" tabIndex={-1}>Making your {noun}</h3>
           <p>{slow ? SLOW_LINE : isPdf ? 'A print window opens when it’s ready.' : 'Keep this open until it’s done.'}</p>
           <div className="xk-bar" role="progressbar" aria-label={`Making your ${noun}`}><span /></div>
-          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={() => { runner.cancel(); toPrimary() }}>Cancel</button>
+          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; runner.cancel(); toPrimary() }}>Cancel</button>
         </>
       )}
       {run === 'done' && (
