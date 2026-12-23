@@ -5,6 +5,8 @@
 //   1. tokens.js brandRules returns without `roles`              -> "every token sits at a step that holds its own colour"
 //   2. tokens.js uses hexOf(ink) and PAPER without withGreys()    -> "text, surfaces and lines are all on the scales"
 //   3. pages.js rolesFor ignores theme.status                     -> "a chosen status colour is listed at its own step"
+//   4. pages.js system uses rolesFor, not rowNames          -> "a step in the token table has the name its row has on the scales page"
+//   5. pages.js coin uses S('Ledger 700')                         -> "the coin's side stays the ink's own shade"
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderThemeKitPage, loadEngine } from '../../api/_lib/exportThemeRoute.js'
@@ -47,4 +49,22 @@ test('a chosen status colour is listed at its own step', async () => {
   const html = (await renderThemeKitPage({ theme: '38-foundry', pageId: 'system', design, projectName: 'Probe', free: false }, E)).html
   const words = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   for (const mode of ['light', 'dark']) for (const [key, word] of [['success', 'Positive'], ['warning', 'Warning'], ['danger', 'Danger']]) assert.ok(words.includes(`${word} ${t.status[mode][key].step} `), `${mode} ${word} ${t.status[mode][key].step}`)
+})
+
+const wordsOf = async (design, pageId) => (await renderThemeKitPage({ theme: '38-foundry', pageId, design, projectName: 'Probe', free: false }, E)).html
+
+test('a step in the token table has the name its row has on the scales page', async () => {
+  // The first colour is scaled and the accent is another one, so the scales page titles that row Tints.
+  const design = designOf(['#D1495B', '#1D4E89', '#7C3AED']), t = await themeOf(design)
+  assert.equal(t.rules.accentRow, 'Tints')
+  assert.ok(Object.values(t.rules.roles.dark).some((step) => /^Accent \d+$/.test(step)), 'a token is on that scale')
+  const html = await wordsOf(design, 'system')
+  assert.match(html, /Tints \d+/)
+  assert.doesNotMatch(html, /Accent \d+/)
+})
+
+test("the coin's side stays the ink's own shade, not the dark theme's raised surface", async () => {
+  const t = await themeOf(designOf(SETS.green)), step = t.rules.colours.find((c) => c.name === 'Ledger 700').hex
+  assert.notEqual(t.rules.coinSide, step)
+  assert.ok((await wordsOf(designOf(SETS.green), 'assets')).includes(`fill="${t.rules.coinSide}"`))
 })

@@ -426,4 +426,8 @@ export const FIX_PATCHES = [
   ["03_themes/38_foundry/pages.js", "const LINE = (P) => (dk(P) ? sheet(P.theme, 'Ledger 600') : C.line);", "// a hairline or an unfilled bar on a dark page: a mid grey that shows on black, whatever the brand's border token is\nconst darkLine = (theme) => theme.rules.lineOnDark || sheet(theme, 'Ledger 600');\nconst LINE = (P) => (dk(P) ? darkLine(P.theme) : C.line);"],
   ["03_themes/38_foundry/pages.js", "sheet(theme, 'Paper 300') : sheet(theme, 'Ledger 600');", "sheet(theme, 'Paper 300') : darkLine(theme);"],
   ["03_themes/38_foundry/pages.js", "edge(bg, P.ground) || sheet(theme, 'Ledger 600'), r: 26 }", "edge(bg, P.ground) || darkLine(theme), r: 26 }"],
+  ["03_themes/38_foundry/pages.js", "FROM = { light: rolesFor(theme, 'light'), dark: rolesFor(theme, 'dark') }", "FROM = { light: rowNames(theme, 'light'), dark: rowNames(theme, 'dark') }"],
+  ["03_themes/38_foundry/pages.js", "const system = page((P, B, a4, ctx, theme) => {\n", "// a step reads as its row does on the scales page: the accent's row is titled Tints when the person scaled another colour\nconst rowNames = (theme, m) => Object.fromEntries(Object.entries(rolesFor(theme, m)).map(([k, step]) => [k, theme.rules.accentRow && /^Accent \\d/.test(step) ? step.replace('Accent', theme.rules.accentRow) : step]));\nconst system = page((P, B, a4, ctx, theme) => {\n"],
+  ["03_themes/38_foundry/pages.js", "const side = S('Ledger 700'), face", "const side = theme.rules.coinSide || S('Ledger 700'), face"],
+  ["03_themes/38_foundry/tokens.js", "lineOnDark: hexOf(ink)[6], roles", "lineOnDark: hexOf(ink)[6], coinSide: hexOf(ink)[7], roles"],
 ]

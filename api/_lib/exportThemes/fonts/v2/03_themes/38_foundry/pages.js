@@ -445,8 +445,10 @@ const palette = page((P, B, a4, ctx, theme) => {
 
 // The step each token's colour is, in one theme: the sheet's, with the person's own status steps where they chose status colours.
 const rolesFor = (theme, m) => { const st = theme.status?.[m], at = theme.rules.roles[m]; return st ? { ...at, success: `Fern ${st.success.step}`, warning: `Marigold ${st.warning.step}`, danger: `Clay ${st.danger.step}` } : at; };
+// a step reads as its row does on the scales page: the accent's row is titled Tints when the person scaled another colour
+const rowNames = (theme, m) => Object.fromEntries(Object.entries(rolesFor(theme, m)).map(([k, step]) => [k, theme.rules.accentRow && /^Accent \d/.test(step) ? step.replace('Accent', theme.rules.accentRow) : step]));
 const system = page((P, B, a4, ctx, theme) => {
-  const R = theme.roles, FROM = { light: rolesFor(theme, 'light'), dark: rolesFor(theme, 'dark') }, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
+  const R = theme.roles, FROM = { light: rowNames(theme, 'light'), dark: rowNames(theme, 'dark') }, pans = [['Light', R.light, theme.panels.light, FROM.light], ['Dark', R.dark, theme.panels.dark, FROM.dark]];
   const rows = [['surface', 'Surface', 'surface'], ['raised', 'Raised', 'raised'], ['sunken', 'Sunken', 'sunken'], ['text', 'Text', 'text'], ['textSoft', 'Text soft', 'text-soft'], ['quiet', 'Quiet', 'quiet'], ['border', 'Border', 'border'], ['focus', 'Focus', 'focus'], ['action', 'Action', 'action'], ['actionLabel', 'Action label', 'action-label'], ['success', 'Success', 'success'], ['warning', 'Warning', 'warning'], ['danger', 'Danger', 'danger']];
   const against = { text: 'surface', textSoft: 'surface', quiet: 'surface', success: 'surface', warning: 'surface', danger: 'surface', actionLabel: 'action' };
   let s = '';
@@ -1671,7 +1673,7 @@ const assets = page((P, B, a4, ctx, theme) => {
     },
     d3: (b, z) => {
       const h = Math.min(100, z.h), w = Math.round(h * 1.2), x = z.x + Math.round((z.w - w) / 2), y = z.y + Math.round((z.h - h) / 2);
-      const side = S('Ledger 700'), face = S('Paper 50'), q = S('Ledger 800');
+      const side = theme.rules.coinSide || S('Ledger 700'), face = S('Paper 50'), q = S('Ledger 800');
       if (theme.source) {
         // BL1a2: a customer's coin keeps the extrusion and carries their own mark on the top face, squashed to the ellipse's perspective
         const m = mk(60, K.ink, K.ink, 'coin').replace(/\swidth="[^"]*"/, ' x="-30" width="60"').replace(/\sheight="[^"]*"/, ' y="-30" height="60"');

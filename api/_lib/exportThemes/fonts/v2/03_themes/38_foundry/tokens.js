@@ -209,7 +209,7 @@ export function brandRules(R, theme, pal) {
     ...steps('Ledger', withGreys('Ledger', hexOf(ink), theme.roles)), ...steps('Paper', withGreys('Paper', PAPER, theme.roles)), ...steps(accName, accSteps.map((s) => s.hex), accSteps.map((s) => s.step)), ...steps('Fern', set?.success || hexOf(L.success)), ...steps('Clay', set?.danger || hexOf(L.danger)),
   ];
   const fn = faceNames(theme);
-  return { ...R, colours, lineOnDark: hexOf(ink)[6], roles: rolesAt(R.roles, theme.roles, colours), accentKey: accName, ...(scaled === pal.accent.hex ? {} : { accentRow: 'Tints' }), say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };
+  return { ...R, colours, lineOnDark: hexOf(ink)[6], coinSide: hexOf(ink)[7], roles: rolesAt(R.roles, theme.roles, colours), accentKey: accName, ...(scaled === pal.accent.hex ? {} : { accentRow: 'Tints' }), say: { ...R.say, amounts: `Amounts in lists are ${fn.body || 'the body face'} with tabular figures, so the digits line up.` } };
 }
 // a hue well away from the palette's accent, for the "do not recolour it" specimens
 export const offPalette = (pal, turn) => { const o = oklch(pal.accent.hex); return fromOklch(0.55, 0.16, (o.h + turn) % 360); };
