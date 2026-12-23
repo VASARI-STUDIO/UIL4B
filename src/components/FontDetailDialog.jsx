@@ -216,7 +216,7 @@ function carriesLine(weights) {
 // weight in the typed words (or the house line), lets the reader choose which
 // weights the CSS carries, and holds Copy CSS, Copy font import, Use as body in
 // Font Pair and Open in Type Scale. Tab and weight choices are this sheet's own.
-function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, onUndoBody }) {
+function PhoneSheetBody({ font, fam, words, ownWords, onCopy, onSendToScale, onUseBody, onUndoBody }) {
   const [tab, setTab] = useState('specimen')
   // The reader's weights for the CSS, recorded against the font they were
   // chosen for, so another font starts from its own defaults.
@@ -280,7 +280,7 @@ function PhoneSheetBody({ font, fam, words, onCopy, onSendToScale, onUseBody, on
       {tab === 'specimen' && (
         <div className="fgd-spec" id="fgd-panel-specimen" role="tabpanel" aria-labelledby="fgd-tab-specimen" tabIndex={0}>
           <section className="fgd-spec-sec" aria-labelledby="fgd-h-weights">
-            <h3 className="fgd-h" id="fgd-h-weights">Every weight, in your words</h3>
+            <h3 className="fgd-h" id="fgd-h-weights">{ownWords ? 'Every weight, in your words' : 'Every weight'}</h3>
             <WeightRows font={font} fam={fam} words={words} restNote="The CSS below has the import for the rest." />
           </section>
 
@@ -539,6 +539,7 @@ export default function FontDetailDialog({
                 font={font}
                 fam={fam}
                 words={previewText.trim() || PHONE_LINE}
+                ownWords={!!previewText.trim()}
                 onCopy={onCopy}
                 onSendToScale={onSendToScale}
                 onUseBody={onUseBody}

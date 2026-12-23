@@ -23,7 +23,7 @@ import { fontImportLine } from '../utils/fontImport'
 import useFaceStatus from '../hooks/useFaceStatus'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
-import { GALLERY_CATEGORIES, categoryWord, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
+import { GALLERY_CATEGORIES, categoryWord, familyMatches, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
@@ -789,8 +789,7 @@ export default function FontGallery({ onCopy, toast }) {
 
   const filtered = useMemo(() => {
     let out = galleryCatalog
-    const q = query.trim().toLowerCase()
-    if (q) out = out.filter(f => f.family.toLowerCase().includes(q))
+    if (query.trim()) out = out.filter(f => familyMatches(f.family, query))
     if (category !== 'all') out = out.filter(f => f.category === category)
     if (activeStyle !== 'any') out = out.filter(f => matchesFontStyle(f, activeStyle))
     if (sort === 'alphabetical') out = [...out].sort((a, b) => a.family.localeCompare(b.family))
@@ -1177,7 +1176,7 @@ export default function FontGallery({ onCopy, toast }) {
   // measures and folds on its own; it has no title and no feedback entry (the
   // tool bar above owns both).
   const row2 = rowItems && (
-    <ToolToolbar className="fg-row2" back={false} items={rowItems} overflowLabel="More" feedback={false} />
+    <ToolToolbar className="fg-row2" back={false} items={rowItems} overflowLabel="Filters" overflowIcon="sliders-horizontal" feedback={false} />
   )
 
   // The tablet and phone second row, below the sticky bar, for the layouts that
