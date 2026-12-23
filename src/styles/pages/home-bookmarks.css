@@ -313,6 +313,7 @@
   display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none;
   -webkit-tap-highlight-color: transparent; transition: border-color 150ms ease, background-color 150ms ease;
 }
+.bmp .bmp-card, .bmp .bmp-card:hover { text-decoration: none; }
 .bmp-card:active { background-color: rgba(var(--hm-ink-rgb), .06); }
 .bmp-card:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
 .bmp-art { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -368,7 +369,6 @@
 .bmp-fp { position: relative; }
 .bmp-dm { margin-top: 6px; text-wrap: balance; font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-fpc { position: absolute; left: 0; bottom: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
-.bmp-fpc span { margin-left: 6px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-aa { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; line-height: 1; color: var(--hm-ink); }
 .bmp-ic { display: flex; flex-direction: column; }
 .bmp-sunbox { flex: 1; min-height: 0; margin-bottom: 8px; display: grid; place-items: center; border-radius: 8px; background-color: rgba(var(--hm-ink-rgb), .03); color: var(--hm-ink); }

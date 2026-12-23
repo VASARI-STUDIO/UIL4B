@@ -95,7 +95,7 @@ export default function BookmarkPhonePane({ open }) {
               <div className="bmp-pv bmp-fp">
                 <div className="bmp-word bmp-w22">{BRAND}</div>
                 <div className="bmp-dm">{SAMPLE_PAGE.tagline}</div>
-                <div className="bmp-fpc"><div>Heading<span>{TYPE.family}</span></div><div>Mono<span>{TYPE.mono}</span></div></div>
+                <div className="bmp-fpc"><div>{TYPE.family}</div><div>{TYPE.mono}</div></div>
               </div>
             </Card>
             <Card j={7}>
