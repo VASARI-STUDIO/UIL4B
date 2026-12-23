@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { prefersReducedMotion } from '../spectrum/reducedMotion.js'
+import { useReducedMotion } from './useReducedMotion.js'
 import { useAutoplaySlot } from './useAutoplaySlot.js'
 import { FOLDERS, INTENT_MS, RESUME_MS } from './bookmarksData.js'
 
@@ -27,27 +27,8 @@ const finePointer = (e) =>
   (e.pointerType === 'mouse' || e.pointerType === 'pen') &&
   typeof window !== 'undefined' && window.matchMedia(FINE).matches
 
-/** Reduced motion, read on mount and kept in step with the app setting and the system. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    const sync = () => setReduced(prefersReducedMotion())
-    sync()
-    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
-    if (mq && mq.addEventListener) mq.addEventListener('change', sync)
-    const attr = new MutationObserver(sync)
-    attr.observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduced-motion'] })
-    return () => {
-      if (mq && mq.removeEventListener) mq.removeEventListener('change', sync)
-      attr.disconnect()
-    }
-  }, [])
-  return reduced
-}
-
 /**
- * @param {Element|null|Array<Element|null>} stageEl  what decides the tour: the desktop stage, or on a phone
- *   the stage or the pane, whichever shows (state, not a ref; keep a list stable)
+ * @param {Element|null} stageEl  the desktop stage, whose visibility decides the tour
  * @param {(tool: number) => number} groupOf  the folder a tool belongs to
  * @param {(tool: number) => number[]} rowsOf  the rows in that folder that a tool replaces
  */
@@ -96,15 +77,6 @@ export function useBookmarkTour(stageEl, groupOf, rowsOf) {
   }, [])
 
   const stop = () => setChosen((m) => (m === 'run' ? 'stopped' : m))
-
-  // Phone: tapping a pair of bookmarks lights its tool and card, and takes the
-  // tour over. A second tap puts the light out, and so does a change of folder.
-  const togglePair = (tool) => {
-    stop()
-    setHotState((cur) => (cur && cur.j === tool && cur.src === 'tap' && cur.at === open ? null : { j: tool, ks: rowsOf(tool), src: 'tap', at: open }))
-  }
-  // A tapped light belongs to the folder it was tapped in.
-  const lit = hot && hot.src === 'tap' && hot.at !== open ? null : hot
 
   const section = {
     // A finger down holds the tour (a scroll starts as a touch) and lets go a second after it lifts.
@@ -189,14 +161,13 @@ export function useBookmarkTour(stageEl, groupOf, rowsOf) {
     open,
     seen,
     mode,
-    hot: lit,
+    hot,
     // The fill and the travelling light only run while the owner says so and no hold is on.
     playing,
     paused: !playing || touchHold || focusHold,
     away: !playing,
     pick,
     toggle,
-    togglePair,
     folder,
     section,
     stage,

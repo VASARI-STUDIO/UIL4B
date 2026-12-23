@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BOOKMARK_COUNT } from './bookmarkFolders.js'
 import {
@@ -23,8 +23,8 @@ import '../../styles/pages/home-bookmarks.css'
 // The stage is a fixed 640px frame holding a 1336px composition, so nothing
 // shifts as it changes. Under 1440 the composition is scaled as one piece (CSS
 // zoom). Below 1024 the composition would be too small to read, so narrow
-// screens get a layout of their own (BookmarkPhone.jsx) that shares this
-// section's tour and open folder; CSS shows one of the two.
+// screens get a layout of their own (BookmarkPhone.jsx) that shares the open
+// folder but has no tour; CSS shows one of the two.
 
 const chevron = (
   <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="bm-chev"><path d="M9 6l6 6-6 6" /></svg>
@@ -33,11 +33,7 @@ const chevron = (
 export default function HomeBookmarks() {
   const [sectionEl, setSectionEl] = useState(null)
   const [stageEl, setStageEl] = useState(null)
-  const [phoneStageEl, setPhoneStageEl] = useState(null)
-  const [phonePaneEl, setPhonePaneEl] = useState(null)
-  // The layout that is not showing has no box, so it never counts as in view.
-  const watched = useMemo(() => [stageEl, phoneStageEl, phonePaneEl], [stageEl, phoneStageEl, phonePaneEl])
-  const tour = useBookmarkTour(watched, groupOf, rowsOf)
+  const tour = useBookmarkTour(stageEl, groupOf, rowsOf)
   useBookmarkFonts(sectionEl)
 
   const { open, hot, mode } = tour
@@ -59,8 +55,8 @@ export default function HomeBookmarks() {
           <h2 id="bm-h" className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
         </div>
 
-        {/* Below 1024px: the folders, pairs and toolkit for a thumb */}
-        <BookmarkPhone tour={tour} stageRef={setPhoneStageEl} paneRef={setPhonePaneEl} />
+        {/* Below 1024px: the folders and the toolkit window for a thumb */}
+        <BookmarkPhone tour={tour} />
 
         <div className="bm-frame">
           <div className="bm-stage" ref={setStageEl} {...tour.stage}>

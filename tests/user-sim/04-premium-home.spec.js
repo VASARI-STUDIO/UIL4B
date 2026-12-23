@@ -242,7 +242,7 @@ test.describe('premium homepage', () => {
     // The hero's second link goes to the plans page, not to a section.
     await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
     // Every bookmark row is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(BOOKMARK_ROWS.length)
+    await expect(page.locator('#bookmarks a.bmp-card')).toHaveCount(BOOKMARK_ROWS.length)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

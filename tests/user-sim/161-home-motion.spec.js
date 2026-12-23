@@ -152,8 +152,8 @@ const tourRunning = (page) => page.evaluate(() => {
   const fill = [...document.querySelectorAll('#bookmarks .bm-fill')].find((el) => el.getClientRects().length)
   return !!fill && getComputedStyle(fill).animationPlayState === 'running'
 })
-const pauseButton = (page) => page.locator('#bookmarks .bm-pause, #bookmarks .bmp-pb').and(page.locator(':visible')).first()
-const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data-r7ap-stage]').and(page.locator(':visible')).first()
+const pauseButton = (page) => page.locator('#bookmarks .bm-pause')
+const tourStage = (page) => page.locator('#bookmarks .bm-stage')
 
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
@@ -336,7 +336,8 @@ for (const view of [1440, 390]) {
 }
 
 // The bookmarks tour: it runs while its stage is on screen, Pause holds it, and a folder click stops it for good.
-for (const view of [1440, 390]) {
+// Below 1024px there is no tour (see the phone test under these).
+for (const view of [1440]) {
   test(`T3 the bookmarks tour runs in view, Pause holds it and Play resumes it (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -392,6 +393,29 @@ for (const view of [1440, 390]) {
     expect(await tourRunning(page), 'the tour ran on after a folder was picked').toBe(false)
     await expect(folderButton(page, 'Image tools'), 'the tour moved off the picked folder').toHaveAttribute('aria-pressed', 'true')
     await expect(pauseButton(page)).toHaveAttribute('aria-label', 'Play the folder tour')
+    await ctx.close()
+  })
+}
+
+for (const view of [768, 390, 320]) {
+  test(`T3 the phone bookmarks change only when a folder is pressed, and keep their height (${view}px)`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, view)
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    const section = page.locator('#bookmarks')
+    await section.scrollIntoViewIfNeeded()
+    await expect(folderButton(page, 'Colours')).toHaveAttribute('aria-pressed', 'true')
+    await page.waitForTimeout(3800) // longer than one folder's 3200ms on the desktop tour
+    await expect(folderButton(page, 'Colours'), 'a folder opened by itself').toHaveAttribute('aria-pressed', 'true')
+    await expect(section.locator('.bm-pause:visible, .bm-fill:visible')).toHaveCount(0)
+    const height = async () => Math.round((await section.boundingBox()).height)
+    const before = await height()
+    for (const name of FOLDER_NAMES) {
+      await folderButton(page, name).click()
+      await expect(folderButton(page, name)).toHaveAttribute('aria-pressed', 'true')
+      expect(await height(), `${name} changed the section's height`).toBe(before)
+      expect(await section.locator('a.bmp-card:visible').count()).toBeGreaterThan(0)
+    }
     await ctx.close()
   })
 }

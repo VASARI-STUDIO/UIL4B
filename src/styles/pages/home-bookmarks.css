@@ -252,26 +252,17 @@
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .bm-h { max-width: 13ch; font-size: 60px; }
-  /* Heading and the layout share one centred 640px column; the tools go three up. */
+  /* Heading and the layout share one centred 640px column. */
   .bm-wide { max-width: 640px; }
-  .bmp .bmp-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .bmp, .bmp *, .bmp *::before, .bmp *::after { box-sizing: border-box; }
 .bmp button { -webkit-tap-highlight-color: transparent; }
 
-/* The menu block's header: the folder, its bookmarks, and the pause control */
+/* The header: the folder and its bookmarks */
 .bmp-bar { height: 36px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .bmp-bar-n { font-weight: 500; }
 .bmp-bar-c { font-size: 13px; color: rgba(var(--hm-ink-rgb), .62); }
-/* 24px to look at, 44px to hit. The ::after is measured from the padding box, 22px inside the 1px border, so it needs 11px each side to reach 44. */
-.bmp-pb {
-  position: relative; flex: none; width: 24px; height: 24px; margin-left: auto; padding: 0;
-  border: 1px solid rgba(var(--hm-ink-rgb), .16); border-radius: var(--btn-radius); background-color: transparent;
-  color: rgba(var(--hm-ink-rgb), .72); display: grid; place-items: center;
-}
-.bmp-pb::after { content: ''; position: absolute; inset: -11px; }
-.bmp-pb svg { display: block; }
 .bmp-run { margin: 4px 0 0; }
 
 /* Folders: a 2x2 grid, the open one filled */
@@ -287,126 +278,44 @@
 .bmp-cnt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-fold.on .bmp-cnt { color: rgba(var(--hm-ink-rgb), .86); }
 
-/* The open folder's pairs, sized to the longest folder so nothing below moves */
-.bmp-sub {
-  position: relative; margin-top: 12px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .1);
-  background: var(--hm-well); overflow: hidden;
-}
-.bmp-list { display: none; }
-.bmp-list.on { display: block; }
-.bmp-list.on .bmp-pair { animation: bmpIn 260ms var(--e) backwards; }
-@keyframes bmpIn { from { opacity: 0; transform: translateY(6px); } }
-/* Each pair is one button, 64px tall and the full width: two bookmarks, then the tool as plain text */
-.bmp .bmp-pair {
-  position: relative; width: 100%; height: 64px; margin: 0; padding: 4px 14px; border: 0; border-radius: 0;
-  background-color: transparent; color: inherit; font-size: 13.5px; line-height: normal; text-align: left;
-  display: flex; flex-direction: column; justify-content: center;
-  transition: background-color 120ms ease;
-}
-.bmp .bmp-pair + .bmp-pair { border-top: 1px solid rgba(var(--hm-ink-rgb), .06); }
-.bmp .bmp-pair:active { transform: none; background-color: rgba(var(--hm-ink-rgb), .12); transition: none; }
-.bmp .bmp-pair.hot { background-color: rgba(var(--hm-ink-rgb), .08); }
-.bmp-mk { flex: none; height: 18px; min-width: 0; display: flex; align-items: center; gap: 10px; }
-.bmp-mk-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bmp-fav {
-  flex: none; width: 16px; height: 16px; border-radius: 4px; color: var(--hm-on-fill);
-  display: grid; place-items: center; font-size: 12px; font-weight: 600;
-}
-.bmp-tl {
-  flex: none; height: 20px; padding-left: 26px; display: flex; align-items: center; gap: 6px;
-  font-size: 13px; color: rgba(var(--hm-ink-rgb), .86);
-}
-.bmp-pn { font-weight: 500; }
-.bmp-ar { flex: none; }
-.bmp-ar path { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.bmp-list.on .bmp-ar path { animation: bmpDraw 300ms var(--e) backwards; }
-.bmp-list.on .bmp-pn, .bmp-list.on .bmp-pg { animation: bmpName 200ms ease-out backwards; }
-@keyframes bmpDraw { from { stroke-dashoffset: 1; } }
-@keyframes bmpName { from { opacity: 0; } }
-/* Nothing moves until a tap or the tour's first change */
-.bm-still .bmp-list.on .bmp-pair, .bm-still .bmp-list.on .bmp-ar path,
-.bm-still .bmp-list.on .bmp-pn, .bm-still .bmp-list.on .bmp-pg { animation: none; }
-/* A count line pinned to the bottom edge, so a short folder does not read as empty */
-.bmp-foot {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 36px; padding: 0 14px;
-  border-top: 1px solid rgba(var(--hm-ink-rgb), .08); display: flex; align-items: center;
-  font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62);
-}
-
 /* Tool glyphs */
 .bmp-gl { flex: none; display: block; width: 20px; height: 20px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-gl svg { display: block; width: 100%; height: 100%; }
-.bmp-pg, .bmp-ft .bmp-gl, .bmp-cv .bmp-gl { width: 16px; height: 16px; }
+.bmp-ft .bmp-gl, .bmp-cv .bmp-gl { width: 16px; height: 16px; }
 
-/* The toolkit window: the pane, then all of the tools, two up */
+/* The toolkit window */
 .bmp-win {
   container-type: inline-size; margin-top: 10px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16);
   background: var(--hm-well); overflow: hidden;
 }
 .bmp-win-h { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.bmp-grp { border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
-.bmp-pane + .bmp-grp { border-top-color: transparent; }
-.bmp-gh {
-  margin: 0; padding: 10px 14px 4px; display: flex; align-items: center; gap: 8px;
-  font-size: 12px; font-weight: 400; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62);
-}
-.bmp-grp.on .bmp-gh { color: rgba(var(--hm-ink-rgb), .86); }
-.bmp-tools { margin: 0; padding: 0 8px 6px; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
-.bmp-tools li { min-width: 0; display: flex; flex-direction: column; }
-@container (max-width: 239px) { .bmp-tools { grid-template-columns: minmax(0, 1fr); } }
-.bmp-tool {
-  position: relative; isolation: isolate; min-height: 48px; padding: 4px 6px; border-radius: 6px;
-  display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 500; text-wrap: balance;
-  text-decoration: none; color: var(--hm-ink); background-color: transparent;
-  transition: background-color 150ms ease, transform 120ms var(--e);
-}
-.bmp-tool:active { transform: scale(.97); }
-.bmp-tool::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background-color: rgba(var(--hm-ink-rgb), .04);
-  box-shadow: inset 0 0 0 1.5px transparent; opacity: 0; pointer-events: none;
-  transition: opacity 240ms cubic-bezier(.4, 0, .2, 1), box-shadow 160ms ease;
-}
-/* The open folder reaches these tiles: a 1.5px ring in the folder's own colour */
-.bmp-grp.on .bmp-tool::before { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--ring); }
-.bmp-tool::after {
-  content: ''; position: absolute; inset: 0; border-radius: 6px; border: 1px solid rgba(var(--hm-ink-rgb), .24);
-  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
-}
-.bmp-tool.hot { background-color: rgba(var(--hm-ink-rgb), .14); }
-.bmp-tool.hot::after { opacity: 1; }
 @media (hover: hover) {
   .bmp .bmp-fold:not(.on):hover { background-color: rgba(var(--hm-ink-rgb), .06); }
-  .bmp-tool:hover { background-color: rgba(var(--hm-ink-rgb), .08); }
-  .bmp-pb:hover { color: rgba(var(--hm-ink-rgb), .86); background-color: rgba(var(--hm-ink-rgb), .06); }
+  .bmp-card:hover { border-color: rgba(var(--hm-ink-rgb), .24); }
 }
 
 /* The pane: four layers in one grid cell, only the open one shows. Fixed at 296px so nothing below moves. */
-.bmp-pane { height: 330px; padding: 16px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); border-bottom: 1px solid rgba(var(--hm-ink-rgb), .08); }
+.bmp-pane { height: 329px; padding: 16px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
 .bmp-lyrs { display: grid; height: 296px; }
 .bmp-lyr {
   grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 100ms var(--x), visibility 0s linear 100ms;
 }
-.bmp-lyr.on { opacity: 1; visibility: visible; transition: opacity 160ms ease-out 80ms, visibility 0s; }
+.bmp-lyr.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 160ms ease-out 80ms, visibility 0s; }
 .bmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 296px; }
 .bmp-grid0 { grid-template-rows: 120px 80px 80px; }
 .bmp-grid1, .bmp-grid3 { grid-template-rows: 144px 144px; }
 .bmp-grid2 { grid-template-rows: 184px 104px; }
 .bmp-wide { grid-column: 1 / -1; }
-/* The hot card takes a 2px ring (its border plus ::before); the others lose their hairline and their words drop to .40. Colour is never dimmed. */
+/* A card is the link to its tool */
 .bmp-card {
   position: relative; min-width: 0; min-height: 0; padding: 10px 12px; border: 1px solid rgba(var(--hm-ink-rgb), .08); border-radius: 10px;
-  display: flex; flex-direction: column; overflow: hidden; transition: border-color 120ms ease;
+  display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none;
+  -webkit-tap-highlight-color: transparent; transition: border-color 150ms ease, background-color 150ms ease;
 }
-.bmp-card::before {
-  content: ''; position: absolute; inset: 0; border-radius: 9px; border: 1px solid var(--hm-ink);
-  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
-}
-.bmp-card.hot { border-color: var(--hm-ink); }
-.bmp-card.hot::before { opacity: 1; }
-.bmp-dim { transition: opacity 120ms ease; }
-.bmp-pane.has-hot .bmp-card:not(.hot) { border-color: rgba(var(--hm-ink-rgb), 0); }
-.bmp-pane.has-hot .bmp-card:not(.hot) .bmp-dim { opacity: .40; }
+.bmp-card:active { background-color: rgba(var(--hm-ink-rgb), .06); }
+.bmp-card:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
+.bmp-art { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .bmp-pv { flex: 1; min-height: 0; min-width: 0; }
 .bmp-ft {
   flex: none; height: 20px; margin-top: 6px; min-width: 0; display: flex; align-items: center; gap: 8px;

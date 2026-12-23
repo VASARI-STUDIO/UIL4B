@@ -73,8 +73,8 @@ const KEEP = {
     'plb-match-btn',
     // a Font Pair suggestion: one full-width list row (pair, family, reason) whose hover wash has soft corners
     'fpr-card-apply',
-    // the homepage bookmark board's folder rows (sidebar list) and its phone twin's pair rows, flush to the list edge
-    'bm-fold', 'bmp-pair',
+    // the homepage bookmark board's folder rows (sidebar list) flush to the list edge
+    'bm-fold',
     // the dashboard's "New project, room for one more" row tile: a 12px-cornered tile in the minis row,
     // a button because it starts the guide
     'db-gt',
