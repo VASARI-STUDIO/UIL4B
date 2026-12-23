@@ -29,6 +29,9 @@ export function buildFontImportUrl(families) {
   return `https://fonts.googleapis.com/css2?${params}&display=swap`
 }
 
+/** The line that goes at the top of a stylesheet. */
+export const fontImportLine = (url) => `@import url('${url}');`
+
 // What the specimen draws, per role. The heading face is only ever set at the
 // one heading weight. The body face is set at its regular weight and at 600 on
 // the status pill; the page loads just those. The copied import adds a bold and

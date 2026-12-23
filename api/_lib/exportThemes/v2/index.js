@@ -153,6 +153,8 @@ function tintRamps(design, colours) {
 }
 
 /** projectToBrand's brand, in the shape the v2 library reads. */
+// Ten chosen colours (the palette tool's most) and the ground and text colours the kit makes when none of the ten can be them.
+const MAX_LISTED = 12
 export function v2BrandFrom(brand, design) {
   const faces = brand.fonts
   const files = []
@@ -160,8 +162,8 @@ export function v2BrandFrom(brand, design) {
     const f = faces[role]
     for (const w of f.weights) if (!files.some((x) => x.family === f.family && x.weight === w)) files.push({ family: f.family, weight: w, file: `${FONT_FROM_KITS}${f.file}-${w}.woff2` })
   }
-  const usable = brand.colours.filter((c) => c.role !== 'label'), listed = usable.slice(0, 9)
-  // colours past the ninth are not listed: their share is spread over the ones that are, not given to the largest
+  const usable = brand.colours.filter((c) => c.role !== 'label'), listed = usable.slice(0, MAX_LISTED)
+  // colours past the limit are not listed: their share is spread over the ones that are, not given to the largest
   const whole = usable.length > listed.length ? listed.reduce((a, c) => a + c.share, 0) : 1
   const shares = wholePercents(listed.map((c) => c.share / whole))
   const colours = uniqueNames(listed.map((c, i) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: shares[i] })))

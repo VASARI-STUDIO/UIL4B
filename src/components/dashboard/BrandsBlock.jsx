@@ -80,7 +80,7 @@ function Skeleton({ first }) {
   )
 }
 
-export default function BrandsBlock({ projects, loading, failed, onRetry, onOpenBrand, meter, newControl, signedOut }) {
+export default function BrandsBlock({ projects, loading, failed, refused, onRetry, onOpenBrand, meter, newControl, signedOut }) {
   const { openLogin } = useLoginPrompt()
   const [all, setAll] = useState(false)
   const [archivedOpen, setArchivedOpen] = useState(false)
@@ -108,7 +108,7 @@ export default function BrandsBlock({ projects, loading, failed, onRetry, onOpen
       {loading && <Skeleton first={first} />}
       {!loading && failed && (
         <div className="dc-note" role="alert">
-          <p>Your brands didn't load. Tools still work.</p>
+          <p>Your brands didn't load. Tools still work.{refused && ' Signing out and back in usually clears it.'}</p>
           <button type="button" className="dc-btn2" onClick={onRetry}>Try again</button>
         </div>
       )}

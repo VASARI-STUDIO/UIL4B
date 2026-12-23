@@ -402,9 +402,11 @@ export default function RatioCalculator({ onCopy }) {
     // Rounding means the rendered size cannot always hit the ratio exactly —
     // 1920x3413 is 0.0001 off 9:16 — but an exact ratio you cannot render is
     // worth less than a whole number you can.
-    return side === 'height'
+    const size = side === 'height'
       ? { width: Math.round(k * ratioW / ratioH), height: k }
       : { width: k, height: Math.round(k * ratioH / ratioW) }
+    // An extreme ratio (100000:1) leaves the other side at 0 px or past the limit.
+    return Math.min(size.width, size.height) >= 1 && Math.max(size.width, size.height) <= MAX_PX ? size : null
   }, [known, side, ratioW, ratioH, validRatio])
 
   const simplified = useMemo(() => {
@@ -424,7 +426,9 @@ export default function RatioCalculator({ onCopy }) {
   // Why the size is blank: the ratio is fine but the known side is empty, zero, negative or absurd.
   const knownNum = Number(known)
   const knownError = validRatio && !out
-    ? (knownNum > MAX_PX ? `Enter a size up to ${MAX_PX.toLocaleString('en-AU')} px.` : 'Enter a size greater than 0 px.')
+    ? (knownNum > MAX_PX ? `Enter a size up to ${MAX_PX.toLocaleString('en-AU')} px.`
+      : knownNum > 0 ? `This ratio puts the other side outside 1 to ${MAX_PX.toLocaleString('en-AU')} px. Change the ratio or the size.`
+        : 'Enter a size greater than 0 px.')
     : null
 
   // Diagonal — in pixels always; in inches (plus physical size) once PPI is known.

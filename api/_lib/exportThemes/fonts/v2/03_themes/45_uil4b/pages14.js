@@ -41,7 +41,7 @@ const markAt = (P, th, M, x, y, h, fg, id, box) => {
 // the ink for a colour: the book's ink or bone when either holds 4.5:1, else the best of a few
 const inkOn = (hex) => {
   for (const c of [C.ink, C.bone]) if (contrast(hex, c) >= 4.5) return c;
-  return [C.ink, C.bone, C.white, C.night, C.darkText].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
+  return [C.ink, C.bone, C.white, C.night, C.darkText, '#000000', '#FFFFFF'].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
 };
 const sentence = (s) => (String(s || '').match(/^.*?[.!?](\s|$)/) || [String(s || '')])[0].trim();
 const STOP = /^(and|or|the|a|an|of|to|for|in|on|with|that|is|are|by|as|who|which|can|will|from|into|your|their|it|its|at|but)$/i;
@@ -106,15 +106,16 @@ PAGES.palette = page((P, g, ctx, th) => {
     const tw = w - 40, job = jobOf(c), lines = (s) => Math.max(nLines(th, c.name, s, tw, 600), nLinesC(th, c.name, s, tw, 600)), ladder = [Ty.body, Math.max(Ty.lab, Ty.body - 2)];
     const ns = ladder.find((s) => lines(s) <= 2) ?? Ty.body, nL = lines(ns), nsl = ns === Ty.body ? Ty.bl : Math.round(ns * 1.35);
     const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 2) : '';   // a sentence that does not fit whole is dropped
-    const jt = !job || sel >= 3 ? '' : sel === 2 ? (one === sentence(job) ? one : '') : clipLines(th, job, Ty.lab, tw, 8), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1;
-    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * nsl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
+    const jt = !job || sel >= 3 ? '' : sel === 2 ? (one === sentence(job) ? one : '') : clipLines(th, job, Ty.lab, tw, 8), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1, side = sel > 3;   // 4 sets the share beside the hex
+    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, side, stack: (lab ? 16 + 4 : 0) + (side ? 0 : nl + 16) + nL * nsl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
   };
   function block(c, x, top, L, z, ink) {
     let s = '', yy = top;
     if (L.lab) { s += T(P, { id: 'text', x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
-    s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
+    if (!L.side) s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' });
+    if (!L.side) yy += L.nl + 16;
     s += T(P, { id: 'text-b', x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
-    s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
+    s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: L.side ? `${c.hex}  ${Number(c.share) || 0}%` : c.hex }); yy += Ty.ll;
     if (L.jL) s += T(P, { id: 'text-c', x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
     return s;
   }
@@ -140,9 +141,9 @@ PAGES.palette = page((P, g, ctx, th) => {
       const mods = Math.round((limit - R.y) / unit), kRows = b.rows.length, base = Math.floor(mods / kRows), extra = mods - base * kRows;
       let cy = R.y;
       b.rows.forEach((c, j) => {
-        const rh = (base + (j < extra ? 1 : 0)) * unit, h = j === kRows - 1 ? G.h - cy : rh, ink = inkOn(c.hex);
+        const many = kRows > 5, rh = many ? (limit - R.y) / kRows : (base + (j < extra ? 1 : 0)) * unit, h = j === kRows - 1 ? G.h - cy : rh, ink = inkOn(c.hex);
         let L = lay(c, w, rowL, 0);
-        for (let sel = 1; L.stack > rh - 40 && sel <= 3; sel++) L = lay(c, w, rowL, sel);
+        for (let sel = 1; L.stack > rh - 40 && sel <= (many ? 4 : 3); sel++) L = lay(c, w, rowL, sel);
         body += guard(c, rect(P, { x, y: cy, w, h, bg: c.hex }) + block(c, x, cy + 20, L, rowZ, ink));
         if (j > 0 && contrast(c.hex, b.rows[j - 1].hex) < 1.5) body += hair(P, x, cy, w, 1);
         if (j === 0 && contrast(c.hex, C.bone) < 1.5) body += hair(P, x, cy, w, 1);

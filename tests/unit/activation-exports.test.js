@@ -150,7 +150,7 @@ test('the ordinary copy affordances are NOT counted as activations', () => {
   assert.match(pb, /onCopy\?\.\(shareLink\(\)\)/, 'copying a share link must stay a lookup')
 
   const ts = stripComments(read('src/pages/TypeScale.jsx'))
-  assert.match(ts, /onCopy\?\.\(importUrl\)/, 'copying the font import URL must stay a lookup')
+  assert.match(ts, /onCopy\?\.\(fontImportLine\(importUrl\)\)/, 'copying the font import URL must stay a lookup')
 })
 
 test('the palette routes both of its CSS buttons through the single hook', () => {

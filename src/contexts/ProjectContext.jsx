@@ -740,6 +740,12 @@ export function ProjectProvider({ children }) {
     held: projectStore.holding() || tombstoneStore.holding(),
   }), [projectStore, tombstoneStore])
 
+  // Nothing here an account could be missing: no project, no noted delete, nothing storage refused. The unsent
+  // mark can't say this, because every sign-in is marked until its first push lands.
+  const nothingToSend = useCallback(() => !latestProjects().length
+    && !Object.keys(tombstoneStore.read()[userKey] || {}).length
+    && !projectStore.holding() && !tombstoneStore.holding(), [latestProjects, projectStore, tombstoneStore, userKey])
+
   const pullNow = useCallback(async (signal) => {
     if (!uid || !userKey) return
     suppressPushRef.current = true
@@ -789,7 +795,8 @@ export function ProjectProvider({ children }) {
       reportSyncOk(SYNC_CHANNEL)
     } catch (error) {
       if (stale()) return
-      reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
+      const reason = classifyError(error)
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(reason), retry, { readOnly: nothingToSend(), refused: reason === 'permission-denied' })
     } finally {
       if (!stale()) {
         setPulledUid(uid)
@@ -817,7 +824,7 @@ export function ProjectProvider({ children }) {
         }, 1200)
       }
     }
-  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, tombstoneStore])
+  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, nothingToSend, tombstoneStore])
 
   const pushNow = useCallback(async () => {
     if (!uid) return
@@ -848,14 +855,16 @@ export function ProjectProvider({ children }) {
       const detail = result.reason === 'too-large'
         ? `${Math.round(result.bytes / 1024)} KB of a 1 MB limit`
         : null
-      reportSyncFailure(SYNC_CHANNEL, failureMessage(result.reason, detail), retry)
+      // With nothing here to send and the account unread, this is the failed read again, not a failed save.
+      const readOnly = unread && nothingToSend()
+      reportSyncFailure(SYNC_CHANNEL, failureMessage(result.reason, detail), retry, { readOnly, refused: result.reason === 'permission-denied' })
     } catch (error) {
       // loadFirestore() itself can reject on a deferred build whose chunk never
       // arrived. That is still a sync failure and still gets said out loud.
       if (uidRef.current !== uid) return
       reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
     }
-  }, [uid, projects, tombstones, retry, failureMessage])
+  }, [uid, projects, tombstones, retry, failureMessage, nothingToSend])
 
   // Declared BEFORE the pull effect on purpose: effects fire in declaration
   // order, so the retry is wired up before the first pull can fail and hand
