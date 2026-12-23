@@ -345,3 +345,46 @@ test.describe('Font Gallery bands', () => {
   })
   })
 })
+
+// A reset removes its own button, so focus has to be sent somewhere. A keyboard goes back to
+// typing; a finger lands on the list, because focusing the field would open the phone keyboard.
+const RESETS = [
+  { page: 'the Font Gallery', route: '/create/font-gallery', field: '.fg-search input', reset: '.fg-empty button', landing: '#fg-count' },
+  { page: 'the Palette Library', route: '/discover/palettes', field: '.pgl-page .lbry-search input', reset: '.pgl-empty button', landing: '#pgl-grid-heading' },
+]
+
+async function emptied(page, { route, field, reset }) {
+  await page.route('**/api/fonts', (r) => r.fulfill({ json: CATALOGUE }))
+  await go(page, route)
+  await page.locator(field).fill('zzzzqqq')
+  await expect(page.locator(reset)).toHaveText('Clear search')
+}
+
+test.describe('focus after Clear search', () => {
+  for (const target of RESETS) {
+    test(`with the keyboard on ${target.page}, focus is in the search field`, async ({ page }) => {
+      watch(page, 'a keyboard user undoing a search')
+      await emptied(page, target)
+      await page.locator(target.reset).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator(target.reset)).toHaveCount(0)
+      await expect(page.locator(target.field)).toHaveValue('')
+      await expect(page.locator(target.field)).toBeFocused()
+    })
+  }
+
+  test.describe('on a touch screen', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    for (const target of RESETS) {
+      test(`with a tap on ${target.page}, the search field is not focused`, async ({ page }) => {
+        watch(page, 'someone on a phone undoing a search')
+        await emptied(page, target)
+        await page.locator(target.reset).tap()
+        await expect(page.locator(target.reset)).toHaveCount(0)
+        await expect(page.locator(target.field)).toHaveValue('')
+        await expect(page.locator(target.landing)).toBeFocused()
+        await expect(page.locator(target.field)).not.toBeFocused()
+      })
+    }
+  })
+})

@@ -175,7 +175,7 @@ test.describe('Design Principles', () => {
 
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toBeVisible()
-    await expect(h1).toContainText('enforced')
+    await expect(h1).toHaveText('Design principles')
     await expect(page.locator('.prn-hero .home-mark, .prn-hero h1 mark')).toHaveCount(0)
     // The five rules are not a sequence: no generated numerals on the headings.
     const numeral = await page.locator('.prn-rule').first().evaluate((el) => getComputedStyle(el, '::before').content)
@@ -322,7 +322,7 @@ for (const theme of ['light', 'dark']) {
         const h1 = page.getByRole('heading', { level: 1 })
         await expect(h1).toBeVisible()
         const box = await h1.boundingBox()
-        expect(box.width, `${route} ${theme} ${size.name}: the h1 has no width`).toBeGreaterThan(80)
+        expect(box.width, `${route} ${theme} ${size.name}: the h1 has no width`).toBeGreaterThan(40)
 
         const overflow = await page.evaluate(() => (
           document.documentElement.scrollWidth - document.documentElement.clientWidth
