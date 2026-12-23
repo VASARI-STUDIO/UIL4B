@@ -1,9 +1,11 @@
 /* A Pro preview scene: the cover (locked, loading or failed) and the frame it is drawn in.
-   The still arrives already blurred at about 64 px wide; the filter only hides its pixels. */
+   The still is only 64 px wide, so there is no sharp version to find; the blur
+   leaves the scene half seen. The still is 6% bigger than its space on each side, so no soft edge shows. */
 .ps-cover{outline:0}
 .ps:has(.ps-cover) .ps-foot,.ps:has(.ps-cover) .ps-info{display:none}
 .psc{position:relative;flex:1;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:var(--s-4);overflow:hidden;background:var(--v3-l2)}
-.psc-still{position:absolute;inset:-6%;width:112%;max-width:none;height:112%;object-fit:cover;filter:blur(14px)}
+.psc-still{position:absolute;inset:-6%;width:112%;max-width:none;height:112%;object-fit:cover;filter:blur(20px)}
+@media (max-width:767.98px){.psc-still{object-position:50% 0;filter:blur(16px)}}
 .psc-card{position:relative;box-sizing:border-box;width:100%;max-width:360px;max-height:100%;overflow-y:auto;padding:var(--s-6);border-radius:16px;background:var(--v3-raised);color:var(--v3-ink);text-align:left}
 .psc-lock{display:flex;align-items:center;gap:var(--s-2);font-size:13px;font-weight:600;line-height:16px;color:var(--v3-sec)}
 .psc-card h3{margin:var(--s-3) 0 0;font-size:24px;font-weight:600;line-height:28px;letter-spacing:-.01em;text-wrap:balance}

@@ -1,9 +1,9 @@
-// Makes the blurred still a locked Pro preview scene shows.
+// Makes the small still a locked Pro preview scene shows.
 //
 //   node scripts/library/scene-still.mjs <picture of the scene> <out.webp>
 //
-// The picture is shrunk to STILL_W px wide and blurred before it is saved, so the file that is
-// public holds no sharp version of the scene. Keep the picture itself out of this repository.
+// The picture is shrunk to STILL_W px wide before it is saved, so the file that is public holds
+// no sharp version of the scene. The page blurs it (pro-scene.css). Keep the picture itself out of this repository.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,8 +26,6 @@ export async function makeStill(input, output) {
       const ctx = canvas.getContext('2d')
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(img, 0, 0, width, height)
-      ctx.filter = 'blur(2px)'
-      ctx.drawImage(canvas, -4, -4, width + 8, height + 8)
       return canvas.toDataURL('image/webp', 0.8)
     }, { src, width: STILL_W })
     fs.writeFileSync(output, Buffer.from(out.split(',')[1], 'base64'))

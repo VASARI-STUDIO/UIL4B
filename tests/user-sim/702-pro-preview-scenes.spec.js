@@ -18,7 +18,7 @@ const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures
 const PAGE = fs.readFileSync(path.join(FIX, 'sample.html'), 'utf8')
 const STILL = `data:image/webp;base64,${fs.readFileSync(path.join(FIX, 'sample-still.webp')).toString('base64')}`
 const MARKER = 'uil4b-pro-scene-sample'
-const ROW = { id: 'palette-sample', name: 'Sample scene', line2: 'Placeholder, 1280 px', line: 'See your palette on a placeholder made for tests.', still: STILL, width: 1280, height: 800 }
+const ROW = { id: 'palette-sample', name: 'Sample scene', line2: 'Placeholder, 1280 px', line: 'See your palette on a placeholder made for tests.', still: STILL, stillPhone: `${STILL}#phone`, width: 1280, height: 800 }
 const SIZES = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 664]]
 
 // `answers` is what the scene route returns, in turn; the last one repeats.
@@ -66,6 +66,8 @@ for (const [size, width, height] of SIZES) {
         await expect(cover.getByRole('link', { name: 'See plans' })).toBeInViewport()
         await expect(cover.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
         await expect(cover.locator('.psc-still')).toBeVisible()
+        const drawn = await cover.locator('.psc-still').evaluate((el) => ({ phone: el.currentSrc.endsWith('#phone'), blur: getComputedStyle(el).filter }))
+        expect(drawn).toEqual(width < 768 ? { phone: true, blur: 'blur(16px)' } : { phone: false, blur: 'blur(20px)' })
         const gap = await cover.evaluate((el) => {
           const box = el.getBoundingClientRect()
           const still = el.querySelector('.psc-still').getBoundingClientRect()

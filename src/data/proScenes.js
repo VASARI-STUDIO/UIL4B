@@ -1,13 +1,13 @@
 // The Pro preview scenes each tool lists: what a visitor without Pro may know about them.
 //
-// A row is a name, one line and the address of a small still that was blurred before it was
-// saved. The scene itself (its page, artwork and photos) is not in this repository or this
+// A row is a name, one line and the address of a still only 64 px wide. The scene itself (its page, artwork and photos) is not in this repository or this
 // bundle: a Pro account asks GET /api/ai?proAsset=scene&id=<id> for it (hooks/useProScene.js).
 //
-//   { id: '<tool>-<name>', name, line2, line, still, width, height, oneTheme? }
+//   { id: '<tool>-<name>', name, line2, line, still, stillPhone?, width, height, oneTheme? }
 //
 // `oneTheme` is for a photographed scene that has one light, so no Light and Dark switch.
-// `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes `still`.
+// `stillPhone` is an upright still for phones.
+// `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes both.
 const PRO_SCENES = { palette: [] }
 
 // A test build may supply its own rows before the app loads, so the locked and open states can be

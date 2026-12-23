@@ -20,7 +20,10 @@ export const paletteMessage = (colors, theme) => ({
 export default function ProSceneCover({ scene, state, onRetry }) {
   return (
     <div className="psc" data-state={state} aria-busy={state === 'wait' || state === 'loading'}>
-      <img className="psc-still" src={scene.still} alt="" />
+      <picture>
+        {scene.stillPhone && <source media="(max-width: 767.98px)" srcSet={scene.stillPhone} />}
+        <img className="psc-still" src={scene.still} alt="" />
+      </picture>
       {(state === 'wait' || state === 'loading') && <p className="psc-note" role="status">Loading {scene.name}</p>}
       {state === 'error' && (
         <div className="psc-card" role="alert">
