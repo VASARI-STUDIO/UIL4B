@@ -11,6 +11,7 @@
 .psc-card h3{margin:var(--s-3) 0 0;font-size:24px;font-weight:600;line-height:28px;letter-spacing:-.01em;text-wrap:balance}
 .psc-card p{margin:var(--s-2) 0 0;font-size:15px;line-height:22px;color:var(--v3-sec);text-wrap:pretty}
 .ps .psc-btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:var(--s-5);padding:0 var(--s-5);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:600 15px/20px var(--font,inherit);text-decoration:none;cursor:pointer;transition:transform .14s ease-out}
+@media (hover:hover){.ps .psc-btn:hover{background:color-mix(in srgb,var(--v3-ink) 86%,var(--v3-raised))}}
 .ps .psc-btn:active{transform:scale(.98)}
 .ps .psc-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 .psc-note{position:relative;margin:0;padding:var(--s-2) var(--s-4);border-radius:999px;background:var(--v3-raised);color:var(--v3-ink);font-size:14px;line-height:20px}
@@ -38,7 +39,7 @@
   background:linear-gradient(var(--v3-raised),var(--v3-raised)) padding-box,conic-gradient(from var(--chroma-angle),var(--psc-hues)) border-box;
   box-shadow:0 32px 80px rgb(0 0 0/.4);animation:psc-chroma 10s linear infinite;
 }
-.psc-offer[data-piece="true"]{max-width:680px;grid-template-columns:304fr 372fr}
+.psc-offer[data-piece="true"]{max-width:680px;grid-template-columns:304fr 372fr;grid-template-rows:minmax(0,1fr)}
 @keyframes psc-chroma{to{--chroma-angle:360deg}}
 .psc-piece{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--v3-l2)}
 .psc-piece iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .24s ease-out}
@@ -54,8 +55,9 @@
 .ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 @container psc (max-width:599.98px) and (min-height:380px){
   .psc-offer[data-piece="true"]{max-width:358px;display:flex;flex-direction:column}
-  .psc-piece{flex:0 1 290px;min-height:120px}
-  .psc-words{flex:none}
+  /* The piece gives up its height first; past 120px (very large text) the words scroll. */
+  .psc-piece{flex:0 9999 290px;min-height:120px}
+  .psc-words{flex:0 1 auto}
   .psc-words{padding:20px 20px 18px}
   .psc-chips{display:none}
   .psc-words h3{font-size:26px}

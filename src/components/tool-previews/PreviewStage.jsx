@@ -33,6 +33,12 @@ export function scaleLabel(scale, size, fill, short = false) {
 
 function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
   const uid = useId()
+  const listRef = useRef(null)
+  // The open scene's row is whole in the list, also when a press landed on the part that showed.
+  const keyed = Boolean(indexKeys)
+  useEffect(() => {
+    if (keyed) listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [keyed, sceneId])
   // `indexKeys` (index layout only): each option carries its colour key and second line, and a scene
   // that starts a new `group` gets a label first. The label is a child of the tablist, not a tab,
   // and each tab in the group points at it with aria-describedby.
@@ -56,7 +62,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
     e.currentTarget.querySelector(`[data-scene-id="${id}"]`)?.focus()
   }
   return (
-    <div role="tablist" aria-label="Previews" aria-orientation={orientation === 'grid' ? undefined : orientation} className={className} onKeyDown={onKeyDown}>
+    <div ref={listRef} role="tablist" aria-label="Previews" aria-orientation={orientation === 'grid' ? undefined : orientation} className={className} onKeyDown={onKeyDown}>
       {scenes.map((s, i) => {
         const on = s.id === sceneId
         if (indexKeys) {

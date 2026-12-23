@@ -231,6 +231,31 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
     expect(out.scrolls, 'nothing to scroll').toBeLessThanOrEqual(1)
     expect(out.area, 'the piece is big enough to read').toBeGreaterThanOrEqual(width >= 360 && width < 768 && height >= 660 ? 220 : 110)
     await expect(offer.getByRole('heading', { name: PIECE.title })).toBeVisible()
+    // The open row is whole in the scene list, not cut by its edge.
+    const cut = await dialog.locator('.ps-list').evaluateAll((lists) => lists.filter((el) => el.checkVisibility()).map((el) => {
+      const row = el.querySelector('[aria-selected="true"]').getBoundingClientRect()
+      let box = el
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+      return Math.round(row.bottom - (box || document.documentElement).getBoundingClientRect().bottom)
+    }))
+    for (const px of cut) expect(px, 'the open row is not cut off').toBeLessThanOrEqual(0)
+  })
+}
+
+for (const [width, height] of [[1440, 900], [390, 664]]) {
+  test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const dialog = await setupPiece(page)
+    await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await dialog.locator('.psc-words').evaluate((el) => {
+      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+    })
+    const card = dialog.locator('.psc-offer')
+    for (const sel of ['.psc-terms', '.psc-no']) {
+      await card.locator(sel).evaluate((el) => { const w = el.closest('.psc-words'); w.scrollTop = w.scrollHeight })
+      const [c, b] = [await card.boundingBox(), await card.locator(sel).boundingBox()]
+      expect(b.y + b.height, sel).toBeLessThanOrEqual(c.y + c.height)
+    }
   })
 }
 
