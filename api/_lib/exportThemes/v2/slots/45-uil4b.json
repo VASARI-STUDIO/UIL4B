@@ -253,7 +253,6 @@
     "mark-grounds",
     "misuse",
     "open-colour",
-    "palette",
     "colour-roles",
     "type",
     "open-expression",
@@ -283,7 +282,6 @@
    "limit": 30,
    "pages": [
     "open-colour",
-    "palette",
     "colour-roles",
     "type"
    ],
@@ -2901,10 +2899,10 @@
   },
   "palette.job": {
    "type": "text",
-   "default": "The page",
-   "size": 15,
+   "default": "Panels and the second surface",
+   "size": 18,
    "lines": 1,
-   "width": 288,
+   "width": 262,
    "limit": 29,
    "pages": [
     "palette"
@@ -2916,142 +2914,26 @@
   },
   "palette.job2": {
    "type": "text",
-   "default": "Panels",
-   "size": 15,
+   "default": "The one highlight on a page",
+   "size": 18,
    "lines": 1,
-   "width": 128,
-   "limit": 13,
+   "width": 138,
+   "limit": 27,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
-  },
-  "palette.job3": {
-   "type": "text",
-   "default": "Text",
-   "size": 15,
-   "lines": 1,
-   "width": 128,
-   "limit": 13,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job4": {
-   "type": "text",
-   "default": "The dark page",
-   "size": 15,
-   "lines": 1,
-   "width": 128,
-   "limit": 13,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job5": {
-   "type": "text",
-   "default": "The brand blue. Fills, the mark, selected things",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 48,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job6": {
-   "type": "text",
-   "default": "The quietest text",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 42,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.job7": {
-   "type": "text",
-   "default": "The highlight. Once a page, behind dark text",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 44,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.mark-b": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b4": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
    ]
   },
   "palette.name": {
    "type": "text",
    "default": "Bone",
-   "size": 22,
+   "size": 32,
    "lines": 1,
-   "width": 288,
-   "limit": 20,
+   "width": 712,
+   "limit": 17,
    "pages": [
     "palette"
    ],
@@ -3064,10 +2946,10 @@
   "palette.name2": {
    "type": "text",
    "default": "White",
-   "size": 22,
+   "size": 26,
    "lines": 1,
-   "width": 128,
-   "limit": 8,
+   "width": 197,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -3082,7 +2964,7 @@
    "default": "Ink",
    "size": 22,
    "lines": 1,
-   "width": 128,
+   "width": 138,
    "limit": 8,
    "pages": [
     "palette"
@@ -3096,10 +2978,10 @@
   "palette.name4": {
    "type": "text",
    "default": "Night",
-   "size": 22,
+   "size": 26,
    "lines": 1,
-   "width": 128,
-   "limit": 8,
+   "width": 403,
+   "limit": 23,
    "pages": [
     "palette"
    ],
@@ -3112,10 +2994,10 @@
   "palette.name5": {
    "type": "text",
    "default": "Accent",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
-   "limit": 27,
+   "width": 136,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -3128,10 +3010,10 @@
   "palette.name6": {
    "type": "text",
    "default": "Text 3",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
-   "limit": 27,
+   "width": 136,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -3144,10 +3026,10 @@
   "palette.name7": {
    "type": "text",
    "default": "Hi",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
-   "limit": 27,
+   "width": 136,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -3155,116 +3037,13 @@
     "sample"
    ]
   },
-  "palette.reads": {
+  "palette.title": {
    "type": "text",
-   "default": "Dark text 16.8:1",
-   "size": 15,
+   "default": "Our colours, by share",
+   "size": 38,
    "lines": 1,
-   "width": 1212,
-   "limit": 73,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads2": {
-   "type": "text",
-   "default": "Dark text 18.4:1",
-   "size": 15,
-   "lines": 1,
-   "width": 892,
-   "limit": 25,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads3": {
-   "type": "text",
-   "default": "Light text 16.8:1",
-   "size": 15,
-   "lines": 1,
-   "width": 732,
-   "limit": 17,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads4": {
-   "type": "text",
-   "default": "Light text 17.9:1",
-   "size": 15,
-   "lines": 1,
-   "width": 572,
-   "limit": 17,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads5": {
-   "type": "text",
-   "default": "Light text 4.88:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
+   "width": 712,
    "limit": 22,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads6": {
-   "type": "text",
-   "default": "Light text 5.29:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 23,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.reads7": {
-   "type": "text",
-   "default": "Dark text 16.6:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 23,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text": {
-   "type": "text",
-   "default": "The colours, by how much they are used",
-   "size": 44,
-   "lines": 1,
-   "width": 1120,
-   "limit": 38,
    "pages": [
     "palette"
    ],

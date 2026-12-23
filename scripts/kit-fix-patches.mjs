@@ -26,10 +26,6 @@ export const FIX_PATCHES = [
   [`${T45}/pages.js`, '...P18, ...BOLD_PAGES', '...P18, ...P19, ...BOLD_PAGES'],
   [`${T45}/pages.js`, "import { PAGES as P19 } from './pages19.js';   // palette", "import { PAGES as P19 } from './pages19.js';   // palette\nimport { PAGES as P20 } from './pages20.js';   // tool-only pages"],
   [`${T45}/pages.js`, '...P19, ...BOLD_PAGES', '...P19, ...P20, ...BOLD_PAGES'],
-  [`${T45}/index.js`, "css: () => '.t{text-wrap:pretty}',", `css: () => '.t{text-wrap:pretty}'
-    // the outlined tag on a colour the kit added to the person's own; drawn by CSS, so no name's text holds it
-    + '.added{text-align:left;padding-left:10px}.added-start{padding-left:0}'
-    + '.added::after{content:"Added by the kit";display:inline-block;padding:0 7px;border:1px solid currentColor;border-radius:4px;font-family:inherit;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}',`],
   // Foundry mark page: the page number sits on its own patch of the page's ground, whatever part of the mark is behind it
   [BOLD, 'export const mark = page(firstColour, (P, g, theme, K) => {', 'export const mark = page(firstColour, (P, g, theme, K, ctx) => {'],
   [BOLD, MARK_END, `${MARK_END}\n  if (!ctx.single) s += rect(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, r: 999, bg: P.ground });`],

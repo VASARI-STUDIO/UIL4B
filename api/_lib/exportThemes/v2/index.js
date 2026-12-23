@@ -389,7 +389,7 @@ function allColours(listed, brand, design) {
   const all = [...byHex.values()], own = all.filter((c) => !c.added)
   const total = own.reduce((a, c) => a + c.share, 0)
   const shares = wholePercents(own.map((c) => (total ? c.share / total : 1 / own.length)))
-  return uniqueNames(all.map((c) => ({ ...c, share: c.added ? 0 : shares[own.indexOf(c)] })))
+  return uniqueNames(all.map((c) => ({ ...c, share: c.added ? 0 : shares[own.indexOf(c)], part: c.added ? 0 : total ? c.share / total : 1 / own.length })))
 }
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
@@ -441,14 +441,14 @@ export async function renderV2Page({ theme: themeId, brand, design, page, size, 
 }
 
 /**
- * One page of the kit on its own, drawn by the same page functions as the book, at 16:9: the print document holds that one
+ * One page of the kit on its own, drawn by the same page functions as the book, at 16:9 unless `page` is 'a4-portrait': the print document holds that one
  * section.pg and no folio. `free` puts the credit plate on it (V2_FREE_CREDIT, as every Free page carries it). The caller has
  * already checked that `pageId` is one the kit lists and that the plan may have the kit.
  */
-export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false, kitEdits, plan }) {
+export async function renderV2KitPage({ theme: themeId, brand, design, pageId, page, free = false, kitEdits, plan }) {
   const theme = await v2Theme(themeId, brand, design, { free, single: pageId, edits: normaliseEdits(themeId, kitEdits, plan) })
   if (!pageList(theme).PRO.includes(pageId)) throw new Error('unknown_page')
-  const doc = buildDoc(theme, { size: 'wide', edition: 'pro' })
+  const doc = buildDoc(theme, { size: sizeOf(page), edition: 'pro' })
   if ((doc.html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"/g) || []).length !== 1) throw new Error('kit page did not draw one page')
   return { html: noScript(free ? addCreditCss(doc.html) : doc.html) }
 }
