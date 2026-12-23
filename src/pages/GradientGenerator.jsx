@@ -2801,9 +2801,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
-          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
+          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. Remove does not:
+              the list would scroll out from under the finger, and the next tap would land on something else. */}
           <div className="grd-sheet-body" onClick={(e) => {
-            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
+            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop') || e.target.closest('.grd-stop-x')) return
             // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
             const body = e.currentTarget
             requestAnimationFrame(() => {

@@ -1220,3 +1220,43 @@ test.describe('every swatch in the gradient panel is a circle', () => {
     })
   })
 })
+
+// Picking a stop scrolls the phone sheet to its editor. Removing one must not: the list used to slide behind
+// the sheet's header, so the next tap landed on something else (and a press at the old place closed the sheet).
+// Seen to fail: drop `|| e.target.closest('.grd-stop-x')` from the sheet body's onClick in GradientGenerator.jsx.
+for (const [w, h] of [[390, 844], [390, 664], [320, 568]]) {
+  test.describe(`removing a stop in the phone sheet at ${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+    test('the list stays under the finger, at three stops and when a removal is refused', async ({ page }) => {
+      watch(page, 'someone removing stops on a phone')
+      await open(page)
+      await reduceTo(page, 3)
+      const first = removeButtons(panelOf(page)).first()
+      await first.scrollIntoViewIfNeeded()
+      await windowSettled(page)
+      const top = () => first.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+      // What a finger at the button's middle would press.
+      const hit = () => first.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      })
+      // The scroll ran a frame after the press, so let two frames pass before measuring.
+      const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))))
+      const before = await top()
+      for (const what of ['after a removal', 'after a refused removal']) {
+        await first.tap({ force: true })
+        await frames()
+        await expect(stopRows(page)).toHaveCount(2)
+        expect(Math.abs((await top()) - before), what).toBeLessThanOrEqual(1)
+        expect(await hit(), `${what}, Remove is still what a tap there presses`).toBe(true)
+      }
+    })
+
+    test('picking a stop still brings its colour field and position into view', async ({ page }) => {
+      await open(page)
+      await page.locator('.grd-stop-select').first().tap()
+      for (const control of [page.locator('.grd-selected-stop input').first(), page.locator('.grd-selected-stop button').last()]) await expect(control).toBeInViewport({ ratio: 0.9 })
+    })
+  })
+}
