@@ -17,6 +17,8 @@ import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloa
 import { fontImportLine } from '../utils/fontImport'
 import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft } from '../utils/typeHandoff'
 import { boardPatch, openingPicks } from '../utils/typeSave'
+import { TYPE_WORKING_DEFAULTS, readTypeWorking, writeTypeWorking } from '../utils/typeWorking'
+import { onDraftsDropped } from '../utils/keptValues'
 import { lockScroll } from '../utils/scrollLock'
 import { fitTypePreviewSize, typePreviewNeedsFitting, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../utils/typeScalePreview'
 import { FLUID_VIEWPORTS, fluidClamp, sizeAtViewport, stepName, stepPx } from '../utils/fluidType'
@@ -164,19 +166,17 @@ const DEFAULTS = {
   // The mobile anchor. Slightly smaller base, and the ratio is chosen separately
   // (see mobileRatioId) rather than shared — see the state comment for why one
   // ratio across both breakpoints cannot work.
-  mobileBase: 15,
+  mobileBase: TYPE_WORKING_DEFAULTS.mobileBase,
   ratio: 1.618,
   custom: 1.333,
-  up: 4,
-  // One step below 15px at this ratio is 9.27px, too small to read, so the opening
-  // scale stops at the base. The slider still adds smaller steps.
-  down: 0,
+  up: TYPE_WORKING_DEFAULTS.up,
+  down: TYPE_WORKING_DEFAULTS.down,
   lineHeight: 1.5,
   // Matches the project's own default (data/designDefaults.js, 0), so the first
   // load and Reset scale read the same letter spacing (K17).
   headingTrack: 0,
   bodyTrack: 0,
-  rounding: 'none',
+  rounding: TYPE_WORKING_DEFAULTS.rounding,
 }
 
 // The default specimen. It is the SAME string on every row, and that is a
@@ -234,8 +234,14 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // The step whose Copy label reads Copied, for a moment after it is pressed.
   const [copiedStep, setCopiedStep] = useState('')
   const copiedTimer = useRef(0)
+  // Settings a project doesn't store come back after a reload in this tab, for the same project only.
+  const projectId = design.source?.projectId || ''
+  const [working] = useState(() => readTypeWorking(projectId, {
+    ratioIds: [...RATIOS.map(r => r.id), 'custom'],
+    roundings: ROUNDING.map(r => r.id),
+  }))
   // Steps above the base take a tighter line height than the body's.
-  const [tight, setTight] = useState(true)
+  const [tight, setTight] = useState(working.tight)
   // The ground the ladder is read on, Dark or Light.
   const [ground, setGround] = useState(() => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'l' : 'd'))
   const { fonts: catalog, status, degraded, online, retry, retrying } = useFontCatalog()
@@ -258,12 +264,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     return RATIOS.find(o => o.value === r)?.id || 'custom'
   })
   const [customRatio, setCustomRatio] = useState(() => carried?.scale?.ratio ?? savedScale?.ratio ?? DEFAULTS.custom)
-  const [up, setUp] = useState(DEFAULTS.up)
-  const [down, setDown] = useState(DEFAULTS.down)
+  const [up, setUp] = useState(working.up)
+  const [down, setDown] = useState(working.down)
   const [lineHeight, setLineHeight] = useState(() => savedScale?.lineHeight ?? DEFAULTS.lineHeight)
   const [headingTrack, setHeadingTrack] = useState(() => savedScale?.headingSpacing ?? DEFAULTS.headingTrack)
   const [bodyTrack, setBodyTrack] = useState(() => savedScale?.bodySpacing ?? DEFAULTS.bodyTrack)
-  const [rounding, setRounding] = useState(DEFAULTS.rounding)
+  const [rounding, setRounding] = useState(working.rounding)
   // The scale the page opened on, for Reset.
   const [opening] = useState(() => ({ base, ratioId, customRatio, lineHeight, headingTrack, bodyTrack }))
   // The MOBILE end of the scale. `base`/`ratio` above are the desktop end.
@@ -275,14 +281,29 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // A ratio compounds: at 1.333 the sixth step is 5.6× the base, and 5.6× of
   // anything is too big for a phone. So mobile needs its own smaller base AND
   // its own gentler ratio; one number cannot fix it.
-  const [mobileBase, setMobileBase] = useState(DEFAULTS.mobileBase)
-  const [mobileRatioId, setMobileRatioId] = useState('1.2')
-  const [mobileCustomRatio, setMobileCustomRatio] = useState(DEFAULTS.custom)
+  const [mobileBase, setMobileBase] = useState(working.mobileBase)
+  const [mobileRatioId, setMobileRatioId] = useState(working.mobileRatioId)
+  const [mobileCustomRatio, setMobileCustomRatio] = useState(working.mobileCustomRatio)
   // Fluid joins the two ends with clamp(); fixed emits per-breakpoint values in
   // media queries. Fluid is the default because it
   // avoids a visible step on resize, but the choice is real — a team
   // with strict per-breakpoint specs needs the other one.
-  const [fluid, setFluid] = useState(true)
+  const [fluid, setFluid] = useState(working.fluid)
+  useEffect(() => {
+    writeTypeWorking(projectId, { mobileBase, mobileRatioId, mobileCustomRatio, up, down, fluid, tight, rounding })
+  }, [projectId, mobileBase, mobileRatioId, mobileCustomRatio, up, down, fluid, tight, rounding])
+  // Signing out clears them from the open page too, or the effect above would write them back.
+  useEffect(() => onDraftsDropped(() => {
+    const d = TYPE_WORKING_DEFAULTS
+    setMobileBase(d.mobileBase)
+    setMobileRatioId(d.mobileRatioId)
+    setMobileCustomRatio(d.mobileCustomRatio)
+    setUp(d.up)
+    setDown(d.down)
+    setFluid(d.fluid)
+    setTight(d.tight)
+    setRounding(d.rounding)
+  }), [])
   const [width, setWidth] = useState(deviceWidth)
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewBtnRef = useRef(null)
