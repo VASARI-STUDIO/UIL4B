@@ -1,8 +1,8 @@
 // Daybook, batch 1 (CP3 fix round): cover, palette, tone-scale, statusPage. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
 // and neutral slots in place of Marlow Studio's sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
-import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour } from './tokens.js';
-import { normalise } from '../../08_v2_book/lib/brand/palette.js';
+import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour, accents } from './tokens.js';
+import { normalise, infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, measure, widestWord, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 
@@ -248,8 +248,9 @@ const NEUTRAL_ITEMS = [{ state: 'fresh', word: 'Open' }, { state: 'low', word: '
 function statusBands(P, g, ctx, th) {
   const a4 = g.a4, m = g.margin, ink0 = C.iron;
   const own = th.status?.light;   // the project's own status colours, at their Base step, when it set any
-  const R = th.roles.light, info = own ? own.info.base : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(firstColour(th));
-  const rows = [['Success', 'fresh', own ? own.success.base : R.success], ['Warning', 'low', own ? own.warning.base : R.warning], ['Error', 'sold', own ? own.danger.base : R.danger], ['Info', 'info', info]];
+  const R = th.roles.light, used = own ? [own.success.base, own.warning.base, own.danger.base] : [R.success, R.warning, R.danger];
+  const info = own ? own.info.base : infoColourFrom([...accents(th), firstColour(th)].filter((c) => c && contrast(c, C.chalk) >= 3), used) || C.iron;
+  const rows = [['Success', 'fresh', used[0]], ['Warning', 'low', used[1]], ['Error', 'sold', used[2]], ['Info', 'info', info]];
   let s = head(P, th, 'statusPage', a4);
   const lead = 'Every state is a word and an icon. The colour repeats it, never says it alone.', lw = a4 ? g.inner : 420;
   s += t(P, { id: 'lead', x: a4 ? m : g.right - lw, y: a4 ? 56 + 52 + 20 : 56, w: lw, size: 16, line: 24, c: ink0, st: 'text-wrap:balance;', h: lead });
