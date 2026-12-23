@@ -48,5 +48,5 @@ export const SCENES = [
   { id: 'states', name: 'States', hint: 'Buttons' },
 ]
 
-export const INTRO = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'
+export const INTRO = 'Pick your error, warning, success and information colours, then check each one on real components in light and dark.'
 export const BASE_HINT = 'The step each role exports as its plain name, for example'

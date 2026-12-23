@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ToolFrame, { FrameButton, FrameSpace, FrameWork } from '../components/tool/ToolFrame'
 import ToolIcon from '../components/tool/ToolIcon'
 import Menu from '../components/menu/Menu'
@@ -87,10 +87,11 @@ export default function ColorStudio({ onCopy, toast }) {
   const [detailsRole, setDetailsRole] = useState('error')
   const [history, setHistory] = useState({ past: [], future: [], key: '', at: 0 })
   const [resetAction, setResetAction] = useState(null)
-  const clearResetMessage = () => {
-    if (resetAction) window.dispatchEvent(new CustomEvent('uil4b:toast-dismiss', { detail: { onAction: resetAction } }))
-    setResetAction(null)
-  }
+  const [pendingChange, setPendingChange] = useState(null)
+  const shortcuts = useRef(null)
+  const messageOpener = useRef(null)
+  const clearResetMessage = () => setResetAction(null)
+  const copy = (value) => { clearResetMessage(); onCopy?.(value) }
   const snapshot = () => ({ ...api.snapshot(), brand })
   const remember = (before, key = '') => {
     clearResetMessage()
@@ -99,7 +100,36 @@ export default function ColorStudio({ onCopy, toast }) {
       return { past: key && key === h.key && at - h.at < 1000 ? h.past : [...h.past, before].slice(-100), future: [], key, at }
     })
   }
-  const change = (fn, key = '') => { remember(snapshot(), key); fn() }
+  const change = (fn, key = '', reset = false) => { setPendingChange({ before: snapshot(), key, reset }); return fn() }
+  useLayoutEffect(() => {
+    const pending = pendingChange
+    if (!pending) return
+    setPendingChange(null)
+    if (pending && JSON.stringify(pending.before) !== JSON.stringify(snapshot())) {
+      remember(pending.before, pending.key)
+      if (pending.reset) {
+        const onAction = () => shortcuts.current.undo()
+        setResetAction(() => onAction)
+      }
+    }
+  }, [pendingChange, api, brand]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!resetAction) return undefined
+    const timer = setTimeout(() => { if (!document.activeElement.closest('.sc-reset-message')) setResetAction(null) }, 6000)
+    return () => clearTimeout(timer)
+  }, [resetAction])
+  useEffect(() => {
+    const rememberFocus = (e) => { if (e.target.closest('.sc.tf')) messageOpener.current = e.target }
+    const returnFocus = (e) => {
+      if (!e.target.closest('.toast-x, .toast-action, .sc-message-undo, .sc-message-close')) return
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body || document.activeElement.closest('.toast, .sc-reset-message')) (messageOpener.current?.isConnected ? messageOpener.current : document.getElementById('sc-edit-error'))?.focus({ preventScroll: true })
+      })
+    }
+    document.addEventListener('focusin', rememberFocus)
+    document.addEventListener('click', returnFocus, true)
+    return () => { document.removeEventListener('focusin', rememberFocus); document.removeEventListener('click', returnFocus, true) }
+  }, [])
   const restore = (s) => { api.restore(s); setBrand(s.brand) }
   const undo = () => {
     if (!history.past.length) return
@@ -114,7 +144,7 @@ export default function ColorStudio({ onCopy, toast }) {
     setHistory({ past: [...history.past, snapshot()], future: history.future.slice(1), key: '', at: 0 })
   }
   const editApi = { ...api,
-    applyHex: (r, raw) => { const before = snapshot(); const result = api.applyHex(r, raw); if (result && result !== api.baseOf(r)) remember(before, `code-${r}`); return result },
+    applyHex: (r, raw) => normaliseHex(raw) === api.baseOf(r) ? api.baseOf(r) : change(() => api.applyHex(r, raw), `code-${r}`),
     restoreRole: (r, value) => change(() => api.restoreRole(r, value), `hue-${r}`),
   }
   const closeEditor = useCallback(() => {
@@ -139,7 +169,6 @@ export default function ColorStudio({ onCopy, toast }) {
     document.addEventListener('keydown', onEscape)
     return () => document.removeEventListener('keydown', onEscape)
   }, [editing, closeEditor])
-  const shortcuts = useRef(null)
   useEffect(() => { shortcuts.current = { undo, redo } })
   useEffect(() => {
     const onKey = (e) => {
@@ -162,7 +191,10 @@ export default function ColorStudio({ onCopy, toast }) {
     return () => window.removeEventListener('stc:focus-role', focusRole)
   }, [])
 
-  const pairs = useMemo(() => ({ light: semanticPairs(api.live, 'light'), dark: semanticPairs(api.live, 'dark') }), [api.live])
+  const pairs = useMemo(() => Object.fromEntries(['light', 'dark'].map((m) => {
+    const measured = semanticPairs(api.live, m)
+    return [m, DRAW_ORDER.map((r) => measured.find((p) => p.role === r))]
+  })), [api.live])
   const tokens = useMemo(() => ({ light: stateTokens(api.live, 'light'), dark: stateTokens(api.live, 'dark') }), [api.live])
   const [vision, setVision] = useState('typical')
   const [compare, setCompare] = useState(false)
@@ -192,7 +224,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : 'All four are easy to read, in light and dark.')
   const { isPro } = useSubscription() || {}
   const tokensCSS = useMemo(() => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }), [design, projects, isPro])
-  const copyCss = () => onCopy?.(tokensCSS)
+  const copyCss = () => copy(tokensCSS)
   const openMenu = (id, e, r) => {
     const anchor = e.currentTarget
     const keyboard = e.detail === 0 || !!e.key
@@ -201,7 +233,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const menuKeys = (id, r) => (e) => { const at = menuOpenKey(e); if (at) { e.preventDefault(); openMenu(id, e, r) } }
   const subMenu = (id, r) => setMenu({ ...menu, id, role: r || menu?.role, keyboard: true })
   const saveItems = [
-    { id: 'codes', label: 'Copy all codes', onSelect: () => onCopy?.(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
+    { id: 'codes', label: 'Copy all codes', onSelect: () => copy(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
     { id: 'download', label: 'Download status colours page', onSelect: () => setExportOpen(true) },
     ...(canSaveProjects ? [{ id: 'save', label: 'Save to a project', onSelect: () => setProjectPanel('save') }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a saved set', onSelect: () => setProjectPanel('open') }] : []),
@@ -215,12 +247,7 @@ export default function ColorStudio({ onCopy, toast }) {
     ...(phone && editing ? [...saveItems, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
     'sep',
     { id: 'roles', label: 'Show roles', onSelect: () => { setPreviewRoles(true); setPreviewMode(mode); setWindowId('preview') } },
-    { id: 'reset', label: 'Reset all four', onSelect: () => {
-      change(api.resetAll)
-      const onAction = () => shortcuts.current.undo()
-      setResetAction(() => onAction)
-      toast?.('Colours and Base step reset', 'success', { action: { label: 'Undo', onAction } })
-    } },
+    { id: 'reset', label: 'Reset all four', onSelect: () => change(api.resetAll, '', true) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') },
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
   ]
@@ -231,8 +258,8 @@ export default function ColorStudio({ onCopy, toast }) {
   const role = menu?.role || editing || 'error'
   const roleItems = [
     ...(!phone && editing !== role ? [{ id: 'change', label: 'Change', onSelect: () => edit(role) }] : []),
-    ...(phone ? [{ id: 'copy', label: 'Copy code', onSelect: () => onCopy?.(api.baseOf(role)) }] : []),
-    { id: 'ramp', label: 'Copy all shades', onSelect: () => onCopy?.(api.rampCss(role)) },
+    ...(phone ? [{ id: 'copy', label: 'Copy code', onSelect: () => copy(api.baseOf(role)) }] : []),
+    { id: 'ramp', label: 'Copy all shades', onSelect: () => copy(api.rampCss(role)) },
     { id: 'hues', label: 'Choose a hue', onSelect: () => subMenu('hues', role) },
     { id: 'source', label: 'Source', onSelect: () => subMenu('source', role) },
     { id: 'details', label: 'Details', onSelect: () => { setDetailsRole(role); setWindowId('details') } },
@@ -267,7 +294,7 @@ export default function ColorStudio({ onCopy, toast }) {
   return <ToolFrame title="Semantic Colour" titleId="stc-title" className="stc sc" bar={bar} panelOpen={phone && !!editing} data-both={shownBoth ? '' : undefined}>
     <VisionDefs />
     <FrameWork className={phone ? 'sc-rows' : 'sc-board'} style={{ filter }}>
-      {phone ? DRAW_ORDER.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-label={`Change ${STATE_META[r].label}, ${api.baseOf(r)}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
+      {phone ? DRAW_ORDER.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-description={`Change ${STATE_META[r].label}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
         {shownModes.map((m) => <span key={m} className="sc-phone-half" style={{ ...roleStyle(tokens[m][r]), '--sc-page': GROUNDS[m], '--sc-body': m === 'dark' ? '#F1F0EC' : '#121418' }}>
           <span className="sc-phone-code"><span>{shownBoth ? cap(m) : STATE_META[r].label}</span><span>{api.baseOf(r)}</span></span><span className="sc-phone-message"><Message role={r} short compact={shownBoth} /></span>
         </span>)}
@@ -277,12 +304,13 @@ export default function ColorStudio({ onCopy, toast }) {
             <div className="sc-colour-head"><button type="button" id={!i ? `sc-edit-${r}` : undefined} data-role={r} className="sc-colour-name" aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>{shownBoth ? `${STATE_META[r].label} · ${cap(m)}` : STATE_META[r].label}</button>
               {!i && editing !== r && <button type="button" className="sc-role-more" aria-label={`More for ${STATE_META[r].label}`} aria-haspopup="menu" aria-expanded={menu?.id === 'role' && menu?.role === r} onClick={(e) => openMenu('role', e, r)} onKeyDown={menuKeys('role', r)}><ToolIcon name="dots-three" size={20} /></button>}
             </div>
-            <div className="sc-colour-foot"><button type="button" className="sc-copy-code" aria-label={`Copy ${api.baseOf(r)}`} onClick={() => onCopy?.(api.baseOf(r))}>{api.baseOf(r)}<ToolIcon name="copy" size={16} /></button><span className="sc-colour-ratio">{t.rest.ink === '#FFFFFF' ? 'White' : 'Black'} text {rr(t.rest.ratio)} {t.rest.ratio >= 7 ? 'AAA' : t.rest.ratio >= 4.5 ? 'AA' : 'Fail'}</span></div>
+            <div className="sc-colour-foot"><button type="button" className="sc-copy-code" aria-label={`Copy ${api.baseOf(r)}`} onClick={() => copy(api.baseOf(r))}>{api.baseOf(r)}<ToolIcon name="copy" size={16} /></button><span className="sc-colour-ratio">{t.rest.ink === '#FFFFFF' ? 'White' : 'Black'} text {rr(t.rest.ratio)} {t.rest.ratio >= 7 ? 'AAA' : t.rest.ratio >= 4.5 ? 'AA' : 'Fail'}</span></div>
           </div> })}
         </section>)}</div>
         <div className="sc-screens">{shownModes.map((m) => <OrdersBoard key={m} tokens={tokens[m]} mode={m} brand={brand} onEdit={edit} />)}</div>
       </>}
     </FrameWork>
+    {resetAction && <div className="sc-reset-message" role="status"><span>Colours reset</span><FrameButton className="sc-message-undo" onClick={resetAction}>Undo</FrameButton><FrameButton className="sc-message-close" icon="x" aria-label="Dismiss" onClick={clearResetMessage} /></div>}
     <div className={`sc-bottom${editing ? ' sc-bottom--edit' : ''}`} style={{ '--sc-fill': brand, '--sc-ink': textColorForBg(brand) }}>
       <BrandColour value={brand} onChange={(hex) => { if (hex !== brand) change(() => setBrand(hex), 'brand') }} />
       {!phone && (editor || <p className="sc-summary" role="status">{summary}</p>)}
@@ -295,7 +323,7 @@ export default function ColorStudio({ onCopy, toast }) {
         flag={seeAsFlag({ live: api.live, mode: pMode, both: shownBoth, vision: shownVision }) || roleFlag(pairs[pMode], pMode)}
         panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: 360, height: 200 } : VIEWPORTS[sceneId]} />
     </Dialog>
-    <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{STATE_META[detailsRole].intent}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
+    <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><p>Ctrl/Cmd+Z: undo. Ctrl/Cmd+Shift+Z or Ctrl+Y: redo.</p><p>Escape: close the current menu, window or editor. Enter: finish typing a colour.</p><p>In menus: arrows, Home, End and typing find a choice. In Preview: arrow keys switch scene tabs.</p></Dialog>
     <Dialog open={windowId === 'about'} onClose={() => setWindowId(null)} title="About this page" size="m" closeOnScrim showClose className="sc-info-dialog"><p>{INTRO}</p><p>Your colour is a comparison swatch for this visit. Changing it keeps your role colours and saved palette.</p><p>Codes use their hue within each role’s range. Base step chooses the shown shade and the plain CSS name. Both themes use the same saved ramp.</p><p>The orders screen is sample content. Preview also has the App screen, Form and States.</p></Dialog>
     {projectPanel && <ProjectPanel mode={projectPanel} toast={toast} onClose={() => setProjectPanel(null)} />}

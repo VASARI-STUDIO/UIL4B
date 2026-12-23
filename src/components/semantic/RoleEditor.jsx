@@ -8,6 +8,7 @@ import ColourPicker from './ColourPicker'
 
 const HEX = /^#?[0-9a-f]{6}$/i
 const NOT_READ = 'Try #2563EB, rgb() or a name.'
+const RANGES = { error: 'pink and orange-red', warning: 'orange-red and yellow-green', success: 'yellow-green and blue-green', info: 'blue-green and purple' }
 
 export default function RoleEditor({ role, api, onMore, onDone, result }) {
   const meta = STATE_META[role]
@@ -16,15 +17,16 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
   const [said, setSaid] = useState(null)
   const before = useRef(null)
   const done = useRef(null)
+  const code = useRef(null)
   const phone = useMediaQuery('(max-width: 767px)')
-  useEffect(() => { if (phone) done.current?.focus({ preventScroll: true }) }, [phone, role])
+  useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
   const shown = said?.at === baseHex || (draft !== null && said) ? said : null
   const problem = shown?.problem || ''
   const take = (hex) => {
     const after = api.applyHex(role, hex)
     if (!after) return 'This colour is too close to grey.'
-    setSaid({ at: after, from: hex.toUpperCase() })
+    setSaid({ at: after })
     return null
   }
   const type = (raw) => {
@@ -52,12 +54,12 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
   while (hue - mid < -180) hue += 360
   hue = Math.max(arc.lo, Math.min(arc.hi, hue))
   const customNote = api.isCustom(role)
-    ? `${shown?.from && shown.from !== baseHex ? `${shown.from} became ${baseHex}. ` : ''}Hue stays in the ${meta.label.toLowerCase()} range (${Math.round(arc.lo)} to ${Math.round(arc.hi)}°).`
+    ? `${meta.label} stays between ${RANGES[role]}. We used ${baseHex}.`
     : 'Choose a hue or paste a colour. Pasted colours use hue only.'
   return <div className="sc-editor">
     <div className="sc-editor-head"><b>{meta.label}</b>
       <div className="sc-edit-code">
-        <input id={`sc-code-${role}`} aria-label={`${meta.label} hex`} type="text" spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
+        <input ref={code} id={`sc-code-${role}`} aria-label={`${meta.label} hex`} type="text" spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? baseHex}
           onChange={(e) => type(e.target.value)} onFocus={() => { before.current = { hex: baseHex, role: api.roles[role] } }} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
