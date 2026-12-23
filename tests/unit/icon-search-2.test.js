@@ -90,6 +90,12 @@ test('without a concept, the exact name leads and a struck-through one goes last
     ['ph:star-bold', 'lucide:megastar', 'lucide:other', 'ph:star-off'])
 })
 
+test('a broken heart is not a heart, but the broken-line style of one is', () => {
+  const ids = ['tabler:heart-broken', 'solar:heart-broken', 'lucide:heart', 'lucide:heart-plus']
+  assert.deepEqual(rankIcons(ids, { query: 'heart' }), ['lucide:heart', 'solar:heart-broken', 'lucide:heart-plus', 'tabler:heart-broken'])
+  assert.equal(rankIcons(ids, { query: 'broken heart' })[0], 'tabler:heart-broken')
+})
+
 test('the replaceable popularity reader tolerates unavailable or invalid storage', () => {
   assert.deepEqual(readIconSearchCopyCounts({ getItem: key => {
     assert.equal(key, 'vs-design-analytics')
