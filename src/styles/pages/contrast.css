@@ -2,52 +2,53 @@
 /* The dialogs are drawn outside the page root. */
 .cc-start-dialog { --cc-ring: color-mix(in srgb, var(--v3-ink) 30%, transparent); --cc-chosen: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
 .cc .tf-work { min-width: 0; }
-.cc-stage { flex: 1; min-width: 0; min-height: 0; container-type: size; overflow: hidden; background: var(--cc-bg); color: var(--cc-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
-.cc-sample { height: 100%; padding: 40px 48px; display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr) 264px; grid-template-rows: 1fr auto; gap: 32px; }
-.cc .cc-ratio-num { grid-column: 1 / -1; font-size: min(54cqw, 82cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cc .cc-ratio-num--wide { font-size: min(42cqw, 82cqh); }
+/* A window too short for every sample scrolls them here; nothing is ever cut. */
+.cc-stage { flex: 1; min-width: 0; min-height: 0; container: cc-stage / size; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--cc-fg) transparent; background: var(--cc-bg); color: var(--cc-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
+.cc-stage:focus-visible { outline: 2px solid var(--cc-caption); outline-offset: -4px; }
+/* The largest the number may be, measured on the stage. */
+@property --cc-num { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.cc-sample { min-height: 100%; padding: 40px 48px; display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr) 264px; grid-template-rows: minmax(76px, 1fr) auto; gap: 32px; --cc-num: min(54cqw, 82cqh); }
+.cc-sample:has(.cc-ratio-num--wide) { --cc-num: min(42cqw, 82cqh); }
+/* The samples take their height first. The number fills the row that is left, however they wrap. */
+.cc-num { grid-column: 1 / -1; min-width: 0; container-type: size; }
+.cc .cc-ratio-num { font-size: min(var(--cc-num), 118cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
 .cc-sample-large { font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
 .cc-sample-bold { font-size: 18.66px; line-height: 1.35; font-weight: 700; }
 .cc-sample-body { font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
 .cc-cap { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cc-caption); margin-bottom: 6px; }
 .cc-sample-form { align-self: start; order: 1; }
-.cc-sample-form > div { display: flex; gap: 8px; }
+.cc-sample-form > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .cc-sample-field, .cc-sample-send { height: 48px; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-size: 16px; white-space: nowrap; }
-.cc-sample-field { flex: 1; min-width: 0; border: 1px solid var(--cc-fg); font-weight: 400; overflow: hidden; }
+.cc-sample-field { flex: 1 1 auto; min-width: 0; border: 1px solid var(--cc-fg); font-weight: 400; overflow: hidden; }
 .cc-sample-send { background: var(--cc-fg); color: var(--cc-bg); font-weight: 600; }
-@container (width < 900px) {
+@container cc-stage (width >= 900px) and (height < 560px) { .cc-sample { padding: 24px 48px; gap: 16px 32px; } }
+@container cc-stage (width < 900px) {
   .cc-sample-form { order: 0; }
-  .cc-sample { padding: 32px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: space-between; }
-  .cc .cc-ratio-num { grid-column: auto; font-size: min(38cqw, 40cqh); }
-  .cc .cc-ratio-num--wide { font-size: min(30cqw, 40cqh); }
+  .cc-sample { padding: 32px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(76px, 1fr) repeat(4, auto); gap: 20px; --cc-num: 54cqw; }
+  .cc-sample:has(.cc-ratio-num--wide) { --cc-num: 40cqw; }
 }
-@container (430px <= width < 900px) and (height < 650px) {
-  .cc-sample { padding: 24px 28px; gap: 12px; }
-  .cc .cc-ratio-num { font-size: min(38cqw, 30cqh); }
-  .cc .cc-ratio-num--wide { font-size: min(30cqw, 30cqh); }
-}
-/* A tablet on end: the number takes the width, and the samples sit together under it. */
-@container (430px <= width < 900px) and (height >= 700px) {
-  .cc-sample { grid-template-rows: 1fr repeat(4, auto); align-content: stretch; gap: 36px; }
-  .cc .cc-ratio-num { font-size: 54cqw; }
-  .cc .cc-ratio-num--wide { font-size: 40cqw; }
-}
-@container (width < 430px) {
-  .cc-sample { padding: 16px 20px; gap: 12px; }
+@container cc-stage (430px <= width < 900px) and (height < 650px) { .cc-sample { padding: 24px 28px; gap: 12px; } }
+/* Wide and short: the samples pair up, so the number keeps its size. */
+@container cc-stage (620px <= width < 900px) and (height < 520px) { .cc-sample { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(76px, 1fr) auto auto; gap: 16px 32px; } }
+/* A tablet on end: the samples sit together under the number. */
+@container cc-stage (430px <= width < 900px) and (height >= 740px) { .cc-sample { gap: 36px; } }
+@container cc-stage (width < 430px) {
+  .cc-sample { padding: 16px 20px; grid-template-rows: none; align-content: space-between; gap: 12px; }
+  .cc-num { container-type: normal; }
   .cc-sample-bold, .cc-second-line { display: none; }
   .cc-cap { margin-bottom: 2px; }
   .cc-sample-field, .cc-sample-send { height: 44px; }
   .cc .cc-ratio-num { font-size: min(30cqw, 30cqh); }
   .cc .cc-ratio-num--wide { font-size: min(26cqw, 30cqh); }
 }
-@container (width < 430px) and (height < 340px) { .cc-sample { padding: 14px 20px; gap: 10px; } }
-@container (width < 430px) and (height < 330px) { .cc .cc-ratio-num { font-size: min(30cqw, 21cqh); } }
-@container (width < 430px) and (height < 296px) {
+@container cc-stage (width < 430px) and (height < 340px) { .cc-sample { padding: 14px 20px; gap: 10px; } }
+@container cc-stage (width < 430px) and (height < 330px) { .cc .cc-ratio-num { font-size: min(30cqw, 21cqh); } }
+@container cc-stage (width < 430px) and (height < 296px) {
   .cc-sample-large { display: none; }
   .cc .cc-ratio-num { font-size: min(26cqw, 27cqh); }
 }
-@container (width < 430px) and (height < 226px) {
+@container cc-stage (width < 430px) and (height < 226px) {
   .cc-sample-form { display: none; }
   .cc-sample { padding: 12px 20px; }
   .cc .cc-ratio-num { font-size: min(32cqw, 32cqh); }
@@ -65,7 +66,7 @@
 /* Only where the strip drops the names. */
 .cc-verdict .cc-verdict-roles { display: none; }
 .cc-tests { list-style: none; padding: 0; margin: 0; }
-.cc-check { display: grid; grid-template-columns: minmax(0, 1fr) auto 58px; column-gap: 14px; align-items: center; min-height: 34px; font-size: 14px; }
+.cc-check { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(58px, auto); column-gap: 14px; align-items: center; min-height: 34px; font-size: 14px; }
 .cc-check-need { color: var(--t1); font-variant-numeric: tabular-nums; text-align: right; }
 .cc-check b { display: flex; align-items: center; gap: 5px; font-weight: 600; }
 .cc-fixes-sec h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
@@ -76,12 +77,12 @@
 .cc .cc-fix-use { padding-inline: 8px; }
 .cc .cc-levels { color: var(--v3-ink); background: none; border: 0; padding: 0; font: inherit; font-size: 14px; text-underline-offset: 3px; text-decoration: underline; display: inline-flex; align-items: center; align-self: start; min-height: 24px; cursor: pointer; }
 .cc .cc-levels:hover { text-decoration-thickness: 2px; }
-.cc-pick { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cc-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .cc-dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); flex: none; }
 .cc-pick-role { font-size: 13px; color: var(--t1); }
 .cc-field { min-width: 0; margin-left: 8px; }
 .cc-field-row { display: flex; align-items: center; border: 1px solid var(--bh); border-radius: 10px; background: var(--v3-raised); }
-.cc .cc-hex-input { width: 88px; height: 34px; min-height: 0; padding: 0 8px; background: transparent; border: 0; border-radius: 9px; color: var(--v3-ink); font: 400 14px/1.3 var(--mono); letter-spacing: -.03em; }
+.cc .cc-hex-input { width: max(88px, calc(7ch + 20px)); height: 34px; min-height: 0; padding: 0 8px; background: transparent; border: 0; border-radius: 9px; color: var(--v3-ink); font: 400 14px/1.3 var(--mono); letter-spacing: -.03em; }
 .cc-field-row:has(.cc-hex-input:focus-visible) { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .cc .cc-hex-input:focus-visible { outline: 0; }
 .cc .cc-picker { width: 30px; height: 30px; min-height: 0; flex: none; margin-right: 2px; border-radius: 8px; }
@@ -119,10 +120,14 @@
 }
 /* The frame already leaves the tab bar's height; under 480px high the bar sits in the page. */
 @media (max-width: 767px) and (min-height: 480px) { html.has-tabbar:has(.cc.tf) body { padding-bottom: 0; } }
-/* The app's message sits above the strip, clear of the sliders. */
-@media (min-width: 768px) and (min-height: 480px) { html:has(.cc.tf) { --toast-dock: 68px; } }
+/* The app's message sits at the foot of the right column, clear of the sliders and the samples. */
+@media (min-width: 768px) and (min-height: 480px) {
+  html:has(.cc.tf) { --toast-dock: 68px; }
+  html:has(.cc.tf) .toast.toast { left: calc(100vw - 160px); width: max-content; max-width: 296px; }
+}
+.cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
+.cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
-  .cc .tf-bar { height: auto; min-height: 52px; flex-wrap: wrap; }
   .cc .tf-b { padding-inline: 10px; }
   .cc .tf-bar .tf-b--icon { padding: 0; }
   .cc .cc-swap { min-width: 44px; }
@@ -142,11 +147,9 @@
   /* The field's parts join the panel's heading row: the code takes the free width, and what is
      wrong with it reads on the line below. */
   .cc-field { display: contents; }
-  .cc-field-row { flex: 1 1 130px; min-width: 0; }
+  .cc-field-row { flex: 1 1 130px; min-width: min-content; }
   .cc-field-row:has(.cc-hex-input:focus-visible) { outline-offset: 0; }
-  /* Enlarged text widens its own column instead of running over the track. */
-  .cc .tf-slide--row { grid-template-columns: minmax(86px, auto) minmax(0, 1fr) minmax(48px, auto); }
-  .cc .cc-hex-input { flex: 1; min-width: 0; width: 100%; height: 44px; padding-right: 2px; font-size: 16px; letter-spacing: -.055em; }
+  .cc .cc-hex-input { flex: 1; min-width: calc(6.5ch + 10px); width: 0; height: 44px; padding-right: 2px; font-size: 16px; letter-spacing: -.055em; }
   .cc .cc-picker { width: 44px; height: 44px; margin: 0; }
   .cc .tf-panel:has(.cc-field) .tf-panel-h { flex-wrap: wrap; row-gap: 0; }
   .cc .tf-panel:has(.cc-field) .tf-panel-t { flex: none; max-width: 100%; }
@@ -159,7 +162,10 @@
   .cc-hint:not(:empty) { padding: 2px 0 6px; }
   .cc-hint > svg { margin-top: 1px; }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
+  /* The picker's sheet takes the height it needs, whatever is under it. */
+  .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
+@media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
 @media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 0; padding-left: 4px; } .cc-phone-actions .tf-b { padding-inline: 8px; gap: 6px; } }
 /* Under 480px high (a phone on its side, a zoomed screen) the frame grows and the page scrolls,
@@ -168,9 +174,14 @@
   .cc.tf { height: auto; min-height: 0; }
   .cc :is(.tf-work, .cc-stage) { flex: none; }
   .cc .tf-work > .cc-stage { flex: 1; container-type: inline-size; overflow: visible; }
-  .cc .cc-sample { height: auto; padding: 20px 28px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; }
-  .cc .cc-ratio-num, .cc .cc-ratio-num--wide { grid-column: auto; font-size: min(30cqw, 128px); }
+  .cc .cc-num { container-type: normal; grid-column: auto; }
+  .cc .cc-sample { min-height: 0; padding: 20px 28px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; }
+  .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(30cqw, 128px); }
   .cc .tf-side, .cc .tf-panel--scroll { max-height: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { .cc-start-dialog button:active { transform: none; } }
-@media (forced-colors: active) { .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot { forced-color-adjust: none; } }
+@media (forced-colors: active) {
+  .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot, .cc-picker .cpk-trigger-chip { forced-color-adjust: none; }
+  .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot { box-shadow: inset 0 0 0 1px CanvasText; }
+  .cc-picker .cpk-trigger-chip { border-color: CanvasText; }
+}

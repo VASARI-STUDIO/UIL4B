@@ -101,10 +101,10 @@ const TESTS = [
 ]
 
 const VERDICTS = {
-  aaa: { tone: 'ok', icon: 'check-circle', head: 'Passes AAA for all text', short: 'Passes AAA', note: 'Clears every WCAG 2.2 check.' },
-  aa: { tone: 'ok', icon: 'check-circle', head: 'Passes AA for all text', short: 'Passes AA', note: 'AAA needs 7:1.' },
-  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only', short: 'Large text and UI only', note: 'Body text needs 4.5:1.' },
-  fail: { tone: 'err', icon: 'x-circle', head: 'Fails every WCAG check', short: 'Fails every check', note: 'Text needs at least 3:1 when large.' },
+  aaa: { tone: 'ok', icon: 'check-circle', head: 'Passes AAA for all text', short: 'Passes AAA', brief: 'AAA', note: 'Clears every check.' },
+  aa: { tone: 'ok', icon: 'check-circle', head: 'Passes AA for all text', short: 'Passes AA', brief: 'AA', note: 'AAA needs 7:1.' },
+  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only', short: 'Large text and UI only', brief: 'Large only', note: 'Body text needs 4.5:1.' },
+  fail: { tone: 'err', icon: 'x-circle', head: 'Fails every WCAG check', short: 'Fails every check', brief: 'Fails', note: 'Large text needs 3:1.' },
 }
 const verdictOf = (r) => VERDICTS[r >= 7 ? 'aaa' : r >= 4.5 ? 'aa' : r >= 3 ? 'large' : 'fail']
 // The pair cards' one-word mark; its tone follows the same thresholds.
@@ -168,7 +168,7 @@ function pairRef(fg, bg) {
 // can start on the same line as the samples under it.
 const DIGIT_INSET = { 1: 0.12, 2: 0.048, 3: 0.03, 4: 0.037, 5: 0.04, 6: 0.037, 7: 0.055, 8: 0.04, 9: 0.035 }
 
-function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead }) {
+function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, result = null }) {
   const hintId = `${id}-hint`
   const bad = showsHint(raw, valid)
   // Leaving the field with something unreadable ("red", "zzz", an emoji) puts
@@ -190,6 +190,8 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead }) {
   // rgb(), hsl(), oklch() and names are read once the person is done with the field, and become a hex.
   // True when the field now holds a colour.
   const read = () => {
+    // An emptied field goes back to the colour in use, so there is nothing left to refuse.
+    if (!(raw || '').trim()) { setRejectedAt(null); setSolidOnly(false) }
     if (valid || !(raw || '').trim()) { onBlur(); before.current = normaliseHex(raw) || committed; return true }
     const typed = readTypedColour(raw)
     if (typed.hex) { setRaw(typed.hex); before.current = normaliseHex(typed.hex); return true }
@@ -230,6 +232,13 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead }) {
           onChange={(hex) => setRaw(hex.toUpperCase())}
           ariaLabel={`Pick ${label.toLowerCase()}`}
           triggerClassName="cc-picker"
+          portal={!!result}
+          popClassName={result ? 'cc-picker-sheet' : ''}
+          headNote={result}
+          // Back closes the sheet with focus still inside it, so it goes back to the button.
+          onClose={() => requestAnimationFrame(() => {
+            if (document.activeElement === document.body) document.querySelector('.cc .cc-picker')?.focus({ preventScroll: true })
+          })}
         />
       </div>
       <p id={hintId} className="cc-hint cc-hint--bad" aria-live="polite">
@@ -538,6 +547,8 @@ export default function ContrastChecker({ onCopy, toast }) {
 
 
   // ── Taking the result away ──
+  // The message says what was copied, so it is also up long enough to read.
+  const copyOut = async (text, said) => { if (await onCopy?.(text, { quiet: true })) toast?.(said) }
   const resultText = () => [
     `Text ${fg} on background ${bg}`,
     `Contrast ${ratioText}:1 (WCAG 2.2)`,
@@ -550,10 +561,22 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const linkText = () => `${window.location.origin}/create/contrast?fg=${fg.slice(1)}&bg=${bg.slice(1)}`
   const copyItems = [
-    { id: 'result', label: 'Copy result', onSelect: () => onCopy?.(resultText()) },
-    { id: 'css', label: 'Copy CSS', onSelect: () => onCopy?.(cssText()) },
-    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => onCopy?.(linkText()) }] : []),
+    { id: 'result', label: 'Copy result', onSelect: () => copyOut(resultText(), `Copied the result, ${ratioText}:1 for ${fg} on ${bg}.`) },
+    { id: 'css', label: 'Copy CSS', onSelect: () => copyOut(cssText(), 'Copied the CSS, with the ratio in a comment.') },
+    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => copyOut(linkText(), 'Copied a link that opens this pair of colours.') }] : []),
   ]
+
+  // A stage that scrolls is a stop for the Tab key, so the arrow keys can reach every sample.
+  const stage = useRef(null)
+  const [stageScrolls, setStageScrolls] = useState(false)
+  useEffect(() => {
+    const el = stage.current
+    const run = () => setStageScrolls(el.scrollHeight > el.clientHeight + 1)
+    const watch = new ResizeObserver(run)
+    watch.observe(el)
+    watch.observe(el.firstElementChild)
+    return () => watch.disconnect()
+  }, [])
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const dialogOpener = useRef(null)
@@ -564,6 +587,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const chosenRole = target === 'text' ? sideRole(fg, fgRole) : sideRole(bg, bgRole)
   const chosenName = target === 'text' ? 'Text' : 'Background'
+  // The phone's picker is a sheet over the sample, so its heading carries the result.
+  const pickerResult = phone ? (
+    <span className="cc-picker-result"><ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b> {verdict.brief}</span>
+  ) : null
   const editField = (
     <HexField
       key={target}
@@ -572,6 +599,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       onRaw={target === 'text' ? setSide(setFgInput, setFg, 'fg') : setSide(setBgInput, setBg, 'bg')}
       onBlur={() => (target === 'text' ? setFgInput(null) : setBgInput(null))}
       // A colour that reads puts the phone's keyboard away, so the sliders and the result come back.
+      result={pickerResult}
       onRead={phone ? () => document.querySelector('.cc .tf-done')?.focus({ preventScroll: true }) : undefined}
     />
   )
@@ -626,7 +654,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           <FrameButton className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
           <FrameMenu label={`More for ${fix.hex}`} items={[
             ...(fix.column >= 0 ? [{ id: 'apply', label: 'Apply to palette', onSelect: () => applyToPalette(fix) }] : []),
-            { id: 'copy', label: 'Copy code', onSelect: () => onCopy?.(fix.hex) },
+            { id: 'copy', label: 'Copy code', onSelect: () => copyOut(fix.hex, `Copied ${fix.hex}. Your colours have not changed.`) },
           ]} />
         </div>
       ))}
@@ -643,7 +671,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
   const copyCodes = (
-    <FrameButton kind="fill" className="cc-copy-codes" onClick={() => onCopy?.(`Text ${fg}\nBackground ${bg}`)}>
+    <FrameButton kind="fill" className="cc-copy-codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
       Copy codes
     </FrameButton>
   )
@@ -654,7 +682,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
       <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
-      {!phone && <FrameButton onClick={() => onCopy?.(linkText())}>Copy link</FrameButton>}
+      {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       <FrameMenu feedback items={moreItems} />
       {!phone && <>
         <FrameButton kind="out" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
@@ -672,7 +700,9 @@ export default function ContrastChecker({ onCopy, toast }) {
       <span className="sr-only" aria-live="polite">{`${ratioText} to 1. ${verdict.head}.`}</span>
       <FrameWork>
         <section
+          ref={stage}
           className="cc-stage"
+          tabIndex={stageScrolls ? 0 : undefined}
           style={{
             '--cc-fg': fg, '--cc-bg': bg, '--cc-weight': fg === '#FFFFFF' ? 360 : 400,
             '--cc-caption': contrastRatio(bg, '#000000') >= contrastRatio(bg, '#FFFFFF') ? '#000000' : '#FFFFFF',
@@ -680,7 +710,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           aria-label={`${fg} text on ${bg}, ${ratioText} to 1`}
         >
           <div className="cc-sample">
-            <div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div>
+            <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
             <div className="cc-sample-form">{cap('Field edge and button', 3)}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
             <div className="cc-sample-large">{cap('24 px', 3)}Large text needs 3:1.<span className="cc-second-line"><br />Body text needs 4.5:1.</span></div>
             <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold text counts as large from 18.66&nbsp;px.</div>
