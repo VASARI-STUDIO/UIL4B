@@ -113,6 +113,8 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const allScenes = compare ? sceneList : [...sceneList, ...PRO_PREVIEW_SCENES.map((s) => ({ ...s, mark: s.id === pro?.id && proScene.state === 'ready' ? undefined : mark }))]
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
+  // Not now goes back to the free scene; focus stays in the dialog, since the button it was on is gone.
+  const dismissPro = () => { onChange({ scene: DEFAULT_SCENE }); dialogRef.current?.focus() }
   const panes = pro
     ? [{ key: 'pro', node: <ProSceneFrame scene={pro} html={proScene.html} colors={Object.values(slotColours(seen(colors)))} theme={theme} onEscape={onClose} /> }]
     : compare
@@ -145,7 +147,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           onClose={onClose}
           layout={layout}
           scenes={allScenes}
-          cover={pro && proScene.state !== 'ready' ? <ProSceneCover scene={pro} state={proScene.state} onRetry={proScene.retry} /> : undefined}
+          cover={pro && proScene.state !== 'ready' ? <ProSceneCover scene={pro} state={proScene.state} colors={Object.values(slotColours(seen(colors)))} onRetry={proScene.retry} onDismiss={dismissPro} /> : undefined}
           devices={hasDevices && (!pro || proScene.state === 'ready') ? DEVICES : undefined}
           phoneFrame={noSwitch && !compare && !fixed}
           device={devicePhone ? 'phone' : 'desktop'}

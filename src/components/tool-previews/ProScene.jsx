@@ -4,26 +4,112 @@
 // The scene is one self-contained page from the server, in a sandboxed frame with an opaque origin:
 // it cannot read this page, its storage or the account. It learns the palette by message, so a new
 // colour repaints it without another download.
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ToolIcon from '../tool/ToolIcon'
+import { usePrices, useProPrice } from '../../hooks/usePrices'
+import { resolveOffers } from '../../config/planFacts'
 import { isPreviewEscape } from '../../utils/previewFrame'
 import '../../styles/tool-previews/pro-scene.css'
 
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** The message a scene page receives. The page must ignore any message that did not come from its parent. */
-export const paletteMessage = (colors, theme) => ({
-  source: 'uil4b-scene', type: 'palette', colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
+export const paletteMessage = (colors, theme, source = 'uil4b-scene') => ({
+  source, type: 'palette', colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
 })
 
-export default function ProSceneCover({ scene, state, onRetry }) {
+// One piece of the scene in the visitor's own palette, beside the offer. Its page holds that piece and
+// nothing else, so it is a public file. It draws in the same sandbox and by the same message as a
+// scene, and says when it has painted, with the two small stills (wide, upright) in the same colours
+// for the blurred background. `onFail` runs when it cannot be fetched or drawn.
+const PIECE_WAIT = 8000
+const SMALL_PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]{1,40000}$/
+function ProPiece({ src, colors, onStills, onFail }) {
+  const ref = useRef(null)
+  const [html, setHtml] = useState('')
+  const [drawn, setDrawn] = useState(false)
+  const key = colors.join()
+  const send = () => ref.current?.contentWindow?.postMessage(paletteMessage(key.split(','), 'light', 'uil4b-piece'), '*')
+  useEffect(send, [key])
+  useEffect(() => {
+    let live = true
+    fetch(src).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+      .then((text) => { if (live) setHtml(text) }, () => { if (live) onFail() })
+    return () => { live = false }
+  }, [src, onFail])
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (ref.current && e.source === ref.current.contentWindow && e.data?.source === 'uil4b-piece' && e.data.type === 'painted') {
+        setDrawn(true)
+        const { stills } = e.data
+        if (Array.isArray(stills) && stills.length === 2 && stills.every((s) => typeof s === 'string' && SMALL_PICTURE.test(s))) onStills(stills)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [onStills])
+  useEffect(() => {
+    if (drawn) return undefined
+    const late = setTimeout(onFail, PIECE_WAIT)
+    return () => clearTimeout(late)
+  }, [drawn, onFail])
   return (
-    <div className="psc" data-state={state} aria-busy={state === 'wait' || state === 'loading'}>
-      <picture>
-        {scene.stillPhone && <source media="(max-width: 767.98px)" srcSet={scene.stillPhone} />}
-        <img className="psc-still" src={scene.still} alt="" />
-      </picture>
+    <div className="psc-piece" data-drawn={drawn} aria-hidden="true">
+      {html && <iframe ref={ref} srcDoc={html} onLoad={send} title="One piece in your palette" tabIndex={-1} sandbox="allow-scripts" referrerPolicy="no-referrer" />}
+    </div>
+  )
+}
+
+/** The button and the price line, from the live price: a trial is offered only with the price that follows it. */
+export function proOffer({ prices, currency, loaded }) {
+  const { offers } = resolveOffers({ prices, currency, loaded })
+  const best = offers.filter((o) => o.trialDays && o.total > 0).sort((a, b) => a.total / a.months - b.total / b.months)[0]
+  if (!best) return { cta: 'See plans', terms: '' }
+  const term = best.months === 12 ? 'a year' : best.months === 1 ? 'a month' : `every ${best.months} months`
+  return {
+    cta: `Start ${best.trialDays}-day free trial`,
+    terms: `Then ${best.totalLabel} ${term}.${best.months > 1 ? ` That’s ${best.amountLabel} a month.` : ''}`,
+  }
+}
+
+function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) {
+  const { currency, loaded } = useProPrice()
+  const { prices } = usePrices()
+  const { cta, terms } = proOffer({ prices, currency, loaded })
+  // The words that point at the piece are only used while there is one to point at.
+  const piece = scene.piece && !noPiece
+  return (
+    <section className="psc-offer" data-piece={Boolean(piece)} aria-labelledby="psc-offer-title">
+      {piece && <ProPiece src={scene.piece} colors={colors} onStills={onStills} onFail={onNoPiece} />}
+      <div className="psc-words">
+        {piece && <div className="psc-chips" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
+        <h3 id="psc-offer-title">
+          {piece && scene.title ? <><span className="psc-wide">{scene.title}</span><span className="psc-narrow">{scene.titlePhone || scene.title}</span></> : scene.name}
+        </h3>
+        <p>{scene.line}</p>
+        <Link className="psc-btn" to="/plans">{cta}</Link>
+        <p className="psc-terms">{terms}</p>
+        <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
+      </div>
+    </section>
+  )
+}
+
+export default function ProSceneCover({ scene, state, colors, onRetry, onDismiss }) {
+  const [stills, setStills] = useState(null)
+  const [noPiece, setNoPiece] = useState(false)
+  const onNoPiece = useCallback(() => setNoPiece(true), [])
+  // Until the stills in the visitor's own colours arrive, the ground is their primary, never another palette's still.
+  const coming = state === 'locked' && scene.piece && !stills && !noPiece
+  const [wide, upright] = (state === 'locked' && stills) || [scene.still, scene.stillPhone]
+  return (
+    <div className="psc" data-state={state} style={coming || stills ? { background: colors[0] } : undefined} aria-busy={state === 'wait' || state === 'loading'}>
+      {!coming && (
+        <picture>
+          {upright && <source media="(max-width: 767.98px)" srcSet={upright} />}
+          <img className="psc-still" src={wide} alt="" />
+        </picture>
+      )}
       {(state === 'wait' || state === 'loading') && <p className="psc-note" role="status">Loading {scene.name}</p>}
       {state === 'error' && (
         <div className="psc-card" role="alert">
@@ -33,12 +119,7 @@ export default function ProSceneCover({ scene, state, onRetry }) {
         </div>
       )}
       {state === 'locked' && (
-        <div className="psc-card">
-          <span className="psc-lock"><ToolIcon name="lock-simple" size={16} />Pro scene</span>
-          <h3>{scene.name}</h3>
-          <p>{scene.line}</p>
-          <Link className="psc-btn" to="/plans">See plans</Link>
-        </div>
+        <LockedCard scene={scene} colors={colors} noPiece={noPiece} onStills={setStills} onNoPiece={onNoPiece} onDismiss={onDismiss} />
       )}
     </div>
   )

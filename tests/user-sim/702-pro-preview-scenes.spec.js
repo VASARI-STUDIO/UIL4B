@@ -6,6 +6,7 @@
 //   2  in ProScene.jsx add allow-same-origin to the sandbox: "Pro opens the scene" fails
 //   3  in useProScene.js return 'locked' for a failed load: "a failed load" fails
 //   4  in ProScene.jsx drop `useEffect(send, [message])`: "Pro opens the scene" fails at the theme change
+//   6  in ProScene.jsx drop `!noPiece` from `piece`: "without the piece" fails
 //   5  in pro-scene.css drop `max-width:none` from .psc-still: "a free account" fails (the still stops short)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -189,21 +190,67 @@ test('Escape inside the scene closes the preview, and the same message from else
   await expect(dialog).toHaveCount(0)
 })
 
-for (const [width, height] of [[844, 340], [667, 325], [568, 320]]) {
-  test(`See plans is whole on a phone on its side, ${width}x${height}`, async ({ page }) => {
+// The offer with its piece: the page that draws it is public, and the price comes from the price service.
+const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'This box is in your colours.', titlePhone: 'This lid is in your colours.' }
+const PRICES = { monthly: { usd: 9 }, yearly: { usd: 48 }, currencyAvailability: { monthly: { usd: true }, yearly: { usd: true } }, source: { monthly: 'live', yearly: 'live' } }
+async function setupPiece(page, { piece = 200, prices = true, as = 'free' } = {}) {
+  await setup(page, { as, row: PIECE })
+  await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
+  await page.route('**/api/get-prices*', (r) => (prices ? r.fulfill({ json: PRICES }) : r.fulfill({ status: 503, json: {} })))
+  await page.reload()
+  const dialog = await openPreview(page)
+  await pickSample(dialog)
+  return dialog
+}
+
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [390, 664], [360, 640], [320, 568], [844, 340], [667, 325], [568, 320]]) {
+  test(`the offer and its piece are whole at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await setup(page, { as: 'free' })
-    const dialog = await openPreview(page)
-    await pickSample(dialog)
-    const cut = await dialog.getByRole('link', { name: 'See plans' }).evaluate((el) => {
-      const b = el.getBoundingClientRect()
-      const c = el.closest('.psc').getBoundingClientRect()
-      const k = el.closest('.psc-card').getBoundingClientRect()
-      return Math.max(b.bottom - c.bottom, b.bottom - k.bottom, b.bottom - innerHeight, c.top - k.top)
+    const dialog = await setupPiece(page)
+    const offer = dialog.locator('.psc-offer')
+    await expect(page.frameLocator('.psc-piece iframe').locator('body')).toHaveAttribute('data-painted', /^(#[0-9a-f]{6},){4}#[0-9a-f]{6}$/i)
+    await expect(offer.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await expect(offer.getByRole('link', { name: 'Start 7-day free trial' })).toHaveAttribute('href', '/plans')
+    await expect(dialog.locator('.psc-still')).toHaveJSProperty('complete', true)
+    const out = await offer.evaluate((el) => {
+      const cover = el.closest('.psc').getBoundingClientRect()
+      const card = el.getBoundingClientRect()
+      const words = el.querySelector('.psc-words')
+      const piece = el.querySelector('.psc-piece').getBoundingClientRect()
+      const spill = Math.max(...[...el.querySelectorAll('h3, p, a, button')].map((n) => { const r = n.getBoundingClientRect(); return Math.max(r.bottom - card.bottom, r.right - card.right, card.top - r.top, card.left - r.left) }))
+      const heading = el.querySelector('h3').innerText.trim()
+      const still = el.closest('.psc').querySelector('.psc-still')
+      const paint = document.createElement('canvas').getContext('2d')
+      paint.drawImage(still, 0, 0, 1, 1)
+      const ground = '#' + [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')
+      return { ground, off: Math.abs((card.top + card.bottom) - (cover.top + cover.bottom)) / 2, spill, outside: Math.max(card.bottom - cover.bottom, cover.top - card.top, card.right - cover.right), scrolls: words.scrollHeight - words.clientHeight, upright: piece.height > piece.width, heading, area: Math.min(piece.width, piece.height) }
     })
-    expect(cut).toBeLessThanOrEqual(0)
+    expect(out.spill, 'every word and button is inside the card').toBeLessThanOrEqual(0)
+    expect(out.outside, 'the card is inside the stage').toBeLessThanOrEqual(0)
+    expect(out.off, 'the card is in the middle of the stage').toBeLessThanOrEqual(1)
+    expect(out.ground, 'the blurred still is in the colours of the palette').toBe((await offer.locator('.psc-chips i').first().evaluate((el) => '#' + getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join(''))))
+    expect(out.scrolls, 'nothing to scroll').toBeLessThanOrEqual(1)
+    expect(out.area, 'the piece is big enough to read').toBeGreaterThanOrEqual(110)
+    expect(out.heading, 'the heading names the piece that is drawn').toBe(out.upright ? PIECE.title : PIECE.titlePhone)
   })
 }
+
+test('Not now goes back to the free scene, and the keyboard stays in the preview', async ({ page }) => {
+  const dialog = await setupPiece(page)
+  await dialog.getByRole('button', { name: 'Not now' }).press('Enter')
+  await expect(dialog.locator('.psc')).toHaveCount(0)
+  await expect(dialog.getByRole('tab', { selected: true })).not.toHaveAccessibleName(/Sample scene/)
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+})
+
+test('without the piece the offer names the scene, and without a price it promises no trial', async ({ page }) => {
+  const dialog = await setupPiece(page, { piece: 404, prices: false })
+  const offer = dialog.locator('.psc-offer[data-piece="false"]')
+  await expect(offer.getByRole('heading', { name: 'Sample scene' })).toBeVisible()
+  await expect(offer.locator('.psc-piece')).toHaveCount(0)
+  await expect(offer.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+  await expect(offer).not.toContainText(/trial|\$/)
+})
 
 test('a scene with one light has no Light and Dark switch, and a short palette still sends five colours', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: '#C2410C', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#C2410C', '#0F766E'], baseColors: ['#C2410C', '#0F766E'], globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [] } })))
