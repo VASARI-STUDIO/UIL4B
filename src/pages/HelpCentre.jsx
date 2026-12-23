@@ -45,6 +45,7 @@ import { snippetAround } from '../utils/learnSearch'
 import '../styles/pages/content.css'
 import '../styles/pages/help.css'
 import '../styles/pages/help-router.css'
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 
 const DEMOS = {
   colour: ColourDemo,
@@ -203,7 +204,7 @@ export default function HelpCentre() {
     <div className="sec cpg hlp">
       <header className="hlp-hero">
         <h1 className="hlp-h1">
-          Open any tool. It starts with something in it.
+          {PAGE_HEADINGS['/learn/help']}
         </h1>
         {/* Opens on SURFACE_LINE.helpOpening — read by id, never typed. */}
         <p className="hlp-lede">{line(SURFACE_LINE.helpOpening)}</p>
