@@ -101,6 +101,7 @@
 [data-theme="dark"] .xk-st .xk-seg button[aria-pressed="true"]{background:var(--v3-ink);color:var(--v3-on-ink)}
 .xk-sbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;min-height:72px;padding:12px 72px 12px 24px}
 .xk-about{color:var(--v3-sec);font-size:13px}.xk-sbar .xk-about{margin-left:auto}
+@media (max-width:1199px){.xk-sbar{row-gap:4px}.xk-sbar .xk-about{flex:0 0 100%;margin-left:0}}
 .xk-rt{position:absolute;top:16px;right:16px}.xk .xk-rt .xk-ib{background:var(--v3-wash)}
 .xk-snote{flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
 .xk-sv{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--v3-wash) transparent}
@@ -131,8 +132,7 @@
 .xk-mine{position:absolute;overflow:hidden;border-radius:10px;pointer-events:none}
 .xk-mine .kps-page{width:100%;height:100%}.xk-mine iframe{inset:auto;pointer-events:none}
 .xk .xk-pg.is-mine{background:transparent}
-.xk-yours{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:999px;background:#1C1D20;color:#F5F5F2;font-size:12px;line-height:18px;font-weight:600}
-@media (max-width:767px){.xk-yours{display:none}.xk .xk-url{height:28px;font-size:12px}}
+@media (max-width:767px){.xk .xk-url{height:28px;font-size:12px}}
 .xk-none{display:grid;place-content:center;gap:4px;height:100%;text-align:center;color:#121418}
 
 /* a short computer window: kit pictures show their first page only */

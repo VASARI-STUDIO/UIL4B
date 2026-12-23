@@ -130,7 +130,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
   // What the pages on show are, said in one line.
-  const about = web ? null : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? 'Log in to see every page in your brand' : 'Sample pages, in our brand'
+  const about = web ? null : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : 'Sample pages, in our brand'
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
@@ -199,7 +199,6 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
             onClick={() => setOne(b.n)}
           >
             {pictures && b.n !== yours && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
-            {b.n === yours && i === 0 && <b className="xk-yours" aria-hidden="true">Your colours</b>}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
           </button>
         ))}

@@ -36,14 +36,13 @@ test('signed out, your own colour page leads the wall, and Sample shows samples 
 
   const first = panel.locator('.xk-pg').first()
   await expect(first).toHaveAccessibleName(/^Open page \d+, .+, in your colours$/)
-  await expect(panel.locator('.xk-yours')).toHaveText('Your colours')
+  await expect(panel.locator('.xk-about:visible')).toHaveText('First page is yours. Log in for the rest')
   await expect(panel.locator('.xk-mine iframe')).toHaveCount(1)
   await expect(whose(panel).getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'true')
 
   await whose(panel).getByRole('button', { name: /Sample/ }).click()
   await expect(mine(panel)).toHaveCount(0)
   await expect(panel.locator('.xk-mine')).toHaveCount(0)
-  await expect(panel.locator('.xk-yours')).toHaveCount(0)
   await expect(panel.locator('.xk-about:visible')).toHaveText('Sample pages, in our brand')
   const pages = await panel.locator('.xk-pg').count()
   await expect(panel.locator('.xk-pg img'), 'every page is a sample picture').toHaveCount(pages)
