@@ -1000,7 +1000,8 @@ html:has(.sc.tf) body .toast.toast { min-height: 44px; max-height: 56px; margin:
   .sc-progress span:not(:last-child)::after { border-top: 2px solid CanvasText; opacity: 1; }
   .sc .sc-colour[data-selected]::after, .sc .sc-phone-role[aria-pressed="true"]::after { border-color: Highlight; outline-color: Canvas; }
 }
-@media (prefers-reduced-motion: reduce) { .sc *, .sc-menu * { scroll-behavior: auto; } }
+html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.sc, .sc-menu) * { scroll-behavior: auto; } }
 .stc .stc-pairs-view .stc-pairsframe { height: auto; overflow: visible; border: 0; padding: 0; }
 
 /* Phone: a Roles pill in the dock and the bottom sheet it opens. */

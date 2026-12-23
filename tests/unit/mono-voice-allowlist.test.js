@@ -339,6 +339,10 @@ const ALLOWED = {
   },
   'pages/semantic-color.css': {
     '.stc code': 'code',
+    '.sc-copy-code': 'code',
+    '.sc .sc-brand input:not([type="color"])': 'hex',
+    '.sc .sc-edit-code > input': 'hex',
+    '.sc-phone-code > :last-child': 'hex',
     '.stc-menu-note code': 'code',
     '.stc .stc-rb-hex': 'hex',
     '.stc .stc-hex': 'hex',

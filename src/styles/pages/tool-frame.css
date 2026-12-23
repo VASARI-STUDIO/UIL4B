@@ -125,6 +125,7 @@
 }
 @keyframes tf-outline { to { --chroma-angle: 360deg; } }
 html[data-reduced-motion="true"] .tf-outline { animation: none; --chroma-angle: 140deg; }
+html[data-reduced-motion="true"] .tf .tf-b { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .tf-outline { animation: none; --chroma-angle: 140deg; }
   html:not([data-reduced-motion="false"]) .tf .tf-b { transition: none; }
