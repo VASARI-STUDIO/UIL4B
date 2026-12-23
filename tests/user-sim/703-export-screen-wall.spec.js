@@ -1,0 +1,218 @@
+// THE EXPORT SCREEN ON THE PALETTE BUILDER: your colours lead the signed-out wall, "This palette" hands over one picture or the CSS,
+// and the screen fits a phone.
+//
+// The kit page route is answered by the real handler (kit-page-route.js), which records every request.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+import { exportPanel, primaryButton, kitCard, filePill, shapeTile } from './export-rows.js'
+import { routeKitPage, pngSize } from './kit-page-route.js'
+
+const HEXES = ['#1F4B8E', '#2E7BB8', '#3FA9A0']
+const BOARD = `/create/palette?c=${HEXES.map((h) => h.slice(1)).join(',')}`
+const TOOLBOOK = '45-uil4b'
+
+async function openExport(page, { url = BOARD } = {}) {
+  watch(page, 'a visitor exporting their palette without an account')
+  await go(page, url)
+  const opener = page.locator('.pnav-export:visible, .pnav-tab--menu:visible').first()
+  await expect(opener).toBeVisible({ timeout: 15000 })
+  if (await opener.evaluate((el) => el.classList.contains('pnav-export'))) await opener.click()
+  else { await opener.click(); await page.locator('.pnav-sheet-row', { hasText: 'Export' }).click() }
+  const panel = exportPanel(page)
+  await expect(panel).toBeVisible({ timeout: 15000 })
+  await panel.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
+  return { panel, opener }
+}
+
+const tab = (panel, name) => panel.getByRole('group', { name: 'What to export' }).getByRole('button', { name, exact: true })
+const whose = (panel) => panel.getByRole('group', { name: 'Whose brand' })
+const mine = (panel) => panel.getByRole('button', { name: /, in your colours$/ })
+const previews = (seen) => seen.filter((r) => r.preview)
+
+test('signed out, your own colour page leads the wall, and Sample shows samples only', async ({ page }) => {
+  const seen = await routeKitPage(page)
+  const { panel } = await openExport(page)
+
+  const first = panel.locator('.xk-pg').first()
+  await expect(first).toHaveAccessibleName(/^Open page \d+, .+, in your colours$/)
+  await expect(panel.locator('.xk-yours')).toHaveText('Your colours')
+  await expect(panel.locator('.xk-mine iframe')).toHaveCount(1)
+  await expect(whose(panel).getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'true')
+
+  await whose(panel).getByRole('button', { name: /Sample/ }).click()
+  await expect(mine(panel)).toHaveCount(0)
+  await expect(panel.locator('.xk-mine')).toHaveCount(0)
+  await expect(panel.locator('.xk-yours')).toHaveCount(0)
+  await expect(panel.locator('.xk-about:visible')).toHaveText('Sample pages, in our brand')
+  const pages = await panel.locator('.xk-pg').count()
+  await expect(panel.locator('.xk-pg img'), 'every page is a sample picture').toHaveCount(pages)
+  expect(seen).toHaveLength(1)
+})
+
+test('the wall and This palette share one page request, and the Image downloads as a PNG', async ({ page }) => {
+  const seen = await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+  expect(seen).toEqual([{ theme: TOOLBOOK, pageId: expect.any(String), preview: true }])
+
+  await tab(panel, 'This palette').click()
+  await expect(panel.locator('.xk-sheet iframe')).toHaveCount(1)
+  await expect(primaryButton(panel)).toHaveText('Download image')
+  expect(seen, 'the picture already drawn for the wall is used again').toHaveLength(1)
+
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), primaryButton(panel).click()])
+  expect(download.suggestedFilename()).toMatch(/\.png$/)
+  const bytes = Buffer.concat(await (await download.createReadStream()).toArray())
+  expect(pngSize(bytes)).toEqual({ width: 2560, height: 1440 })
+  await expect(panel.getByRole('heading', { name: 'Image downloaded' })).toBeFocused()
+  expect(previews(seen)).toHaveLength(1)
+})
+
+test('This palette as Code copies the CSS of the board and asks the server for nothing more', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const seen = await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+  await tab(panel, 'This palette').click()
+  await filePill(panel, 'Code').click()
+  await expect(primaryButton(panel)).toHaveText('Copy CSS')
+  await primaryButton(panel).click()
+  await expect(panel.getByRole('status').filter({ hasText: 'CSS copied.' })).toBeVisible()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  for (const hex of HEXES) expect(copied.toUpperCase()).toContain(hex)
+  expect(copied).toMatch(/--[\w-]+:\s*#[0-9a-f]{6};/i)
+  const shown = await panel.getByRole('region', { name: 'Your CSS' }).locator(':scope > div').allTextContents()
+  expect(shown.join('\n').trim(), 'the screen shows what is copied').toBe(copied.replace(/\r/g, '').replace(/^$/gm, ' ').trim())
+  expect(seen).toHaveLength(1)
+})
+
+test('a Pro kit signed out makes no page request, on the wall or in This palette', async ({ page }) => {
+  const seen = await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+
+  await kitCard(panel, 'Foundry').click()
+  await expect(mine(panel)).toHaveCount(0)
+  await expect(primaryButton(panel)).toHaveText('See Pro plans')
+  await tab(panel, 'This palette').click()
+  await expect(panel.getByText('Sample page from Foundry')).toBeVisible()
+  await expect(primaryButton(panel)).toHaveText('See Pro plans')
+  // a request would leave at once; give it time to reach the route
+  await page.waitForTimeout(500)
+  expect(seen.map((r) => r.theme)).toEqual([TOOLBOOK])
+
+  await primaryButton(panel).click()
+  await expect(panel, 'the Export screen closes for the Pro offer').toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('a colour page that fails leaves the sample wall standing', async ({ page }) => {
+  let asked = 0
+  await page.route(/\/api\/ai\?export=document/, (route) => { asked += 1; return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'build_failed' }) }) })
+  const { panel } = await openExport(page)
+  await expect.poll(() => asked).toBe(1)
+  await expect(panel.locator('.xk-about:visible')).toHaveText('Sample pages, in our brand')
+  await expect(mine(panel)).toHaveCount(0)
+  await expect(panel.locator('.xk-mine')).toHaveCount(0)
+  const pages = await panel.locator('.xk-pg').count()
+  expect(pages).toBeGreaterThan(1)
+  await expect(panel.locator('.xk-pg img')).toHaveCount(pages)
+  await expect(panel.locator('.xk-pg img').first()).toHaveJSProperty('complete', true)
+})
+
+test('a double-click on Download image at 390x600 starts one picture and does not cancel it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  const seen = await routeKitPage(page)
+  let files = 0
+  // the file request is never answered; previews go on to the handler above
+  await page.route(/\/api\/ai\?export=document/, (route) => {
+    if (route.request().postDataJSON()?.preview) return route.fallback()
+    files += 1
+    return undefined
+  })
+  const { panel } = await openExport(page)
+  await tab(panel, 'This palette').click()
+  await expect(panel.locator('.xk-sheet iframe')).toHaveCount(1)
+  await expect.poll(() => seen.length).toBe(1)
+
+  const at = await primaryButton(panel).boundingBox()
+  await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2, { delay: 40 })
+  await expect.poll(() => files).toBe(1)
+  // the second click has landed by now; a cancel would have taken the heading away
+  await page.waitForTimeout(500)
+  await expect(panel.getByRole('heading', { name: 'Making your image' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
+  expect(files).toBe(1)
+})
+
+/** Every control on show in the dialog that is shorter than 40px. */
+const short = (panel) => panel.evaluate((el) => [...el.querySelectorAll('button, a[href], input, select')]
+  .filter((c) => c.checkVisibility({ checkVisibilityCSS: true }) && !c.closest('[inert]'))
+  .map((c) => ({ name: c.getAttribute('aria-label') || c.textContent.trim().slice(0, 40), h: Math.round(c.getBoundingClientRect().height * 10) / 10 }))
+  .filter((c) => c.h > 0 && c.h < 39.5))
+
+const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
+for (const [width, height] of [[390, 664], [390, 600], [360, 640]]) {
+  test(`at ${width}x${height} the main button shows without scrolling, no control is under 40px and the page never scrolls sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await expect(mine(panel)).toHaveCount(1)
+
+    const check = async (where) => {
+      await expect(primaryButton(panel), where).toBeInViewport({ ratio: 1 })
+      expect(await short(panel), where).toEqual([])
+      expect(await sideways(page), where).toBeLessThanOrEqual(0)
+      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth), where).toBeLessThanOrEqual(0)
+    }
+    await check('the whole kit')
+    await filePill(panel, 'Website').click()
+    await check('the website')
+    await filePill(panel, 'Book').click()
+    await kitCard(panel, 'Foundry').click()
+    await check('a Pro kit')
+    await kitCard(panel, 'Toolbook').click()
+    await shapeTile(panel, 'A4').click()
+    await check('A4')
+    await tab(panel, 'This palette').click()
+    await check('this palette as an image')
+    await filePill(panel, 'Code').click()
+    await check('this palette as code')
+  })
+}
+
+test('Escape closes the screen and puts the keyboard back on Export', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  watch(page, 'a keyboard user who opens Export and backs out')
+  await go(page, BOARD)
+  const opener = page.locator('.pnav-export:visible').first()
+  await opener.focus()
+  await page.keyboard.press('Enter')
+  const panel = exportPanel(page)
+  await expect(panel).toBeVisible()
+  await expect(mine(panel)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
+for (const [motion, turns] of [['no-preference', true], ['reduce', false]]) {
+  test(`with motion ${motion}, a picked kit's outline ${turns ? 'turns once' : 'stays still'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await kitCard(panel, 'Foundry').click()
+    await expect(kitCard(panel, 'Foundry')).toHaveAttribute('data-fresh', '')
+    // read in the frame after the pick, while a turn would still be running
+    const running = await kitCard(panel, 'Foundry').evaluate((el) => new Promise((done) => requestAnimationFrame(() => done(
+      el.querySelector('.xk-ring').getAnimations({ subtree: true }).filter((a) => a.animationName && a.playState === 'running' && a.effect.getComputedTiming().activeDuration > 50).map((a) => [a.animationName, a.effect.getComputedTiming().iterations]),
+    ))))
+    if (turns) {
+      expect(running).toHaveLength(1)
+      expect(running[0][1], 'once').toBe(1)
+    } else expect(running).toEqual([])
+  })
+}
