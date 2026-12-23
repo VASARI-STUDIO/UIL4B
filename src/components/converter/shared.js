@@ -95,8 +95,12 @@ export function revealClip(node) {
   const free = window.innerHeight - top - height(document.querySelector('.pnav-tabs'))
     - height(bench?.querySelector('.fc-actionbar')) - height(bench?.querySelector('.fc-rail--bar'))
   const r = node.getBoundingClientRect()
-  const gap = Math.max(0, Math.min(8, free - (stage.getBoundingClientRect().bottom - r.top)))
-  scrollDocTo(Math.max(0, r.top + window.scrollY - top - gap))
+  const s = stage.getBoundingClientRect()
+  // Room to spare leaves a small gap above. Too little, and the switch over the
+  // picture goes under the toolbar first, so the picture itself still shows whole.
+  const spare = free - (s.bottom - r.top)
+  const shift = spare >= 0 ? -Math.min(8, spare) : Math.min(-spare, s.top - r.top)
+  scrollDocTo(Math.max(0, r.top + window.scrollY - top + shift))
 }
 
 // Anything that says the person has moved on by themselves.

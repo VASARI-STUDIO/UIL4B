@@ -12,6 +12,10 @@
 //     -> "stays put" goes red.
 //   - shared.js, useClipReveal: delete the `matchMedia('(max-width: 767px)')` line
 //     in `arm` -> "a wide screen does not move" goes red.
+//   - file-converter.css: drop the 130px floor on `.fc-vstage`
+//     -> "wide enough for Play" goes red.
+//   - file-converter.css: drop `(min-height: 480px)` from the first 767px block
+//     -> "on its side" goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -58,6 +62,24 @@ test.describe('File converter: video room on a phone', () => {
       })
     }
   }
+
+  test('a tall clip stays wide enough for Play on a short phone', async ({ page }) => {
+    watch(page, PERSONA)
+    await page.setViewportSize({ width: 390, height: 600 })
+    await openVideoTab(page)
+    await page.locator('input[type="file"][accept*="video"]').setInputFiles(await makeClip(page, 360, 640))
+    // Browsers drop the Play button from video controls narrower than about 128px.
+    await expect.poll(() => page.locator('.fc-vstage').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(129)
+  })
+
+  test('a phone on its side keeps the picture big enough to crop', async ({ page }) => {
+    watch(page, PERSONA)
+    await page.setViewportSize({ width: 664, height: 390 })
+    await openVideoTab(page)
+    await page.locator('input[type="file"][accept*="video"]').setInputFiles(await makeClip(page, 360, 640))
+    // Two 44px crop handles side by side need more than 88px.
+    await expect.poll(() => page.locator('.fc-vstage').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(180)
+  })
 
   test('the page stays put when the person moved before the clip loaded', async ({ page }) => {
     watch(page, PERSONA)
