@@ -4121,8 +4121,8 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
    one speaks as a status, since it can stand in for the empty message. `to`
    makes the primary control a link to /plans; without it the primary control is
    a button that calls `onAction`. `tease` is the faded rows above the copy: the
-   signed-out band and the search band fill it with IconEndTease, the free band
-   leaves it empty. A blurred row for free viewers is passed here, as long as it
+   signed-out band fills it with IconEndTease while browsing; a search and the
+   free band leave it empty. A blurred row for free viewers is passed here, as long as it
    holds no markup of a pack that viewer may not load (see
    src/utils/lockedPreview.js). */
 function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, tease }) {
@@ -6011,9 +6011,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
      from the grid's width, never from how many cells it holds, so the cut
      cannot feed back into the count it was cut by.
 
-     It is read for every tier, not only the capped one: a signed-in viewer's
-     search can also end in blurred rows (see searchTeaseBand), and an empty
-     grid still resolves its columns, so the rows line up there too. */
+     An empty grid still resolves its columns. */
   const [gridCellH, setGridCellH] = useState(null)
   useLayoutEffect(() => {
     if (gated || isMyIcons) return
@@ -6035,7 +6033,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     || teaseColsFallback(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 760px)').matches)
   // Built-in icons only, from packs this viewer may browse, and not repeating
   // anything already on screen. No network involved.
-  const wantsTease = endKind === 'anon' || teaseBand === 'empty' || teaseBand === 'end'
+  // Only where the grid is being browsed: under a search they would read as wrong results, so a search
+  // ends after its real matches and the band counts the rest in words.
+  const wantsTease = endKind === 'anon' && source !== 'search'
   const teaseCells = useMemo(() => {
     if (!wantsTease) return []
     return pickTeaseIcons({
@@ -6043,14 +6043,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       shownNames: icons.slice(0, visible).map((i) => i.name),
       shownIds: icons.slice(0, visible).map((i) => i.id),
       isReal: packListsName,
-      // A search band draws no more stand-ins than the matches it counts, so
-      // "3 icons match" sits over three faded shapes, not two full rows.
-      count: teaseBand === 'empty' || teaseBand === 'end'
-        ? Math.min(teaseCellCount(teaseCols), searchTease?.total || 0)
-        : teaseCellCount(teaseCols),
+      count: teaseCellCount(teaseCols),
       canSee,
     })
-  }, [wantsTease, teaseBand, searchTease, icons, visible, teaseCols, canSee, builtin])
+  }, [wantsTease, icons, visible, teaseCols, canSee, builtin])
 
   /* THE FREE ROW. A signed-out search that found matches in free-account packs
      shows ONE row of them above the sign-in band: exactly `gridCols` tiles, so
@@ -6898,8 +6894,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               </div>
             )}
 
-            {/* A search with matches in sets above this viewer's tier: the same
-                blurred rows and band the signed-out grid ends in, in place of the
+            {/* A search with matches in sets above this viewer's tier: the band
+                the signed-out grid ends in, without its blurred rows, in place of the
                 empty message ('empty') or of the generic upgrade band ('end').
                 The signed-out band is not repeated; it carries the count itself,
                 below. The way in is Pro whenever any match needs it. */}
@@ -6911,13 +6907,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 action={SEARCH_TEASE_COPY.action[teaseNeed]}
                 to={teaseNeed === 'paid' ? '/plans' : undefined}
                 onAction={() => (teaseNeed === 'paid' ? reportUpgradeGate('icon-search-pro') : openGate('free'))}
-                tease={teaseCells.length > 0 && (
-                  <IconEndTease
-                    cells={teaseCells}
-                    cols={teaseCols}
-                    cellH={gridCellH}
-                  />
-                )}
               />
             )}
             {endKind === 'anon' && (

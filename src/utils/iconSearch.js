@@ -489,6 +489,20 @@ function asker(scopeKey, fetchIds) {
 }
 
 /**
+ * Is this icon really one for the synonym asked? The service matches a word anywhere in a name, so
+ * a short synonym also brings strangers: `bot` for robot finds bottle and bottom. A synonym of up
+ * to three letters must be, or end, a whole part of the name (`signin` counts for `sign in`). The
+ * words typed are never held to this.
+ */
+export function holdsSynonym(id, asked, typed) {
+  const parts = respellName(String(id).split(':')[1] ?? '').split('-').map((part) => part.replace(/\d+$/, ''))
+  const joined = asked.join('')
+  if (asked.length > 1 && parts.some((part) => part.includes(joined))) return true
+  return asked.every((word) => word.length > 3 || typed.includes(word)
+    || parts.some((part) => part === word || part === `${word}s` || (word.length === 3 && part.endsWith(word))))
+}
+
+/**
  * Ask for a query and return the ranked answer. Misspelt words are searched as the words meant.
  *
  *   query     what was typed
@@ -530,7 +544,9 @@ export async function searchIcons({ query, scopeKey = '', fetchIds, packOrder = 
   const typedAnswer = plan.typed ? quiet(ask(plan.typed)) : null
   const [literalIds, typedIds, ...rest] = await Promise.all([literalAnswer, typedAnswer || [], ...variants.map((v) => quiet(ask(v.query)))])
   const requests = 1 + (plan.typed ? 1 : 0) + variants.length
-  const sources = [{ ...literal, ids: literalIds }, ...variants.map((v, i) => ({ ...v, ids: rest[i] }))]
+  const sources = [{ ...literal, ids: literalIds }, ...variants.map((v, i) => (
+    { ...v, ids: v.kind === 'synonym' ? rest[i].filter((id) => holdsSynonym(id, v.words, words)) : rest[i] }
+  ))]
   sources.push({ ...(stem ?? literal), kind: 'spelling', ids: misspeltIds(words, lex, packs) })
 
   if (plan.typed) {
