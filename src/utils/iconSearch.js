@@ -490,16 +490,17 @@ function asker(scopeKey, fetchIds) {
 
 /**
  * Is this icon really one for the synonym asked? The service matches a word anywhere in a name, so
- * a short synonym also brings strangers: `bot` for robot finds bottle and bottom. A synonym of up
- * to three letters must be, or end, a whole part of the name (`signin` counts for `sign in`). The
- * words typed are never held to this.
+ * a short synonym also brings strangers: `bot` for robot finds bottle and bottom, `host` finds
+ * ghost. A synonym of up to three letters must be, or end, a whole part of the name; one of four
+ * must start a part (`signin` counts for `sign in`). The words typed are never held to this.
  */
 export function holdsSynonym(id, asked, typed) {
   const parts = respellName(String(id).split(':')[1] ?? '').split('-').map((part) => part.replace(/\d+$/, ''))
   const joined = asked.join('')
   if (asked.length > 1 && parts.some((part) => part.includes(joined))) return true
-  return asked.every((word) => word.length > 3 || typed.includes(word)
-    || parts.some((part) => part === word || part === `${word}s` || (word.length === 3 && part.endsWith(word))))
+  return asked.every((word) => word.length > 4 || typed.includes(word)
+    || parts.some((part) => (word.length === 4 ? part.startsWith(word)
+      : part === word || part === `${word}s` || (word.length === 3 && part.endsWith(word)))))
 }
 
 /**

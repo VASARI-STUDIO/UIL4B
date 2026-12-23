@@ -94,12 +94,20 @@ test('a short synonym counts only as a word of the name, so a search ends after 
   const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed]))
   assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
   assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
-  assert.deepEqual(held('mail', 'letter', ['mailbox']), ['mailbox'], 'a longer synonym may start a word')
+  assert.deepEqual(held('host', 'server', ['host', 'hosting', 'ghost']), ['host', 'hosting'], 'four letters may start a word, not sit inside one')
   assert.deepEqual(held('bot', 'bot', ['bottle']), ['bottle'], 'the words typed match as the service matches them')
   clearSearchCache()
   const answers = { robots: [], robot: ['tabler:robot'], bot: ['lucide:bot', 'lucide:bottle-wine', 'lucide:panel-bottom'] }
   const { ids } = await searchIcons({ query: 'robots', fetchIds: async (q) => answers[q] ?? [], lexicon: await loadLexicon() })
   assert.deepEqual([...ids].sort(), ['lucide:bot', 'tabler:robot'])
+})
+
+test('a word with a picture of its own leads its wider group', () => {
+  const snow = ['lucide:cloud-snow', 'lucide:mountain-snow', 'tabler:temperature-snow', 'iconoir:snow', 'lucide:thermometer-snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:snowflake']
+  assert.deepEqual(rankIcons(snow, { query: 'snowflake' }).slice(0, 4), ['lucide:snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:thermometer-snowflake'])
+  for (const [word, rival] of [['laptop', 'monitor'], ['server', 'database'], ['clipboard', 'copy'], ['stopwatch', 'timer'], ['plant', 'flower'], ['photo', 'camera'], ['alert', 'bell']]) {
+    assert.equal(rankIcons([`lucide:${rival}`, `lucide:${word}`], { query: word })[0], `lucide:${word}`, word)
+  }
 })
 
 test('a broken heart is not a heart, but the broken-line style of one is', () => {

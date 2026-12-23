@@ -151,7 +151,7 @@ export const ICON_SYNONYM_GROUPS = [
   ['attachment', 'paperclip', 'attach'],
   ['print', 'printer'],
   ['database', 'data', 'storage'],
-  ['server', 'host', 'hosting'],
+  ['server', 'database', 'host', 'hosting'],
   ['cloud', 'cloud-storage'],
   ['code', 'programming', 'developer'],
   ['terminal', 'command-line', 'shell', 'cli'],
