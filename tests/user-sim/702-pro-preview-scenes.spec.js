@@ -193,8 +193,8 @@ test('Escape inside the scene closes the preview, and the same message from else
 // The offer with its piece: the page that draws it is public, and the price comes from the price service.
 const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'Want better sample pages?', line: 'Get them all with Pro, in your colours.' }
 const PRICES = { monthly: { usd: 9 }, yearly: { usd: 48 }, currencyAvailability: { monthly: { usd: true }, yearly: { usd: true } }, source: { monthly: 'live', yearly: 'live' } }
-async function setupPiece(page, { piece = 200, prices = true, as = 'free' } = {}) {
-  await setup(page, { as, row: PIECE })
+async function setupPiece(page, { piece = 200, prices = true, as = 'free', mockups } = {}) {
+  await setup(page, { as, row: mockups ? { ...PIECE, mockups } : PIECE })
   await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
   await page.route('**/api/get-prices*', (r) => (prices ? r.fulfill({ json: PRICES }) : r.fulfill({ status: 503, json: {} })))
   await page.reload()
@@ -258,6 +258,39 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
     }
   })
 }
+
+for (const [width, height] of [[1440, 900], [390, 664]]) {
+  test(`the trial button opens a Plans page that names the mockups, with Yearly chosen, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const dialog = await setupPiece(page, { mockups: 7 })
+    await dialog.locator('.psc-btn').click()
+    await expect(page).toHaveURL(/\/plans$/)
+    const row = page.getByText('Seven mockups in your colours, inside the Palette preview.').locator('visible=true')
+    await expect(row).toHaveCount(1)
+    await expect(page.getByText('Premium mockups', { exact: true }).locator('visible=true')).toHaveCount(1)
+    await expect(page.getByRole('radio', { name: /Yearly/ }).or(page.getByRole('button', { name: /Yearly/, pressed: true })).first()).toBeVisible()
+  })
+}
+
+test('pressing the open row while it is half hidden brings all of it into view', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  const dialog = await setupPiece(page)
+  const row = dialog.locator('.ps-list [aria-selected="true"]')
+  const hidden = () => row.evaluate((el) => {
+    let box = el.parentElement
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    return Math.round(el.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom)
+  })
+  await row.evaluate((el) => {
+    let box = el.parentElement
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    box.scrollTop -= 40
+  })
+  expect(await hidden()).toBeGreaterThan(20)
+  const at = await row.boundingBox()
+  await page.mouse.click(at.x + at.width / 2, at.y + 10)
+  await expect.poll(hidden).toBeLessThanOrEqual(0)
+})
 
 test('Not now goes back to the free scene, and the keyboard stays in the preview', async ({ page }) => {
   const dialog = await setupPiece(page)

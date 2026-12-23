@@ -85,7 +85,8 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
         <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
         <p>{scene.line}</p>
         <Link className="psc-btn" to="/plans">{cta}</Link>
-        <p className="psc-terms">{terms}</p>
+        {/* Where it needs two lines, it breaks between the sentences. */}
+        <p className="psc-terms">{terms.split(/(?<=\.) (?=That)/).map((s, i) => <span key={s}>{i ? ' ' : ''}<span>{s}</span></span>)}</p>
         <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
       </div>
     </section>

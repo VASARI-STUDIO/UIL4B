@@ -80,7 +80,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
                 aria-describedby={s.group ? groupId(s.group) : undefined}
                 tabIndex={on ? 0 : -1}
                 className={on ? 'ps-tab is-on' : 'ps-tab'}
-                onClick={() => onScene(s.id)}
+                onClick={(e) => { onScene(s.id); e.currentTarget.scrollIntoView({ block: 'nearest' }) }}
               >
                 {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, indexKeys.size || 'list')}</span>}
                 <span className="ps-tab-t">
