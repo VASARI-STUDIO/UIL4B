@@ -55,7 +55,24 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
   const [open, setOpen] = useState({})
   const wide = useMediaQuery('(min-width: 1000px)')
   const by = { light, dark }
+  // On a wide window the reasons sit in one line per pair above the table, with one button a role.
+  const fixes = !wide ? [] : light.map((r, ri) => ({
+    role: r.role,
+    reasons: (r.pairs || []).flatMap((lp, i) => {
+      const dp = dark[ri].pairs[i]
+      if (!needsFix(lp) && !needsFix(dp)) return []
+      const { key } = resultOf(lp, dp)
+      const inLight = lp.result === key
+      const failMode = inLight && dp.result === key ? 'both' : inLight ? 'light' : 'dark'
+      return [{ id: lp.id, label: lp.label, text: reasonOf(inLight ? lp : dp, failMode, key === 'large') }]
+    }),
+  })).filter((r) => r.reasons.length)
   if (wide) return <section className="stc-pairs sc-wide-pairs" aria-label="Contrast pairs">
+    {fixes.length > 0 && <ul className="sc-pair-fixes">{fixes.map(({ role, reasons }) => <li key={role}>
+      <span className="stc-pt-dot" style={{ background: baseOf(role) }} aria-hidden="true" />
+      <div><b>{STATE_META[role].label}</b>{reasons.map((x) => <p key={x.id}>{x.label}. {x.text}</p>)}</div>
+      <button type="button" className="stc-pt-hue" aria-label={`Choose a hue for ${STATE_META[role].label}`} onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: role }))}>Choose a hue</button>
+    </li>)}</ul>}
     <table className="sc-pair-grid">
       <caption className="stc-sr">Contrast pairs for the four roles, light and dark</caption>
       <thead><tr><th rowSpan={2} scope="col">Role and pair</th>{light.map((r) => <th key={r.role} colSpan={2} scope="colgroup" style={{ background: baseOf(r.role), color: textColorForBg(baseOf(r.role)) }}>{STATE_META[r.role].label}</th>)}</tr>
@@ -68,7 +85,6 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
           return <td key={`${r.role}-${m}`} data-pair={`${r.role}-${row.id}`} data-result={p.result}>
             <Sample p={p} /><span className="sc-pair-ratio">{rr(p.ratio)}</span>
             <span className={`sc-pair-result is-${p.result}`}><SemIcon name={ICON[p.result]} size={12} />{WORD[p.result]}</span>
-            {needsFix(p) && <span className="stc-pt-fix"><span className="stc-pt-reason">{reasonOf(p, m, p.result === 'large')}</span><button type="button" className="stc-pt-hue" onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: r.role }))}>Choose a hue</button></span>}
           </td>
         }))}
       </tr>)}</tbody>
