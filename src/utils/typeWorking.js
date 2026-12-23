@@ -36,7 +36,7 @@ const USABLE = {
  */
 export function readTypeWorking(projectId, { ratioIds, roundings }) {
   const kept = readKept(DRAFT_KEYS.typeScale, { session: true })
-  const own = kept && (kept.project || '') === (projectId || '') ? kept : {}
+  const own = kept && typeof kept === 'object' && (kept.project || '') === (projectId || '') ? kept : {}
   const usable = (key) => key in own && USABLE[key](own[key])
     && (key !== 'mobileRatioId' || ratioIds.includes(own[key]))
     && (key !== 'rounding' || roundings.includes(own[key]))

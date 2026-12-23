@@ -43,7 +43,7 @@ export function documentDesign(design) {
   const { line, description } = readIdentity(d), kept = keptRamps(d)
   return {
     palette: d.palette, gradient: gradientForDocument(d.gradient), fonts: d.fonts, typeScale: d.typeScale, logo: d.logo,
-    states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale, ...(d.tints.from ? { from: d.tints.from } : null) } : undefined,
+    states: d.states, tints: d.tints && Array.isArray(d.tints.scale) ? { scale: d.tints.scale, ...(d.tints.from ? { from: d.tints.from } : null), ...(typeof d.tints.mark === 'string' ? { mark: d.tints.mark } : null) } : undefined,
     ...(kept.length ? { keptTints: { ramps: kept.map(({ from, scale }) => ({ from, scale })) } } : null),
     identity: line || description ? { ...(line ? { line } : null), ...(description ? { description } : null) } : undefined,
   }

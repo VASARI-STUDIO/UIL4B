@@ -222,7 +222,15 @@ const pickCategory = async (page, name) => {
   await page.getByRole('switch', { name: 'Editable only' }).click()
   await page.keyboard.press('Escape')
 }
-const search = (page, text) => page.getByRole('searchbox', { name: /search icons/i }).fill(text)
+/** Search with Enter and wait for its own answer: until it arrives, the list it replaces is still on screen, and those names can match too. */
+async function search(page, text) {
+  const box = page.getByRole('searchbox', { name: /search icons/i })
+  await box.fill(text)
+  const answer = page.waitForResponse((r) => new URL(r.url()).pathname === '/search', { timeout: 20_000 })
+  await box.press('Enter')
+  await answer
+  await expect(page.getByTestId('ig-status')).not.toHaveClass(/is-busy/, { timeout: 20_000 })
+}
 
 /** The pack's own list has been drawn: the announced count is what the hand-written rules say it should be. */
 const listed = (page, count) => expect(page.locator('#ig-result-count')).toHaveText(`${count.toLocaleString('en-US')} icons`, { timeout: 20_000 })

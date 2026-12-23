@@ -763,6 +763,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const [selMode, setSelMode] = useState(false)
   const anchorRef = useRef(0)
   const stopListRef = useRef(null) // the stop list's scrolling window (see syncStopScroll)
+  // Scrolls the list's own window just far enough to show row `at`.
+  const showStopRow = useCallback((at, smooth) => {
+    const win = stopListRef.current
+    const row = win?.children[at]
+    if (!row) return
+    const top = row.offsetTop
+    const bottom = top + row.offsetHeight
+    let next = win.scrollTop
+    if (top < next) next = top
+    else if (bottom > next + win.clientHeight) next = bottom - win.clientHeight
+    if (next !== win.scrollTop) win.scrollTo({ top: next, behavior: !smooth || prefersReducedMotion() ? 'auto' : 'smooth' })
+  }, [])
   const coarse =useMediaQuery('(pointer: coarse)')
   // On a phone the toolbar row keeps the name, Random and More; Back, Reset and
   // the stop count are off the row (Back and Reset are in More).
@@ -873,6 +885,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const focusStopRef = useRef(null)
   const focusRemovedRowRef = useRef(null)
   const holdListRef = useRef(false)
+  const rowPressRef = useRef(false) // true while a press on a row in Select mode is being handled
 
   // The name of the project this gradient was saved as, for the Spec card.
   const savedName = (projects || []).find((p) => p.id === design?.source?.projectId)?.name
@@ -1905,8 +1918,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const list = stopListRef.current
       const to = list?.querySelector(`.grd-stop-select[data-stop="${activeStop}"]`) || list?.querySelector('.grd-stop-select')
       to?.focus({ preventScroll: true })
+      // The list may have stayed with another row while selecting.
+      if (to) {
+        showStopRow(Number(to.dataset.stop), false)
+        // In the phone sheet the list itself can sit past the sheet's edge. The page behind is locked.
+        if (sheetRef.current?.contains(to)) to.scrollIntoView({ block: 'nearest' })
+      }
     })
-  }, [clearSelection, activeStop])
+  }, [clearSelection, activeStop, showStopRow])
   const startSelecting = useCallback(() => {
     setSelMode(true)
     setPicked([])
@@ -1916,8 +1935,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // The row's click: the end of a long press selects nothing more.
   const clickStop = useCallback((i, e) => {
     if (holdRef.current.fired) { holdRef.current.fired = false; return }
+    if (selMode) {
+      rowPressRef.current = true
+      setTimeout(() => { rowPressRef.current = false }, 0)
+    }
     pressStop(i, e)
-  }, [pressStop])
+  }, [pressStop, selMode])
 
   const dragStop = useCallback((e, idx) => {
     if (e.button != null && e.button > 0) return // a right-click opens the tints menu, not a drag
@@ -2012,16 +2035,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // the page. Instant under reduced motion. Not after Remove was pressed in the list (see removeStops).
   useEffect(() => {
     if (holdListRef.current) { holdListRef.current = false; return }
-    const win = stopListRef.current
-    const row = win?.children[activeStop]
-    if (!row) return
-    const top = row.offsetTop
-    const bottom = top + row.offsetHeight
-    let next = win.scrollTop
-    if (top < next) next = top
-    else if (bottom > next + win.clientHeight) next = bottom - win.clientHeight
-    if (next !== win.scrollTop) win.scrollTo({ top: next, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  }, [activeStop, stops.length])
+    // Deselecting a row in Select mode makes another stop the active one: the list stays with the row just pressed.
+    if (rowPressRef.current) return
+    showStopRow(activeStop, true)
+  }, [activeStop, stops.length, showStopRow])
+  // The phone sheet draws the list afresh each time it opens, at its top.
+  useLayoutEffect(() => {
+    if (!sheetOpen) return
+    showStopRow(activeStop, false)
+    const row = stopListRef.current?.children[activeStop]
+    if (activeStop > 0 && sheetRef.current?.contains(row)) row.scrollIntoView({ block: 'nearest' })
+  }, [sheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
   const selected = stops[activeStop] || stops[0]
@@ -2812,9 +2836,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
           {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. Remove does not:
-              the list would scroll out from under the finger, and the next tap would land on something else. Nor does a lock. */}
+              the list would scroll out from under the finger, and the next tap would land on something else. Nor does a lock,
+              nor a key press, which would scroll the focused row out of sight, nor a tap in Select mode, which adds or removes the row. */}
           <div className="grd-sheet-body" onClick={(e) => {
-            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop-select, .grd-stop-pick')) return
+            if (e.detail === 0 || selMode || !(e.target instanceof Element) || !e.target.closest('.grd-stop-select, .grd-stop-pick')) return
             // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
             const body = e.currentTarget
             requestAnimationFrame(() => {

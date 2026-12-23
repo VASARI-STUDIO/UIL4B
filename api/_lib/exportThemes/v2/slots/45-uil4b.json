@@ -283,7 +283,6 @@
    "limit": 30,
    "pages": [
     "open-colour",
-    "palette",
     "colour-roles",
     "type"
    ],
@@ -2899,9 +2898,13 @@
     "project"
    ]
   },
-  "palette.mark": {
-   "type": "logo",
-   "default": "",
+  "palette.job": {
+   "type": "text",
+   "default": "Panels and the second surface",
+   "size": 18,
+   "lines": 1,
+   "width": 262,
+   "limit": 29,
    "pages": [
     "palette"
    ],
@@ -2910,9 +2913,13 @@
     "project"
    ]
   },
-  "palette.mark2": {
-   "type": "logo",
-   "default": "",
+  "palette.job2": {
+   "type": "text",
+   "default": "The one highlight on a page",
+   "size": 18,
+   "lines": 1,
+   "width": 138,
+   "limit": 27,
    "pages": [
     "palette"
    ],
@@ -2921,273 +2928,26 @@
     "project"
    ]
   },
-  "palette.mark3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark4": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark5": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text": {
-   "type": "text",
-   "default": "Suggested share",
-   "size": 12,
-   "lines": 1,
-   "width": 560,
-   "limit": 31,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-b": {
-   "type": "text",
-   "default": "Bone",
-   "size": 15,
-   "lines": 1,
-   "width": 560,
-   "limit": 30,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b2": {
-   "type": "text",
-   "default": "White",
-   "size": 15,
-   "lines": 1,
-   "width": 160,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b3": {
-   "type": "text",
-   "default": "Ink",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b4": {
-   "type": "text",
-   "default": "Night",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b5": {
-   "type": "text",
-   "default": "Accent",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b6": {
-   "type": "text",
-   "default": "Text 3",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "colour"
-  },
-  "palette.text-b7": {
-   "type": "text",
-   "default": "Hi",
-   "size": 15,
-   "lines": 1,
-   "width": 80,
-   "limit": 7,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text-c": {
-   "type": "text",
-   "default": "The page",
-   "size": 12,
-   "lines": 1,
-   "width": 560,
-   "limit": 31,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-c2": {
-   "type": "text",
-   "default": "Panels",
-   "size": 12,
-   "lines": 1,
-   "width": 160,
-   "limit": 8,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-c3": {
-   "type": "text",
-   "default": "Text",
-   "size": 12,
-   "lines": 1,
-   "width": 80,
-   "limit": 8,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-c4": {
+  "palette.job3": {
    "type": "text",
    "default": "The dark page",
-   "size": 12,
-   "lines": 2,
-   "width": 80,
-   "limit": 16,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-c5": {
-   "type": "text",
-   "default": "The brand blue. Fills, the mark, selected things",
-   "size": 12,
-   "lines": 4,
-   "width": 80,
-   "limit": 48,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.text-c6": {
-   "type": "text",
-   "default": "The quietest text",
-   "size": 12,
-   "lines": 2,
-   "width": 80,
-   "limit": 17,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text-c7": {
-   "type": "text",
-   "default": "The highlight. Once a page, behind dark text",
-   "size": 12,
-   "lines": 4,
-   "width": 80,
-   "limit": 44,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text2": {
-   "type": "text",
-   "default": "Share",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 160,
+   "width": 456,
+   "limit": 47,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
+  "palette.name": {
+   "type": "text",
+   "default": "Bone",
+   "size": 32,
+   "lines": 1,
+   "width": 712,
    "limit": 15,
    "pages": [
     "palette"
@@ -3195,29 +2955,31 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
-  "palette.text3": {
+  "palette.name2": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "White",
+   "size": 26,
    "lines": 1,
-   "width": 80,
-   "limit": 7,
+   "width": 197,
+   "limit": 11,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
-  "palette.text4": {
+  "palette.name3": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "Ink",
+   "size": 22,
    "lines": 1,
-   "width": 80,
+   "width": 138,
    "limit": 8,
    "pages": [
     "palette"
@@ -3225,45 +2987,64 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
-  "palette.text5": {
+  "palette.name4": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "Night",
+   "size": 26,
    "lines": 1,
-   "width": 80,
-   "limit": 8,
+   "width": 403,
+   "limit": 23,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
-  "palette.text6": {
+  "palette.name5": {
    "type": "text",
-   "default": "The colours, by how much they are used",
-   "size": 12,
+   "default": "Accent",
+   "size": 18,
    "lines": 1,
-   "width": 80,
-   "limit": 38,
+   "width": 136,
+   "limit": 11,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour"
   },
-  "palette.text7": {
+  "palette.name6": {
    "type": "text",
-   "default": "Share",
-   "size": 12,
+   "default": "Text 3",
+   "size": 18,
    "lines": 1,
-   "width": 80,
-   "limit": 8,
+   "width": 136,
+   "limit": 11,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.name7": {
+   "type": "text",
+   "default": "Hi",
+   "size": 18,
+   "lines": 1,
+   "width": 136,
+   "limit": 11,
    "pages": [
     "palette"
    ],
@@ -3271,18 +3052,19 @@
     "sample"
    ]
   },
-  "palette.text8": {
+  "palette.title": {
    "type": "text",
-   "default": "The colours, by how much they are used",
-   "size": 44,
+   "default": "Our colours, by share",
+   "size": 38,
    "lines": 1,
-   "width": 1120,
-   "limit": 43,
+   "width": 712,
+   "limit": 22,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "slides.box": {
