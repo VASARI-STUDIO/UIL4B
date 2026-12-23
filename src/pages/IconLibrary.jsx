@@ -47,7 +47,7 @@ import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } 
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
@@ -5029,18 +5029,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
         const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
         const collapsed = glyphs.map(ic => ic.id)
-        // Concept ranking applies to a concept query across packs only. Any other query keeps the
-        // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
-        // first as before; a pack-filtered search keeps the service's order untouched.
-        const ranked = !groupKey && !packFilter && concept
-          ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+        // Best match ordering applies across packs only. A group or pack-filtered search keeps the
+        // order searchIcons built.
+        const ranked = !groupKey && !packFilter
+          ? rankIcons(collapsed, { concept, query: literalQuery, copyCounts: readIconSearchCopyCounts() })
           : collapsed
         const byId = new Map(glyphs.map(glyph => {
           const [pack, name] = glyph.id.split(':')
           return [glyph.id, { ...glyph, pack, name, cdn: true }]
         }))
-        const rankedItems = ranked.map(id => byId.get(id))
-        const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
+        const ordered = ranked.map(id => byId.get(id))
         const items = groupKey
           ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
           : capList(ordered)
