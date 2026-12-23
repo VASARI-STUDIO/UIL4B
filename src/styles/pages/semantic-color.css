@@ -790,7 +790,8 @@
   .pop.cpk-pop.sc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
 .sc-brand-picker:focus-within { outline: 2px solid var(--sc-ink); outline-offset: -2px; }
-.sc-brand-error { display: block; padding: 3px 0; font-size: 12px; line-height: 16px; }
+/* The message takes the label's place, so the field never moves. */
+.sc-brand-error { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sc-summary { align-self: center; padding: 0 40px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
 .sc-bottom--edit { background: var(--v3-ground); color: var(--v3-ink); }
 .sc-editor { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(180px, 1fr); align-content: center; align-items: center; gap: 0 24px; min-width: 0; padding: 6px 16px 6px 20px; }
@@ -925,9 +926,8 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc[data-both] .sc-phone-message .sc-message-copy > span { display: none; }
   .sc-bottom { display: flex; min-height: 56px; }
   .sc-brand { flex: 1; height: 56px; padding: 0 8px 0 16px; }
-  .sc-brand:has(.sc-brand-error) { height: auto; }
   .sc-brand > div { position: relative; }
-  .sc-brand div label { position: absolute; left: 0; top: 7px; font-size: 13px; pointer-events: none; }
+  .sc-brand div :is(label, .sc-brand-error) { position: absolute; left: 0; top: 7px; font-size: 13px; pointer-events: none; }
   .sc .sc-brand input:not([type="color"]) { height: 56px; padding: 20px 0 0; width: min(100%, 18ch); font-size: 20px; border: 0; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sc-ink) 55%, transparent); text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .sc > .sc-summary { flex: none; align-self: stretch; padding: 9px 16px 0; font-size: 13.5px; }
   .sc-phone-actions { display: flex; flex: none; gap: 8px; padding: 8px 16px 6px; }

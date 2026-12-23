@@ -50,12 +50,11 @@ function BrandColour({ value, onChange }) {
     const read = readTypedColour(draft)
     setDraft(null)
     if (read.hex) { onChange(read.hex.toUpperCase()); setError('') }
-    else setError(`${read.reason === 'transparent' ? 'Use a solid colour.' : 'Try #2563EB, rgb() or a name.'} Showing ${value}.`)
+    else setError(read.reason === 'transparent' ? 'Use a solid colour.' : 'Not a colour. Try #2563EB.')
   }
   return <div className="sc-brand" style={{ '--sc-fill': value, '--sc-ink': textColorForBg(value) }}>
-    <div><label htmlFor="sc-brand">Your colour</label><input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
-      onChange={(e) => { setDraft(e.target.value); setError(''); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); accept() } }} />
-      {error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}</div>
+    <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
+      onChange={(e) => { setDraft(e.target.value); setError(''); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); accept() } }} /></div>
     <ColourPicker className="sc-brand-picker" value={value} label="Pick your comparison colour"
       result={<span className="sc-picker-comparison" style={{ background: value, color: textColorForBg(value) }}>Your colour {value}</span>}
       onChange={(hex) => { setDraft(null); setError(''); onChange(hex.toUpperCase()) }}>
