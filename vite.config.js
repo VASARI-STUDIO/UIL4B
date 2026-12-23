@@ -256,8 +256,30 @@ const exportThemesStayOnServer = () => ({
   },
 })
 
+/**
+ * TEST BUILD ONLY. The fixture pages share global.css with the app, so the test
+ * build gives it a file of its own, linked first. The live build keeps it inside
+ * index-*.css, after the header's styles. Where two rules tie, the later one
+ * wins, so a header fault could show on the site and pass every browser test.
+ * This puts the link where the live build has those rules.
+ */
+const liveStyleOrder = () => ({
+  name: 'live-style-order',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      if (!ctx.filename.replace(/\\/g, '/').endsWith('/index.html')) return html
+      const link = (name) => html.match(new RegExp(`[ \\t]*<link[^>]*href="[^"]*/${name}-[^"]*\\.css"[^>]*>\\r?\\n?`))?.[0]
+      const [shared, header] = [link('global'), link('PillNav')]
+      if (!shared || !header) throw new Error('live-style-order: global or PillNav has no style sheet of its own any more; check this plugin is still needed')
+      return html.replace(shared, '').replace(header, header + shared)
+    },
+  },
+})
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), threeDecodersOffOrigin(), exportThemesStayOnServer(), pricingHtml(), learnSearchTextPlugin(), assertFirebaseIsDeferred(), ...(mode === 'test' ? [testSessionDouble()] : [])],
+  plugins: [react(), threeDecodersOffOrigin(), exportThemesStayOnServer(), pricingHtml(), learnSearchTextPlugin(), assertFirebaseIsDeferred(), ...(mode === 'test' ? [testSessionDouble(), liveStyleOrder()] : [])],
   resolve: { alias: firebaseAccessAlias },
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
