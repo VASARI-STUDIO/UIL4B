@@ -32,7 +32,13 @@ import '../../styles/pages/kit-page-sheet.css'
 const PAGE = Object.freeze({ width: 1280, height: 720 })
 const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
-const GATE = 'kit-page-png'
+// What the Pro offer says when a Pro look is asked for as a PNG.
+export const KIT_PAGE_PRO = Object.freeze({
+  gate: 'kit-page-png',
+  eyebrow: 'Pro looks',
+  title: 'Download it in every look',
+  subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
+})
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
 const FIT_CSS = '<style>html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
@@ -41,7 +47,7 @@ const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-function ScaledPage({ html, sample, title, loading = false, label = false }) {
+export function ScaledPage({ html, sample, title, loading = false, label = false }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
@@ -136,12 +142,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [prices])
 
   const openPro = useCallback(() => {
-    openProModal({
-      gate: GATE,
-      eyebrow: 'Pro looks',
-      title: 'Download it in every look',
-      subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
-    })
+    openProModal({ ...KIT_PAGE_PRO })
   }, [openProModal])
 
   const download = async () => {

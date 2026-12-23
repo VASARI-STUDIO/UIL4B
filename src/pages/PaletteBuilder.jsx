@@ -1690,6 +1690,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // user changes anything the effect re-runs and persists as it always did, and
   // a ?c= link, a hand-off or a saved project still persist on mount.
   const pristineRef = useRef(initial.source === 'random')
+  const cssExport = useMemo(() => {
+    const lines = adjusted.map((c, i) => {
+      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
+      return `  --color-${role}: ${c};`
+    })
+    return paletteCss(lines, adjusted)
+  }, [adjusted])
   // Export the adjusted board without persisting an untouched random draw.
   useEffect(() => {
     registerExport({
@@ -1699,9 +1706,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         base: seed, harmony, extraColors: adjusted.slice(ROLES.length),
         locked: [...locked], activeIdx: 0,
       } },
+      css: cssExport,
     })
     return clearExport
-  }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
+  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, registerExport, clearExport])
   const clampedRef = useRef(false)
   // The board shows something that is never saved: a free-cap trim or a Pro trial.
   const displayOnlyRef = useRef(false)
@@ -3096,14 +3104,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // so it can never match a community palette's) is what gets ticked.
     importGalleryPalette(b.colors, `the ${b.name} palette`, brandTickId(b), resolveSystem(b.system || 'custom'))
   }
-
-  const cssExport = useMemo(() => {
-    const lines = adjusted.map((c, i) => {
-      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
-      return `  --color-${role}: ${c};`
-    })
-    return paletteCss(lines, adjusted)
-  }, [adjusted])
 
   // The single export path. Both "Copy CSS variables" (save menu) and the
   // footer's "Copy CSS" are the SAME export reached two ways, so they share one

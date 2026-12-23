@@ -9,6 +9,8 @@ import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
+import PaletteExport from './PaletteExport'
+import { useExport } from '../../contexts/ExportContext'
 import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
@@ -53,6 +55,12 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [one, setOne] = useState(0)
   const [device, setDevice] = useState('desk')
   const [view, setView] = useState('')
+  // "This palette" is offered where the palette builder has handed its live board over, with the CSS it copies itself.
+  const { exportActions } = useExport()
+  const css = !project && exportActions?.path === '/create/palette' ? exportActions.css || '' : ''
+  const [tab, setTab] = useState('kit')
+  const [toolRun, setToolRun] = useState('')
+  const tool = tab === 'tool' && Boolean(css)
   const web = file === 'web'
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
   const fileId = web ? 'guidelines-html' : file === 'PNG' ? 'guidelines-png' : 'guidelines'
@@ -119,6 +127,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   }, [viewKey, dialogRef])
 
   const pickKit = (id) => { if (runner.busy || signingIn) return; runner.reset(); setOne(0); onKit(id) }
+  const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
   const pickFile = (id) => { runner.reset(); setOne(0); setFile(id) }
   const pickOwn = (v) => {
@@ -235,17 +244,25 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       ref={dialogRef}
       data-phone={desk ? undefined : ''}
       data-full={full ? '' : undefined}
-      data-run={run || undefined}
+      data-run={(tool ? toolRun : run) || undefined}
       data-signin={signingIn ? '' : undefined}
     >
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
           {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => setView('')}><Icon d={ICON.l} /></button>}
-          <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+          <h2 className={`xd-title xk-title ${css && !sub ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+          {css && !sub && (
+            <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
+              {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} onClick={() => pickTab(id)}>{text}</button>)}
+            </div>
+          )}
           {!desk && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
         </header>
-        {!desk && stageEl}
-        {!full && (
+        {tool && (
+          <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} />
+        )}
+        {!tool && !desk && stageEl}
+        {!tool && !full && (
           <div className="xk-ch">
             <div className="xk-ch-in" inert={run ? '' : undefined}>
               <section className="xk-mid xk-pk" aria-label="Export options">
@@ -288,7 +305,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             {panel}
           </div>
         )}
-        {desk && stageEl}
+        {!tool && desk && stageEl}
       </div>
     </div>
   )

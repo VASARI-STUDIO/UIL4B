@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { ContentFields } from './ExportSteps'
 import { FREE_KIT } from '../../data/exportThemes'
@@ -25,6 +26,8 @@ export const KIT_FILES = [
 ]
 
 export function KitCards({ kitId, onKit, isPro, loading }) {
+  // The kit the person has just picked: its outline turns once. The one already picked on opening stays still.
+  const [fresh, setFresh] = useState('')
   if (loading) {
     return (
       <div className="xk-grid" aria-busy="true">
@@ -35,7 +38,7 @@ export function KitCards({ kitId, onKit, isPro, loading }) {
   return (
     <div className="xk-grid" role="group" aria-label="Kit">
       {KIT_MENU.map((k) => (
-        <button key={k.id} type="button" className="xk-card" aria-pressed={k.id === kitId} onClick={() => onKit(k.id)}>
+        <button key={k.id} type="button" className="xk-card" aria-pressed={k.id === kitId} data-fresh={fresh === k.id ? '' : undefined} onClick={() => { setFresh(k.id); onKit(k.id) }}>
           <span className="xk-ring">
             <span className="xk-im">
               {[k.sample.lead, ...k.sample.three].map((n, i) => (
