@@ -9,7 +9,7 @@ import { clearLabel, clearPhrase, noFamilyReason } from './library/clearReset'
 import { focusAfterReset } from '../utils/focusAfterReset'
 import useModalDialog from '../hooks/useModalDialog'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
-import { FONT_CATEGORIES, categoryLabel, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
+import { FONT_CATEGORIES, categoryLabel, familyMatches, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
 import { bodyWeight, fontStack, headingWeight, loadFont } from '../utils/googleFonts'
 import useFaceStatus from '../hooks/useFaceStatus'
 // The dialog brings its own styles: Font Pair opens it without the picker.
@@ -302,10 +302,9 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
   const pickable = useMemo(() => filterPickableTypefaces(fonts), [fonts])
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return pickable.filter((font) => {
       if (category !== 'all' && font.category !== category) return false
-      if (q && !font.family.toLowerCase().includes(q)) return false
+      if (!familyMatches(font.family, query)) return false
       return true
     })
   }, [pickable, category, query])

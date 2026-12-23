@@ -1,5 +1,6 @@
+import { mainShapeFor } from '../data/iconMainShapes.js'
 import { COLORED_PACKS } from './iconEditable.js'
-import { iconBaseName } from './iconWeightCollapse.js'
+import { stemWord } from './iconSearch.js'
 
 /** Popularity source hook: replace this reader when server counts are available. */
 export function readIconSearchCopyCounts(storage) {
@@ -10,72 +11,103 @@ export function readIconSearchCopyCounts(storage) {
   } catch { return {} }
 }
 
+// Sets people know best, first. A set not listed comes after these.
+const COMMON_PACKS = ['lucide', 'tabler', 'ph', 'heroicons', 'iconoir', 'mdi', 'material-symbols', 'solar', 'fa6-solid', 'bxs', 'mingcute', 'carbon', 'fluent']
+/** Tiles in the widest first row. */
+const FIRST_ROW = 13
+// Endings that say how a name is drawn, not what it draws.
+const DRAWN = new Set(['regular', 'outline', 'outlined', 'line', 'linear', 'fill', 'filled', 'solid', 'bold', 'thin', 'light', 'medium', 'duotone', 'duo', 'two', 'tone', 'twotone', 'bulk', 'gloss', 'glass', 'broken', 'sharp', 'round', 'rounded', 'stroke'])
+const SAME_DRAWING = new Set(['variant', 'alt', 'simple'])
+const TWO_TONE = /(^|-)(duotone|duo|two-tone|twotone|bulk|gloss|glass|colou?r|colou?red)(-|$)/
+
+/** The name without its trailing style, size and number. */
+function lookOf(name) {
+  const parts = name.split('-')
+  while (parts.length > 1 && (DRAWN.has(parts.at(-1)) || /^\d+$/.test(parts.at(-1)))) parts.pop()
+  return parts.join('-')
+}
+
+const sorted = name => name.split('-').filter(part => !SAME_DRAWING.has(part)).sort().join('-')
+const MARK = /^(brand|logo)-/
 // Whole hyphen-separated parts, so `ice` is in `ice-cream` but not in `price` or `device`.
-function hasParts(base, stem) {
-  return `-${base}-`.includes(`-${stem}-`)
-}
+const hasParts = (name, stem) => `-${name}-`.includes(`-${stem}-`)
+// 0 single colour, 1 two-tone (faint on a dark ground), 2 full colour.
+const toneOf = (pack, name) => (COLORED_PACKS.has(pack) || pack === 'icon-park' || /(^|-)(colou?r|flat)(-|$)/.test(pack) || /-(flat|pop)$/.test(name) ? 2 : pack.endsWith('-twotone') || TWO_TONE.test(name) ? 1 : 0)
 
-function relevance(base, concept, query) {
-  if (concept) {
-    const exact = concept.stems.indexOf(base)
-    const index = exact >= 0 ? exact : concept.stems.findIndex(stem => hasParts(base, stem))
-    return index < 0 ? [concept.stems.length, 1] : [index, base === concept.stems[index] ? 0 : 1]
-  }
-  return [base === query ? 0 : base.startsWith(query) ? 1 : base.includes(query) ? 2 : 3, 0]
-}
-
-/** Literal aliases first, then editable concept lanes, at most three tiles per stem per round. */
+/**
+ * Best match, for a search across every set. In steps: the main drawing for the word, a name that is
+ * the word, close names holding it, names starting with it, names holding it as a whole word, other
+ * close names, names holding one of those, and the rest. Single colour comes before two-tone and
+ * colour, and inside a step one drawing of each look comes before its repeats, then what this
+ * visitor copies and the best-known sets.
+ */
 export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } = {}) {
-  const normalQuery = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-')
-  const words = normalQuery.split('-').filter(Boolean)
+  const typed = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-') || concept?.key || ''
+  // Icons are mostly named in the singular, so robots means robot. A word some icon is named for
+  // (glasses, news) leads as itself, and its singular follows.
+  const singular = typed.split('-').map(stemWord).join('-')
+  const word = singular !== typed && !ids.some(id => lookOf(id.split(':')[1].toLowerCase()) === typed) ? singular : typed
+  const reversed = word.split('-').reverse().join('-')
+  const shape = mainShapeFor(typed) ?? mainShapeFor(word)
+  // A concept word with no entry of its own is led by its first name; an alias or phrase by itself.
+  const main = (shape?.main ?? [word, reversed, ...(typed === concept?.key ? concept.stems.slice(0, 1) : [])]).map(sorted)
+  const near = [...(shape?.near ?? []), ...(concept?.stems ?? [])]
+  const nearSet = new Set(near.map(sorted))
+  const other = new Set((shape?.other ?? []).map(sorted))
+  const stems = [...near, ...(shape?.main ?? [])]
+
+  const stepOf = (look) => {
+    const key = sorted(look)
+    // Struck through or crossed out says the opposite.
+    if (/-(off|slash|x)(-|$)/.test(look) && !hasParts(word, 'off') && !main.includes(key)) return [9, 0]
+    if (other.has(key)) return [8, 0]
+    // A company's mark for an everyday word (the Snowflake company for snow) is a loose match.
+    if (shape && MARK.test(look)) return [7, 0]
+    const at = main.indexOf(key)
+    if (at >= 0) return [0, at]
+    if (look === word || look === typed) return [1, 0]
+    // A listed close name that holds the word (a snow cloud for snow) leads the other names holding it.
+    const holds = look.includes(word)
+    if (nearSet.has(key) && holds) return [2, 0]
+    // The main drawing with something added (a snowflake with a sun) is a thing that holds the word.
+    const added = (shape?.main ?? []).some(stem => stem !== word && look.startsWith(`${stem}-`))
+    // A short word starts too many others (cat in category) unless a new part follows it.
+    if ((word.length > 3 ? look.startsWith(word) : look.startsWith(`${word}-`)) && !added) return [3, 0]
+    if (hasParts(look, word) || (holds && added)) return [4, 0]
+    if (look === singular) return [5, -1]
+    if (nearSet.has(key)) return [5, near.map(sorted).indexOf(key)]
+    if (hasParts(look, singular) || stems.some(stem => hasParts(look, stem))) return [6, 0]
+    return [holds ? 7 : 8, 0]
+  }
+
+  const packRank = pack => (COMMON_PACKS.indexOf(pack) + 1 || COMMON_PACKS.length + 1)
   const items = ids.map((id, index) => {
     const [pack, name] = id.split(':')
-    const base = iconBaseName(name.toLowerCase())
+    const lower = name.toLowerCase()
+    // brand-github and logo-github are the mark itself.
+    const drawn = lookOf(lower)
+    const look = shape ? drawn : drawn.replace(MARK, '')
+    const [step, at] = stepOf(look)
     const count = Number(copyCounts?.[id])
-    // An exact concept key (cold) uses its curated stems; an alias (chiller) or
-    // phrase (up arrow) must not bury the literal artwork under its expansion.
-    const literal = words.length && words.every(word => hasParts(base, word))
-    const literalRank = concept && normalQuery !== concept.key ? (literal ? 0 : 1) : 0
-    return { id, pack, index, score: [literalRank, COLORED_PACKS.has(pack) ? 1 : 0, ...relevance(base, concept, normalQuery), -(Number.isFinite(count) && count > 0 ? count : 0)] }
+    // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
+    const plain = /\d/.test(lower) ? 2 : lower === drawn && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
+    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: name.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
   })
-  const compare = (a, b) => {
-    for (let i = 0; i < a.score.length; i++) if (a.score[i] !== b.score[i]) return a.score[i] - b.score[i]
-    return a.index - b.index
+  // Which repeat of its look each icon is within its step, best-known set first.
+  const seen = new Map()
+  for (const item of [...items].sort((a, b) => b.count - a.count || a.plain - b.plain || a.pack - b.pack || a.length - b.length || a.index - b.index)) {
+    const key = `${item.step}:${item.tone}:${item.look}`
+    item.round = seen.get(key) ?? 0
+    seen.set(key, item.round + 1)
   }
-  items.sort(compare)
-  const result = []
-  for (let start = 0; start < items.length;) {
-    let end = start + 1
-    while (end < items.length && items[start].score.every((value, i) => value === items[end].score[i])) end++
-    const packs = new Map()
-    for (let i = start; i < end; i++) {
-      const item = items[i]
-      if (!packs.has(item.pack)) packs.set(item.pack, [])
-      packs.get(item.pack).push(item.id)
-    }
-    const lanes = [...packs.values()]
-    for (let round = 0; lanes.some(lane => round < lane.length); round++) {
-      for (const lane of lanes) if (round < lane.length) result.push(lane[round])
-    }
-    start = end
-  }
-  if (!concept) return result
-  const byId = new Map(items.map(item => [item.id, item]))
-  const tiers = new Map()
-  for (const id of result) {
-    const { score } = byId.get(id)
-    const tier = `${score[0]}:${score[1]}`
-    if (!tiers.has(tier)) tiers.set(tier, new Map())
-    const lanes = tiers.get(tier)
-    if (!lanes.has(score[2])) lanes.set(score[2], [])
-    lanes.get(score[2]).push(id)
-  }
-  const interleaved = []
-  for (const lanes of tiers.values()) {
-    const lists = [...lanes.values()]
-    for (let offset = 0; lists.some(lane => offset < lane.length); offset += 3) {
-      for (const lane of lists) interleaved.push(...lane.slice(offset, offset + 3))
-    }
-  }
-  return interleaved
+  const within = (a, b) => a.round - b.round || b.count - a.count || a.at - b.at || a.plain - b.plain || a.pack - b.pack || a.length - b.length
+  // The last step (nothing of the word in the name) keeps the order the search built.
+  const order = (a, b) => a.part - b.part || a.tone - b.tone || a.step - b.step
+    || (a.step < 8 ? within(a, b) : 0) || a.index - b.index
+  // The main drawing, then names holding the word (clear ones first), then close names, then the loose ones.
+  for (const item of items) item.part = item.step === 0 ? 0 : item.step < 5 ? 1 : item.step < 7 ? 2 : item.step
+  items.sort(order)
+  // Past the first row, numbered copies of the main drawing give way to the other names.
+  items.forEach((item, i) => { if (item.part === 0 && i >= FIRST_ROW && item.plain === 2) item.part = 2 })
+  return items.sort(order).map(item => item.id)
 }
