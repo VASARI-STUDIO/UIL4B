@@ -16,6 +16,8 @@
 //     -> "wide enough for Play" goes red.
 //   - file-converter.css: drop `(min-height: 480px)` from the first 767px block
 //     -> "on its side" goes red.
+//   - file-converter.css: delete the `.fc .fc-bench--rail .fc-stage-canvas` rules
+//     in the 767px blocks -> "After view of a tall clip" goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -71,6 +73,27 @@ test.describe('File converter: video room on a phone', () => {
     // Browsers drop the Play button from video controls narrower than about 128px.
     await expect.poll(() => page.locator('.fc-vstage').evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(129)
   })
+
+  for (const [width, height] of [[390, 664], [390, 600], [360, 640]]) {
+    test(`the After view of a tall clip shows whole at ${width}x${height}`, async ({ page }) => {
+      watch(page, PERSONA)
+      await page.setViewportSize({ width, height })
+      await openVideoTab(page)
+      await page.locator('input[type="file"][accept*="video"]').setInputFiles(await makeClip(page, 360, 640))
+      await expect.poll(() => hidden(page)).toBeLessThanOrEqual(1)
+      const after = page.locator('.fc-seg--view').getByText('After', { exact: true })
+      // Not click(): that scrolls the page to the switch first, which a tap doesn't.
+      await after.dispatchEvent('click')
+      const canvas = page.locator('.fc-stage-canvas')
+      await expect(canvas).toBeVisible()
+      await expect.poll(() => canvas.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const top = document.querySelector('[data-tool-toolbar]').getBoundingClientRect().bottom
+        const bottom = document.querySelector('.fc-rail--bar').getBoundingClientRect().top
+        return Math.max(0, Math.round(top - r.top), Math.round(r.bottom - bottom))
+      }), { message: 'part of the After picture is covered' }).toBeLessThanOrEqual(1)
+    })
+  }
 
   test('a phone on its side keeps the picture big enough to crop', async ({ page }) => {
     watch(page, PERSONA)

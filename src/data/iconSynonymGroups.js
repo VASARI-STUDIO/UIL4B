@@ -216,6 +216,7 @@ export const ICON_SYNONYM_GROUPS = [
   ['hammer', 'mallet'],
   ['paint', 'brush', 'paintbrush', 'painting'],
   ['palette', 'colour', 'color', 'swatch'],
+  ['chili', 'chilli'],
   ['pen', 'ink', 'draw', 'sketch'],
   ['ruler', 'measure', 'measurement'],
   ['magnet', 'magnetic'],

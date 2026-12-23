@@ -615,9 +615,6 @@ const IcoGrip = () => (
 const IcoMore = () => (
   <Ico><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Ico>
 )
-const IcoSliders = () => (
-  <Ico><path d="M4 21v-7" /><path d="M4 10V3" /><path d="M12 21v-9" /><path d="M12 8V3" /><path d="M20 21v-5" /><path d="M20 12V3" /><path d="M2 14h4" /><path d="M10 8h4" /><path d="M18 16h4" /></Ico>
-)
 const IcoContrast = () => (
   <Ico size={13}><circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M12 7a5 5 0 0 1 0 10" /></Ico>
 )
@@ -1833,7 +1830,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // Every swatch locked leaves nothing to shuffle. Say so, in the same words
     // Font Pair uses, rather than doing nothing.
     if (colors.length > 0 && colors.every((_, i) => locked.has(i))) {
-      toast?.('Every colour is locked. Unlock one to shuffle.')
+      toast?.('Every colour is locked. Unlock one to shuffle.', 'error')
       return
     }
     // Same free-system guard as regen: a free user randomising from a paid/brand
@@ -1854,7 +1851,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     } catch {
       rolled = null
       fresh = ROLES.map(() => hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30)))
-      toast?.('Colour engine fell back to a simple random palette')
+      toast?.('Colour engine fell back to a simple random palette', 'info')
     }
     setColors(prev => prev.map((c, i) => {
       if (locked.has(i)) return c
@@ -2184,7 +2181,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // `viaMenu` is for the phone sheet, whose rows give no click event to read.
   const removeCol = (i, event, viaMenu = false) => {
-    if (colors.length <= 2) { toast?.('A palette needs at least two colours'); return }
+    if (colors.length <= 2) { toast?.('A palette needs at least two colours', 'error'); return }
     if (outIdx != null) return // let the current close animation finish first
     const keyboard = event?.detail === 0
     const fromMenu = viaMenu || event?.currentTarget?.closest?.('.plb-ctx') != null
@@ -2216,7 +2213,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Single insert path for the Add block AND the click-between gaps — gates
   // the caps, shifts locks right, and flags the slot for the grow-in animation.
   const insertAt = (idx, hex) => {
-    if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return false }
+    if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return false }
     if (!isPro && colors.length >= PRO_MAX) {
       // The picture carries the colour being added: the free eight, then this one on the Pro side.
       const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
@@ -2254,7 +2251,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Enforces both caps itself rather than relying on insertAt.
   const insertBetweenMany = (i, n) => {
     const hardRoom = HARD_MAX - colors.length
-    if (n > hardRoom) { toast?.(`Palettes max out at ${HARD_MAX} colours`); return }
+    if (n > hardRoom) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return }
     const ceiling = isPro ? HARD_MAX : PRO_MAX
     const room = ceiling - colors.length
     if (n > room) {
@@ -3124,7 +3121,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const openInGradient = () => {
     closeAllMenus()
     if (!setGradientDraft(adjusted)) {
-      toast?.('A gradient needs two different colours. Add another to the board first')
+      toast?.('A gradient needs two different colours. Add another to the board first', 'error')
       return
     }
     setLiveMsg('Opening your palette in the Gradient Generator')
@@ -3132,7 +3129,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       navigate('/create/gradient')
     } catch {
       resetGradientDraft()
-      toast?.('Couldn’t open the Gradient Generator. Try again')
+      toast?.('Couldn’t open the Gradient Generator. Try again', 'error')
     }
   }
 
@@ -3159,14 +3156,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
 
   const openInTint = (hex) => {
-    if (!setTintDraft([hex])) { toast?.('That colour couldn’t be handed over. Try another'); return }
+    if (!setTintDraft([hex])) { toast?.('That colour couldn’t be handed over. Try another', 'error'); return }
     setTintsIdx(null)
     setLiveMsg(`Opening ${hex} in the Tint Generator`)
     try {
       navigate('/create/tint')
     } catch {
       resetTintDraft()
-      toast?.('Couldn’t open the Tint Generator. Try again')
+      toast?.('Couldn’t open the Tint Generator. Try again', 'error')
     }
   }
 
@@ -3274,7 +3271,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (!queued) {
       // No signed-in user — the local copy stands, and the message says so
       // rather than claiming it reached a reviewer.
-      toast?.('Saved to this browser. Sign in to submit it for review.')
+      toast?.('Saved to this browser. Sign in to submit it for review.', 'info')
       return
     }
     try {
@@ -3287,7 +3284,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // gets its own words, because trying again at once cannot work.
       toast?.(isPostLimit(err)
         ? `${err.message} Your palette is saved in this browser.`
-        : 'Saved locally. We could not reach the review queue. Try again later.')
+        : 'Saved locally. We could not reach the review queue. Try again later.', 'error')
     }
   }
 
@@ -3547,7 +3544,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       back={false}
       bleed
       overflowLabel="Extra tools"
-      overflowIcon="sliders-horizontal"
       data-coach-ring={coachOn && coachBeat === 0 && !seedOnRow ? 'more' : undefined}
       items={toolbarItems}
       primary={(
@@ -3709,7 +3705,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       aria-expanded={pickerIdx === i}
                       onClick={() => openHctPicker(i)}
                     >
-                      <ToolIcon name="sliders-horizontal" size={15} />
+                      <ToolIcon name="pencil-simple" size={15} />
                     </button>
                     {adjusted.length > 1 && (
                       <button
@@ -3809,7 +3805,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       aria-expanded={pickerIdx === i}
                       onClick={() => openHctPicker(i)}
                     >
-                      <ToolIcon name="sliders-horizontal" size={12} />
+                      <ToolIcon name="pencil-simple" size={12} />
                     </button>
                   </div>
                   <div className="plb-role">{role}</div>
@@ -3818,11 +3814,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <span
                   className="plb-aa"
                   title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
-                  aria-label={`${ratio.toFixed(1)}:1 contrast on ${inkWord}`}
+                  aria-label={`${ratio.toFixed(1)}:1 contrast with ${inkWord}`}
                   role="img"
                 >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> on {inkWord}</span>
+                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> with {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (
@@ -4160,7 +4156,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               { id: 'copy', label: 'Copy hex', icon: <IcoCopy />, onSelect: stay(() => onCopy?.(adjusted[i])) },
               { id: 'save', label: 'Save to project', icon: <ToolIcon name="bookmark-simple" size={14} />, onSelect: () => openSaveColour(i) },
               { id: 'seed', label: 'Use as seed', icon: <IcoShuffle />, onSelect: stay(() => setFromSeedInput(adjusted[i])) },
-              { id: 'hct', label: 'Edit in HCT', icon: <IcoSliders />, onSelect: () => openHctPicker(i) },
+              { id: 'hct', label: 'Edit in HCT', icon: <ToolIcon name="pencil-simple" size={15} />, onSelect: () => openHctPicker(i) },
               { id: 'tints', label: 'View tints', icon: <IcoEye />, onSelect: () => openColPanel('tints', i) },
               { id: 'values', label: 'Colour values', icon: <ToolIcon name="swatches" size={14} />, onSelect: () => openColPanel('values', i) },
               { id: 'match', label: 'Nearest named colours', icon: <ToolIcon name="tag" size={14} />, pro: planKnown && !isPro, onSelect: () => openColPanel('match', i) },
@@ -4199,7 +4195,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { onCopy?.(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoCopy /> Copy hex</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openSaveColour(ctxMenu.i)}><ToolIcon name="bookmark-simple" size={14} /> Save to project</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { setFromSeedInput(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoShuffle /> Use as seed</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openHctPicker(ctxMenu.i)}><IcoSliders /> Edit in HCT</button>
+          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openHctPicker(ctxMenu.i)}><ToolIcon name="pencil-simple" size={15} /> Edit in HCT</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('tints', ctxMenu.i)}><IcoEye /> View tints</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('values', ctxMenu.i)}><ToolIcon name="swatches" size={14} /> Colour values</button>
           <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('match', ctxMenu.i)}><ToolIcon name="tag" size={14} /> Nearest named colours{planKnown && !isPro && <span className="plb-ctx-pro">Pro</span>}</button>

@@ -1151,7 +1151,7 @@ export default function Settings({ toast }) {
   const changeRememberDevice = () => {
     const next = !rememberDevice
     if (setRememberDevice(browserStorage(), next)) setRememberDeviceState(next)
-    else toast('Could not save that choice on this browser.')
+    else toast('Could not save that choice on this browser.', 'error')
   }
 
   // Custom profile photo: any user can override their avatar. The picked file
@@ -1217,14 +1217,14 @@ export default function Settings({ toast }) {
     try {
       dataUrl = await processAvatarImage(file)
     } catch (err) {
-      toast(err?.message || 'Could not use that image')
+      toast(err?.message || 'Could not use that image', 'error')
       return
     }
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: dataUrl }, 'photo'), 'Profile photo updated')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.')
+      toast('Your photo could not be saved. Nothing was changed.', 'error')
     } finally {
       setPhotoBusy(false)
     }
@@ -1255,7 +1255,7 @@ export default function Settings({ toast }) {
     try {
       saidSaved(await saveProfile({ photoURL: providerPhoto }, 'photo'), providerPhoto ? 'Photo reset to your account image' : 'Profile photo removed')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.')
+      toast('Your photo could not be saved. Nothing was changed.', 'error')
     } finally {
       setPhotoBusy(false)
     }
@@ -1433,12 +1433,12 @@ export default function Settings({ toast }) {
         const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
         const gap = `Exported, but your ${list} could not be read, so ${missing.length > 1 ? 'they’re' : 'it’s'} not in the file. Try again.`
         setExportGap(gap)
-        toast(gap)
+        toast(gap, 'info')
       } else {
         toast(t('settings.dataExported') || 'Data exported')
       }
     } catch {
-      toast('Could not build your export. Please try again.')
+      toast('Could not build your export. Please try again.', 'error')
     } finally {
       setExporting(false)
     }

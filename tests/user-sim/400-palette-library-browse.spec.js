@@ -44,7 +44,7 @@ test.describe('palette library, desktop', () => {
     await expect(page.locator(CARD)).toHaveCount(0)
     const empty = page.getByRole('status').filter({ hasText: 'No palettes match that combination.' })
     await expect(empty).toBeVisible()
-    await expect(empty).toContainText('Try a broader search, or reset the mood and collection filters.')
+    await expect(empty).toContainText('Try a broader search, or clear the search to see every palette.')
 
     // Focus is somewhere else before Clear, so landing in the search is Clear's doing.
     await page.locator('body').click({ position: { x: 4, y: 4 } })

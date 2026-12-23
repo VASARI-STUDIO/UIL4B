@@ -128,7 +128,7 @@ export default function SpectrumMobile() {
 
         <HomeFinalCall toolkitTo="/projects" />
       </main>
-      <SpectrumFooter toolkitTo="/projects" home pageColumn={false} />
+      <SpectrumFooter toolkitTo="/projects" home />
     </div>
   )
 }

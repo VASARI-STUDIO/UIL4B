@@ -22,15 +22,15 @@ import '../../styles/pages/home-footer.css'
 //
 // WHERE IT DEPARTS FROM THE FILE, AND WHY:
 //
-//   · TWO EXTRA COLUMNS, EXPLORE AND SUPPORT. This is the one footer on every
+//   · EXTRA COLUMNS: PRODUCT, LEARN AND SUPPORT. This is the one footer on every
 //     page, and the old app footer's destinations have to stay reachable
 //     (tests/unit/spectrum-structure.test.js holds that). The
-//     three drawn columns have no room for Discover, Learn, Community,
-//     Principles, Plans and Sitemap, so they share EXPLORE; Help, Info and
+//     three drawn columns have no room for Discover, Plans, Learn, Principles
+//     or Community, so they sit in PRODUCT and LEARN; Help, Info and
 //     Feedback get their own SUPPORT column, with the old footer's heading and
 //     order, so a person looking for help finds it under that name. Both sit
 //     in the same style, before LEGAL.
-//   · ONE PLANS LINK. Explore's /plans is the footer's only Plans link, so the
+//   · ONE PLANS LINK. Product's /plans is the footer's only Plans link, so the
 //     Project column does not repeat it as a #plans anchor.
 //   · CREDITS SITS IN LEGAL, where Cookies was. There is no cookies page, so
 //     Cookies is dropped; /credits is a licence condition (the CC-BY icon sets
@@ -62,15 +62,22 @@ const PROJECT = [
   ['#examples', 'Examples'],
 ]
 
-// EXPLORE — the destinations the old app footer reached that the drawn columns do not.
-const EXPLORE = [
+// PRODUCT and LEARN: the destinations the drawn columns do not reach, sorted by
+// kind. The sitemap sits in the baseline row, not in a column.
+// The two comparison pages are named as their share cards name them, and written
+// out: scripts/compare-copy.mjs is 11KB of page copy the footer would drag into
+// the entry chunk.
+const PRODUCT = [
   ['/discover', 'Discover'],
-  ['/learn', 'Learn'],
-  ['/community', 'Community'],
-  ['/learn/principles', 'Design principles'],
   ['/plans', 'Plans'],
   ...(TOOL_VOTES_ON ? [['/roadmap', 'Roadmap']] : []),
-  ['/sitemap', 'Sitemap'],
+  ['/compare/coolors', 'UI L4B vs Coolors'],
+  ['/compare/guideit', 'UI L4B vs Guideit'],
+]
+const LEARN = [
+  ['/learn', 'Learn'],
+  ['/learn/principles', 'Design principles'],
+  ['/community', 'Community'],
 ]
 
 // SUPPORT — the same three links, heading and order as the old app footer's Support.
@@ -79,11 +86,6 @@ const SUPPORT = [
   ['/info', 'Info centre'],
   ['/feedback', 'Send feedback'],
 ]
-
-// COMPARE — the two comparison pages, named as their share cards name them.
-// They close the Explore column rather than make a sixth one: the grid is sized for five columns (four on /plans).
-// Written out, not read from scripts/compare-copy.mjs: that table is 11KB of page copy the footer would drag into the entry chunk.
-const COMPARE_LINKS = [['/compare/coolors', 'UI L4B vs Coolors'], ['/compare/guideit', 'UI L4B vs Guideit']]
 
 // LEGAL — the design's Privacy and Terms (1625-1626), and Credits where Cookies was.
 const LEGAL = [
@@ -182,11 +184,9 @@ function Sky() {
 // `home` is the homepage's closing look: the rising light, the wordmark, the
 // "Save time" line without a second call to action (the final call above has
 // it), and the Legal column kept at every width. Every other page leaves it off.
-// `pageColumn={false}` drops the "This page" column (the homepage's section
-// anchors) for a page that has none to offer; it only applies with `home`.
 // `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
-export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, pageColumn = true, inApp = false, theme }) {
+export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme }) {
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
@@ -199,7 +199,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
   return (
     <footer
       ref={footerRef}
-      className={home ? `sp-footer sp-footer--home${pageColumn ? '' : ' sp-footer--no-page'}` : `sp-footer${inApp ? ' sp-footer--app' : ''}`}
+      className={home ? 'sp-footer sp-footer--home' : `sp-footer${inApp ? ' sp-footer--app' : ''}`}
       data-theme={theme}
       data-curtain={curtain || undefined}
       onFocus={curtain ? uncoverFooter : undefined}
@@ -229,8 +229,8 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 <li key={groupId}><NavLink to={categoryDestination(groupId)}>{label}</NavLink></li>
               ))}
             </Column>
-            {(pageColumn || !home) && (
-              <Column heading={home ? 'This page' : 'Project'}>
+            {!home && (
+              <Column heading="Project">
                 {PROJECT.map(([hash, label]) => {
                   const href = salesHref(hash, pathname)
                   return (
@@ -243,8 +243,13 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 })}
               </Column>
             )}
-            <Column heading="Explore">
-              {[...EXPLORE, ...COMPARE_LINKS].map(([to, label]) => (
+            <Column heading="Product">
+              {PRODUCT.map(([to, label]) => (
+                <li key={to}><NavLink to={to}>{label}</NavLink></li>
+              ))}
+            </Column>
+            <Column heading="Learn">
+              {LEARN.map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
@@ -271,6 +276,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
         <div className="sp-footer-legal">
           <span className="sp-footer-copy">© {year} UI L4B.</span>
           <FounderNote />
+          <NavLink className="sp-footer-sitemap" to="/sitemap">Sitemap</NavLink>
           {!home && (
             <nav className="sp-footer-legal-links" aria-label="Legal">
               {LEGAL.map(([to, label]) => (

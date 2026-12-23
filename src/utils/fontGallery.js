@@ -297,3 +297,21 @@ export function formatSubsets(subsets) {
     || id.replace(/(^|[-_])([a-z])/g, (_, sep, ch) => (sep ? ' ' : '') + ch.toUpperCase())
   ))
 }
+
+const familyKey = (text) => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+
+/**
+ * Whether a typed search finds a family. Part of the name matches as typed, and
+ * spaces and hyphens don't matter from the start of a word, so "opensans" and
+ * "open-sans" both find Open Sans (but "arial" doesn't find Karia Libre).
+ */
+export function familyMatches(family, query) {
+  const typed = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!typed) return true
+  const name = String(family || '').toLowerCase()
+  if (name.includes(typed)) return true
+  const key = familyKey(typed)
+  if (!key) return false
+  const words = name.split(/[^a-z0-9]+/)
+  return words.some((_, i) => words.slice(i).join('').startsWith(key))
+}
