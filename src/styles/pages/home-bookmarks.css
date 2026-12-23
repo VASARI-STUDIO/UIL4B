@@ -288,7 +288,9 @@
   background: var(--hm-well); overflow: hidden;
 }
 .bmp-win-h { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.bmp-win-c { flex: 1; text-align: right; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
+.bmp-win-c { flex: 1; display: grid; justify-items: end; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
+.bmp-win-c > span { grid-area: 1 / 1; visibility: hidden; }
+.bmp-win-c > span.on { visibility: visible; }
 @media (hover: hover) {
   .bmp .bmp-fold:not(.on):hover { background-color: rgba(var(--hm-ink-rgb), .06); }
   .bmp-card:hover { border-color: rgba(var(--hm-ink-rgb), .24); }
