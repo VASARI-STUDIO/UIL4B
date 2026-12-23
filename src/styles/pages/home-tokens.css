@@ -44,6 +44,17 @@
   }
 }
 
+/* A phone shows about 540px of page between its bars, so the homepage's sections sit 80px apart
+   there (40 below one, 40 above the next), not the 150 to 200 the wider scale leaves. */
+@media (max-width: 767px) {
+  .spectrum.spectrum-home {
+    --section-y: 40px;
+    --section-y-join: 40px;
+    --section-y-compact: 40px;
+    --section-y-close: 48px;
+  }
+}
+
 /* The 104px that clears the sticky nav lives on the page scroller, so it holds
    for an anchor jump, a Lenis glide and keyboard focus alike (focus is kept
    clear of the nav, WCAG 2.4.11). A jump lands a target at its scroll-margin-top
