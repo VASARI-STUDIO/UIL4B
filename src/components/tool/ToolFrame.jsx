@@ -73,6 +73,12 @@ export function FrameMenu({ label = 'More', name, items, feedback = false, class
   const [anchor, setAnchor] = useState(null)
   const navigate = useNavigate()
   const close = useCallback(() => setOpen(null), [])
+  // The phone's Back closes the menu with focus still in the sheet, so once that has gone
+  // focus goes back to the button.
+  useEffect(() => {
+    if (!open) return undefined
+    return () => { window.setTimeout(() => { if (document.activeElement === document.body) anchor?.focus({ preventScroll: true }) }, 200) }
+  }, [open, anchor])
   const rows = feedback
     ? [...items, 'sep', { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }]
     : items
