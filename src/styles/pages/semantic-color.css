@@ -1071,3 +1071,14 @@ html:has(.sc.tf) body .toast.toast { min-height: 44px; max-height: 56px; margin:
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .stc .tp-frame .tp-more { left: 12px; transform: none; }
 }
+
+/* The brand kit walkthrough moves these buttons up into the toolbar, beside Back and More, where the
+   download's words ran off the screen. There it is an icon button, named by its aria-label. */
+@media (max-width: 559.98px) {
+  html.bkit-on .stc .stc-dock .tl-btn--accent { flex: none; width: 44px; padding: 0; }
+  html.bkit-on .stc .stc-dock .stc-dl-label { display: none; }
+}
+/* The title gives way before a button does. */
+@media (max-width: 479.98px) {
+  html.bkit-on .stc .tl-toolbar .tl-title { flex-shrink: 1; min-width: 0; }
+}

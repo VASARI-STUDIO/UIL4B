@@ -64,6 +64,14 @@ test('a piece preloads its page file and picture; only the font tools preload th
   assert.match(extraPreloads('/community/uil4b-icon-set'), /as="image" href="\/[^"]+" type="image\/(avif|webp)"/)
   assert.match(extraPreloads('/create/font-gallery'), /font-catalogue\.json" crossorigin/)
   assert.match(extraPreloads('/create/font-pair'), /font-catalogue\.json/)
+  // The Font Gallery also asks for its first card's picture, on phones only, one per ground, and a file that exists.
+  const strips = [...extraPreloads('/create/font-gallery').matchAll(/as="image" href="([^"]+-m\.avif)" type="image\/avif" media="\(max-width: 767px\) and \(prefers-color-scheme: (light|dark)\)"/g)]
+  assert.deepEqual(strips.map((m) => m[2]), ['light', 'dark'])
+  for (const [, href, ground] of strips) {
+    assert.ok(href.includes(`/${ground}-`), href)
+    assert.ok(existsSync(new URL(`../../public${href}`, import.meta.url)), href)
+  }
+  assert.doesNotMatch(extraPreloads('/create/font-pair'), /as="image"/)
   for (const r of ['/create/palette', '/community', '/community/nobody', '/mobile']) assert.equal(extraPreloads(r), '')
 })
 

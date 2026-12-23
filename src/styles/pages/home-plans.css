@@ -101,7 +101,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 .hpl-note {
   margin: 10px 0 0;
   font-size:calc(14px * var(--ws-t,1));
-  color: rgba(var(--sp-ink-rgb), .56);
+  color: rgba(var(--sp-ink-rgb), .62);
 }
 
 /* The site's spectrum as one hairline across the top: the only colour on the card. */
@@ -127,7 +127,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 }
 .hpl-freelist li { display: flex; gap: 12px; }
 .hpl-freelist svg { flex: none; margin-top: 1px; }
-.hpl-freelist .hpl-minus { color: rgba(var(--sp-ink-rgb), .56); }
+.hpl-freelist .hpl-minus { color: rgba(var(--sp-ink-rgb), .62); }
 
 /* The bottom row: its minimum height and the card's bottom padding put its
    centre on the Pro call to action's. */
@@ -144,7 +144,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   font-size:calc(13px * var(--ws-t,1));
   line-height: 1.4;
   text-wrap: balance;
-  color: rgba(var(--sp-ink-rgb), .56);
+  color: rgba(var(--sp-ink-rgb), .62);
 }
 
 /* ── Buttons and links ───────────────────────────────────────────────────── */

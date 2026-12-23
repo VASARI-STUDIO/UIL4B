@@ -52,12 +52,31 @@ test('a policy or help answer comes before words found only in guide text', () =
   assert.equal(run('how much does it cost', bodies).hits[0].kind, 'job')
 })
 
+test('privacy, your data and signing out lead to the page about them', () => {
+  assert.equal(first('privacy'), 'page:privacy')
+  assert.equal(first('delete my data'), 'page:privacy')
+  assert.equal(first('sign out'), 'page:sign-in')
+  assert.equal(first('log out'), 'page:sign-in')
+  assert.equal(first('logout'), 'page:sign-in')
+})
+
+test('a word with a slip in it finds what the right spelling finds, and says it is the closest', () => {
+  for (const [typed, slug] of [['pasword', 'page:sign-in'], ['refnd', 'page:refunds'], ['cancl subscription', 'page:cancel'], ['subscripton', 'page:cancel']]) {
+    const r = run(typed)
+    assert.equal(r.hits[0]?.article.slug, slug, typed)
+    assert.equal(r.closest, true, typed)
+  }
+  assert.ok(run('expotr').hits.length > 0)
+  assert.equal(run('contrst', { 'colour-contrast': 'contrst' }).hits[0].snippet?.match, 'contrst', 'a word a guide uses is never respelt')
+})
+
 test('every page the search points at has the section it names', () => {
   const terms = read('src/pages/Terms.jsx')
   const info = read('src/pages/InfoCentre.jsx')
+  const privacy = read('src/pages/Privacy.jsx')
   for (const p of HELP_PAGES) {
     const [path, id] = p.to.split('#')
-    assert.ok((path === '/terms' ? terms : info).includes(`id: '${id}'`), p.to)
+    assert.ok(({ '/terms': terms, '/info': info, '/privacy': privacy }[path]).includes(`id: '${id}'`), p.to)
   }
 })
 
