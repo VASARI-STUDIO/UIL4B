@@ -150,3 +150,29 @@ test('when the plan cannot be read and the server says no, the scene is locked',
   await expect(dialog.getByRole('link', { name: 'See plans' })).toBeVisible()
   await expect(dialog.locator('iframe')).toHaveCount(0)
 })
+
+test('signing out with a Pro scene open takes the scene away', async ({ page }) => {
+  await setup(page, { as: 'pro' })
+  const dialog = await openPreview(page)
+  await pickSample(dialog)
+  await expect(page.frameLocator('iframe.psc-frame').locator('body')).toHaveAttribute('data-painted', /#/)
+  await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+  await expect(page.locator('iframe.psc-frame')).toHaveCount(0)
+  await expect(dialog.getByRole('link', { name: 'See plans' })).toBeVisible()
+})
+
+test('Escape inside the scene closes the preview, and the same message from elsewhere does not', async ({ page }) => {
+  await setup(page, { as: 'pro' })
+  const dialog = await openPreview(page)
+  await pickSample(dialog)
+  const body = page.frameLocator('iframe.psc-frame').locator('body')
+  await expect(body).toHaveAttribute('data-painted', /#/)
+  await page.evaluate(() => new Promise((done) => {
+    window.addEventListener('message', () => setTimeout(done, 100), { once: true })
+    window.postMessage({ source: 'uil4b-preview', type: 'escape' }, '*')
+  }))
+  await expect(dialog).toBeVisible()
+  await body.click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})

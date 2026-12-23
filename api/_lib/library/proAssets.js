@@ -38,7 +38,7 @@ const TYPES = {
 
 export const PRO_ASSET_KINDS = Object.freeze(Object.keys(MODULES))
 const PROMPT_ID = /^c-\d{1,4}$/
-const IDS = {
+export const PRO_ASSET_IDS = {
   poster: PROMPT_ID,
   anim: PROMPT_ID,
   page: PROMPT_ID,
@@ -70,7 +70,7 @@ export async function serveProAsset(req, res, deps) {
   if (!Object.hasOwn(MODULES, kind)) {
     return res.status(400).json({ error: `Unknown preview kind — expected one of: ${PRO_ASSET_KINDS.join(', ')}` })
   }
-  if (typeof id !== 'string' || !IDS[kind].test(id)) return res.status(400).json({ error: 'Bad preview id' })
+  if (typeof id !== 'string' || !PRO_ASSET_IDS[kind].test(id)) return res.status(400).json({ error: 'Bad preview id' })
 
   const previews = await (deps.loadPreviews ?? defaultLoad)(kind)
   if (!previews) {

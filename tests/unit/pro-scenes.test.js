@@ -5,7 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { proSceneById, proScenesFor } from '../../src/data/proScenes.js'
 import { DEFAULT_SCENE, openingScene, sceneById } from '../../src/data/palettePreviewScenes.js'
-import { SCENE_MAX_BYTES, previewModules } from '../../scripts/fetch-pro-data.mjs'
+import { PRO_ASSET_IDS } from '../../api/_lib/library/proAssets.js'
+import { PREVIEW_MODULES, SCENE_MAX_BYTES, previewModules } from '../../scripts/fetch-pro-data.mjs'
 import { STILL_W } from '../../scripts/library/scene-still.mjs'
 import { createProAsset } from '../../src/utils/proAsset.js'
 
@@ -76,4 +77,8 @@ test('Try again asks the server once more for a scene it did not have', async ()
   assert.equal(await store.loadProAsset('scene', 'palette-sample', 'u'), 'unavailable')
   assert.equal(calls, 1)
   assert.equal(await store.loadProAsset('scene', 'palette-sample', 'u', { again: true }), 'ready')
+})
+
+test('the build and the server agree on what a scene id looks like', () => {
+  assert.equal(String(PREVIEW_MODULES.scene.id), String(PRO_ASSET_IDS.scene))
 })
