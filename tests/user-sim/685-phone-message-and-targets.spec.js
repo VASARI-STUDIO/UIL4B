@@ -15,7 +15,7 @@
 //     preview tabs take a 44px tap" fails.
 
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, homeSectionsLoaded, restingScrollY } from './helpers.js'
 
 const raise = (page, message, type = 'success') => page.evaluate(
   (detail) => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail })),
@@ -99,13 +99,13 @@ test.describe('tap targets on a touch tablet', () => {
 
   test('the preview tabs take a 44px tap', async ({ page }) => {
     await go(page, '/')
-    // The sections below the first screen arrive on the first scroll.
-    await page.mouse.wheel(0, 700)
+    // Loaded by a key press, not a wheel: the page's smooth scroll keeps writing
+    // its own position for a while and would carry the tab off screen again.
+    await homeSectionsLoaded(page)
     const tab = page.locator('.ht-tabs [role="tab"]').first()
-    await expect(tab).toBeAttached()
-    // Sections above can still arrive and move it, so each try scrolls to it again.
+    await tab.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await restingScrollY(page, 'the page, with the tab centred')
     await expect.poll(() => tab.evaluate((el) => {
-      el.scrollIntoView({ block: 'center', behavior: 'instant' })
       const r = el.getBoundingClientRect()
       const x = r.left + r.width / 2
       const y = r.top + r.height / 2
