@@ -30,6 +30,8 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
     return null
   }
   const type = (raw) => {
+    // A refused code goes back to the colour from before this edit, not from before the field was opened.
+    if (draft === null) before.current = { hex: baseHex, role: api.roles[role] }
     setDraft(raw)
     if (HEX.test(raw.trim())) {
       const wrong = take(raw.trim().replace(/^#?/, '#'))
@@ -61,7 +63,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
       <div className="sc-edit-code">
         <input ref={code} id={`sc-code-${role}`} aria-label={`${meta.label} hex`} type="text" spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? baseHex}
-          onChange={(e) => type(e.target.value)} onFocus={() => { before.current = { hex: baseHex, role: api.roles[role] } }} onBlur={leave}
+          onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
         <ColourPicker className="sc-role-picker" value={baseHex} label={`Pick ${meta.label} colour`} result={result}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
