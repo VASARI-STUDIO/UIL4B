@@ -45,6 +45,18 @@ lock | lock | | unlock
 shield | shield | security shield-check |
 key | key | | keyboard
 star | star | |
+robots | robot | | robot-off bot-off bot-x
+anchors | anchor | |
+crowns | crown | | crown-off
+rockets | rocket | | rocket-off
+umbrellas | umbrella | | umbrella-off
+github | github brand-github logo-github | brand-github logo-github |
+facebook | facebook brand-facebook logo-facebook | brand-facebook logo-facebook |
+youtube | youtube brand-youtube logo-youtube | brand-youtube logo-youtube |
+coffee cup | coffee-cup coffee | | cup-off
+shopping carts | shopping-cart | | shopping-bag
+news | newspaper news | | plus
+canvas | canvas | |
 check | check | tick done |
 close | x | close | cross
 plus | plus | add |
@@ -82,7 +94,7 @@ like | thumbs-up | like |
 fingerprint | fingerprint | |
 mic | microphone | mic |
 send | send | paper-plane |
-`.trim().split('\n').map(line => line.split('|').map(part => part.trim().split(' ').filter(Boolean)))
+`.trim().split('\n').map(line => line.split('|').map((part, i) => (i ? part.trim().split(' ').filter(Boolean) : [part.trim()])))
 
 const run = await loadSearch(process.env.ICON_SEARCH_ROOT)
 const name = tile => tile.id.split(':')[1]
@@ -100,10 +112,11 @@ for (const [[word], first, wanted, unwanted] of CASES) {
   })
 }
 
-test('no curated word asks the service more than five times', async () => {
+test('one word asks the service at most five times, two words six', async () => {
   for (const [[word]] of CASES) {
-    assert.ok(expandQuery(word).terms.length <= 3, word)
-    assert.ok((await run(word)).requests.length <= 5, word)
+    const extra = word.includes(' ') ? 1 : 0
+    assert.ok(expandQuery(word).terms.length <= 3 + extra, word)
+    assert.ok((await run(word)).requests.length <= 5 + extra, word)
   }
 })
 
