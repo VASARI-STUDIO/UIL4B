@@ -54,7 +54,7 @@ test('status: each state gives its light and dark code, with ratios that read, a
       const real = ratio(hex, on === 'light' ? '#FFFFFF' : '#121614')
       assert.equal(r, cut(real)); assert.ok(real >= 4.5, `${hex} on ${on}`)
     }
-    if (!states) assert.equal(count(texts, `Your colour, step ${base}`), 4)
+    if (!states) assert.equal(texts.filter((s) => /^(Your colour|Yours), step 500$/.test(s)).length, 4)
     else assert.ok(texts.some((s) => s.endsWith('step 600') || s.endsWith('from your 600')))
   }
 })

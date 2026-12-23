@@ -2,6 +2,7 @@
 import { t, rect, page, C, contrast } from './tokens.js';
 import { faceFor, wrap, measure, widestWord } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID } from './pages12.js';
+import { oklch } from '../../08_v2_book/lib/tones.js';
 import { nc, folio, section } from './pages14.js';
 
 export const PAGES = {};
@@ -30,18 +31,21 @@ export const title = (P, th, c, text, w, z, max = 3) => {
   const f = fit(th, text, w, [z, z - 4, z - 8, z - 12, 24, 20], { wt: th.type.displayWeight, max, role: 'display' });
   return { n: f.n, l: f.size + 4, html: p(P, c, f.size, f.size + 4, text, { id: 'title', f: 'd', wt: th.type.displayWeight, ls: -0.015, w, st: `text-wrap:balance;${f.st}` }) };
 };
-export const kick = (P, th, c, w) => { const f = fit(th, th.brand.name, w, [18, 16, 14, 12], { max: 1 }); return calc(P, c, f.size, 24, th.brand.name, { wt: 600, w, st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }); };
+// the brand's name: one line, or as many as it needs at 16, always whole
+export const kickFit = (th, w) => { const f = fit(th, th.brand.name, w, [18, 16], { max: 1 }), one = f.n === 1; return one ? { ...f, st: '', line: 24, h: 24 } : { ...f, line: 20, h: f.n * 20 }; };
+export const kick = (P, th, c, w) => { const f = kickFit(th, w); return calc(P, c, f.size, f.line, th.brand.name, { wt: 600, w, st: f.st }); };
 // where the Free credit sits on a page drawn on its own; CREDIT_W is the room the brand's name leaves it
 export const CREDIT_W = 140;
 export const creditAt = (html, at) => html.replace('style="', `style="${Object.entries({ bottom: 'auto', ...at }).map(([k, v]) => `--credit-${k}:${v === 'auto' ? v : `${v}px`};`).join('')}`);
 export const col = (html, st = '') => `<div style="display:flex;flex-direction:column;${st}">${html}</div>`;
 // a coloured area with its text inside a padding
 export const area = (P, b, html, pad, st = 'flex-direction:column;justify-content:space-between;') => rect(P, { x: b.x, y: b.y, w: b.w, h: b.h, bg: b.hex, html: `<div style="box-sizing:border-box;height:100%;padding:${pad};display:flex;${st}">${html}</div>`, st: 'overflow:hidden;' });
-// a quiet line wherever two neighbours are too close to tell apart
+// a quiet line wherever two neighbours are too close to tell apart: as light as each other, and the same hue
+const sameHue = (a, b) => { const [p, q] = [a, b].map((x) => { const o = oklch(x), r = (o.h * Math.PI) / 180; return [o.c * Math.cos(r), o.c * Math.sin(r)]; }); return Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05; };
 export function seams(P, boxes, least = 1.12) {
   let out = '';
   for (const a of boxes) for (const b of boxes) {
-    if (a === b || contrast(a.hex, b.hex) >= least) continue;
+    if (a === b || contrast(a.hex, b.hex) >= least || !sameHue(a.hex, b.hex)) continue;
     const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w), y0 = Math.max(a.y, b.y), y1 = Math.min(a.y + a.h, b.y + b.h), st = 'opacity:.25;';
     if (a.x + a.w === b.x && y1 > y0) out += rect(P, { x: b.x, y: y0, w: 1, h: y1 - y0, bg: inkOn(b.hex), cls: 'hl', st });
     if (a.y + a.h === b.y && x1 > x0) out += rect(P, { x: x0, y: b.y, w: x1 - x0, h: 1, bg: inkOn(b.hex), cls: 'hl', st });
@@ -83,6 +87,7 @@ PAGES.palette = page((P, g, ctx, th) => {
   const band = equal ? (a4 ? 176 : 128) : 0, h = H - foot - band, head = n === 1 ? 'Our colour' : equal ? 'Our colours, in equal parts' : 'Our colours, by share';
   const others = n === 2 ? `The other one takes the rest, about ${Math.round(rest[0].sh)}%.` : `The other ${WORDS[n - 1] || n - 1} share the rest evenly, about ${Math.round(rest[0]?.sh)}% each.`;
   const say = [n > 1 && even ? `${first.sh}% of the design.` : '', first.job ? `${first.job}.` : '', n > 1 && even ? others : ''].filter(Boolean).join(' ');
+  let top = 32;
   const boxes = [], ground = C.bone, kw = (w) => (a4 && ctx.single ? w - CREDIT_W : w);
   let body = '';
 
@@ -98,13 +103,14 @@ PAGES.palette = page((P, g, ctx, th) => {
     const gap = '<div style="height:12px"></div>', part = n === 1 ? 1 : first.sh / 100;
     lead.w = a4 ? W : Math.max(n === 1 ? W : 243, Math.round(W * part)); lead.h = a4 ? Math.round(h * part) : h;
     if (a4 && lead.h < 270) {
+      top = 24;
       const lw = 418, rw = W - 64 - lw - 32, T = title(P, th, ink, head, lw, 32, 1), who = id(first, ink, 28, rw), f = fit(th, say, lw, [18, 17, 16], { wt: 400, max: 4 });
-      lead.h = Math.max(lead.h, 48 + 24 + 12 + T.l + 8 + f.n * 24, 48 + 32 + who.h);
+      lead.h = Math.max(lead.h, 48 + kickFit(th, kw(lw)).h + 12 + T.l + 8 + f.n * 24, 48 + 32 + who.h);
       body += area(P, lead, col(kick(P, th, ink, lw) + gap + T.html + '<div style="height:8px"></div>' + p(P, ink, f.size, 24, say, { fixed: true, id: undefined, w: lw })) + col(who.html, 'justify-content:flex-end;'), '24px 32px', 'gap:32px;');
     } else {
       const lw = lead.w - 2 * side, sw = Math.min(lw, 350), oneLine = a4 && wide(th, say, 18) <= sw, who = id(first, ink, a4 ? 36 : 32, a4 && say ? lw - sw - 32 : lw), T = title(P, th, ink, head, lw, a4 ? 40 : 38);
       const big = figure ? calc(P, ink, 56, 60, `${first.sh}%`, { wt: 600 }) : '';
-      if (a4) lead.h = Math.max(lead.h, 64 + 36 + T.n * T.l + 20 + who.h + (big ? 60 : 0));
+      if (a4) lead.h = Math.max(lead.h, 64 + 12 + kickFit(th, kw(lw)).h + T.n * T.l + 20 + who.h + (big ? 60 : 0));
       const words = say ? p(P, ink, 18, 24, say, { fixed: true, id: undefined, w: sw, st: `margin-top:16px;${oneLine ? 'text-align:right;' : ''}` }) : '';
       body += area(P, lead, col(kick(P, th, ink, kw(lw)) + gap + T.html) + (a4 ? `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">${col(big + who.html)}${words}</div>` : col(big + who.html + words)), `${side}px`);
     }
@@ -123,18 +129,21 @@ PAGES.palette = page((P, g, ctx, th) => {
       return row.map((c, i) => {
         const w = ws[i], narrow = w < 250, iw = w - 2 * side, pct = figure ? `${c.sh}%` : '', nw = pct && !narrow ? iw - 12 - Math.ceil(wide(th, pct, 26, 600) * 1.03) : iw;
         const f = fit(th, c.name, nw, NAMES.filter((s) => s <= (narrow ? 22 : 26)));
-        return { c, w, iw, nw, narrow, pct, f, need: 48 + f.n * (f.size + 4) + (pct && narrow ? 30 : 0) + 60 + 4 };
+        const need = 48 + f.n * (f.size + 4) + (pct && narrow ? 30 : 0) + 60 + 4, lines = (z) => (c.job ? wrap(c.job, faceFor(th, 'body', 400), z, iw * EDGE, 0).length : 0);
+        return { c, w, iw, nw, narrow, pct, f, need, jobs: c.job ? [[18, 24], [16, 20]].map(([z, l]) => ({ z, l, h: 4 + lines(z) * l })) : [] };
       });
     });
-    const hs = spread(rh, [...rows.map((r) => r.reduce((a, c) => a + c.sh, 0)), ...thin.map((c) => c.sh)], [...laid.map((r) => Math.max(...r.map((q) => q.need))), ...thin.map(() => 36)]);
+    // a row makes room for its colours' jobs, unless the page has none to give
+    const thinH = thin.length * 36, full = laid.map((r) => Math.max(...r.map((q) => q.need + (q.jobs[1]?.h || 0)))), roomy = full.reduce((a, b) => a + b, thinH) <= rh;
+    const hs = spread(rh, [...rows.map((r) => r.reduce((a, c) => a + c.sh, 0)), ...thin.map((c) => c.sh)], [...(roomy ? full : laid.map((r) => Math.max(...r.map((q) => q.need)))), ...thin.map(() => 36)]);
     let y = Y0;
     laid.forEach((row, ri) => {
       let x = X0; const tall = hs[ri];
-      row.forEach(({ c, w, iw, nw, narrow, pct, f, need }) => {
-        const k = inkOn(c.hex), b = { x, y, w, h: tall, hex: c.hex }, jl = c.job ? wrap(c.job, faceFor(th, 'body', 400), 18, iw * EDGE, 0).length : 0;
+      row.forEach(({ c, w, iw, nw, narrow, pct, f, need, jobs }) => {
+        const k = inkOn(c.hex), b = { x, y, w, h: tall, hex: c.hex }, fits = jobs.find((q) => need + q.h <= tall);
         const name = p(P, k, f.size, f.size + 4, c.name, { id: 'name', wt: 600, w: nw, st: f.st }), share = pct ? calc(P, k, narrow ? 22 : 26, 30, pct, { wt: 600 }) : '';
         const top = narrow ? name + share : `<div style="display:flex;justify-content:space-between;gap:12px">${name}${share}</div>`;
-        const job = jl && need + 4 + jl * 24 <= tall ? p(P, k, 18, 24, c.job, { id: 'job', w: iw, st: 'margin-top:4px;' }) : '';
+        const job = fits ? p(P, k, fits.z, fits.l, c.job, { id: 'job', w: iw, st: 'margin-top:4px;' }) : '';
         body += area(P, b, col(top + job) + col(val(P, k, narrow ? 24 : 30, 36, c.hex) + calc(P, k, one(th, reads(c.hex), iw, 18), 24, reads(c.hex))), `24px ${side}px`);
         boxes.push(b); x += w;
       });
@@ -152,7 +161,7 @@ PAGES.palette = page((P, g, ctx, th) => {
   // ---- the foot: the text and page colours, when the kit had to add them
   const k = inkOn(ground), added = [[th.pal?.ink?.hex, 'Text and lines'], [th.pal?.ground?.hex, 'Most pages']].flatMap(([hex, job]) => { const c = all.find((x) => x.added && x.hex === String(hex).toUpperCase()); return c ? [{ ...c, job }] : []; });
   const f = { x: 0, y: H - foot, w: W, h: foot, hex: ground }, gap = a4 ? 10 : 12, before = a4 ? 14 : 32;
-  const both = added.length === 2 ? `${ratio(contrast(added[0].hex, added[1].hex))} together` : '', room = W - side - 150 - added.length * (32 + before + 2 * gap);
+  const both = added.length === 2 ? `${ratio(contrast(added[0].hex, added[1].hex))} together` : '', room = W - side - (a4 && ctx.single ? side : 150) - added.length * (32 + before + 2 * gap);
   let z = 16; while (z > 11 && wide(th, 'Added by the kit', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
   const entry = (c) => `<i style="flex:none;box-sizing:border-box;width:32px;height:32px;border-radius:50%;margin-left:${before}px;background:${c.hex};${contrast(c.hex, ground) < 1.5 ? `border:1px solid ${k}3D;` : ''}"></i>`
     + col(`<div style="display:flex;gap:4px">${p(P, k, z, 22, c.name, { id: 'name', wt: 600 })}${val(P, k, z, 22, c.hex)}</div>${calc(P, k, z, 22, c.job)}`);
@@ -160,5 +169,5 @@ PAGES.palette = page((P, g, ctx, th) => {
   boxes.push(f);
   const html = section(g, ctx, ground, k, body + seams(P, boxes));
   if (!ctx.single) return html;
-  return creditAt(html, a4 ? { top: equal ? 24 : 32, right: equal ? 24 : 32 } : { bottom: 24, right: 20 });
+  return creditAt(html, a4 ? { top: equal ? 24 : top, right: equal ? 24 : 32 } : { bottom: 24, right: 20 });
 }, 'bone');

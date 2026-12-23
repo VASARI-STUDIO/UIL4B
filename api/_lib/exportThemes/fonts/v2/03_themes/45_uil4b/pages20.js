@@ -50,7 +50,7 @@ PAGES['status-colours'] = page((P, g, ctx, th) => {
     [[light[key], CARD, 'light'], [dark[key], PHONE, 'dark']].forEach(([tone, on, word], j) => {
       const hex = tone.hex.toUpperCase(), c = inkOn(hex), b = { x: x + j * half, y, w: half, h, hex }, iw = half - 40, mine = String(tone.step) === base;
       const other = String((j ? light : dark)[key].step) === base;
-      const step = mine ? `Your colour, step ${base}` : j && !other ? `Step ${tone.step}, from your ${base}` : `Step ${tone.step}`;
+      const step = mine ? (wide(th, `Your colour, step ${base}`, 16) <= iw ? `Your colour, step ${base}` : `Yours, step ${base}`) : j && !other ? `Step ${tone.step}, from your ${base}` : `Step ${tone.step}`;
       body += area(P, b, (j ? '<span></span>' : calc(P, c, one(th, name, iw, 24, 600), 28, name, { wt: 600 })) + col(val(P, c, a4 ? 24 : 28, 34, hex) + calc(P, c, one(th, step, iw, 16), 22, step) + calc(P, c, 16, 22, `On ${word} ${ratio(contrast(hex, on))}`)), '20px');
       boxes.push(b);
     });
@@ -80,7 +80,7 @@ PAGES['tint-steps'] = page((P, g, ctx, th) => {
     const from = Math.round(pos); pos += i === at ? big : small;
     const len = Math.round(pos) - from, k = inkOn(hex), b = a4 ? { x: 0, y: from, w: W, h: len, hex } : { x: from, y: 0, w: len, h: H, hex };
     if (i === at) {
-      credit = a4 ? { top: from + 28, right: 32 } : { top: 28, right: W - from - len + 28 };
+      credit = a4 ? { top: from + 32, right: 32 } : { top: 28, right: W - from - len + 28 };
       const w = b.w - 2 * side, name = nameOf(th, hex), said = `${mine >= 0 ? 'Your colour, at' : 'Step'} ${names[i]}. ${reads(hex)}.`, sw = a4 ? Math.min(320, Math.ceil(wide(th, said, 18) * 1.04)) : 310, nw = a4 ? w - sw - 32 : w, f = name ? fit(th, name, nw, [28, 24, 20, 16]) : null;
       const words = p(P, k, 18, 24, a4 ? said : '', { fixed: true, id: undefined, w: sw, st: `margin-top:16px;${a4 && wide(th, said, 18) <= sw ? 'text-align:right;' : ''}`, ...(a4 ? {} : { html: `${said}<br>Each ratio is the contrast of the words printed on that step.` }) });
       const id = (f ? p(P, k, f.size, f.size + 6, name, { id: 'name', wt: 600, w: nw, st: f.st }) : '') + val(P, k, 44, 56, hex);

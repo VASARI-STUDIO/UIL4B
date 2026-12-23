@@ -2927,6 +2927,20 @@
     "project"
    ]
   },
+  "palette.job3": {
+   "type": "text",
+   "default": "The dark page",
+   "size": 16,
+   "lines": 1,
+   "width": 456,
+   "limit": 47,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "sample"
+   ]
+  },
   "palette.name": {
    "type": "text",
    "default": "Bone",
