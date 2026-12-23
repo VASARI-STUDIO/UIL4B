@@ -101,8 +101,9 @@ test('after Undo, the open project still takes the whole design from a type tool
 
   // Working on: a new palette on the board, then a new ratio.
   const onBoard = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).palette.colors)
+  const before = JSON.stringify(await onBoard())
   await page.getByRole('button', { name: 'Randomise' }).click()
-  await expect.poll(async () => (await onBoard())[0]).not.toBe('#2F5D3A')
+  await expect.poll(async () => JSON.stringify(await onBoard())).not.toBe(before)
   const mine = await onBoard()
   await page.evaluate(() => {
     window.history.pushState({}, '', '/create/type-scale')
