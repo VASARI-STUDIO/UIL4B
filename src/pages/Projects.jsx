@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -6,7 +6,7 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import { readSessionHint } from '../utils/sessionHint'
 import { NEW_PROJECT_STATE, guideEntry, startGuide } from '../utils/brandKitGuide'
 import { getUsageCount } from '../utils/usageTracker'
-import { getSyncState, subscribeSync } from '../utils/syncStatus'
+import { claimSyncChannel, getSyncState, subscribeSync } from '../utils/syncStatus'
 import { mostRecentProject } from '../utils/userHome'
 import { COUNT_FAILED_NEW_MESSAGE } from '../utils/projectCount'
 import { useServerAiUsage } from '../hooks/useServerAiUsage'
@@ -129,6 +129,13 @@ export default function Projects() {
   // after the sync error clears, and that is not an account with no projects.
   const loadFailed = !signedOut && !resolving && !hasProjects && !projectsLoading && (!online || !!syncError || unchecked)
   const offline = !online && !signedOut
+  // Kept for as long as the failed line shows: a later write can clear the error that said so.
+  const [sawRefused, setSawRefused] = useState(false)
+  if (syncError?.refused && !sawRefused) setSawRefused(true)
+  // With nothing to list, the block's own line says the read failed; with projects on screen the notice is
+  // the only word of it, and on a phone it sits above the tab bar. Before paint, so it never shows twice.
+  const noticePlace = loadFailed ? 'said' : hasProjects ? 'foot' : null
+  useLayoutEffect(() => (noticePlace ? claimSyncChannel('projects', noticePlace) : undefined), [noticePlace])
   const atCap = !!slots && !isPro && slots.used >= slots.limit
 
   const meters = !signedOut && !resolving && !planLoading && !loadFailed && !loadingList
@@ -204,6 +211,7 @@ export default function Projects() {
                 projects={sorted}
                 loading={resolving || loadingList}
                 failed={loadFailed}
+                refused={sawRefused}
                 onRetry={retryList}
                 onOpenBrand={loadProject}
                 meter={meter}

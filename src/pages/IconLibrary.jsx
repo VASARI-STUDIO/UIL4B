@@ -2558,6 +2558,12 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     if (format.kind === 'png' && !isPro) { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
+    // The button only has room for "Retry", so the toast says what happened and what to do.
+    const failed = () => {
+      const message = format.kind === 'png' ? 'Couldn’t make the PNG. Try again, or pick SVG.' : 'Couldn’t make the file. Try again.'
+      window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'error' } }))
+      return { status: 'failed' }
+    }
     try {
       if (format.kind === 'svg') {
         saveBlobAs(new Blob([serializedOutput], { type: 'image/svg+xml' }), file)
@@ -2575,13 +2581,13 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
         if (made.status === 'pro-required') { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
         if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
-        if (made.status !== 'ok') return { status: 'failed' }
+        if (made.status !== 'ok') return failed()
         const blob = glyphPngBlob(made)
-        if (!blob) return { status: 'failed' }
+        if (!blob) return failed()
         saveBlobAs(blob, file)
       }
       return { status: 'done', file }
-    } catch { return { status: 'failed' } }
+    } catch { return failed() }
   }
   const pickDownloadFormat = (id) => { setDlFormat(id); writeDownloadFormat(id) }
 
@@ -3104,7 +3110,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                     </>
                   )}
                 </div>
-                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{exportPx}px</span>.</p>
+                <p className="ied-note ied-cap">Drawn large to inspect. {exportPx === size ? 'Exports' : `The ${exportFormat.mark} PNG exports`} at <span className="ied-num">{exportPx}px</span>.</p>
               </div>
             </div>
 
@@ -3216,16 +3222,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   )}
                 </div>
               )}
-              {styleTiles.length > 1 && (
-                <StylesSection
-                  tiles={styleTiles}
-                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
-                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
-                  ink={ownColours ? undefined : themeInk}
-                  onPick={onPick}
-                />
-              )}
-              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection selfId={icon.id} alts={icon.alts} onPick={onPick} />}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
@@ -3448,6 +3444,18 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   </button>
                 </div>
               </div>
+
+              {/* Other styles come after the controls, so Colour is on screen when the editor opens. */}
+              {styleTiles.length > 1 && (
+                <StylesSection
+                  tiles={styleTiles}
+                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
+                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
+                  ink={ownColours ? undefined : themeInk}
+                  onPick={onPick}
+                />
+              )}
+              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection selfId={icon.id} alts={icon.alts} onPick={onPick} />}
 
               <div id="ied-sec-code">
                 <button

@@ -34,7 +34,7 @@ function fillShares(all, role) {
 // second: the next dark after ink. highlight: the lightest chromatic colour that is not the accent. A role the palette cannot supply
 // is built from the nearest colour and flagged in `synth`, so a page can say so.
 export function normalise(colours) {
-  if (!Array.isArray(colours) || colours.length < 3 || colours.length > 9) throw new Error(`palette needs 3 to 9 colours, got ${colours?.length}`);
+  if (!Array.isArray(colours) || colours.length < 3 || colours.length > 12) throw new Error(`palette needs 3 to 12 colours, got ${colours?.length}`);
   const all = annotate(colours), synth = {};
   const pick = (list, score) => list.slice().sort((a, b) => score(a) - score(b))[0];
   const pale = all.filter((c) => c.o.l >= 0.82), dark = all.filter((c) => c.o.l <= 0.42);
