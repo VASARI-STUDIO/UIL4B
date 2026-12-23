@@ -1406,6 +1406,46 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       }
     })
 
+    test('tapping rows in Select mode leaves the pressed row under the finger', async ({ page }) => {
+      await twelveStops(page)
+      const labels = page.locator('.grd-stop-select')
+      await page.getByRole('button', { name: 'Select stops' }).click()
+      for (const i of [3, 4, 11, 4, 3]) {
+        await labels.nth(i).scrollIntoViewIfNeeded()
+        await windowSettled(page)
+        const before = await labels.nth(i).boundingBox()
+        await labels.nth(i).click()
+        await page.waitForTimeout(500) // the sheet and the list both used to scroll smoothly after a tap
+        expect((await labels.nth(i).boundingBox()).y, `row ${i + 1}`).toBeCloseTo(before.y, 0)
+      }
+    })
+
+    test('Done shows the row it focuses', async ({ page }) => {
+      await twelveStops(page)
+      const labels = page.locator('.grd-stop-select')
+      await page.getByRole('button', { name: 'Select stops' }).click()
+      for (const i of [0, 3, 7, 11, 0, 3, 7, 11]) { await labels.nth(i).focus(); await page.keyboard.press('Space') }
+      await page.getByRole('button', { name: 'Done', exact: true }).focus()
+      await page.keyboard.press('Enter')
+      await expect.poll(() => focusShown(page)).toBe(true)
+    })
+
+    test('opening Controls again shows the active stop', async ({ page }) => {
+      await twelveStops(page)
+      const label = page.locator('.grd-stop-select').nth(10)
+      await label.click()
+      await expect(label).toHaveAttribute('aria-pressed', 'true')
+      await page.getByRole('button', { name: 'Close controls' }).click()
+      await expect(page.locator('.grd-sheet')).toHaveCount(0)
+      await page.locator('.grd-sheet-pill').click()
+      await windowSettled(page)
+      expect(await page.locator('.grd-stops').evaluate((win) => {
+        const w = win.getBoundingClientRect()
+        const r = win.querySelector('.grd-stop-select[aria-pressed="true"]').getBoundingClientRect()
+        return r.top >= w.top - 1 && r.bottom <= w.bottom + 1
+      })).toBe(true)
+    })
+
     test('the focused control is in view after a group is removed', async ({ page }) => {
       await twelveStops(page)
       await panelOf(page).getByRole('button', { name: /^Select/ }).filter({ hasText: /^Select$/ }).click()
