@@ -49,8 +49,9 @@ export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
     return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [])
   const pick = (role) => ({
-    type: 'button', onClick: () => onEdit(role),
-    'aria-description': `Change ${STATE_META[role].label}`,
+    type: 'button', title: `Change ${STATE_META[role].label}`,
+    // The sample's own buttons and field are pictures: only the message around them opens the colour.
+    onClick: (e) => { if (!e.target.closest('.sc-sample-go, .sc-sample-field')) onEdit(role) },
     style: roleStyle(tokens[role]),
   })
   return (

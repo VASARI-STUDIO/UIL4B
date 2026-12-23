@@ -50,7 +50,7 @@ function BrandColour({ value, onChange }) {
     const read = readTypedColour(draft)
     setDraft(null)
     if (read.hex) { onChange(read.hex.toUpperCase()); setError('') }
-    else setError(`${read.reason === 'transparent' ? 'Use a solid colour.' : 'Try #2563EB, rgb() or a name.'} Kept ${value}.`)
+    else setError(`${read.reason === 'transparent' ? 'Use a solid colour.' : 'Try #2563EB, rgb() or a name.'} Showing ${value}.`)
   }
   return <div className="sc-brand" style={{ '--sc-fill': value, '--sc-ink': textColorForBg(value) }}>
     <div><label htmlFor="sc-brand">Your colour</label><input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
@@ -68,7 +68,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const { design, setPalette, setStates, setTints, setGradient, canSaveProjects, projects } = useProject()
   const { theme } = useTheme()
   const phone = useMediaQuery('(max-width: 767px)')
-  const wide = useMediaQuery('(min-width: 1200px)')
+  const wide = useMediaQuery('(min-width: 1000px)')
   const api = useSemanticRoles(design, setStates)
   useStudioSync({ design, setPalette, setTints, setGradient })
   const [initial] = useState(api.snapshot)
@@ -246,7 +246,11 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'base', label: 'Base step', value: api.baseStep, onSelect: () => subMenu('base') },
     ...(phone && editing ? [...saveItems, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
     'sep',
-    { id: 'roles', label: 'Show roles', onSelect: () => { setPreviewRoles(true); setPreviewMode(mode); setWindowId('preview') } },
+    { id: 'roles', label: 'Show roles', onSelect: () => {
+      setPreviewRoles(false); setPreviewMode(mode); setWindowId('preview')
+      // The outlines are measured, so they wait until the window has stopped opening.
+      setTimeout(() => Promise.allSettled((document.querySelector('.sc-preview-dialog')?.getAnimations({ subtree: true }) || []).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => setPreviewRoles(true)), 60)
+    } },
     { id: 'reset', label: 'Reset all four', onSelect: () => change(api.resetAll, '', true) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') },
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
@@ -267,7 +271,7 @@ export default function ColorStudio({ onCopy, toast }) {
   ]
   const lists = {
     main: mainItems, start: startItems, save: saveItems, role: roleItems,
-    base: [...['400', '500', '600'].map((s) => radio(s, s, api.baseStep === s, () => change(() => api.setBaseStep(s)))), { type: 'note', text: `${BASE_HINT} --color-success. This also changes the shade shown.` }],
+    base: [...['400', '500', '600'].map((s) => radio(s, s, api.baseStep === s, () => change(() => api.setBaseStep(s)))), { type: 'note', text: <>{BASE_HINT} <span style={{ whiteSpace: 'nowrap' }}>--color-success</span>. This also changes the shade shown.</> }],
     vision: VISIONS.map((v) => radio(v.id, v.label, shownVision === v.id, () => setVision(v.id))),
     hues: HUE_CHIPS[role].map((chip) => radio(chip.name, chip.name, api.chipOn(role, chip), () => change(() => api.pickChip(role, chip)))),
     source: [...SOURCES.map((s) => radio(s.name, s.name, api.sourceOn(role, s.sel), () => change(() => api.pickSource(role, s.sel)))), radio('custom', 'Custom', api.isCustom(role), () => change(() => api.pickCustom(role)))],

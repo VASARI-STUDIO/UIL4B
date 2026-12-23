@@ -7,7 +7,6 @@ import { ROLE_ARCS, STATE_META } from './config'
 import ColourPicker from './ColourPicker'
 
 const HEX = /^#?[0-9a-f]{6}$/i
-const NOT_READ = 'Try #2563EB, rgb() or a name.'
 const RANGES = { error: 'pink and orange-red', warning: 'orange-red and yellow-green', success: 'yellow-green and blue-green', info: 'blue-green and purple' }
 
 export default function RoleEditor({ role, api, onMore, onDone, result }) {
@@ -21,6 +20,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
   const phone = useMediaQuery('(max-width: 767px)')
   useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
+  const notRead = `Not a colour. Try ${baseHex}, rgb() or a name.`
   const shown = said?.at === baseHex || (draft !== null && said) ? said : null
   const problem = shown?.problem || ''
   const take = (hex) => {
@@ -34,7 +34,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
     if (HEX.test(raw.trim())) {
       const wrong = take(raw.trim().replace(/^#?/, '#'))
       if (wrong) setSaid({ at: baseHex, problem: wrong })
-    } else setSaid(stillTyping(raw) ? null : { at: baseHex, problem: NOT_READ })
+    } else setSaid(stillTyping(raw) ? null : { at: baseHex, problem: notRead })
   }
   const leave = () => {
     if (draft === null) return
@@ -42,7 +42,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
     setDraft(null)
     if (!raw || (HEX.test(raw) && !problem)) return
     const read = readTypedColour(raw)
-    const wrong = read.hex ? take(read.hex) : read.reason === 'transparent' ? 'Use a solid colour.' : NOT_READ
+    const wrong = read.hex ? take(read.hex) : read.reason === 'transparent' ? 'Use a solid colour.' : notRead
     if (!wrong) return
     const kept = before.current
     if (kept) api.restoreRole(role, kept.role)
@@ -72,6 +72,6 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
     <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={`${Math.round(hue)} degrees`}
       style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
       onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{Math.round(hue)}°</output></label>
-    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? `${problem} Still using ${baseHex}.` : customNote}</p>
+    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
   </div>
 }
