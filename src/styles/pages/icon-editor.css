@@ -282,6 +282,8 @@
 .ied-code .ied-tn{height:44px}
 .ied-similar:not([data-ready]),.ied-secs>.ied-similar:not([data-ready]){height:0;padding:0;border-top:0;overflow:hidden}
 /* Styles: this icon in the other styles its pack draws. Tiles keep one height with Real size on or off. */
+/* centred: the 44px switch would push the heading down onto the note */
+.ied-sty .ied-lblrow{align-items:center}
 .ied-sty .ied-lblrow + .ied-note{margin-top:4px}
 /* Real size is a switch: the label, then a 36 by 20 track with a knob */
 .ied-tn.ied-sty-real{position:relative;height:44px;padding:0;gap:8px;background:transparent}

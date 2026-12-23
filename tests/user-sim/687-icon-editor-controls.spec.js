@@ -13,6 +13,8 @@
 //   - IconLibrary.jsx, the caption: always 'Exports' -> "names the PNG" goes red.
 //   - IconLibrary.jsx, handleDownload: `failed` no longer dispatches the toast
 //     -> "a failed PNG" goes red.
+//   - icon-editor.css: delete `.ied-sty .ied-lblrow{align-items:center}`
+//     -> "the Styles heading" goes red.
 // Guards for faults already mended on this build:
 //   - icon-editor.css: `.ied-jb{flex:none;padding:0 24px}` -> "jump tabs" goes red.
 //   - icon-editor.css, max-width:389px: delete `.ied-cell-s{width:48px}` and set
@@ -68,6 +70,11 @@ for (const width of [390, 360]) {
     let last = 0
     for (const height of [560, 600, 640, 664, 699, 700, 726, 727, 798, 799, 844, 918, 919, 932]) {
       await page.setViewportSize({ width, height })
+      // The sheet follows the visible height a frame after the screen changes.
+      await expect.poll(() => page.evaluate(() => {
+        const el = document.querySelector('[style*="--ied-vh"]')
+        return el ? Math.round(parseFloat(el.style.getPropertyValue('--ied-vh')) * 100) : -1
+      })).toBe(height)
       const { height: h } = await box(page, '#ied-scroll')
       expect(h, `settings height at ${width}x${height}`).toBeGreaterThanOrEqual(last - 1)
       if (height === 600 || height === 664) expect(h).toBeGreaterThanOrEqual(200)
@@ -123,4 +130,12 @@ test('a failed PNG says what happened and can be retried', async ({ page }) => {
   await page.getByRole('menuitemradio').filter({ hasText: /^PNG/ }).first().click()
   await expect(page.locator('.toast-error')).toContainText('Couldn’t make the PNG. Try again, or pick SVG.')
   await expect(page.getByRole('button', { name: /^Retry download PNG/ })).toBeEnabled()
+})
+
+test('the Styles heading keeps clear of the line under it at 1440x900', async ({ page }) => {
+  watch(page, PERSONA)
+  await openEditor(page, { width: 1440, height: 900 })
+  const head = await box(page, '#ied-sty-label')
+  const note = await box(page, '.ied-sty .ied-note')
+  expect(note.y - (head.y + head.height), 'room between the heading and its note').toBeGreaterThanOrEqual(4)
 })
