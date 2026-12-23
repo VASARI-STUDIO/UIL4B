@@ -4,11 +4,12 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import { readTypedColour, stillTyping } from '../../utils/typedColour'
 import { hexToHsl, hslToHex } from '../../utils/colors'
 import { ROLE_ARCS, STATE_META } from './config'
+import ColourPicker from './ColourPicker'
 
 const HEX = /^#?[0-9a-f]{6}$/i
 const NOT_READ = 'Try #2563EB, rgb() or a name.'
 
-export default function RoleEditor({ role, api, onMore, onDone }) {
+export default function RoleEditor({ role, api, onMore, onDone, result }) {
   const meta = STATE_META[role]
   const baseHex = api.baseOf(role)
   const [draft, setDraft] = useState(null)
@@ -22,7 +23,7 @@ export default function RoleEditor({ role, api, onMore, onDone }) {
   const problem = shown?.problem || ''
   const take = (hex) => {
     const after = api.applyHex(role, hex)
-    if (!after) return 'White, greys and black have no hue to use.'
+    if (!after) return 'This colour is too close to grey.'
     setSaid({ at: after, from: hex.toUpperCase() })
     return null
   }
@@ -51,16 +52,17 @@ export default function RoleEditor({ role, api, onMore, onDone }) {
   while (hue - mid < -180) hue += 360
   hue = Math.max(arc.lo, Math.min(arc.hi, hue))
   const customNote = api.isCustom(role)
-    ? `${shown?.from && shown.from !== baseHex ? `${shown.from} became ${baseHex}. ` : ''}Only its hue is used, held inside the ${meta.label} range (${Math.round(arc.lo)} to ${Math.round(arc.hi)} degrees).`
-    : 'Choose a hue or paste a colour. Only its hue is used.'
+    ? `${shown?.from && shown.from !== baseHex ? `${shown.from} became ${baseHex}. ` : ''}Hue stays in the ${meta.label.toLowerCase()} range (${Math.round(arc.lo)} to ${Math.round(arc.hi)}°).`
+    : 'Choose a hue or paste a colour. Pasted colours use hue only.'
   return <div className="sc-editor">
     <div className="sc-editor-head"><b>{meta.label}</b>
       <div className="sc-edit-code">
         <input id={`sc-code-${role}`} aria-label={`${meta.label} hex`} type="text" spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? baseHex}
           onChange={(e) => type(e.target.value)} onFocus={() => { before.current = { hex: baseHex, role: api.roles[role] } }} onBlur={leave}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
-        <label className="sc-role-picker" style={{ background: baseHex }}><span className="sr-only">Pick {meta.label} colour</span><input type="color" value={baseHex.toLowerCase()} onChange={(e) => { setDraft(null); const wrong = take(e.target.value); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} /></label>
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
+        <ColourPicker className="sc-role-picker" value={baseHex} label={`Pick ${meta.label} colour`} result={result}
+          onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>
       <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" onClick={onMore} />
       <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>

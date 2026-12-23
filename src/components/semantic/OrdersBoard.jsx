@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import SemIcon, { ROLE_GLYPH } from './SemIcon'
 import { STATE_META } from './config'
 import { GROUNDS } from '../../utils/semanticRoleModel'
@@ -20,6 +21,33 @@ const ORDERS = [
 ]
 
 export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
+  const table = useRef(null)
+  useLayoutEffect(() => {
+    const el = table.current
+    const fit = () => {
+      const rows = [...el.children].slice(2)
+      rows.forEach((row) => row.removeAttribute('data-fit-hidden'))
+      let used = el.children[0].offsetHeight + el.children[1].offsetHeight
+      el.style.minHeight = `${used}px`
+      el.parentElement.style.setProperty('--sc-table-min', `${used}px`)
+      for (const row of rows) {
+        const height = row.getBoundingClientRect().height
+        if (!height) continue
+        used += height
+        row.toggleAttribute('data-fit-hidden', used > el.clientHeight + .5)
+      }
+    }
+    fit()
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    })
+    observer.observe(el)
+    observer.observe(el.children[0])
+    observer.observe(el.children[1])
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [])
   const pick = (role) => ({
     type: 'button', onClick: () => onEdit(role),
     'aria-label': `Change ${STATE_META[role].label}: ${MESSAGES[role][0]}`,
@@ -31,7 +59,7 @@ export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
       <div className="sc-orders-inner">
         <div className="sc-orders-head"><h2>Orders</h2><span className="sc-sample-go" style={{ background: brand, color: textColorForBg(brand) }}>New order</span></div>
         <button className="sc-alert sc-deliveries" {...pick('info')}><Message role="info" /><span className="sc-sample-go">See dates</span></button>
-        <div className="sc-order-table" role="table" aria-label="Sample orders">
+        <div ref={table} className="sc-order-table" role="table" aria-label="Orders">
           <div className="sc-order-row sc-order-heading" role="row">{['Order', 'Customer', 'Total', 'Status'].map((v) => <span key={v} role="columnheader">{v}</span>)}</div>
           <div className="sc-order-error" style={roleStyle(tokens.error)}>
             <div className="sc-order-row" role="row"><span role="cell">1052</span><span role="cell">Priya Nair</span><span role="cell">$86.00</span><span className="sc-order-status" role="cell"><SemIcon name="err" />Not paid</span></div>
