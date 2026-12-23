@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ToolFrame, { FrameButton, FrameMenu, FrameSpace, FrameWork, FrameSide, FrameStrip, FramePanel } from '../components/tool/ToolFrame'
@@ -101,10 +101,10 @@ const TESTS = [
 ]
 
 const VERDICTS = {
-  aaa: { tone: 'ok', icon: 'check-circle', head: 'Passes AAA for all text.', note: 'Clears every WCAG 2.2 check.' },
-  aa: { tone: 'ok', icon: 'check-circle', head: 'Passes AA for all text.', note: 'AAA needs 7:1.' },
-  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only.', note: 'Body text needs 4.5:1.' },
-  fail: { tone: 'err', icon: 'x-circle', head: 'Fails every WCAG check.', note: 'Text needs at least 3:1 when large.' },
+  aaa: { tone: 'ok', icon: 'check-circle', head: 'Passes AAA for all text', short: 'Passes AAA', brief: 'AAA', note: 'Clears every check.' },
+  aa: { tone: 'ok', icon: 'check-circle', head: 'Passes AA for all text', short: 'Passes AA', brief: 'AA', note: 'AAA needs 7:1.' },
+  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only', short: 'Large text and UI only', brief: 'Large only', note: 'Body text needs 4.5:1.' },
+  fail: { tone: 'err', icon: 'x-circle', head: 'Fails every WCAG check', short: 'Fails every check', brief: 'Fails', note: 'Large text needs 3:1.' },
 }
 const verdictOf = (r) => VERDICTS[r >= 7 ? 'aaa' : r >= 4.5 ? 'aa' : r >= 3 ? 'large' : 'fail']
 // The pair cards' one-word mark; its tone follows the same thresholds.
@@ -164,7 +164,11 @@ function pairRef(fg, bg) {
     el.style.setProperty('--cc-bg', bg)
   }
 }
-function HexField({ id, label, raw, valid, committed, onRaw, onBlur }) {
+// How far the big number's first digit is drawn from its own left edge, in em, so the number
+// can start on the same line as the samples under it.
+const DIGIT_INSET = { 1: 0.12, 2: 0.048, 3: 0.03, 4: 0.037, 5: 0.04, 6: 0.037, 7: 0.055, 8: 0.04, 9: 0.035 }
+
+function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, result = null }) {
   const hintId = `${id}-hint`
   const bad = showsHint(raw, valid)
   // Leaving the field with something unreadable ("red", "zzz", an emoji) puts
@@ -184,13 +188,17 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur }) {
     onRaw(value)
   }
   // rgb(), hsl(), oklch() and names are read once the person is done with the field, and become a hex.
-  const leave = () => {
-    if (valid || !(raw || '').trim()) { onBlur(); return }
-    const read = readTypedColour(raw)
-    if (read.hex) { setRaw(read.hex); return }
-    setSolidOnly(read.reason === 'transparent')
+  // True when the field now holds a colour.
+  const read = () => {
+    // An emptied field goes back to the colour in use, so there is nothing left to refuse.
+    if (!(raw || '').trim()) { setRejectedAt(null); setSolidOnly(false) }
+    if (valid || !(raw || '').trim()) { onBlur(); before.current = normaliseHex(raw) || committed; return true }
+    const typed = readTypedColour(raw)
+    if (typed.hex) { setRaw(typed.hex); before.current = normaliseHex(typed.hex); return true }
+    setSolidOnly(typed.reason === 'transparent')
     setRejectedAt(before.current)
     onRaw(before.current)
+    return false
   }
   return (
     <div className="cc-field">
@@ -203,8 +211,14 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur }) {
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
           onFocus={() => { before.current = committed }}
-          onBlur={leave}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          onBlur={read}
+          // Enter reads the value and keeps the caret here, so the keyboard never loses its place.
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            // Or the same press would also work the button focus moves to.
+            e.preventDefault()
+            if (read()) onRead?.()
+          }}
           inputMode="text"
           autoCapitalize="characters"
           enterKeyHint="done"
@@ -218,6 +232,13 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur }) {
           onChange={(hex) => setRaw(hex.toUpperCase())}
           ariaLabel={`Pick ${label.toLowerCase()}`}
           triggerClassName="cc-picker"
+          portal={!!result}
+          popClassName={result ? 'cc-picker-sheet' : ''}
+          headNote={result}
+          // Back closes the sheet with focus still inside it, so it goes back to the button.
+          onClose={() => requestAnimationFrame(() => {
+            if (document.activeElement === document.body) document.querySelector('.cc .cc-picker')?.focus({ preventScroll: true })
+          })}
         />
       </div>
       <p id={hintId} className="cc-hint cc-hint--bad" aria-live="polite">
@@ -264,9 +285,10 @@ export default function ContrastChecker({ onCopy, toast }) {
       bgRole: normaliseHex(searchParams.get('bg')) ? h.bgRole : null,
     }
   })
-  const history = useUndoStack({ fg: seed.fg, bg: seed.bg })
-  const { undo: undoPair, redo: redoPair } = history
-  const { fg, bg } = history.value
+  // One history for the page. `applied` lists the fixes written to the palette by then, so stepping
+  // over one of those steps moves the palette with the pair (see `step`).
+  const history = useUndoStack({ fg: seed.fg, bg: seed.bg, applied: [] })
+  const { fg, bg, applied } = history.value
   const [fgInput, setFgInput] = useState(null)
   const [bgInput, setBgInput] = useState(null)
   const setFg = (next, options) => history.set((now) => ({ ...now, fg: typeof next === 'function' ? next(now.fg) : next }), options)
@@ -292,21 +314,23 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const setFgHex = (hex, options) => { setFg(hex, options); setFgInput(null) }
   const setBgHex = (hex, options) => { setBg(hex, options); setBgInput(null) }
-  const setPair = (next) => { history.set(next); setFgInput(null); setBgInput(null) }
+  const setPair = (next) => { history.set((now) => ({ ...now, ...next })); setFgInput(null); setBgInput(null) }
   const swap = () => setPair({ fg: bg, bg: fg })
-  const undo = useCallback(() => { undoPair(); setFgInput(null); setBgInput(null) }, [undoPair])
-  const redo = useCallback(() => { redoPair(); setFgInput(null); setBgInput(null) }, [redoPair])
+  // This render's undo and redo, for the key listener and for a message that outlives its render.
+  const live = useRef({})
   useEffect(() => {
     const onKey = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.altKey) return
+      const key = e.key.toLowerCase()
+      const redoKey = key === 'y' && e.ctrlKey && !e.metaKey && !e.shiftKey
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== 'z' && !redoKey)) return
       if (e.target.closest('input:not([type="range"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [role="menu"]') || document.querySelector('[role="dialog"]')) return
       e.preventDefault()
-      if (e.shiftKey) redo()
-      else undo()
+      if (redoKey || e.shiftKey) live.current.redo()
+      else live.current.undo()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo, redo])
+  }, [])
 
   const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg])
   const ratioText = ratioStr(ratio)
@@ -327,7 +351,6 @@ export default function ContrastChecker({ onCopy, toast }) {
     }
     return out
   }, [kit])
-  const [applied, setApplied] = useState(0)
 
   // NEAREST PASSING COLOURS. The next level this pair misses: AA body (4.5:1)
   // first, then AAA body (7:1). nearestPassingLightness scans both directions
@@ -357,7 +380,14 @@ export default function ContrastChecker({ onCopy, toast }) {
     }
     return out
   }, [fg, bg, goalMin])
-  const applyFix = (fix) => (fix.side === 'text' ? setFgHex(fix.hex) : setBgHex(fix.hex))
+  // A fix that is used leaves the list, and its button with it: focus goes to the next fix, or to
+  // the verdict (on a phone, the panel's Done) when there is none.
+  const keepPlace = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (document.activeElement && document.activeElement !== document.body) return
+    const next = ['.cc-fix-use', '.cc-verdict-t', '.tf-done'].map((s) => document.querySelector(`.cc ${s}`)).find(Boolean)
+    next?.focus({ preventScroll: true })
+  }))
+  const applyFix = (fix) => { (fix.side === 'text' ? setFgHex : setBgHex)(fix.hex); keepPlace() }
 
   const current = target === 'text' ? fg : bg
 
@@ -421,34 +451,81 @@ export default function ContrastChecker({ onCopy, toast }) {
       column,
     }
   })
+  // Every fix written to the palette on this visit, by the id its history step carries.
+  const changes = useRef(new Map())
+  const paletteMessage = (id) => toast?.(`${changes.current.get(id).name} updated in your palette.`, 'success', {
+    action: { label: 'Undo', onAction: () => live.current.undoApply(id) },
+  })
   const applyToPalette = (fix) => {
-    const res = applyFixToPalette(design?.palette, fix.column, fix.hex)
+    const before = design?.palette
+    const res = applyFixToPalette(before, fix.column, fix.hex)
     if (!res) return
-    const before = design.palette
-    const previousSide = fix.side === 'text' ? fg : bg
+    const id = changes.current.size + 1
+    const text = fix.side === 'text'
+    changes.current.set(id, {
+      before, after: res.palette, index: fix.column, hex: fix.hex, name: fix.name,
+      side: text ? 'fg' : 'bg', previous: text ? fg : bg,
+    })
     pushPaletteHistory(res.entry)
     setPalette(res.palette)
-    setApplied((n) => n + 1)
-    applyFix(fix)
-    toast?.(`${fix.name} updated in your palette.`, 'success', {
-      action: { label: 'Undo', onAction: () => undoApply({ before, after: res.palette, index: fix.column, hex: fix.hex }, fix.side, previousSide) },
-    })
+    history.set((now) => ({ ...now, [text ? 'fg' : 'bg']: fix.hex, applied: [...now.applied, id] }))
+    ;(text ? setFgInput : setBgInput)(null)
+    paletteMessage(id)
+    keepPlace()
   }
-  // Puts one applied fix back. It reads the palette as it is now, not as it was
-  // when the toast was raised, so a later edit to that colour stops the undo.
-  const undoApply = (change, side, previousSide) => {
-    const restored = undoFixOnPalette(paletteRef.current, change)
-    if (!restored) {
-      toast?.('That colour has changed since, so it was left as it is.', 'info')
-      return
+  // The palette follows the history: a fix that is no longer in the step being shown comes off it,
+  // and one that is back goes on again. It reads the palette as it is now, so a colour edited since
+  // is left alone, and the message says so.
+  const followPalette = (to) => {
+    const off = applied.filter((id) => !to.applied.includes(id)).reverse()
+    const on = to.applied.filter((id) => !applied.includes(id))
+    if (!off.length && !on.length) return
+    const start = paletteRef.current
+    let palette = start
+    let refused = false
+    for (const id of off) {
+      const restored = undoFixOnPalette(palette, changes.current.get(id))
+      if (restored) palette = restored
+      else refused = true
     }
-    setPalette(restored)
-    setApplied((n) => Math.max(0, n - 1))
-    // The checker's own side goes back too, unless it has been moved on since.
-    const [setRaw, setInput] = side === 'text' ? [setFg, setFgInput] : [setBg, setBgInput]
-    setRaw((now) => (now === change.hex ? previousSide : now))
-    setInput((now) => (normaliseHex(now) === change.hex ? previousSide : now))
+    for (const id of on) {
+      const change = changes.current.get(id)
+      const was = normaliseHex(change.before.colors[change.index])
+      const res = normaliseHex(palette?.colors?.[change.index]) === was ? applyFixToPalette(palette, change.index, change.hex) : null
+      if (res) {
+        changes.current.set(id, { ...change, before: palette, after: res.palette })
+        palette = res.palette
+      } else refused = true
+    }
+    if (palette !== start) {
+      paletteRef.current = palette
+      setPalette(palette)
+    }
+    if (refused) toast?.('That colour has changed since, so it was left as it is.', 'info')
+    else if (on.length) paletteMessage(on[on.length - 1])
+    else toast?.(`${changes.current.get(off[off.length - 1]).name} put back in your palette.`, 'success')
   }
+  const step = (to, move) => {
+    if (!to) return
+    followPalette(to)
+    move()
+    setFgInput(null)
+    setBgInput(null)
+  }
+  const undo = () => step(history.previous, history.undo)
+  const redo = () => step(history.next, history.redo)
+  // The message's Undo is the bar's Undo while the fix is the last step. After later steps it takes
+  // only the fix back, as a step of its own, and leaves a side that has moved on.
+  const undoApply = (id) => {
+    if (!applied.includes(id)) return
+    keepPlace()
+    if (history.previous && !history.previous.applied.includes(id)) { undo(); return }
+    const { side, hex, previous } = changes.current.get(id)
+    const to = { fg, bg, applied: applied.filter((n) => n !== id) }
+    if (to[side] === hex) to[side] = previous
+    step(to, () => history.set(to))
+  }
+  useEffect(() => { live.current = { undo, redo, undoApply } })
 
   // PALETTE CONTEXT. With a palette, the preview chrome (top bar, side column, notes) is painted
   // in its roles; the footer switch turns that off. The pair column is never changed.
@@ -461,8 +538,8 @@ export default function ContrastChecker({ onCopy, toast }) {
         to: '/create/palette',
         label: 'Back to palette',
         text: backNamed ? 'Palette' : undefined,
-        hint: applied
-          ? `Back to your palette. ${applied} ${applied === 1 ? 'change' : 'changes'} applied.`
+        hint: applied.length
+          ? `Back to your palette. ${applied.length} ${applied.length === 1 ? 'change' : 'changes'} applied.`
           : 'Back to your palette. Fixes stay here until you apply them.',
         history: false,
       }
@@ -470,6 +547,8 @@ export default function ContrastChecker({ onCopy, toast }) {
 
 
   // ── Taking the result away ──
+  // The message says what was copied, so it is also up long enough to read.
+  const copyOut = async (text, said) => { if (await onCopy?.(text, { quiet: true })) toast?.(said) }
   const resultText = () => [
     `Text ${fg} on background ${bg}`,
     `Contrast ${ratioText}:1 (WCAG 2.2)`,
@@ -482,10 +561,22 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const linkText = () => `${window.location.origin}/create/contrast?fg=${fg.slice(1)}&bg=${bg.slice(1)}`
   const copyItems = [
-    { id: 'result', label: 'Copy result', onSelect: () => onCopy?.(resultText()) },
-    { id: 'css', label: 'Copy CSS', onSelect: () => onCopy?.(cssText()) },
-    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => onCopy?.(linkText()) }] : []),
+    { id: 'result', label: 'Copy result', onSelect: () => copyOut(resultText(), `Copied the result, ${ratioText}:1 for ${fg} on ${bg}.`) },
+    { id: 'css', label: 'Copy CSS', onSelect: () => copyOut(cssText(), 'Copied the CSS, with the ratio in a comment.') },
+    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => copyOut(linkText(), 'Copied a link that opens this pair of colours.') }] : []),
   ]
+
+  // A stage that scrolls is a stop for the Tab key, so the arrow keys can reach every sample.
+  const stage = useRef(null)
+  const [stageScrolls, setStageScrolls] = useState(false)
+  useEffect(() => {
+    const el = stage.current
+    const run = () => setStageScrolls(el.scrollHeight > el.clientHeight + 1)
+    const watch = new ResizeObserver(run)
+    watch.observe(el)
+    watch.observe(el.firstElementChild)
+    return () => watch.disconnect()
+  }, [])
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const dialogOpener = useRef(null)
@@ -496,6 +587,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const chosenRole = target === 'text' ? sideRole(fg, fgRole) : sideRole(bg, bgRole)
   const chosenName = target === 'text' ? 'Text' : 'Background'
+  // The phone's picker is a sheet over the sample, so its heading carries the result.
+  const pickerResult = phone ? (
+    <span className="cc-picker-result"><ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b> {verdict.brief}</span>
+  ) : null
   const editField = (
     <HexField
       key={target}
@@ -503,6 +598,9 @@ export default function ContrastChecker({ onCopy, toast }) {
       raw={target === 'text' ? fgRaw : bgRaw} valid={target === 'text' ? fgValid : bgValid} committed={current}
       onRaw={target === 'text' ? setSide(setFgInput, setFg, 'fg') : setSide(setBgInput, setBg, 'bg')}
       onBlur={() => (target === 'text' ? setFgInput(null) : setBgInput(null))}
+      // A colour that reads puts the phone's keyboard away, so the sliders and the result come back.
+      result={pickerResult}
+      onRead={phone ? () => document.querySelector('.cc .tf-done')?.focus({ preventScroll: true }) : undefined}
     />
   )
   const sliders = <ColourSliders value={current} name={chosenName} inline={phone} onChange={(hex, options) => (target === 'text' ? setFgHex : setBgHex)(hex, { key: `slide-${target}`, ...options })} />
@@ -517,10 +615,17 @@ export default function ContrastChecker({ onCopy, toast }) {
       </FrameButton>
     )
   })
+  // On a tablet the strip has no room for the names, so the verdict carries them.
+  const textRole = sideRole(fg, fgRole)
+  const groundRole = sideRole(bg, bgRole)
+  const roles = textRole && groundRole ? `${textRole} on ${groundRole.toLowerCase()}` : textRole ? `Text: ${textRole}` : groundRole ? `Background: ${groundRole}` : null
   const verdictBlock = (
     <div className="cc-verdict">
       <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} />
-      <div><b>{verdict.head.replace(/\.$/, '')}</b><small>{ratioText}:1, {verdict.note}</small></div>
+      <div>
+        <b className="cc-verdict-t" tabIndex={-1}>{verdict.head}</b><small>{ratioText}:1. {verdict.note}</small>
+        {roles && <small className="cc-verdict-roles">{roles}</small>}
+      </div>
     </div>
   )
   const checks = (
@@ -543,13 +648,13 @@ export default function ContrastChecker({ onCopy, toast }) {
         <div key={fix.key} className="cc-fix">
           <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">{floorTo(fix.ratio, 1).toFixed(1)}</span>
           <span className="cc-fix-desc">
-            <span>{fix.tint ? `Use ${fix.name} ${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
+            <span>{fix.tint ? `${fix.name} ${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
             <small>{fix.hex}</small>
           </span>
           <FrameButton className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
           <FrameMenu label={`More for ${fix.hex}`} items={[
             ...(fix.column >= 0 ? [{ id: 'apply', label: 'Apply to palette', onSelect: () => applyToPalette(fix) }] : []),
-            { id: 'copy', label: 'Copy code', onSelect: () => onCopy?.(fix.hex) },
+            { id: 'copy', label: 'Copy code', onSelect: () => copyOut(fix.hex, `Copied ${fix.hex}. Your colours have not changed.`) },
           ]} />
         </div>
       ))}
@@ -566,7 +671,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
   const copyCodes = (
-    <FrameButton kind="fill" className="cc-copy-codes" onClick={() => onCopy?.(`Text ${fg}\nBackground ${bg}`)}>
+    <FrameButton kind="fill" className="cc-copy-codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
       Copy codes
     </FrameButton>
   )
@@ -574,10 +679,10 @@ export default function ContrastChecker({ onCopy, toast }) {
     <>
       <FrameButton className="cc-start" aria-haspopup="dialog" aria-expanded={startOpen} onClick={() => setStartOpen(true)}>Start from</FrameButton>
       <FrameButton className="cc-swap" icon="arrows-left-right" aria-label="Swap text and background" onClick={swap}><span>Swap</span></FrameButton>
-      <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" disabled={!history.canUndo} onClick={undo} />
-      <FrameButton icon="arrow-clockwise" aria-label="Redo" disabled={!history.canRedo} onClick={redo} />
+      <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
+      <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
-      {!phone && <FrameButton onClick={() => onCopy?.(linkText())}>Copy link</FrameButton>}
+      {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       <FrameMenu feedback items={moreItems} />
       {!phone && <>
         <FrameButton kind="out" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
@@ -592,10 +697,12 @@ export default function ContrastChecker({ onCopy, toast }) {
       className="cc" title="Contrast Checker" titleId="cc-title" back={back} bar={bar} panelOpen={phone && !!panel}
       data-from={handoff.from || undefined} data-fg-role={fgRole || undefined} data-bg-role={bgRole || undefined}
     >
-      <span className="sr-only" aria-live="polite">{`${ratioText} to 1. ${verdict.head}`}</span>
+      <span className="sr-only" aria-live="polite">{`${ratioText} to 1. ${verdict.head}.`}</span>
       <FrameWork>
         <section
+          ref={stage}
           className="cc-stage"
+          tabIndex={stageScrolls ? 0 : undefined}
           style={{
             '--cc-fg': fg, '--cc-bg': bg, '--cc-weight': fg === '#FFFFFF' ? 360 : 400,
             '--cc-caption': contrastRatio(bg, '#000000') >= contrastRatio(bg, '#FFFFFF') ? '#000000' : '#FFFFFF',
@@ -603,7 +710,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           aria-label={`${fg} text on ${bg}, ${ratioText} to 1`}
         >
           <div className="cc-sample">
-            <div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div>
+            <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
             <div className="cc-sample-form">{cap('Field edge and button', 3)}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
             <div className="cc-sample-large">{cap('24 px', 3)}Large text needs 3:1.<span className="cc-second-line"><br />Body text needs 4.5:1.</span></div>
             <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold text counts as large from 18.66&nbsp;px.</div>
@@ -613,11 +720,11 @@ export default function ContrastChecker({ onCopy, toast }) {
         {!phone && <FrameSide label="Contrast result">{verdictBlock}{checks}{fixList}{levelsButton}</FrameSide>}
       </FrameWork>
       {phone ? (
-        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1, ${verdict.note}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel">{fixList}{checks}{levelsButton}</FramePanel> : <>
+        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel">{fixList}{checks}{levelsButton}</FramePanel> : <>
           <button type="button" id="cc-details" className="cc-details" aria-expanded="false" onClick={() => setPanel('details')}>
-            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b>{verdict.head.replace(/\.$/, '')}</b><span>Details<ToolIcon name="caret-right" size={20} /></span>
+            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span></b><span className="cc-row-more">Details<ToolIcon name="caret-right" size={20} /></span>
           </button>
-          {panel === 'edit' ? <FramePanel title={`${chosenName}${chosenRole ? ` · ${chosenRole}` : ''}`} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
+          {panel === 'edit' ? <FramePanel title={chosenName} note={chosenRole} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
         </>
       ) : <FrameStrip label="Colour"><div className="cc-pick">{picks}{editField}</div>{sliders}</FrameStrip>}
       <Dialog open={startOpen} onClose={() => setStartOpen(false)} title="Start from" size="m" closeOnScrim showClose className="cc-start-dialog tf-outline">
@@ -642,7 +749,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog">
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
         <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI components have no AAA level.</p>
-        <p><strong>Large text</strong> is 24px and up, or 18.66px and up if bold.</p>
+        <p><strong>Large text</strong> is 24&nbsp;px and up, or 18.66&nbsp;px and up if bold.</p>
         <a href="/learn/colour-contrast" target="_blank" rel="noopener">How contrast is measured<ToolIcon name="arrow-square-out" size={14} /><span className="sr-only"> (opens in a new tab)</span></a>
       </Dialog>
       {dialogOpen && <ContrastPreviewDialog fg={fg} bg={bg} ratio={ratio} initialTheme={previewTheme} paletteColors={context ? design?.palette?.colors : null} onClose={closeDialog} />}

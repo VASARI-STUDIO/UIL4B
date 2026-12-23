@@ -203,6 +203,8 @@ export default function ColorPickerPop({
   // For a tool that restyles its own picker's panel; a portalled panel sits
   // outside the tool's wrapper, so a descendant selector cannot reach it.
   popClassName = '',
+  // What the colour does, kept in the heading while the panel covers it (a contrast ratio, say).
+  headNote = null,
   portal = false,
 }) {
   const [open, setOpen] = useState(false)
@@ -621,6 +623,7 @@ export default function ColorPickerPop({
               Stitch all title theirs. */}
           <p className="pop-head cpk-head">
             <span className="cpk-head-name">{ariaLabel}</span>
+            {headNote}
             <span className="cpk-chip" style={{ '--cpk-chip-color': liveHex }} aria-hidden="true" />
             {/* The sheet has no trigger in reach and no Escape key, so it carries
                 its own way out, and puts focus back on the trigger like Escape does. */}
