@@ -1,6 +1,7 @@
 // The editor's kit-edit store, page counts and registry copy (src/utils/kitEdits, scripts/kit-slot-client.mjs), checked against the
 // server's own rules: whatever the client sends must survive normaliseEdits unchanged, and every page number must match the
 // server's page list for the same edits.
+import { isDrawing } from '../../scripts/kit-slot-registry.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -33,6 +34,23 @@ test('the client copy of the registry is current', () => {
   for (const [name, text] of Object.entries(build())) {
     assert.equal(fs.readFileSync(`src/data/kitSlots/${name}`, 'utf8').replace(/\r\n/g, '\n'), text, `${name} is out of date: run node scripts/kit-slot-client.mjs`)
   }
+})
+
+// MUTATION: drop `|| s.drawing` from scripts/kit-slot-client.mjs and rebuild; Toolbook's Email page offers one field reading "UI L4BYour UI and brand kit…".
+test('a small drawing made of several texts is not offered as one line of words', () => {
+  assert.equal(isDrawing('<div>UI L4B</div><div>uil4b.com</div>'), true)
+  assert.equal(isDrawing('Saved<div>It says what happened.</div>'), true)
+  for (const line of ['Every quarter,<br>already <span>sorted.</span>', 'Open <span>09:00</span>, closed <span>17:00</span>.', '<span>--success,</span> <span>hairline 1</span>']) {
+    assert.equal(isDrawing(line), false, line)
+  }
+  let left = 0
+  for (const kit of KITS) {
+    const full = JSON.parse(fs.readFileSync(`api/_lib/exportThemes/v2/slots/${kit}.json`, 'utf8')).slots
+    for (const [id, s] of Object.entries(full)) if (s.drawing) { left += 1; assert.ok(!Object.hasOwn(regs[kit].slots, id), `${kit} offers ${id} as words`) }
+  }
+  assert.ok(left > 0, 'the kits do hold such drawings')
+  const mail = Object.keys(regs['45-uil4b'].slots).filter((id) => id.startsWith('email.'))
+  assert.ok(mail.length > 0 && !mail.includes('email.box'), 'the Email page keeps its own words and loses the run-on one')
 })
 
 test('the client copy stays small', () => {

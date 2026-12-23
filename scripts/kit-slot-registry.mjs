@@ -7,6 +7,7 @@
 // One entry per slot: { type: 'text' | 'logo' | 'image', default, limit, pages, shapes, size, lines, width }.
 //   pages   every page that draws the slot (a shared slot, such as the footer, lists them all)
 //   limit   the most characters that still fit the slot at its smallest allowed size, set in the widest common glyphs of the face
+//   drawing true when the slot is several pieces laid out together, which one line of text would flatten (left out of the editor's list)
 //   shapes  'sample' (the kit's own sample brand) and/or 'project' (a project's brand laid over the kit)
 import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
@@ -27,6 +28,12 @@ const WIDE = 'MWmwOQDHNGAUBwmMwW0'
 
 const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 const plain = (html) => decode(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim()
+/**
+ * True when a slot is a small drawing, not a line of words: its markup sets words against words with no space between them (a mail's name,
+ * line and address, each its own element). Written over as one text it would lose its layout, so the editor never lists it. Styled words
+ * inside a sentence keep their spaces and stay a text.
+ */
+export const isDrawing = (html) => /[\p{L}\p{N}.,!?]\u0001+[\p{L}\p{N}]/u.test(String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '\u0001'))
 /** True when a text holds words: a run of two letters or more once colours, numbers and units are set aside. */
 export const hasWords = (text) => /\p{L}{2,}/u.test(String(text).replace(/#[0-9a-f]{3,8}\b/gi, ' ').replace(/\d+(?:\.\d+)?\s*(?:px|pt|em|rem|ms|x|%|ch)\b/gi, ' '))
 
@@ -137,6 +144,7 @@ export async function buildRegistry(kit) {
       if (page && !cur.pages.includes(page)) cur.pages.push(page)
       if (!page && !cur.pages.includes(e.P.ctx.id)) cur.pages.push(e.P.ctx.id)
       if (!cur.shapes.includes(shape)) cur.shapes.push(shape)
+      if (type === 'text' && isDrawing(e.o.html ?? e.o.h ?? e.o.label ?? '')) cur.drawing = true
     }
   }
   // a slot drawn on many pages shows the words most of them draw (the first page may draw a variant); its limit is never under that default

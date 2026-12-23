@@ -1856,7 +1856,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "faces.box2": {
    "type": "logo",
@@ -2066,7 +2067,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "grid.text-b2": {
    "type": "text",

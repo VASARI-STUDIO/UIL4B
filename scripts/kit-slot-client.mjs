@@ -3,7 +3,7 @@
 //   node scripts/kit-slot-client.mjs            write src/data/kitSlots/<kit>.json (and brand.json) from api/_lib/exportThemes/v2/slots/<kit>.json
 //   node scripts/kit-slot-client.mjs --check    exit 1 when a committed copy is out of date
 //
-// Text slots only (the editor draws no logo or picture edits yet). Per slot: { default, limit, pages: [index into the file's pages],
+// Text slots only (the editor draws no logo or picture edits yet), and never a slot that is a small drawing made of several texts. Per slot: { default, limit, pages: [index into the file's pages],
 // shapes: 1 sample | 2 project | 3 both, brand?, size?, lines?, width? }. brand.json lists, per kit, each shared brand field's slots and
 // their limits, so a shared word can be written to every kit without loading the other three kits' files.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
@@ -19,7 +19,7 @@ export const SHARED_FIELDS = ['name', 'line', 'about']
 export function clientCopy(reg) {
   const slots = {}
   for (const [id, s] of Object.entries(reg.slots)) {
-    if (s.type !== 'text') continue
+    if (s.type !== 'text' || s.drawing) continue
     slots[id] = {
       default: s.default, limit: s.limit,
       pages: s.pages.map((p) => reg.pages.indexOf(p)).filter((i) => i >= 0),

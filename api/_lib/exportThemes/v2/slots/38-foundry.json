@@ -2496,7 +2496,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "imagery.mark": {
    "type": "logo",
@@ -5640,7 +5641,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-b2": {
    "type": "text",
@@ -5654,7 +5656,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-b3": {
    "type": "logo",
@@ -5678,7 +5681,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-c2": {
    "type": "text",
@@ -5692,7 +5696,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-c3": {
    "type": "logo",

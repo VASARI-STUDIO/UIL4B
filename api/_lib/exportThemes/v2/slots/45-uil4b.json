@@ -1539,7 +1539,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "email.box-b": {
    "type": "text",
@@ -1554,7 +1555,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "email.email-signature-real": {
    "type": "text",
@@ -3127,7 +3129,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "slides.box2": {
    "type": "text",
@@ -3142,7 +3145,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "slides.box3": {
    "type": "text",
@@ -3157,7 +3161,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "slides.box4": {
    "type": "text",
@@ -3172,7 +3177,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "slides.lead": {
    "type": "text",
@@ -3352,7 +3358,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "social.box2": {
    "type": "text",
@@ -3367,7 +3374,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "social.lead-b": {
    "type": "text",
@@ -3933,7 +3941,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "voice.text": {
    "type": "text",
@@ -4171,7 +4180,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "words.why2": {
    "type": "text",
@@ -4185,7 +4195,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "words.why3": {
    "type": "text",
@@ -4199,7 +4210,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "words.write": {
    "type": "text",

@@ -1728,7 +1728,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "cover.mark": {
    "type": "logo",
@@ -5021,7 +5022,8 @@
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "misuse.flare-iron": {
    "type": "text",
