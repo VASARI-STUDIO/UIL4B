@@ -129,3 +129,12 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
 
 /* Studio kits row: captions wrap, so a long sample-brand line never runs into the next tile */
 .hsc-row--kits .hsc-cap2 { white-space: normal; }
+
+/* On a phone the export card's book already leafs through every page of this kit, so the sheet of the same pages
+   steps aside, and the book's stage is as tall as the book. */
+@media (max-width: 767px) {
+  .hsc .kb-sheet { display: none; }
+  .kb-art[data-show="guide"] .hx-stage { height: auto; padding: 16px 16px 20px; }
+  .kb-art[data-show="guide"] .kb-view { position: relative; left: auto; top: auto; width: 100%; }
+  .kb-art[data-show="guide"] .kb-bar { display: none; }
+}

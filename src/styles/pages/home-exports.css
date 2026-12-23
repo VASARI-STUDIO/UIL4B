@@ -714,3 +714,15 @@
   :where(html:not([data-reduced-motion="false"])) .hx :is(.hx-obj, .hx-row, .hx-seg, .hx-pill, .hx-pc, .hx-tile, .hx-tiles) { transition: none; }
   :where(html:not([data-reduced-motion="false"])) .hx :is(.hx-seg, .hx-pill, .hx-pc):active { transform: none; }
 }
+
+/* A phone shows each thing once: the ramp in slimmer rows, no list of one, and each project's name on its row
+   rather than again under its picture. */
+@media (max-width: 767px) {
+  .hx-stack { margin-top: 24px; }
+  .hx-art--files .hx-stage { height: 300px; }
+  .hx-list:has(> .hx-row:only-child) { display: none; }
+  .hx-list:not(.hx-list--pieces) .hx-row { min-height: 48px; }
+  .hx-list:not(.hx-list--pieces) .hx-sub { display: none; }
+  .hx-art--proj { height: 338px; }
+  .hx-tmeta { display: none; }
+}

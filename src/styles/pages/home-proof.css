@@ -103,3 +103,6 @@
   .hp-h { font-size:calc(48px * var(--ws-t,1)); line-height: 1.04; }
   .hp-sub { font-size:calc(17px * var(--ws-t,1)); }
 }
+
+/* The first row above it already leads to the same place. */
+@media (max-width: 767px) { .hp-share { display: none; } }
