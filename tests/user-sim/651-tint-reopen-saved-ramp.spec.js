@@ -135,3 +135,37 @@ test('the tints page draws a typed colour that is not in the palette, in Foundry
     expect(found.length, `${kit} draws the typed ramp, found ${found.join(' ')}`).toBeGreaterThanOrEqual(5)
   }
 })
+
+// MUTATION: TintTool.jsx saving without `tune` -> red.
+test('a ramp saved with its sliders moved reopens with them, and a control keeps them', async ({ page }) => {
+  watch(page, 'designer coming back to a tuned ramp')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await signIn(page, {})
+  await seed(page, withRamp({}))
+  await go(page, '/create/tint')
+  await openTintControls(page)
+  const slider = (name) => page.getByRole('slider', { name })
+  for (let i = 0; i < 5; i += 1) await slider(/^Lightness/).press('ArrowRight')
+  for (let i = 0; i < 5; i += 1) await slider(/^Saturation/).press('ArrowLeft')
+  const set = [await slider(/^Lightness/).inputValue(), await slider(/^Saturation/).inputValue()]
+  expect(set).not.toEqual(['0', '100'])
+  const shown = await onScreen(page)
+  await page.keyboard.press('Escape')
+  await page.locator('.tl-export-btn').click()
+  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
+  await dialog.getByRole('textbox', { name: 'Project name' }).fill('Tuned tints')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Forget this tab's own copy, so what reopens comes from the saved project.
+  await page.evaluate((d) => { localStorage.setItem('vs-current-design', d); sessionStorage.removeItem('vs-tint-working') }, JSON.stringify(DEFAULT_DESIGN))
+  await go(page, '/projects')
+  await openProjectFromDashboard(page, 'Tuned tints')
+  await page.locator('a.pjv-go').first().click()
+  await expect.poll(async () => (await stored(page, 'vs-current-design')).tints?.scale?.map((h) => h.toLowerCase())).toEqual(shown)
+  await go(page, '/create/tint')
+  await openTintControls(page)
+  expect(await onScreen(page)).toEqual(shown)
+  expect([await slider(/^Lightness/).inputValue(), await slider(/^Saturation/).inputValue()]).toEqual(set)
+})
