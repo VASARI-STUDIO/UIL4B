@@ -23,13 +23,14 @@ const lands = (locator) => locator.evaluate((el) => {
 
 for (const [width, height] of SIZES) {
   for (const inKit of [true, false]) {
-    test(`the seed colour can be typed from Extra tools at ${width}x${height}${inKit ? ' in the walkthrough' : ''}`, async ({ page }) => {
+    test(`the seed colour can be typed at ${width}x${height}, ${inKit ? 'from Extra tools in the walkthrough' : 'from the toolbar'}`, async ({ page }) => {
       watch(page, PERSONA)
       if (inKit) await guided(page)
       await page.setViewportSize({ width, height })
       await go(page, '/create/palette')
-      await page.getByRole('button', { name: 'Extra tools' }).first().click()
-      const chip = page.locator('.plb-menu-seed .plb-seedchip')
+      // The walkthrough's bar takes the chip's room in the toolbar, so it moves into Extra tools.
+      if (inKit) await page.getByRole('button', { name: 'Extra tools' }).first().click()
+      const chip = page.locator(inKit ? '.plb-menu-seed .plb-seedchip' : '.plb-seedchip')
       await chip.click()
       const picker = page.getByRole('dialog', { name: 'Pick seed colour' })
       const hex = picker.getByRole('textbox', { name: 'Colour value' })
