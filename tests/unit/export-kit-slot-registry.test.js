@@ -62,7 +62,7 @@ for (const kit of KITS) {
 // COLOUR NAMES. Every colour-name slot holds a name as long as the app gives (24), or is a swatch measured narrower and named here.
 //     MUTATION: in scripts/kit-slot-registry.mjs drop the COLOUR_NAME_LIMITS line in buildRegistry() and regenerate; Toolbook's 7 fails.
 const NARROW = {
-  '38-foundry': { 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text-b5': 19, 'palette.text-b6': 19, 'palette.text-b7': 19, 'palette.text-b8': 19 },
+  '38-foundry': { 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text-b5': 19, 'palette.text-b6': 19, 'palette.text-b7': 19, 'palette.text-b8': 19, 'palette.text-b9': 20 },
   '42-fieldwork': {},
   '43-daybook': { 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-d7': 16, 'palette.text-d8': 16, 'palette.text-d9': 16 },
   '45-uil4b': {},
