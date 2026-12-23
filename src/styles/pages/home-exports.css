@@ -264,7 +264,7 @@
   padding: 0 32px 0 28px;
 }
 .hx-aa { font-family: "Instrument Sans", sans-serif; font-weight: 700; font-size: 20px; }
-.hx-step { opacity: .72; }
+.hx-step { opacity: .92; }
 .hx-hexcell { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hx-hex { font-size: 13.5px; }
 .hx-grade { font-size: 13px; white-space: nowrap; }
