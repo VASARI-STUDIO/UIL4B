@@ -201,7 +201,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk-hd+.xk-ch{flex:1;min-height:0}.xk-hd+.xk-ch .xk-ch-in{flex:1}
 }
 @media (min-width:768px) and (max-width:1023px){
-  .xk-hd{height:72px;padding:0 20px 0 32px}.xk-pk{padding:20px 32px 0}.xk-opt{gap:20px}.xk-ft{padding:4px 32px 24px}.xk-row{padding:0 28px 12px}.xk-about{padding:0 32px 8px}.xk-run{padding:32px}
+  .xk-hd{height:72px;padding:0 20px 0 32px}.xk-pk{padding:20px 32px 0}.xk-opt{gap:20px}.xk-ft{padding:4px 32px 24px}.xk-row{padding:0 28px 12px}.xk-about{padding:0 32px 8px}.xk .xk-snote{padding:8px 32px}.xk-run{padding:32px}
 }
 /* below a computer: the plan sits on the kit's picture; on a phone, and the shape on the file's line, so the pages keep half the screen */
 @media (max-width:1023px){

@@ -154,7 +154,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const myBox = yours ? shown.find((b) => b.n === yours) : null
 
   const stageNote = (() => {
-    if (offline) return <><b>You’re offline.</b> Pages you’ve already seen are still here.</>
+    if (offline) return <><b>You’re offline.</b> Missing pages load when you’re back.</>
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
     if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
