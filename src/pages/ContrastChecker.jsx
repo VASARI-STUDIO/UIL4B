@@ -482,9 +482,9 @@ export default function ContrastChecker({ onCopy, toast }) {
   }
   const linkText = () => `${window.location.origin}/create/contrast?fg=${fg.slice(1)}&bg=${bg.slice(1)}`
   const copyItems = [
-    { id: 'result', label: 'Copy result', icon: 'copy', onSelect: () => onCopy?.(resultText()) },
-    { id: 'css', label: 'Copy CSS', icon: 'code', onSelect: () => onCopy?.(cssText()) },
-    { id: 'link', label: 'Copy link', icon: 'link', onSelect: () => onCopy?.(linkText()) },
+    { id: 'result', label: 'Copy result', onSelect: () => onCopy?.(resultText()) },
+    { id: 'css', label: 'Copy CSS', onSelect: () => onCopy?.(cssText()) },
+    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => onCopy?.(linkText()) }] : []),
   ]
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -562,7 +562,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     ...copyItems,
     ...(hasPalette ? [{ id: 'around', label: 'Preview on your palette', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
     { id: 'sizes', label: 'Check sizes', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
-    { id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) },
+    ...(phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []),
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
   const copyCodes = (
