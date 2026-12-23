@@ -25,5 +25,8 @@ export function standInForBlockedStorage(win) {
 
 const replaced = typeof window === 'undefined' ? [] : standInForBlockedStorage(window)
 
+/** True when nothing saved in this browser outlasts a reload, so the page must not say it is kept. */
+export const localIsTemporary = replaced.includes('localStorage')
+
 /** True when this tab's session store will not outlive a reload. */
 export const sessionIsTemporary = replaced.includes('sessionStorage')

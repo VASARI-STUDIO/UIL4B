@@ -10,7 +10,7 @@ import { refuseIconify } from './iconify-stub.js'
 const PERSONA = 'someone looking for an icon on a phone'
 
 for (const route of ['/create/icons', '/create/emoji']) {
-  for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+  for (const [width, height] of [[320, 568], [350, 640], [360, 640], [390, 664]]) {
     test(`the search hint fits on ${route} at ${width}`, async ({ page }) => {
       watch(page, PERSONA)
       await page.setViewportSize({ width, height })
