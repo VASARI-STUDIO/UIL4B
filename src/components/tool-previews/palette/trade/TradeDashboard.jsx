@@ -61,7 +61,7 @@ export default function TradeDashboard({ roles, extras = [], theme = 'light', ph
         </nav>
         <div className="tr-me"><i>MT</i><div>Mia Tran<span>Sales, VIC</span></div></div>
       </aside>
-      <main className="tr-main">
+      <div className="tr-main">
         <div className="tr-top">
           <h1>Orders</h1><p>1 to 19 December</p>
           <div className="tr-acts"><span className="tr-b tr-o"><Ico d={PATH.out} />Export</span><span className="tr-b tr-p" data-role="primary"><Ico d={PATH.plus} />New order</span></div>
@@ -119,7 +119,7 @@ export default function TradeDashboard({ roles, extras = [], theme = 'light', ph
         </ul>
         <div className="tr-mbulk" data-role="deep"><p><b>2 selected</b>, 64 cases</p><span className="tr-btn">Mark packed</span><span className="tr-btn">Print labels</span></div>
         <div className="tr-pager"><span>Page 1 of 5</span><span>Totals for the filter: 38 orders, 1,012 cases, $45,540</span></div>
-      </main>
+      </div>
     </div>
   )
 }

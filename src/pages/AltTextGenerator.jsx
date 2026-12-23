@@ -8,6 +8,7 @@ import {
 import MenuSelect from '../components/tool/MenuSelect'
 import { AI_LIMITS } from '../config/plans'
 import { useAuth } from '../contexts/AuthContext'
+import { createAltKeeper, onAltCleared } from '../utils/altTextStore'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -205,6 +206,37 @@ export default function AltTextGenerator({ toast }) {
   // is requested, because that is the step that sends the image to /api/ai and
   // spends an allowance the server meters per account.
   const { user, loading: authLoading } = useAuth()
+  const uid = user?.uid || null
+  // Rows are kept through a reload and Back (utils/altTextStore.js). They belong
+  // to one account: signing out or switching empties the page, decided during
+  // render so the old rows are never saved under the new account.
+  const [account, setAccount] = useState(null)
+  if (!authLoading && account !== uid) {
+    setAccount(uid)
+    if (account) setItems([])
+  }
+  const [keeper] = useState(createAltKeeper)
+  // Whose pictures have been read in; nothing is saved for an account before that.
+  const [loadedFor, setLoadedFor] = useState()
+  useEffect(() => {
+    if (authLoading) return undefined
+    let cancelled = false
+    keeper.load(uid).then(rows => {
+      if (cancelled) return
+      if (rows.length) setItems(prev => [...rows.filter(r => !prev.some(p => p.id === r.id)), ...prev])
+      setLoadedFor(uid)
+    })
+    return () => { cancelled = true }
+  }, [keeper, authLoading, uid])
+  useEffect(() => {
+    if (loadedFor === uid) keeper.save(uid, items)
+  }, [keeper, loadedFor, items, uid])
+  // Another tab cleared the data or signed out: empty this page too.
+  useEffect(() => onAltCleared(() => {
+    stopRef.current = true
+    keeper.forget()
+    setItems([])
+  }), [keeper])
   const { requireLogin } = useLoginPrompt()
   const gateFile = useExportGate()
   const ensureAccount = useCallback(async () => {
@@ -261,8 +293,14 @@ export default function AltTextGenerator({ toast }) {
     handleFiles(e.dataTransfer.files)
   }
 
-  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id))
-  const clearAll = () => setItems([])
+  const removeItem = (id) => {
+    keeper.remove([id])
+    setItems(prev => prev.filter(it => it.id !== id))
+  }
+  const clearAll = () => {
+    keeper.remove(items.map(it => it.id))
+    setItems([])
+  }
 
   const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 

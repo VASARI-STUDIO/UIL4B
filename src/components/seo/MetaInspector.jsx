@@ -1,8 +1,11 @@
 import { useState, useMemo, useId } from 'react'
 import { canonicalUrl } from '../../utils/canonicalUrl'
+import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 
 // Meta & SERP Inspector — live Google snippet + social preview, a scored
 // checklist, and copy-ready meta tags. Fully client-side.
+
+const isDraft = d => ['title', 'description', 'url', 'keyword'].every(k => typeof d?.[k] === 'string')
 
 const TITLE_MIN = 30
 const TITLE_MAX = 60
@@ -131,10 +134,12 @@ const STATUS_META = {
 }
 
 export default function MetaInspector({ onCopy, toast }) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [url, setUrl] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [{ title, description, url, keyword }, setField] = useStoredFields(
+    DRAFT_KEYS.seoMeta, { title: '', description: '', url: '', keyword: '' }, { session: true, accept: isDraft })
+  const setTitle = v => setField('title', v)
+  const setDescription = v => setField('description', v)
+  const setUrl = v => setField('url', v)
+  const setKeyword = v => setField('keyword', v)
   const [device, setDevice] = useState('desktop')
   const urlId = useId()
 

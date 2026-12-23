@@ -134,13 +134,13 @@ test.describe('reflow at 320px', () => {
       cut: el.scrollWidth - el.clientWidth,
     })))
     expect(steps.length, 'the scene sets its steps').toBeGreaterThan(4)
-    // Hand-checked sizes: the base step is the 15px anchor and sm is 9.27px; the
+    // Hand-checked sizes: the base step is the 15px anchor and nothing is smaller; the
     // largest is 32.11px. Every text block of a step is set at that step's size, never a shrunk one.
     const sizes = {}
     for (const s of steps) (sizes[s.step] ||= new Set()).add(s.size)
     for (const [step, set] of Object.entries(sizes)) expect([...set], `${step} is set at one size everywhere`).toHaveLength(1)
     expect([...sizes.base], 'the base step is the 15px anchor').toEqual([15])
-    expect([...sizes.sm], 'the smallest step is still 9.27px').toEqual([9.27])
+    expect(Math.min(...steps.map((s) => s.size)), 'nothing opens smaller than the base').toBe(15)
     expect(Math.max(...steps.map((s) => s.size)), 'the largest step is still rendered at its real size').toBeCloseTo(32.11, 1)
     for (const s of steps) expect(s.cut, `a ${s.step} block is cut sideways`).toBeLessThanOrEqual(1)
   })

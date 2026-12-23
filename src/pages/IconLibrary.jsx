@@ -182,6 +182,9 @@ const CATEGORY_EMPTY = {
 // ?category= and ?style= (read once, on mount). An unknown value, or a style that does not belong to the category,
 // falls back to the default without a word. In All the style is a weight; elsewhere it is the segment's id.
 function iconStateFromParams(params) {
+  return { ...iconScopeFromParams(params), q: params.get('q') || '' }
+}
+function iconScopeFromParams(params) {
   const asked = params.get('category')
   const category = asked === 'coloured' || asked === 'animated' || asked === 'editable' ? asked : 'all'
   const style = params.get('style') || ''
@@ -4288,7 +4291,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
 
   // Free-tier custom-icon allowance (Pro → Infinity). Single source: the plan.
   const customIconLimit = plan?.limits?.['custom-icons'] ?? Infinity
-  const [query, setQuery] = useState('')
   const [fetchedIcons, setIcons] = useState([])      // full result set (browse or search)
   // What the grid shows. Signed out, the fetched set trimmed to whole rows of the
   // measured columns; everyone else sees it all. Memoised so the list keeps its
@@ -4334,6 +4336,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [urlStart] = useState(() => iconStateFromParams(searchParams))
+  const [query, setQuery] = useState(urlStart.q)
   const [pack, setPack] = useState(urlStart.pack)
   // The weight is read through a ref by the browse functions, so choosing one
   // can re-run the current scope in the same tick (see applyScope).
@@ -5098,10 +5101,12 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // didInit guard then blocks the remount from rescheduling, so the initial
     // browse never runs (grid stuck on skeletons). browseAll dedupes via reqId.
     // A category or style in the URL opens that scope (a signed-out viewer meets its wall, as a locked pack does).
-    if (urlStart.pack) browsePack(urlStart.pack, urlStart.group)
+    // A search in the URL (a reload, or Back) runs again in the same scope.
+    if (urlStart.q.trim()) { preloadIconLexicon(); doSearch(urlStart.q, { pack: urlStart.pack, group: urlStart.group }) }
+    else if (urlStart.pack) browsePack(urlStart.pack, urlStart.group)
     else if (urlStart.group) browseGroup(urlStart.group)
     else browseAll()
-  }, [browseAll, browsePack, browseGroup, urlStart, authLoading, tier])
+  }, [browseAll, browsePack, browseGroup, doSearch, urlStart, authLoading, tier])
 
   /* ── WHEN ENTITLEMENT CHANGES UNDER A LIVE PAGE ──────────────────────────
      Signing in, signing out and the billing snapshot landing all move the tier
@@ -6089,7 +6094,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   if (!loading) lastCountRef.current = shownCount
   const toolbarCount = loading ? lastCountRef.current : shownCount
   // ?category= and ?style= follow the controls on the Icons tab only (replace, so Back skips them).
-  // q and pack are not stored. Moving to Emoji or Groups navigates without a query, which clears them.
+  // q follows the search box; pack is not stored. Moving to Emoji or Groups navigates without a query, which clears them.
   const styleParam = category === 'all' ? (weight !== 'regular' ? weight : '') : facet
   const onIconsRoute = location.pathname.toLowerCase().replace(/\/+$/, '') === '/create/icons'
   // ?sort= is read once, on the first run (a shared link keeps its order), then follows the shared sort. Only a
@@ -6100,6 +6105,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     const next = new URLSearchParams(searchParams)
     if (category === 'all') next.delete('category'); else next.set('category', category)
     if (styleParam) next.set('style', styleParam); else next.delete('style')
+    if (query) next.set('q', query); else next.delete('q')
     const asked = searchParams.get('sort')
     if (!sortRead.current) {
       sortRead.current = true
@@ -6110,7 +6116,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     } else if (sort !== 'recommended') next.set('sort', sort)
     else next.delete('sort')
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
-  }, [category, styleParam, sort, onIconsRoute, searchParams, setSearchParams])
+  }, [category, styleParam, query, sort, onIconsRoute, searchParams, setSearchParams])
   const bandRef = useRef(null)
   const bandSentinelRef = useRef(null)
   // A new search, typed from deep in the last one, brings the search row and the

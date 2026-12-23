@@ -3,6 +3,7 @@ import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { gradientItemCss } from '../../data/gradientGallery'
 import { gradientMeta } from '../../utils/galleryMeta'
+import { focusAfterRemoval } from '../../utils/focusAfterRemoval'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 import useLikes from '../../hooks/useLikes'
 import { GRADIENT_LIKES_KEY, flipLike } from '../../utils/likes'
@@ -15,7 +16,10 @@ import { GRADIENT_LIKES_KEY, flipLike } from '../../utils/likes'
 export default function GradientGalleryGrid({ toast, gradients = [], labelledBy, onPreview }) {
   const likes = useLikes(GRADIENT_LIKES_KEY)
   const [previewAt, setPreviewAt] = useState(null)
-  const closePreview = useCallback(() => setPreviewAt(null), [])
+  const closePreview = useCallback(() => {
+    focusAfterRemoval(gradients.map((item) => item.id), previewAt)
+    setPreviewAt(null)
+  }, [gradients, previewAt])
   const previewOpen = previewAt != null
   useEffect(() => {
     if (!previewOpen) return undefined
@@ -60,12 +64,13 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy,
         {gradients.map((g, i) => (
           <VerticalPanelTile
             key={g.id}
+            data-id={g.id}
             name={g.name}
             meta={gradientMeta(g)}
             mediaStyle={{ background: gradientItemCss(g) }}
             onOpen={() => setPreviewAt(i)}
             liked={likes.has(g.id)}
-            onLike={() => toggleLike(g.id)}
+            onLike={() => toggleLike(g.id).then(() => focusAfterRemoval(gradients.map((item) => item.id), i, '.vpt-like'))}
             onCopy={() => copyCss(g)}
             feature={i === 0 && gradients.length >= 3}
           />

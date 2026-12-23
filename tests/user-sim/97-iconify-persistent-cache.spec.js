@@ -251,9 +251,13 @@ test('a 429 starts a cool-down: cached packs stay up, nothing is sent, and a tot
   expect(ledger.refused, 'the search was the request that met the 429').toBeGreaterThan(0)
   const sent = ledger.urls.length
 
-  // 3. Reload: the cool-down is remembered across the page load. The cached
-  //    packs are on screen and there is no banner.
+  // 3. Reload: the cool-down and the search are both remembered across the page
+  //    load, so the page says so again without asking. Clearing the search puts
+  //    the cached packs on screen with no banner.
   await reload(page, '/create/icons')
+  await expect(page.locator('.lbry-search input').first()).toHaveValue('arrow')
+  await expect(notice).toBeVisible({ timeout: 15000 })
+  await page.locator('.lbry-search input').first().fill('')
   await paint(page)
   await settle(page)
   await expect(notice).toHaveCount(0)

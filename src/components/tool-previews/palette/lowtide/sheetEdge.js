@@ -46,9 +46,16 @@ export function useSheetEdge(ref) {
  *  A failed or slow font shows the sheet anyway. Returns the cleanup. */
 export function holdForFonts(el, fonts, fontSet, ms = 3000) {
   if (!el || !fontSet?.load) return () => {}
+  // With reduced motion every element has a very short transition, which would
+  // draw the sheet for one frame after the hide. global.css stops it.
+  el.setAttribute?.('data-font-hold', '')
   el.style.visibility = 'hidden'
   let timer = null
-  const show = () => { clearTimeout(timer); el.style.visibility = '' }
+  const show = () => {
+    clearTimeout(timer)
+    el.style.visibility = ''
+    el.removeAttribute?.('data-font-hold')
+  }
   timer = setTimeout(show, ms)
   Promise.all(fonts.map((f) => fontSet.load(f))).then(show, show)
   return show

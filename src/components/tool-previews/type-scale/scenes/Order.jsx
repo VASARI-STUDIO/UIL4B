@@ -50,7 +50,7 @@ export default function Order({ steps, vars, theme, marks, layout }) {
           <T s={j.small} className="tsd-muted tsd-o-credit">Map © OpenStreetMap contributors</T>
         </aside>
 
-        <main className="tsd-o-panel">
+        <div className="tsd-o-panel">
           <section>
             <div className="tsd-o-eta">
               <T s={j.small} mark="l" className="tsd-muted">Arriving by</T>
@@ -106,7 +106,7 @@ export default function Order({ steps, vars, theme, marks, layout }) {
               <li><T s={j.small} as="span" className="tsd-muted tsd-o-k">Note</T><T s={j.body} as="span" className="tsd-o-v">Leave at the door</T><T s={j.small} as="span" className="tsd-o-edit">Edit</T></li>
             </ul>
           </section>
-        </main>
+        </div>
       </div>
     </Root>
   )

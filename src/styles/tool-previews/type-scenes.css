@@ -61,7 +61,7 @@
 .tv-ui aside b{display:block;font-family:var(--sf);font-weight:var(--sfw);font-size:18px;letter-spacing:-.02em;padding:0 10px 20px}
 .tv-nav{display:flex;align-items:center;height:42px;padding:0 12px;border-radius:10px;color:var(--p-muted)}
 .tv-nav.tv-on{background:var(--p-tint);color:var(--p-text);font-weight:var(--sbs)}
-.tv-ui main{padding:32px 40px;display:grid;grid-template-columns:400px 1fr;gap:40px;align-content:start}
+.tv-ui .tv-main{padding:32px 40px;display:grid;grid-template-columns:400px 1fr;gap:40px;align-content:start}
 .tv-ui .tv-hd{grid-column:1/-1}
 .tv-ui .tv-hd .tv-h1{font-size:30px;line-height:1.1;letter-spacing:-.02em}
 .tv-ui .tv-hd p{font-size:15px;color:var(--p-muted);margin-top:6px}
@@ -75,7 +75,7 @@
 .tv-ui td{padding:12px 0;border-bottom:1px solid var(--p-line)}
 .tv-bd{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:13px;font-weight:var(--sbs);background:var(--p-warn-bg);color:var(--p-warn)}
 .tv-ui--ph{grid-template-columns:1fr}
-.tv-ui--ph main{grid-template-columns:1fr;padding:24px 18px;gap:24px}
+.tv-ui--ph .tv-main{grid-template-columns:1fr;padding:24px 18px;gap:24px}
 
 /* Font Pair: poster */
 .tv-pos{min-height:1191px;padding:72px 64px 56px;display:flex;flex-direction:column}
@@ -109,9 +109,9 @@
 .tv-tsa.is-narrow{grid-template-columns:1fr}
 .tv-tsa aside{border-right:1px solid var(--p-line);padding:22px 14px}
 .tv-tsa aside b{display:block;font-family:var(--sf);font-weight:var(--sfw);font-size:18px;letter-spacing:-.02em;padding:0 10px 20px}
-.tv-tsa main{padding:40px 64px 48px 200px;display:flex;flex-direction:column;gap:0}
-.tv-tsa.is-mid main{padding:32px 32px 40px 160px}
-.tv-tsa.is-narrow main{padding:24px 18px 32px}
+.tv-tsa .tv-main{padding:40px 64px 48px 200px;display:flex;flex-direction:column;gap:0}
+.tv-tsa.is-mid .tv-main{padding:32px 32px 40px 160px}
+.tv-tsa.is-narrow .tv-main{padding:24px 18px 32px}
 .tv-kit{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--p-line)}
 .tv-kit:not(:first-child) .tv-m{display:none!important}
 .tv-gap-s{margin-top:12px}

@@ -41,6 +41,8 @@ import ThemeChoice from '../components/ThemeChoice'
 import { useTheme } from '../contexts/ThemeContext'
 import { clearCommunitySubmissions, COMMUNITY_SUBMISSIONS_KEY } from '../utils/communitySubmissions'
 import { collectStorage, buildExport, keysToClear } from '../utils/dataExport'
+import { dropAltKept } from '../utils/altTextStore'
+import { dropDrafts } from '../utils/keptValues'
 import { isRememberDevice, setRememberDevice, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
 import { initialOf } from '../utils/initials'
 import { checkWebsite } from '../utils/websiteUrl'
@@ -1453,6 +1455,8 @@ export default function Settings({ toast }) {
     keysToClear(window.localStorage)
       .filter((key) => key !== COMMUNITY_SUBMISSIONS_KEY)
       .forEach((key) => localStorage.removeItem(key))
+    dropDrafts()
+    await dropAltKept()
     setConfirmClear(false)
     // Signed in, the account's copy comes straight back — this cleared the
     // browser, not the account. The sync bookkeeping went with the other keys,
