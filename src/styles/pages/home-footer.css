@@ -284,7 +284,7 @@
   .sp-footer--home .sp-footer-col-h { display: block; min-height: 0; padding-bottom: 0; font-size:calc(13px * var(--ws-t,1)); }
   .sp-footer--home .sp-footer-col ul { margin-top: 8px; gap: 0; }
   .sp-footer.sp-footer--home .sp-footer-col a { display: flex; min-height: 44px; }
-  .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 .35em; margin-top: 24px; }
+  .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 20px; margin-top: 24px; }
   .sp-footer.sp-footer--home .sp-footer-legal > * { display: flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a,
   .sp-footer.sp-footer--home .app-footer-note { display: inline-flex; align-items: center; min-height: 44px; }
