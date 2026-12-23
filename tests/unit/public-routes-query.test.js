@@ -203,12 +203,26 @@ test('share: a repeated c is still a 400, not read as a comma list and not redir
   assert.equal(askShare({ c: ['4338E0', '7C6CF0'] }).statusCode, 400)
 })
 
-test('share: a bad or missing code keeps the error it always gave', () => {
-  for (const query of [{}, { c: 'nope' }, { img: '1' }]) {
+test('share: a missing code, or a bad one on the image, keeps the error it always gave', () => {
+  for (const query of [{}, { img: '1' }, { c: 'nope', img: '1' }, { c: '' }]) {
     const res = askShare(query)
     assert.equal(res.statusCode, 400, JSON.stringify(query))
     assert.match(res.body.error, /^c must be 1-12/)
   }
+})
+
+test('share: a bad code on a link is a 400 page that opens the broken-link screen and repeats nothing back', () => {
+  const pages = ['nope', '4338E0,12', '"><script>alert(1)</script>', "');alert(1)//", 'x'.repeat(5000)].map((c) => {
+    const res = askShare({ c, code: c, fbclid: 'x' })
+    assert.equal(res.statusCode, 400, c.slice(0, 40))
+    assert.match(res.headers['Content-Type'], /^text\/html/)
+    assert.equal(res.headers['X-Robots-Tag'], 'noindex')
+    assert.equal(res.headers.Location, undefined)
+    assert.equal(res.headers['Cache-Control'], undefined, 'a broken link must not be cached')
+    return res.sent
+  })
+  assert.equal(new Set(pages).size, 1, 'the page changes with the request')
+  assert.match(pages[0], /location\.replace\('\/create\/palette\?c=broken'\)/)
 })
 
 test('share: the /p/:code rewrite and the og:image URL the page writes are both accepted', () => {
