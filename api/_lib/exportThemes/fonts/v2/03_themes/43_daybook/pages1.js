@@ -249,7 +249,7 @@ function statusBands(P, g, ctx, th) {
   const a4 = g.a4, m = g.margin, ink0 = C.iron;
   const own = th.status?.light;   // the project's own status colours, at their Base step, when it set any
   const R = th.roles.light, used = own ? [own.success.base, own.warning.base, own.danger.base] : [R.success, R.warning, R.danger];
-  const info = own ? own.info.base : ((c) => (c && contrast(c, C.chalk) >= 3 ? c : C.iron))(infoColourFrom([...accents(th), firstColour(th)], used));
+  const info = own ? own.info.base : infoColourFrom([...accents(th), firstColour(th)].filter((c) => c && contrast(c, C.chalk) >= 3), used) || C.iron;
   const rows = [['Success', 'fresh', used[0]], ['Warning', 'low', used[1]], ['Error', 'sold', used[2]], ['Info', 'info', info]];
   let s = head(P, th, 'statusPage', a4);
   const lead = 'Every state is a word and an icon. The colour repeats it, never says it alone.', lw = a4 ? g.inner : 420;

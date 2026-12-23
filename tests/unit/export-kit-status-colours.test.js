@@ -54,12 +54,12 @@ for (const kit of ['43-daybook', '42-fieldwork']) {
     for (const [name, hex] of Object.entries(BRANDS)) {
       const drawn = await statusPage(kit, hex), info = drawn[3];
       assert.equal(new Set(drawn).size, 4, `${name}: ${drawn}`);
-      if (oklch(info).c > 0.07) for (const other of drawn.slice(0, 3)) assert.ok(gap(info, other) >= 40, `${name}: Info ${info} is close to ${other}`);
+      if (oklch(info).c > 0.03) for (const other of drawn.slice(0, 3)) assert.ok(gap(info, other) >= 40, `${name}: Info ${info} is close to ${other}`);
     }
   });
 
   test(`${kit}: a blue brand keeps its own colour as Info`, async () => {
-    assert.equal((await statusPage(kit, BRANDS.blue))[3], BRANDS.blue);
+    for (const hex of [BRANDS.blue, '#1F2A44', '#14213D', '#2F4A6D', '#5B7083']) assert.equal((await statusPage(kit, hex))[3], hex);
   });
 }
 

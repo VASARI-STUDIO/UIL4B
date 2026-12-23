@@ -101,7 +101,7 @@ const hdist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 // every status colour drawn beside it; none clear, undefined (the kit uses its ink).
 export function infoColourFrom(candidates, statuses, gap = 40) {
   const used = statuses.map((s) => oklch(s).h);
-  return candidates.find((hex) => { const o = oklch(hex); return o.c > 0.07 && used.every((h) => hdist(o.h, h) >= gap); });
+  return candidates.find((hex) => { const o = oklch(hex); return o.c > 0.03 && used.every((h) => hdist(o.h, h) >= gap); });
 }
 
 // roles { light, dark }: the 13 role colours the system page lists, derived from the palette. `pins` (demo brands only) win.
