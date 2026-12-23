@@ -405,6 +405,8 @@ function copyTree(from, to, ok = () => true) {
 
 function patchIn(root, file, find, put) {
   const p = join(root, file)
+  // no `find`: the whole file is ours
+  if (find === null) return writeFileSync(p, put)
   const src = readFileSync(p, 'utf8')
   const hits = typeof find === 'string' ? src.split(find).length - 1 : (src.match(new RegExp(find.source, find.flags.replace('g', '') + 'g')) || []).length
   if (hits !== 1) throw new Error(`patch for ${file} matched ${hits} times; check the source: ${String(find).slice(0, 90)}`)

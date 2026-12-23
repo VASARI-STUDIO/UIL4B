@@ -52,7 +52,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const tall = useMediaQuery('(min-height: 500px)')
   const layout = !tall || !mid ? 'phone' : 'index'
   const phoneLayout = layout === 'phone'
-  useBackClosesDialog(true, onClose)
+  useBackClosesDialog(phoneLayout, onClose)
   const dialogRef = useModalDialog(onClose)
   // The pages' faces start loading as the dialog opens, so no scene waits on a font when it is picked.
   useEffect(() => { SCENE_FONTS.forEach((f) => document.fonts?.load(f).catch(() => {})) }, [])

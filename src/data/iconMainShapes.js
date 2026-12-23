@@ -3,7 +3,7 @@
 // A name is matched without its style, size or number, and with its parts in any order.
 const TABLE = `
 snow snowing | snowflake snow-flake snowflakes snow2 snow3 ac-unit weather-snowflake | cloud-snow snowfall weather-snow weather-snowy snowy snowing heavy-snow light-snow | snow-fort fort castle tent sunrise sunset
-snowflake | snowflake snow-flake snowflakes snow2 snow3 ac-unit weather-snowflake brand-snowflake | snow cloud-snow snowy | snow-fort
+snowflake | snowflake snow-flake snowflakes snow2 snow3 ac-unit weather-snowflake | snow cloud-snow snowy | snow-fort
 cold freezing frost frozen winter | snowflake snow-flake snowflakes ac-unit | snow cloud-snow thermometer-cold thermometer-snow ice temperature-cold | snow-fort
 sun sunny sunshine | sun sun-medium sunny wb-sunny brightness-high weather-sunny | sun-dim sun-bright brightness cloud-sun sunrise sunset |
 rain raining rainy | cloud-rain rain weather-rain weather-rainy rainy cloud-showers | cloud-drizzle drizzle umbrella cloud-rain-wind droplet raindrops |

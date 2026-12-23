@@ -54,8 +54,8 @@ test('the whole-kit request and the kit-page request carry the same roles and ti
 test('edited roles change the status page of the kits that draw state colours', async () => {
   const custom = { success: 3, warning: 3, error: 2, info: { custom: 280 } }
   const shades = semanticShades(custom)
-  // Toolbook and Daybook map Semantic to a page that does not draw the state colours, so edited roles cannot show there (an open product question).
-  const NO_STATE_COLOURS = { '45-uil4b': 'colour-roles', '43-daybook': 'pairs' }
+  // Daybook maps Semantic to a page that does not draw the state colours, so edited roles cannot show there (an open product question).
+  const NO_STATE_COLOURS = { '43-daybook': 'pairs' }
   for (const [id, page] of Object.entries(NO_STATE_COLOURS)) assert.equal(kitPageFor('semantic', id), page, `${id}: Semantic maps to a different page now; add it to the drawn kits`)
   for (const kit of KIT_MENU.filter((k) => !NO_STATE_COLOURS[k.id])) {
     const plain = await pageOf(kit.id, 'semantic', base)
@@ -79,7 +79,6 @@ test('the kit pages read the cleaned roles: an extra key on a custom role is not
 
 test('a custom tint scale reaches the tints page of each kit', async () => {
   for (const kit of KIT_MENU) {
-    if (kitPageIsStandIn('tints', kit.id)) continue // Toolbook has no tints page; its colour roles page is not drawn from the scale
     const html = await pageOf(kit.id, 'tints', { ...base, tints: { scale: SCALE, from: base.palette.base } })
     assert.ok(SCALE.some((hex) => has(html, hex)), `${kit.id}: no step of the custom scale is on the tints page`)
     const without = await pageOf(kit.id, 'tints', base)
@@ -113,10 +112,9 @@ test('a bad tint scale or role choice is dropped, not drawn', async () => {
   assert.equal(await pageOf('38-foundry', 'tints', tooLong), await pageOf('38-foundry', 'tints', base))
 })
 
-test('Toolbook has no tints page, and says which page its Tints download is', () => {
-  assert.equal(kitPageIsStandIn('tints', '45-uil4b'), true)
-  assert.equal(kitPageFor('tints', '45-uil4b'), 'colour-roles')
-  assert.equal(kitPageIsStandIn('tints', '38-foundry'), false)
-  assert.equal(kitPageIsStandIn('palette', '45-uil4b'), false)
+test('every kit has its own tints page, so no download stands in for it', () => {
+  for (const kit of KIT_MENU) assert.equal(kitPageIsStandIn('tints', kit.id), false, kit.id)
+  assert.equal(kitPageFor('tints', '45-uil4b'), 'tint-steps')
+  assert.equal(kitPageFor('semantic', '45-uil4b'), 'status-colours')
   assert.equal(kitPageIsStandIn('__proto__', '45-uil4b'), false)
 })

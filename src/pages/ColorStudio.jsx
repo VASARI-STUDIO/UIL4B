@@ -202,7 +202,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const subMenu = (id, r) => setMenu({ ...menu, id, role: r || menu?.role, keyboard: true })
   const saveItems = [
     { id: 'codes', label: 'Copy all codes', onSelect: () => onCopy?.(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
-    { id: 'download', label: 'Download colour roles page', onSelect: () => setExportOpen(true) },
+    { id: 'download', label: 'Download status colours page', onSelect: () => setExportOpen(true) },
     ...(canSaveProjects ? [{ id: 'save', label: 'Save to a project', onSelect: () => setProjectPanel('save') }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a saved set', onSelect: () => setProjectPanel('open') }] : []),
   ]
