@@ -233,7 +233,8 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           ariaLabel={`Pick ${label.toLowerCase()}`}
           triggerClassName="cc-picker"
           portal={!!result}
-          popClassName={result ? 'cc-picker-sheet' : ''}
+          popClassName={`cc-pop${result ? ' cc-picker-sheet' : ''}`}
+          closeX
           headNote={result}
           // Back closes the sheet with focus still inside it, so it goes back to the button.
           onClose={() => requestAnimationFrame(() => {
@@ -245,7 +246,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
         {(bad || refused) && (
           <>
             <ToolIcon name="warning" size={14} className="cc-hint-ico" />
-            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? 'Use a solid colour.' : 'Try #1A2B3C, rgb() or a name.'} Still checking {committed}.</span>
+            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? 'Use a solid colour.' : 'Try #1A2B3C, rgb() or a name.'} Showing {committed}.</span>
           </>
         )}
       </p>
@@ -611,7 +612,7 @@ export default function ContrastChecker({ onCopy, toast }) {
     return (
       <FrameButton key={side} id={`cc-pick-${side}`} aria-pressed={phone ? undefined : target === side} onClick={() => choose(side)}>
         <span className="cc-dot" style={{ background: hex }} aria-hidden="true" />
-        {side === 'text' ? 'Text' : 'Background'}{role && <small className="cc-pick-role" title={role}>{role}</small>}
+        {phone ? <><span className="cc-pick-code">{side === 'text' ? 'Text' : 'Background'} <b>{hex}</b></span><ToolIcon name="caret-down" size={16} className="cc-pick-caret" /></> : <>{side === 'text' ? 'Text' : 'Background'}{role && <small className="cc-pick-role" title={role}>{role}</small>}</>}
       </FrameButton>
     )
   })
@@ -671,8 +672,8 @@ export default function ContrastChecker({ onCopy, toast }) {
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
   const copyCodes = (
-    <FrameButton kind="fill" className="cc-copy-codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
-      Copy codes
+    <FrameButton kind="fill" className="cc-copy-codes" aria-label="Copy codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
+      {phone ? 'Copy' : 'Copy codes'}
     </FrameButton>
   )
   const bar = (
@@ -731,14 +732,14 @@ export default function ContrastChecker({ onCopy, toast }) {
         <section>
           <h3>{hasPalette ? 'Your palette' : 'Generated colours'}</h3>
           <div className="cc-targets" role="group" aria-label="Swatches change the">
-            {['text', 'background'].map((side) => <button key={side} type="button" aria-pressed={target === side} onClick={() => setTarget(side)}>{side === 'text' ? 'Text' : 'Background'}</button>)}
+            {['text', 'background'].map((side) => <button key={side} type="button" aria-pressed={target === side} onClick={() => setTarget(side)}><span className="cc-dot" style={{ background: side === 'text' ? fg : bg }} aria-hidden="true" />{side === 'text' ? 'Text' : 'Background'}</button>)}
           </div>
           <div className="cc-swatches" role="group" aria-label={`Palette colours for the ${target}`}>
             {swatches.map((swatch) => <button key={swatch.hex} type="button" className="cc-swatch" aria-label={`${swatch.name}, ${swatch.hex}`} aria-pressed={swatch.hex === current} onClick={() => { (target === 'text' ? setFgHex : setBgHex)(swatch.hex); setStartOpen(false) }}><span style={{ background: swatch.hex }} aria-hidden="true" /></button>)}
           </div>
         </section>
         <p className="cc-pairs-summary">{passingPairs} of {pairs.length} pairs pass AA for body text</p>
-        <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : 'From the colours your base generates. Build a palette to check your own.'}</p>
+        <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : 'Sample pairs. Build a palette to check your own.'}</p>
         {pairGroups.map((group) => <section key={group.job} className="cc-pair-group">
           <h3>{group.title}</h3>{group.note && <p className="cc-lede">{group.note}</p>}
           <div className="cc-pair-grid">{group.pairs.map((p) => <button key={`${p.fg}-${p.bg}`} type="button" className="cc-pair" aria-pressed={p.fg === fg && p.bg === bg} aria-label={`Check ${p.label}, ${ratioStr(p.ratio)} to 1, ${markOf(p.ratio)}`} onClick={() => { setPair({ fg: p.fg, bg: p.bg }); setStartOpen(false) }}>

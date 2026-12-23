@@ -14,7 +14,7 @@
 .cc .cc-ratio-num { font-size: min(var(--cc-num), 118cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
 .cc-sample-large { font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
-.cc-sample-bold { font-size: 18.66px; line-height: 1.35; font-weight: 700; }
+.cc-sample-bold { text-wrap: balance; font-size: 18.66px; line-height: 1.35; font-weight: 700; }
 .cc-sample-body { font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
 .cc-cap { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cc-caption); margin-bottom: 6px; }
 .cc-sample-form { align-self: start; order: 1; }
@@ -33,27 +33,25 @@
 /* Wide and short: the samples pair up, so the number keeps its size. */
 @container cc-stage (620px <= width < 900px) and (height < 520px) { .cc-sample { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(76px, 1fr) auto auto; gap: 16px 32px; } }
 /* A tablet on end: the samples sit together under the number. */
-@container cc-stage (430px <= width < 900px) and (height >= 740px) { .cc-sample { gap: 36px; } }
+@container cc-stage (430px <= width < 900px) and (height >= 640px) {
+  .cc-sample { grid-template-rows: none; align-content: space-between; gap: 24px; }
+  .cc-num { container-type: normal; }
+  .cc .cc-ratio-num { font-size: min(var(--cc-num), (100cqh - 424px) / .84); }
+}
 @container cc-stage (width < 430px) {
   .cc-sample { padding: 16px 20px; grid-template-rows: none; align-content: space-between; gap: 12px; }
   .cc-num { container-type: normal; }
-  .cc-sample-bold, .cc-second-line { display: none; }
+  .cc-second-line { display: none; }
+  .cc-sample-form { order: 1; }
   .cc-cap { margin-bottom: 2px; }
   .cc-sample-field, .cc-sample-send { height: 44px; }
   .cc .cc-ratio-num { font-size: min(30cqw, 30cqh); }
   .cc .cc-ratio-num--wide { font-size: min(26cqw, 30cqh); }
 }
 @container cc-stage (width < 430px) and (height < 340px) { .cc-sample { padding: 14px 20px; gap: 10px; } }
-@container cc-stage (width < 430px) and (height < 330px) { .cc .cc-ratio-num { font-size: min(30cqw, 21cqh); } }
-@container cc-stage (width < 430px) and (height < 296px) {
-  .cc-sample-large { display: none; }
-  .cc .cc-ratio-num { font-size: min(26cqw, 27cqh); }
-}
-@container cc-stage (width < 430px) and (height < 226px) {
-  .cc-sample-form { display: none; }
-  .cc-sample { padding: 12px 20px; }
-  .cc .cc-ratio-num { font-size: min(32cqw, 32cqh); }
-}
+/* Every sample stays, whatever the height: the rest scrolls. */
+@container cc-stage (width < 430px) and (height < 440px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(26cqw, 84px); } }
+@container cc-stage (width < 430px) and (height < 330px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 72px; } }
 .cc-tone--ok { color: var(--tf-ok, var(--ok-strong)); }
 .cc-tone--warn { color: var(--tf-warn, var(--warn-strong)); }
 .cc-tone--err { color: var(--tf-err, var(--err-strong)); }
@@ -95,7 +93,7 @@
 .cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .cc-start-dialog .ov-dialog-title, .cc-levels-dialog .ov-dialog-title { padding-right: 36px; }
 .cc-start-dialog .cc-targets { display: flex; gap: 4px; }
-.cc-start-dialog .cc-targets button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; cursor: pointer; }
+.cc-start-dialog .cc-targets button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; cursor: pointer; }
 .cc-start-dialog .cc-targets [aria-pressed="true"] { background: var(--cc-chosen); font-weight: 600; }
 .cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 24px; }
 .cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
@@ -115,6 +113,13 @@
 .cc-levels-dialog p { font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
 .cc-levels-dialog a { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--v3-ink); font-size: 14px; text-underline-offset: 3px; }
 @media (min-width: 1200px) { .cc .cc-start { margin-left: 16px; } .cc .cc-swap { margin-right: 8px; } }
+/* On a tablet the sliders take their own row, so each is long enough to aim. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .cc .tf-strip { padding-block: 12px 14px; }
+  .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
+  .cc-field { display: flex; align-items: center; gap: 12px; }
+  .cc-hint { position: static; }
+}
 @media (min-width: 768px) and (max-width: 1199px) {
   .cc-pick-role { display: none; }
   .cc-verdict .cc-verdict-roles { display: block; }
@@ -126,6 +131,9 @@
   html:has(.cc.tf) { --toast-dock: 68px; }
   html:has(.cc.tf) .toast.toast { left: calc(100vw - 160px); width: max-content; max-width: 296px; }
 }
+.cc-pop .cpk-close--x { flex: none; width: 36px; height: 36px; min-width: 0; min-height: 0; margin: -6px -6px -6px 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--v3-ink); cursor: pointer; }
+@media (hover: hover) { .cc-pop .cpk-close--x:hover { background: var(--v3-l2); } }
+@media (max-width: 767px) { .cc-pop .cpk-close--x { width: 44px; height: 44px; } }
 .cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
 .cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
@@ -141,8 +149,14 @@
   .cc-details > .cc-row-more { flex: none; font-weight: 500; color: var(--t1); display: flex; align-items: center; gap: 2px; }
   @media (hover: hover) { .cc .cc-details:hover { background: var(--tf-soft); } }
   .cc .cc-details:active { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); }
-  .cc-phone-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 16px 8px 8px; }
-  .cc-phone-actions .cc-copy-codes { flex: 1; padding: 0 12px; margin-left: 4px; }
+  .cc-phone-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px 8px; }
+  .cc-phone-actions .cc-copy-codes { flex: 1 0 auto; min-height: 52px; padding: 0 16px; }
+  /* Drawn as fields: the code to change is in view, and the arrow says it opens. */
+  .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { flex: 1 1 0; min-width: min-content; min-height: 52px; justify-content: flex-start; gap: 6px; padding: 0 6px 0 9px; border: 1px solid var(--bh); border-radius: 12px; background: var(--v3-raised); text-align: left; }
+  .cc-pick-code { flex: 1; font-size: 13px; line-height: 17px; color: var(--t1); }
+  .cc-pick-code b { display: block; font: 500 15px/19px var(--mono); letter-spacing: -.05em; color: var(--v3-ink); }
+  .cc-phone-actions .cc-dot { width: 20px; height: 20px; }
+  .cc-pick-caret { flex: none; width: 14px; color: var(--t1); }
   .cc-dot { width: 24px; height: 24px; }
   .cc-phone-actions .cc-pick-role { display: none; }
   /* The field's parts join the panel's heading row: the code takes the free width, and what is
@@ -164,11 +178,15 @@
   .cc-hint > svg { margin-top: 1px; }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
+  .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 24px no-repeat; }
+  .cc-pop .cpk-instrument .cpk-hue::-webkit-slider-runnable-track { height: 44px; }
+  .cc-pop .cpk-instrument .cpk-hue::-moz-range-track { height: 44px; }
   .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
 @media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
-@media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 0; padding-left: 4px; } .cc-phone-actions .tf-b { padding-inline: 8px; gap: 6px; } }
+@media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }
+@media (max-width: 359px) { .cc .cc-phone-actions { padding-inline: 8px; gap: 4px; } .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { padding-inline: 8px; gap: 6px; } .cc-phone-actions .cc-dot { width: 18px; height: 18px; } .cc-phone-actions .cc-copy-codes { padding-inline: 12px; } }
 /* Under 480px high (a phone on its side, a zoomed screen) the frame grows and the page scrolls,
    so every sample can be reached. */
 @media (max-height: 479px) {
