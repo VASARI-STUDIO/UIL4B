@@ -346,7 +346,7 @@ export default {
   fromBrand({ brand: b, theme: t, pal }) {
     // a page whose words the project has not given is left out: voice, words and contact, lines until there is a line, who until there is an about
     const k = said(b), omit = [...(k.voice ? [] : ['voice']), ...(k.words ? [] : ['words']), ...(k.contact ? [] : ['contact']), ...(k.line ? [] : ['lines']), ...(k.about ? [] : ['who'])];
-    const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+    const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
     const TITLES = { ...t.pagelist.TITLES, palette: `${NUM[pal.all.length]} colours and where they land`, voice: 'How we sound', digital: 'The web page', social: 'Outdoors', report: 'The report, annotated' };
     // BL1b2: the mark is the customer's, not five bars, so its construction, checks and clear space are written for any mark (a ninth of its height, scaled evenly, kept level, in Ink).
     const K0 = this.brand.copy, construct = {
