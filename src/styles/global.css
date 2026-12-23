@@ -919,6 +919,8 @@ html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.sp-pill,.sp-ghost):activ
   html body .toast.toast{inset-block:calc(8px + env(safe-area-inset-top,0px)) auto!important;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:fit-content;max-width:calc(100vw - 24px);margin-inline:auto}
   html body .toast.toast.show{transform:none}
   html body .toast.toast:not(.show){transform:translateY(-12px)}
+  /* A plain message leaves by itself. Its Dismiss would take the tap meant for the header button under it. */
+  html body .toast.toast:not(.toast-error,.has-action):has(.toast-msg:not(:empty)) .toast-x{display:none}
 }
 .uh-save-refusal{margin:var(--s-3) 0 0;max-width:58ch;font-size:var(--fs-caption);line-height:1.6;color:var(--err-strong)}
 
