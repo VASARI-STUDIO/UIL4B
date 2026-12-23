@@ -1,5 +1,6 @@
 import { mainShapeFor } from '../data/iconMainShapes.js'
 import { COLORED_PACKS } from './iconEditable.js'
+import { respellName } from '../data/iconSpellings.js'
 
 /** Popularity source hook: replace this reader when server counts are available. */
 export function readIconSearchCopyCounts(storage) {
@@ -74,13 +75,14 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
   const packRank = pack => (COMMON_PACKS.indexOf(pack) + 1 || COMMON_PACKS.length + 1)
   const items = ids.map((id, index) => {
     const [pack, name] = id.split(':')
-    const lower = name.toLowerCase()
+    // A name filed under a wrong spelling ranks as if spelled right.
+    const lower = respellName(name.toLowerCase())
     const look = lookOf(lower)
     const [step, at] = stepOf(look)
     const count = Number(copyCounts?.[id])
     // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
     const plain = /\d/.test(lower) ? 2 : lower === look && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
-    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: name.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
+    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: lower.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
   })
   // Which repeat of its look each icon is within its step, best-known set first.
   const seen = new Map()

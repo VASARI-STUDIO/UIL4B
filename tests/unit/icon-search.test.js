@@ -19,8 +19,8 @@ import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
-  MAX_SEARCH_REQUESTS, buildLexicon, clearSearchCache, correctQuery, editDistance, localMatches,
-  rankIds, searchIcons, stemWord, stemVariant, synonymVariants, tokenise, typoLimit,
+  MAX_SEARCH_REQUESTS, buildLexicon, clearSearchCache, editDistance, localMatches,
+  planSearch, rankIds, searchIcons, stemWord, stemVariant, synonymVariants, tokenise, typoLimit,
 } from '../../src/utils/iconSearch.js'
 import { ICON_SYNONYM_GROUPS } from '../../src/data/iconSynonymGroups.js'
 import { ICON_VOCABULARY } from '../../src/data/iconVocabulary.js'
@@ -108,9 +108,9 @@ test('the headline typos are corrected, and known or short words are left alone'
   assert.equal(lexicon.correct('zzzqqqxyz'), '')
 })
 
-test('one correction per query, on the first unknown word', () => {
-  assert.equal(correctQuery(['calender', 'setings'], lexicon).query, 'calendar setings')
-  assert.equal(correctQuery(['calendar'], lexicon), null)
+test('every misspelt word in a query is corrected', () => {
+  assert.equal(planSearch('calender setings', lexicon).query, 'calendar settings')
+  assert.equal(planSearch('calendar', lexicon).query, 'calendar')
 })
 
 test('a correction is looked up in under 50 ms', () => {
@@ -216,28 +216,20 @@ test('a query costs at most three requests', async () => {
   }
 })
 
-test('a typo is offered only when nothing else matched, and mixed in last when something did', async () => {
-  const none = await run('calender')
-  assert.deepEqual([none.ids, none.correction], [[], 'calendar'])
-  assert.equal((await run('setings')).correction, 'settings')
-  // One match for the words as typed, then the corrected spelling's icons after it.
+test('a misspelt word is asked for as the word meant, with no offer', async () => {
+  const out = await run('setings')
+  assert.equal(out.query, 'settings')
+  assert.deepEqual(out.asked.slice(0, 2), ['settings', 'setings'])
+  assert.deepEqual(out.ids.slice(0, 2), ['lucide:settings', 'tabler:settings'])
+})
+
+test('the few icons filed under the slip itself come after the right word', async () => {
   clearSearchCache()
-  const mixed = await searchIcons({
+  const out = await searchIcons({
     query: 'calender', scopeKey: 'mix', lexicon, packOrder: PACKS,
     fetchIds: async (w) => (w === 'calender' ? ['mdi:calender-old'] : w === 'calendar' ? ['lucide:calendar'] : []),
   })
-  assert.deepEqual(mixed.ids, ['mdi:calender-old', 'lucide:calendar'])
-  assert.equal(mixed.correction, '')
-})
-
-test('eight matches are enough: no typo request goes out', async () => {
-  clearSearchCache()
-  const asked = []
-  await searchIcons({
-    query: 'calender', scopeKey: 'eight', lexicon, packOrder: PACKS,
-    fetchIds: async (w) => { asked.push(w); return Array.from({ length: 8 }, (_, i) => `lucide:calender-${i}`) },
-  })
-  assert.deepEqual(asked, ['calender'])
+  assert.deepEqual(out.ids, ['lucide:calendar', 'mdi:calender-old'])
 })
 
 test('the same query is asked once, and a failed ask is asked again', async () => {
@@ -271,7 +263,7 @@ test('a variant that fails is no answer, and the words as typed still resolve', 
 
 test('the word lists are under 25 KB gzipped', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, 'src', 'data', f))
-  const all = Buffer.concat(['iconLexicon.js', 'iconSynonymGroups.js', 'iconVocabulary.js'].map(read))
+  const all = Buffer.concat(['iconLexicon.js', 'iconSynonymGroups.js', 'iconVocabulary.js', 'iconRealWords.js'].map(read))
   const gz = zlib.gzipSync(all, { level: 9 }).length
   assert.ok(gz > 5_000, `${gz} bytes: the lists are not loaded`)
   assert.ok(gz < 25_000, `${gz} bytes gzipped`)

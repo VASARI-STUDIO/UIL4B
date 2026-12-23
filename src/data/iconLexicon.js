@@ -3,5 +3,13 @@
 // the search field is focused or typed in. Nothing the app shell loads may import this file
 // statically (tests/unit/home-asset-budget.test.js keeps the entry chunk small).
 
+import { ICON_CONCEPTS } from './iconConcepts.js'
+import { MAIN_SHAPE_WORDS } from './iconMainShapes.js'
+
 export { ICON_SYNONYM_GROUPS } from './iconSynonymGroups.js'
 export { ICON_VOCABULARY } from './iconVocabulary.js'
+export { ICON_REAL_WORDS, ICON_EVERYDAY_WORDS } from './iconRealWords.js'
+
+// The words the curated lists already hold ("chiller"), which no icon need be named after.
+export const ICON_CURATED_WORDS = [...new Set([...ICON_CONCEPTS.flatMap((c) => [c.key, ...c.aliases, ...c.stems]), ...MAIN_SHAPE_WORDS]
+  .flatMap((term) => term.split(/[ -]/)))]

@@ -5,7 +5,7 @@
 // word of the query match a name, as the real service does). Cells are read by their
 // "Customise <name>" label; the first cell is the best match.
 //
-//   * "calender"        no match, so the empty state offers "calendar" as a button that works
+//   * "calender"        shows the calendar icons at once, the typed text left as it is
 //   * "homes"           the singular is searched alongside, so home comes first
 //   * "bin"             a synonym always expands, so trash comes ahead of anything named bin...
 //   * "up arrow"        words in any order find arrow-up; "shopping cart" finds shopping-cart
@@ -14,7 +14,7 @@
 //                       ("/" stays the app-wide tool search key)
 //
 // MUTATIONS (each should fail the named test):
-//   * correctQuery in src/utils/iconSearch.js returns null           -> "a typo offers the corrected word"
+//   * planSearch returns the words as typed                          -> "a typo shows the right icons"
 //   * stemVariant returns null                                        -> "a plural finds the singular"
 //   * buildLexicon hands back synonymsOf: () => []                    -> "a synonym always expands"
 //   * tierFor ranks the literal substring above the synonym exact name -> "a synonym always expands"
@@ -55,15 +55,13 @@ async function open(page, width = 1440) {
 }
 
 test.describe('icon search matching', () => {
-  test('a typo offers the corrected word, and pressing it shows icons', async ({ page }) => {
+  test('a typo shows the right icons, with nothing to press', async ({ page }) => {
     watch(page, 'a designer who misspells calendar')
     await open(page)
     await field(page).fill('calender')
-    const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
-    await expect(empty).toContainText('No icons match “calender”. Try “calendar”.', { timeout: 20_000 })
-    await empty.getByRole('button', { name: 'Search “calendar” instead' }).click()
-    await expect(field(page)).toHaveValue('calendar')
     await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise calendar/, { timeout: 20_000 })
+    await expect(field(page)).toHaveValue('calender')
+    await expect(page.getByRole('button', { name: /instead/ })).toHaveCount(0)
   })
 
   test('a plural finds the singular', async ({ page }) => {

@@ -45,7 +45,7 @@ async function ask(term) {
 
 const started = Date.now()
 for (const word of words) {
-  if (saved.words[word]) continue
+  // Every word is worked out again, so a change in what is asked is picked up; saved answers are reused.
   // Stop before a long run is cut off; run again to carry on.
   if (Date.now() - started > 75_000) break
   clearSearchCache()
