@@ -33,6 +33,7 @@ export default function BookmarkPhone({ tour }) {
         <div className="bmp-win-h">
           <svg aria-hidden="true" width="26" height="16" viewBox="0 0 323.61 200" fill="currentColor"><path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z" /><path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z" /></svg>
           UI L4B toolkit
+          <span>Open any tool</span>
         </div>
         <BookmarkPhonePane open={open} />
       </div>

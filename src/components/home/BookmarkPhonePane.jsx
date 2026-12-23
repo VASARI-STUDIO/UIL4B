@@ -14,12 +14,12 @@ import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
 // so only the tool's name is read out, with the bookmarks it replaces. The closed
 // folders' layers are `visibility: hidden`, so their links are out of reach.
 
-function Card({ j, wide, children, footClass }) {
+function Card({ j, wide, children }) {
   const tool = TOOLS[j]
   return (
     <Link className={`bmp-card${wide ? ' bmp-wide' : ''}`} to={tool.href} data-j={j} aria-describedby={`bmp-d-${tool.key}`}>
       <div className="bmp-art" aria-hidden="true">{children}</div>
-      <div className={`bmp-ft${footClass ? ` ${footClass}` : ''}`}>
+      <div className="bmp-ft">
         <span className="bmp-gl"><Glyph name={tool.key} /></span>
         <span>{tool.name}</span>
       </div>
@@ -140,20 +140,20 @@ export default function BookmarkPhonePane({ open }) {
                 <Photo name="riders" w={322} className="bmp-fcp" sizes="78px" />
                 <div className="bmp-fcc">
                   <code className="bmp-mono">{PHOTO.file}</code>
-                  <div className="bmp-cv"><span className="bmp-gl"><Glyph name="convert" /></span><span>JPG &rarr; WEBP</span></div>
+                  <div className="bmp-cv">JPG &rarr; WEBP</div>
                   <code className="bmp-mono bmp-out">{PHOTO.file.replace('.jpg', '.webp')}</code>
                 </div>
               </div>
             </Card>
-            <Card j={11} footClass="bmp-nog">
+            <Card j={11}>
               <div className="bmp-pv bmp-asr">
                 <Photo name="blue-jacket" w={224} className="bmp-asp" sizes="62px" />
                 <div ><b>1080<i>w</i></b><b>1350<i>h</i></b><small>4:5</small></div>
               </div>
             </Card>
-            <Card j={12} footClass="bmp-nog">
-              <div className="bmp-pv">
-                <Photo name="riders" w={322} className="bmp-alt" sizes="(max-width: 767px) 50vw, 280px" />
+            <Card j={12}>
+              <div className="bmp-pv bmp-altc">
+                <Photo name="riders" w={322} className="bmp-alt" sizes="(max-width: 480px) 40vw, 128px" />
                 <p className="bmp-at">{ALT_TEXT}</p>
               </div>
             </Card>

@@ -265,7 +265,7 @@
 .bmp-bar-c { font-size: 13px; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-run { margin: 4px 0 0; }
 
-/* Folders: a 2x2 grid, the open one filled */
+/* Folders: a 2x2 grid, the open one filled, as on a computer */
 .bmp-folds { margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bmp .bmp-fold {
   position: relative; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(var(--hm-ink-rgb), .14);
@@ -273,7 +273,7 @@
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--e);
 }
-.bmp .bmp-fold.on { background-color: rgba(var(--hm-ink-rgb), .10); border-color: rgba(var(--hm-ink-rgb), .86); color: var(--hm-ink); }
+.bmp .bmp-fold.on { background-color: rgba(var(--hm-ink-rgb), .14); border-color: transparent; color: var(--hm-ink); }
 .bmp-fold-n { font-size: 14px; font-weight: 500; line-height: 1.3; }
 .bmp-cnt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-fold.on .bmp-cnt { color: rgba(var(--hm-ink-rgb), .86); }
@@ -281,14 +281,15 @@
 /* Tool glyphs */
 .bmp-gl { flex: none; display: block; width: 20px; height: 20px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-gl svg { display: block; width: 100%; height: 100%; }
-.bmp-ft .bmp-gl, .bmp-cv .bmp-gl { width: 16px; height: 16px; }
+.bmp-ft .bmp-gl { width: 16px; height: 16px; }
 
 /* The toolkit window */
 .bmp-win {
-  container-type: inline-size; margin-top: 10px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16);
+  container-type: inline-size; margin-top: 16px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16);
   background: var(--hm-well); overflow: hidden;
 }
 .bmp-win-h { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.bmp-win-h span { margin-left: auto; font-size: 12px; color: rgba(var(--hm-ink-rgb), .62); }
 @media (hover: hover) {
   .bmp .bmp-fold:not(.on):hover { background-color: rgba(var(--hm-ink-rgb), .06); }
   .bmp-card:hover { border-color: rgba(var(--hm-ink-rgb), .24); }
@@ -323,7 +324,6 @@
   font-size: 13px; font-weight: 500; line-height: 20px; color: var(--hm-ink); white-space: nowrap;
 }
 .bmp-ft span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.bmp-nog .bmp-gl { display: none; }
 .bmp-mid { display: flex; align-items: center; }
 .bmp-mid > * { width: 100%; }
 .bmp-mono { font-family: var(--mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
@@ -388,21 +388,37 @@
 .bmp-fcc { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .bmp-fcc code { color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bmp-fcc code.bmp-out { color: var(--hm-ink); }
-.bmp-cv { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--hm-ink); white-space: nowrap; }
+.bmp-cv { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--hm-ink); white-space: nowrap; }
 .bmp-asr { display: flex; align-items: center; gap: 10px; }
 .bmp-asp { flex: none; width: 62px; height: 78px; }
 .bmp-asr b { display: block; font-weight: 600; font-size: 16px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--hm-ink); white-space: nowrap; }
 .bmp-asr b i { font-style: normal; font-size: 12px; font-weight: 400; margin-left: 3px; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-asr small { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); }
-.bmp-alt { width: 100%; height: 40px; }
+/* High enough in the photo that both riders' heads are in the strip */
+.bmp-alt { width: 100%; height: 40px; object-position: 50% 12%; }
 .bmp-at {
   margin: 6px 0 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); text-wrap: wrap;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
-/* A 375 phone (window about 343): drop the footer glyph so the tool name fits */
+/* Wider: the icon and emoji rows keep their phone height; on a tablet the photo stands beside its words */
+@container (min-width: 400px) {
+  .bmp-ic5 span { aspect-ratio: auto; height: 55px; }
+  .bmp-em6 span { aspect-ratio: auto; height: 44px; }
+}
+@container (min-width: 600px) {
+  .bmp-altc { display: flex; align-items: center; gap: 12px; }
+  .bmp-altc picture { flex: none; }
+  .bmp-alt { width: 120px; height: 78px; }
+  .bmp-at { margin: 0; }
+}
+/* A phone: "Aspect & Resolution" has no room for its glyph, so none of the three image tools shows one */
+@container (max-width: 399px) {
+  .bmp-grid3 .bmp-ft .bmp-gl { display: none; }
+}
+/* A 375 phone (window about 343): no footer glyphs, so every tool name fits */
 @container (max-width: 350px) {
-  .bmp-ft { gap: 6px; font-size: 12px; }
-  .bmp-grid0 .bmp-card:not(.bmp-wide) .bmp-ft .bmp-gl { display: none; }
+  .bmp-ft { font-size: 12px; }
+  .bmp-ft .bmp-gl { display: none; }
 }
 /* A narrow window (320): the same cards, less text */
 @container (max-width: 330px) {
@@ -418,8 +434,6 @@
   .bmp-asr { gap: 8px; }
   .bmp-asr b { font-size: 14px; line-height: 18px; }
   .bmp-card { padding-left: 10px; padding-right: 10px; }
-  .bmp-ft { gap: 6px; font-size: 12px; }
-  .bmp-grid0 .bmp-card:not(.bmp-wide) .bmp-ft .bmp-gl { display: none; }
   .bmp-card[data-j="11"] .bmp-ft { height: auto; align-items: flex-end; }
   .bmp-card[data-j="11"] .bmp-ft span:last-child { white-space: normal; line-height: 16px; }
 }
