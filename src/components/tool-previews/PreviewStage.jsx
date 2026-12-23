@@ -68,6 +68,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
                 id={`${uid}-${s.id}`}
                 data-scene-id={s.id}
                 aria-selected={on}
+                aria-busy={s.mark === 'wait' || undefined}
                 aria-describedby={s.group ? groupId(s.group) : undefined}
                 tabIndex={on ? 0 : -1}
                 className={on ? 'ps-tab is-on' : 'ps-tab'}
@@ -75,7 +76,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
               >
                 {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, indexKeys.size || 'list')}</span>}
                 <span className="ps-tab-t">
-                  <span className="ps-tab-n">{s.name}</span>
+                  <span className="ps-tab-n">{s.name}{s.mark === 'locked' && <span className="ps-tab-pro"><ToolIcon name="lock-simple" size={12} />Pro</span>}</span>
                   {s.line2 && <small className="ps-tab-2">{s.line2}</small>}
                 </span>
               </button>
@@ -347,6 +348,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
+ * @param {import('react').ReactNode} [props.cover] shown in place of the scene (a locked scene, or one still
+ *   loading). The theme and device switches and the scale label go with the scene.
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
@@ -369,7 +372,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame, cover,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -544,11 +547,13 @@ export default function PreviewStage({
 
   const label = scaleLabel(measure.scale, measure.size, fill)
   // `scaleShort`: under 768 px the label drops the dimensions ("Shown at 31%") so the number is never cut off.
-  const labelNode = scaleShort && label ? <><span className="ps-label-full">{label}</span><span className="ps-label-short">{measure.scale >= 0.999 ? "Actual size" : `Shown at ${Math.round(measure.scale * 100)}%`}</span></> : label
+  const labelNode = cover ? null : scaleShort && label ? <><span className="ps-label-full">{label}</span><span className="ps-label-short">{measure.scale >= 0.999 ? "Actual size" : `Shown at ${Math.round(measure.scale * 100)}%`}</span></> : label
   const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
-  const stage = (
+  const stage = cover ? (
+    <div className="ps-panes ps-cover" role="tabpanel" aria-label={sceneName}>{cover}</div>
+  ) : (
     <div
       ref={panesRef}
       className={`${compare ? 'ps-panes is-compare' : 'ps-panes'}${devicePhone && !phone ? ' is-device-phone' : ''}`}
@@ -616,7 +621,7 @@ export default function PreviewStage({
           <span className="ps-sp" />
           {deviceSwitch}
           {roleToggle}
-          <ThemeSwitch theme={theme} onTheme={onTheme} />
+          {!cover && <ThemeSwitch theme={theme} onTheme={onTheme} />}
         </div>
         <aside className="ps-ilist">
           {!scenes.some((s) => s.group) && <p className="ps-rail-h">{railHeading}</p>}
@@ -674,7 +679,7 @@ export default function PreviewStage({
                 </h2>
               )
             ) : <h2 className="ps-title">{title}</h2>}
-            <ThemeSwitch theme={theme} onTheme={onTheme} />
+            {!cover && <ThemeSwitch theme={theme} onTheme={onTheme} />}
             {keyed && devices && (
               <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
                 <ToolIcon name="dots-three" size={20} />

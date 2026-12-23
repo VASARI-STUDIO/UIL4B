@@ -7,13 +7,15 @@
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
+import ProSceneCover, { ProSceneFrame } from '../tool-previews/ProScene.jsx'
 import SceneKey from '../tool-previews/palette/SceneKey.jsx'
 import { legendFromRoles, worstText, liftNote } from '../tool-previews/palette/legendFromRoles.js'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
+import useProScene from '../../hooks/useProScene'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
 import useBackClosesDialog from '../../hooks/useBackClosesDialog'
-import { DEFAULT_SCENE, sceneById } from '../../data/palettePreviewScenes'
+import { DEFAULT_SCENE, PRO_PREVIEW_SCENES, sceneById } from '../../data/palettePreviewScenes'
 import { derivePaletteRoles } from '../../utils/palettePreviewRoles'
 import { simCvd } from '../../utils/colors'
 import '../../styles/pages/palette-preview-dialog.css'
@@ -33,7 +35,7 @@ const NOTE_BRAND = ' Every ratio is worked out from your colours.'
  * @param {() => void} props.onResetVision
  * @param {() => void} props.onUse applies the compared palette
  */
-export default function PalettePreviewDialog({ preview, onChange, onClose, colors, vision, visionLabel, onResetVision, onUse }) {
+export default function PalettePreviewDialog({ preview, onChange, onClose, colors, vision, visionLabel, onResetVision, isPro = false, planKnown = false, onUse }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')
@@ -42,7 +44,12 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const dialogRef = useModalDialog(onClose)
 
   const { mode, compare } = preview
-  const scene = PALETTE_SCENES.find((s) => s.id === sceneById(preview.scene).id)
+  // A Pro scene is a page of its own, sent by the server (ProScene.jsx). Two of them side by side is
+  // more than a phone should draw, so a comparison shows the free scenes only.
+  const opened = sceneById(preview.scene)
+  const pro = opened.pro && !compare ? opened : null
+  const proScene = useProScene(pro)
+  const scene = pro || PALETTE_SCENES.find((s) => s.id === opened.id) || PALETTE_SCENES.find((s) => s.id === DEFAULT_SCENE)
   const dark = mode === 'dark'
   const phone = layout === 'phone'
 
@@ -101,9 +108,13 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const sceneList = cardPhone
     ? PALETTE_SCENES.map((s) => (s.id === 'card' ? { ...s, hint: cardPhoneSize, line2: cardPhoneSize, subtitle: `Social card, ${cardPhoneSize}` } : s))
     : PALETTE_SCENES
+  const mark = !planKnown ? 'wait' : isPro ? undefined : 'locked'
+  const allScenes = compare ? sceneList : [...sceneList, ...PRO_PREVIEW_SCENES.map((s) => ({ ...s, mark: s.id === pro?.id && proScene.state === 'ready' ? undefined : mark }))]
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
-  const panes = compare
+  const panes = pro
+    ? [{ key: 'pro', node: <ProSceneFrame scene={pro} html={proScene.html} colors={seen(colors)} theme={theme} height={viewport.height} onEscape={onClose} /> }]
+    : compare
     ? [
       { key: 'a', label: 'Current', node: <Scene t={t} roles={roles} extras={extras} theme={theme} phone={false} /> },
       { key: 'b', label: compare.label, node: <Scene t={t2} roles={roles2} extras={extras2} theme={theme} phone={false} /> },
@@ -132,32 +143,33 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           title={compare ? 'Compare palettes' : 'Preview'}
           onClose={onClose}
           layout={layout}
-          scenes={sceneList}
-          devices={hasDevices ? DEVICES : undefined}
+          scenes={allScenes}
+          cover={pro && proScene.state !== 'ready' ? <ProSceneCover scene={pro} state={proScene.state} onRetry={proScene.retry} /> : undefined}
+          devices={hasDevices && (!pro || proScene.state === 'ready') ? DEVICES : undefined}
           phoneFrame={noSwitch && !compare && !fixed}
           device={devicePhone ? 'phone' : 'desktop'}
           onDevice={(d) => onChange({ device: d })}
           medium={fixed ? scene.medium : scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
-          renderKey={(s) => <SceneKey id={s.id} t={t} />}
+          renderKey={(s) => (s.pro ? <img className="ps-key-art ps-key-still" src={s.still} alt="" /> : <SceneKey id={s.id} t={t} />)}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}
           theme={mode}
           onTheme={(m) => onChange({ mode: m })}
-          checkLabel="Show roles"
+          checkLabel={pro ? '' : 'Show roles'}
           panes={panes}
           viewport={viewport}
           fill={scene.fill}
           frame={scene.frame}
           railHeading="Your palette in use"
           legendTitle="Where each colour lands"
-          legend={legend}
+          legend={pro ? [] : legend}
           legendKeepWhere={3}
           flagShort={lift ? 'Primary lifted' : 'Pass as text'}
           scaleShort={fixed}
-          flag={flag}
-          note={note}
+          flag={pro ? null : flag}
+          note={pro ? undefined : note}
           extra={compare && !phone && wide ? (
             <button type="button" className="ps-use" onClick={onUse}>Use {compare.label}</button>
           ) : null}
