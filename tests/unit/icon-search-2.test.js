@@ -7,7 +7,7 @@ import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchR
 import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
-import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches, holdsSynonym } from '../../src/utils/iconSearch.js'
+import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches, holdsSynonym, isRealMatch } from '../../src/utils/iconSearch.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
   assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
@@ -91,11 +91,11 @@ test('without a concept, the exact name leads and a struck-through one goes last
 })
 
 test('a short synonym counts only as a word of the name, so a search ends after its real matches', async () => {
-  const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed]))
+  const { known } = await loadLexicon()
+  const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed], known))
   assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
   assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
   assert.deepEqual(held('mic', 'microphone', ['microphone', 'micro-sd']), ['microphone'], 'a name holding the typed word stays')
-  const { known } = await loadLexicon()
   assert.deepEqual(['doghouse', 'dogecoin', 'dog'].filter((name) => holdsSynonym(`x:${name}`, ['dog'], ['puppy'], known)), ['doghouse', 'dog'])
   assert.deepEqual(['bottle', 'bottom'].filter((name) => holdsSynonym(`x:${name}`, ['bot'], ['robots'], known)), [])
   assert.deepEqual(held('host', 'server', ['host', 'hosting', 'ghost']), ['host', 'hosting'], 'four letters may start a word, not sit inside one')
@@ -104,6 +104,18 @@ test('a short synonym counts only as a word of the name, so a search ends after 
   const answers = { robots: [], robot: ['tabler:robot'], bot: ['lucide:bot', 'lucide:bottle-wine', 'lucide:panel-bottom'] }
   const { ids } = await searchIcons({ query: 'robots', fetchIds: async (q) => answers[q] ?? [], lexicon: await loadLexicon() })
   assert.deepEqual([...ids].sort(), ['lucide:bot', 'tabler:robot'])
+})
+
+test('a short word typed is counted in locked sets only where it is a word of the name', async () => {
+  const lexicon = await loadLexicon()
+  const real = (query, names) => names.filter((name) => isRealMatch(`x:${name}`, query, lexicon))
+  assert.deepEqual(real('pet', ['pets', 'pet-bowl', 'petrol-pump', 'trumpet', 'carpet', 'text-snippet']), ['pets', 'pet-bowl'])
+  assert.deepEqual(real('cale', ['calendar']), ['calendar'], 'a word still being typed is left alone')
+  assert.deepEqual(real('apple', ['pineapple']), ['pineapple'])
+  assert.deepEqual(real('pet', ['trumpet']).length, 0)
+  assert.equal(isRealMatch('x:trumpet', 'pet', null), true, 'without the word lists nothing is judged')
+  assert.deepEqual(lexicon.synonymsOf('hosting').slice(0, 2), ['host', 'server'])
+  assert.deepEqual(lexicon.synonymsOf('server').slice(0, 2), ['database', 'host'])
 })
 
 test('a word with a picture of its own leads its wider group', () => {

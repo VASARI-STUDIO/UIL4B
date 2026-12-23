@@ -491,19 +491,29 @@ function asker(scopeKey, fetchIds) {
 /**
  * Is this icon really one for the synonym asked? The service matches a word anywhere in a name, so
  * a short synonym also brings strangers: `bot` for robot finds bottle and bottom, `host` finds
- * ghost. A synonym of up to three letters must be, or end, a whole part of the name; one of four
+ * ghost. A synonym of up to three letters must be a whole part of the name; one of four
  * must start a part (`signin` counts for `sign in`). Two words run together count too (`doghouse`
- * for dog), told by `known`. The words typed, and names holding one, are never held to this.
+ * for dog, `chatbot` for bot), told by `known`. The words typed, and names holding one, are never held to this.
  */
 export function holdsSynonym(id, asked, typed, known = () => false) {
   const parts = respellName(String(id).split(':')[1] ?? '').split('-').map((part) => part.replace(/\d+$/, ''))
-  if (typed.every((word) => parts.some((part) => part.includes(word) || part.includes(stemWord(word))))) return true
+  if (typed.length && typed.every((word) => parts.some((part) => part.includes(word) || part.includes(stemWord(word))))) return true
   const joined = asked.join('')
   if (asked.length > 1 && parts.some((part) => part.includes(joined))) return true
   return asked.every((word) => word.length > 4 || typed.includes(word)
     || parts.some((part) => (word.length === 4 ? part.startsWith(word)
-      : part === word || part === `${word}s` || (word.length === 3 && (part.endsWith(word)
-        || (part.startsWith(word) && part.length > 6 && known(part.slice(3))))))))
+      : part === word || part === `${word}s` || (word.length === 3 && part.length > 6
+        && ((part.startsWith(word) && known(part.slice(3))) || (part.endsWith(word) && known(part.slice(0, -3))))))))
+}
+
+/**
+ * Is a match in a set the viewer cannot open one worth counting or showing? A short, whole word
+ * typed (`pet`) must be a word of the name, not letters inside another (`trumpet`). Part of a word
+ * still being typed is left to the service.
+ */
+export function isRealMatch(id, query, lexicon = loadedLexicon()) {
+  const short = lexicon ? tokenise(query).filter((word) => word.length < 5 && lexicon.known(word)) : []
+  return !short.length || holdsSynonym(id, short, [], lexicon.known)
 }
 
 /**
