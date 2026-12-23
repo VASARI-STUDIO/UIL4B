@@ -55,7 +55,7 @@ test('the ratio control changes the width being shown, and leaves desktop alone'
   await expect(page.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
 })
 
-// BREAK: remove the `.fpr-sheet-layer` toast rule in font-pair.css.
+// BREAK: delete the phone `.toast.toast` rule in global.css.
 for (const [width, height] of [[390, 664], [390, 600], [360, 560]]) {
   test(`the Undo notice leaves the sheet's Close clear at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
