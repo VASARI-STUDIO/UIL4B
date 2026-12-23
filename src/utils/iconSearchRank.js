@@ -63,7 +63,7 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     if (/-(off|slash|x)(-|$)/.test(look) && !hasParts(word, 'off') && !main.includes(key)) return [9, 0]
     if (other.has(key)) return [8, 0]
     // A company's mark for an everyday word (the Snowflake company for snow) is a loose match.
-    if (shape && MARK.test(look)) return [7, 0]
+    if (shape && MARK.test(look) && !main.includes(key)) return [7, 0]
     const at = main.indexOf(key)
     if (at >= 0) return [0, at]
     if (look === word || look === typed) return [1, 0]

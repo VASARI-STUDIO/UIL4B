@@ -3,6 +3,7 @@
 // A name is matched without its style, size or number, and with its parts in any order.
 const TABLE = `
 snow snowing | snowflake snow-flake snowflakes snow2 snow3 ac-unit weather-snowflake | cloud-snow snowfall weather-snow weather-snowy snowy snowing heavy-snow light-snow | snow-fort fort castle tent sunrise sunset
+snowflake | snowflake snow-flake snowflakes snow2 snow3 ac-unit weather-snowflake brand-snowflake | snow cloud-snow snowy | snow-fort
 cold freezing frost frozen winter | snowflake snow-flake snowflakes ac-unit | snow cloud-snow thermometer-cold thermometer-snow ice temperature-cold | snow-fort
 sun sunny sunshine | sun sun-medium sunny wb-sunny brightness-high weather-sunny | sun-dim sun-bright brightness cloud-sun sunrise sunset |
 rain raining rainy | cloud-rain rain weather-rain weather-rainy rainy cloud-showers | cloud-drizzle drizzle umbrella cloud-rain-wind droplet raindrops |
@@ -10,7 +11,7 @@ home house | home house home-simple house-simple | door building |
 user person profile account avatar | user user-round | user-circle account account-circle user-square person contact |
 money cash | money banknote cash dollar-sign money-bag money-bill money-bills banknotes bills | dollar currency-dollar coins wallet |
 love | heart hearts favorite | heart-handshake love like thumbs-up | heart-pulse heart-crack heart-broken heart-break broken-heart hand-love-you love-seat loveseat love-hotel
-heart favorite favourite | heart hearts favorite | heart-handshake love thumbs-up |
+heart favorite favourite | heart hearts favorite | heart-handshake love thumbs-up | heart-crack heart-broken heart-break broken-heart
 search find | search magnifying-glass magnifier magnify | zoom zoom-in file-search search-circle |
 time clock hour | clock time clock-circle schedule access-time | watch hourglass timer alarm history |
 settings setting preferences | settings gear cog setting | sliders adjustments tune wrench |
@@ -20,11 +21,12 @@ music song audio | music music-note music-notes musical-note musical-notes | hea
 mail email envelope | mail envelope email envelope-simple letter | inbox mail-open at-sign send |
 phone call telephone | phone telephone call phone-call | smartphone device-mobile mobile headset |
 chat message comment | message-circle message chat comment chat-bubble message-square messages | comments chats |
-notification notifications bell alert | bell notification notifications | bell-ring alarm megaphone |
+notification notifications bell | bell notification notifications | bell-ring alarm megaphone |
 calendar date schedule event | calendar calendar-days calendar-blank calendar-today | calendar-check calendar-month date |
 location map-pin gps place | map-pin location location-pin map-marker location-on | pin map navigation |
 map | map map-trifold | map-pin route globe compass |
-camera photo | camera | image aperture video photo |
+camera | camera | image aperture video photo |
+photo | photo image picture | camera images gallery |
 image picture photography | image photo picture | images gallery camera |
 file document doc paper | file document file-text | files clipboard page |
 folder directory | folder folder-simple | folder-open folders archive |
@@ -52,7 +54,8 @@ share | share share-2 share-network share-android ios-share | send forward uploa
 filter | filter funnel | sliders sort |
 eye view visible show | eye visibility show | eye-off view |
 print printer | printer print | file |
-copy clipboard | copy clipboard content-copy | paste duplicate |
+copy | copy content-copy clipboard | paste duplicate |
+clipboard | clipboard | clipboard-list clipboard-text copy paste |
 save | save floppy-disk diskette floppy | download bookmark |
 bookmark | bookmark bookmarks | star flag save |
 flag | flag | flag-banner bookmark |
@@ -80,9 +83,10 @@ fire hot flame heat | fire flame | campfire heater thermometer-hot |
 water drop liquid | droplet drop water water-drop | waves droplets glass-water |
 tree forest | tree tree-pine tree-evergreen trees pine-tree | leaf forest |
 leaf nature eco | leaf leaves eco | tree sprout plant |
-flower plant garden | flower flower-tulip local-florist rose | sprout leaf plant seedling |
-animal pet paw | paw paw-print pets | dog cat bird |
-dog puppy | dog | paw bone dog-side |
+plant | plant potted-plant plant-pot seedling sprout | leaf flower garden |
+flower garden | flower flower-tulip local-florist rose | sprout leaf plant seedling |
+animal pet paw | paw paw-print pets | dog cat bird | hot-dog hotdog food-hot-dog
+dog puppy | dog | paw bone dog-side | hot-dog hotdog food-hot-dog
 cat kitten | cat | paw cat-face |
 bird | bird dove | feather egg |
 fish | fish | fish-simple shrimp |
@@ -96,8 +100,10 @@ work job business briefcase | briefcase work | building clipboard laptop |
 chart graph analytics stats | chart-bar bar-chart chart-line line-chart chart-pie pie-chart chart | trending-up activity analytics |
 task todo checklist | list-checks checklist clipboard-check list-todo tasks task | check-square kanban |
 code developer | code brackets code-slash | terminal braces |
-database data server | database | server storage hard-drive |
-computer laptop desktop device | monitor laptop computer desktop | tablet keyboard |
+database data | database | server storage hard-drive |
+server | server | database storage hard-drive |
+computer desktop device | monitor laptop computer desktop | tablet keyboard |
+laptop | laptop laptop-minimal device-laptop | computer monitor |
 mobile smartphone | smartphone device-mobile mobile cellphone iphone | tablet phone |
 game gaming controller | gamepad game-controller device-gamepad controller joystick | dice puzzle |
 travel trip | plane airplane suitcase luggage | globe passport map |
@@ -111,6 +117,7 @@ health medical hospital | hospital heart-pulse stethoscope first-aid medical-cro
 fitness gym exercise workout | dumbbell barbell fitness-center | activity running trophy |
 help question | help question-mark circle-help help-circle question question-circle | info support lifebuoy |
 info information | info circle-info info-circle information | help |
+alert | alert-triangle triangle-alert alert alert-circle circle-alert warning | bell notification exclamation |
 warning caution danger | alert-triangle triangle-alert warning triangle-exclamation exclamation-triangle | alert-circle circle-alert |
 error failure | circle-x x-circle error octagon-x alert-circle | x ban warning |
 login signin | login log-in sign-in arrow-right-to-bracket | logout user |
@@ -127,7 +134,8 @@ category | category categories shapes | grid tag folder |
 campaign | megaphone campaign bullhorn | bell speaker |
 toggle switch | toggle switch toggle-right toggle-left toggle-on | sliders |
 explore compass | compass explore | map globe |
-timer stopwatch | timer stopwatch | hourglass alarm clock |
+timer | timer stopwatch | hourglass alarm clock |
+stopwatch | stopwatch timer | hourglass alarm clock |
 trending | trending-up trend-up trending | chart-line activity trending-down |
 dashboard | dashboard layout-dashboard gauge | grid chart |
 screen | monitor screen desktop | laptop tv display |

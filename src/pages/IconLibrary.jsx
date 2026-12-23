@@ -97,7 +97,7 @@ import { ICON_PACK_CREDITS, creditRows, iconifyCredit } from '../data/iconPackCr
 import { iconifyFetch, clearIconifyCooldown, iconifyCooldownUntil, fitsUrl, HELD_HEADER } from '../utils/iconifyFetch'
 import { glyphChunkPlan } from '../utils/iconGroupGlyphs'
 import { fetchCollectionSnapshot } from '../utils/iconCollectionSnapshot'
-import { searchIcons, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
+import { searchIcons, holdsSynonym, isRealMatch, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
 import GalleryEndGate from '../components/library/GalleryEndGate'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -4849,16 +4849,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       packs: ALL_PACKS, tier, packFilter, groupPacks: groupKey ? ICON_GROUPS[groupKey].packs : null,
     })
     const finish = (probeIds) => {
+      const accept = (p, n) => matchesWeight(p, n, weight) && isRealMatch(`${p}:${n}`, q)
       const counted = summariseLockedMatches({
-        probeIds, probed, mainIds, tier, limit: API_LIMIT, labelOf: packLabel,
-        accept: (p, n) => matchesWeight(p, n, weight),
+        probeIds, probed, mainIds, tier, limit: API_LIMIT, labelOf: packLabel, accept,
       })
       // A signed-out visitor also gets the NAMES of matches in free-account packs,
       // for the one free row above the band (see freeRowIcons). Names only: the
       // drawings are asked for later, for the few the row shows, and for no other
       // locked pack.
       const row = tier === 'anon'
-        ? freeRowCandidates({ probeIds, probed, accept: (p, n) => matchesWeight(p, n, weight) })
+        ? freeRowCandidates({ probeIds, probed, accept })
         : []
       const summary = counted && row.length ? { ...counted, row } : counted
       if (SEARCH_TEASE_CACHE.size >= SEARCH_TEASE_CACHE_MAX) SEARCH_TEASE_CACHE.delete(SEARCH_TEASE_CACHE.keys().next().value)
@@ -4997,7 +4997,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         // fails (a rate limit under the burst) is dropped and the rest still answer.
         const [literal, ...stems] = terms
         return Promise.all([fetchTerm(literal), Promise.allSettled(stems.map(fetchTerm))])
-          .then(([first, rest]) => [...new Set([first, ...rest.map(r => (r.status === 'fulfilled' ? r.value : []))].flat())])
+          // A related word brings only names it is really in: `paw` is asked for with pet, not pawn.
+          .then(([first, rest]) => [...new Set([first, ...rest.map((r, i) => (r.status === 'fulfilled'
+            ? r.value.filter(id => holdsSynonym(id, tokenise(stems[i]), tokenise(literal), lists?.known)) : []))].flat())])
       }
       return fetchTerm(words).then(answer => [...new Set(answer)])
     }
