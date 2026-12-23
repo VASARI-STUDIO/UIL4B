@@ -325,3 +325,53 @@ for (const [width, height] of [[390, 664], [390, 600]]) {
     await expect(bigger).toBeFocused()
   })
 }
+
+test('the pages run in book order, after your own page when there is one', async ({ page }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  const numbers = () => panel.locator('.xk-pg').evaluateAll((all) => all.map((b) => Number(b.dataset.n)))
+  await expect(mine(panel)).toHaveCount(1)
+  const [first, ...rest] = await numbers()
+  expect(first).toBeGreaterThan(1)
+  expect(rest).toEqual([...rest].sort((a, b) => a - b))
+  await panel.getByRole('button', { name: 'One page', exact: true }).click()
+  await expect(panel.locator('.xk-cap')).toContainText(`Your colours, page ${first} of `)
+  await panel.getByRole('button', { name: 'All pages', exact: true }).click()
+  await whose(panel).getByRole('button', { name: /Sample/ }).click()
+  await expect(mine(panel)).toHaveCount(0)
+  const all = await numbers()
+  expect(all).toEqual(all.map((_, i) => i + 1))
+  await panel.getByRole('button', { name: 'One page', exact: true }).click()
+  await expect(panel.locator('.xk-cap')).toContainText('1 of ')
+})
+
+for (const [width, height] of [[390, 664], [1440, 900]]) for (const dark of [false, true]) {
+  test(`at ${width}, ${dark ? 'dark' : 'light'}, every picked option is drawn the same way`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    if (dark) await page.emulateMedia({ colorScheme: 'dark' })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    if (dark) await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.mouse.move(0, 0)
+    const looks = async () => panel.locator('.xk-seg [aria-pressed="true"], .xk-tile[aria-pressed="true"]').evaluateAll((all) => all.map((b) => { const c = getComputedStyle(b); return `${c.backgroundColor} ${c.color} ${c.boxShadow} ${c.fontWeight}` }))
+    await expect.poll(async () => new Set(await looks()).size).toBe(1)
+    expect((await looks()).length).toBeGreaterThanOrEqual(4)
+  })
+}
+
+for (const [width, height] of [[390, 664], [390, 600], [360, 640]]) {
+  test(`at ${width}x${height} the pages keep half the screen, for a free kit and a Pro one`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    for (const kit of ['Toolbook', 'Foundry']) {
+      await kitCard(panel, kit).click()
+      await expect.poll(async () => (await panel.locator('.xk-st').boundingBox()).height).toBeGreaterThanOrEqual(height * 0.5)
+      const lead = await panel.locator('.xk-pg').first().boundingBox()
+      expect(lead.width, 'the first page takes the full width').toBeGreaterThan(width - 36)
+      await expect(panel.locator('.xk-pg').first()).toBeInViewport({ ratio: 1 })
+    }
+    await expect(panel.getByRole('button', { name: 'Edit content' })).toBeInViewport({ ratio: 1 })
+    await expect(primaryButton(panel)).toBeInViewport({ ratio: 1 })
+  })
+}

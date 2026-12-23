@@ -4,7 +4,7 @@ import { ScaledPage } from './KitPageSheet'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
 import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
-// The Export menu's stage, a light wall: the pages (sideways on a phone, scrolling down otherwise) (one frame holds the whole book; real buttons lie over its pages), one page at a time,
+// The Export menu's stage, a light wall: the pages in book order (one frame holds the whole book; real buttons lie over its pages), one page at a time,
 // or the kit's website. Every plan sees the sample brand as ready-made pictures; "Your brand" is drawn by the server (useLivePage).
 
 const Icon = ({ d, size = 16, sw = 2 }) => (
@@ -59,7 +59,9 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (one && liveOk && one > count) setOne(count) }, [one, liveOk, count, setOne])
 
   // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
-  const every = !web && !one && (desk || view === 'all')
+  // A phone with room for a whole wide page runs down too, so the page takes the full width and the next ones follow under it.
+  const roomy = phone && !a4 && height >= ((width - 32) * size.h) / size.w + 4
+  const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
   const pairs = a4 && desk
@@ -67,7 +69,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   // The person's own page leads once it has arrived; until then the sample wall stands, in the same boxes.
   const yours = colourHtml ? colourNo : 0
-  const order = useMemo(() => pageOrder(book, count, yours), [book, count, yours])
+  const order = useMemo(() => pageOrder(count, yours), [count, yours])
 
   const layout = useMemo(() => {
     if (!width || web) return { css: '', height: 0, boxes: [] }
@@ -79,7 +81,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       return { ...wallLayout({ count, size, columns, width: w, one: p > 1 ? spread : spread[0], gap, pad: 0, peek: 0 }), frameW: w }
     }
     if (side) {
-      const run = sideLayout({ order, size, width, height })
+      const run = sideLayout({ order, size, width, height, pad: phone ? 16 : 32 })
       return { ...run, frameW: run.width }
     }
     const pad = phone ? 16 : desk ? 24 : 32
@@ -219,7 +221,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && (
         <div className="xk-sbar">
           {whose}
-          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || colourNo || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
+          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || yours || 1) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
           {about && <p className="xk-about">{about}</p>}
         </div>
       )}
@@ -228,16 +230,17 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
-          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {spread.join(' and ')} of {count}</span></p>
+          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {yours && spread.includes(yours) ? 'Your colours, page ' : ''}{spread.join(' and ')} of {count}</span></p>
           {turn(1)}
         </div>
       )}
       {!desk && !full && (
         <>
           {!one && about && <p className={`xk-about ${about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
+          {one > 0 && one === yours && !web && <p className="xk-about">Your colours. This is page {one} of the book</p>}
           <div className="xk-row">
             {whose}
-            {side && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All {count} pages</button>}
+            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All {count} pages</button>}
             {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">

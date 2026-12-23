@@ -1,4 +1,4 @@
-// Small pure helpers for the Export menu's page wall: the order pages are dealt in, how many columns a stage holds, which pages a
+// Small pure helpers for the Export menu's page wall: the order pages run in, how many columns a stage holds, which pages a
 // one-page view shows, and the book document with the wall's layout CSS added. The numbers for the wall itself are
 // src/utils/exportWall.js's.
 
@@ -10,13 +10,11 @@ export function wallColumns({ width, phone, a4 }) {
 }
 
 /**
- * The order pages are shown in: the lead first, then the three beside it, the strong pages, the early quiet ones and the rest in book
- * order. `book` is a kit's { lead, three, loud, first }. `yours`, when given, is the person's own page and goes to the front.
+ * The order pages are shown in: the book's own. `yours`, when given, is the one page drawn in the person's colours and goes to the front.
  */
-export function pageOrder(book, count, yours = 0) {
-  const rest = Array.from({ length: count }, (_, i) => i + 1)
-  const picks = [yours, book.lead, ...book.three, ...book.loud, ...book.first].filter((n) => n > 0 && n <= count)
-  return [...new Set([...picks, ...rest])]
+export function pageOrder(count, yours = 0) {
+  const book = Array.from({ length: count }, (_, i) => i + 1)
+  return yours > 0 && yours <= count ? [yours, ...book.filter((n) => n !== yours)] : book
 }
 
 /** The page or pair a one-page view shows: a pair (left, right) for a tall page on a wide stage, else the page alone. */

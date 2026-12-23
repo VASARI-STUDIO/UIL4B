@@ -5,11 +5,12 @@ import { FREE_KIT } from '../../data/exportThemes'
 
 // The choices of the Export menu: the file, its shape, Edit content and the four kits. All of them are plain buttons that say what
 // they are; the menu holds the state. Below 1024px the kits come first and the file is one switch; on a computer the file is drawn tiles.
+// On a phone the shape sits on the file's line, and Edit content beside the main button (ExportKitMenu), so the pages keep half the screen.
 
 const Icon = ({ d, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 )
-const PEN = 'M4 20h4L19 9l-4-4L4 16z'
+export const PEN = 'M4 20h4L19 9l-4-4L4 16z'
 
 const ProTag = () => (
   <span className="xk-tag">
@@ -62,7 +63,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, onEdit, edit, onBack, name, project, onRenameState, note }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, phone, onEdit, edit, onBack, name, project, onRenameState, note }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -98,12 +99,12 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
             ))}
           </div>
         </>
-      ) : <Seg label="File" className="xk-big" value={file} onPick={setFile} items={KIT_FILES.map((f) => [f.id, f.name])} />}
+      ) : <Seg label="File" className="xk-big" value={file} onPick={setFile} items={KIT_FILES.map((f) => [f.id, f.id === 'PNG' ? <><span className="xk-wide">Page images</span><span className="xk-slim" aria-hidden="true">Images</span></> : f.name])} />}
       <div className="xk-two">
         {web
           ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
           : <Seg label="Shape" value={shape} onPick={setShape} items={[['16x9', <><i aria-hidden="true" />Wide</>], ['a4-portrait', <><i className="tall" aria-hidden="true" />A4</>]]} />}
-        {!loading && <button type="button" className="xk-edit ui-pill-out" onClick={onEdit}><Icon d={PEN} />Edit content</button>}
+        {!phone && !loading && <button type="button" className="xk-edit ui-pill-out" onClick={onEdit}><Icon d={PEN} />Edit content</button>}
       </div>
     </div>
   )

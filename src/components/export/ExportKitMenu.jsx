@@ -15,7 +15,7 @@ import { formatFileName } from '../../utils/exportFileName'
 import PaletteExport from './PaletteExport'
 import { useExport } from '../../contexts/ExportContext'
 import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
-import KitRail from './KitRail'
+import KitRail, { PEN } from './KitRail'
 import KitStage, { ICON } from './KitStage'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
@@ -300,6 +300,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                   device={device}
                   setDevice={setDevice}
                   desk={desk}
+                  phone={phone}
                   onEdit={() => openView('edit')}
                   edit={editing}
                   onBack={() => setView('')}
@@ -319,7 +320,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                         {kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
                       </section>
                     ) : msg && <p className="xk-msg" role="status">{msg}</p>}
-                    <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(!showGate && disabled) || undefined} onClick={go}>{label}</button>
+                    <div className="xk-go">
+                      {phone && !editing && !checking && <button type="button" className="xk-edit ui-pill-out" onClick={() => openView('edit')}><Icon d={PEN} />Edit content</button>}
+                      <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(!showGate && disabled) || undefined} onClick={go}>{label}</button>
+                    </div>
                   </>
                 )}
               </footer>
