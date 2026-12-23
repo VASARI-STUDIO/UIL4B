@@ -120,7 +120,11 @@ test('a failed load offers Try again to a Pro account, never an upgrade', async 
   await pickSample(dialog)
   await expect(dialog.getByRole('alert')).toContainText('Couldn’t load this scene')
   await expect(dialog.getByRole('link', { name: 'See plans' })).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'Try again' }).click()
+  const again = dialog.getByRole('button', { name: 'Try again' })
+  const look = await again.evaluate((el) => { const c = getComputedStyle(el); return { fill: c.backgroundColor, h: el.getBoundingClientRect().height } })
+  expect(look.fill, 'drawn as a filled button').not.toBe('rgba(0, 0, 0, 0)')
+  expect(look.h).toBeGreaterThanOrEqual(44)
+  await again.click()
   await expect(page.frameLocator('iframe.psc-frame').locator('body')).toHaveAttribute('data-painted', /#/)
 })
 
@@ -176,3 +180,19 @@ test('Escape inside the scene closes the preview, and the same message from else
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+for (const [width, height] of [[844, 340], [667, 325], [568, 320]]) {
+  test(`See plans is whole on a phone on its side, ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, { as: 'free' })
+    const dialog = await openPreview(page)
+    await pickSample(dialog)
+    const cut = await dialog.getByRole('link', { name: 'See plans' }).evaluate((el) => {
+      const b = el.getBoundingClientRect()
+      const c = el.closest('.psc').getBoundingClientRect()
+      const k = el.closest('.psc-card').getBoundingClientRect()
+      return Math.max(b.bottom - c.bottom, b.bottom - k.bottom, b.bottom - innerHeight, c.top - k.top)
+    })
+    expect(cut).toBeLessThanOrEqual(0)
+  })
+}

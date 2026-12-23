@@ -2,19 +2,28 @@
    The still arrives already blurred at about 64 px wide; the filter only hides its pixels. */
 .ps-cover{outline:0}
 .ps:has(.ps-cover) .ps-foot,.ps:has(.ps-cover) .ps-info{display:none}
-.psc{position:relative;flex:1;min-width:0;display:grid;place-items:center;padding:var(--s-4);overflow:hidden;background:var(--v3-l2)}
+.psc{position:relative;flex:1;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:var(--s-4);overflow:hidden;background:var(--v3-l2)}
 .psc-still{position:absolute;inset:-6%;width:112%;max-width:none;height:112%;object-fit:cover;filter:blur(14px)}
-.psc-card{position:relative;box-sizing:border-box;width:100%;max-width:360px;padding:var(--s-6);border-radius:16px;background:var(--v3-raised);color:var(--v3-ink);text-align:left}
+.psc-card{position:relative;box-sizing:border-box;width:100%;max-width:360px;max-height:100%;overflow-y:auto;padding:var(--s-6);border-radius:16px;background:var(--v3-raised);color:var(--v3-ink);text-align:left}
 .psc-lock{display:flex;align-items:center;gap:var(--s-2);font-size:13px;font-weight:600;line-height:16px;color:var(--v3-sec)}
 .psc-card h3{margin:var(--s-3) 0 0;font-size:24px;font-weight:600;line-height:28px;letter-spacing:-.01em;text-wrap:balance}
 .psc-card p{margin:var(--s-2) 0 0;font-size:15px;line-height:22px;color:var(--v3-sec);text-wrap:pretty}
-.psc-btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:var(--s-5);padding:0 var(--s-5);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:600 15px/20px var(--font,inherit);text-decoration:none;cursor:pointer;transition:transform .14s ease-out}
-.psc-btn:active{transform:scale(.98)}
-.psc-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
+.ps .psc-btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:var(--s-5);padding:0 var(--s-5);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:600 15px/20px var(--font,inherit);text-decoration:none;cursor:pointer;transition:transform .14s ease-out}
+.ps .psc-btn:active{transform:scale(.98)}
+.ps .psc-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 .psc-note{position:relative;margin:0;padding:var(--s-2) var(--s-4);border-radius:999px;background:var(--v3-raised);color:var(--v3-ink);font-size:14px;line-height:20px}
 .psc-frame{display:block;width:100%;border:0;background:var(--v3-l2)}
 .ps-key-still{width:100%;height:100%;object-fit:cover}
 .ps-tab-pro{display:inline-flex;align-items:center;gap:3px;margin-left:var(--s-2);font-size:12px;font-weight:600;line-height:inherit;color:var(--v3-sec);vertical-align:top}
 .ps-tab[aria-busy="true"] .ps-key-still{opacity:.5}
 @media (max-width:1023.98px) and (min-width:768px){.ps--index .ps-tab-pro{margin-left:var(--s-1)}}
-@media (prefers-reduced-motion:reduce){.psc-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.ps .psc-btn{transition:none}}
+/* A phone on its side: the whole card, button included, fits without scrolling. */
+@media (max-height:480px){
+  .psc{padding:var(--s-2)}
+  .psc-card{max-width:440px;padding:var(--s-3) var(--s-4)}
+  .psc-lock{display:none}
+  .psc-card h3{margin-top:0;font-size:18px;line-height:22px}
+  .psc-card p{margin-top:2px;font-size:14px;line-height:18px}
+  .ps .psc-btn{min-height:44px;margin-top:var(--s-2)}
+}
