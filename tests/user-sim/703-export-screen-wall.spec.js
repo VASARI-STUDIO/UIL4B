@@ -264,3 +264,18 @@ for (const [width, height] of [[844, 390], [720, 450]]) {
     await expect(primaryButton(panel)).toBeInViewport({ ratio: 1 })
   })
 }
+
+for (const [width, height] of [[390, 600], [1024, 768]]) {
+  test(`at ${width}x${height} the log-in takes the choices' room and nothing in it is cut off`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await tab(panel, 'Whole brand kit').click()
+    await primaryButton(panel).click()
+    await expect(panel.locator('#ui-login-title')).toBeInViewport({ ratio: 1 })
+    await expect(panel.getByRole('button', { name: 'Create one' })).toBeInViewport({ ratio: 1 })
+    await expect(panel.locator('.xk-pk')).toBeHidden()
+    await panel.getByRole('button', { name: 'Cancel' }).click()
+    await expect(panel.locator('.xk-pk')).toBeVisible()
+  })
+}
