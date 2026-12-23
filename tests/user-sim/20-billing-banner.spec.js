@@ -124,6 +124,18 @@ test.describe('billing banner layout', () => {
     expect(result.horizontalOverflow, 'the banner must not force the page sideways').toBe(false)
   })
 
+  // A phone toast is at least 48px tall and its top sits 54px above the bar's top edge.
+  test('on a phone the banner leaves a toast its own row, so its button is never covered', async ({ page }) => {
+    watch(page, 'a Pro user saving something while a card notice is up')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await withFailingCard(page)
+    const room = await page.evaluate(() => {
+      const bar = document.querySelector('.pnav-tabs')?.getBoundingClientRect()
+      return (bar && bar.height ? bar.top : window.innerHeight) - document.querySelector('.bill-banner').getBoundingClientRect().bottom
+    })
+    expect(room, 'room under the banner for a toast').toBeGreaterThanOrEqual(56)
+  })
+
   test('every control meets the 24px minimum target size', async ({ page }) => {
     watch(page, 'a Pro user dismissing a billing notice by touch')
     await page.setViewportSize({ width: 390, height: 844 })

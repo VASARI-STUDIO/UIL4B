@@ -19,6 +19,7 @@ import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont,
 } from '../utils/googleFonts'
+import { fontImportLine } from '../utils/fontImport'
 import useFaceStatus from '../hooks/useFaceStatus'
 import ToolIcon from '../components/tool/ToolIcon'
 import { BRAND, TYPE } from '../components/home/uil4bKit'
@@ -658,7 +659,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
                   className="fg-compare-copy"
                   onClick={() => {
                     trackFontCopy(font.family)
-                    onCopy?.(getFontImportUrl([{ family: font.family, weights: importWeights(font) }]))
+                    onCopy?.(fontImportLine(getFontImportUrl([{ family: font.family, weights: importWeights(font) }])))
                   }}
                 >
                   Copy import

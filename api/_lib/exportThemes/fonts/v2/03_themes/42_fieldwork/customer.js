@@ -126,7 +126,7 @@ function space(theme, size, ctx) {
   const H = a4 ? 440 : 280, X = H / 9, boxW = H + 2 * X, cx = a4 ? g.col(0) : g.col(1), cy = y0 + Math.round((a4 ? 60 : (h - boxW) / 2));
   let s = rect(P, { x: cx, y: cy, w: boxW, h: boxW, bg: T(field).wash }) + rect(P, { x: cx, y: cy, w: boxW, h: boxW, st: `border:1px dashed ${tt};box-sizing:border-box;` });
   s += rect(P, { id: 'box', x: cx + X, y: cy + X, w: H, h: H, html: markFor(theme, H, tt, 'sp') });
-  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: tt, h: 'X' });
+  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: T(T(field).wash).ink, h: 'X' });
   const mx = a4 ? g.col(0) : cx + boxW + 64, my = a4 ? cy + boxW + 48 : cy;
   s += t(P, { id: 'leave-every-side', f: 'd', x: mx, y: my, w: a4 ? g.inner : g.col(11) + g.span(1) - mx, size: a4 ? 40 : 64, line: a4 ? 48 : 72, c: tt, html: 'Leave one X<br>on every side.' });
   s += t(P, { id: 'never-smaller-than', x: mx, y: my + (a4 ? 104 : 160), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: 'Never smaller than 18 px on screen or 5 mm in print. The name with it, never under 24 px or 8 mm tall.' });

@@ -266,7 +266,8 @@ export function palette(theme, size, ctx) {
   s += t(P, { id: 'text', f: 'm', x: wx, y: dy + 8, w: ww, size: 12, c: 'quiet', h: B.copy.wallNote });
   // the key: every colour in panel order, its one job and its values
   const key = brKey || [...Wl.panels.map(([slot], i) => ({ hex: fieldList()[slot], name: fieldName(theme, slot), mat: B.material[fieldName(theme, slot)] || mat[slot] || 'Painted finish', n: String(i + 1) })),{ hex: C.paper, name: theme.colours.find((c) => c.hex.toUpperCase() === C.paper)?.name || 'Paper', mat: B.material.Paper, n: 'P' }, { hex: C.ink, name: theme.colours.find((c) => c.hex.toUpperCase() === C.ink)?.name || 'Ink', mat: B.material.Ink, n: 'I' }];
-  const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? (key.length > 8 ? 54 : 58) : key.length > 8 ? 60 : 64;
+  const kx = a4 ? g.col(0) : g.col(9), kw = a4 ? g.inner : g.span(3), ky = a4 ? dy + 56 : 96, kp = a4 ? (key.length > 9 ? Math.floor(486 / key.length) : key.length > 8 ? 54 : 58) : key.length > 9 ? Math.floor(540 / key.length) : key.length > 8 ? 60 : 64;   // ten rows or more share the height nine take
+  const tight = !a4 && key.length > 9, up4 = a4 && key.length > 9 ? 7 : 0;
   s += t(P, { id: 'text-b', f: 'm', x: kx, y: ky, size: 12, c: 'quiet', h: a4 ? 'Colour' : `Colour, ${B.copy.usedOn.toLowerCase()}` }) + t(P, { id: 'text-c', f: 'm', x: a4 ? g.col(3) : kx + 44, y: ky, size: 12, c: 'quiet', h: a4 ? B.copy.usedOn : '' }) + t(P, { id: 'text-d', f: 'm', right: kx + kw, y: ky, size: 12, c: 'quiet', h: a4 ? 'Hex, RGB' : 'Hex' });
   s += hr(P, kx, ky + 24, kw, 'ink');
   // a job too long for its column wraps beside the values instead of running under them
@@ -276,11 +277,14 @@ export function palette(theme, size, ctx) {
     const rows = wrap(mat, body, 12, w);
     return t(P, { id: 'text-g', x: g.col(3), y: y + Math.round((kp - rows.length * 16) / 2), w, size: 12, line: 16, html: rows.map(esc).join('<br>') });
   };
+  // a long name is set smaller so it stops short of its hex
+  const top = tight ? 14 : 16, room = kw - 44 - measure('#000000', faceFor(theme, 'mono', 400), 12) - 10, nameFace = faceFor(theme, 'body', 500);
+  const nameSize = (n) => (br ? [16, 15, 14, 13, 12, 11].find((z) => z <= top && measure(n, nameFace, z) <= room) ?? 11 : top);
   key.forEach((k, i) => {
     const y = ky + 25 + i * kp, T = tn(k.hex), o = oklch(k.hex), hc = `H ${Math.round(o.h)}  C ${o.c.toFixed(3)}  Text ${contrast(T.ink, k.hex).toFixed(1)}:1`;
     s += rect(P, { x: kx, y: y + (kp - 32) / 2, w: 32, h: 32, bg: k.hex, bd: k.hex === C.paper ? 'ink' : 'hair' }) + t(P, { id: 'text-e', f: 'm', x: kx, y: y + (kp - 32) / 2 + 8, w: 32, ta: 'center', size: 12, c: T.ink, h: k.n });
-    if (a4) s += t(P, { id: 'text-f', x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + jobText(k.mat, y) + t(P, { fixed: true, f: 'm', right: kx + kw, base: y + kp / 2 + 4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { id: 'text-h', f: 'm', right: kx + kw, base: y + kp / 2 + 20, size: 12, c: 'quiet', h: hc });
-    else s += t(P, { id: 'text-i', x: kx + 44, y: y + 4, size: 16, wt: 500, h: k.name }) + t(P, { id: 'text-j', x: kx + 44, y: y + 28, size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + 10, size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'text-k', f: 'm', x: kx + 44, y: y + 44, size: 12, c: 'quiet', h: hc });
+    if (a4) s += t(P, { id: 'text-f', x: kx + 44, base: y + kp / 2 + 4, size: g.body.size, wt: 500, h: k.name }) + jobText(k.mat, y) + t(P, { fixed: true, f: 'm', right: kx + kw, base: y + kp / 2 + 4 - up4, size: 12, h: `${k.hex.toUpperCase()}  ${rgbText(k.hex)}` }) + t(P, { id: 'text-h', f: 'm', right: kx + kw, base: y + kp / 2 + 20 - up4, size: 12, c: 'quiet', h: hc });
+    else s += t(P, { id: 'text-i', x: kx + 44, y: y + (tight ? 0 : 4), size: nameSize(k.name), ...(nameSize(k.name) < top ? { line: Math.round(top * 1.5) } : {}), wt: 500, h: k.name }) + t(P, { id: 'text-j', x: kx + 44, y: y + (tight ? 16 : 28), size: 12, c: 'quiet', h: k.mat }) + t(P, { fixed: true, f: 'm', right: kx + kw, y: y + (tight ? 2 : 10), size: 12, h: k.hex.toUpperCase() }) + t(P, { id: 'text-k', f: 'm', x: kx + 44, y: y + (tight ? 29 : 44), size: 12, c: 'quiet', h: hc });
     s += hr(P, kx, y + kp - 1, kw, 'hair');
   });
   return fwFrame(P, s, { sz: g.body.size });

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { getSyncState, subscribeSync, clearSyncEntry } from '../utils/syncStatus'
 import useOnline from '../hooks/useOnline'
 
@@ -48,6 +48,25 @@ export default function SyncNotice() {
   const online = useOnline()
 
   const entry = state.first
+  const ref = useRef(null)
+  const atFoot = !!entry?.foot && online
+  // At the foot of a phone screen the notice takes no room at the top, so its
+  // height is published for the toast and the page's last row to clear.
+  useLayoutEffect(() => {
+    const node = ref.current
+    if (!atFoot || !node) return undefined
+    const root = document.documentElement
+    const publish = () => root.style.setProperty('--foot-notice-h', `${node.offsetHeight}px`)
+    publish()
+    root.setAttribute('data-foot-notice', '')
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish)
+    ro?.observe(node)
+    return () => {
+      ro?.disconnect()
+      root.removeAttribute('data-foot-notice')
+      root.style.removeProperty('--foot-notice-h')
+    }
+  }, [atFoot])
   if (!entry) return null
 
   // WHILE OFFLINE, THE OFFLINE BANNER SPEAKS AND THIS ONE WAITS. A lost
@@ -69,7 +88,8 @@ export default function SyncNotice() {
 
   return (
     <div
-      className={`sync-notice sync-notice--${isError ? 'error' : 'info'}`}
+      ref={ref}
+      className={`sync-notice sync-notice--${isError ? 'error' : 'info'}${entry.foot ? ' sync-notice--foot' : ''}`}
       data-testid="sync-notice"
       data-sync-level={entry.level}
       data-sync-channel={entry.channel}

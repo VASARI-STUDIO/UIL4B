@@ -41,7 +41,7 @@ test('the share page is marked as Australian English', async () => {
 test('the share card spells the brand with a space', async () => {
   const { body } = await render()
   assert.ok(!body.includes('UIL4B'), 'the unspaced brand name reached the share card')
-  assert.match(body, /<title>2-colour palette — UI L4B<\/title>/)
+  assert.match(body, /<title>A palette of 2 colours \| UI L4B<\/title>/)
   assert.match(body, /<meta property="og:site_name" content="UI L4B">/)
 })
 
