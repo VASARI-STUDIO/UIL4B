@@ -105,7 +105,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 test('on a computer Back closes the colour picker first, and the editor stays', async ({ page }) => {
   await library(page, SIZES.computer)
   await openEditor(page)
-  await editor(page).locator('[data-opens-popup]').click()
+  await editor(page).locator('.cpk-trigger').click()
   const picker = page.locator('.cpk-pop')
   await expect(picker).toBeVisible()
   await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.cpk-pop'))).toBe(true)
