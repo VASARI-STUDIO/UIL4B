@@ -1112,7 +1112,7 @@ const contentsNew = page((P, B, a4, ctx, theme) => {
 
 // Dividers: Ledger ground (the app's dark neutral), the word bottom-left, one real artefact from the section bleeding off the right edge
 const dividerNew = page((P, B, a4, ctx, theme) => {
-  const QUIET = P.T.dark ? sheet(theme, 'Paper 500') : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
+  const QUIET = P.T.dark ? ensureContrast(sheet(theme, 'Paper 500'), P.ground, 4.5) : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
   const g = P.g, K = tk(theme), sec = ctx.sections.find((x) => x.n === ctx.secN), rows = sec.ids.filter((x) => !x.startsWith('open-')), sz = g.display(144), two = sec.name.includes(' ') && sec.name.length > 8, long = sec.name.length > 12; let s = '';
   // the section's name at the largest size at which its widest word sits whole in the box (a word is never cut)
   const mh = a4 ? 440 : 400, ts = fitWord(sec.name, faceFor(theme, 'display', 600), a4 ? 714 : 740, long ? g.display(72) : sz, { floor: 40, track: (z) => (theme.type?.track ? theme.type.track(z) : 0) });
@@ -1339,7 +1339,7 @@ const versionsNew = page((P, B, a4, ctx, theme) => {
   // a customer's name is long: the lockup already carries the wordmark, and a second wordmark column would run into its neighbours
   ['Lockup', 'Wordmark', 'Symbol'].forEach((l, i) => { if (theme.source && i === 1) return; s += t(P, { id: 'text', x: R + (i ? cw[0] + (i > 1 ? cw[1] : 0) : 0), y: B.y, size: 12, c: 'quiet', h: l }); });
   bands.forEach((c, i) => {
-    const y = top + i * bh, fg = contrast(c.hex, C.ledger) >= contrast(c.hex, C.paper) ? C.ledger : C.paper, last = i === bands.length - 1, h = last ? B.y + B.h - y : bh;
+    const y = top + i * bh, fg = theme.source ? textOn(c.hex, C.ledger, C.paper) : contrast(c.hex, C.ledger) >= contrast(c.hex, C.paper) ? C.ledger : C.paper, last = i === bands.length - 1, h = last ? B.y + B.h - y : bh;
     const rad = (i === 0 ? 'border-top-left-radius:12px;border-top-right-radius:12px;' : '') + (last ? 'border-bottom-left-radius:12px;border-bottom-right-radius:12px;' : '');
     s += rect(P, { x: B.x, y, w: B.w, h, bg: c.hex, bd: edge(c.hex, P.ground), st: rad });
     const ty = y + Math.round(h / 2) - 36;

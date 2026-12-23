@@ -118,6 +118,19 @@ export const cleanSide = (v) => {
   return Number.isFinite(n) && n > 0 ? Math.min(OUT_SIDE_MAX, n) : 0
 }
 
+// Above this many pixels the picture still converts on a computer, but a phone can run out of memory.
+const HEAVY_PIXELS = 50e6
+
+/** A line for a typed size that was held at the limit or is very large, or null. */
+export function sizeWarning({ outW, outH }, sizes) {
+  if (!outW && !outH) return null
+  const max = OUT_SIDE_MAX.toLocaleString('en-AU')
+  if (sizes.some((s) => Math.max(s.w, s.h) > OUT_SIDE_MAX)) return `This makes a side longer than ${max} px, the most a browser can make. Enter a smaller size.`
+  const held = Math.max(outW, outH) === OUT_SIDE_MAX ? `The longest side a browser can make is ${max} px, so the size stops there.` : ''
+  const heavy = sizes.some((s) => s.w * s.h > HEAVY_PIXELS) ? 'A picture this large can fail on a phone.' : ''
+  return [held, heavy].filter(Boolean).join(' ') || null
+}
+
 /**
  * Where the cut goes in the output.
  *

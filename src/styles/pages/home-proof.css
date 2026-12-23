@@ -29,7 +29,7 @@
 }
 
 /* The ways in: one 48px row each, a hairline between them. */
-.hp-ways { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--hm-line); }
+.hp-ways { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hm-line); }
 .hp-ways li { border-bottom: 1px solid var(--hm-line); }
 .hp-way {
   display: flex;
@@ -52,23 +52,7 @@
   .hp-way:hover .hp-way-go { color: var(--hm-ink); transform: translate(2px, -2px); }
 }
 
-/* The board: three empty slots, then the share card. */
-.hp-board { display: grid; gap: 16px; align-content: start; }
-.hp-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.hp-slot {
-  box-sizing: border-box;
-  display: grid;
-  gap: 12px;
-  padding: 20px;
-  border: 1px dashed var(--hm-slot-line);
-  border-radius: 16px;
-}
-.hp-slot:nth-child(n + 2) { display: none; }
-.hp-strip { display: flex; height: 96px; border-radius: 10px; overflow: hidden; }
-.hp-strip i { flex: 1; background: var(--hm-well); }
-.hp-strip i + i { margin-left: 2px; }
-.hp-line { display: block; height: 10px; border-radius: 999px; background: var(--hm-well); }
-.hp-line--s { width: 55%; }
+/* The share card, under the head and the ways in. */
 .hp-share {
   box-sizing: border-box;
   display: flex;
@@ -107,18 +91,15 @@
 @media (min-width: 768px) {
   .hp-in { gap: 40px; }
   .hp-h { font-size:calc(40px * var(--ws-t,1)); line-height: 1.1; }
-  .hp-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hp-slot:nth-child(2) { display: grid; }
   .hp-share { flex-direction: row; align-items: center; justify-content: space-between; padding: 28px 28px; }
   .hp-pill { width: auto; }
 }
 
-/* Desktop: the head takes the left four columns, the board the right eight. */
+/* Desktop: the head on the left, the ways in on the right, the share card across both. */
 @media (min-width: 1200px) {
   .hp { padding-block: var(--section-y); }
-  .hp-in { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 64px; align-items: start; }
+  .hp-in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 64px; align-items: start; }
+  .hp-share { grid-column: 1 / -1; }
   .hp-h { font-size:calc(48px * var(--ws-t,1)); line-height: 1.04; }
   .hp-sub { font-size:calc(17px * var(--ws-t,1)); }
-  .hp-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hp-slot:nth-child(n) { display: grid; }
 }

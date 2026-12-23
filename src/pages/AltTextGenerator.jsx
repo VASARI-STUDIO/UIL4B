@@ -21,7 +21,7 @@ import {
 import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
-import { toCsv } from '../utils/csv'
+import { tabRows, toCsv } from '../utils/csv'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
 import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTarget } from '../utils/aiEmailGate'
@@ -443,7 +443,7 @@ export default function AltTextGenerator({ toast }) {
 
   const copyAll = async () => {
     if (!outputRows.length) return
-    const text = outputRows.map(it => `${it.name}\t${altOf(it)}`).join('\n')
+    const text = tabRows(outputRows.map(it => [it.name, altOf(it)]))
     try {
       await navigator.clipboard.writeText(text)
       toast?.(`Copied ${outputRows.length} alt text${outputRows.length === 1 ? '' : 's'}`)

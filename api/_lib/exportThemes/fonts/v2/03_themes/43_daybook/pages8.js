@@ -128,14 +128,17 @@ export const rules = page((P0, g, ctx, th) => {
   const fv = (k) => (th.rules.facts.find((f) => f.key === k) || {}).value;
   const mo = monoSpan, br = !!th.source;
   const row = (label, k, fmt) => (fv(k) == null ? null : [label, fmt(fv(k))]);
-  const FACT_GROUPS = (br ? [] : [['Times', [row('Open from', 'open', mo), row('Close at', 'close', mo)]]]).concat([
+  // more than seven colours leave less room on a wide page: the facts lose their head and run three across
+  const dense = br && !a4 && M.main.length > 7;
+  let FACT_GROUPS = (br ? [] : [['Times', [row('Open from', 'open', mo), row('Close at', 'close', mo)]]]).concat([
     ['Sizes', [row('Stamp size', 'stamp-size', (v) => mo(`${v} px`)), row('Stamp clear space', 'stamp-clear', (v) => mo(`${v} px`)), row('Space around the mark', 'clear-x', () => 'Half its height'),
       row('Smallest mark on screen', 'min-screen', (v) => mo(`${v} px`)), row('Smallest mark in print', 'min-print', (v) => mo(`${v} mm`)), br ? null : row('Receipt paper', 'receipt-mm', (v) => mo(`${v} mm`))]],
     ['Where to look', br ? [['Contact', `page ${ctx.total}`]] : [['Price board', 'page 18'], ['Bags and boxes', 'pages 15 and 16'], ['Contact', 'page 31']]],
   ]).map(([hd, rs]) => [hd, rs.filter(Boolean)]);
+  if (dense) FACT_GROUPS = [['Sizes', FACT_GROUPS[0][1].slice(0, 3)], ['Smallest sizes', FACT_GROUPS[0][1].slice(3)], FACT_GROUPS[1]];
   const facts = (x, y, w) => {
-    let b = topHead(x, y, w, br ? 'Sizes and where to look' : 'Times, sizes and where to look');
-    const n = FACT_GROUPS.length, gap = 24, fr = n === 3 ? [0.24, 0.44, 0.32] : [0.6, 0.4], top = y + 34;
+    let b = dense ? hl1(P, x, y - 4, w) : topHead(x, y, w, br ? 'Sizes and where to look' : 'Times, sizes and where to look');
+    const n = FACT_GROUPS.length, gap = 24, fr = dense ? [0.38, 0.38, 0.24] : n === 3 ? [0.24, 0.44, 0.32] : [0.6, 0.4], top = dense ? y : y + 34;
     let h = 0, cx = x;
     FACT_GROUPS.forEach(([hd, rs], gi) => {
       const cw = Math.floor((w - gap * (n - 1)) * fr[gi]);
@@ -156,7 +159,7 @@ export const rules = page((P0, g, ctx, th) => {
     const LW = 490, RX = m + LW + 30, RW = g.right - RX, CW2 = 290, BX = RX + CW2 + 24, CWB = RW - CW2 - 24;
     put(ruleList(m, 120, LW, [4, 4]), 120);   // DU2: one pitch down the list
     s += topHead(RX, 120, RW, 'For designers and printers');
-    const y = put(colours(RX, 154, RW), 154) + 10;
+    const y = put(colours(RX, 154, RW), 154) + (dense ? 6 : 10);
     let ya = y;
     if (M.steps.length) ya = put(steps(RX, ya, CW2), ya) + 8;
     ya = put(status(RX, ya, CW2), ya);
