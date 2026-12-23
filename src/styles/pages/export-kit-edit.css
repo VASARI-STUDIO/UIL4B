@@ -76,7 +76,7 @@ textarea.xk-fi{min-height:96px;resize:vertical}
 .xk-ecap b{font-weight:600}.xk-ecap span{color:var(--v3-sec)}
 .xk-rp{flex:none;color:var(--v3-ink)}
 .xk-ev{display:grid;place-items:center;overflow:hidden;padding:0 24px 24px}
-.xk-ef-box{flex:none;background:#2A2B2F}
+.xk-ef-box{flex:none;background:var(--wall)}
 .xk-ef-box iframe{pointer-events:auto}
 .xk-ef-box iframe.is-pending{visibility:hidden;pointer-events:none}
 
