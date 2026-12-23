@@ -260,12 +260,12 @@
 .bmp button { -webkit-tap-highlight-color: transparent; }
 
 /* The header: the folder and its bookmarks */
-.bmp-bar { height: 36px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.bmp-bar { min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .bmp-bar-n { font-weight: 500; }
 .bmp-bar-c { font-size: 13px; color: rgba(var(--hm-ink-rgb), .62); }
 
-/* Folders: a 2x2 grid, name and count on one line */
-.bmp-folds { margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Folders: a 2x2 grid, name and count on one line; one a row when the text is large */
+.bmp-folds { margin-top: 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(50% - 4px, 8em), 1fr)); gap: 8px; }
 .bmp .bmp-fold {
   position: relative; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(var(--hm-ink-rgb), .14);
   background-color: transparent; color: rgba(var(--hm-ink-rgb), .86); text-align: left;
@@ -287,7 +287,7 @@
   container-type: inline-size; margin-top: 16px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16);
   background: var(--hm-well); overflow: hidden;
 }
-.bmp-win-h { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.bmp-win-h { min-height: 36px; padding: 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
 .bmp-win-c { flex: 1; display: grid; justify-items: end; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-win-c > span { grid-area: 1 / 1; visibility: hidden; }
 .bmp-win-c > span.on { visibility: visible; }
@@ -296,18 +296,18 @@
   .bmp-card:hover { border-color: rgba(var(--hm-ink-rgb), .24); }
 }
 
-/* The pane: four layers in one grid cell, only the open one shows. Fixed at 272px so nothing below moves. */
-.bmp-pane { height: 297px; padding: 12px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
-.bmp-lyrs { display: grid; height: 272px; }
+/* The pane: four layers in one grid cell, only the open one shows. They share its height, at least 272px, so nothing below moves; larger text makes it taller. */
+.bmp-pane { min-height: 297px; padding: 12px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
+.bmp-lyrs { display: grid; min-height: 272px; }
 .bmp-lyr {
   grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 100ms var(--x), visibility 0s linear 100ms;
 }
 .bmp-lyr.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 160ms ease-out 80ms, visibility 0s; }
-.bmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 272px; }
-.bmp-grid0 { grid-template-rows: 108px 74px 74px; }
-.bmp-grid1, .bmp-grid3 { grid-template-rows: 132px 132px; }
-.bmp-grid2 { grid-template-rows: 144px 120px; }
+.bmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 272px; }
+.bmp-grid0 { grid-template-rows: minmax(108px, auto) minmax(74px, auto) minmax(74px, auto); }
+.bmp-grid1, .bmp-grid3 { grid-template-rows: minmax(132px, auto) minmax(132px, auto); }
+.bmp-grid2 { grid-template-rows: minmax(144px, auto) minmax(120px, auto); }
 .bmp-wide { grid-column: 1 / -1; }
 /* A card is the link to its tool */
 .bmp-card {
@@ -321,11 +321,11 @@
 .bmp-art { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .bmp-pv { flex: 1; min-height: 0; min-width: 0; }
 .bmp-ft {
-  flex: none; height: 20px; margin-top: 6px; min-width: 0; display: flex; align-items: center; gap: 8px;
-  font-size: 13px; font-weight: 500; line-height: 20px; color: var(--hm-ink); white-space: nowrap;
+  flex: none; min-height: 20px; margin-top: 6px; min-width: 0; display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 500; line-height: 20px; color: var(--hm-ink);
 }
 .bmp-go { flex: none; margin-left: auto; opacity: .62; }
-.bmp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bmp-nm { min-width: 0; overflow-wrap: anywhere; }
 .bmp-mid { display: flex; align-items: center; }
 .bmp-mid > * { width: 100%; }
 .bmp-mono { font-family: var(--mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
@@ -335,7 +335,7 @@
 }
 /* Palette: one joined strip, each column labelled inside with its ink chosen per column */
 .bmp-pal {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; border-radius: 8px; overflow: hidden;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(max(25%, 5.4em), 1fr)); font-size: 12px; min-height: 100%; border-radius: 8px; overflow: hidden;
   outline: 1px solid rgba(var(--hm-ink-rgb), .12); outline-offset: -1px;
 }
 .bmp-pal > div {
@@ -353,7 +353,7 @@
   background: linear-gradient(135deg, var(--g));
   background: linear-gradient(135deg in oklch, var(--g));
 }
-.bmp-ctr { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.bmp-ctr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .bmp-ctr b { font-weight: 600; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; color: #84BF9F; }
 [data-theme="light"] .bmp-ctr b { color: #276747; }
 .bmp-ctr b small { font-size: 13px; font-weight: 600; }
@@ -374,7 +374,7 @@
 .bmp-ic5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .bmp-ic5 span { height: 56px; display: grid; place-items: center; border-radius: 8px; color: rgba(var(--hm-ink-rgb), .72); }
 .bmp-ic5 span.sel { background-color: rgba(var(--hm-ink-rgb), .08); }
-.bmp-meta { margin-top: 8px; height: 16px; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
+.bmp-meta { margin-top: 8px; min-height: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-sv { display: flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 400; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-sv code { color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-em { display: flex; align-items: center; }
@@ -393,10 +393,10 @@
 .bmp-asr b { display: block; font-weight: 600; font-size: 16px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--hm-ink); white-space: nowrap; }
 .bmp-asr b i { font-style: normal; font-size: 12px; font-weight: 400; margin-left: 3px; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-asr small { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); }
-.bmp-altc { display: flex; align-items: center; gap: 12px; }
+.bmp-altc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bmp-altc picture { flex: none; }
 .bmp-alt { width: 144px; height: 88px; }
-.bmp-at { margin: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); text-wrap: pretty; }
+.bmp-at { flex: 1 1 8em; margin: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); text-wrap: pretty; }
 /* Below a tablet the arrow stands alone beside the name, the converter shows its files without the
    photo above it, and the longest tool name gets the wider column */
 @container (max-width: 599px) {
@@ -428,6 +428,21 @@
   .bmp .bmp-fold { padding-left: 8px; padding-right: 8px; gap: 4px; }
   .bmp-fold-n { font-size: 13px; }
   .bmp-cnt { gap: 4px; }
+}
+/* Large text for the window's width (measured in the text's own size): one tool a row, and every line may wrap */
+@container (max-width: 15em) {
+  .bmp-win-h { padding-block: 8px; }
+  .bmp-win-c { white-space: normal; justify-items: start; }
+  .bmp-grid.bmp-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+  .bmp-grid0 .bmp-card:not(.bmp-wide) .bmp-pv { min-height: 48px; }
+  .bmp-gal, .bmp-ic5 { height: auto; }
+  .bmp-gal { grid-template-rows: auto auto; gap: 8px; }
+  .bmp-gn, .bmp-gm, .bmp-w22, .bmp-cv, .bmp-asr b, .bmp-fcc code { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .bmp-em6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bmp-em6 span { height: auto; min-height: 52px; }
+  .bmp-fc, .bmp-asr { flex-wrap: wrap; }
+  .bmp-fcp { height: 78px; }
+  .bmp-ctr b { line-height: 1.25; }
 }
 
 /* ── Reduced motion: nothing moves, every state still shows ──────────────────── */
