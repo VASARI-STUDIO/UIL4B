@@ -7,7 +7,7 @@ import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchR
 import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
-import { searchIcons, clearSearchCache, tokenise } from '../../src/utils/iconSearch.js'
+import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches } from '../../src/utils/iconSearch.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
   assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
@@ -108,6 +108,8 @@ const page = readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta
 const pageMatchesWeight = new Function('matchesRegular', `${page.slice(page.indexOf('const WEIGHT_RULES ='), page.indexOf('function buildSvgUrl'))}; return matchesWeight`)(matchesRegular)
 // The page's own rule for which weight a scope draws (a group draws Regular, except Editable), read from the page so the harness cannot drift from it.
 const pageDrawnWeight = new Function(`${page.slice(page.indexOf('const drawnWeight ='), page.indexOf('const weightPacks ='))}; return drawnWeight`)()
+// The word lists are a separate chunk; loaded up front so a search asks at once.
+await loadLexicon()
 function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   clearSearchCache()
   const calls = []
@@ -116,7 +118,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack,
+    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, orderIconsByPack,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
@@ -131,7 +133,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
     setIcons: icons => { if (icons.length) finish(icons) },
     renderLocal: () => finish([]),
   }
-  for (const name of ['setSearchTease', 'setTeasePending', 'setSearchCorrection', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
+  for (const name of ['setSearchTease', 'setTeasePending', 'setSearchRead', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
   const start = page.indexOf('useCallback(function doSearch(')
   const end = page.indexOf('  // Consume the homepage draft', start)
   const callback = new Function(...Object.keys(deps), `return ${page.slice(start, end).trim()}`)(...Object.values(deps))
