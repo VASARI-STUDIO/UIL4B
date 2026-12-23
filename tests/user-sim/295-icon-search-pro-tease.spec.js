@@ -1,9 +1,9 @@
-// A SEARCH THAT MATCHES MORE THAN THE VIEWER MAY OPEN SHOWS BLURRED ICONS AND ONE WAY IN.
+// A SEARCH THAT MATCHES MORE THAN THE VIEWER MAY OPEN SAYS SO, WITH ONE WAY IN AND NO STAND-IN ICONS.
 //
 // /create/icons, a viewer below Pro searches. The matches in sets above their tier are counted with one
 // extra /search (names only), and the page answers in place:
-//   * nothing in the viewer's own sets: blurred rows and a band replace "No icons match";
-//   * results that have run out: the same rows and band sit under the grid;
+//   * nothing in the viewer's own sets: a band replaces "No icons match";
+//   * results that have run out: the same band sits under the grid, straight after the real matches;
 //   * any match that needs Pro: the button is a link to /plans. Signed out with only account-tier
 //     matches: it opens the login popup.
 // A Pro viewer gets nothing. No request ever asks for a locked pack's drawing, with ONE exception: a signed-out
@@ -21,7 +21,7 @@
 //   probeLockedMatches loses its `tier === 'paid'` guard                        -> "Pro viewer"
 //   searchTeaseNeed returns 'paid' for account-tier matches                     -> "signed out, account-tier"
 //   the probe reads a glyph (a /<pack>.json?icons= or .svg for a locked pack)   -> "no request asks for a locked drawing"
-//   IconEndTease loses aria-hidden or gains a tabIndex                          -> "blurred cells are hidden"
+//   wantsTease drops its `source !== 'search'`                                 -> "a search ends after its real matches"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { ICONIFY_HOSTS } from './iconify-stub.js'
@@ -59,7 +59,7 @@ function expectNoGlyphFor(urls, packs) {
 
 for (const width of [390, 1440]) {
   test.describe(`${width}: free viewer`, () => {
-    test('a query with only Pro matches: blurred cells and the band replace the empty message, and the button goes to /plans', async ({ page }) => {
+    test('a query with only Pro matches: the band replaces the empty message, and the button goes to /plans', async ({ page }) => {
       watch(page, 'a designer on the free plan searching for a brand')
       const urls = iconifyUrls(page)
       await openLibrary(page, width, 'free')
@@ -75,8 +75,8 @@ for (const width of [390, 1440]) {
       await expect(link).toHaveAttribute('href', '/plans')
       expect((await link.boundingBox()).height, 'a 44px target').toBeGreaterThanOrEqual(44)
 
-      // As many stand-ins as the matches counted, never two full rows for three.
-      await expect(b.locator('.ig-end-cell')).toHaveCount(3)
+      // No unrelated icons stand in for the matches: the count is in words.
+      await expect(page.locator('.ig-end-cell')).toHaveCount(0)
       // The whole band is announced, count and term included.
       await expect(b.getByRole('status')).toContainText('3 icons match “apple” in Pro sets')
       await page.screenshot({ path: `.claude/scratch/conv1/search-pro-only-${width}.png` })
@@ -99,21 +99,10 @@ for (const width of [390, 1440]) {
       await expect(page.locator('.ig .ic:not(.ig-skel)')).toHaveCount(1)
       const [gridBox, bandBox] = await Promise.all([page.locator('.ig').boundingBox(), b.boundingBox()])
       expect(bandBox.y, 'the band comes after the grid').toBeGreaterThanOrEqual(gridBox.y + gridBox.height)
+      await expect(page.locator('.ig-end-cell'), 'a search ends after its real matches').toHaveCount(0)
       await expect(page.locator('.geg[data-gate="free"]'), 'the generic upgrade band is not stacked under it').toHaveCount(0)
       await expect(b.getByRole('link', { name: 'See Pro' })).toHaveAttribute('href', '/plans')
       expectNoGlyphFor(urls, PRO_PACKS)
-    })
-
-    test('the blurred cells are hidden from assistive tech, unfocusable and take no pointer', async ({ page }) => {
-      watch(page, 'a designer using a screen reader')
-      await openLibrary(page, width, 'free')
-      await search(page, 'apple')
-      const tease = band(page).locator('.ig-end-tease')
-      await expect(tease).toBeVisible({ timeout: 20_000 })
-      await expect(tease).toHaveAttribute('aria-hidden', 'true')
-      expect(await tease.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
-      expect(await tease.locator('a, button, input, select, textarea, [tabindex]').count(), 'not focusable').toBe(0)
-      expect(await tease.locator('title, [aria-label], [alt]').count(), 'no name or pack in the cells').toBe(0)
     })
   })
 }
@@ -145,11 +134,15 @@ test('signed out, with only account-tier matches, the button opens the login pop
   expectNoGlyphFor(urls, ['solar', ...PRO_PACKS])
 })
 
-test('signed out, with results, the existing band carries the count instead of a second band', async ({ page }) => {
+test('signed out, a search ends after its real matches, and the existing band carries the count', async ({ page }) => {
   watch(page, 'a visitor searching for github')
   await openLibrary(page, 1440)
+  await expect(page.locator('.ig-end-cell').first(), 'browsing keeps the faded rows').toBeVisible()
   await search(page, 'github')
   const anon = page.locator('.geg[data-gate="anon"]')
   await expect(anon.locator('.geg-p')).toContainText('more icons match “github”', { timeout: 20_000 })
   await expect(page.locator('.geg')).toHaveCount(1)
+  await expect(page.locator('.ig-end-cell'), 'no unrelated icons under a search').toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.locator('.ig-end-cell').first(), 'back with the whole library').toBeVisible({ timeout: 20_000 })
 })
