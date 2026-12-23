@@ -719,10 +719,14 @@
    rather than again under its picture. */
 @media (max-width: 767px) {
   .hx-stack { margin-top: 24px; }
+  .hx-card { min-height: 0; }
   .hx-art--files .hx-stage { height: 300px; }
   .hx-list:has(> .hx-row:only-child) { display: none; }
   .hx-list:not(.hx-list--pieces) .hx-row { min-height: 48px; }
   .hx-list:not(.hx-list--pieces) .hx-sub { display: none; }
-  .hx-art--proj { height: 338px; }
+  /* The projects run off the card's edge as a strip, without a second panel around them. */
+  .hx-art--proj { height: 256px; }
+  .hx-ws { left: 0; top: 0; right: 0; bottom: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .hx-wshead { display: none; }
   .hx-tmeta { display: none; }
 }

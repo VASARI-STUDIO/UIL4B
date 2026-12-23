@@ -386,7 +386,8 @@ test('the showcase\'s contact sheet says it holds every page of one kit, with no
 
 // ── card 3 ─────────────────────────────────────────────────────────────────────
 
-const PILL = { 1440: '3 of 3 projects on Free', 768: '3 of 3 projects on Free', 390: '3 of 3 on Free', 320: '3 of 3' }
+// A phone has no panel around the projects, so no pill; the line above the rows gives the limit there.
+const PILL = { 1440: '3 of 3 projects on Free', 768: '3 of 3 projects on Free' }
 
 for (const [width, text] of Object.entries(PILL)) {
   test(`card 3 pill reads "${text}" at ${width}`, async ({ browser }) => {

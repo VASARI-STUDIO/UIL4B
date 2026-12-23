@@ -285,7 +285,7 @@ for (const [width, height] of [[1440, 900], [820, 1180]]) {
     if (!wide) {
       test('a tool taller than the window below the names row is never settled onto', async ({ page }) => {
         // The tools are about 700px tall at 820, so an 1180px window fits all of them: use a
-        // shorter window, a small phone in landscape-free portrait, where tool 2 (756px) is still taller than the window less the names row.
+        // shorter window where tool 2 is still taller than the window less the names row.
         await page.setViewportSize({ width: 820, height: 640 })
         await arrive(page, 1)
         const taller = await page.locator('#ht-s-2').evaluate((el) => el.getBoundingClientRect().height - (window.innerHeight - 60))

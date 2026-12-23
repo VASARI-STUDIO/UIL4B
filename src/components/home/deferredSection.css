@@ -45,25 +45,33 @@
 @media (max-width: 797px) { .dsh-try { min-height: 4655px; } }
 @media (max-width: 786px) { .dsh-plans { min-height: 2109px; } }
 @media (max-width: 784px) { .dsh-examples { min-height: 1544px; } }
-@media (max-width: 767px) { .dsh-bookmarks { min-height: 665px; } .dsh-try { min-height: 1663px; } .dsh-exports { min-height: 2271px; } .dsh-examples { min-height: 443px; } .dsh-plans { min-height: 1516px; } }
-@media (max-width: 724px) { .dsh-exports { min-height: 2246px; } }
-@media (max-width: 679px) { .dsh-exports { min-height: 2231px; } }
-@media (max-width: 635px) { .dsh-exports { min-height: 2254px; } }
+@media (max-width: 767px) { .dsh-bookmarks { min-height: 665px; } .dsh-try { min-height: 1528px; } .dsh-exports { min-height: 2189px; } .dsh-examples { min-height: 443px; } .dsh-plans { min-height: 1516px; } }
+@media (max-width: 724px) { .dsh-exports { min-height: 2164px; } }
+@media (max-width: 679px) { .dsh-exports { min-height: 2139px; } }
+@media (max-width: 635px) { .dsh-exports { min-height: 2161px; } }
+@media (max-width: 556px) { .dsh-exports { min-height: 2136px; } }
+@media (max-width: 511px) { .dsh-exports { min-height: 2122px; } }
+@media (max-width: 508px) { .dsh-try { min-height: 1562px; } }
 @media (max-width: 482px) { .dsh-plans { min-height: 1559px; } }
-@media (max-width: 468px) { .dsh-try { min-height: 1701px; } }
-@media (max-width: 458px) { .dsh-exports { min-height: 2301px; } }
-@media (max-width: 450px) { .dsh-try { min-height: 1735px; } .dsh-plans { min-height: 1601px; } }
+@media (max-width: 468px) { .dsh-try { min-height: 1602px; } .dsh-exports { min-height: 2149px; } }
+@media (max-width: 458px) { .dsh-exports { min-height: 2183px; } }
+@media (max-width: 450px) { .dsh-try { min-height: 1654px; } .dsh-plans { min-height: 1601px; } }
 @media (max-width: 448px) { .dsh-plans { min-height: 1632px; } }
 @media (max-width: 445px) { .dsh-plans { min-height: 1694px; } }
-@media (max-width: 437px) { .dsh-exports { min-height: 2340px; } }
+@media (max-width: 437px) { .dsh-exports { min-height: 2197px; } }
 @media (max-width: 427px) { .dsh-plans { min-height: 1744px; } }
+@media (max-width: 393px) { .dsh-exports { min-height: 2188px; } }
 @media (max-width: 391px) { .dsh-plans { min-height: 1787px; } }
-@media (max-width: 378px) { .dsh-try { min-height: 1796px; } }
-@media (max-width: 377px) { .dsh-exports { min-height: 2347px; } }
-@media (max-width: 373px) { .dsh-exports { min-height: 2379px; } }
+@media (max-width: 386px) { .dsh-try { min-height: 1690px; } }
+@media (max-width: 378px) { .dsh-try { min-height: 1731px; } }
+@media (max-width: 377px) { .dsh-exports { min-height: 2192px; } }
+@media (max-width: 373px) { .dsh-exports { min-height: 2224px; } }
+@media (max-width: 371px) { .dsh-exports { min-height: 2251px; } }
+@media (max-width: 368px) { .dsh-exports { min-height: 2288px; } }
 @media (max-width: 367px) { .dsh-plans { min-height: 1818px; } }
 @media (max-width: 359px) { .dsh-plans { min-height: 1846px; } }
-@media (max-width: 355px) { .dsh-exports { min-height: 2415px; } }
-@media (max-width: 337px) { .dsh-try { min-height: 1834px; } }
+@media (max-width: 355px) { .dsh-exports { min-height: 2310px; } }
+@media (max-width: 340px) { .dsh-try { min-height: 1767px; } }
 @media (max-width: 336px) { .dsh-bookmarks { min-height: 703px; } }
 @media (max-width: 328px) { .dsh-plans { min-height: 1889px; } }
+@media (max-width: 320px) { .dsh-try { min-height: 1809px; } }
