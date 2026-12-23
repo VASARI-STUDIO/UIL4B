@@ -126,6 +126,8 @@
 
 .seo-page .seo-btn--primary:hover { background: var(--v3-ink-hover); }
 
+.seo-page .seo-btn--primary:disabled { color: var(--tl-dim); background: var(--tl-wash-2); cursor: not-allowed; }
+
 /* ── Inputs ───────────────────────────────────────────────────────────────── */
 
 .seo-page .seo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 24px; }

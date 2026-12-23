@@ -8,7 +8,7 @@ import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { clip } from './pages2.js';
 
 const nc = (h) => `<div data-nocheck style="position:absolute;left:0;top:0;width:0;height:0">${h}</div>`;   // a drawn window is art, not a type size of the page
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const SHORT = 1080;                                                  // every crop is exported with its short side at this many px
 const CROPS = [['1:1', 1, 1, 'Square'], ['4:5', 4, 5, 'Portrait'], ['16:9', 16, 9, 'Wide'], ['9:16', 9, 16, 'Tall']];   // label, w, h, what the alt text calls the shape
 const dims = (r) => (r >= 1 ? [Math.round(SHORT * r), SHORT] : [SHORT, Math.round(SHORT / r)]);
