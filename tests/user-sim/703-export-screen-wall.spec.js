@@ -368,10 +368,72 @@ for (const [width, height] of [[390, 664], [390, 600], [360, 640]]) {
       await kitCard(panel, kit).click()
       await expect.poll(async () => (await panel.locator('.xk-st').boundingBox()).height).toBeGreaterThanOrEqual(height * 0.5)
       const lead = await panel.locator('.xk-pg').first().boundingBox()
-      expect(lead.width, 'the first page takes the full width').toBeGreaterThan(width - 36)
+      expect(lead.width, 'the first page takes most of the width').toBeGreaterThan(width * 0.8)
       await expect(panel.locator('.xk-pg').first()).toBeInViewport({ ratio: 1 })
     }
     await expect(panel.getByRole('button', { name: 'Edit content' })).toBeInViewport({ ratio: 1 })
     await expect(primaryButton(panel)).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('signed in, the drawn book stays when the connection drops, and nothing shows as a broken picture', async ({ page, context }) => {
+  await serveExportRoutes(page)
+  await signIn(page, { plan: 'free' })
+  const { panel } = await openExport(page)
+  const book = panel.locator('.xk-wall iframe[title$="your brand"]')
+  await expect(book).toHaveCount(1, { timeout: 20000 })
+  const broken = () => panel.locator('.xk-st img').evaluateAll((all) => all.filter((i) => i.complete && !i.naturalWidth).length)
+  await context.setOffline(true)
+  await expect(panel.getByText('You’re offline.', { exact: false }).first()).toBeVisible()
+  await expect(book).toHaveCount(1)
+  expect(await broken()).toBe(0)
+  await panel.getByRole('button', { name: 'A4', exact: true }).click()
+  await expect(panel.locator('.xk-pg').first()).toBeVisible()
+  await expect.poll(broken).toBe(0)
+  await context.setOffline(false)
+  await expect(book).toHaveCount(1, { timeout: 20000 })
+})
+
+test('signed out and offline, a page that never arrived is a plain box', async ({ page, context }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await context.setOffline(true)
+  await panel.getByRole('button', { name: 'A4', exact: true }).click()
+  await panel.getByRole('button', { name: 'Page images', exact: true }).click()
+  await expect.poll(() => panel.locator('.xk-pg img').evaluateAll((all) => all.filter((i) => i.complete && !i.naturalWidth).length)).toBe(0)
+  await context.setOffline(false)
+  await expect.poll(() => panel.locator('.xk-pg img').evaluateAll((all) => all.filter((i) => i.naturalWidth).length)).toBeGreaterThan(2)
+})
+
+test('the page count is said once the book is drawn, not before', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await serveExportRoutes(page)
+  let release
+  const held = new Promise((r) => { release = r })
+  await page.route(/live-preview/, async (route) => { await held; await route.fallback() })
+  await signIn(page, { plan: 'free' })
+  const { panel } = await openExport(page)
+  await expect(panel.getByRole('button', { name: 'All pages', exact: true })).toBeVisible()
+  release()
+  await expect(panel.getByRole('button', { name: /^All \d+ pages$/ })).toBeVisible({ timeout: 20000 })
+})
+
+test('on a computer, pointing at a file lifts it, and the picked one keeps its look', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  const fill = (name) => panel.locator('.xk-tile', { hasText: name }).evaluate((el) => getComputedStyle(el).backgroundColor)
+  for (const [name, changes] of [['Website', true], ['Book', false]]) {
+    const rest = await fill(name)
+    await panel.locator('.xk-tile', { hasText: name }).hover()
+    expect((await fill(name)) !== rest, name).toBe(changes)
+    await page.mouse.move(0, 0)
+  }
+})
+
+test('in forced colours, your colour page keeps its colours', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(panel.locator('.xk-mine iframe')).toHaveAttribute('srcdoc', /forced-color-adjust:none/)
+})

@@ -43,7 +43,7 @@ export const KIT_PAGE_PRO = Object.freeze({
 })
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
-const FIT_CSS = '<style>html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
+const FIT_CSS = '<style>:root{forced-color-adjust:none}html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
 const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${FIT_CSS}</head>`) : FIT_CSS + html)
 
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))

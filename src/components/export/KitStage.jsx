@@ -28,6 +28,14 @@ function useBox(ref) {
   return box
 }
 
+/** A sample page's picture. One that can't be fetched leaves its box plain, and is tried again when the connection is back. */
+function Picture({ offline, ...img }) {
+  const [missing, setMissing] = useState(false)
+  const [was, setWas] = useState(offline)
+  if (was !== offline) { setWas(offline); if (!offline) setMissing(false) }
+  return missing ? null : <img alt="" decoding="async" onError={() => setMissing(true)} {...img} />
+}
+
 const Seg = ({ label, items, value, onPick, className = '' }) => (
   <div className={`xk-seg ${className}`} role="group" aria-label={label}>
     {items.map(([id, text, extra]) => (
@@ -59,8 +67,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (one && liveOk && one > count) setOne(count) }, [one, liveOk, count, setOne])
 
   // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
-  // A phone with room for a whole wide page runs down too, so the page takes the full width and the next ones follow under it.
-  const roomy = phone && !a4 && height >= ((width - 32) * size.h) / size.w + 4
+  // A phone or tablet with room for a whole wide page and a good part of the next runs down too, so nothing is cut to a sliver.
+  const roomy = !a4 && !desk && (phone ? height >= ((width - 32) * size.h) / size.w + 72 : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
@@ -146,7 +154,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const myBox = yours ? shown.find((b) => b.n === yours) : null
 
   const stageNote = (() => {
-    if (offline) return <><b>You’re offline.</b> You can still look through the pages.</>
+    if (offline) return <><b>You’re offline.</b> Pages you’ve already seen are still here.</>
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
     if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
@@ -155,7 +163,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   })()
 
   const sampleFallback = !(liveOk || drawing) || !own || !canLive
-  const label = `${kit.name}, ${count} pages`
+  const label = drawing ? `${kit.name} pages` : `${kit.name}, ${count} pages`
 
   const pictures = (sampleFallback || !srcDoc) && !drawing
   const frame = srcDoc && !sampleFallback && (
@@ -174,14 +182,14 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const own1 = own && canLive && signedIn
     const doc = own1 && site.status === 'ok' ? site.html : ''
     const waiting = own1 && !doc && (site.status === 'loading' || site.status === 'idle')
-    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} box={{ w: width, h: height }} fileName={doc || waiting ? fileName : sampleName} />
+    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} offline={offline} box={{ w: width, h: height }} fileName={doc || waiting ? fileName : sampleName} />
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
       <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="img" aria-label={`${kit.name}, ${names1}`}>
         {frame}
         {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
-          <img key={b.n} className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+          <Picture key={`${kit.id}${shape}${b.n}`} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
         ))}
         {myBox && myPage(myBox)}
       </div>
@@ -204,7 +212,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
             onFocus={() => setRove(b.n)}
             onClick={() => setOne(b.n)}
           >
-            {pictures && b.n !== yours && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
           </button>
         ))}
@@ -230,7 +238,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
-          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {yours && spread.includes(yours) ? 'Your colours, page ' : ''}{spread.join(' and ')} of {count}</span></p>
+          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {yours && spread.includes(yours) ? 'Your colours, page ' : ''}{spread.join(' and ')}{!drawing && ` of ${count}`}</span></p>
           {turn(1)}
         </div>
       )}
@@ -240,13 +248,13 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           {one > 0 && one === yours && !web && <p className="xk-about">Your colours. This is page {one} of the book</p>}
           <div className="xk-row">
             {whose}
-            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All {count} pages</button>}
+            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}{drawing ? 'All pages' : `All ${count} pages`}</button>}
             {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
                 <button type="button" className="xk-ib" aria-label="All pages" onClick={() => setOne(0)}>{grid}</button>
                 {turn(-1)}
-                <p id="xk-one-t" tabIndex={-1} aria-live="polite">{spread.join(' and ')} of {count}</p>
+                <p id="xk-one-t" tabIndex={-1} aria-live="polite">{spread.join(' and ')}{!drawing && ` of ${count}`}</p>
                 {turn(1)}
               </div>
             )}
@@ -264,8 +272,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 // so each shows its own layout at any window size. Desktop carries the name of the file above it.
 const SCREEN = { desk: { w: 1280, h: 800 }, mob: { w: 390, h: 664 } }
 
-function WebFrame({ kit, doc, waiting, device, phone, box, fileName }) {
+function WebFrame({ kit, doc, waiting, device, phone, offline, box, fileName }) {
   const site = useRef(null)
+  const src = sampleSiteUrl(kit)
+  // The sample's file that has arrived: offline, it stays, and one that hasn't can't be asked for.
+  const [got, setGot] = useState('')
   const [room, setRoom] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
     const el = site.current
@@ -284,7 +295,9 @@ function WebFrame({ kit, doc, waiting, device, phone, box, fileName }) {
         <div className="xk-view" style={{ height: f.h * z }}>
           {waiting
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
-            : <iframe title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src: sampleSiteUrl(kit) })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+            : !doc && offline && got !== src
+            ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
+            : <iframe onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
         </div>
       </div>
     </div>

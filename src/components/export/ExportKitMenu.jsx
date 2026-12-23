@@ -24,6 +24,7 @@ import '../../styles/pages/export-kit-menu.css'
 // dialog (ExportDialog) owns the account, the runner and the way to the other files; this owns what is picked and what is drawn.
 // Every plan sees every kit's sample pages; "Your brand" is drawn live for the free kit on any plan and for every kit on Pro.
 
+const DRAWING = 'Drawing your pages…'
 const ONE_PAGE_SIZE = { '16x9': '16x9', 'a4-portrait': 'a4-portrait' }
 
 const Icon = ({ d }) => (
@@ -77,9 +78,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const brand = useSettled(typed)
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
-  const wantLive = own && canLive && Boolean(user) && online
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape })
-  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand })
+  const wantLive = own && canLive && Boolean(user)
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, offline: !online })
+  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, offline: !online })
   // Signed out, the free kit still shows the person's own colour page: the same no-login picture "This palette" shows. Asked for only
   // when they came with a palette of their own, and never for a Pro kit.
   const owner = `${user?.uid || ''}:${isPro}`
@@ -188,8 +189,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const full = !desk && view === 'all' && !one
   const phoneEdit = !desk && view === 'edit'
   const count = pages || kit.sample.names.length
-  const brandWords = mine ? 'Log in for your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? 'Drawing your pages…' : 'Sample brand'
-  const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{`${count} pages. ${brandWords}`}</span></> : 'Edit content'
+  const brandWords = mine ? 'Log in for your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
+  const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{brandWords === DRAWING ? DRAWING : `${count} pages. ${brandWords}`}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.

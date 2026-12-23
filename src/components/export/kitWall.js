@@ -26,7 +26,7 @@ export function spreadOf(n, count, { pairs }) {
 
 /** The book's HTML with the wall's CSS added to its head. The document holds no script; the frame that shows it has no permissions. */
 export function bookWithLayout(html, css) {
-  const style = `<style>${String(css).replace(/<\/style/gi, '<\\/style')}</style>`
+  const style = `<style>:root{forced-color-adjust:none}${String(css).replace(/<\/style/gi, '<\\/style')}</style>`
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${style}</head>`) : style + html
 }
 
