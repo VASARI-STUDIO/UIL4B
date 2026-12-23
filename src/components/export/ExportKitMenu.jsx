@@ -9,6 +9,9 @@ import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
+import useColourPage from './useColourPage'
+import { kitPageFor } from '../../config/kitToolPages'
+import { formatFileName } from '../../utils/exportFileName'
 import PaletteExport from './PaletteExport'
 import { useExport } from '../../contexts/ExportContext'
 import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
@@ -77,6 +80,13 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const wantLive = own && canLive && Boolean(user) && online
   const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape })
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand })
+  // Signed out, the free kit still shows the person's own colour page: the same no-login picture "This palette" shows. Asked for only
+  // when they came with a palette of their own, and never for a Pro kit.
+  const owner = `${user?.uid || ''}:${isPro}`
+  const colourNo = kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1
+  const canMine = !user && canLive && online && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web && bookShape === '16x9'
+  const colour = useColourPage({ kit: kit.id, allowed: canMine && own && !tool, design, name, owner })
+  const mine = canMine && own && !colour.failed
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
 
@@ -132,7 +142,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const pickFile = (id) => { runner.reset(); setOne(0); setFile(id) }
   const pickOwn = (v) => {
     // Signed out there is no brand to show, so asking for it opens the log-in.
-    if (v && canLive && !user) { if (!runner.busy && !signingIn) askToSignIn(); return }
+    if (v && canMine && colour.failed) colour.retry()
+    if (v && canLive && !user && !canMine) { if (!runner.busy && !signingIn) askToSignIn(); return }
     setOwn(v)
     if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
@@ -173,7 +184,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const sub = !desk && (view === 'all' || view === 'edit')
   const full = !desk && view === 'all' && !one
   const phoneEdit = !desk && view === 'edit'
-  const fullTitle = view === 'all' ? `${kit.name}${pages ? `, ${pages} pages` : ''}` : 'Edit content'
+  const count = pages || kit.sample.names.length
+  const brandWords = mine ? 'Log in for your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? 'Drawing your pages…' : 'Sample brand'
+  const fullTitle = view === 'all' ? <>{kit.name}<span>{`${count} pages. ${brandWords}`}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
@@ -192,6 +205,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         setOne={openOne}
         device={device}
         setOwn={pickOwn}
+        mine={mine}
+        colourNo={colourNo}
+        colourHtml={mine ? colour.html : ''}
+        fileName={formatFileName(name, 'guidelines-html')}
         phone={phone}
         desk={desk}
         view={view}
@@ -259,7 +276,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           {!desk && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
         </header>
         {tool && (
-          <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} />
+          <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} owner={owner} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} />
         )}
         {!tool && !desk && stageEl}
         {!tool && !full && (

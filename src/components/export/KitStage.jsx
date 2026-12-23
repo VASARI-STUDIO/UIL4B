@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { wallLayout } from '../../utils/exportWall'
+import { ScaledPage } from './KitPageSheet'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
-import { bookWithLayout, dealPages, sideLayout, spreadOf, wallColumns } from './kitWall'
+import { bookWithLayout, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
 // The Export menu's stage, a light wall: the pages (sideways on a phone, scrolling down otherwise) (one frame holds the whole book; real buttons lie over its pages), one page at a time,
 // or the kit's website. Every plan sees the sample brand as ready-made pictures; "Your brand" is drawn by the server (useLivePage).
@@ -35,7 +36,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const a4 = shape === 'a4-portrait'
@@ -60,7 +61,9 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
 
-  const order = useMemo(() => dealPages(book, count, side ? 2 : columns), [book, count, side, columns])
+  // The person's own page leads once it has arrived; until then the sample wall stands, in the same boxes.
+  const yours = colourHtml ? colourNo : 0
+  const order = useMemo(() => pageOrder(book, count, yours), [book, count, yours])
 
   const layout = useMemo(() => {
     if (!width || web) return { css: '', height: 0, boxes: [] }
@@ -76,8 +79,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       return { ...run, frameW: run.width }
     }
     const pad = phone ? 16 : desk ? 24 : 32
-    return { ...wallLayout({ count, size, columns, width, order, lead: book.lead, gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
-  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, book, phone, desk])
+    return { ...wallLayout({ count, size, columns, width, order, lead: order[0], gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
+  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk])
 
   const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, layout.css) : ''), [liveOk, live.html, layout.css])
 
@@ -126,7 +129,14 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
   // What the pages on show are, said in one line.
-  const about = !canLive ? 'Sample pages. Pro makes them in your brand' : !signedIn ? 'Log in to see every page in your brand' : null
+  const about = web ? null : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? 'Log in to see every page in your brand' : 'Sample pages, in our brand'
+
+  const myPage = (b) => (
+    <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
+      <ScaledPage html={colourHtml} title="Your colours" />
+    </div>
+  )
+  const myBox = yours ? shown.find((b) => b.n === yours) : null
 
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> You can still look through the pages.</>
@@ -157,7 +167,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const own1 = own && canLive && signedIn
     const doc = own1 && site.status === 'ok' ? site.html : ''
     const waiting = own1 && !doc && (site.status === 'loading' || site.status === 'idle')
-    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={phone ? 'desk' : device} phone={phone} box={{ w: width, h: height }} />
+    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} box={{ w: width, h: height }} fileName={fileName} />
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
@@ -166,26 +176,29 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
         {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
           <img key={b.n} className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
         ))}
+        {myBox && myPage(myBox)}
       </div>
     )
   } else {
     body = (
       <div className={`xk-wall ${a4 ? 'a4' : ''} ${frame ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${label}. Use the arrow keys to move between them.`} onKeyDown={onWallKey}>
         {frame}
+        {myBox && myPage(myBox)}
         {shown.map((b, i) => (
           <button
             key={b.n}
             type="button"
-            className={`xk-pg ${drawing ? 'is-wait' : ''}`}
+            className={`xk-pg ${drawing ? 'is-wait' : ''} ${b.n === yours ? 'is-mine' : ''}`}
             data-n={b.n}
             style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
-            aria-label={`Open page ${b.n}, ${nameOf(b.n)}`}
+            aria-label={`Open page ${b.n}, ${nameOf(b.n)}${b.n === yours ? ', in your colours' : ''}`}
             tabIndex={(rove ? rove === b.n : i === 0) ? 0 : -1}
             ref={(el) => { btns.current[b.n] = el }}
             onFocus={() => setRove(b.n)}
             onClick={() => setOne(b.n)}
           >
-            {pictures && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            {pictures && b.n !== yours && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            {b.n === yours && i === 0 && <b className="xk-yours" aria-hidden="true">Your colours</b>}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
           </button>
         ))}
@@ -194,7 +207,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   }
 
   const whose = (
-    <Seg label="Whose brand" value={own && canLive && signedIn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
+    <Seg label="Whose brand" value={(own && canLive && signedIn) || mine ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
   )
 
   return (
@@ -202,7 +215,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && (
         <div className="xk-sbar">
           {whose}
-          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
+          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || colourNo || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
           {about && <p className="xk-about">{about}</p>}
         </div>
       )}
@@ -239,21 +252,32 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 }
 
 // The kit's website: the sample's own page as a file, or the server's page for the person's brand. Its script runs in a frame with no
-// access to the app (never allow-same-origin). Drawn 1280 wide and scaled to fit, so it shows its desktop layout; Phone is 390 wide.
-function WebFrame({ kit, doc, waiting, device, phone, box }) {
-  const scr = useRef(null)
-  const [sz, setSz] = useState({ w: 0, h: 0 })
-  const measure = useCallback(() => { const el = scr.current; if (el) setSz({ w: el.clientWidth, h: el.clientHeight }) }, [])
-  useLayoutEffect(() => { measure() }, [measure, box.w, box.h, device])
-  const fw = device === 'mob' ? 390 : 1280
-  const z = phone || !sz.w ? 1 : sz.w / fw
-  const style = phone || !sz.w ? undefined : { width: fw, height: sz.h / z, transform: `scale(${z})` }
+// access to the app (never allow-same-origin). Its first screen is drawn at a fixed size (a desktop's, or a phone's) and scaled to fit,
+// so each shows its own layout at any window size. Desktop carries the name of the file above it.
+const SCREEN = { desk: { w: 1280, h: 640 }, mob: { w: 390, h: 664 } }
+
+function WebFrame({ kit, doc, waiting, device, phone, box, fileName }) {
+  const site = useRef(null)
+  const [room, setRoom] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = site.current
+    if (!el) return
+    const cs = getComputedStyle(el)
+    setRoom({ w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) })
+  }, [box.w, box.h])
+  const mob = device === 'mob'
+  const f = SCREEN[mob ? 'mob' : 'desk']
+  const bar = mob ? 0 : phone ? 28 : 36
+  const z = Math.max(0, Math.min(room.w / f.w, (room.h - bar) / f.h))
   return (
-    <div className={`xk-site ${device === 'mob' ? 'mob' : ''}`}>
-      <div className="xk-scr" ref={scr}>
-        {waiting
-          ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
-          : <iframe title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src: sampleSiteUrl(kit) })} style={style} />}
+    <div ref={site} className={`xk-site ${mob ? 'mob' : ''}`}>
+      <div className="xk-scr" style={{ width: f.w * z, height: f.h * z + bar }}>
+        {!mob && <p className="xk-url">{fileName}</p>}
+        <div className="xk-view" style={{ height: f.h * z }}>
+          {waiting
+            ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
+            : <iframe title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src: sampleSiteUrl(kit) })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+        </div>
       </div>
     </div>
   )

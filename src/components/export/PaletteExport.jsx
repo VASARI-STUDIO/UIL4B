@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useProModal } from '../../contexts/ProModalContext'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useAfter from '../../hooks/useAfter'
-import { loadAuthSdk } from '../../utils/firebaseAccess'
-import { requestKitPage } from '../../utils/exportThemeRequest'
-import { documentDesign } from '../../utils/exportDocument'
+import useColourPage from './useColourPage'
 import { themedFileIsPro, themeForFile } from '../../config/exportThemePicker'
 import { kitPageFor } from '../../config/kitToolPages'
 import { samplePageUrl } from '../../config/exportKitMenu'
@@ -39,27 +37,7 @@ const CssView = ({ css }) => (
   </div>
 )
 
-/** The palette's page in the picked kit, drawn by the server. A Pro kit without Pro is never asked for. */
-function useColourPage({ kit, allowed, design, name }) {
-  const [drawn, setDrawn] = useState({ key: '', html: '' })
-  const [failed, setFailed] = useState('')
-  const [attempt, setAttempt] = useState(0)
-  const json = useMemo(() => JSON.stringify(documentDesign(design)), [design])
-  const key = `${kit}|${name}|${json}`
-  useEffect(() => {
-    if (!allowed) return undefined
-    const ctl = new AbortController()
-    requestKitPage({ theme: kit, pageId: kitPageFor('palette', kit), design: JSON.parse(json), projectName: name, preview: true }, { loadAuth: loadAuthSdk, signal: ctl.signal }).then((answer) => {
-      if (ctl.signal.aborted) return
-      if (answer.status === 'ok') { setDrawn({ key, html: answer.html }); setFailed('') }
-      else setFailed(key)
-    })
-    return () => ctl.abort()
-  }, [allowed, kit, json, name, key, attempt])
-  return { html: drawn.key === key ? drawn.html : '', failed: failed === key, retry: () => { setFailed(''); setAttempt((n) => n + 1) } }
-}
-
-export default function PaletteExport({ kit, onKit, isPro, checking, design, name, css, desk, primaryRef, onClose, onStop, onRunState }) {
+export default function PaletteExport({ kit, onKit, isPro, checking, design, name, owner, css, desk, primaryRef, onClose, onStop, onRunState }) {
   const { openProModal } = useProModal()
   const exporter = useKitPageExport()
   const { busy, done, error, retryIn, reset } = exporter
@@ -68,7 +46,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const code = file === 'code'
   const locked = !code && !checking && !isPro && themedFileIsPro('guidelines', kit.id)
   const allowed = !locked && (kit.id === FREE_KIT || isPro)
-  const colour = useColourPage({ kit: kit.id, allowed: allowed && !code, design, name })
+  const colour = useColourPage({ kit: kit.id, allowed: allowed && !code, design, name, owner })
   const sample = locked ? samplePageUrl(kit, '16x9', Math.max(1, kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1)) : ''
   const picked = FILES.find((f) => f.id === file)
   const wait = !code && retryIn > 0 ? `Try again in ${retryIn}s` : ''

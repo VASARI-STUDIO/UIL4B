@@ -1707,9 +1707,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         locked: [...locked], activeIdx: 0,
       } },
       css: cssExport,
+      // A random board nobody has changed is not yet the person's palette.
+      untouched: initial.source === 'random' && adjusted.join() === initial.colors.join(),
     })
     return clearExport
-  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, registerExport, clearExport])
+  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, initial, registerExport, clearExport])
   const clampedRef = useRef(false)
   // The board shows something that is never saved: a free-cap trim or a Pro trial.
   const displayOnlyRef = useRef(false)

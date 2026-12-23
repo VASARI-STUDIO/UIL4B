@@ -10,26 +10,13 @@ export function wallColumns({ width, phone, a4 }) {
 }
 
 /**
- * The order pages are dealt in: the lead first (it takes the first two rows and columns), then loud pages and quiet pages so that two
- * loud ones never touch, not even at a corner. `book` is a kit's { lead, loud, first }; `count` its page count; `columns` the columns drawn.
+ * The order pages are shown in: the lead first, then the three beside it, the strong pages, the early quiet ones and the rest in book
+ * order. `book` is a kit's { lead, three, loud, first }. `yours`, when given, is the person's own page and goes to the front.
  */
-export function dealPages(book, count, columns) {
-  const lead = book.lead
-  const loud = book.loud.filter((n) => n !== lead && n <= count)
-  const quiet = book.first.filter((n) => n !== lead && n <= count && !loud.includes(n))
-  for (let i = 1; i <= count; i += 1) if (i !== lead && !loud.includes(i) && !quiet.includes(i)) quiet.push(i)
-  const out = [lead]
-  const taken = {}
-  taken['0,0'] = taken['0,1'] = taken['1,0'] = taken['1,1'] = 2
-  for (let r = 0; out.length < count; r += 1) {
-    for (let x = 0; x < columns && out.length < count; x += 1) {
-      if (taken[`${r},${x}`] === 2) continue
-      const near = taken[`${r},${x - 1}`] || taken[`${r - 1},${x - 1}`] || taken[`${r - 1},${x}`] || taken[`${r - 1},${x + 1}`]
-      if (!quiet.length || (loud.length && !near)) { out.push(loud.shift()); taken[`${r},${x}`] = 1 } else out.push(quiet.shift())
-    }
-    if (r > count + 4) break
-  }
-  return out
+export function pageOrder(book, count, yours = 0) {
+  const rest = Array.from({ length: count }, (_, i) => i + 1)
+  const picks = [yours, book.lead, ...book.three, ...book.loud, ...book.first].filter((n) => n > 0 && n <= count)
+  return [...new Set([...picks, ...rest])]
 }
 
 /** The page or pair a one-page view shows: a pair (left, right) for a tall page on a wide stage, else the page alone. */
