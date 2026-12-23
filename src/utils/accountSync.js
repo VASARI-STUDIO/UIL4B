@@ -201,6 +201,7 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-draft-seo-schema': { scope: 'session', why: 'SEO Inspector structured data fields being typed, this tab only' },
   'vs-draft-seo-content': { scope: 'session', why: 'SEO Inspector page copy being analysed, this tab only' },
   'vs-draft-feedback': { scope: 'session', why: 'Feedback message being typed, this tab only; cleared once sent' },
+  'vs-draft-type-scale': { scope: 'session', why: 'Type Scale settings a project does not store (mobile sizes, steps, rounding), so a reload copies the same CSS; this tab only' },
   'vs-draft-owner': { scope: 'session', why: 'Which account the drafts in this tab belong to, so they are dropped at sign-out or switch' },
   'vs-emoji-tone': { scope: 'device', why: 'Chosen emoji skin tone' },
   'vs-font-view': { scope: 'device', why: 'Font Gallery list or grid view' },
