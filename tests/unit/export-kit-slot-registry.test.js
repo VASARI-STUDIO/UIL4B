@@ -64,7 +64,7 @@ for (const kit of KITS) {
 const NARROW = {
   '38-foundry': { 'palette.text-b2': 19, 'palette.text-b3': 19, 'palette.text-b4': 19, 'palette.text-b5': 19, 'palette.text-b6': 19, 'palette.text-b7': 19, 'palette.text-b8': 19, 'palette.text-b9': 20 },
   '42-fieldwork': {},
-  '43-daybook': { 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-d7': 16, 'palette.text-d8': 16, 'palette.text-d9': 16 },
+  '43-daybook': { 'palette.text-d3': 16, 'palette.text-d4': 16, 'palette.text-d5': 20, 'palette.text-d6': 20, 'palette.text-d7': 16, 'palette.text-d8': 16, 'palette.text-d9': 16, 'palette.text-d10': 16 },
   '45-uil4b': {},
 }
 test('every colour-name slot is long enough to rename a colour', () => {
