@@ -263,17 +263,16 @@
 .bmp-bar { height: 36px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .bmp-bar-n { font-weight: 500; }
 .bmp-bar-c { font-size: 13px; color: rgba(var(--hm-ink-rgb), .62); }
-.bmp-run { margin: 4px 0 0; }
 
-/* Folders: a 2x2 grid, the open one filled, as on a computer */
-.bmp-folds { margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Folders: a 2x2 grid, name and count on one line */
+.bmp-folds { margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bmp .bmp-fold {
   position: relative; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(var(--hm-ink-rgb), .14);
   background-color: transparent; color: rgba(var(--hm-ink-rgb), .86); text-align: left;
-  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--e);
 }
-.bmp .bmp-fold.on { background-color: rgba(var(--hm-ink-rgb), .14); border-color: transparent; color: var(--hm-ink); }
+.bmp .bmp-fold.on { background-color: rgba(var(--hm-ink-rgb), .09); border-color: rgba(var(--hm-ink-rgb), .6); color: var(--hm-ink); }
 .bmp-fold-n { font-size: 14px; font-weight: 500; line-height: 1.3; }
 .bmp-cnt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-fold.on .bmp-cnt { color: rgba(var(--hm-ink-rgb), .86); }
@@ -288,29 +287,29 @@
   container-type: inline-size; margin-top: 16px; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16);
   background: var(--hm-well); overflow: hidden;
 }
-.bmp-win-h { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.bmp-win-h span { margin-left: auto; font-size: 12px; color: rgba(var(--hm-ink-rgb), .62); }
+.bmp-win-h { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.bmp-win-c { flex: 1; text-align: right; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: rgba(var(--hm-ink-rgb), .62); }
 @media (hover: hover) {
   .bmp .bmp-fold:not(.on):hover { background-color: rgba(var(--hm-ink-rgb), .06); }
   .bmp-card:hover { border-color: rgba(var(--hm-ink-rgb), .24); }
 }
 
-/* The pane: four layers in one grid cell, only the open one shows. Fixed at 296px so nothing below moves. */
-.bmp-pane { height: 329px; padding: 16px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
-.bmp-lyrs { display: grid; height: 296px; }
+/* The pane: four layers in one grid cell, only the open one shows. Fixed at 272px so nothing below moves. */
+.bmp-pane { height: 297px; padding: 12px; border-top: 1px solid rgba(var(--hm-ink-rgb), .08); }
+.bmp-lyrs { display: grid; height: 272px; }
 .bmp-lyr {
   grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 100ms var(--x), visibility 0s linear 100ms;
 }
 .bmp-lyr.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 160ms ease-out 80ms, visibility 0s; }
-.bmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 296px; }
-.bmp-grid0 { grid-template-rows: 120px 80px 80px; }
-.bmp-grid1, .bmp-grid3 { grid-template-rows: 144px 144px; }
-.bmp-grid2 { grid-template-rows: 184px 104px; }
+.bmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 272px; }
+.bmp-grid0 { grid-template-rows: 108px 74px 74px; }
+.bmp-grid1, .bmp-grid3 { grid-template-rows: 132px 132px; }
+.bmp-grid2 { grid-template-rows: 144px 120px; }
 .bmp-wide { grid-column: 1 / -1; }
 /* A card is the link to its tool */
 .bmp-card {
-  position: relative; min-width: 0; min-height: 0; padding: 10px 12px; border: 1px solid rgba(var(--hm-ink-rgb), .08); border-radius: 10px;
+  position: relative; min-width: 0; min-height: 0; padding: 8px 11px; border: 1px solid rgba(var(--hm-ink-rgb), .08); border-radius: 10px;
   display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none;
   -webkit-tap-highlight-color: transparent; transition: border-color 150ms ease, background-color 150ms ease;
 }
@@ -323,7 +322,8 @@
   flex: none; height: 20px; margin-top: 6px; min-width: 0; display: flex; align-items: center; gap: 8px;
   font-size: 13px; font-weight: 500; line-height: 20px; color: var(--hm-ink); white-space: nowrap;
 }
-.bmp-ft span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bmp-go { flex: none; margin-left: auto; opacity: .62; }
+.bmp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bmp-mid { display: flex; align-items: center; }
 .bmp-mid > * { width: 100%; }
 .bmp-mono { font-family: var(--mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
@@ -343,7 +343,7 @@
 .bmp-pal b { font-weight: 600; }
 /* Semantic: four joined 10-step ramps, the 500 step outlined */
 .bmp-sem { display: grid; gap: 2px; }
-.bmp-sem > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); height: 7px; border-radius: 2px; overflow: hidden; }
+.bmp-sem > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); height: 6px; border-radius: 2px; overflow: hidden; }
 .bmp-sem i.b, .bmp-tint i.b { outline: 1px solid var(--hm-ink); outline-offset: -1px; }
 .bmp-tint { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); height: 100%; border-radius: 4px; overflow: hidden; }
 .bmp-grad {
@@ -357,7 +357,7 @@
 .bmp-ctr b small { font-size: 13px; font-weight: 600; }
 .bmp-ctr > span { font-size: 12px; font-weight: 500; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-word { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1; color: var(--hm-ink); }
-.bmp-w22 { font-size: 19px; white-space: nowrap; }
+.bmp-w22 { font-size: 26px; white-space: nowrap; }
 /* Font Gallery: family names set in their own face, a meta line each, a hairline between */
 .bmp-gal { display: grid; grid-template-rows: 1fr 1fr; height: 100%; }
 .bmp-gal > div { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
@@ -366,21 +366,18 @@
 .bmp-gn.bmp-word { letter-spacing: -.03em; }
 .bmp-dms { font-family: var(--mono), var(--hm-font), sans-serif; font-weight: 400; color: var(--hm-ink); }
 .bmp-gm { font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
-.bmp-fp { position: relative; }
 .bmp-dm { margin-top: 6px; text-wrap: balance; font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
-.bmp-fpc { position: absolute; left: 0; bottom: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); white-space: nowrap; }
 .bmp-aa { font-family: 'Instrument Sans', var(--hm-font), sans-serif; font-weight: 600; line-height: 1; color: var(--hm-ink); }
-.bmp-ic { display: flex; flex-direction: column; }
-.bmp-sunbox { flex: 1; min-height: 0; margin-bottom: 8px; display: grid; place-items: center; border-radius: 8px; background-color: rgba(var(--hm-ink-rgb), .03); color: var(--hm-ink); }
+.bmp-ic { display: flex; flex-direction: column; justify-content: center; }
 .bmp-ic5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.bmp-ic5 span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; color: rgba(var(--hm-ink-rgb), .72); }
+.bmp-ic5 span { height: 56px; display: grid; place-items: center; border-radius: 8px; color: rgba(var(--hm-ink-rgb), .72); }
 .bmp-ic5 span.sel { background-color: rgba(var(--hm-ink-rgb), .08); }
 .bmp-meta { margin-top: 8px; height: 16px; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; line-height: 16px; color: rgba(var(--hm-ink-rgb), .86); }
 .bmp-sv { display: flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 400; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-sv code { color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-em { display: flex; align-items: center; }
 .bmp-em6 { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.bmp-em6 span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; font-size: 26px; line-height: 1; }
+.bmp-em6 span { height: 52px; display: grid; place-items: center; border-radius: 8px; font-size: 26px; line-height: 1; }
 .bmp-em6 span.sel { background-color: rgba(var(--hm-ink-rgb), .08); }
 /* Images: each card has a photo (output, not dimmed) and its text, and keeps its footer */
 .bmp-fc { display: flex; gap: 12px; }
@@ -394,48 +391,41 @@
 .bmp-asr b { display: block; font-weight: 600; font-size: 16px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--hm-ink); white-space: nowrap; }
 .bmp-asr b i { font-style: normal; font-size: 12px; font-weight: 400; margin-left: 3px; color: rgba(var(--hm-ink-rgb), .62); }
 .bmp-asr small { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .62); }
-/* High enough in the photo that both riders' heads are in the strip */
-.bmp-alt { width: 100%; height: 40px; object-position: 50% 12%; }
-.bmp-at {
-  margin: 6px 0 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); text-wrap: wrap;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+.bmp-altc { display: flex; align-items: center; gap: 12px; }
+.bmp-altc picture { flex: none; }
+.bmp-alt { width: 144px; height: 88px; }
+.bmp-at { margin: 0; font-size: 12px; line-height: 16px; color: rgba(var(--hm-ink-rgb), .72); text-wrap: pretty; }
+/* Below a tablet the arrow stands alone beside the name, the converter shows its files without the
+   photo above it, and the longest tool name gets the wider column */
+@container (max-width: 599px) {
+  .bmp-ft .bmp-gl, .bmp-fc picture { display: none; }
+  .bmp-ft { gap: 4px; }
+  .bmp-grid3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 }
-/* Wider: the icon and emoji rows keep their phone height; on a tablet the photo stands beside its words */
-@container (min-width: 400px) {
-  .bmp-ic5 span { aspect-ratio: auto; height: 55px; }
-  .bmp-em6 span { aspect-ratio: auto; height: 44px; }
-}
-@container (min-width: 600px) {
-  .bmp-altc { display: flex; align-items: center; gap: 12px; }
-  .bmp-altc picture { flex: none; }
-  .bmp-alt { width: 120px; height: 78px; }
-  .bmp-at { margin: 0; }
-}
-/* A phone: "Aspect & Resolution" has no room for its glyph, so none of the three image tools shows one */
-@container (max-width: 399px) {
-  .bmp-grid3 .bmp-ft .bmp-gl { display: none; }
-}
-/* A 375 phone (window about 343): no footer glyphs, so every tool name fits */
+/* A 375 or 360 phone */
 @container (max-width: 350px) {
+  .bmp-win-t { display: none; }
   .bmp-ft { font-size: 12px; }
-  .bmp-ft .bmp-gl { display: none; }
+  .bmp-alt { width: 124px; height: 76px; }
 }
-/* A narrow window (320): the same cards, less text */
-@container (max-width: 330px) {
-  .bmp-pal .bmp-mono, .bmp-fpc { display: none; }
+/* A 320 phone: the long names may take two lines */
+@container (max-width: 300px) {
+  .bmp-pal .bmp-mono { display: none; }
   .bmp-gn { font-size: 20px; }
-  .bmp-w22 { font-size: 15px; }
-  /* the full alt text is the point of this card, so it gets the room the photo had */
-  .bmp-alt { display: none; }
-  .bmp-at { margin-top: 0; -webkit-line-clamp: unset; display: block; }
-  .bmp-em6 span { font-size: 20px; }
-  .bmp-fcp { width: 72px; }
-  .bmp-asp { width: 40px; height: 50px; }
-  .bmp-asr { gap: 8px; }
-  .bmp-asr b { font-size: 14px; line-height: 18px; }
-  .bmp-card { padding-left: 10px; padding-right: 10px; }
-  .bmp-card[data-j="11"] .bmp-ft { height: auto; align-items: flex-end; }
-  .bmp-card[data-j="11"] .bmp-ft span:last-child { white-space: normal; line-height: 16px; }
+  .bmp-w22 { font-size: 22px; }
+  .bmp-card { padding-left: 8px; padding-right: 8px; }
+  .bmp-go { width: 10px; }
+  .bmp-alt { width: 100px; height: 72px; }
+  .bmp-asp { width: 44px; height: 55px; }
+  .bmp-grid3 .bmp-ft { height: auto; }
+  .bmp-grid3 .bmp-nm { white-space: normal; line-height: 16px; }
+  .bmp-pane { padding-left: 8px; padding-right: 8px; }
+  .bmp-ft { gap: 2px; }
+}
+@media (max-width: 336px) {
+  .bmp .bmp-fold { padding-left: 8px; padding-right: 8px; gap: 4px; }
+  .bmp-fold-n { font-size: 13px; }
+  .bmp-cnt { gap: 4px; }
 }
 
 /* ── Reduced motion: nothing moves, every state still shows ──────────────────── */

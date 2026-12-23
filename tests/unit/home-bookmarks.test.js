@@ -148,7 +148,8 @@ test('every phone picture is the link to its tool, in its own folder, and none i
   assert.equal(layers.length, FOLDERS.length)
   layers.forEach((layer, g) => {
     const drawn = [...layer.matchAll(/<Card j=\{(\d+)\}/g)].map((m) => Number(m[1]))
-    assert.deepEqual(drawn, TOOLS.flatMap((tool, j) => (tool.group === g ? [j] : [])), FOLDERS[g].name)
+    // The order on screen is the layout's choice; which tools are there is not.
+    assert.deepEqual(drawn.sort((a, b) => a - b), TOOLS.flatMap((tool, j) => (tool.group === g ? [j] : [])), FOLDERS[g].name)
   })
   TOOLS.forEach((t) => assert.ok(t.href && t.href.startsWith('/'), `${t.id} has no route`))
 })

@@ -7,7 +7,7 @@ import { BRAND, ICON_SEARCH, PHOTO, SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
 
 // THE PHONE LAYOUT'S PANE: the open folder's tools at work, four layers in one
-// grid cell, 296px tall so nothing below it moves. The same UI L4B kit sample as
+// grid cell, 272px tall so nothing below it moves. The same UI L4B kit sample as
 // the desktop window, drawn for a narrow column.
 //
 // A card is a tool's output and the link to that tool. The picture is decoration,
@@ -21,7 +21,8 @@ function Card({ j, wide, children }) {
       <div className="bmp-art" aria-hidden="true">{children}</div>
       <div className="bmp-ft">
         <span className="bmp-gl"><Glyph name={tool.key} /></span>
-        <span>{tool.name}</span>
+        <span className="bmp-nm">{tool.name}</span>
+        <svg className="bmp-go" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
       </div>
     </Link>
   )
@@ -95,7 +96,6 @@ export default function BookmarkPhonePane({ open }) {
               <div className="bmp-pv bmp-fp">
                 <div className="bmp-word bmp-w22">{BRAND}</div>
                 <div className="bmp-dm">{SAMPLE_PAGE.tagline}</div>
-                <div className="bmp-fpc"><div>{TYPE.family}</div><div>{TYPE.mono}</div></div>
               </div>
             </Card>
             <Card j={7}>
@@ -112,9 +112,6 @@ export default function BookmarkPhonePane({ open }) {
           <div className="bmp-grid bmp-grid2">
             <Card j={8} wide>
               <div className="bmp-pv bmp-ic">
-                <div className="bmp-sunbox">
-                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON_SET[0]}</svg>
-                </div>
                 <div className="bmp-ic5">
                   {ICON_SET.map((shape, k) => (
                     <span key={k} className={k === 0 ? 'sel' : undefined}>
@@ -135,7 +132,13 @@ export default function BookmarkPhonePane({ open }) {
 
         <div className={lyr(3)}>
           <div className="bmp-grid bmp-grid3">
-            <Card j={10} wide>
+            <Card j={12} wide>
+              <div className="bmp-pv bmp-altc">
+                <Photo name="riders" w={322} className="bmp-alt" sizes="144px" />
+                <p className="bmp-at">{ALT_TEXT}</p>
+              </div>
+            </Card>
+            <Card j={10}>
               <div className="bmp-pv bmp-fc">
                 <Photo name="riders" w={322} className="bmp-fcp" sizes="78px" />
                 <div className="bmp-fcc">
@@ -149,12 +152,6 @@ export default function BookmarkPhonePane({ open }) {
               <div className="bmp-pv bmp-asr">
                 <Photo name="blue-jacket" w={224} className="bmp-asp" sizes="62px" />
                 <div ><b>1080<i>w</i></b><b>1350<i>h</i></b><small>4:5</small></div>
-              </div>
-            </Card>
-            <Card j={12}>
-              <div className="bmp-pv bmp-altc">
-                <Photo name="riders" w={322} className="bmp-alt" sizes="(max-width: 480px) 40vw, 128px" />
-                <p className="bmp-at">{ALT_TEXT}</p>
               </div>
             </Card>
           </div>
