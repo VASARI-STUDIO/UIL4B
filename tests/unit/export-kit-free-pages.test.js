@@ -105,3 +105,10 @@ test('the Free credit stands where each page leaves room for it, never over a co
     else assert.match(at, /--credit-bottom:auto;--credit-top:\d+px;--credit-right:\d+px;/, `${pageId} ${page}`)
   }
 })
+
+test('colours: a list far longer than any palette draws its first sixty', async () => {
+  const many = Array.from({ length: 300 }, (_, i) => `#${((i * 2654435 + 4096) % 16777216).toString(16).padStart(6, '0')}`.toUpperCase())
+  const { texts } = await draw('palette', { palette: { base: many[0], harmony: 'auto', colors: many } })
+  assert.ok(texts.includes(many[59]))
+  assert.ok(!texts.includes(many[60]) && !texts.includes(many[299]))
+})

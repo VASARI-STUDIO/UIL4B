@@ -372,9 +372,11 @@ const hexOf = (v) => (typeof v === 'string' && HEX6.test(v.trim().toUpperCase())
 
 // Every colour of the project for the palette page, those past the twelve a book lists included. The person's own share 100 between
 // them; a colour the kit added is marked `added` and holds no share. A spare colour has no job of its own, so its job is left empty.
+// A page holds MOST_COLOURS of them.
+const MOST_COLOURS = 60
 function allColours(listed, brand, design) {
   const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
-  const chosen = new Set(list.map(hexOf).filter(Boolean))
+  const chosen = new Set(list.slice(0, MOST_COLOURS).map(hexOf).filter(Boolean))
   if (!chosen.size) return listed
   const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
   const byHex = new Map()
