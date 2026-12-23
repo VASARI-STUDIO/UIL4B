@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from 'react'
+import { FrameButton } from '../tool/ToolFrame'
+import useMediaQuery from '../../hooks/useMediaQuery'
+import { readTypedColour, stillTyping } from '../../utils/typedColour'
+import { hexToHsl, hslToHex } from '../../utils/colors'
+import { ROLE_ARCS, STATE_META } from './config'
+
+const HEX = /^#?[0-9a-f]{6}$/i
+const NOT_READ = 'Try #2563EB, rgb() or a name.'
+
+export default function RoleEditor({ role, api, onMore, onDone }) {
+  const meta = STATE_META[role]
+  const baseHex = api.baseOf(role)
+  const [draft, setDraft] = useState(null)
+  const [said, setSaid] = useState(null)
+  const before = useRef(null)
+  const done = useRef(null)
+  const phone = useMediaQuery('(max-width: 767px)')
+  useEffect(() => { if (phone) done.current?.focus({ preventScroll: true }) }, [phone, role])
+  const arc = ROLE_ARCS[role]
+  const shown = said?.at === baseHex || (draft !== null && said) ? said : null
+  const problem = shown?.problem || ''
+  const take = (hex) => {
+    const after = api.applyHex(role, hex)
+    if (!after) return 'White, greys and black have no hue to use.'
+    setSaid({ at: after, from: hex.toUpperCase() })
+    return null
+  }
+  const type = (raw) => {
+    setDraft(raw)
+    if (HEX.test(raw.trim())) {
+      const wrong = take(raw.trim().replace(/^#?/, '#'))
+      if (wrong) setSaid({ at: baseHex, problem: wrong })
+    } else setSaid(stillTyping(raw) ? null : { at: baseHex, problem: NOT_READ })
+  }
+  const leave = () => {
+    if (draft === null) return
+    const raw = draft.trim()
+    setDraft(null)
+    if (!raw || (HEX.test(raw) && !problem)) return
+    const read = readTypedColour(raw)
+    const wrong = read.hex ? take(read.hex) : read.reason === 'transparent' ? 'Use a solid colour.' : NOT_READ
+    if (!wrong) return
+    const kept = before.current
+    if (kept) api.restoreRole(role, kept.role)
+    setSaid({ at: kept?.hex || baseHex, problem: wrong })
+  }
+  let hue = api.isCustom(role) ? api.roles[role].custom : hexToHsl(baseHex)[0]
+  const mid = (arc.lo + arc.hi) / 2
+  while (hue - mid > 180) hue -= 360
+  while (hue - mid < -180) hue += 360
+  hue = Math.max(arc.lo, Math.min(arc.hi, hue))
+  const customNote = api.isCustom(role)
+    ? `${shown?.from && shown.from !== baseHex ? `${shown.from} became ${baseHex}. ` : ''}Only its hue is used, held inside the ${meta.label} range (${Math.round(arc.lo)} to ${Math.round(arc.hi)} degrees).`
+    : 'Choose a hue or paste a colour. Only its hue is used.'
+  return <div className="sc-editor">
+    <div className="sc-editor-head"><b>{meta.label}</b>
+      <div className="sc-edit-code">
+        <input id={`sc-code-${role}`} aria-label={`${meta.label} hex`} type="text" spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
+          aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? baseHex}
+          onChange={(e) => type(e.target.value)} onFocus={() => { before.current = { hex: baseHex, role: api.roles[role] } }} onBlur={leave}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+        <label className="sc-role-picker" style={{ background: baseHex }}><span className="sr-only">Pick {meta.label} colour</span><input type="color" value={baseHex.toLowerCase()} onChange={(e) => { setDraft(null); const wrong = take(e.target.value); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} /></label>
+      </div>
+      <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" onClick={onMore} />
+      <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>
+    </div>
+    <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={`${Math.round(hue)} degrees`}
+      style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
+      onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{Math.round(hue)}°</output></label>
+    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? `${problem} Still using ${baseHex}.` : customNote}</p>
+  </div>
+}

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import SemIcon from './SemIcon'
 import { rr, STATE_META } from './config'
 import { needsFix } from '../../utils/semanticRoleModel'
+import { textColorForBg } from '../../utils/colors'
+import useMediaQuery from '../../hooks/useMediaQuery'
 
 // The contrast pairs table: every measured pair of every role, light and dark side
 // by side. A real <table>: 20 pair rows (4 roles x 5 pairs), each role led by a group
@@ -51,7 +53,27 @@ function Ratio({ p, mode }) {
 
 export default function PairsTable({ light, dark, mode, baseOf, phone }) {
   const [open, setOpen] = useState({})
+  const wide = useMediaQuery('(min-width: 1000px)')
   const by = { light, dark }
+  if (wide) return <section className="stc-pairs sc-wide-pairs" aria-label="Contrast pairs">
+    <table className="sc-pair-grid">
+      <caption className="stc-sr">Contrast pairs for the four roles, light and dark</caption>
+      <thead><tr><th rowSpan={2} scope="col">Role and pair</th>{light.map((r) => <th key={r.role} colSpan={2} scope="colgroup" style={{ background: baseOf(r.role), color: textColorForBg(baseOf(r.role)) }}>{STATE_META[r.role].label}</th>)}</tr>
+        <tr>{light.flatMap((r) => MODES.map((m) => <th key={`${r.role}-${m}`} scope="col">{cap(m)}</th>))}</tr></thead>
+      <tbody>{(light[0]?.pairs || []).map((row, i) => <tr key={row.id}>
+        <th scope="row">{row.label}<small>Needs {row.needs}:1</small></th>
+        {light.flatMap((r, ri) => MODES.map((m) => {
+          const p = by[m][ri].pairs[i]
+          if (!p) return <td key={`${r.role}-${m}`}>Could not measure this ramp. Check the hex.</td>
+          return <td key={`${r.role}-${m}`} data-pair={`${r.role}-${row.id}`} data-result={p.result}>
+            <Sample p={p} /><span className="sc-pair-ratio">{rr(p.ratio)}</span>
+            <span className={`sc-pair-result is-${p.result}`}><SemIcon name={ICON[p.result]} size={12} />{WORD[p.result]}</span>
+            {needsFix(p) && <span className="stc-pt-fix"><span className="stc-pt-reason">{reasonOf(p, m, p.result === 'large')}</span><button type="button" className="stc-pt-hue" onClick={() => window.dispatchEvent(new CustomEvent('stc:focus-role', { detail: r.role }))}>Choose a hue</button></span>}
+          </td>
+        }))}
+      </tr>)}</tbody>
+    </table>
+  </section>
   return (
     <section className="stc-pairs" aria-label="Contrast pairs">
       <table className="stc-pt" data-mode={mode}>
