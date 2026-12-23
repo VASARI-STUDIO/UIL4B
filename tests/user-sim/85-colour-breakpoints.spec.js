@@ -291,7 +291,7 @@ test.describe('the palette board across the width matrix', () => {
     // Contrast is not in the menu because it is on the colour itself: the
     // drawn AA chip (D:1032), free for everyone.
     await page.keyboard.press('Escape')
-    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 on /)
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 with (light|dark) text/)
     await ctx.close()
   })
 

@@ -319,6 +319,7 @@
   flex-direction: column;
   gap: var(--grd-row-gap);
   height: calc(var(--grd-row) * 3 + var(--grd-row-gap) * 2);
+  overflow-anchor: none;
   box-sizing: content-box;
   border-block: 1px solid transparent;
   overflow-y: auto;
@@ -1744,7 +1745,10 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
 }
+/* Scroll anchoring off, here and on the stop list: the browser would follow a row that moves up when
+   another is removed, and slide the sheet by one row under the finger. */
 .grd .grd-sheet-body {
+  overflow-anchor: none;
   display: grid;
   gap: var(--s-4);
   min-height: 0;

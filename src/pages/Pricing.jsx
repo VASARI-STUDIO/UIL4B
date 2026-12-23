@@ -733,7 +733,7 @@ export default function Pricing() {
         </aside>
       )}
 
-      <SpectrumFooter toolkitTo="/projects" home pageColumn={false} />
+      <SpectrumFooter toolkitTo="/projects" home />
     </div>
   )
 }

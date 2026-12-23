@@ -236,7 +236,7 @@ export default function useCommunityHub(toast) {
   const publish = useCallback(async (kind, item, payload) => {
     const queued = payload && buildQueueRecord({ kind, name: item.name, user, authorName: queueAuthorName(), payload })
     if (!queued) {
-      toast?.('Saved to this browser. Sign in to submit it for review.')
+      toast?.('Saved to this browser. Sign in to submit it for review.', 'info')
       return null
     }
     try {

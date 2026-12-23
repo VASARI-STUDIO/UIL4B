@@ -47,7 +47,7 @@ import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } 
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
@@ -97,7 +97,7 @@ import { ICON_PACK_CREDITS, creditRows, iconifyCredit } from '../data/iconPackCr
 import { iconifyFetch, clearIconifyCooldown, iconifyCooldownUntil, fitsUrl, HELD_HEADER } from '../utils/iconifyFetch'
 import { glyphChunkPlan } from '../utils/iconGroupGlyphs'
 import { fetchCollectionSnapshot } from '../utils/iconCollectionSnapshot'
-import { searchIcons, preloadIconLexicon, tokenise, localMatches } from '../utils/iconSearch'
+import { searchIcons, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
 import GalleryEndGate from '../components/library/GalleryEndGate'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -4383,9 +4383,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // A count still on its way: the empty message waits for it rather than
   // showing "No icons match" a moment before the band takes its place.
   const [teasePending, setTeasePending] = useState(false)
-  // A corrected spelling offered when a search matched nothing: `{ query, word }`, the
-  // query it answers and the word to try instead. Read only while the empty state is up.
-  const [searchCorrection, setSearchCorrection] = useState(null)
+  // What a misspelt search was read as: `{ query, word }`, the text it answers and the words
+  // searched. Only the result count names it.
+  const [searchRead, setSearchRead] = useState(null)
   // The search field, for the `/` shortcut and Escape.
   const searchInputRef = useRef(null)
   // An ephemeral draft handed over from the homepage icon preview. Read during
@@ -4476,7 +4476,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // the grid goes empty under the outage notice rather than showing static icons the category does not hold.
     const scope = categoryPacks(categoryRef.current)
     // Every word of the query, in any order, in the name or its category.
-    const words = tokenise(q)
+    const { words } = planSearch(q, loadedLexicon())
     const filtered = capList(localIcons.filter(i =>
       (!packFilter || i.p === pc) &&
       canSee(prefixOf[i.p] || i.p) &&
@@ -4884,7 +4884,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     const groupKey = ICON_GROUPS[requestedGroup] ? requestedGroup : null
     setSearchTease(null)
     setTeasePending(false)
-    setSearchCorrection(null)
+    setSearchRead(null)
     // THE SEARCH BOX WAS THE HOLE. Left unscoped, /search answers from the whole
     // Iconify registry — type "apple" signed out and the old code would have
     // handed back simple-icons:apple, logos:apple and twemoji:apple, three packs
@@ -4920,13 +4920,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       setSource('search')
       setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
       setIcons([]); setVisible(PAGE_SIZE) // the last query's results are not this query's: skeletons until it answers
-      // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
-      const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
       const searchWeight = drawnWeight(groupKey, weightRef.current)
-      Promise.all(animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names }))))
-        .then((results) => {
+      Promise.all([lexiconSoon(), ...animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names })))])
+        .then(([lex, ...results]) => {
           if (rid !== reqId.current) return
+          // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
+          const { words, query: read } = planSearch(q, lex)
+          if (read !== tokenise(q).join(' ')) setSearchRead({ query: q, word: read })
           cdnOk.current = true
           const lists = results.map(({ pack: p, names }) => names
             .filter(n => localMatches(n, words) && matchesWeight(p, n, searchWeight))
@@ -4973,8 +4974,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // Keep the shared synonym/plural/correction path and its scope/query cache.
     // Its literal request now holds the concept expansion; a single-term query
     // still makes exactly the requests the shared helper made before.
-    const { concept, terms } = expandQuery(q)
-    const literalQuery = tokenise(q).join(' ')
+    let terms = []
+    let literalQuery = ''
+    let lists = null
     const scopeKey = `lib|${params.toString()}`
     const pendingTerms = new Map()
     const fetchTerm = (term) => {
@@ -4999,17 +5001,29 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       }
       return fetchTerm(words).then(answer => [...new Set(answer)])
     }
-    searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
-      .then(({ ids, correction }) => {
-        if (rid !== reqId.current) return
+    lexiconSoon()
+      .then((lexicon) => {
+        if (rid !== reqId.current) return null
+        // Misspelt words are asked for as the words meant; the box keeps what was typed.
+        lists = lexicon
+        const plan = planSearch(q, lexicon)
+        literalQuery = plan.query
+        terms = expandQuery(plan.query === tokenise(q).join(' ') ? q : plan.query).terms
+        return searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS, packs: (params.get('prefix') ?? params.get('prefixes'))?.split(',') ?? null, lexicon })
+      })
+      .then((answer) => {
+        if (!answer || rid !== reqId.current) return
+        const { ids, query: read } = answer
         cdnOk.current = true
-        probeLockedMatches(q, packFilter, groupKey, ids, rid)
-        if (!ids.length) {
-          // Nothing matched as typed; a close spelling that does is offered on the empty state.
-          if (correction) setSearchCorrection({ query: q, word: correction })
-          noMatch()
-          return
+        // The word lists came too late to read the search with: if they read it another way, search again.
+        if (!lists) {
+          loadLexicon().then((late) => {
+            if (late && rid === reqId.current && planSearch(q, late).query !== read) doSearch(q, scope)
+          })
         }
+        if (read !== tokenise(q).join(' ')) setSearchRead({ query: q, word: read })
+        probeLockedMatches(read === tokenise(q).join(' ') ? q : read, packFilter, groupKey, ids, rid)
+        if (!ids.length) { noMatch(); return }
         // THE SECOND CHECK, on the way back. `prefixes` above is a request the
         // API is asked to honour; this is the one we enforce. A proxy that drops
         // the parameter, a future API that widens it, a cached answer from a
@@ -5029,18 +5043,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
         const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
         const collapsed = glyphs.map(ic => ic.id)
-        // Concept ranking applies to a concept query across packs only. Any other query keeps the
-        // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
-        // first as before; a pack-filtered search keeps the service's order untouched.
-        const ranked = !groupKey && !packFilter && concept
-          ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+        // Best match ordering applies across packs only. A group or pack-filtered search keeps the
+        // order searchIcons built.
+        const ranked = !groupKey && !packFilter
+          ? rankIcons(collapsed, { concept: expandQuery(read).concept, query: read, copyCounts: readIconSearchCopyCounts() })
           : collapsed
         const byId = new Map(glyphs.map(glyph => {
           const [pack, name] = glyph.id.split(':')
           return [glyph.id, { ...glyph, pack, name, cdn: true }]
         }))
-        const rankedItems = ranked.map(id => byId.get(id))
-        const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
+        const ordered = ranked.map(id => byId.get(id))
         const items = groupKey
           ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
           : capList(ordered)
@@ -5729,9 +5741,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // which says what it is and how to open it.
   const searchEmpty = !isMyIcons && !gated && !loading && !(teasePending && source === 'search') && icons.length === 0 && !animatedNotice
     && (!loadError || query.trim().length > 0 || !!pack || !!group)
-  // A close spelling that does match ("calender" for "calendar"): offered as a button on the
-  // empty state. The search already checked it matches, so pressing it shows icons.
-  const synonym = searchEmpty && searchCorrection && searchCorrection.query === query.trim() ? searchCorrection.word : ''
+  // The word the count names: the one meant, when what was typed was read as another.
+  const searchedFor = searchRead && searchRead.query === query.trim() ? searchRead.word : query.trim()
 
   /* ── THE WALLS AND THE END BAND, AND WHICH ONE IS ON SCREEN ───────────────
      `gated` replaces the grid: the viewer asked for a set they may not have, so
@@ -6556,7 +6567,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           {toolbarCount ? (
             <>
               <strong className="ibub-status-n">{toolbarCount}</strong>
-              {query.trim() ? <span> for “{query.trim()}”</span> : null}
+              {query.trim() ? <span> for “{searchedFor}”</span> : null}
             </>
           ) : <span>{loading ? 'Searching…' : ''}</span>}
           {gridFocused ? <span className="ibub-keys"><kbd>Enter</kbd> opens · <kbd>C</kbd> copies</span> : null}
@@ -6834,30 +6845,21 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                {synonym ? (
-                  <>
-                    <p>{`No icons match “${query.trim()}”. Try “${synonym}”.`}</p>
-                    <button type="button" className="btn pl-empty-try" onClick={() => handleTrySynonym(synonym)}>
-                      {`Search “${synonym}” instead`}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p>{query.trim()
-                      ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
-                      : loadError
-                        ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
-                        : 'No icons to show — try another pack or search.'}</p>
-                    {/* "Try All" as a real control, not a word 250px from the category control. */}
-                    {query.trim() && category !== 'all' && CATEGORY_EMPTY[category] && (
-                      <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
-                    )}
-                  </>
-                )}
+                <>
+                  <p>{query.trim()
+                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
+                    : loadError
+                      ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
+                      : 'No icons to show — try another pack or search.'}</p>
+                  {/* "Try All" as a real control, not a word 250px from the category control. */}
+                  {query.trim() && category !== 'all' && CATEGORY_EMPTY[category] && (
+                    <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
+                  )}
+                </>
                 {query.trim() && (
                   <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
                     <span className="ig-try-label">Try</span>
-                    {suggestIconQueries(query).filter((word) => word !== synonym).map((word) => (
+                    {suggestIconQueries(query).map((word) => (
                       <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
                     ))}
                   </div>

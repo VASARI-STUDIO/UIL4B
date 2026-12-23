@@ -6,6 +6,8 @@ import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel, clearPhrase } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import LibraryGate from '../components/library/LibraryGate'
 import { reportUpgradeGate } from '../contexts/ProModalContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -326,11 +328,11 @@ export default function PaletteGallery({ toast }) {
   // Resetting leaves focus in the search field, so the next keystroke starts a
   // new search instead of landing on a button that has just left the page.
   const root = useRef(null)
-  const clear = () => {
+  const clear = (event) => {
     setQuery('')
     setGroup('all')
     setMood('all')
-    root.current?.querySelector('.lbry-search input')?.focus()
+    focusAfterReset(event, { field: '.pgl-page .lbry-search input', landing: '#pgl-grid-heading' })
   }
 
   // The results row names a CATEGORY only when the view actually IS that
@@ -543,7 +545,10 @@ export default function PaletteGallery({ toast }) {
           <LibraryEmpty
             className="pgl-empty"
             title="No palettes match that combination."
-            detail="Try a broader search, or reset the mood and collection filters."
+            detail={query.trim()
+              ? `Try a broader search, or ${clearPhrase(query, group !== 'all' || mood !== 'all')} to see every palette.`
+              : 'Clear the filters to see every palette.'}
+            clearLabel={clearLabel(query, group !== 'all' || mood !== 'all')}
             onClear={clear}
             {...(liked && {
               title: likes.size ? 'None of your liked palettes match.' : 'No liked palettes yet.',

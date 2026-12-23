@@ -617,7 +617,7 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
         label="Colours"
         options={sources}
         value={filters.source}
-        onBlocked={(o) => toast?.(o.reason)}
+        onBlocked={(o) => toast?.(o.reason, 'error')}
         onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
       />
       {pickOpen && filters.source === 'picked' && (
@@ -872,6 +872,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const handleEls = useRef(new Map())
   const focusStopRef = useRef(null)
   const focusRemovedRowRef = useRef(false)
+  const holdListRef = useRef(false)
 
   // The name of the project this gradient was saved as, for the Spec card.
   const savedName = (projects || []).find((p) => p.id === design?.source?.projectId)?.name
@@ -1275,7 +1276,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const addStopAt = useCallback((pct) => {
     if (!guardEdit()) return null
     if (stops.length >= MAX_STOPS) {
-      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`)
+      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`, 'error')
       return null
     }
     // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
@@ -1313,15 +1314,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // by index, so the pressed button can unmount, and focus is handed on below.
   // A selection goes together, but never below two stops: it removes as many as
   // it can and says why the rest stayed.
-  const removeStops = useCallback((idxs, keepFocus = false) => {
+  // `holdList` is set when a pointer pressed the row's ×: the list then stays put,
+  // so the next press at the same place is on the row that moved up into it.
+  const removeStops = useCallback((idxs, keepFocus = false, holdList = false) => {
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
-      toast?.('A gradient needs at least two stops')
+      toast?.('A gradient needs at least two stops', 'error')
       say('A gradient needs at least two stops.')
       return
     }
     if (keepFocus) focusRemovedRowRef.current = true
+    holdListRef.current = holdList
     beginEdit(false)
     setStops(prev => prev.length - remove.length >= MIN_STOPS ? prev.filter((_, i) => !remove.includes(i)) : prev)
     const shift = remove.filter((r) => r < activeStop).length
@@ -1419,7 +1423,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // is re-rolled in colour, never turned into a Linear).
   const randomise = useCallback(() => {
     applyRoll(rollGradient(Math.random, rollOptions('random')), 'random')
-    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED)
+    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED, 'info')
   }, [applyRoll, rollOptions, stops, toast])
 
   // ── Palette row colours ──
@@ -1462,7 +1466,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // stands and the toast says so.
     const mood = poolMatching(pool, filters.hue, filters.tone)
     applyRoll(rollGradient(Math.random, { ...rollOptions('palette'), palette: mood.pool }), 'palette')
-    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'))
+    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'),
+      everyColourKept || mood.note ? 'info' : 'success')
   }, [pool, filters.hue, filters.tone, usingPicks, randomise, applyRoll, rollOptions, toast, stops])
 
   // The toolbar's Random: it follows the Colours row.
@@ -2000,8 +2005,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }, [syncStopScroll])
   // Bring the active stop's row into the window (a stop just added, or one picked
   // on the rail) by scrolling the window alone: scrollIntoView would also move
-  // the page. Instant under reduced motion.
+  // the page. Instant under reduced motion. Not after a pointer pressed Remove (see removeStops).
   useEffect(() => {
+    if (holdListRef.current) { holdListRef.current = false; return }
     const win = stopListRef.current
     const row = win?.children[activeStop]
     if (!row) return
@@ -2313,7 +2319,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 <button
                   type="button"
                   className="grd-iconbtn grd-stop-x"
-                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0)}
+                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0, e.detail !== 0)}
                   aria-disabled={stops.length <= MIN_STOPS || undefined}
                   aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
                   aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
@@ -2801,9 +2807,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
-          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
+          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. Remove does not:
+              the list would scroll out from under the finger, and the next tap would land on something else. Nor does a lock. */}
           <div className="grd-sheet-body" onClick={(e) => {
-            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
+            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop-select, .grd-stop-pick')) return
             // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
             const body = e.currentTarget
             requestAnimationFrame(() => {
