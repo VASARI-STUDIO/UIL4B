@@ -12,7 +12,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Menu from '../menu/Menu'
 import { menuOpenKey } from '../menu/menuModel'
-import { useEscapeLayer } from '../palette/escapeLayer'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 import { ToolBack } from './ToolLayout'
@@ -106,7 +105,16 @@ export function FramePanel({ title, note, tools, onClose, returnTo, scroll = fal
   const close = useRef(onClose)
   useEffect(() => { close.current = onClose })
   const shut = useCallback(() => close.current(), [])
-  useEscapeLayer(true, shut)
+  useEffect(() => {
+    // Floating overlays own Escape before the inline panel beneath them.
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"], [data-pop-open]')) return
+      e.preventDefault()
+      shut()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [shut])
   useCloseOnBack(true, shut)
   useEffect(() => {
     done.current?.focus({ preventScroll: true })

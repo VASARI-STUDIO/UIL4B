@@ -19,7 +19,8 @@
 
 /* Three button levels: filled, outlined, plain. */
 .tf .tf-b,
-.tf .tf-bar .tl-btn--back {
+.tf .tf-bar .tl-btn--back,
+.tf .tf-bar .tl-btn--square {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -53,7 +54,8 @@
 .tf :is(button, a, input):focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 @media (hover: hover) {
   .tf .tf-b--plain:not(:disabled):hover,
-  .tf .tf-bar .tl-btn--back:hover { background: var(--tf-soft); }
+  .tf .tf-bar .tl-btn--back:hover,
+  .tf .tf-bar .tl-btn--square:hover { background: var(--tf-soft); }
   .tf .tf-b--fill:hover { background: var(--v3-ink-hover); }
 }
 
@@ -95,7 +97,8 @@
   .tf { height: calc(100dvh - var(--chrome-h) - var(--tabbar-h) - env(safe-area-inset-bottom, 0px) - var(--tf-kb, 0px)); min-height: 0; }
   .tf-bar { gap: 0; padding: 0 8px 4px; }
   .tf .tf-b,
-  .tf .tf-bar .tl-btn--back { height: 44px; font-size: 15px; }
+  .tf .tf-bar .tl-btn--back,
+  .tf .tf-bar .tl-btn--square { height: 44px; font-size: 15px; }
   .tf .tf-b--icon,
   .tf .tf-bar .tl-btn--square { width: 44px; }
   /* Editing takes the tab bar's place, and gives it back on Done. */
