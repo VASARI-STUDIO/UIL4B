@@ -30,7 +30,9 @@ const titleOf = (theme, id) => pageList(theme).TITLES[id] || id;
 const railName = (theme, id) => RAIL_NAME[id] || titleOf(theme, id);
 const range = (x) => (x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`);
 const dk = (P) => P.T.dark;
-const LINE = (P) => (dk(P) ? sheet(P.theme, 'Ledger 600') : C.line);
+// a hairline or an unfilled bar on a dark page: a mid grey that shows on black, whatever the brand's border token is
+const darkLine = (theme) => theme.rules.lineOnDark || sheet(theme, 'Ledger 600');
+const LINE = (P) => (dk(P) ? darkLine(P.theme) : C.line);
 const pnl = (P, x, y, w, h, o = {}) => rect(P, { x, y, w, h, bg: o.bg || (dk(P) ? P.theme.panels.dark : P.theme.panels.light), bd: o.bd || LINE(P), r: o.r ?? 12, st: o.st, cls: o.cls });
 const edge = (hex, ground = '#FFFFFF') => (contrast(hex, ground) < 1.3 ? C.line : null);
 const marker = () => ''; // the left-side bar is retired: the lime marker is only ever a highlight behind words
@@ -451,9 +453,9 @@ const system = page((P, B, a4, ctx, theme) => {
   pans.forEach(([name, roles, bg, from], i) => {
     const flat = i === 0, pw = a4 ? B.w : 584, px = a4 ? B.x : B.x + i * (584 + 16), ph = a4 ? 464 : 552, py = a4 ? 96 + i * (ph + 24) : 96, pad = flat ? 0 : 24, rh = a4 ? 28 : 36, rx = px + pw - pad - (a4 ? 80 : 88);
     // every grey here is a step of the scales: quiet and hairline are Paper 700 and Paper 300 on light, Paper 400 and Ledger 600 on dark
-    const Tn = textOn(bg, theme.inkDark, theme.inkLight), quiet = Tn === theme.inkDark ? sheet(theme, 'Paper 700') : sheet(theme, 'Paper 400'), hair = Tn === theme.inkDark ? sheet(theme, 'Paper 300') : sheet(theme, 'Ledger 600');
+    const Tn = textOn(bg, theme.inkDark, theme.inkLight), quiet = Tn === theme.inkDark ? sheet(theme, 'Paper 700') : sheet(theme, 'Paper 400'), hair = Tn === theme.inkDark ? sheet(theme, 'Paper 300') : darkLine(theme);
     const fromX = px + pad + (a4 ? 300 : 236);
-    if (!flat) s += rect(P, { x: px, y: py, w: pw, h: ph, bg, bd: edge(bg, P.ground) || sheet(theme, 'Ledger 600'), r: 26 }); // the light table sits on Paper, only the dark one is a panel
+    if (!flat) s += rect(P, { x: px, y: py, w: pw, h: ph, bg, bd: edge(bg, P.ground) || darkLine(theme), r: 26 }); // the light table sits on Paper, only the dark one is a panel
     s += t(P, { id: 'theme', x: px + pad, y: py + 24, size: 12, c: quiet, h: `${name} theme` });
     s += t(P, { id: 'from', x: fromX, y: py + 24, size: 12, c: quiet, h: 'From' });
     s += t(P, { id: 'contrast', right: rx, y: py + 24, size: 12, c: quiet, h: 'Contrast' }) + t(P, { id: 'value', right: px + pw - pad, y: py + 24, size: 12, c: quiet, h: 'Value' });
