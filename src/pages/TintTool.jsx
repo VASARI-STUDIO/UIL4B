@@ -313,7 +313,7 @@ export default function TintTool({ onCopy, toast }) {
   // committed tree).
   useEffect(() => {
     const draft = readTintDraft()
-    if (draft) toast?.(`Opened ${draft.colors[0]} from your palette`)
+    if (draft) toast?.(`Opened with ${draft.colors[0]}`)
     consumeTintDraft()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

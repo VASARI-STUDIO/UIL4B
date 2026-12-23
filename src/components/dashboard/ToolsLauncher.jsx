@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { Link } from 'react-router-dom'
 import NavIcon from '../NavIcon'
 import { NAV_SECTIONS } from '../../data/toolTree'
+import { setTintDraft } from '../../utils/colorHandoff'
+import { autoTonalFromSeed } from '../../utils/colors'
 import { loadFont } from '../../utils/googleFonts'
 import { relativeTime } from '../../utils/userHome'
 import { KIT_COLOURS } from '../home/uil4bKit'
@@ -39,6 +41,21 @@ const toHex = (v) => {
   let x = s.replace('#', '')
   if (x.length === 3) x = x.split('').map((c) => c + c).join('')
   return `#${x.toUpperCase()}`
+}
+
+// A pasted colour goes with the link, by the way each tool already takes one: Contrast and Palette read the address,
+// and Palette gets five colours built from it with the pasted one first. Tint takes a one-time hand-off, staged only
+// when this tab is the one that opens the tool, so it cannot turn up on a later visit.
+const carryColour = (t, hex) => {
+  if (hex && t.id === 'contrast') return { to: `${t.href}?fg=${hex.slice(1)}` }
+  if (hex && t.id === 'palette') return { to: `${t.href}?c=${autoTonalFromSeed(hex).map((c) => c.slice(1).toUpperCase()).join(',')}` }
+  if (hex && t.id === 'tint') {
+    return {
+      to: t.href,
+      onClick: (e) => { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setTintDraft([hex]) },
+    }
+  }
+  return { to: t.href }
 }
 
 const PinIcon = () => (
@@ -188,7 +205,8 @@ export default function ToolsLauncher({ projects, signedOut, loading, children }
     const chips = chipIx.map((i) => ({ p: projects[i], i }))
     const more = projects.length - chips.length
     let meta = project ? `Opens with ${project.name || 'your brand'}` : 'Opens with a starting colour'
-    if (!project && u) meta = timed && u.last ? `Last opened ${whenOf(tt.id)}` : whenOf(tt.id)
+    if (hex) meta = `Opens with ${hex}`
+    else if (!project && u) meta = timed && u.last ? `Last opened ${whenOf(tt.id)}` : whenOf(tt.id)
     return (
       <>
         <div className="dc-strip" key={`${stripColours.join()}${loading}`} aria-hidden="true">
@@ -220,7 +238,7 @@ export default function ToolsLauncher({ projects, signedOut, loading, children }
                 ))}
               </div>
             )}
-            <Link className="dc-btn" to={tt.href}>{`${again ? 'Reopen' : 'Open'} ${tt.name}`}</Link>
+            <Link className="dc-btn" {...carryColour(tt, hex)}>{`${again ? 'Reopen' : 'Open'} ${tt.name}`}</Link>
             <span className="meta">{meta}</span>
           </div>
         </div>
@@ -239,7 +257,7 @@ export default function ToolsLauncher({ projects, signedOut, loading, children }
   )
 
   const hint = hex
-    ? 'Preview only. Open a tool, then paste the colour there.'
+    ? `Pick a tool to open it with ${hex}.`
     : lastId ? `Enter reopens ${toolById(lastId).name}.${narrow ? '' : ' Point at a tool to see it here.'}` : 'Try a tool name, or a hex like #E8B23A.'
 
   const t = toolById(picked) || TOOLS[0]
@@ -273,7 +291,7 @@ export default function ToolsLauncher({ projects, signedOut, loading, children }
                   return (
                     <li key={id} className={`dc-it hexrow${!narrow && id === picked ? ' on' : ''}`} data-id={id}>
                       <span className="ic sw" style={{ background: hex }} aria-hidden="true" />
-                      <Link className="nm" to={tt.href} data-nav data-pick={id} {...(i === 0 ? { 'data-go': true } : {})} onFocus={() => pickSoon(id)}>{label}</Link>
+                      <Link className="nm" {...carryColour(tt, hex)} data-nav data-pick={id} {...(i === 0 ? { 'data-go': true } : {})} onFocus={() => pickSoon(id)}>{label}</Link>
                       <span className="w">{tt.name}</span>
                     </li>
                   )
@@ -328,7 +346,7 @@ export default function ToolsLauncher({ projects, signedOut, loading, children }
 
       {!narrow && (
         <div className="dc-main">
-          <aside className="dc-stage" aria-label={`${t.name}, opens with ${project?.name || 'a starting colour'}`}>
+          <aside className="dc-stage" aria-label={`${t.name}, opens with ${hex || project?.name || 'a starting colour'}`}>
             {band(t, false)}
           </aside>
           {children}
