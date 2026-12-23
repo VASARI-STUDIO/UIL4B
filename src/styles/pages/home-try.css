@@ -47,8 +47,14 @@
 .ht-stages { --gap: 104px; position: relative; display: grid; row-gap: var(--gap); max-width: 688px; }
 @media (max-width: 767px) { .ht-stages { --gap: 80px; } }
 .ht-stage { position: relative; scroll-margin-top: 60px; transition: opacity 240ms var(--ease); }
+/* A phone: the four tools share one spot, as tall as the tallest, so changing tool moves nothing below. */
+@media (max-width: 767px) {
+  .ht-stage { grid-area: 1 / 1; }
+  .ht-stage[data-on="false"] { visibility: hidden; }
+}
 /* A hairline halfway down the gap above a tool: placed in that tool's grid row, outside the stage and its dimming. */
 .ht-rule { position: absolute; grid-column: 1; left: 0; right: 0; top: calc(var(--gap) / -2); height: 1px; background: var(--hair); pointer-events: none; }
+@media (max-width: 767px) { .ht-rule { display: none; } }
 /* The tools that are not current stand back. The dim is held to the level where the
    secondary text (62% ink on the frame) still reads at 4.5:1 on the var(--hm-ground) ground;
    a tool being pressed, focused or hovered comes forward. */
@@ -75,7 +81,7 @@
   height: 44px; max-width: 688px; margin-bottom: 32px;
   background: var(--hm-ground); border-bottom: 1px solid var(--hair);
 }
-@media (max-width: 767px) { .ht-names { max-width: none; margin-inline: -20px; padding-inline: 20px; margin-bottom: 16px; } }
+@media (max-width: 767px) { .ht-names { position: relative; top: auto; max-width: none; margin-inline: -20px; padding-inline: 20px; margin-bottom: 16px; } }
 /* `.ht .ht-n` outranks the `.ht button` colour reset above. */
 .ht .ht-n {
   display: block; width: 100%; height: 44px; padding: 0; border: 0; background: none;
@@ -527,7 +533,7 @@
   .ht-stage { display: flex; flex-direction: column; }
   /* The description wrapper drops out so its two lines can sit either side of the card. */
   .ht-d { display: contents; }
-  .ht-lead { order: 1; margin-top: 8px; }
+  .ht-lead { order: 1; margin-top: 8px; min-height: 44px; } /* two lines, so every tool's frame starts at the same place */
   /* The frame is the card: the tool and its foot sit inside it, the next-step text beneath. */
   .ht-fr { order: 2; height: 580px; margin-top: 16px; padding: 13px; }
   .ht-next { order: 3; margin-top: 12px; }
@@ -672,5 +678,10 @@ html[data-reduced-motion="true"] .ht-lock:active .ht-lk { transform: none; }
   .ht-cv-cap [data-s] { display: inline; }
   .ht-cv-strip, .ht-cv-grid { gap: 4px; }
   .ht-cv-n { left: 2px; bottom: 2px; padding: 0 4px; }
+}
+/* The Font Pair link sits beside its line, so Fonts is no taller than the other three. */
+@media (min-width: 360px) and (max-width: 767px) {
+  .ht-fp { align-self: flex-end; margin-bottom: -56px; }
+  .ht-stage:has(> .ht-fp) .ht-next { min-height: 44px; padding-right: 148px; }
 }
 @media (max-width: 359px) { .ht-ctl .ht-val { display: none; } }

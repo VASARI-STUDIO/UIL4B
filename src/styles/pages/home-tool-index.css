@@ -36,11 +36,28 @@
 .hti-beta { margin: 0; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .62); }
 .hti-beta a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) {
-  .hti { margin-top: 56px; padding-top: 24px; }
-  .hti-foot { display: block; }
+  .hti { margin-top: 32px; padding-top: 32px; }
+  /* Two across, picture and name: the line about each tool is still read out, and is on the tool's own page. */
+  .hti-sub { font-size: 15px; line-height: 22px; }
+  .hti-body { margin-top: 24px; }
+  .hti-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 8px; }
+  .hti-group, .hti-group:last-child { margin: 0; }
+  /* A group of one sits beside the next; one left over at the end takes the row. */
+  .hti-group:has(li + li), .hti-group:last-child { grid-column: 1 / -1; }
+  .hti-group:not(:has(li + li)) .hti-rows { grid-template-columns: minmax(0, 1fr); }
+  .hti-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hti-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px; height: 100%; min-height: 56px; padding: 8px 10px; background: var(--hm-frame); box-shadow: inset 0 0 0 1px var(--hair); }
+  .hti-row::before { content: none; }
+  .hti-thumb { zoom: .8; }
+  .hti-name { font-size: 14px; line-height: 18px; }
+  .hti-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hti-go { display: none; }
+  .hti-foot { display: block; margin-top: 24px; }
   .hti-all { display: flex; width: 100%; }
   .hti-beta { margin-top: 8px; }
 }
+/* Too narrow for the longest names beside a picture. */
+@media (max-width: 359px) { .hti-row { column-gap: 8px; padding-inline: 8px; } .hti-name { font-size: 13px; letter-spacing: -.01em; } .hti-thumb { zoom: .66; } }
 @media (min-width: 768px) {
   .hti-h { font-size: 36px; }
   .hti-groups { column-count: 2; column-gap: var(--s-6); }
