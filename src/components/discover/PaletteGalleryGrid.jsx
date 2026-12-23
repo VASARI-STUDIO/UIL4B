@@ -5,6 +5,7 @@ import useModalDialog from '../../hooks/useModalDialog'
 import LibraryCard from '../library/LibraryCard'
 import LibraryGrid from '../library/LibraryGrid'
 import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
+import { focusAfterRemoval } from '../../utils/focusAfterRemoval'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { paletteBuilderUrl } from '../../data/paletteGallery'
 import { setGradientDraft, resetGradientDraft } from '../../utils/colorHandoff'
@@ -177,7 +178,10 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   const [sheetFor, setSheetFor] = useState(null)
   // The tile whose preview dialog is open, by position in `palettes`.
   const [previewAt, setPreviewAt] = useState(null)
-  const closePreview = useCallback(() => setPreviewAt(null), [])
+  const closePreview = useCallback(() => {
+    focusAfterRemoval(palettes.map((item) => item.id), previewAt)
+    setPreviewAt(null)
+  }, [palettes, previewAt])
   const previewOpen = previewAt != null
   useEffect(() => {
     if (!previewOpen) return undefined
@@ -288,13 +292,14 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
           {palettes.map((p, i) => (
             <VerticalPanelTile
               key={p.id}
+              data-id={p.id}
               data-kind={p.kind || 'curated'}
               name={p.name}
               meta={metaFor(p)}
               hexes={p.colors}
               onOpen={() => setPreviewAt(i)}
               liked={likes.has(p.id)}
-              onLike={() => toggleLike(p.id)}
+              onLike={() => toggleLike(p.id).then(() => focusAfterRemoval(palettes.map((item) => item.id), i, '.vpt-like'))}
               feature={i === 0 && palettes.length >= 3}
             />
           ))}
