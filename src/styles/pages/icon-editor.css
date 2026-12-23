@@ -539,7 +539,8 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-sizes{position:static;flex-direction:column;align-items:stretch;gap:0;padding:12px 0 4px}
   .ied-sizes-lb{display:none}
   .ied-sizes-rail{justify-content:safe center;gap:8px;padding:0}
-  .ied-cell-s{width:52px;height:72px;font-size:12px}
+  /* no gap under the drawing: the 48px sample needs all the room above its label */
+  .ied-cell-s{width:52px;height:72px;gap:0;padding-bottom:0;font-size:12px}
   .ied-cell-s--custom{width:56px}
   .ied-cus{flex:none;justify-content:center;margin-top:8px}
   .ied-cus-clamp{position:static;transform:none;flex:none;width:auto;max-width:none;padding:0 8px;background:none;box-shadow:none;white-space:nowrap}
@@ -628,7 +629,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied-chips .cpk-wrap{display:flex}
 }
 
-/* phone heights. The settings get at least as much room on every taller screen (318px from 659
+/* phone heights. The settings get at least as much room on every taller screen (310px from 659
    up), so what is added is paid for by height the screen has already gained:
    to 659 the card is one 72px row; to 798 the card takes each extra pixel, the foot stays one row
    and the setting tabs have no values. From 799 the foot has two rows and the card starts again at
@@ -644,7 +645,7 @@ html[data-reduced-motion="true"] .ied-stage-host svg{transition:none}
   .ied{--ied-art:clamp(56px,calc(100dvh - 671px),112px);height:min(calc(100% - max(24px,env(safe-area-inset-top))),calc(100 * var(--ied-vh,1dvh) - max(24px,env(safe-area-inset-top))))}
   .ied:not([data-kb]) .ied-card{height:max(72px,calc(100dvh - 587px))}
   .ied-sizes{padding-top:4px}
-  .ied-cell-s{height:56px;gap:4px;padding-bottom:4px}
+  .ied-cell-s{height:64px}
   .ied:not([data-kb]) .ied-jump{margin-top:4px}
   .ied-jb small{display:none}
   .ied-scroll{padding-top:8px}
