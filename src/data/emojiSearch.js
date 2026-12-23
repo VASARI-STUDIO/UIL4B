@@ -202,9 +202,9 @@ function pastedEmoji(query) {
 const joined = (text) => text.replace(/[^\p{L}\p{N}]+/gu, '')
 const MIN_JOINED_QUERY = 4
 
-// Whether a joined-up query is this emoji's name, or its opening from any word on.
-function nameRunsTogether(name, key) {
-  const words = name.split(/[^\p{L}\p{N}]+/u)
+// Whether a joined-up query is these words, or their opening from any word on.
+function runsTogether(text, key) {
+  const words = text.split(/[^\p{L}\p{N}]+/u)
   return words.some((_, i) => words.slice(i).join('').startsWith(key))
 }
 
@@ -227,13 +227,11 @@ export function searchEmoji(groups, index, rawQuery) {
   // Only when the words as typed find nothing, so this never reorders a search that works.
   const key = joined(query)
   if (key.length < MIN_JOINED_QUERY) return found
-  const names = new Set()
-  return groups.flatMap(g => g.items).filter((item) => {
-    const entry = index.get(item.char)
-    if (!entry || names.has(item.char) || !nameRunsTogether(entry.name, key)) return false
-    names.add(item.char)
-    return true
-  })
+  const items = [...new Map(groups.flatMap(g => g.items).map(item => [item.char, item])).values()]
+  const by = (field) => items.filter(({ char }) => index.has(char) && runsTogether(index.get(char)[field], key))
+  const named = by('name')
+  // "highfive" is nobody's name but one of the other words for the raised hand.
+  return named.length ? named : by('terms')
 }
 
 function searchBy(groups, index, query) {
