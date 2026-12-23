@@ -183,6 +183,7 @@ test('a preview may ask for A4 behind the same gate; a file is always 16:9', asy
   const tall = await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true, page: 'a4-portrait' })
   assert.equal(tall.status, 200)
   assert.equal(tall.body.credit, true)
+  assert.match(tall.body.html, /Made with/)
   assert.notEqual(tall.body.html, wide.body.html)
   const file = await call({ theme: FREE_KIT, pageId: 'palette', design, page: 'a4-portrait' })
   assert.equal(file.body.html, wide.body.html, 'the size is ignored for a file')
