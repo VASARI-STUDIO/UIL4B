@@ -307,7 +307,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
               </section>
               <footer className="xk-ft">
                 {signingIn ? (
-                  <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
+                  <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} /></div>
                 ) : (
                   <>
                     {showGate ? (
