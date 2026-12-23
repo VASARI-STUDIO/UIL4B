@@ -1387,22 +1387,6 @@ html[data-reduced-motion="true"] .fc .fc-seg[data-slide]::before { transition: n
   }
 }
 
-/* The toast clears the pinned action bar. FileConverter measures the bar into
-   --fc-bar-live and marks <html> while it is on screen. */
-@media (max-width: 767px) {
-  html.fc-has-bar.has-tabbar .toast {
-    bottom: calc(var(--tabbar-h) + var(--fc-bar-live, 0px) + var(--fc-rail-live, 0px) + 12px + var(--toast-lift) + env(safe-area-inset-bottom));
-  }
-}
-
-/* On a phone the space above the bar is where each result's Download button is,
-   so a message there covers it. It shows at the top of the screen instead. */
-@media (max-width: 767px) and (min-height: 480px) {
-  html.fc-has-bar.has-tabbar .toast {
-    inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto;
-  }
-}
-
 /* ── The tool rail (Video tab) ────────────────────────────────────────────────
    One button per group of edits, one group open at a time; the settings show
    only that group's controls (a hidden panel keeps its fields mounted). The
