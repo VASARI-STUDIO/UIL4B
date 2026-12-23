@@ -5,6 +5,7 @@ import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, second
 import { bigLine } from './pages.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
+import { infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const T = (bg) => tones(bg, C.ink, C.paper);
@@ -166,9 +167,8 @@ function ramps(theme, size, ctx) {
   return fwFrame(P, s);
 }
 // ---- status: four full-height colour columns (rows on A4)
-// Info is the first brand colour whose hue is clear of the three status hues (Pico's Poppy is red, so Info takes Plum), else the first colour.
-const hueGap = (a, b) => { const d = Math.abs(oklch(a).h - oklch(b).h) % 360; return Math.min(d, 360 - d); };
-const infoColour = (theme, used) => theme.status ? theme.status.light.info.base : chapterColours(theme, C.ink, C.paper).find((h) => used.every((u) => hueGap(h, u) > 45)) || firstColour(theme);
+// Info is the first brand colour with real colour whose hue is clear of the three status hues (Pico's Poppy is red, so Info takes Plum), else the ink.
+const infoColour = (theme, used) => theme.status ? theme.status.light.info.base : infoColourFrom(chapterColours(theme, C.ink, C.paper), used, 45) || C.ink;
 function status(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), set = theme.status?.light, r = set ? { success: set.success.base, warning: set.warning.base, danger: set.danger.base } : theme.roles.light, cs = [['Success', r.success], ['Warning', r.warning], ['Error', r.danger], ['Info', infoColour(theme, [r.success, r.warning, r.danger])]];
   const cw = a4 ? g.w : g.w / 4, ch = a4 ? h / 4 : h;
