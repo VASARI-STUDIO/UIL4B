@@ -97,7 +97,7 @@ import { ICON_PACK_CREDITS, creditRows, iconifyCredit } from '../data/iconPackCr
 import { iconifyFetch, clearIconifyCooldown, iconifyCooldownUntil, fitsUrl, HELD_HEADER } from '../utils/iconifyFetch'
 import { glyphChunkPlan } from '../utils/iconGroupGlyphs'
 import { fetchCollectionSnapshot } from '../utils/iconCollectionSnapshot'
-import { searchIcons, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadedLexicon } from '../utils/iconSearch'
+import { searchIcons, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
 import GalleryEndGate from '../components/library/GalleryEndGate'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -4968,6 +4968,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // still makes exactly the requests the shared helper made before.
     let terms = []
     let literalQuery = ''
+    let lists = null
     const scopeKey = `lib|${params.toString()}`
     const pendingTerms = new Map()
     const fetchTerm = (term) => {
@@ -4996,6 +4997,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       .then((lexicon) => {
         if (rid !== reqId.current) return null
         // Misspelt words are asked for as the words meant; the box keeps what was typed.
+        lists = lexicon
         const plan = planSearch(q, lexicon)
         literalQuery = plan.query
         terms = expandQuery(plan.query === tokenise(q).join(' ') ? q : plan.query).terms
@@ -5005,6 +5007,12 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         if (!answer || rid !== reqId.current) return
         const { ids, query: read } = answer
         cdnOk.current = true
+        // The word lists came too late to read the search with: if they read it another way, search again.
+        if (!lists) {
+          loadLexicon().then((late) => {
+            if (late && rid === reqId.current && planSearch(q, late).query !== read) doSearch(q, scope)
+          })
+        }
         if (read !== tokenise(q).join(' ')) setSearchRead({ query: q, word: read })
         probeLockedMatches(read === tokenise(q).join(' ') ? q : read, packFilter, groupKey, ids, rid)
         if (!ids.length) { noMatch(); return }

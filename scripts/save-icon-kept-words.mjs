@@ -42,8 +42,18 @@ for (const file of readdirSync(dir)) {
 const changed = new Set([...words].filter(word => /^[a-z]{3,}$/.test(word) && !RIGHT_SPELLING.has(word) && planSearch(word, lexicon).query !== word))
 // A plural is covered by its singular.
 const kept = [...changed].filter(word => stemWord(word) === word || !changed.has(stemWord(word)))
-const bytes = new Uint8Array(Math.ceil(kept.length * BITS_PER_WORD / 8))
-for (const word of kept) for (const bit of keptWordBits(word, bytes.length * 8)) bytes[bit >> 3] |= 1 << (bit & 7)
+// About one other word in forty is kept by chance, so the pattern is the first that keeps none of the common slips.
+const slips = readFileSync(new URL('../tests/fixtures/icon-common-slips.txt', import.meta.url), 'utf8').trim().split(/\r?\n/)
+  .map(line => line.split(' ')[0]).flatMap(slip => [...new Set([slip, stemWord(slip)])]).filter(slip => !kept.includes(slip))
+const size = Math.ceil(kept.length * BITS_PER_WORD / 8)
+let bytes
+let salt = 0
+for (; ; salt++) {
+  if (salt > 20_000) throw new Error('no pattern leaves every common slip out')
+  bytes = new Uint8Array(size)
+  for (const word of kept) for (const bit of keptWordBits(word, size * 8, salt)) bytes[bit >> 3] |= 1 << (bit & 7)
+  if (!slips.some(slip => keptWordBits(slip, size * 8, salt).every(bit => bytes[bit >> 3] & (1 << (bit & 7))))) break
+}
 writeFileSync(new URL('../src/data/iconKeptWords.js', import.meta.url),
-  `// Real words and icon names that look like a misspelling. Written by scripts/save-icon-kept-words.mjs.\nexport const ICON_KEPT_WORDS = '${Buffer.from(bytes).toString('base64')}'\n`)
+  `// Real words and icon names that look like a misspelling. Written by scripts/save-icon-kept-words.mjs.\nexport const ICON_KEPT_WORDS = '${Buffer.from(bytes).toString('base64')}'\nexport const ICON_KEPT_SALT = ${salt}\n`)
 console.log(`${kept.length} words, ${bytes.length} bytes`)

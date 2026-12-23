@@ -53,7 +53,7 @@ export const ICON_WRONG_SPELLINGS = {
 }
 
 // Slips people make that are too far from the word for the general rule to be sure of.
-const COMMON_SLIPS = 'restraunt:restaurant resteraunt:restaurant restaraunt:restaurant ladar:ladder lader:ladder massege:message lightening:lightning cactsu:cactus serach:search sunglases:sunglasses magnifing:magnifying'
+const COMMON_SLIPS = 'restraunt:restaurant resteraunt:restaurant restaraunt:restaurant ladar:ladder lader:ladder massege:message lightening:lightning cactsu:cactus serach:search sunglases:sunglasses magnifing:magnifying folde:folder bulp:bulb glases:glasses medle:medal peper:pepper heathcare:healthcare surfbord:surfboard'
 
 /** Wrong spelling -> right word. */
 export const RIGHT_SPELLING = new Map(Object.entries(ICON_WRONG_SPELLINGS).flatMap(([right, wrong]) => wrong.map((w) => [w, right])).concat(COMMON_SLIPS.split(' ').map((pair) => pair.split(':'))))

@@ -64,6 +64,19 @@ test.describe('icon search matching', () => {
     await expect(page.getByRole('button', { name: /instead/ })).toHaveCount(0)
   })
 
+  test('a typo is put right when the word lists arrive late', async ({ page }) => {
+    watch(page, 'a designer on a slow connection who misspells calendar')
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(/iconLexicon[^/]*\.js/, async (route) => { await held; await route.continue() })
+    await open(page)
+    await field(page).fill('calender')
+    await expect(page.getByText(/No icons match/).first()).toBeVisible({ timeout: 20_000 })
+    release()
+    await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise calendar/, { timeout: 20_000 })
+    await expect(field(page)).toHaveValue('calender')
+  })
+
   test('a plural finds the singular', async ({ page }) => {
     watch(page, 'a designer who searches for homes')
     await open(page)

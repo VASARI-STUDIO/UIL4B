@@ -30,11 +30,10 @@ async function run(query, extra) {
   return { ...out, asked }
 }
 
-const pairs = (text) => text.split(' ').map((pair) => pair.split(':'))
-const MISSPELT = pairs('recieve:receive umbrela:umbrella calender:calendar snowflke:snowflake chiler:chiller resturant:restaurant bycicle:bicycle ambulence:ambulance accomodation:accommodation seach:search serach:search setings:settings settigns:settings mesage:message messege:message pasword:password passwrod:password emial:email envelop:envelope envolope:envelope telphone:telephone camra:camera camrea:camera vidoe:video musci:music pictrue:picture imge:image downlod:download dowload:download uplaod:upload delte:delete trsah:trash garabge:garbage pencl:pencil pensil:pencil scisors:scissors sissors:scissors documnet:document foldr:folder fodler:folder notfication:notification notifcation:notification alrm:alarm clok:clock calandar:calendar calnder:calendar shedule:schedule buton:button swich:switch toogle:toggle chekbox:checkbox dashbord:dashboard analitics:analytics grpah:graph chrat:chart wallat:wallet paymnet:payment credti:credit dolar:dollar shoping:shopping baskte:basket delivary:delivery packge:package locaton:location loaction:location navigaton:navigation aiplane:airplane trian:train motorcyle:motorcycle helicoptor:helicopter hosptial:hospital medicin:medicine docter:doctor stethascope:stethoscope thermomiter:thermometer temprature:temperature wether:weather thunderstrom:thunderstorm sunglases:sunglasses mountian:mountain cofee:coffee hambuger:hamburger vegtable:vegetable choclate:chocolate elefant:elephant penguine:penguin flowr:flower heratbeat:heartbeat freind:friend porfile:profile acount:account securty:security sheild:shield microphon:microphone speker:speaker keybord:keyboard batery:battery wirless:wireless databse:database buliding:building libary:library magnifing:magnifying umbrlla:umbrella')
+const MISSPELT = readFileSync(new URL('../fixtures/icon-common-slips.txt', import.meta.url), 'utf8').trim().split(/\r?\n/).map((line) => line.split(' '))
 
-test('100 common misspellings lead with the right word, within the request cap', async () => {
-  assert.ok(MISSPELT.length >= 100)
+test('about 200 common misspellings lead with the right word, within the request cap', async () => {
+  assert.ok(MISSPELT.length >= 180)
   const missed = []
   for (const [typed, meant] of MISSPELT) {
     const out = await run(typed)
@@ -114,7 +113,7 @@ test("an icon's own name, pasted with its hyphens, is searched as it is", async 
 // MUTATION: ICON_KEPT_WORDS is ''  -> every word here is rewritten.
 test('ordinary words and brand names that look like a slip are left alone', async () => {
   const real = 'mother will stir snarl clove cello viola locket loafer trial quiet dairy plums bride gray dill barge lute sitar liter plough crows brine swine twine whine crime slime untied quite strike blown clop hoot handcuff herring workshop barony cooperate'.split(' ')
-  const brands = 'fiat chase bose dior razer chroma wish shein shopee axios drift neat monday spyder waku parse riot solr weave lada macys modal wise warp stencyl jpeg tide merge'.split(' ')
+  const brands = 'fiat chase bose dior razer chroma wish shein realme wrike skrill shopee axios drift neat monday spyder waku parse riot solr weave lada macys modal wise warp stencyl jpeg tide merge'.split(' ')
   const changed = [...real, ...brands].filter((word) => planSearch(word, lexicon).query !== word)
   assert.deepEqual(changed, [])
 })

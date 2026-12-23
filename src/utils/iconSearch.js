@@ -125,9 +125,9 @@ export function typoCost(typed, meant) {
   return d[typed.length][meant.length]
 }
 
-/** The bits that stand for a word in the filter of words to keep, out of `size`. */
-export function keptWordBits(word, size) {
-  let a = 2166136261
+/** The bits that stand for a word in the filter of words to keep, out of `size`. `salt` picks the pattern. */
+export function keptWordBits(word, size, salt) {
+  let a = 2166136261 ^ salt
   let b = 5381
   for (let i = 0; i < word.length; i++) {
     a = Math.imul(a ^ word.charCodeAt(i), 16777619)
@@ -153,7 +153,7 @@ const moreThanTwo = (mask) => {
  * for a misspelt word. `groups` is an array of arrays of terms; `vocabulary` is a
  * space-separated string, most common word first.
  */
-export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '', misspelt = '', kept = '' } = {}) {
+export function buildLexicon({ groups = [], vocabulary = '', curated = [], everyday = '', realWords = '', misspelt = '', kept = '', keptSalt = 0 } = {}) {
   const termGroups = new Map()
   groups.forEach((group, gi) => {
     for (const term of group) {
@@ -198,7 +198,7 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
   const known = (word) => rank.has(word) || termGroups.has(word) || real.has(word)
 
   const keptBits = Uint8Array.from(atob(kept), (c) => c.charCodeAt(0))
-  const holds = (word) => keptWordBits(word, keptBits.length * 8).every((bit) => keptBits[bit >> 3] & (1 << (bit & 7)))
+  const holds = (word) => keptWordBits(word, keptBits.length * 8, keptSalt).every((bit) => keptBits[bit >> 3] & (1 << (bit & 7)))
   const isKept = (word) => keptBits.length > 0 && (holds(word) || (stemWord(word) !== word && holds(stemWord(word))))
   const found = new Map()
   /**
@@ -208,7 +208,7 @@ export function buildLexicon({ groups = [], vocabulary = '', curated = [], every
   const guesses = (word) => {
     if (found.has(word)) return found.get(word)
     let out = []
-    const listed = RIGHT_SPELLING.get(word)
+    const listed = RIGHT_SPELLING.get(word) ?? RIGHT_SPELLING.get(stemWord(word))
     if (listed) out = [{ word: listed, cost: 0, listed: true }]
     else if (typoLimit(word) && !known(word) && /^[a-z]+$/.test(word) && !isKept(word)) {
       const limit = word.length >= 6 ? 2 : 1
@@ -251,7 +251,7 @@ export function loadLexicon() {
     lexiconPromise = import('../data/iconLexicon.js')
       .then((m) => {
         lexiconLoaded = buildLexicon({
-          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS, misspelt: m.ICON_MISSPELT_NAMES, kept: m.ICON_KEPT_WORDS,
+          groups: m.ICON_SYNONYM_GROUPS, vocabulary: m.ICON_VOCABULARY, curated: m.ICON_CURATED_WORDS, everyday: m.ICON_EVERYDAY_WORDS, realWords: m.ICON_REAL_WORDS, misspelt: m.ICON_MISSPELT_NAMES, kept: m.ICON_KEPT_WORDS, keptSalt: m.ICON_KEPT_SALT,
         })
         return lexiconLoaded
       })
