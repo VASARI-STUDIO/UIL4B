@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { TOAST_PHONE_CONFIRM_MAX_MS, TOAST_RETURN_MIN_MS, toastDuration } from '../utils/toastDuration'
+import { TOAST_RETURN_MIN_MS, toastDuration } from '../utils/toastDuration'
 
 export function useToast({ listen = true } = {}) {
   const [message, setMessage] = useState('')
@@ -57,10 +57,7 @@ export function useToast({ listen = true } = {}) {
     const now = shown.current
     if (act) waiting.current = null
     else if (now?.act?.returns) waiting.current = { ...now, left: Math.max(TOAST_RETURN_MIN_MS, now.until - Date.now()) }
-    const ms = toastDuration(msg, kind, { action: !!act })
-    // On a phone the message lies over the header, so a plain confirmation leaves sooner.
-    const brief = !act && kind === 'success' && window.matchMedia?.('(max-width: 767px)').matches
-    present({ msg, kind, act }, brief ? Math.min(ms, TOAST_PHONE_CONFIRM_MAX_MS) : ms, dismiss)
+    present({ msg, kind, act }, toastDuration(msg, kind, { action: !!act }), dismiss)
   }, [present, dismiss])
 
   // Components with no toast of their own (the header) ask for one with
