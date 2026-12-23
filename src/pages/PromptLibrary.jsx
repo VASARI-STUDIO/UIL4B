@@ -17,6 +17,7 @@ import { splitLockedLibrary, galleryLimit, galleryTier } from '../utils/lockedPr
 import DiscoverGalleryHero from '../components/discover/DiscoverGalleryHero'
 import LibraryEmpty from '../components/library/LibraryEmpty'
 import { clearLabel, clearPhrase } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import PromptCard from '../components/prompt/PromptCard'
 import PromptLockedCard from '../components/prompt/PromptLockedCard'
 import PromptGate from '../components/prompt/PromptGate'
@@ -694,7 +695,10 @@ export default function PromptLibrary({ onCopy, toast }) {
                     ? `Try a shorter word, or ${clearPhrase(search, access !== 'all' || listCat !== null)} to see every prompt.`
                     : 'Clear the filters to see every prompt.'}
                   clearLabel={clearLabel(search, access !== 'all' || listCat !== null)}
-                  onClear={clearFilters}
+                  onClear={(event) => {
+                    clearFilters()
+                    focusAfterReset(event, { field: '#pl-toolbar .pl-search input', landing: '#pl-results-h' })
+                  }}
                 />
               )
             ) : (

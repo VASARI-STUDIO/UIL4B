@@ -97,7 +97,7 @@ html[data-reduced-motion="true"] .sp-footer .sp-footer-col a{transition:none}
    link colour, everywhere but the homepage's closing footer. */
 .sp-footer--app .sp-footer-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 /* Six link columns do not fit beside the headline on a small laptop, so it takes its own row. */
-@media(min-width:1001px) and (max-width:1180px){
+@media(min-width:1001px) and (max-width:1280px){
   .sp-footer:not(.sp-footer--home) .sp-footer-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:36px 24px}
   .sp-footer:not(.sp-footer--home) .sp-footer-brand{grid-column:1 / -1}
 }

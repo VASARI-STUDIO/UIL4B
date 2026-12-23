@@ -31,7 +31,7 @@ test('a touch reset lands on the count without scrolling, so no keyboard opens',
 })
 
 test('every nothing-found reset with a search field uses it', () => {
-  for (const file of ['pages/FontGallery.jsx', 'pages/PaletteGallery.jsx', 'pages/GradientGallery.jsx', 'components/FontBrowseDialog.jsx', 'components/tools-map/ToolsMap.jsx']) {
+  for (const file of ['pages/FontGallery.jsx', 'pages/PaletteGallery.jsx', 'pages/GradientGallery.jsx', 'pages/ButtonLibrary.jsx', 'pages/PromptLibrary.jsx', 'components/FontBrowseDialog.jsx', 'components/tools-map/ToolsMap.jsx']) {
     assert.ok(readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8').includes('focusAfterReset(event,'), file)
   }
 })

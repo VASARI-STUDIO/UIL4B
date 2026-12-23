@@ -351,6 +351,7 @@ test.describe('Font Gallery bands', () => {
 const RESETS = [
   { page: 'the Font Gallery', route: '/create/font-gallery', field: '.fg-search input', reset: '.fg-empty button', landing: '#fg-count' },
   { page: 'the Palette Library', route: '/discover/palettes', field: '.pgl-page .lbry-search input', reset: '.pgl-empty button', landing: '#pgl-grid-heading' },
+  { page: 'the Button Library', route: '/discover/buttons', field: '.blib-page .lbry-search input', reset: '.blib-empty button', landing: '#blib-grid-heading' },
 ]
 
 async function emptied(page, { route, field, reset }) {
