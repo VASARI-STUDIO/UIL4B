@@ -26,23 +26,23 @@ function ask(key, request) {
   return asking.get(key)
 }
 
-/** `owner` names the account and plan the answer is for. Nothing is asked unless `allowed`. */
-export default function useColourPage({ kit, allowed, design, name, owner }) {
+/** `page` is the size key when it isn’t 16:9. `owner` names the account and plan the answer is for. Nothing is asked unless `allowed`. */
+export default function useColourPage({ kit, allowed, design, name, owner, page }) {
   const [state, setState] = useState({ key: '', html: '' })
   const [failed, setFailed] = useState('')
   const [attempt, setAttempt] = useState(0)
   const json = useMemo(() => JSON.stringify(documentDesign(design)), [design])
-  const key = `${owner}|${kit}|${name}|${json}`
+  const key = `${owner}|${kit}|${page || ''}|${name}|${json}`
   useEffect(() => {
     if (!allowed) return undefined
     let live = true
-    ask(key, { theme: kit, pageId: kitPageFor('palette', kit), design: JSON.parse(json), projectName: name, preview: true }).then((answer) => {
+    ask(key, { theme: kit, pageId: kitPageFor('palette', kit), design: JSON.parse(json), projectName: name, preview: true, page }).then((answer) => {
       if (!live) return
       if (answer.status === 'ok') { setState({ key, html: answer.html }); setFailed('') }
       else setFailed(key)
     })
     return () => { live = false }
-  }, [allowed, kit, json, name, key, attempt])
+  }, [allowed, kit, json, name, page, key, attempt])
   return {
     html: state.key === key ? state.html : drawn.get(key) || '',
     failed: failed === key,

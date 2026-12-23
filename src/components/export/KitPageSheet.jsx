@@ -49,18 +49,18 @@ const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-export function ScaledPage({ html, sample, title, loading = false, label = false }) {
+export function ScaledPage({ html, sample, title, loading = false, label = false, size: { w, h } = { w: PAGE.width, h: PAGE.height } }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
     const el = box.current
     if (!el) return undefined
-    const measure = () => setScale(el.clientWidth / PAGE.width)
+    const measure = () => setScale(el.clientWidth / w)
     measure()
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     ro?.observe(el)
     return () => ro?.disconnect()
-  }, [])
+  }, [w])
   const srcDoc = useMemo(() => (html ? fitted(html) : ''), [html])
   return (
     <div ref={box} className="kps-page" data-loading={loading || undefined}>
@@ -72,7 +72,7 @@ export function ScaledPage({ html, sample, title, loading = false, label = false
           sandbox={BOOK_FRAME_SANDBOX}
           srcDoc={srcDoc}
           tabIndex={-1}
-          style={{ width: PAGE.width, height: PAGE.height, transform: `scale(${scale})` }}
+          style={{ width: w, height: h, transform: `scale(${scale})` }}
         />
       )}
     </div>

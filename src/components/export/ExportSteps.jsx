@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useProject } from '../../contexts/ProjectContext'
-import { readLogo } from '../../utils/brandLogo'
 import { IDENTITY_LINE_MAX, IDENTITY_DESCRIPTION_MAX } from '../../utils/kitIdentity'
 import BrandLogoField from '../BrandLogoField'
 
@@ -46,10 +45,10 @@ function NameLine({ lead, name, project, onRenameState, field = false }) {
     return (
       <div className="xd-name xd-name--field">
         <span className="xd-name-l">{lead}</span>
-        <span className="xd-name-v">
+        {!project ? <p className="xd-note"><strong>{name || 'Your brand'}</strong>. Save this as a project to change it.</p> : <span className="xd-name-v">
           <strong>{name}</strong>
-          {project && <button type="button" className="xd-link" ref={trigger} onClick={() => { setDraft(name); setEditing(true) }}>Rename</button>}
-        </span>
+          <button type="button" className="xd-link" ref={trigger} onClick={() => { setDraft(name); setEditing(true) }}>Rename</button>
+        </span>}
       </div>
     )
   }
@@ -69,7 +68,6 @@ function NameLine({ lead, name, project, onRenameState, field = false }) {
 
 export function ContentFields({ name, project, onRenameState }) {
   const { design: working, updateDesign } = useProject()
-  const hasLogo = Boolean(readLogo(working))
   const id = useId()
   const raw = working?.identity && typeof working.identity === 'object' ? working.identity : {}
   const value = (v) => (typeof v === 'string' ? v : '')
@@ -86,7 +84,6 @@ export function ContentFields({ name, project, onRenameState }) {
       </label>
       <NameLine field lead="Name on every page" name={name} project={project} onRenameState={onRenameState} />
       <BrandLogoField />
-      {!hasLogo && <p className="xd-note">Until you add a logo, the logo pages show a placeholder.</p>}
     </>
   )
 }

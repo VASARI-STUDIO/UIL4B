@@ -105,7 +105,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           </div>
         )}
       </div>
-      <p className="xk-tcap">{code ? picked.use : locked ? `Sample page from ${kit.name}` : <>{!desk && `${picked.use}, `}<span>{KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}</span></>}</p>
+      {!(code && desk) && <p className="xk-tcap">{code ? picked.use : locked ? `Sample page from ${kit.name}` : <>{!desk && `${picked.use}, `}<span>{KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}</span></>}</p>}
       {desk && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} size={16} sw={2} /></button></div>}
     </section>
   )

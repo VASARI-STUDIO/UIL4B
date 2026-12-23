@@ -241,3 +241,26 @@ test('in dark mode the wall shows between the pages of your own book, not a whit
   }, `data:image/png;base64,${shot.toString('base64')}`)
   expect(light).toBeLessThan(90)
 })
+
+test('signed out, A4 leads with your own page too, and the website says it is a sample', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'A4', exact: true }).click()
+  await expect(panel.locator('.xk-pg').first()).toHaveAccessibleName(/, in your colours$/)
+  const box = await panel.locator('.xk-mine').boundingBox()
+  expect(box.height).toBeGreaterThan(box.width)
+  await expect(panel.locator('.xk-mine iframe').contentFrame().locator('body')).toContainText(HEXES[0])
+  await panel.getByRole('button', { name: 'Website', exact: true }).click()
+  await expect(panel.locator('.xk-about:visible')).toHaveText('Sample website. Log in to see yours')
+})
+
+for (const [width, height] of [[844, 390], [720, 450]]) {
+  test(`at ${width}x${height} every choice is on screen beside the wall`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    for (const name of [/^Daybook/, 'Website', 'A4', 'Edit content']) await expect(panel.getByRole('button', { name, exact: typeof name === 'string' })).toBeInViewport({ ratio: 1 })
+    await expect(primaryButton(panel)).toBeInViewport({ ratio: 1 })
+  })
+}

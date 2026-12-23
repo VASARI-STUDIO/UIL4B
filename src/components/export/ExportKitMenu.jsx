@@ -14,7 +14,7 @@ import { kitPageFor } from '../../config/kitToolPages'
 import { formatFileName } from '../../utils/exportFileName'
 import PaletteExport from './PaletteExport'
 import { useExport } from '../../contexts/ExportContext'
-import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
+import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail from './KitRail'
 import KitStage, { ICON } from './KitStage'
 import ExportSignIn from './ExportSignIn'
@@ -84,8 +84,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   // when they came with a palette of their own, and never for a Pro kit.
   const owner = `${user?.uid || ''}:${isPro}`
   const colourNo = kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1
-  const canMine = !user && canLive && online && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web && bookShape === '16x9'
-  const colour = useColourPage({ kit: kit.id, allowed: canMine && own && !tool, design, name, owner })
+  const canMine = !user && canLive && online && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web
+  const colour = useColourPage({ kit: kit.id, allowed: canMine && own && !tool, design, name, owner, page: bookShape === '16x9' ? undefined : bookShape })
   const mine = canMine && own && !colour.failed
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
@@ -210,6 +210,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         colourNo={colourNo}
         colourHtml={mine ? colour.html : ''}
         fileName={formatFileName(name, 'guidelines-html')}
+        sampleName={formatFileName(kit.sampleBrand, 'guidelines-html')}
         phone={phone}
         desk={desk}
         view={view}
@@ -240,7 +241,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}>{mark('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}Your {noun} {file === 'PNG' ? 'aren’t' : 'isn’t'} ready</h3>
+          <h3 id="xk-run-h" tabIndex={-1}>{mark('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</h3>
           <p>{wait ? error || LIMIT_LINE : failureMessage(error, web)}</p>
           <div className="xk-ways">
             <button type="button" className="xk-link" onClick={() => { runner.reset(); toPrimary() }}>Change file</button>

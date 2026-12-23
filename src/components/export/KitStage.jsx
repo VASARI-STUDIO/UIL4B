@@ -36,7 +36,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName, sampleName }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const a4 = shape === 'a4-portrait'
@@ -130,11 +130,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
   // What the pages on show are, said in one line.
-  const about = web ? null : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : 'Sample pages, in our brand'
+  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : 'Sample pages, in our brand'
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
-      <ScaledPage html={colourHtml} title="Your colours" />
+      <ScaledPage html={colourHtml} title="Your colours" size={size} />
     </div>
   )
   const myBox = yours ? shown.find((b) => b.n === yours) : null
@@ -168,7 +168,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const own1 = own && canLive && signedIn
     const doc = own1 && site.status === 'ok' ? site.html : ''
     const waiting = own1 && !doc && (site.status === 'loading' || site.status === 'idle')
-    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} box={{ w: width, h: height }} fileName={fileName} />
+    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} box={{ w: width, h: height }} fileName={doc || waiting ? fileName : sampleName} />
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (

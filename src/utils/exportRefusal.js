@@ -22,9 +22,9 @@ export const refusalOf = (answer, theme) => {
   return { line: answer.retryAfter ? LIMIT_LINE : answer.line, proRequired: false }
 }
 
-/** The dock's error line: says nothing was downloaded (once), and a generic build failure gives a next step. */
+/** The dock's error line: says nothing was downloaded (once). The heading above it already says a file didn't build, so a generic failure gives the next step. */
 export const failureMessage = (error, web = false) => {
   const text = String(error)
-  const said = /nothing was|wasn.t made/i.test(text) ? text : `${text} Nothing was downloaded.`
-  return text === FAILED_LINE && !web ? `${said} Try again, or export the website instead.` : said
+  if (text === FAILED_LINE) return web ? 'Nothing was downloaded.' : 'Nothing was downloaded. Try again, or get the website instead.'
+  return /nothing was|wasn.t made/i.test(text) ? text : `${text} Nothing was downloaded.`
 }
