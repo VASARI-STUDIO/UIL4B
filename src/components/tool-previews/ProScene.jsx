@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrices, useProPrice } from '../../hooks/usePrices'
 import { resolveOffers } from '../../config/planFacts'
+import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
 import '../../styles/tool-previews/pro-scene.css'
 
@@ -73,6 +74,7 @@ export function proOffer({ prices, currency, loaded }) {
 }
 
 function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) {
+  useEscapeLayer(true, onDismiss) // Escape is Not now; the next one closes the preview.
   const { currency, loaded } = useProPrice()
   const { prices } = usePrices()
   const { cta, terms } = proOffer({ prices, currency, loaded })

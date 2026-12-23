@@ -4,7 +4,7 @@
 // a key rail under 1024px), and a
 // full-screen phone sheet below that (or under 500px tall). The dialog owns the modal contract
 // (useModalDialog); the phone sheet is closed by the system Back button.
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import ProSceneCover, { ProSceneFrame, ProSceneKey } from '../tool-previews/ProScene.jsx'
@@ -113,8 +113,16 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const allScenes = compare ? sceneList : [...sceneList, ...PRO_PREVIEW_SCENES.map((s) => ({ ...s, mark: s.id === pro?.id && proScene.state === 'ready' ? undefined : mark }))]
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
-  // Not now goes back to the free scene; focus stays in the dialog, since the button it was on is gone.
-  const dismissPro = () => { onChange({ scene: DEFAULT_SCENE }); dialogRef.current?.focus() }
+  // Not now goes back to the free scene. The button it was on is gone, so focus goes to that scene's row, or to the scene picker on a phone.
+  const dismissed = useRef(false)
+  const dismissPro = useCallback(() => { dismissed.current = true; onChange({ scene: DEFAULT_SCENE }) }, [onChange])
+  useEffect(() => {
+    if (!dismissed.current || pro) return
+    dismissed.current = false
+    const box = dialogRef.current
+    const next = [...(box?.querySelectorAll('.ps-list [aria-selected="true"], .ps-pick') || [])].find((el) => el.getClientRects().length)
+    ;(next || box)?.focus()
+  }, [pro, dialogRef])
   const panes = pro
     ? [{ key: 'pro', node: <ProSceneFrame scene={pro} html={proScene.html} colors={Object.values(slotColours(seen(colors)))} theme={theme} onEscape={onClose} /> }]
     : compare

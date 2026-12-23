@@ -251,6 +251,12 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
       for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
+    // Nothing sits on top of the line above it.
+    const gaps = await card.locator('.psc-words').evaluate((el) => {
+      const kids = [...el.children].filter((n) => n.getClientRects().length)
+      return kids.slice(1).map((n, i) => { const r = document.createRange(); r.selectNodeContents(kids[i]); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom) })
+    })
+    expect(Math.min(...gaps), 'gaps between the lines').toBeGreaterThanOrEqual(0)
     for (const sel of ['.psc-terms', '.psc-no']) {
       await card.locator(sel).evaluate((el) => { const w = el.closest('.psc-words'); w.scrollTop = w.scrollHeight })
       const [c, b] = [await card.boundingBox(), await card.locator(sel).boundingBox()]
@@ -297,8 +303,21 @@ test('Not now goes back to the free scene, and the keyboard stays in the preview
   await dialog.getByRole('button', { name: 'Not now' }).press('Enter')
   await expect(dialog.locator('.psc')).toHaveCount(0)
   await expect(dialog.getByRole('tab', { selected: true })).not.toHaveAccessibleName(/Sample scene/)
-  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  await expect(dialog.getByRole('tab', { selected: true })).toBeFocused()
 })
+
+for (const [width, height] of [[1440, 900], [390, 664]]) {
+  test(`Escape on the offer is Not now, and the next one closes the preview, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const dialog = await setupPiece(page)
+    await dialog.locator('.psc-btn').focus()
+    await page.keyboard.press('Escape')
+    await expect(dialog.locator('.psc')).toHaveCount(0)
+    await expect(width < 768 ? dialog.locator('.ps-pick') : dialog.getByRole('tab', { selected: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  })
+}
 
 test('without the piece the offer still stands, and without a price it promises no trial', async ({ page }) => {
   const dialog = await setupPiece(page, { piece: 404, prices: false })

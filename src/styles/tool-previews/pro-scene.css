@@ -44,7 +44,8 @@
 .psc-piece iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .24s ease-out}
 .psc-piece[data-drawn="true"] iframe{opacity:1}
 .psc-words{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto;padding:34px 32px 28px}
-.psc-chips{display:flex;flex:none;width:120px;height:20px;margin-bottom:20px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgb(0 0 0/.1)}
+.psc-words>*{flex:none}
+.psc-chips{display:flex;flex:none;width:120px;height:20px;margin-bottom:20px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--v3-ink) 24%,transparent)}
 .psc-chips i{flex:1}
 .psc-words h3{margin:0;font-size:32px;font-weight:600;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
 .psc-words p{margin:var(--s-3) 0 0;font-size:16px;line-height:24px;color:var(--v3-sec);text-wrap:pretty}
@@ -55,8 +56,8 @@
 .ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 @container psc (max-width:599.98px) and (min-height:380px){
   .psc-offer[data-piece="true"]{max-width:358px;display:flex;flex-direction:column}
-  /* The piece gives up its height first; past 120px (very large text) the words scroll. */
-  .psc-piece{flex:0 9999 290px;min-height:120px}
+  /* With very large text the piece gives up all its height before the words scroll. */
+  .psc-piece{flex:0 9999 290px}
   .psc-words{flex:0 1 auto}
   .psc-words{padding:20px 20px 18px}
   .psc-chips{display:none}
@@ -85,6 +86,10 @@
   .psc-words .psc-terms{min-height:18px;font-size:13px}
   .ps .psc-no{margin-top:var(--s-1);border-color:transparent}
 }
+/* The smallest phone on its side. */
+@container psc (max-height:229.98px){.ps .psc-words .psc-btn{margin-top:var(--s-1)}}
+/* The same with a little more height, as on a computer zoomed to 200%: the words get their margins back. */
+@container psc (max-height:379.98px) and (min-height:230px){.psc-words{padding:14px var(--s-4)}}
 html[data-reduced-motion="true"] .psc-offer{animation:none;--chroma-angle:140deg}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .psc-offer{animation:none;--chroma-angle:140deg}.psc-piece iframe{transition:none}}
 @media (forced-colors:active){.psc-offer{animation:none;background:Canvas;border-color:CanvasText}}
