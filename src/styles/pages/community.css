@@ -187,10 +187,13 @@
 }
 .cm-d-render::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--v3-outl); }
 @keyframes cm-open { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
-.cm-d-render img { display: block; }
-.cm-d-render[data-fit="cover"] img { width: 100%; height: auto; max-height: 720px; object-fit: cover; }
+/* The box is sized from the img's width and height attributes, so it is held before the file arrives.
+   No CSS width on the img: a picture narrower than the column is not scaled up. */
+.cm-d-render picture { display: block; width: 100%; min-width: 0; }
+.cm-d-render img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.cm-d-render[data-fit="cover"] img { max-height: 720px; object-fit: cover; }
 .cm-d-render[data-fit="contain"] { padding: 16px; box-sizing: border-box; }
-.cm-d-render[data-fit="contain"] img { width: auto; max-width: 100%; height: auto; max-height: 688px; }
+.cm-d-render[data-fit="contain"] img { max-height: 688px; object-fit: contain; }
 .cm-d-rail { position: sticky; top: 96px; display: flex; flex-direction: column; }
 .cm-d-h1 { font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
 .cm-d-maker { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
@@ -208,17 +211,9 @@
 .cm-facts > div:last-child { border-bottom: 1px solid var(--v3-hair); }
 .cm-facts dt { color: var(--v3-sec); }
 .cm-facts dd { color: var(--v3-ink); }
-.cm-swatches { display: flex; gap: 8px; }
-.cm-swatches li { position: relative; }
-.cm-sw { position: relative; display: block; width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--v3-outl); }
-.cm-sw::after {
-  content: attr(data-hex); position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0;
-  padding: 4px 8px; border-radius: 8px; background: var(--v3-ink); color: var(--v3-on-ink);
-  font: 500 12px/1.2 var(--mono); white-space: nowrap; pointer-events: none;
-  opacity: 0; transition: opacity 150ms ease;
-}
-.cm-sw:focus-visible::after { opacity: 1; }
-@media (hover: hover) { .cm-sw:hover::after { opacity: 1; } }
+.cm-swatches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.cm-swatches li { display: flex; align-items: center; gap: 8px; font: 400 13px/1.2 var(--mono); }
+.cm-sw { flex: none; width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 28%, transparent); }
 .cm-d-actions { display: flex; margin-top: 24px; }
 .cm-d-secondary { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0 -12px; }
 .cm-d-sample { margin-top: 24px; font-size: 14px; color: var(--v3-t56); }
@@ -351,7 +346,8 @@
   .cm-close { flex-direction: column; align-items: stretch; margin-top: 64px; padding: 24px 20px; }
   .cm-close p { font-size: 20px; }
   .cm-close .cm-btn { width: 100%; }
-  .cm-detail { padding-bottom: 120px; }
+  /* The footer keeps clear of the docked bar itself (below), so the page need not. */
+  .cm-detail { padding-bottom: 32px; }
   .cm-back { margin-bottom: 16px; }
   .cm-d-h1 { font-size: 32px; }
   .cm-d-render[data-fit="contain"] { padding: 12px; }
@@ -364,8 +360,6 @@
     background: var(--v3-ground); border-top: 1px solid var(--v3-hair);
   }
   html.has-tabbar .cm-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; }
-  /* Lift toasts above the docked action bar (12 + 52 + 12 + 1px rule) so Dismiss stays reachable. */
-  html:has(.cm-bar) { --toast-dock: 77px; }
   /* The same bar, plus the tab bar under it, covers the foot of the scrollport:
      without this a focused link behind it counts as already in view. */
   html:has(.cm-bar) { scroll-padding-bottom: calc(77px + env(safe-area-inset-bottom, 0px)); }

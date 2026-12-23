@@ -86,7 +86,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const phone = useMediaQuery('(max-width: 1199px)')
   const narrow = useMediaQuery('(max-width: 767px)')
   const api = useSemanticRoles(design, setStates)
-  useStudioSync({ design, setPalette, setTints, setGradient, toast })
+  useStudioSync({ design, setPalette, setTints, setGradient })
 
   const [exportOpen, setExportOpen] = useState(false)
   const [panel, setPanel] = useState(null) // 'save' | 'open' | null
@@ -150,7 +150,8 @@ export default function ColorStudio({ onCopy, toast }) {
   const seeAs = seeAsFlag({ live: api.live, mode, both: shownBoth, vision: shownVision })
   const flag = seeAs || roleFlag(measured, mode)
   const panes = (shownBoth ? ['light', 'dark'] : [mode]).map((m) => ({
-    key: `${sceneId}-${m}`,
+    // Stable across theme, scene and Both themes changes (the single pane is the light one), so it keeps its scroll; SceneFrame's resetKey handles scenes.
+    key: shownBoth ? m : 'light',
     label: shownBoth ? (m === 'dark' ? 'Dark' : 'Light') : undefined,
     node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={narrow} />,
   }))

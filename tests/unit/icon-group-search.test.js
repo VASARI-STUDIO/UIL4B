@@ -68,7 +68,7 @@ test('malformed answers give nothing', () => {
 test('the search resolves the refs', async () => {
   clearSearchCache()
   const out = await searchGroupLibrary('star', 'anon', { fetchImpl: answer(['lucide:star', 'tabler:star']) })
-  assert.deepEqual(out, { refs: ['lucide:star', 'tabler:star'], synonym: '' })
+  assert.deepEqual(out, { refs: ['lucide:star', 'tabler:star'] })
 })
 
 // The answer for each query word, by the `query` in the URL.
@@ -77,17 +77,17 @@ const byQuery = (table) => async (url) => {
   return { ok: true, json: async () => ({ icons: table[q] || [] }) }
 }
 
-test('a synonym always adds its icons, and a typo with no match offers the corrected word', async () => {
+test('a synonym always adds its icons, and a misspelling shows the right word', async () => {
   clearSearchCache()
   const synonyms = await searchGroupLibrary('bin', 'anon', { fetchImpl: byQuery({ bin: ['tabler:binary'], trash: ['lucide:trash'] }) })
-  assert.deepEqual(synonyms, { refs: ['lucide:trash', 'tabler:binary'], synonym: '' })
+  assert.deepEqual(synonyms, { refs: ['lucide:trash', 'tabler:binary'] })
   const typo = await searchGroupLibrary('calender', 'anon', { fetchImpl: byQuery({ calendar: ['lucide:calendar'] }) })
-  assert.deepEqual(typo, { refs: [], synonym: 'calendar' })
+  assert.deepEqual(typo, { refs: ['lucide:calendar'] })
 })
 
 test('a short query never reaches the network', async () => {
   const out = await searchGroupLibrary('s', 'anon', { fetchImpl: () => { throw new Error('asked') } })
-  assert.deepEqual(out, { refs: [], synonym: '' })
+  assert.deepEqual(out, { refs: [] })
 })
 
 test('a refused answer rejects, so the page can show its refused state', async () => {

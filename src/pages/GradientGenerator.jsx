@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
@@ -15,6 +16,7 @@ import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientEx
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientCentre'
 import { CentreDot, CentreFields } from '../components/tool/GradientCentre'
+import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
@@ -615,7 +617,7 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
         label="Colours"
         options={sources}
         value={filters.source}
-        onBlocked={(o) => toast?.(o.reason)}
+        onBlocked={(o) => toast?.(o.reason, 'error')}
         onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
       />
       {pickOpen && filters.source === 'picked' && (
@@ -679,7 +681,10 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
-  const { design, setGradient, projects, saveProject, overwriteProject, canSaveProjects, projectCountPending } = useProject()
+  const { design, setGradient, projects, saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
+  const saveOver = useSaveOver()
+  // The project the design was opened from, offered first when saving.
+  const openProject = (projects || []).find((p) => p.id === design?.source?.projectId) || null
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
@@ -758,6 +763,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const [selMode, setSelMode] = useState(false)
   const anchorRef = useRef(0)
   const stopListRef = useRef(null) // the stop list's scrolling window (see syncStopScroll)
+  // Scrolls the list's own window just far enough to show row `at`.
+  const showStopRow = useCallback((at, smooth) => {
+    const win = stopListRef.current
+    const row = win?.children[at]
+    if (!row) return
+    const top = row.offsetTop
+    const bottom = top + row.offsetHeight
+    let next = win.scrollTop
+    if (top < next) next = top
+    else if (bottom > next + win.clientHeight) next = bottom - win.clientHeight
+    if (next !== win.scrollTop) win.scrollTo({ top: next, behavior: !smooth || prefersReducedMotion() ? 'auto' : 'smooth' })
+  }, [])
   const coarse =useMediaQuery('(pointer: coarse)')
   // On a phone the toolbar row keeps the name, Random and More; Back, Reset and
   // the stop count are off the row (Back and Reset are in More).
@@ -866,7 +883,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // straight away instead of only after the user hunts it down and clicks it.
   const handleEls = useRef(new Map())
   const focusStopRef = useRef(null)
-  const focusRemovedRowRef = useRef(false)
+  const focusRemovedRowRef = useRef(null)
+  const holdListRef = useRef(false)
+  const rowPressRef = useRef(false) // true while a press on a row in Select mode is being handled
 
   // The name of the project this gradient was saved as, for the Spec card.
   const savedName = (projects || []).find((p) => p.id === design?.source?.projectId)?.name
@@ -936,7 +955,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       }
       const room = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - rect.top - below - 12
       // While the bars are away the stage keeps the height it had, so closing the sheet does not resize it.
-      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(160, Math.round(room))}px`)
+      // The floor is low so the stop rail under it stays above the dock on a short phone. On a phone turned
+      // sideways the dock is in the page's flow and the page scrolls, so the stage keeps a useful height.
+      const least = window.innerHeight < 480 ? 160 : 96
+      if (!tight) root.style.setProperty('--grd-phone-stage', `${Math.max(least, Math.round(room))}px`)
       // The open sheet leaves about 150px of the live stage showing above it. On short phones it shrinks
       // (its body scrolls) so at least stageMin px of stage stay visible, and it keeps a 200px floor where
       // that still fits.
@@ -991,6 +1013,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     sheetWas.current = sheetOpen
   }, [sheetOpen])
   const [drawingFill, setDrawingFill] = useState(false)
+  const [fillShape, setFillShape] = useState('wide')
+  const fillSize = fillPngSize(fillShape)
   // The one scene the stage draws: the place, or on Fill the fill style.
   const previewAs = previewId('fill', fillStyle)
   const styledFill = fillStyle !== 'plain'
@@ -1265,7 +1289,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const addStopAt = useCallback((pct) => {
     if (!guardEdit()) return null
     if (stops.length >= MAX_STOPS) {
-      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`)
+      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`, 'error')
       return null
     }
     // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
@@ -1299,19 +1323,23 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // The selection follows the rows: removing a row above the active one moves
   // it up with them, and removing the active one hands it to the row that slides
   // into its place (or the new last row), so the list does not jump back to row 1.
-  // `keepFocus` is set when the keyboard pressed the row's ×: the rows are keyed
-  // by index, so the pressed button can unmount, and focus is handed on below.
+  // `keyRow` is the row the keyboard pressed Remove on: the rows are keyed by index,
+  // so the pressed button can unmount, and focus is handed on below to the row that
+  // moved into its place (or the new last row).
   // A selection goes together, but never below two stops: it removes as many as
   // it can and says why the rest stayed.
-  const removeStops = useCallback((idxs, keepFocus = false) => {
+  // `holdList` is set when Remove was pressed in the list: the list then stays put,
+  // so the next press is on the row that moved up, not wherever the selected stop is.
+  const removeStops = useCallback((idxs, keyRow = null, holdList = false) => {
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
-      toast?.('A gradient needs at least two stops')
+      toast?.('A gradient needs at least two stops', 'error')
       say('A gradient needs at least two stops.')
       return
     }
-    if (keepFocus) focusRemovedRowRef.current = true
+    if (keyRow != null) focusRemovedRowRef.current = Math.min(keyRow - remove.filter((r) => r < keyRow).length, stops.length - remove.length - 1)
+    holdListRef.current = holdList
     beginEdit(false)
     setStops(prev => prev.length - remove.length >= MIN_STOPS ? prev.filter((_, i) => !remove.includes(i)) : prev)
     const shift = remove.filter((r) => r < activeStop).length
@@ -1409,7 +1437,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // is re-rolled in colour, never turned into a Linear).
   const randomise = useCallback(() => {
     applyRoll(rollGradient(Math.random, rollOptions('random')), 'random')
-    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED)
+    if (allColoursLocked(stops)) toast?.(EVERY_COLOUR_LOCKED, 'info')
   }, [applyRoll, rollOptions, stops, toast])
 
   // ── Palette row colours ──
@@ -1452,7 +1480,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     // stands and the toast says so.
     const mood = poolMatching(pool, filters.hue, filters.tone)
     applyRoll(rollGradient(Math.random, { ...rollOptions('palette'), palette: mood.pool }), 'palette')
-    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'))
+    toast?.(everyColourKept ? EVERY_COLOUR_LOCKED : mood.note || (usingPicks ? `Random gradient from ${pool.length} picked colours` : 'Random gradient from your palette'),
+      everyColourKept || mood.note ? 'info' : 'success')
   }, [pool, filters.hue, filters.tone, usingPicks, randomise, applyRoll, rollOptions, toast, stops])
 
   // The toolbar's Random: it follows the Colours row.
@@ -1657,7 +1686,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     try {
       const { saveFillPng } = await import('../utils/gradientFillImage')
       const exportStyle = isMesh && fillStyle === 'plain' ? 'mesh' : fillStyle
-      await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'))
+      await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'), fillShape)
       closeSave('item')
     } catch {
       toast?.('Couldn’t create the fill image. Try the download again.', 'error')
@@ -1700,21 +1729,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     try {
       saveProject(pendingSave)
       closeSave('item')
-      toast?.('Project saved')
+      sayProjectKept(toast, 'Project saved')
     } catch (err) {
       // The free cap's refusal stays under the field, with the way forward as a link.
       setSaveError(err?.message || 'Couldn’t save')
     }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast])
-  const overwriteWith = (project) => {
-    try {
-      overwriteProject(project.id)
-      closeSave('item')
-      toast?.('Updated: ' + project.name)
-    } catch (err) {
-      toast?.(err?.message || 'Couldn’t save', 'error')
-    }
-  }
+  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
+  const overwriteWith = (project) => saveOver(project, { onDone: (result) => { if (result !== 'undone') closeSave('item') } })
 
   // ── Submit to the community ──
   // The one write is the account's review queue (communityQueueApi.publishToQueue,
@@ -1897,8 +1918,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const list = stopListRef.current
       const to = list?.querySelector(`.grd-stop-select[data-stop="${activeStop}"]`) || list?.querySelector('.grd-stop-select')
       to?.focus({ preventScroll: true })
+      // The list may have stayed with another row while selecting.
+      if (to) {
+        showStopRow(Number(to.dataset.stop), false)
+        // In the phone sheet the list itself can sit past the sheet's edge. The page behind is locked.
+        if (sheetRef.current?.contains(to)) to.scrollIntoView({ block: 'nearest' })
+      }
     })
-  }, [clearSelection, activeStop])
+  }, [clearSelection, activeStop, showStopRow])
   const startSelecting = useCallback(() => {
     setSelMode(true)
     setPicked([])
@@ -1908,8 +1935,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // The row's click: the end of a long press selects nothing more.
   const clickStop = useCallback((i, e) => {
     if (holdRef.current.fired) { holdRef.current.fired = false; return }
+    if (selMode) {
+      rowPressRef.current = true
+      setTimeout(() => { rowPressRef.current = false }, 0)
+    }
     pressStop(i, e)
-  }, [pressStop])
+  }, [pressStop, selMode])
 
   const dragStop = useCallback((e, idx) => {
     if (e.button != null && e.button > 0) return // a right-click opens the tints menu, not a drag
@@ -1958,16 +1989,19 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // (and the page) is the same height at 2 stops and at 12. `stopScroll` says
   // which edges have more rows past them (the CSS fades and rules that edge) and
   // `first`, the top visible row, for the "1–3 of 12" count in the header.
-  // After a keyboard remove, focus lands on the active row's ×, or on its label
+  // After a keyboard remove, focus lands on the × of the row that moved up, or on its label
   // button when the × has just gone inert at two stops. A pointer remove leaves
   // focus alone.
   useEffect(() => {
-    if (!focusRemovedRowRef.current) return
-    focusRemovedRowRef.current = false
-    const row = stopListRef.current?.querySelector('.grd-stop.is-on')
+    const at = focusRemovedRowRef.current
+    if (at == null) return
+    focusRemovedRowRef.current = null
+    const row = stopListRef.current?.children[at]
     const x = row?.querySelector('.grd-stop-x')
     const target = x && x.getAttribute('aria-disabled') !== 'true' ? x : row?.querySelector('.grd-stop-select')
     target?.focus()
+    // Focusing the × that already has focus scrolls nothing, so bring it into view too.
+    target?.scrollIntoView({ block: 'nearest' })
   }, [stops.length])
   const [stopScroll, setStopScroll] = useState({ above: false, below: false, first: 1 })
   const syncStopScroll = useCallback(() => {
@@ -1998,18 +2032,20 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }, [syncStopScroll])
   // Bring the active stop's row into the window (a stop just added, or one picked
   // on the rail) by scrolling the window alone: scrollIntoView would also move
-  // the page. Instant under reduced motion.
+  // the page. Instant under reduced motion. Not after Remove was pressed in the list (see removeStops).
   useEffect(() => {
-    const win = stopListRef.current
-    const row = win?.children[activeStop]
-    if (!row) return
-    const top = row.offsetTop
-    const bottom = top + row.offsetHeight
-    let next = win.scrollTop
-    if (top < next) next = top
-    else if (bottom > next + win.clientHeight) next = bottom - win.clientHeight
-    if (next !== win.scrollTop) win.scrollTo({ top: next, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  }, [activeStop, stops.length])
+    if (holdListRef.current) { holdListRef.current = false; return }
+    // Deselecting a row in Select mode makes another stop the active one: the list stays with the row just pressed.
+    if (rowPressRef.current) return
+    showStopRow(activeStop, true)
+  }, [activeStop, stops.length, showStopRow])
+  // The phone sheet draws the list afresh each time it opens, at its top.
+  useLayoutEffect(() => {
+    if (!sheetOpen) return
+    showStopRow(activeStop, false)
+    const row = stopListRef.current?.children[activeStop]
+    if (activeStop > 0 && sheetRef.current?.contains(row)) row.scrollIntoView({ block: 'nearest' })
+  }, [sheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
   const selected = stops[activeStop] || stops[0]
@@ -2148,7 +2184,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       stopListRef.current?.querySelector(`.grd-stop-select[data-stop="${to}"]`)?.focus()
     } else if (row && multi && picked.includes(Number(row.dataset.stop)) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault()
-      removeStops(picked, true)
+      removeStops(picked, Number(row.dataset.stop), true)
     }
   }
 
@@ -2311,7 +2347,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 <button
                   type="button"
                   className="grd-iconbtn grd-stop-x"
-                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0)}
+                  onClick={(e) => removeStops(targetsFor(i), e.detail === 0 ? i : null, true)}
                   aria-disabled={stops.length <= MIN_STOPS || undefined}
                   aria-describedby={stops.length <= MIN_STOPS ? 'grd-stop-min-hint' : undefined}
                   aria-label={multi && inSel ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
@@ -2454,9 +2490,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         },
         {
           id: 'tune', priority: 3,
-          render: () => <ToolButton ref={tuneTrigger} icon="sliders-horizontal" collapse aria-label="Random settings" aria-expanded={tuneOpen}
+          render: () => <ToolButton ref={tuneTrigger} icon="dice" collapse aria-label="Random settings" aria-expanded={tuneOpen}
             aria-controls={tuneOpen ? 'grd-random-settings' : undefined} onClick={toggleTune}>Random settings</ToolButton>,
-          menu: { label: 'Random settings', icon: 'sliders-horizontal', pressed: tuneOpen, onSelect: toggleTune },
+          menu: { label: 'Random settings', icon: 'dice', pressed: tuneOpen, onSelect: toggleTune },
         },
         {
           id: 'presets', priority: 3,
@@ -2548,18 +2584,23 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           saveError={saveError}
           refusalTestId="gradient-save-refusal"
           projects={projects}
+          current={openProject}
           onOverwrite={overwriteWith}
           onClose={closeSave}
           dismiss
           triggerRef={saveTriggerRef}
-          focusOnOpen
+          focusOnOpen={!openProject}
           selectOnFocus
           share={(
             <SaveShareItem onClick={copyLink}>Copy link to this gradient</SaveShareItem>
           )}
           exports={(
             <>
-              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? '2048 px' : 'Pro'}>
+              <div className="grd-shape-row">
+                <span aria-hidden="true">Shape</span>
+                <ToolPills label="PNG shape" options={FILL_SHAPES} value={fillShape} onChange={setFillShape} />
+              </div>
+              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? `${fillSize.width} × ${fillSize.height}` : 'Pro'}>
                 {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
               </SaveShareItem>
               <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
@@ -2603,7 +2644,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           busy={submitBusy}
           done={submitDone ? {
             message: 'Thanks. A reviewer checks it before it appears. Until then it is listed as pending under Your submissions in the Gradient Library, where you can also withdraw it.',
-            to: '/discover/gradients',
+            to: '/discover/gradients#your-submissions',
             toLabel: 'See your submissions',
           } : null}
         >
@@ -2794,9 +2835,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
           <p className="grd-sheet-t">Controls</p>
-          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. */}
+          {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. Remove does not:
+              the list would scroll out from under the finger, and the next tap would land on something else. Nor does a lock,
+              nor a key press, which would scroll the focused row out of sight, nor a tap in Select mode, which adds or removes the row. */}
           <div className="grd-sheet-body" onClick={(e) => {
-            if (!(e.target instanceof Element) || !e.target.closest('.grd-stop')) return
+            if (e.detail === 0 || selMode || !(e.target instanceof Element) || !e.target.closest('.grd-stop-select, .grd-stop-pick')) return
             // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
             const body = e.currentTarget
             requestAnimationFrame(() => {

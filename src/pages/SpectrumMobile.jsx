@@ -20,23 +20,23 @@ const SCREENS = [
     id: 'palette',
     caption: 'Palette Builder, full controls',
     alt: 'The Palette Builder on a phone, with colour rows and adjust sliders',
-    dark: '/mobile-screens/palette-dark.jpg',
-    light: '/mobile-screens/palette-light.jpg',
+    dark: '/mobile-screens/palette-dark.webp',
+    light: '/mobile-screens/palette-light.webp',
   },
   {
     id: 'icons',
     caption: 'Icon Library, recolour and export',
     alt: 'The Icon Library on a phone, with search and the recolour row',
-    dark: '/mobile-screens/icons-dark.jpg',
-    light: '/mobile-screens/icons-light.jpg',
+    dark: '/mobile-screens/icons-dark.webp',
+    light: '/mobile-screens/icons-light.webp',
   },
   {
     id: 'projects',
     caption: 'Projects and your plan',
     alt: 'The workspace on a phone, with a project card showing its palette, type scale and font pair',
-    dark: '/mobile-screens/projects-dark.jpg',
+    dark: '/mobile-screens/projects-dark.webp',
     // The workspace is a dark surface in every theme, so there is one capture for both.
-    light: '/mobile-screens/projects-dark.jpg',
+    light: '/mobile-screens/projects-dark.webp',
   },
 ]
 
@@ -79,12 +79,12 @@ export default function SpectrumMobile() {
         <section className="mk-intro mk-intro--solo mk-wrap" aria-labelledby="mk-h1">
           <div className="mk-intro-copy">
             <h1 className="mk-h1" id="mk-h1">The same tools on a phone.</h1>
-            <p className="mk-lead">Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.</p>
+            <p className="mk-lead">Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.</p>
             <InkPill to="/projects">Open the toolkit</InkPill>
           </div>
         </section>
 
-        <section className="mk-sec mk-sec--last mk-sec--phones mk-wrap" aria-label="Phone screens">
+        <section className="mk-sec mk-sec--last mk-sec--phones mk-wrap">
           <div
             ref={strip}
             id="mk-phones"
@@ -128,7 +128,7 @@ export default function SpectrumMobile() {
 
         <HomeFinalCall toolkitTo="/projects" />
       </main>
-      <SpectrumFooter toolkitTo="/projects" home pageColumn={false} />
+      <SpectrumFooter toolkitTo="/projects" home />
     </div>
   )
 }

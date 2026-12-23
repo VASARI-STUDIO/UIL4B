@@ -155,7 +155,6 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={legend}
           legendKeepWhere={3}
           flagShort={lift ? 'Primary lifted' : 'Pass as text'}
-          scaleShort={fixed}
           flag={flag}
           note={note}
           extra={compare && !phone && wide ? (

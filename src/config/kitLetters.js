@@ -27,6 +27,16 @@ const SPELT = Object.freeze({ ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', ı
 /** Plain lowercase letters for a file name or an id: Crème & Söhne is "creme & sohne", Łódź is "lodz". */
 export const plainLetters = (value) => String(value ?? '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^\0-\x7f]/g, (ch) => (Object.hasOwn(SPELT, ch) ? SPELT[ch] : ch))
 
+/** The longest brand or project part of a file name. A zip unpacks to a folder of its own name inside another, so 40 keeps the longest path in a kit under the 260 letters Windows allows. */
+export const FILE_WORD_MAX = 40
+/** A name as part of a file name: plain lowercase letters, digits and single hyphens. A longer name ends after a whole word, and only a single word that is itself too long is cut. */
+export function fileWord(value, max = FILE_WORD_MAX) {
+  const word = plainLetters(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  if (word.length <= max) return word
+  const end = word.lastIndexOf('-', max)
+  return word.slice(0, end > 0 ? end : max)
+}
+
 /** `ch` as `font` (an opentype.js font) can draw it: itself, else its plain letter, never the empty box of a missing glyph. */
 export const drawable = (font, ch) => {
   if (font.charToGlyphIndex(ch)) return ch

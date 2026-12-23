@@ -419,6 +419,11 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
 @media (max-width: 767px) {
   .fg-page .fg-bar2 { --search-h: 44px; }
 }
+/* On a phone the arrow leads and the page's name follows it. */
+@media (max-width: 767px) {
+  .fg-page .tl-toolbar [data-tl-item="ttb-back"] { order: -1; }
+  .fg-page .tl-toolbar .tl-title { font-size: 16px; font-weight: 600; }
+}
 /* iOS zooms a focused field under 16px. */
 @media (max-width: 640px) {
   .fg-page .fg-preview-field input,
@@ -808,7 +813,6 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
   html.fg-tray .fg-page { padding-bottom: calc(var(--fg-tray-h, 60px) + 24px); }
   html.fg-tray.has-tabbar { scroll-padding-bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + env(safe-area-inset-bottom, 0px) + 8px); }
   html.fg-tray.has-tabbar body .toast { bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + 12px + var(--toast-lift) + env(safe-area-inset-bottom, 0px)); }
-  html.fg-tray.has-tabbar body .global-feedback-btn { bottom: calc(var(--tabbar-h) + var(--fg-tray-h, 60px) + 14px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ── The list / grid toggle ───────────────────────────────────────────────── */
@@ -1323,3 +1327,30 @@ html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
    (as on Font Pair), so it reads as a control rather than a bare glyph. */
 .fg-page .tl-toolbar .tl-more-btn { background: var(--fg-fill); }
 .fg-page .tl-toolbar .tl-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--fg-fill-sel); }
+
+/* A face still on its way pulses; one that did not load holds still and says so,
+   with its own Retry. */
+.fg-page .fg-card-preview--pending:not(.fg-card-preview--failed) .fg-card-name--pending { animation: fg-face-wait 1.2s ease-in-out infinite alternate; }
+@keyframes fg-face-wait { to { opacity: .45; } }
+html[data-reduced-motion="true"] .fg-page .fg-card-preview--pending .fg-card-name--pending { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .fg-page .fg-card-preview--pending .fg-card-name--pending { animation: none; }
+}
+/* It takes the meta line's place, at the foot of the card, clear of the name and of Copy CSS. */
+.fg-page .fg-card:has(.fg-card-fail) .fg-card-meta { visibility: hidden; }
+.fg-page .fg-card-fail { position: absolute; z-index: 2; left: var(--fg-padl); bottom: var(--fg-yb); display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--err-ink, var(--err)); }
+@media (max-width: 767px) and (pointer: coarse) { .fg-page .fg-card-fail { bottom: 8px; } }
+.fg-page .fg-card-fail button { min-height: 32px; padding: 0 14px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-page); color: var(--tl-ink); font: inherit; font-weight: 560; cursor: pointer; }
+.fg-page .fg-card-fail button:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+@media (pointer: coarse) { .fg-page .fg-card-fail button { min-height: 44px; } }
+
+/* Where a new set of results starts, clear of the pinned toolbar. */
+.fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 72px); }
+/* On a phone the search stays under the toolbar while the list scrolls. */
+@media (max-width: 767px) {
+  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; padding-block: 0 8px; background: var(--tl-page); }
+  /* Its ground runs edge to edge, with room above the field for the focus ring. */
+  .fg-page .fg-bar2--phone::before { content: ""; position: absolute; inset: -4px calc(-1 * var(--fg-pad)) 0; z-index: -1; background: var(--tl-page); }
+  .fg-page .fg-bar2--phone:focus-within { z-index: 30; }
+  .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 112px); }
+}

@@ -50,7 +50,8 @@ function resolve(p) {
   if (redirect) return { status: redirect.statusCode ?? (redirect.permanent ? 308 : 307), to: redirect.destination }
   if (p === '/' || isStaticFile(p)) return { status: 200, file: p }
   for (const r of config.rewrites || []) {
-    if (r.source === '/p/:code' ? /^\/p\/[^/]+$/.test(p) : r.source === p) {
+    const pattern = { '/p/:code': /^\/p\/[^/]+$/, '/create/icons/:name/styles': /^\/create\/icons\/[^/]+\/styles$/ }[r.source]
+    if (pattern ? pattern.test(p) : r.source === p) {
       return { status: 200, file: r.destination }
     }
   }
@@ -67,10 +68,22 @@ test('there is no catch-all rewrite, so an unknown path can be a 404', () => {
       assert.match(r.destination, /^https:\/\/uil4b-357c5\.firebaseapp\.com\/__\/(auth|firebase)\/:path\*$/)
       continue
     }
+    // One icon's styles page: a single name segment between two fixed ones.
+    if (r.source === '/create/icons/:name/styles') {
+      assert.equal(r.destination, '/404.html')
+      continue
+    }
     assert.match(r.source, /^\/[a-z0-9/-]*$/,
       `rewrite ${r.source} is a pattern, not a path — a pattern here is how every `
       + 'unknown URL became a 200')
   }
+})
+
+test("an icon's styles page is covered by a rewrite to the app shell", () => {
+  for (const p of ['/create/icons/home/styles', '/create/icons/ph%3Aheart/styles']) {
+    assert.deepEqual(resolve(p), { status: 200, file: '/404.html' }, p)
+  }
+  assert.equal(resolve('/create/icons/home/styles/more').status, 404)
 })
 
 test('addresses that are not pages answer 404', () => {
@@ -103,10 +116,11 @@ test('every route the app renders is still served a shell', () => {
   }
   // The private and flow pages by name, so this cannot pass by agreeing with a
   // broken enumeration of itself.
-  for (const route of [
-    '/settings', '/projects', '/login', '/checkout', '/checkout/return',
-    '/admin', '/onboarding', '/style-guide', '/create/box-shadow', '/create/typography',
-  ]) {
+  for (const route of ['/settings', '/projects', '/login', '/checkout', '/checkout/return', '/onboarding']) {
+    assert.deepEqual(resolve(route), { status: 200, file: `${route}/index.html` },
+      `${route} must boot the SPA from its own noindex shell`)
+  }
+  for (const route of ['/admin', '/style-guide', '/create/box-shadow', '/create/typography']) {
     assert.deepEqual(resolve(route), { status: 200, file: '/404.html' },
       `${route} must boot the SPA from the noindex shell`)
   }

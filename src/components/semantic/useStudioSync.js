@@ -3,13 +3,14 @@
 // keeps writing exactly what it always wrote (a project saved from here carries the
 // same palette, tints and gradient as before). Seeded from the project and written
 // back when an input moves; the first run only restates what the project holds.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { generateHarmony, hslToHex, autoTonalPalette, applyAdjust } from '../../utils/colors'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { generateHarmony, applyAdjust } from '../../utils/colors'
 import { useExport } from '../../contexts/ExportContext'
 import { reconcileStudioPalette, sameColours, studioRoleCount, resolveStudioRoles } from '../../utils/studioPalette'
 import { tintsFor, tintsNeedWrite } from '../../utils/projectTints'
+import { partsPresent } from '../../utils/userHome'
 
-export default function useStudioSync({ design, setPalette, setTints, setGradient, toast }) {
+export default function useStudioSync({ design, setPalette, setTints, setGradient }) {
   const [baseColor, setBaseColor] = useState(() => design?.palette?.base || '#2563EB')
   const [harmony] = useState(() => design?.palette?.harmony || 'auto')
   const [mode] = useState(() => design?.palette?.mode || 'auto')
@@ -67,13 +68,12 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
     setGlobalAdjust(next.globalAdjust)
   }), [registerPaletteTaker])
 
-  // The first run is skipped when it would only restate the project's own colours:
+  // Skipped when it would only restate the project's own colours:
   // nothing changed, and a write would drop the Palette Builder's un-lensed `baseColors`.
-  const palWroteRef = useRef(false)
+  // It is skipped for a design with no palette too: opening this page is not choosing one, and
+  // the five generated colours would count as a palette and be saved over a project's own.
   useEffect(() => {
-    const first = !palWroteRef.current
-    palWroteRef.current = true
-    if (first && sameColours(design?.palette?.colors, allColors)) return
+    if (sameColours(design?.palette?.colors, allColors) || !partsPresent(design).palette) return
     setPalette({ base: baseColor, harmony, mode, globalAdjust, extraColors, overrides, activeIdx: activeColorIdx, colors: allColors, locked: [...locked] })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseColor, harmony, mode, JSON.stringify(globalAdjust), extraColors, JSON.stringify(overrides), activeColorIdx, allColors.join(',')])
@@ -84,44 +84,6 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
     setGradient({ stops: gradStops, angle: gradAngle, type: gradType })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gradStops, gradAngle, gradType])
-
-  // Tonal randomise: an HCT/Material-3 tonal palette mapped to the five roles. If the
-  // solver throws, fall back to HSL random and say so; never white-screen.
-  const randomize = useCallback(() => {
-    let fresh
-    try {
-      fresh = autoTonalPalette()
-      if (!Array.isArray(fresh) || fresh.length < colors.length || fresh.some((c) => !/^#[0-9a-f]{6}$/i.test(c))) {
-        throw new Error('tonal palette invalid')
-      }
-    } catch {
-      fresh = colors.map(() => hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30)))
-      toast?.('Colour engine fell back to a simple random palette')
-    }
-    if (!locked.has(0)) setBaseColor(fresh[0])
-    setOverrides((prev) => {
-      const next = { ...prev }
-      for (let i = 1; i < roleCount; i++) {
-        if (locked.has(i)) next[i] = baseColors[i]
-        else next[i] = fresh[i] || hslToHex(Math.floor(Math.random() * 360), 60, 55)
-      }
-      return next
-    })
-    setExtraColors((prev) => prev.map((c, i) => {
-      if (locked.has(colors.length + i)) return c
-      return hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30))
-    }))
-  }, [locked, colors, baseColors, roleCount, toast])
-
-  // A fresh tonal palette once on mount, only if no saved or customised palette came in.
-  const didInitRandomRef = useRef(false)
-  useEffect(() => {
-    if (didInitRandomRef.current) return
-    didInitRandomRef.current = true
-    const pristine = harmony === 'auto' && extraColors.length === 0 && Object.keys(overrides).length === 0 && (baseColor === '#2563EB' || baseColor === '#0051FF')
-    if (pristine) randomize()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const activeColor = allColors[activeColorIdx] || allColors[0]
   const tintScale = useMemo(() => tintsFor(activeColor).scale, [activeColor])

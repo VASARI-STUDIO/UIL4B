@@ -9,6 +9,7 @@ import { buildCSSVars } from '../utils/exportBuilder'
 import { activeColour, keptRamps, tintScaleOf } from '../utils/projectTints'
 import { SEMANTIC_LABELS, SEMANTIC_ROLES, semanticShades } from '../data/semanticPresets'
 import { savedColoursOf } from '../utils/savedColours'
+import { useSaveOver } from '../contexts/SaveOverContext'
 import { loadFont } from '../utils/googleFonts'
 import Glyph from '../components/userhome/Glyph'
 import ProjectActions from '../components/userhome/ProjectActions'
@@ -117,11 +118,13 @@ function ProjectDetail({ id, toast }) {
   const { isPro, loading: planLoading } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, openForExport, overwriteProject, renameProject, duplicateProject, archiveProject, deleteProject,
+    loadProject, openForExport, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
   } = useProject()
   const copy = useClipboard()
 
-  const [saved, setSaved] = useState(false)
+  // What the Save button says after a press, until the page is left or the save undone.
+  const [saveNote, setSaveNote] = useState('')
+  const saveOver = useSaveOver()
   const [copied, setCopied] = useState('')
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState('')
@@ -219,11 +222,11 @@ function ProjectDetail({ id, toast }) {
       ? 'Complete and ready to export'
       : `${digest.done} of ${digest.total} parts set.${status.edited ? ` Edited ${status.edited}.` : ''}`
 
-  const onSave = () => {
-    overwriteProject(project.id)
-    setSaved(true)
-    toast(`Saved over "${project.name}"`)
-  }
+  // This page doesn't show the current design, so nothing it lacks is ever stored from here.
+  const onSave = () => saveOver(project, {
+    keepMissing: true,
+    onDone: (result) => setSaveNote({ empty: 'Nothing to save', same: 'Saved', saved: 'Saved' }[result] || ''),
+  })
 
   const onCopy = (bandId) => {
     const text = bandId === 'palette'
@@ -244,7 +247,7 @@ function ProjectDetail({ id, toast }) {
   const onDuplicate = () => {
     try {
       duplicateProject(project.id)
-      toast(`Duplicated "${project.name}"`)
+      sayProjectKept(toast, `Duplicated "${project.name}"`)
     } catch (e) {
       // The cap, in ProjectContext's words, as an ERROR toast: there is no form
       // to hold it, and the success tick must not be drawn over a refusal.
@@ -276,7 +279,7 @@ function ProjectDetail({ id, toast }) {
       return
     }
     renameProject(project.id, name.trim())
-    toast('Renamed')
+    sayProjectKept(toast, 'Renamed')
     closeRename()
   }
 
@@ -470,7 +473,7 @@ function ProjectDetail({ id, toast }) {
             <div className="pjv-act2">
               <button type="button" className="pjv-ghost" onClick={onSave}>
                 <Glyph name="floppy-disk" size={14} />
-                <span>{saved ? 'Saved' : 'Save current'}</span>
+                <span>{saveNote || 'Save current'}</span>
               </button>
               <ProjectActions
                 project={project}

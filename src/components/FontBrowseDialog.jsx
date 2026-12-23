@@ -5,15 +5,19 @@ import LibraryFilterGroup from './library/LibraryFilterGroup'
 import LibraryGrid from './library/LibraryGrid'
 import LibraryCard from './library/LibraryCard'
 import LibraryEmpty from './library/LibraryEmpty'
+import { clearLabel, clearPhrase, noFamilyReason } from './library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import useModalDialog from '../hooks/useModalDialog'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
-import { FONT_CATEGORIES, categoryLabel, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
+import { FONT_CATEGORIES, categoryLabel, familyMatches, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
 import { bodyWeight, fontStack, headingWeight, loadFont } from '../utils/googleFonts'
+import useFaceStatus from '../hooks/useFaceStatus'
 // The dialog brings its own styles: Font Pair opens it without the picker.
 import '../styles/pages/font-picker.css'
 
-// How long a tile waits for its face before showing the fallback instead.
-const FACE_TIMEOUT_MS = 3000
+// Below this much visible height (a phone with its keyboard up, or on its side)
+// the dialog fills the visible area and its tiles shrink.
+const SHORT_PX = 480
 
 // Browse the catalogue and pick a family by LOOKING at it.
 //
@@ -83,53 +87,32 @@ function InfoIcon() {
 
 function FontTile({ font, selected, onPick, onInspect }) {
   const ref = useRef(null)
-  const [ready, setReady] = useState(false)
-
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
   // Load the face only once the tile is near the viewport, and reveal the
-  // specimen only once it is genuinely painting — a tile showing the fallback
-  // face is worse than a blank one here, because the whole point of the tile is
-  // that you are judging the face.
+  // specimen only once it is genuinely painting: a tile showing the fallback
+  // face would be judged as this family.
+  const [status, retry] = useFaceStatus(font.family, [bodyWeight(font), headingWeight(font)], near)
+  const ready = status === 'ready'
+  const failed = status === 'failed'
+
   useEffect(() => {
     const el = ref.current
-    let cancelled = false
-
-    // Deliberately never synchronous: revealing on the same tick as the effect
-    // would show the tile before the face can possibly have registered, which
-    // is the fallback-pretending-to-be-the-family fault this guard exists for.
-    let timer = null
-    const start = () => {
-      const reveal = () => { clearTimeout(timer); if (!cancelled) setReady(true) }
-      const weight = headingWeight(font)
-      // Reveal once the face the tile paints in has actually loaded, not when
-      // the font set is merely idle (it is idle before the stylesheet has
-      // even arrived). A family that never loads shows in its fallback face
-      // after FACE_TIMEOUT_MS rather than staying a skeleton.
-      timer = setTimeout(reveal, FACE_TIMEOUT_MS)
-      Promise.resolve(loadFont(font.family, [weight, bodyWeight(font)]))
-        .then(() => document.fonts?.load?.(`${weight} 16px "${font.family}"`))
-        .catch(() => {})
-        .then(reveal)
-    }
-
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      start()
-      return () => { cancelled = true; clearTimeout(timer) }
-    }
-
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
     const obs = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       obs.disconnect()
-      start()
+      setNear(true)
     }, { rootMargin: '260px' })
     obs.observe(el)
-    return () => { cancelled = true; clearTimeout(timer); obs.disconnect() }
-  }, [font])
+    return () => obs.disconnect()
+  }, [])
 
   return (
     <LibraryCard
       className="fbd-card"
       selected={selected}
       media={(
+        <div className="fbd-face" data-face={status}>
         <button
           type="button"
           className="fbd-tile"
@@ -138,7 +121,7 @@ function FontTile({ font, selected, onPick, onInspect }) {
           onClick={() => onPick(font)}
           aria-label={`Use ${font.family}: ${categoryLabel(font.category)}, ${weightCount(font.variants.length)}`}
         >
-          <span
+          {failed ? <span className="fbd-sample-fail">Didn&rsquo;t load</span> : <span
             className={ready ? 'fbd-sample' : 'fbd-sample fbd-sample--pending'}
             ref={(el) => {
               if (!el) return
@@ -151,8 +134,14 @@ function FontTile({ font, selected, onPick, onInspect }) {
             aria-hidden="true"
           >
             {font.family}
-          </span>
+          </span>}
         </button>
+        {failed && (
+          <button type="button" className="fbd-retry" onClick={retry} aria-label={`Retry loading ${font.family}`}>
+            Retry
+          </button>
+        )}
+        </div>
       )}
       // A SECOND ROUTE, not a replacement for the first. Clicking the tile still
       // picks the family and closes — that fast path is the whole reason this
@@ -282,6 +271,24 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
   // detail view rendering a stale entry.
   const [inspecting, setInspecting] = useState(null)
 
+  // A keyboard covers the bottom of the page without resizing it, so the overlay
+  // is sized from the visible area whenever that is short.
+  useEffect(() => {
+    const overlayEl = ref.current?.parentElement
+    const view = window.visualViewport
+    if (!overlayEl || !view || !window.matchMedia?.('(pointer: coarse), (max-width: 560px)').matches) return undefined
+    const sync = () => {
+      const short = view.height < SHORT_PX && view.scale < 1.01
+      overlayEl.toggleAttribute('data-short', short)
+      overlayEl.style.setProperty('--fbd-vh', `${view.height}px`)
+      overlayEl.style.setProperty('--fbd-vt', `${view.offsetTop}px`)
+    }
+    sync()
+    view.addEventListener('resize', sync)
+    view.addEventListener('scroll', sync)
+    return () => { view.removeEventListener('resize', sync); view.removeEventListener('scroll', sync) }
+  }, [ref])
+
   // Paging resets where the filter changes, not in an effect watching it: an
   // effect would render one frame of page N against the new, shorter result set.
   const changeQuery = useCallback((next) => { setQuery(next); setPage(1) }, [])
@@ -295,10 +302,9 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
   const pickable = useMemo(() => filterPickableTypefaces(fonts), [fonts])
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return pickable.filter((font) => {
       if (category !== 'all' && font.category !== category) return false
-      if (q && !font.family.toLowerCase().includes(q)) return false
+      if (!familyMatches(font.family, query)) return false
       return true
     })
   }, [pickable, category, query])
@@ -390,8 +396,12 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
                 <LibraryEmpty
                   className="fbd-empty"
                   title="No family matches that."
-                  detail={`Nothing in the loaded catalogue ${query.trim() ? `contains “${query.trim()}”` : 'is in this category'}. Clear the filters to see all ${pickable.length.toLocaleString()} again.`}
-                  onClear={clear}
+                  detail={`${noFamilyReason(query, CATS.find(c => c.id !== 'all' && c.id === category)?.label)} To see all ${pickable.length.toLocaleString()} again, ${clearPhrase(query, category !== 'all')}.`}
+                  clearLabel={clearLabel(query, category !== 'all')}
+                  onClear={(event) => {
+                    clear()
+                    focusAfterReset(event, { field: '.fbd-dialog .lbry-search input', landing: '.fbd-count' })
+                  }}
                 />
               ) : (
                 <>

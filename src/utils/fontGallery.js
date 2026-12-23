@@ -297,3 +297,24 @@ export function formatSubsets(subsets) {
     || id.replace(/(^|[-_])([a-z])/g, (_, sep, ch) => (sep ? ' ' : '') + ch.toUpperCase())
   ))
 }
+
+// An accent typed or left out makes no difference: "ópen" is "open".
+const plain = (text) => String(text || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+const familyKey = (text) => plain(text).replace(/[^a-z0-9]+/g, '')
+const MIN_JOINED_QUERY = 3
+
+/**
+ * Whether a typed search finds a family. Part of the name matches as typed, and
+ * spaces and hyphens don't matter from the start of a word, so "opensans" and
+ * "open-sans" both find Open Sans (but "arial" doesn't find Karia Libre).
+ */
+export function familyMatches(family, query) {
+  const typed = plain(query).trim().replace(/\s+/g, ' ')
+  if (!typed) return true
+  const name = plain(family)
+  if (name.includes(typed)) return true
+  const key = familyKey(typed)
+  if (key.length < MIN_JOINED_QUERY) return false
+  const words = name.split(/[^a-z0-9]+/)
+  return words.some((_, i) => words.slice(i).join('').startsWith(key))
+}

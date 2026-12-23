@@ -1492,7 +1492,7 @@
   },
   "device.hello-yourbrand": {
    "type": "text",
-   "default": "hello at yourbrand",
+   "default": "name@example.com",
    "size": 24,
    "lines": 1,
    "width": 368,
@@ -4807,6 +4807,21 @@
    "lines": 1,
    "width": 200,
    "limit": 19,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 20,
    "pages": [
     "palette"
    ],

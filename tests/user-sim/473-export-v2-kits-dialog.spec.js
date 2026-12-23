@@ -3,7 +3,7 @@
 // A signed-in account opens a saved project, opens Export and picks Guidelines in Fieldwork. The document route is answered by the real
 // server code (api/_lib/exportDocument.js) with the account's plan read from its user document, so the edition is the one production draws:
 //   - Free: no kit is free, so Fieldwork is Pro only. The dialog shows the kit prompt (name, "28 pages", what Pro adds) in the stage's place,
-//     the dock's primary says Upgrade to Pro and goes to /plans (the guidelines have no gallery pick to resume), and nothing is asked of the document route.
+//     the primary says See Pro plans and goes to /plans (the guidelines have no gallery pick to resume), and nothing is asked of the document route.
 //   - Pro: PDF, HTML and PNG pages, each with all of the kit's pages and no credit.
 // The PDF is checked in the print window the dialog opens (its iframe holds the route's document).
 //
@@ -69,18 +69,18 @@ async function pickFieldwork(page, panel) {
   await chooseFormat(panel, 'guidelines', 'Fieldwork')
 }
 
-test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and Upgrade to Pro, which goes to /plans`, async ({ page }) => {
+test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and See Pro plans, which goes to /plans`, async ({ page }) => {
   watch(page, 'a free account trying Fieldwork guidelines')
   const { panel, answers } = await openExport(page, 'free')
   await pickFieldwork(page, panel)
 
   const prompt = panel.locator('.xk-gate')
   await expect(prompt, 'the kit prompt is shown').toBeVisible()
-  await expect(prompt.locator('h2')).toHaveText('Fieldwork is part of Pro')
+  await expect(prompt.locator('#xk-gate-h')).toHaveText('Fieldwork comes with Pro.')
   await expect(prompt, 'no page count: a customer book varies').not.toContainText(/\d+\s*pages?/i)
   await expect(prompt, 'no shorter Free edition is promised').not.toContainText(/\b7\b|free edition/i)
   await expect(primaryButton(panel)).toBeEnabled()
-  await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+  await expect(primaryButton(panel)).toHaveText('See Pro plans')
 
   await primaryButton(panel).click()
   await expect(page, 'the way on is the plans page').toHaveURL(/\/plans(\?|$)/)
@@ -119,7 +119,7 @@ test(`pro: Fieldwork guidelines download as PDF, HTML and PNG pages with a book 
   // HTML: the kit's website as a zip
   await chooseFormat(panel, 'guidelines-html', 'Fieldwork')
   const [site] = await Promise.all([page.waitForEvent('download'), primaryButton(panel).click()])
-  expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork\.zip$/)
+  expect(site.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-fieldwork\.zip$/)
   const siteZip = await zipOf(site)
   const index = Object.keys(siteZip.files).find((f) => /(^|\/)index\.html$/.test(f))
   expect(index, 'the website has an index').toBeTruthy()
@@ -128,7 +128,7 @@ test(`pro: Fieldwork guidelines download as PDF, HTML and PNG pages with a book 
   // PNG: one picture a page
   await chooseFormat(panel, 'guidelines-png', 'Fieldwork')
   const [pngs] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), primaryButton(panel).click()])
-  expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-42-fieldwork-png\.zip$/)
+  expect(pngs.suggestedFilename()).toMatch(/^tidewater-brand-guidelines-fieldwork-png\.zip$/)
   const pngZip = await zipOf(pngs)
   expect(Object.keys(pngZip.files).filter((f) => /page-\d+\.png$/.test(f))).toHaveLength(bookPages)
   expect(page.url()).not.toMatch(/\/plans/)

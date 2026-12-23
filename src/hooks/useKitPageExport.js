@@ -16,7 +16,7 @@ import { refusalOf, FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../utils/exportR
 // done       null, or { file } after a download
 // retryIn    whole seconds left of a 429's Retry-After, 0 when there is no wait
 // clearError() drops the failure line and nothing else (the sheet calls it when a retried preview arrives)
-// reset()    aborts a request in flight and clears busy, error, done and retryIn (the sheet calls it when the look changes); closing the sheet aborts too.
+// reset()    aborts a request in flight and clears busy, error and done; a 429's wait stays, as it is the account's (the sheet calls it when the look changes); closing the sheet aborts too.
 //            An aborted request still counts against the server's limiter: the server counts a request when it arrives, before it draws.
 // A 403 (a Pro look on a plan without Pro) is returned as 'pro-required' for the sheet to answer; it is never a quiet fallback to another kit.
 
@@ -57,7 +57,7 @@ export default function useKitPageExport() {
     control.current?.abort()
     control.current = null
     running.current = false
-    setBusy(false); setError(''); setDone(null); setRetryIn(0)
+    setBusy(false); setError(''); setDone(null)
   }, [])
 
   const run = useCallback(async ({ theme, pageId, design, projectName }) => {
@@ -80,7 +80,7 @@ export default function useKitPageExport() {
       let png
       try {
         const { renderPagePngs } = await import('../utils/pagesRaster')
-        const pngs = await renderPagePngs(answer.html, { scale: 2 })
+        const pngs = await renderPagePngs(answer.html, { scale: 2, signal: ctl.signal })
         png = pngs[0]?.blob
       } catch (e) {
         if (gone()) return { status: 'aborted' }

@@ -53,7 +53,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
       form.getByRole('button', { name: 'Create account' }).click(),
     ])
     expect(download.suggestedFilename()).toMatch(/^untitled-brand-guidelines-.*\.zip$/)
-    expect(calls, 'one request for the free kit, made once the account existed').toHaveLength(1)
+    // the signed-out screen's colour page preview is not a file request
+    expect(calls.filter((c) => !c.body.preview), 'one file request for the free kit, made once the account existed').toHaveLength(1)
 
     await expect.poll(() => new URL(page.url()).pathname, { message: 'the new account still reaches onboarding', timeout: 15000 }).toBe('/onboarding')
   })

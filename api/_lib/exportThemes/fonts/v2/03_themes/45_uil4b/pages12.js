@@ -77,7 +77,27 @@ function fromPolys(polys) {
     const a = p[k], b = p[(k + 1) % p.length]; E.push(a[0], a[1], b[0], b[1]);
     x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]);
   }
-  const ink = (px, py) => { let w = 0; for (let k = 0; k < E.length; k += 4) { const ax = E[k], ay = E[k + 1], bx = E[k + 2], by = E[k + 3], s = (bx - ax) * (py - ay) - (px - ax) * (by - ay); if (ay <= py) { if (by > py && s > 0) w++; } else if (by <= py && s < 0) w--; } return w !== 0; };
+  // a point only meets the edges at its own height, so the edges are kept in bands down the mark: a detailed logo costs no more than a plain one
+  const N = 256, step = (y1 - y0) / N || 1, band = (v) => Math.min(N - 1, Math.max(0, Math.floor((v - y0) / step))), bands = Array.from({ length: N }, () => []);
+  for (let k = 0; k < E.length; k += 4) for (let q = band(Math.min(E[k + 1], E[k + 3])), z = band(Math.max(E[k + 1], E[k + 3])); q <= z; q++) bands[q].push(k);
+  // where the outline crosses one row, left to right, with the winding to the right of each crossing; samples come row by row, so the last row is kept
+  let row = NaN, xs = [], sum = [];
+  const cross = (py) => {
+    const hits = [];
+    if (py >= y0 && py <= y1) for (const k of bands[band(py)]) {
+      const ay = E[k + 1], by = E[k + 3], up = ay <= py;
+      if (up !== (by <= py)) hits.push([E[k] + ((E[k + 2] - E[k]) * (py - ay)) / (by - ay), up ? 1 : -1]);
+    }
+    hits.sort((a, b) => a[0] - b[0]); xs = hits.map((h) => h[0]); sum = new Array(hits.length + 1).fill(0);
+    for (let q = hits.length - 1; q >= 0; q--) sum[q] = sum[q + 1] + hits[q][1];
+    row = py;
+  };
+  const ink = (px, py) => {
+    if (py !== row) cross(py);
+    let lo = 0, hi = xs.length;   // the first crossing to the right of the point
+    while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] > px) hi = m; else lo = m + 1; }
+    return sum[lo] !== 0;
+  };
   return { bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, est: false };
 }
 const MODELS = new WeakMap();
@@ -86,8 +106,8 @@ function markModel(th) {
   let m;
   if (!th.source) m = fromPolys(MARK_PATHS.flatMap(flatten));
   else if (th.logo?.svg) {
-    const polys = [], svg = th.logo.svg;
-    for (const r of svg.matchAll(/<(path|rect|circle|polygon)\b([^>]*?)\/?>/gi)) {
+    const polys = [], svg = th.logo.svg, readable = svg.length <= 60000;   // a longer drawing is too long to read shape by shape
+    if (readable) for (const r of svg.matchAll(/<(path|rect|circle|polygon)\b([^>]*?)\/?>/gi)) {
       const k = r[1].toLowerCase(), a = r[2], at = (n) => (a.match(new RegExp(`\\s${n}\\s*=\\s*["']([^"']*)["']`)) || [])[1];
       if (/fill\s*=\s*["']none["']/.test(a)) continue;
       if (k === 'path' && at('d')) polys.push(...flatten(at('d')));
@@ -188,7 +208,7 @@ function wholeBox(th, w, h, hmax = Infinity) {   // html for a w x h box (positi
 function fieldColours(kind) {
   const field = kind === 'ink' ? C.ink : contrast(C.accent, C.bone) >= 3 ? C.accent : C.ink, mark = C.bone;
   if (contrast(mark, field) < 3) throw new Error(`pages12: the mark on the field is ${contrast(mark, field).toFixed(2)}:1, under 3:1`);
-  const text = contrast(C.bone, field) >= 4.5 ? C.bone : contrast(C.ink, field) >= 4.5 ? C.ink : contrast(C.bone, field) >= contrast(C.ink, field) ? C.bone : C.ink;
+  const text = contrast(C.bone, field) >= 4.5 ? C.bone : contrast(C.ink, field) >= 4.5 ? C.ink : contrast('#000000', field) >= contrast('#FFFFFF', field) ? '#000000' : '#FFFFFF';
   const hi = C.hi && contrast(C.hi, field) >= 3 ? C.hi : mark;   // Hi (when the brand has one) frames the locator, once a page
   return { field, mark, text, hi };
 }
@@ -439,8 +459,8 @@ const pad2 = (n, total) => String(n).padStart(String(total).length, '0');
 // ---- the new chrome: running head (name and part, top-left), folio (mono, bottom-right), Free credit. A page passes the colours of the ground each sits on.
 import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 function runHead(P, th, G, o) {   // o: x, part, c (name), c2 (part), size
-  const row = G.m / 2, size = o.size || 12;
-  return T(P, { x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
+  const row = G.m / 2, size = o.size || 12, stack = o.w && headBox(th, G, o.part).w - G.m - 16 > o.w;   // o.w: the room on a narrow panel; a longer name wraps in it and the part goes under
+  return T(P, { x: o.x ?? G.m, y: row - 8 - (size > 12 ? 1 : 0), size, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: stack ? `width:${o.w}px;display:flex;flex-direction:column;white-space:normal;` : 'display:flex;gap:16px;white-space:nowrap;' });
 }
 // the running head's box on a page (page coordinates), measured: the name, a 16 px gap and the part, at 12 px, with 16 px of margin each side
 function headBox(th, G, part) {

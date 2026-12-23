@@ -5,6 +5,7 @@ import { useSubscription } from '../../contexts/SubscriptionContext'
 import { useProModal } from '../../contexts/ProModalContext'
 import { usePrices } from '../../hooks/usePrices'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
+import useAfter from '../../hooks/useAfter'
 import useToolSheet from '../../hooks/useToolSheet'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { loadAuthSdk } from '../../utils/firebaseAccess'
@@ -15,7 +16,7 @@ import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadd
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
-import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../../utils/exportRefusal'
+import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
 // A tool's PNG: the page of the kit the person picks, in their own colours or type. The sheet, top to bottom: the page itself (the same
@@ -33,7 +34,13 @@ const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
 // A page that is not the tool's usual one is named for what it draws.
 const PAGE_TITLE = Object.freeze({ 'status-colours': 'status colours page', 'tint-steps': 'tints page' })
-const GATE = 'kit-page-png'
+// What the Pro offer says when a Pro look is asked for as a PNG.
+export const KIT_PAGE_PRO = Object.freeze({
+  gate: 'kit-page-png',
+  eyebrow: 'Pro looks',
+  title: 'Download it in every look',
+  subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
+})
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
 const FIT_CSS = '<style>html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
@@ -42,18 +49,18 @@ const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-function ScaledPage({ html, sample, title, loading = false, label = false }) {
+export function ScaledPage({ html, sample, title, loading = false, label = false, size: { w, h } = { w: PAGE.width, h: PAGE.height } }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
     const el = box.current
     if (!el) return undefined
-    const measure = () => setScale(el.clientWidth / PAGE.width)
+    const measure = () => setScale(el.clientWidth / w)
     measure()
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     ro?.observe(el)
     return () => ro?.disconnect()
-  }, [])
+  }, [w])
   const srcDoc = useMemo(() => (html ? fitted(html) : ''), [html])
   return (
     <div ref={box} className="kps-page" data-loading={loading || undefined}>
@@ -65,7 +72,7 @@ function ScaledPage({ html, sample, title, loading = false, label = false }) {
           sandbox={BOOK_FRAME_SANDBOX}
           srcDoc={srcDoc}
           tabIndex={-1}
-          style={{ width: PAGE.width, height: PAGE.height, transform: `scale(${scale})` }}
+          style={{ width: w, height: h, transform: `scale(${scale})` }}
         />
       )}
     </div>
@@ -77,7 +84,7 @@ function useLookPages({ tool, design, projectName, isPro }) {
   const [pages, setPages] = useState({})
   const [failed, setFailed] = useState({})
   const [attempt, setAttempt] = useState(0)
-  const key = useMemo(() => JSON.stringify(documentDesign(design, { withTool: true })), [design])
+  const key = useMemo(() => JSON.stringify(documentDesign(design)), [design])
   useEffect(() => {
     let live = true
     const ctl = new AbortController()
@@ -138,15 +145,11 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [prices])
 
   const openPro = useCallback(() => {
-    openProModal({
-      gate: GATE,
-      eyebrow: 'Pro looks',
-      title: 'Download it in every look',
-      subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
-    })
+    openProModal({ ...KIT_PAGE_PRO })
   }, [openProModal])
 
   const download = async () => {
+    if (waiting) return
     const out = await exporter.run({ theme: look, pageId, design, projectName })
     if (out.status === 'done') {
       toast(`Saved ${out.file}`)
@@ -154,11 +157,15 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
     } else if (out.status === 'pro-required') openPro()
   }
 
-  const { busy, error, retryIn } = exporter
+  const { busy, retryIn } = exporter
+  // Said by the button, not `disabled`: a disabled button drops keyboard focus to the page behind the sheet.
+  const waiting = busy || retryIn > 0
+  const slow = useAfter(busy, SLOW_AFTER_MS)
+  const error = exporter.error || (retryIn > 0 ? LIMIT_LINE : '')
   const primary = !allowed
     ? <button type="button" className="kps-btn kps-btn--primary" onClick={openPro}>Start the 7-day free trial</button>
     : (
-      <button type="button" className="kps-btn kps-btn--primary" onClick={download} disabled={busy || retryIn > 0} aria-busy={busy || undefined}>
+      <button type="button" className="kps-btn kps-btn--primary" onClick={download} aria-disabled={waiting || undefined} aria-busy={busy || undefined}>
         {busy ? 'Making the PNG…' : retryIn > 0 ? `Try again in ${retryIn}s` : 'Download PNG'}
       </button>
     )
@@ -235,6 +242,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
         <footer className="kps-bar">
           {/* Beside the button that failed, so a short screen never scrolls it out of sight. */}
           {error && !(shownFailed === 'contrast' && error === KIT_PAGE_CONTRAST_LINE) && <p className="kps-error" role="alert">{error === FAILED_LINE ? `${error} Try again.` : error}</p>}
+          {slow && <p className="kps-note kps-slow" role="status">{SLOW_LINE}</p>}
           {primary}
           {!allowed && <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook PNG</button>}
         </footer>

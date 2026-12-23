@@ -48,6 +48,8 @@ import { toolCardFor } from './shell-copy.mjs'
 import { compareCardFor } from './compare-copy.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
+import { PRIVATE_SHELL_ROUTES, privateShellMeta } from './private-shells.mjs'
+import { extraPreloads } from './preload-extras.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -384,7 +386,7 @@ async function main() {
       assertPageShellApplied(body, content, `${route}/index.html`)
     }
 
-    const preload = preloadLinks(manifest, routePageFiles(route))
+    const preload = [preloadLinks(manifest, routePageFiles(route)), extraPreloads(route)].filter(Boolean).join('\n')
     if (preload) body = body.replace('</head>', () => `${preload}\n</head>`)
 
     const dir = path.join(dist, route.replace(/^\//, ''))
@@ -430,13 +432,6 @@ async function main() {
   // end. It keeps the site card, which is the honest picture for "you are on
   // uil4b.com, but not on a page".
   //
-  // The same file is the shell for the private client-only routes (/projects,
-  // /settings, /login, /onboarding, /checkout), so a link to one of those
-  // unfurls from this head. The <title> stays "Page not found" for a real 404
-  // (App.jsx sets the same string), but the share title is the bare brand,
-  // which is true for both, and og:url is the site root, not a /404 path that
-  // does not exist. A noindex shell writes no canonical, so `canonical` here
-  // only feeds og:url.
   const notFound = rewriteHead(shell, {
     title: 'Page not found | UI L4B',
     shareTitle: 'UI L4B',
@@ -446,17 +441,18 @@ async function main() {
     card: DEFAULT_CARD,
   })
   notFound.misses.forEach(m => allMisses.add(m))
-  // The private routes have no shell of their own (this file serves them), so a
-  // static <link> cannot name their page chunk. A small script, run before the
-  // entry downloads, writes the same links for the path being loaded.
-  const privateLinks = {}
-  for (const r of ['/projects', '/settings', '/checkout']) {
-    const links = preloadLinks(manifest, routePageFiles(r))
-    if (links) privateLinks[r] = links
-  }
-  const privateScript = `<script>(function(){var m=${JSON.stringify(privateLinks).replace(/</g, '\\u003c')},l=m[location.pathname.replace(/\\/+$/,'')];if(l)document.head.insertAdjacentHTML('beforeend',l)})()</script>`
-  notFound.html = notFound.html.replace('</head>', () => `${privateScript}\n</head>`)
   await writeFile(path.join(dist, '404.html'), stripHtmlComments(notFound.html), 'utf8')
+
+  // Private pages: their own title and description, still noindex.
+  for (const route of PRIVATE_SHELL_ROUTES) {
+    const meta = rewriteHead(shell, { ...privateShellMeta(route), robots: robotsFor(route), canonical: canonicalUrl(route), card: cardFor(route) })
+    meta.misses.forEach(m => allMisses.add(m))
+    const links = preloadLinks(manifest, routePageFiles(route))
+    const body = links ? meta.html.replace('</head>', () => `${links}\n</head>`) : meta.html
+    const dir = path.join(dist, route.slice(1))
+    await mkdir(dir, { recursive: true })
+    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(applyPhoneBar(body, route)), 'utf8')
+  }
 
   if (allMisses.size) {
     console.error(`prerender: these tags were not found in dist/index.html and were NOT rewritten: ${[...allMisses].join(', ')}`)

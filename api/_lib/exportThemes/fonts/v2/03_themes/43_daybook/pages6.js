@@ -136,8 +136,8 @@ const ITEMS = [['Tote bag', '$9.40'], ['Swing tag', '$5.80'], ['Sticker sheet', 
 const ITEMS_A4 = [...ITEMS, ['Postage', '$4.60'], ['Gift wrap', '$4.40']];   // A4 has the height for two more rows; the total is whole dollars, no cents over $12
 // FX2c: a customer's receipt carries real words, not slots: generic receipt lines whose prices follow the sheet's money rule (cents under $10, none from $12; 24 + 6.50 + 9.50 = 40),
 // the brand's own website under its name, and its own door or window line at the foot (a support line whose use names a place), so no sample word and no "Item one" prints.
-// A customer's book invents no goods or prices: neutral slots, as on the menu board.
-const ITEMS_NEUTRAL = [['Item name', '$0.00'], ['Item name', '$0.00'], ['Item name', '$0.00']];
+// A customer's receipt lists the same example goods as its price board, and says they are an example.
+const ITEMS_NEUTRAL = [['Tote bag', '$24'], ['Notebook', '$18'], ['Gift wrap', '$6']];
 const footLine = (th) => { const sp = (th.brand && th.brand.supports) || [], at = sp.find((x) => /door|window|desk|reception|counter|panel|bag|shop|store/i.test(x.use || '')) || sp[1] || sp[0]; return at ? at.t : th.brand.name; };
 export const receipt = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, RW = 302, pad = 24, iw = RW - 2 * pad, rx = m, y0 = a4 ? 200 : 140;
@@ -149,7 +149,8 @@ export const receipt = page((P, g, ctx, th) => {
   const nmFace = br ? faceFor(th, 'body', 600) : null, nm16 = br ? wrap(th.brand.name, nmFace, 16, iw) : [0];
   const nmFit = nm16.length <= 2 ? { size: 16, lines: nm16 } : fitName(th.brand.name, nmFace, iw, [13], { maxLines: 3 }), nmLine = nmFit.size === 16 ? 24 : 17;
   b += t(P, { id: 'all.name', x: rx + pad, y, w: iw, ta: 'center', size: nmFit.size, line: nmLine, wt: 600, c: C.iron, h: th.brand.name }); y += nmFit.lines.length * nmLine;
-  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: br ? (th.brand.site || th.brand.name) : 'North Hobart' }); y += 17 + 16;
+  const place = br ? (th.brand.site || th.brand.name) : 'North Hobart';
+  b += t(P, { id: 'name', x: rx + pad, y, w: iw, ta: 'center', size: 13, line: 17, c: C.iron6, h: place }); y += 17 * (br ? wrap(place, faceFor(th, 'body', 400), 13, iw).length : 1) + 16;
   const topY = y; b += rl(y); y += 12;
   b += t(P, { fixed: true, x: rx + pad, y, size: 13, line: 17, c: C.iron, html: `${br ? 'Receipt' : 'Order'} ${nm(P, '0114')}` }) + t(P, { id: 'text', right: rx + RW - pad, y, size: 13, line: 17, c: C.iron, html: nm(P, br ? '09:15' : '07:42') });
   y += 17 + 12; b += rl(y); y += 4;
@@ -160,8 +161,8 @@ export const receipt = page((P, g, ctx, th) => {
     y += 40;
   });
   y += 4; b += rl(y); y += 8;
-  b += t(P, { id: 'total', x: rx + pad, y: y + 8, size: 16, line: 24, wt: 600, c: C.iron, h: 'Total' }) + t(P, { id: 'text-d', x: rx + pad + iw - 90, y, w: 90, ta: 'right', size: 24, line: 32, wt: 600, c: C.iron, st: 'font-variant-numeric:tabular-nums;', h: br ? '$0.00' : a4 ? '$29' : '$20' });
-  y += 36; b += t(P, { id: 'text-e', x: rx + pad, y, size: 13, line: 17, c: C.iron6, h: br ? 'Paid' : 'Paid by card' });
+  b += t(P, { id: 'total', x: rx + pad, y: y + 8, size: 16, line: 24, wt: 600, c: C.iron, h: 'Total' }) + t(P, { id: 'text-d', x: rx + pad + iw - 90, y, w: 90, ta: 'right', size: 24, line: 32, wt: 600, c: C.iron, st: 'font-variant-numeric:tabular-nums;', h: br ? '$48' : a4 ? '$29' : '$20' });
+  y += 36; b += t(P, { id: 'text-e', x: rx + pad, y, size: 13, line: 17, c: C.iron6, h: br ? 'Example receipt' : 'Paid by card' });
   y += 17 + 14; b += rl(y); y += 16;
   const footY = y;
   b += t(P, { id: 'text-f', x: rx + pad, y, w: iw, ta: 'center', size: 16, line: 24, c: C.iron, st: 'text-wrap:balance;', html: br ? esc(footLine(th)) : `Closed ${nm(P, '17:00')}. Open again ${nm(P, '09:00')}.` });
@@ -199,7 +200,7 @@ export const windowPage = page((P0, g, ctx, th) => {
   const dw = a4 ? 200 : 292, gap = a4 ? 24 : 40, pw = g.w - 2 * m - dw - gap;
   let s = rect(P, { x: 0, y: 0, w: g.w, h: fh, bg: fas });
   s += t(P, { fixed: true, x: m, y: 20, size: 13, line: 17, wt: 600, c: gk, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
-  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: a4 ? 40 : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
+  s += t(P, { id: 'all.name', f: 'd', x: m, y: a4 ? 64 : 52, w: g.inner, size: br ? fitName(th.brand.name, faceFor(th, 'display'), g.inner, [40, 36, 32, 28, 24, 20, 18, 16], { maxLines: 1 }).size : 40, line: 48, c: gk, st: 'white-space:nowrap;', h: th.brand.name });
   s += rect(P, { x: m, y: top, w: pw, h: bot - top, bg: glass }) + rect(P, { x: g.w - m - dw, y: top, w: dw, h: bot - top, bg: glass });
   s += rect(P, { x: g.w - m - dw + dw - 44, y: top + (bot - top) * 0.42, w: 10, h: 110, bg: C.chalk });
   const mh = br ? Math.min(Math.round(g.w * 0.35), bot - top - 120, pw - 100) : Math.round(g.w * 0.35 / 3), mw = markW(th, mh);

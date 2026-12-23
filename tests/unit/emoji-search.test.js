@@ -258,3 +258,18 @@ test('a coincidence that is long enough to look like a suffix is still excluded'
   // rule could otherwise have let it through.
   assert.equal(first('clap'), '👏')
 })
+
+test('a pasted emoji finds itself, whatever its skin tone', () => {
+  assert.deepEqual(find('👍'), ['👍'])
+  assert.deepEqual(find('👍🏽'), ['👍'])
+  assert.deepEqual(find('❤').map(c => c.replace('\uFE0F', '')), ['❤'])
+  assert.deepEqual(find(' 🍕 🚗 '), ['🍕', '🚗'])
+})
+
+test('words run together, or joined by marks, still find the emoji', () => {
+  for (const typed of ['thumbsup', 'thumbs_up', ':thumbs-up:']) assert.equal(first(typed), '👍', typed)
+  assert.equal(first('hotdog'), '🌭')
+  assert.deepEqual(find('highfive'), ['✋'], 'a word for it that is not its name')
+  assert.deepEqual(find('zzzzqqq'), [])
+  assert.deepEqual(find('!!!!'), [])
+})

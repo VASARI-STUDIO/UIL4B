@@ -39,9 +39,13 @@ import ReadingEnd from '../components/ReadingEnd'
 import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 import { useLiftSearch } from '../hooks/useLiftSearch'
+import searchTextUrl from 'virtual:learn-search-text-url'
+import { helpTerms, searchHelp } from '../utils/helpSearch'
+import { snippetAround } from '../utils/learnSearch'
 import '../styles/pages/content.css'
 import '../styles/pages/help.css'
 import '../styles/pages/help-router.css'
+import { PAGE_HEADINGS } from '../data/pageHeadings'
 
 const DEMOS = {
   colour: ColourDemo,
@@ -70,18 +74,6 @@ function jobTexts(job) {
     return item ? [item.q, item.a] : []
   })
   return [job.label, job.heading, job.lede, ...more]
-}
-
-/** The stretch of text around a match, split so the match can be set bold. */
-function around(text, query) {
-  const at = text.toLowerCase().indexOf(query)
-  const from = Math.max(0, at - 36)
-  const to = Math.min(text.length, at + query.length + 56)
-  return {
-    before: (from > 0 ? '\u2026' : '') + text.slice(from, at),
-    hit: text.slice(at, at + query.length),
-    after: text.slice(at + query.length, to) + (to < text.length ? '\u2026' : ''),
-  }
 }
 
 function Panel({ job, open }) {
@@ -114,6 +106,33 @@ function Panel({ job, open }) {
   )
 }
 
+/** One search result: a help answer opens in place, the rest are links. */
+function Hit({ hit, terms, onChoose }) {
+  const { kind, item } = hit
+  let title = item.title
+  let detail = kind === 'guide' ? `Guide \u00b7 ${item.dek}` : item.dek
+  if (kind === 'job') {
+    title = item.label
+    // The line the word was found in, unless the job's own name already says it.
+    const named = terms.some((t) => item.label.toLowerCase().includes(t))
+    const snip = named ? null : hit.texts.flatMap((text) => terms.map((t) => snippetAround(text, t))).find(Boolean)
+    detail = snip ? <>Help &middot; {snip.before}<b>{snip.match}</b>{snip.after}</> : <>Help &middot; {item.heading}</>
+  } else if (hit.snippet) {
+    detail = <>Guide &middot; {hit.snippet.before}<b>{hit.snippet.match}</b>{hit.snippet.after}</>
+  }
+  const body = (
+    <>
+      <span className="hlr-hit-text">
+        <span>{title}</span>
+        <span className="hlr-hit-d">{detail}</span>
+      </span>
+      <span className="hlr-tick" aria-hidden="true"><SpectrumIcon name="arrow-right" size={18} /></span>
+    </>
+  )
+  if (kind === 'job') return <button type="button" className="hlr-job hlr-hit" onClick={() => onChoose(item)}>{body}</button>
+  return <Link className="hlr-job hlr-hit" to={kind === 'guide' ? `/learn/${item.slug}` : item.to}>{body}</Link>
+}
+
 export default function HelpCentre() {
   // Unfinished tools are hidden from everyone but admins, so the page's
   // "still being built" figure and its job about them are admin-only too.
@@ -139,17 +158,22 @@ export default function HelpCentre() {
   const query = q.trim().toLowerCase()
   const inputRef = useRef(null)
   useLiftSearch(inputRef, Boolean(query))
-  const hits = useMemo(() => {
-    if (!query) return null
-    const jobHits = jobs.flatMap((j) => {
-      const found = jobTexts(j).find((t) => t.toLowerCase().includes(query))
-      if (!found) return []
-      const named = j.label.toLowerCase().includes(query)
-      return [{ job: j, snip: named ? null : around(found, query) }]
-    })
-    const guideHits = LEARN_ARTICLES.filter((a) => `${a.title} ${a.dek}`.toLowerCase().includes(query))
-    return { jobHits, guideHits }
-  }, [query, jobs])
+  // The guides' prose, fetched on first focus as /learn does. Without it the
+  // search still reads titles and summaries.
+  const [bodies, setBodies] = useState({})
+  const asked = useRef(false)
+  const loadBodies = () => {
+    if (asked.current) return
+    asked.current = true
+    fetch(searchTextUrl)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(setBodies)
+      .catch(() => { asked.current = false })
+  }
+  const found = useMemo(() => (query
+    ? searchHelp(query, { jobs: jobs.map((job) => ({ job, texts: jobTexts(job) })), guides: LEARN_ARTICLES, bodies })
+    : null
+  ), [query, jobs, bodies])
 
   useEffect(() => {
     const target = jobFromHash(hash, jobs)
@@ -180,7 +204,7 @@ export default function HelpCentre() {
     <div className="sec cpg hlp">
       <header className="hlp-hero">
         <h1 className="hlp-h1">
-          Open any tool. It starts with something in it.
+          {PAGE_HEADINGS['/learn/help']}
         </h1>
         {/* Opens on SURFACE_LINE.helpOpening — read by id, never typed. */}
         <p className="hlp-lede">{line(SURFACE_LINE.helpOpening)}</p>
@@ -204,6 +228,7 @@ export default function HelpCentre() {
             type="search"
             autoComplete="off"
             value={q}
+            onFocus={loadBodies}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
@@ -215,39 +240,21 @@ export default function HelpCentre() {
         </p>
       </div>
 
-      {hits ? (
+      {found ? (
         <section className="hlr hlr-found" id="faq" aria-labelledby="hlr-q">
           <p className="hlr-rc" id="hlr-q" role="status">
-            {hits.jobHits.length + hits.guideHits.length > 0
-              ? `${hits.jobHits.length + hits.guideHits.length} results for \u201c${q.trim()}\u201d`
-              : `Nothing matches \u201c${q.trim()}\u201d. Try a tool name, or ask us.`}
+            {!found.hits.length && `Nothing matches \u201c${q.trim()}\u201d. Try a tool name, or ask us.`}
+            {found.hits.length > 0 && (found.closest
+              ? `No exact match for \u201c${q.trim()}\u201d. The closest:`
+              : `${found.hits.length} ${found.hits.length === 1 ? 'result' : 'results'} for \u201c${q.trim()}\u201d`)}
           </p>
-          {hits.jobHits.length + hits.guideHits.length === 0 && (
+          {(!found.hits.length || found.closest) && (
             <Link className="hlp-contact-link" to="/feedback?type=help">Contact support</Link>
           )}
           <ul className="hlr-jobs" id="about">
-            {hits.jobHits.map(({ job, snip }) => (
-              <li key={job.id}>
-                <button type="button" className="hlr-job hlr-hit" onClick={() => choose(job)}>
-                  <span className="hlr-hit-text">
-                    <span>{job.label}</span>
-                    {snip
-                      ? <span className="hlr-hit-d">Help &middot; {snip.before}<b>{snip.hit}</b>{snip.after}</span>
-                      : <span className="hlr-hit-d">Help &middot; {job.heading}</span>}
-                  </span>
-                  <span className="hlr-tick" aria-hidden="true"><SpectrumIcon name="arrow-right" size={18} /></span>
-                </button>
-              </li>
-            ))}
-            {hits.guideHits.map((a) => (
-              <li key={a.slug}>
-                <Link className="hlr-job hlr-hit" to={`/learn/${a.slug}`}>
-                  <span className="hlr-hit-text">
-                    <span>{a.title}</span>
-                    <span className="hlr-hit-d">Guide &middot; {a.dek}</span>
-                  </span>
-                  <span className="hlr-tick" aria-hidden="true"><SpectrumIcon name="arrow-right" size={18} /></span>
-                </Link>
+            {found.hits.map((hit) => (
+              <li key={hit.article.slug}>
+                <Hit hit={hit} terms={helpTerms(query)} onChoose={choose} />
               </li>
             ))}
           </ul>

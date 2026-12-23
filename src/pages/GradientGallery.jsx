@@ -1,11 +1,16 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { getLenis } from '../hooks/useSmoothScroll'
+import { useAsked } from '../hooks/useTryAgain'
+import { focusWhenDrawn } from '../utils/focusAfterRemoval'
 import GradientGalleryGrid from '../components/discover/GradientGalleryGrid'
 import DiscoverGalleryHero from '../components/discover/DiscoverGalleryHero'
 import DiscoverResultHead from '../components/discover/DiscoverResultHead'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import LibraryEmpty from '../components/library/LibraryEmpty'
+import { clearLabel, clearPhrase } from '../components/library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import LibraryGate from '../components/library/LibraryGate'
 import { reportUpgradeGate } from '../contexts/ProModalContext'
 import GalleryCloseCta from '../components/discover/GalleryCloseCta'
@@ -18,10 +23,13 @@ import { matchesGradientFacets } from '../utils/gradientMoods'
 import { countGallery, gateFor, gradientPublicMatch } from '../utils/galleryCounts'
 import { filterNoun } from '../utils/galleryFilterNoun'
 import useResultsScroll from '../hooks/useResultsScroll'
+import { useHeldLikes } from '../hooks/useLikes'
+import { GRADIENT_LIKES_KEY } from '../utils/likes'
 import { countLegacyGradientSubmissions, sanitizeGradientSubmission, removeLegacyGradientSubmission } from '../utils/gradientSubmissions'
-import { listMySubmissions, deleteSubmission } from '../utils/communityQueueApi'
+import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import useApprovedSubmissions from '../hooks/useApprovedSubmissions'
+import LibraryReadFailed from '../components/library/LibraryReadFailed'
 import { communityGradientRows, newCommunityRows, withCommunityOpen } from '../utils/approvedSubmissions'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import { splitLockedLibrary, freeOpens, galleryLimit, galleryTier, tierSentence } from '../utils/lockedPreview'
@@ -65,6 +73,7 @@ const QUEUE_STATUS_LABEL = { pending: 'Pending review', approved: 'Approved', re
 // swatch would misrepresent them — a dot is only added where it can be honest.
 const MOOD_OPTIONS = [
   { id: 'all', label: 'All' },
+  { id: 'liked', label: 'Liked' },
   ...GRADIENT_TAGS.map(t => ({
     id: t,
     label: t[0].toUpperCase() + t.slice(1),
@@ -91,8 +100,9 @@ export default function GradientGallery({ toast }) {
   // Gradients the community made and a reviewer approved: read signed in or out
   // (a refused read is an empty list), added after the library's own
   // rows and always open. A gradient the library already holds is not added twice.
-  const approved = useApprovedSubmissions('gradient')
-  const communityRows = useMemo(() => newCommunityRows(rows, communityGradientRows(approved)), [rows, approved])
+  const { docs: approved, failed: communityFailed, retry: retryCommunity } = useApprovedSubmissions('gradient')
+  // Held until a Pro library has arrived, so a card already drawn never moves.
+  const communityRows = useMemo(() => (proPending ? [] : newCommunityRows(rows, communityGradientRows(approved))), [proPending, rows, approved])
   // Anonymous → free account → Pro, exactly as on the Palette Library. Both
   // inputs must be an exact `true` to climb a rung: an entitlement or an auth
   // state still resolving shows the tier below, never the one above.
@@ -125,16 +135,19 @@ export default function GradientGallery({ toast }) {
   // library, and showing them there would imply they had been published.
   const [queue, setQueue] = useState({ uid: null, items: [] })
   const [queueRefresh, setQueueRefresh] = useState(0)
+  const rereadQueue = useCallback(() => setQueueRefresh(n => n + 1), [])
+  const [retryQueue, settleQueue] = useAsked(rereadQueue)
   const [withdrawingId, setWithdrawingId] = useState(null)
   // How many an earlier visit left in this browser (withdrawn ones are not counted); read once, never written.
   const [legacyCount] = useState(() => countLegacyGradientSubmissions())
-  const keepGradients = useGradientSubmissionMigration({ toast, onMigrated: () => setQueueRefresh(n => n + 1) })
+  const keepGradients = useGradientSubmissionMigration({ toast, onMigrated: rereadQueue })
 
   useEffect(() => {
     let cancelled = false
     const uid = user?.uid
     if (!uid) return undefined
-    listMySubmissions(uid, 'gradient')
+    loadCommunityQueue()
+      .then((api) => api.listMySubmissions(uid, 'gradient'))
       .then((server) => {
         if (cancelled) return
         const items = server
@@ -156,12 +169,27 @@ export default function GradientGallery({ toast }) {
           })
           .filter(Boolean)
         setQueue({ uid, items })
+        settleQueue(true)
       })
-      .catch(() => { /* the list stays as it was; nothing is lost */ })
+      .catch(() => {
+        if (cancelled) return
+        setQueue(q => ({ uid, items: q.uid === uid ? q.items : [], failed: true }))
+        settleQueue(false)
+      })
     return () => { cancelled = true }
-  }, [user?.uid, queueRefresh])
+  }, [user?.uid, queueRefresh, settleQueue])
   // Another person's list never shows through after a sign-out or account switch.
   const submissions = user?.uid && queue.uid === user.uid ? queue.items : []
+  // One failure, one line: under the cards when the community read failed (naming
+  // both if the account's list did too), else in the Your submissions block.
+  const listFailed = !!user?.uid && queue.uid === user.uid && !!queue.failed
+  const ownBlock = submissions.length > 0 || (listFailed && !communityFailed)
+  const retryFailed = async () => {
+    const answers = await Promise.all([communityFailed ? retryCommunity() : true, listFailed ? retryQueue() : true])
+    focusWhenDrawn(answers.every(Boolean)
+      ? [communityFailed && '.grg-wrap .vpt[data-id^="c-"] .vpt-open', listFailed && '.grg-queue-list a', '.grg-wrap .drh-head p']
+      : ['.grg-wrap .lockt-status button'])
+  }
 
   const withdraw = async (s) => {
     if (withdrawingId) return
@@ -171,6 +199,7 @@ export default function GradientGallery({ toast }) {
       // be found there and published again.
       removeLegacyGradientSubmission(s.localId)
       keepGradients.recount()
+      const { deleteSubmission } = await loadCommunityQueue()
       await deleteSubmission(s.docId)
       setQueue(q => ({ ...q, items: q.items.filter(x => x.docId !== s.docId) }))
       toast?.(s.status === 'pending' ? 'Submission withdrawn' : 'Submission removed')
@@ -216,23 +245,32 @@ export default function GradientGallery({ toast }) {
   // T every match in the library, and the gate speaks for the difference. A row
   // the viewer cannot open is matched on public facets only (never its colours,
   // never a typed query against its stops), so no count here is an oracle.
-  const counts = useMemo(() => countGallery(rows, split, {
-    matchOpen: (g) => {
-      if (!matchesGradientFacets(g, tag, types)) return false
-      if (!query) return true
-      const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
-      return hay.includes(query)
-    },
-    matchPublic: gradientPublicMatch({ tag, types, query }),
-  }), [rows, split, tag, types, query])
+  // "Liked" sits in the mood menu but is not a mood: it narrows to this person's
+  // liked rows, locked ones included, so the counts and the gate stay honest.
+  // Held while a preview is open: unliking there must not swap the item on show.
+  const [likes, holdLikes] = useHeldLikes(GRADIENT_LIKES_KEY)
+  const liked = tag === 'liked'
+  const mood = liked ? 'all' : tag
+  const counts = useMemo(() => {
+    return countGallery(rows, split, {
+      matchOpen: (g) => {
+        if (liked && !likes.has(g.id)) return false
+        if (!matchesGradientFacets(g, mood, types)) return false
+        if (!query) return true
+        const hay = `${g.name} ${g.type} ${g.tags.join(' ')} ${g.stops.map(s => s.color).join(' ')}`.toLowerCase()
+        return hay.includes(query)
+      },
+      matchPublic: gradientPublicMatch({ tag: mood, types, query, ids: liked ? likes : null }),
+    })
+  }, [rows, split, mood, types, query, liked, likes])
   const visible = counts.open
 
   // Resetting leaves focus in the search field, so the next keystroke starts a
   // new search instead of landing on a button that has just left the page.
   const root = useRef(null)
-  const clearAll = () => {
+  const clearAll = (event) => {
     setRawQuery(''); setTag('all'); setTypes(['all'])
-    root.current?.querySelector('.lbry-search input')?.focus()
+    focusAfterReset(event, { field: '.grg-wrap .lbry-search input', landing: '#grg-grid-heading' })
     // A mood in the URL would otherwise survive the reset and come back on reload.
     if (searchParams.has('mood')) {
       const next = new URLSearchParams(searchParams)
@@ -254,7 +292,8 @@ export default function GradientGallery({ toast }) {
   const nounFilters = {
     type: !types.includes('all') && types.length === 1 ? types[0] : null,
     many: !types.includes('all') && types.length > 1,
-    mood: tag !== 'all' ? MOOD_OPTIONS.find(o => o.id === tag)?.label : null,
+    mood: mood !== 'all' ? MOOD_OPTIONS.find(o => o.id === mood)?.label : null,
+    collection: liked ? 'liked' : null,
     query: rawQuery,
   }
   const nounFor = (count) => filterNoun('gradients', nounFilters, count)
@@ -263,6 +302,29 @@ export default function GradientGallery({ toast }) {
   // back below the sticky toolbar if the shorter page left it hidden.
   const results = useRef(null)
   useResultsScroll(results, [tag, types, query])
+
+  // To Your submissions, clear of the sticky bar: the link in the count line, and
+  // the hash the generator's message links to (once the list has answered).
+  const goToSubmissions = useCallback(() => {
+    const heading = document.getElementById('grg-queue-heading')
+    const line = document.getElementById('grg-read-failed')
+    const target = heading || line
+    if (!target) return
+    ;(heading || line.querySelector('button')).focus({ preventScroll: true })
+    const lenis = getLenis()
+    if (lenis) {
+      lenis.resize()
+      lenis.scrollTo(target, { immediate: true, force: true })
+    } else target.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [])
+  const { hash } = useLocation()
+  const hasOwn = submissions.length > 0 || listFailed
+  const landed = useRef(false)
+  useEffect(() => {
+    if (hash !== '#your-submissions' || !hasOwn || proPending || landed.current) return undefined
+    const frame = requestAnimationFrame(() => { landed.current = true; goToSubmissions() })
+    return () => cancelAnimationFrame(frame)
+  }, [hash, hasOwn, proPending, goToSubmissions])
   return (
     <div ref={root} className="sec lib-surface lib-v3 grg-wrap">
       {/* NO `description`: the sentence here ran
@@ -294,41 +356,6 @@ export default function GradientGallery({ toast }) {
         </section>
       )}
 
-      {submissions.length > 0 && (
-        <section className="grg-queue" aria-labelledby="grg-queue-heading">
-          <div className="section-h">
-            <h2 id="grg-queue-heading">Your submissions</h2>
-            <span className="meta">Saved with your account</span>
-          </div>
-          <p className="grg-queue-note">
-            A reviewer has to approve a gradient before it joins the library above, so a
-            pending one is not live yet.
-          </p>
-          <ul className="grg-queue-list">
-            {submissions.map(s => (
-              <li key={s.docId} className="grg-queue-item">
-                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
-                <span className="grg-queue-id">
-                  <strong>{s.name}</strong>
-                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
-                </span>
-                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
-                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
-                {s.status !== 'approved' && (
-                  <button
-                    type="button"
-                    className="btn btn-s btn-ghost"
-                    disabled={withdrawingId === s.docId}
-                    onClick={() => withdraw(s)}
-                  >
-                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {/* Signed out with gradients left in this browser by an earlier visit. They
           are not listed (a browser-only list is the thing this replaces); signing
@@ -384,7 +411,7 @@ export default function GradientGallery({ toast }) {
             the trigger states the selection ("MOOD · Warm"). */}
         <LibraryFilterGroup
           label="Filter by mood"
-          triggerLabel="Mood"
+          triggerLabel={liked ? 'Show' : 'Mood'}
           value={tag}
           onChange={setTag}
           options={MOOD_OPTIONS}
@@ -439,6 +466,7 @@ export default function GradientGallery({ toast }) {
           noun={nounFor(1)}
           nounPlural={nounFor(2)}
           id="grg-grid-heading"
+          link={hasOwn ? { label: 'Your submissions', href: '#your-submissions', onFollow: goToSubmissions } : undefined}
         />
 
         {/* A Pro viewer's library is loading or failed: the line sits directly
@@ -446,7 +474,7 @@ export default function GradientGallery({ toast }) {
         {proPending && <ProLibraryStatus library={pro} noun="gradient library" row />}
 
         {visible.length > 0 ? (
-          <GradientGalleryGrid toast={toast} gradients={visible} />
+          <GradientGalleryGrid toast={toast} gradients={visible} onPreview={holdLikes} />
         ) : proPending || counts.T > 0 || counts.lockedUnknown ? null : (
           // The reset is unconditional now. It used to render only when the page
           // could prove a filter was set, which hid it in precisely the case
@@ -456,9 +484,22 @@ export default function GradientGallery({ toast }) {
           <LibraryEmpty
             className="grg-empty"
             title={query ? `No gradients match “${rawQuery.trim()}”.` : 'Nothing in the library matches those filters.'}
-            detail="Try a broader search, or reset the mood and type filters to see all of them again."
+            detail={rawQuery.trim()
+              ? `Try a broader search, or ${clearPhrase(rawQuery, tag !== 'all' || !types.includes('all'))} to see every gradient.`
+              : 'Clear the filters to see every gradient.'}
+            clearLabel={clearLabel(rawQuery, tag !== 'all' || !types.includes('all'))}
             onClear={clearAll}
+            {...(liked && {
+              title: likes.size ? 'None of your liked gradients match.' : 'No liked gradients yet.',
+              detail: 'Press the heart on a gradient and it shows up here.',
+              clearLabel: 'Show all gradients',
+            })}
           />
+        )}
+        {communityFailed && (
+          <LibraryReadFailed id="grg-read-failed" onRetry={retryFailed}>
+            {listFailed ? 'Community gradients and your submissions didn’t load.' : 'Community gradients didn’t load.'}
+          </LibraryReadFailed>
         )}
       </section>
 
@@ -510,6 +551,46 @@ export default function GradientGallery({ toast }) {
           />
         )
       ) : null}
+      {/* The account's own list and the community read come back after the page
+          has drawn, so both sit under what is already there and move none of it. */}
+      {ownBlock && (
+        <section className="grg-queue" aria-labelledby="grg-queue-heading">
+          <div className="section-h">
+            <h2 id="grg-queue-heading" tabIndex={-1}>Your submissions</h2>
+            <span className="meta">Saved with your account</span>
+          </div>
+          {listFailed && !communityFailed && (
+            <LibraryReadFailed onRetry={retryFailed}>Your submissions didn’t load.</LibraryReadFailed>
+          )}
+          <p className="grg-queue-note">
+            A reviewer has to approve a gradient before it joins the library above, so a
+            pending one is not live yet.
+          </p>
+          <ul className="grg-queue-list">
+            {submissions.map(s => (
+              <li key={s.docId} className="grg-queue-item">
+                <span className="grg-queue-swatch" style={{ background: gradientItemCss(s) }} aria-hidden="true" />
+                <span className="grg-queue-id">
+                  <strong>{s.name}</strong>
+                  <span className="meta">{s.type} · {s.stops.length} stops · by {s.author}</span>
+                </span>
+                <span className={`grg-queue-status${s.status === 'pending' ? '' : ' is-decided'}`}>{QUEUE_STATUS_LABEL[s.status] || 'Pending review'}</span>
+                <Link className="btn btn-s btn-ghost" to={gradientToolUrl({ ...s, name: s.name, src: 'link' })}>Open</Link>
+                {s.status !== 'approved' && (
+                  <button
+                    type="button"
+                    className="btn btn-s btn-ghost"
+                    disabled={withdrawingId === s.docId}
+                    onClick={() => withdraw(s)}
+                  >
+                    {s.status === 'pending' ? 'Withdraw' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       </div>
     </div>
   )

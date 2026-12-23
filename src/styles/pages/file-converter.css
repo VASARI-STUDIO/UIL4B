@@ -249,6 +249,10 @@
 
 .fc .fc-actionbar-row .fc-btn--wide { flex: 1 1 160px; width: auto; }
 
+.fc .fc-skipped { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.fc .fc-skipped .fc-note { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.fc .fc-skipped .fc-btn { flex: none; min-height: 44px; }
+
 .fc .fc-insp-sec {
   display: grid;
   gap: 8px;
@@ -1250,11 +1254,52 @@
 @media (max-width: 640px) {
   .fc .fc-video { max-height: 260px; }
   .fc .fc-vstage { width: min(100%, calc(260px * var(--src-w, 16) / var(--src-h, 9))); }
+  .fc .fc-bench--rail { --fc-cap: 260px; }
 }
 
 @media (max-width: 480px) {
   .fc .fc-grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
   .fc .fc-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A tall result fits between the header and the pinned bar, top and bottom
+   in view together. */
+@media (max-width: 767px) {
+  .fc .fc-result-media { max-height: min(480px, 40vh); }
+}
+
+/* On a phone a loaded clip is brought under the toolbar, and it must show whole
+   above the pinned stack: the picture is no taller than what is left of the
+   screen after the header, the toolbar, the Before and After switch and the
+   measured bars. The stage is sized by its width, so the crop box still lines up.
+   Never under 130px wide: the browser drops Play from narrower video controls.
+   A phone on its side has too little height to share, so it keeps the full size. */
+@media (max-width: 767px) and (min-height: 480px) {
+  .fc .fc-bench--rail {
+    --fc-free: calc(100dvh - var(--chrome-h) - var(--fc-bar-h) - var(--tabbar-h, 0px) - env(safe-area-inset-bottom, 0px) - var(--fc-bar-rest, var(--fc-bar-live, 0px)) - var(--fc-rail-live, 0px));
+  }
+  .fc .fc-bench--rail .fc-vstage {
+    width: min(100%, calc(var(--fc-cap, 420px) * var(--src-w, 16) / var(--src-h, 9)),
+      max(130px, calc((var(--fc-free) - 90px) * var(--src-w, 16) / var(--src-h, 9))));
+  }
+  /* The After view shares that room; its frame adds 18px above the picture. */
+  .fc .fc-bench--rail .fc-stage-canvas { max-height: max(120px, min(52vh, 480px, var(--fc-free) - 108px)); }
+  /* The finished file, under its "Result" heading, clears the same stack. */
+  .fc .fc-bench--rail .fc-result-media { max-height: max(120px, min(480px, 40vh, var(--fc-free) - 72px)); }
+}
+
+/* A short phone: the switch names itself, so its "Preview" label is for screen
+   readers only and the picture gets the room. */
+@media (max-width: 767px) and (min-height: 480px) and (max-height: 620px) {
+  .fc .fc-source .fc-seg-wrap > .fc-eyebrow {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .fc .fc-bench--rail .fc-vstage {
+    width: min(100%, calc(var(--fc-cap, 420px) * var(--src-w, 16) / var(--src-h, 9)),
+      max(130px, calc((var(--fc-free) - 64px) * var(--src-w, 16) / var(--src-h, 9))));
+  }
+  .fc .fc-bench--rail .fc-stage-canvas { max-height: max(120px, min(52vh, 480px, var(--fc-free) - 82px)); }
 }
 
 /* On a phone the fixed tab bar covers the bottom edge, so the pinned action bar
@@ -1264,6 +1309,37 @@
     bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
     padding-bottom: 10px;
   }
+}
+
+/* A short phone screen (an app's own browser): a shallower thumbnail keeps the
+   card's Download button clear of the pinned action bar. */
+@media (max-width: 767px) and (max-height: 620px) {
+  .fc .fc-grid .fc-thumb { height: 76px; aspect-ratio: auto; }
+}
+
+/* One image on a phone takes the whole row. Its picture stays shallow, so the
+   card's Download button is still above the pinned bar. */
+@media (max-width: 767px) {
+  .fc .fc-grid > li.fc-card:only-child { grid-column: 1 / -1; }
+  .fc .fc-grid > li.fc-card:only-child .fc-thumb { height: 120px; aspect-ratio: auto; }
+}
+@media (max-width: 767px) and (max-height: 620px) {
+  .fc .fc-grid > li.fc-card:only-child .fc-thumb { height: 76px; }
+}
+
+/* The bar's three actions share one row down to 360. The account note sits under
+   Download, which is what makes room for them. */
+@media (max-width: 480px) {
+  .fc .fc-actionbar .fc-actionbar-row { gap: 6px; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn { min-width: 44px; padding-inline: 10px; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn--wide { flex-basis: auto; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn:has(.acct-hint) { flex-direction: column; gap: 0; line-height: 16px; }
+  .fc .fc-actionbar .acct-hint { font-size: 11px; line-height: 14px; }
+  .fc .fc-actionbar .acct-hint-dot { display: none; }
+}
+@media (max-width: 374px) {
+  .fc .fc-actionbar .fc-actionbar-row { gap: 4px; }
+  .fc .fc-actionbar .fc-actionbar-row .fc-btn { padding-inline: 8px; }
 }
 
 /* 600px and under: the same 44px floor whatever the pointer reports. */
@@ -1343,14 +1419,6 @@ html[data-reduced-motion="true"] .fc .fc-seg[data-slide]::before { transition: n
   .fc .fc-editbtn-text {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-  }
-}
-
-/* The toast clears the pinned action bar. FileConverter measures the bar into
-   --fc-bar-live and marks <html> while it is on screen. */
-@media (max-width: 767px) {
-  html.fc-has-bar.has-tabbar .toast {
-    bottom: calc(var(--tabbar-h) + var(--fc-bar-live, 0px) + var(--fc-rail-live, 0px) + 12px + var(--toast-lift) + env(safe-area-inset-bottom));
   }
 }
 

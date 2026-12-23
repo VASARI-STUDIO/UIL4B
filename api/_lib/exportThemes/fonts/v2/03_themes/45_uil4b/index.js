@@ -126,7 +126,7 @@ const SAMPLE_COLOURS = [
   { name: 'Text 3', hex: C.t3, role: 'The quietest text', share: 1 }, { name: 'Accent', hex: C.accent, role: 'The brand blue', share: 5 },
   { name: 'Night', hex: C.night, role: 'The dark page', share: 6 }, { name: 'Hi', hex: C.hi, role: 'The highlight', share: 1 },
 ];
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 // Sample titles: the pages that are drawn keep their sample headline; a page not drawn yet takes the neutral one (its builder may sharpen it).
 const TITLES = {
   cover: 'Brand guidelines', 'open-mark': 'Logo', 'open-colour': 'Colour and type', 'open-expression': 'Expression', 'open-in-use': 'In use', about: 'What we make, and who it is for', mark: 'The mark and the lockup', construction: 'How the mark is built', 'mark-grounds': 'The mark on each colour', misuse: 'What not to do', icons: 'App icon and favicon',
@@ -196,8 +196,5 @@ export default {
     version: 'Version 1.0, December 2026',
   },
   hooks: hooksFor(),
-  css: () => '.t{text-wrap:pretty}'
-    // the outlined tag on a colour the kit added to the person's own; drawn by CSS, so no name's text holds it
-    + '.added{text-align:left;padding-left:10px}.added-start{padding-left:0}'
-    + '.added::after{content:"Added by the kit";display:inline-block;padding:0 7px;border:1px solid currentColor;border-radius:4px;font-family:inherit;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}',
+  css: () => '.t{text-wrap:pretty}',
 };

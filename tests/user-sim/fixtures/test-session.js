@@ -374,6 +374,9 @@ function applyFieldOps(target, patch) {
  * real as well as something separable.
  *
  * ops: 'get' (getDoc), 'set' (setDoc), 'list' (getDocs), 'watch' (onSnapshot).
+ *
+ * `window.__UIL4B_TEST_HOLD__.allow()` ends every refusal, so a spec can press Try again
+ * on an account that answers this time.
  */
 export const denials = DECLARED?.deny || []
 
@@ -493,6 +496,6 @@ export const fakeDb = DECLARED ? { [IS_FAKE_DB]: true, store, type: 'firestore' 
  */
 if (DECLARED) {
   try { window.__UIL4B_TEST_STORE__ = store } catch { /* no window: nothing to expose */ }
-  try { window.__UIL4B_TEST_HOLD__ = { release: releaseHeldWatches, releaseWrites: releaseHeldWrites }; window.__UIL4B_TEST_WRITES__ = writeLog } catch { /* no window */ }
+  try { window.__UIL4B_TEST_HOLD__ = { release: releaseHeldWatches, releaseWrites: releaseHeldWrites, allow: () => { denials.length = 0 } }; window.__UIL4B_TEST_WRITES__ = writeLog } catch { /* no window */ }
   try { window.__UIL4B_TEST_AUTH__ = { account: fakeAuth.account, mail: fakeAuth.mail, calls: fakeAuth.calls, delays: fakeAuth.delays, verifySends: fakeAuth.verifySends, get reloads() { return fakeAuth.reloads }, get answered() { return fakeAuth.answered }, get signedIn() { return !!fakeAuth.currentUser }, signInNow: fakeAuth.signInNow, signOutNow: fakeAuth.signOutNow, switchTo: fakeAuth.switchTo } } catch { /* no window */ }
 }

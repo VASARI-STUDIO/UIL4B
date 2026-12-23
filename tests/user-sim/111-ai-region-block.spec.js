@@ -59,12 +59,12 @@ async function shot(page, name) {
 }
 
 /** A 320x200 PNG made in the page: a real image the tool has to decode. */
-async function pngBytes(page) {
-  const b64 = await page.evaluate(() => {
+async function pngBytes(page, fill = '#1c40f2') {
+  const b64 = await page.evaluate((colour) => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 200
-    const x = c.getContext('2d'); x.fillStyle = '#1c40f2'; x.fillRect(0, 0, 320, 200)
+    const x = c.getContext('2d'); x.fillStyle = colour; x.fillRect(0, 0, 320, 200)
     return c.toDataURL('image/png').split(',')[1]
-  })
+  }, fill)
   return Buffer.from(b64, 'base64')
 }
 
@@ -177,7 +177,7 @@ test('1440px · Alt Text: a signed-in visitor the server refuses with 451 is sho
   const png = await pngBytes(page)
   await page.locator('.alt-dropzone input[type="file"]').setInputFiles([
     { name: 'one.png', mimeType: 'image/png', buffer: png },
-    { name: 'two.png', mimeType: 'image/png', buffer: png },
+    { name: 'two.png', mimeType: 'image/png', buffer: await pngBytes(page, '#c8452f') },
   ])
   await expect(page.locator('.alt-row-ready')).toHaveCount(2, { timeout: 10000 })
   await page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Write alt text/ }).click()
@@ -212,7 +212,7 @@ async function refusedWith451(page) {
   const png = await pngBytes(page)
   await page.locator('.alt-dropzone input[type="file"]').setInputFiles([
     { name: 'one.png', mimeType: 'image/png', buffer: png },
-    { name: 'two.png', mimeType: 'image/png', buffer: png },
+    { name: 'two.png', mimeType: 'image/png', buffer: await pngBytes(page, '#c8452f') },
   ])
   await expect(page.locator('.alt-row-ready')).toHaveCount(2, { timeout: 10000 })
   await page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Write alt text/ }).click()

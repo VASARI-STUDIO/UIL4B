@@ -1,38 +1,39 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { gradientItemCss } from '../../data/gradientGallery'
 import { gradientMeta } from '../../utils/galleryMeta'
+import { focusAfterRemoval } from '../../utils/focusAfterRemoval'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
+import useLikes from '../../hooks/useLikes'
+import { GRADIENT_LIKES_KEY, flipLike } from '../../utils/likes'
 
 // The browse grid on /discover/gradients. The rows come from the page that
-// renders it: swatches are plain CSS backgrounds, likes live in localStorage.
+// renders it: swatches are plain CSS backgrounds, likes are account data.
 // A tile opens the preview dialog, which holds the stops, the text contrast and
 // the hand-off to the Gradient Generator (the ?gs= URL scheme).
 
-const LIKES_KEY = 'vs-gradient-likes'
-
-function loadLikes() {
-  try { return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) || '[]')) } catch { return new Set() }
-}
-
-export default function GradientGalleryGrid({ toast, gradients = [], labelledBy }) {
-  const [likes, setLikes] = useState(loadLikes)
+export default function GradientGalleryGrid({ toast, gradients = [], labelledBy, onPreview }) {
+  const likes = useLikes(GRADIENT_LIKES_KEY)
   const [previewAt, setPreviewAt] = useState(null)
-  const closePreview = useCallback(() => setPreviewAt(null), [])
+  const closePreview = useCallback(() => {
+    focusAfterRemoval(gradients.map((item) => item.id), previewAt)
+    setPreviewAt(null)
+  }, [gradients, previewAt])
+  const previewOpen = previewAt != null
+  useEffect(() => {
+    if (!previewOpen) return undefined
+    onPreview?.(true)
+    return () => onPreview?.(false)
+  }, [previewOpen, onPreview])
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and
-  // the like lands once it succeeds. The stored set is read again after the
-  // wait, because signing in may have merged the account's likes into it, and
-  // written before the state, because a popup grid can close during sign-in.
+  // the like lands once it succeeds. flipLike reads the stored set again after
+  // the wait, because signing in may have merged the account's likes into it.
   const toggleLike = useCallback(async (id) => {
     if (!await requireLogin('like gradients', { free: true, signup: true })) return
-    const next = loadLikes()
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    try { localStorage.setItem(LIKES_KEY, JSON.stringify([...next])) } catch { /* quota / disabled */ }
-    setLikes(next)
+    flipLike(GRADIENT_LIKES_KEY, id)
   }, [requireLogin])
 
   const copyCss = useCallback(async (g) => {
@@ -42,7 +43,7 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
       toast?.(`Copied ${g.name} CSS`)
       return true
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
       return false
     }
   }, [toast])
@@ -63,12 +64,13 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy 
         {gradients.map((g, i) => (
           <VerticalPanelTile
             key={g.id}
+            data-id={g.id}
             name={g.name}
             meta={gradientMeta(g)}
             mediaStyle={{ background: gradientItemCss(g) }}
             onOpen={() => setPreviewAt(i)}
             liked={likes.has(g.id)}
-            onLike={() => toggleLike(g.id)}
+            onLike={() => toggleLike(g.id).then(() => focusAfterRemoval(gradients.map((item) => item.id), i, '.vpt-like'))}
             onCopy={() => copyCss(g)}
             feature={i === 0 && gradients.length >= 3}
           />

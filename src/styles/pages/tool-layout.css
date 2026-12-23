@@ -189,6 +189,12 @@
   animation: tl-sheet-up var(--dur-3, 280ms) var(--ease-entrance, ease-out);
 }
 .tl-sheet-layer .tl-sheet-grab { display: block; width: 36px; height: 4px; margin: 2px auto 8px; border-radius: 999px; background: rgba(var(--v3-ink-rgb), .24); }
+/* The grip and heading drag the sheet shut (utils/sheetDrag.js). Only the grip
+   keeps the browser out: a swipe on the heading must still scroll a scrolled
+   sheet. The grip's 4px bar gets a finger-sized area. */
+.tl-sheet-layer .tl-sheet-grab { position: relative; touch-action: none; }
+.tl-sheet-layer .tl-sheet-grab::before { content: ""; position: absolute; inset: -10px -60px; }
+.tl-sheet-layer .tl-sheet:not([data-scrolled]) > .tl-sheet-grab ~ .tl-sheet-head { touch-action: none; }
 .tl-sheet-layer .tl-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 6px; }
 /* The sheet's heading: ink, 15/22 at weight 500, the base every tool starts
    from. A tool that sets its sheets larger overrides it from its own stylesheet
@@ -686,7 +692,6 @@
   /* Everything else that floats at the foot of the screen rides above the dock. */
   html.has-tool-dock:not(.bkit-on) { scroll-padding-bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 8px); }
   html.has-tool-dock:not(.bkit-on) body .toast { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 12px + var(--toast-lift)); }
-  html.has-tool-dock:not(.bkit-on) body .global-feedback-btn { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 14px); }
   html.has-tool-dock:not(.bkit-on) body .bill-banner { bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + 20px); }
 }
 @media (max-width: 520px) {

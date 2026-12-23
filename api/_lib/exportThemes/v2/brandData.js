@@ -19,8 +19,10 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve, sep } from 'node:path'
 import { OFL_LICENCE, APACHE_LICENCE, UFL_LICENCE } from '../fontLicence.js'
+import { flatLogo } from './flatLogo.js'
+import { TTF_FAMILIES } from '../fontCatalogue.js'
 import { sfntOf } from '../fonts/v2/08_v2_book/lib/site/fontFiles.js'
-import { drawable, plainLetters } from '../../../../src/config/kitLetters.js'
+import { drawable, fileWord } from '../../../../src/config/kitLetters.js'
 import { appFiles } from '../fonts/v2/08_v2_book/lib/site/appExports.js'
 
 // kit id -> its page (copied from the studio's 05_webpage by hand; the markup, script and style are the studio's, apart from the data
@@ -58,14 +60,13 @@ export function cleanText(v, max = 200) {
   return v.normalize('NFC').replace(UNSAFE_CHARS, '').replace(/\s+/g, ' ').trim().slice(0, max)
 }
 export const HEX = /^#[0-9A-Fa-f]{6}$/
-const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]+$/
 const FAMILY = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,59}$/
 // The main line a brand without one carries; no website prints it, the headline is the brand's name instead.
 const NO_LINE = /^(?:Your main line goes here\.?|Write this in your own words\.)$/i
 // The example copy of a brand that has not written its voice; a website never prints it.
 const FILLER = /^(?:Write this in your own words\.|Writing rule \d+|Write this \d+|Not this \d+|Trait \d+|A (?:second|third) line\.)$/i
 const PLACEHOLDER = /^(?:Your name|Your title|Your phone number|Write this in your own words\.)$|\.example$/i
-const slugOf = (s) => plainLetters(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'brand'
+const slugOf = (s) => fileWord(s) || 'brand'
 const WNAME = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' }
 const JOBS = { ground: 'The page.', text: 'Text and the mark.', action: 'Actions and links.', highlight: 'The highlight. One thing a page.', panel: 'Panels and dark grounds.', support: 'A supporting colour.' }
 
@@ -74,22 +75,6 @@ const num = (n) => Math.round(n * 100) / 100
 // The same rounded rectangle drawn the other way round, so under the non-zero rule it is a hole in the one drawn with rr.
 const rrBack = (x, y, w, h, r) => `M${x + r} ${y}A${r} ${r} 0 0 0 ${x} ${y + r}V${y + h - r}A${r} ${r} 0 0 0 ${x + r} ${y + h}H${x + w - r}A${r} ${r} 0 0 0 ${x + w} ${y + h - r}V${y + r}A${r} ${r} 0 0 0 ${x + w - r} ${y}Z`
 const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
-
-// A logo drawn only with <path d> elements of one colour, as a single path. Anything else (shapes, text, images, gradients, strokes,
-// transforms, several paths) is not flattened, because flattening would change how it looks: it is shown as a picture instead.
-export function singlePath(svg) {
-  const body = String(svg).replace(/^[\s\S]*?<svg\b[^>]*>/i, '').replace(/<\/svg>\s*$/i, '')
-  if (/<(?!\/?(?:path|g|title|desc)\b)[a-z!?]/i.test(body)) return null
-  const tags = [...body.matchAll(/<path\b([^>]*?)\/?>/gi)]
-  if (tags.length !== 1) return null
-  const attrs = tags[0][1]
-  if (/\b(?:stroke|transform|clip-path|mask|filter|style|opacity)\s*=/i.test(attrs) || /<g\b[^>]*\b(?:transform|style|clip-path|mask|filter|opacity)\s*=/i.test(body)) return null
-  const fill = /\bfill\s*=\s*"([^"]*)"/i.exec(attrs)
-  if (fill && !/^(?:#[0-9a-f]{3,8}|currentColor|black|white|none)$/i.test(fill[1]) ) return null
-  if (fill && /^none$/i.test(fill[1])) return null
-  const d = /\bd\s*=\s*"([^"]*)"/i.exec(attrs)?.[1]?.trim()
-  return d && d.length < 20000 && PATH_DATA.test(d) ? d : null
-}
 
 function svgBoxOf(svg) {
   const open = /<svg\b[^>]*>/i.exec(svg)?.[0] || ''
@@ -137,8 +122,8 @@ export function monogram(theme) {
 function markOf(theme, design) {
   const logo = theme.logo
   if (logo?.svg) {
-    const box = svgBoxOf(logo.svg), d = singlePath(logo.svg)
-    if (d) return { w: num(box.w), h: num(box.h), view: [box.x, box.y, box.w, box.h], d, ...(box.x || box.y ? { origin: [box.x, box.y] } : {}) }
+    const box = svgBoxOf(logo.svg), flat = flatLogo(logo.svg)
+    if (flat) return { w: num(box.w), h: num(box.h), view: [box.x, box.y, box.w, box.h], d: flat.d, ...(flat.nz ? { nz: true } : {}), ...(box.x || box.y ? { origin: [box.x, box.y] } : {}) }
     const img = `data:image/svg+xml;base64,${Buffer.from(logo.svg, 'utf8').toString('base64')}`
     return { w: num(box.w), h: num(box.h), d: '', img }
   }
@@ -158,6 +143,11 @@ function ownFontFile(theme, f, exts = ['.woff2']) {
   } catch { return null }
 }
 
+// The family a font file really holds. A page sets its text under the person's own font name even where a stand-in is drawn, so a file, its
+// label and its licence line are named from the file, never from the name it is set under.
+const FILE_FAMILY = new Map(Object.entries(TTF_FAMILIES).map(([family, f]) => [f.file, family]))
+const heldBy = (f) => FILE_FAMILY.get(String(f.file).split('/').pop().replace(/-\d+\.[^.]+$/, '')) || String(f.family || '')
+
 function faceOf(theme, family, embed, bundle) {
   const files = theme.fonts.files.filter((f) => f.family === family && !f.style)
   const weights = [...new Set(files.map((f) => Number(f.weight)).filter((w) => Number.isFinite(w)))].sort((a, b) => a - b)
@@ -168,9 +158,10 @@ function faceOf(theme, family, embed, bundle) {
     if (!path) continue
     let bytes
     try { bytes = readFileSync(path) } catch { continue }
-    const w = Number(f.weight), name = `${family.replace(/[^A-Za-z0-9]+/g, '')}-${w}.woff2`
+    const held = heldBy(f), w = Number(f.weight), name = `${held.replace(/[^A-Za-z0-9]+/g, '')}-${w}.woff2`
     const uri = `data:font/woff2;base64,${bytes.toString('base64')}`
-    const label = `${family} ${WNAME[w] || w}`
+    const label = `${held} ${WNAME[w] || w}`
+    out.held = held
     if (embed) out.files.push({ weight: String(w), src: uri, label })
     else { bundle[`fonts/${name}`] = bytes; out.files.push({ weight: String(w), src: `fonts/${name}`, data: uri, label }) }
   }
@@ -201,12 +192,12 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   const name = cleanText(b.name, 80) || 'Your name'
   const raw = (theme.colours || []).filter((c) => c && typeof c.hex === 'string' && HEX.test(c.hex))
   const seen = new Set()
-  const colours = (raw.length ? raw : DEFAULT_COLOURS).slice(0, 9).map((c) => {
+  const colours = (raw.length ? raw : DEFAULT_COLOURS).slice(0, 12).map((c) => {
     let n = cleanText(c.name, 60) || 'Colour', k = n.toLowerCase(), i = 1
     while (seen.has(k)) { i += 1; k = `${n.toLowerCase()} ${i}` }
     if (i > 1) n = `${n} ${i}`
     seen.add(k)
-    return { name: n, hex: c.hex.toUpperCase(), job: cleanText(c.job, 120) || JOBS[c.role] || JOBS.support, ...(Number(c.share) > 0 ? { share: Math.min(100, Math.round(Number(c.share))) } : {}) }
+    return { name: n, hex: c.hex.toUpperCase(), job: cleanText(c.job, 120) || JOBS[c.role] || (/\s/.test(c.role || '') ? cleanText(c.role, 120) : JOBS.support), ...(Number(c.share) > 0 ? { share: Math.min(100, Math.round(Number(c.share))) } : {}) }
   })
   const byHex = (c) => (c?.hex ? colours.find((x) => x.hex === String(c.hex).toUpperCase())?.name : undefined)
   const pal = theme.pal || {}
@@ -222,6 +213,8 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
   if (Number.isFinite(theme.headingSpacing)) font.spacing = theme.headingSpacing
   // the status colours the person set, at their Base step; a project that set none carries none
   const status = theme.status ? STATUS.map(([key, name, job]) => ({ name, hex: String(theme.status.light[key].base).toUpperCase(), job })).filter((c) => HEX.test(c.hex)) : []
+  // every ramp, under the name its colour has on this page, for the CSS and JSON the page saves
+  const tints = (theme.source?.tintRamps || []).map((r) => ({ name: colours.find((c) => c.hex === r.of)?.name || cleanText(r.name, 60) || 'Colour', steps: r.steps.filter((s) => HEX.test(s.hex)).map((s) => [cleanText(String(s.step), 4), s.hex]) }))
   const prose = (v, n) => { const s = cleanText(v, n); return PLACEHOLDER.test(s) || FILLER.test(s) ? '' : s }
   const card = (v) => { const s = cleanText(v, 120); return s && !PLACEHOLDER.test(s) ? s : '' }
   const contact = {}
@@ -236,7 +229,7 @@ export function siteData(theme, brand, design, { embed = false, bundle = {}, fre
     version: cleanText(b.version, 80),
     contact, free: free === true, ...(free === true ? { proFiles: PRO_FILES_NOTE } : {}),
     paper: byHex(pal.ground) || colours[0].name, ink: byHex(pal.ink) || colours[0].name, accent: byHex(pal.accent) || colours[Math.min(1, colours.length - 1)].name,
-    colours, ...(status.length ? { status } : {}), mark: markOf(theme, design), font, voice, words,
+    colours, ...(status.length ? { status } : {}), tints: free ? [] : tints, mark: markOf(theme, design), font, voice, words,
   }
 }
 
@@ -298,10 +291,28 @@ export function withDisplayFace(template, data) {
   return css + rule + template.slice(end)
 }
 
+// A long brand name on the page, at any width: text that holds the name and is wider than its box steps down until it fits, and may break
+// at the smallest size, so it never runs off the page. Drawn text is measured after the fonts load, on a resize and when a section opens.
+const FIT_NAME = `;(()=>{const words=JSON.parse(document.getElementById('brand').textContent).name.split(' ').filter(w=>w.length>3),done=new Map();let q=0;
+const fit=()=>{q=0;for(const [e,f] of done){e.style.fontSize=f;e.style.overflowWrap=e.style.whiteSpace=''}done.clear();
+const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),els=new Set();while(w.nextNode()){const e=w.currentNode.parentElement;if(e&&!e.closest('script,style,svg')&&words.some(x=>w.currentNode.data.includes(x)))els.add(e)}
+const room=e=>{let end=Infinity;for(let b=e;b&&b!==document.body;b=b.parentElement){const c=getComputedStyle(b);if(b!==e&&/auto|scroll/.test(c.overflowX))return Math.min(end,b.getBoundingClientRect().left-b.scrollLeft+b.scrollWidth);if(/^(inline|contents)/.test(c.display))continue;const r=b.getBoundingClientRect();if(!r.width||!b.offsetWidth)return 0;end=Math.min(end,r.right-(parseFloat(c.paddingRight)+parseFloat(c.borderRightWidth))*r.width/b.offsetWidth)}return Math.min(end,innerWidth-8)};
+for(const e of els){const g=document.createRange();g.selectNodeContents(e);let a=g.getBoundingClientRect(),end=room(e);if(!end||a.width<1||a.right<=end+1)continue;
+done.set(e,e.style.fontSize);let s=parseFloat(getComputedStyle(e).fontSize);const low=Math.min(s,s<14?7:12);for(let i=0;i<6&&a.right>end+1&&s>low;i++){s=Math.max(low,Math.floor(s*Math.min(.97,Math.max(.2,(end-a.left)/a.width))*10)/10);e.style.fontSize=s+'px';a=g.getBoundingClientRect();end=room(e)}
+if(a.right>end+1){e.style.whiteSpace='normal';e.style.overflowWrap='anywhere'}
+for(const o of e.parentElement.children)if(o!==e&&els.has(o)&&o.tagName===e.tagName&&parseFloat(getComputedStyle(o).fontSize)>s){if(!done.has(o))done.set(o,o.style.fontSize);o.style.fontSize=s+'px'}}};
+const ask=()=>{q=q||requestAnimationFrame(fit)};document.fonts.ready.then(ask);addEventListener('resize',ask);new MutationObserver(ask).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']})})();`
+const isLongName = (name) => String(name || '').length > 24 || String(name || '').split(' ').some((w) => w.length > 13)
+const withFittedName = (template, data) => {
+  const end = template.lastIndexOf('</script>')
+  return end < 0 || !isLongName(data?.name) ? template : template.slice(0, end) + FIT_NAME + template.slice(end)
+}
+
 /** The template with this data in it and its CSP meta set to the hash of the page's own script. */
 export function assemble(template, data) {
   template = withHeadingSpacing(template, data?.font?.spacing)
   template = withDisplayFace(template, data)
+  template = withFittedName(template, data)
   const hash = scriptHash(template)
   return template
     .replace('<!--CSP-->', () => `<meta http-equiv="Content-Security-Policy" content="${csp(hash)}">`)
@@ -323,9 +334,10 @@ function licenceOf(family) {
  * TTF beside its web font, is left out and named in `notShipped`, so the install note can say where to get it. Never throws.
  */
 export function desktopFonts(theme) {
-  const ttf = [], notShipped = [], seen = new Set()
+  const ttf = [], notShipped = [], standIns = [], seen = new Set()
   for (const f of theme.fonts?.files || []) {
-    const family = String(f.family || '')
+    const family = heldBy(f), own = String(f.family || '')
+    if (FAMILY.test(own) && own !== family && !standIns.includes(own)) standIns.push(own)
     if (!FAMILY.test(family) || notShipped.includes(family)) continue
     const path = SHAREABLE.has(licenceOf(family)) ? ownFontFile(theme, f, ['.ttf']) : null
     let bytes
@@ -335,7 +347,7 @@ export function desktopFonts(theme) {
     if (seen.has(file)) continue
     seen.add(file); ttf.push({ family, file, bytes })
   }
-  return { ttf, notShipped: notShipped.filter((x) => !ttf.some((t) => t.family === x)) }
+  return { ttf, notShipped: [...new Set([...notShipped, ...standIns])].filter((x) => !ttf.some((t) => t.family === x)) }
 }
 
 // One licence file per licence the shipped families carry, and FONTS.txt mapping every family to its licence and where to get it. A family
@@ -397,6 +409,14 @@ export function listCovers(list, path) {
   return path === 'index.html' || list.some((g) => (g.covers || []).some((c) => path.startsWith(c)) || g.links.some((l) => l.href === path))
 }
 
+/** The names in the zip's fonts folder: { web, desktop, text }. The kits' files pages print these, so a page never names a font the zip lacks. */
+export function kitFontNames(theme, brand, design) {
+  const bundle = {}, data = siteData(theme, brand, design, { bundle }), dk = desktopFonts(theme)
+  const names = (o) => Object.keys(o).filter((p) => p.startsWith('fonts/')).map((p) => p.slice(6))
+  return { web: names(bundle), desktop: dk.ttf.map((f) => f.file), text: names(fontLicenceFiles(shippedFamilies(data, dk))) }
+}
+const shippedFamilies = (data, dk) => [data.font.held, data.font.text?.held, ...dk.ttf.map((t) => t.family)]
+
 /**
  * { html, files } for the zip: index.html, the font files under fonts/ with their licences, and the files design apps open. `extra` is
  * more files for the zip (the logo pack, the book PDF), made by the caller; the page lists them.
@@ -413,7 +433,7 @@ export function buildKitSite({ themeId, theme, brand, design, free = true, extra
   // figma/ or adobe/ (Figma variables, Tokens Studio, .ase, .aco) leaves the server in a Free zip; the page list below is made from
   // the files that remain, so it cannot link one. Pro is untouched. Code tokens (code/), fonts and logos stay free.
   if (free) for (const p of Object.keys(files)) if (PRO_ONLY_PATH.test(p)) delete files[p]
-  Object.assign(files, fontLicenceFiles([data.font.family, data.font.text?.family, ...dk.ttf.map((t) => t.family)]))
+  Object.assign(files, fontLicenceFiles(shippedFamilies(data, dk)))
   data.files = downloadList(Object.keys(files))
   return { html: assemble(templateOf(themeId), data), files, data }
 }

@@ -7,12 +7,17 @@
 //   { status: 'ok', html }                a print row: a script-free document for the print window
 //   { status: 'error', code, line }       a refusal; `line` is fixed copy (ERROR_LINES), never the server's words
 //                                         code: signed-out | unknown | invalid-project | pro-required | too-large | rate-limited
-//                                         | low-contrast | font-missing | build-failed | network
+//                                         | low-contrast | font-missing | build-failed | network | timed-out
+//                                         | cancelled (the caller's `signal` was aborted; `line` is '')
 //                                         a rate-limited refusal also carries `retryAfter`: the whole seconds (1..600) the server
 //                                         asked us to wait, when it said so; the dialog counts them down on its button
-// `loadAuth` and `fetchImpl` are injected so a test runs this without Firebase or a network.
+// `loadAuth` and `fetchImpl` are injected so a test runs this without Firebase or a network. An answer that has not arrived in full
+// after `timeoutMs` is given up on, so no export waits for ever.
 
 import { EXPORT_DOCUMENT_URL, documentDesign } from './exportDocument.js'
+
+// Longer than the slowest kit takes on a cold server; a wait past it is a request that is not coming back.
+export const EXPORT_TIMEOUT_MS = 120_000
 
 export const ERROR_LINES = Object.freeze({
   'signed-out': 'You’re signed out. Log in again, then export.',
@@ -25,6 +30,7 @@ export const ERROR_LINES = Object.freeze({
   'low-contrast': 'Some text in this theme would be too hard to read in these colours. Change a colour or pick another theme.',
   'font-missing': 'This theme couldn’t load one of the project’s fonts. Pick another font or theme.',
   'build-failed': 'That file didn’t build.',
+  'timed-out': 'This was taking too long, so we stopped it. Try again.',
   network: 'The file couldn’t be made. Check your connection and try again.',
 })
 
@@ -46,6 +52,22 @@ const fail = (code, retryAfter) => {
   return wait ? { status: 'error', code, line, retryAfter: wait } : { status: 'error', code, line }
 }
 
+// Runs `ask(signal)` until it answers, the caller aborts or the time is up, whichever is first. Never rejects.
+async function limited(ask, { signal, timeoutMs = EXPORT_TIMEOUT_MS }) {
+  const cancelled = { status: 'error', code: 'cancelled', line: '' }
+  if (signal?.aborted) return cancelled
+  const ctl = new AbortController()
+  let end
+  const ended = new Promise((resolve) => { end = (answer) => { resolve(answer); ctl.abort() } })
+  const onAbort = () => end(cancelled)
+  signal?.addEventListener('abort', onAbort, { once: true })
+  const timer = setTimeout(() => end(fail('timed-out')), timeoutMs)
+  try { return await Promise.race([ended, ask(ctl.signal)]) } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
+
 // The file name from Content-Disposition, only when it is a plain name of the kind the route writes, with the expected extension.
 export function fileNameFrom(header, ext) {
   const m = /filename="([a-z0-9][a-z0-9-]{0,120})\.([a-z]{1,4})"/.exec(String(header || ''))
@@ -56,7 +78,11 @@ export const zipNameFrom = (header) => fileNameFrom(header, 'zip')
 /** The edits part of a request body: the kit's edits when it has any, nothing otherwise. */
 export const withKitEdits = (kitEdits) => (kitEdits && typeof kitEdits === 'object' ? { kitEdits } : {})
 
-export async function requestThemeExport({ theme, row, format, design, projectName, page, kitEdits },{ loadAuth, fetchImpl } = {}) {
+export const requestThemeExport = (request, { loadAuth, fetchImpl, signal, timeoutMs } = {}) => (
+  limited((s) => askThemeExport(request, { loadAuth, fetchImpl, signal: s }), { signal, timeoutMs })
+)
+
+async function askThemeExport({ theme, row, format, design, projectName, page, kitEdits }, { loadAuth, fetchImpl, signal }) {
   try {
     const sdk = await loadAuth?.()
     const user = sdk?.auth?.currentUser
@@ -65,7 +91,7 @@ export async function requestThemeExport({ theme, row, format, design, projectNa
     const doFetch = fetchImpl || globalThis.fetch
     const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: payload,
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: payload, signal,
     })
     let res = await ask(token)
     if (res.status === 401) {
@@ -109,17 +135,22 @@ export async function requestThemeExport({ theme, row, format, design, projectNa
  * One page of a guideline kit (a tool's PNG): the same route with a `pageId`, so the server draws just that page, with no folio. Signed out
  * is allowed (no Authorization header): the server answers the free kit with its credit, or a preview of any kit, and a 401 for the rest.
  * `preview: true` is the sheet's thumbnails and big preview (a watermarked page unless Pro); the file request never sends it.
+ * `page` is a preview's size key when it isn't 16:9.
  * Never throws. Resolves { status: 'ok', html, credit } or { status: 'error', code, line, retryAfter? } like requestThemeExport.
  */
-export async function requestKitPage({ theme, pageId, design, projectName, preview = false, kitEdits }, { loadAuth, fetchImpl, signal } = {}) {
+export const requestKitPage = (request, { loadAuth, fetchImpl, signal, timeoutMs } = {}) => (
+  limited((s) => askKitPage(request, { loadAuth, fetchImpl, signal: s }), { signal, timeoutMs })
+)
+
+async function askKitPage({ theme, pageId, page, design, projectName, preview = false, kitEdits }, { loadAuth, fetchImpl, signal }) {
   try {
     let user = null
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
     const token = user ? await user.getIdToken() : null
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design, { withTool: true }), ...withKitEdits(kitEdits) })
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true, ...(page ? { page } : {}) } : {}), design: documentDesign(design), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, ...(signal ? { signal } : {}),
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, signal,
     })
     let res = await ask(token)
     if (res.status === 401 && user) {

@@ -1,6 +1,8 @@
 import MenuSelect from '../tool/MenuSelect'
-import { useState, useMemo, useId } from 'react'
+import { useMemo, useId } from 'react'
 import { canonicalUrl } from '../../utils/canonicalUrl'
+import { schemaMissing } from '../../utils/schemaGaps'
+import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 
 // Structured-data (JSON-LD) generator. Pick a schema type, fill the fields, and
 // get copy-ready <script type="application/ld+json"> markup. Client-side only.
@@ -104,13 +106,18 @@ function UrlField({ label, value, onChange, placeholder }) {
 }
 
 export default function SchemaGenerator({ onCopy, toast }) {
-  const [type, setType] = useState('WebSite')
-  const [f, setF] = useState({
-    name: '', url: '', logo: '', telephone: '',
-    streetAddress: '', addressLocality: '', addressRegion: '', postalCode: '',
-    author: '', datePublished: '', image: '',
-  })
-  const [faqs, setFaqs] = useState([{ q: '', a: '' }])
+  const [{ type, f, faqs }, setField, setDraft] = useStoredFields(DRAFT_KEYS.seoSchema, {
+    type: 'WebSite',
+    f: {
+      name: '', url: '', logo: '', telephone: '',
+      streetAddress: '', addressLocality: '', addressRegion: '', postalCode: '',
+      author: '', datePublished: '', image: '',
+    },
+    faqs: [{ q: '', a: '' }],
+  }, { session: true, accept: d => TYPES.some(t => t.id === d?.type) && !!d.f && Array.isArray(d.faqs) && d.faqs.length > 0 })
+  const setType = value => setField('type', value)
+  const setF = update => setDraft(d => ({ ...d, f: update(d.f) }))
+  const setFaqs = update => setDraft(d => ({ ...d, faqs: update(d.faqs) }))
 
   const set = (key) => (e) => setF(prev => ({ ...prev, [key]: e.target.value }))
 
@@ -127,9 +134,11 @@ export default function SchemaGenerator({ onCopy, toast }) {
       await navigator.clipboard.writeText(json)
       toast?.('JSON-LD copied')
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
     }
   }
+
+  const missing = schemaMissing(type, { ...f, url: canonicalUrl(f.url).url }, faqs)
 
   return (
     <div className="seo-grid">
@@ -205,13 +214,14 @@ export default function SchemaGenerator({ onCopy, toast }) {
         <div className="seo-tags seo-tags--flush">
           <div className="seo-tags-head">
             <h2 className="seo-checklist-h seo-checklist-h--flush">JSON-LD</h2>
-            <button type="button" className="seo-btn seo-btn--primary" onClick={copy}>
+            <button type="button" className="seo-btn seo-btn--primary" onClick={copy} disabled={!!missing} aria-describedby={missing ? 'seo-schema-missing' : undefined}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
               </svg>
               Copy
             </button>
           </div>
+          {missing && <p className="seo-tags-note" id="seo-schema-missing" role="status">{missing}</p>}
           <p className="seo-tags-note">Paste into your page&rsquo;s <code>&lt;head&gt;</code>. Validate with Google&rsquo;s Rich Results Test.</p>
           <pre className="seo-tags-code">{json}</pre>
         </div>

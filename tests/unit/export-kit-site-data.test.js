@@ -3,14 +3,14 @@
 // Seen to fail:
 //   1. JSON ESCAPING. Break: make jsonForScript return plain JSON.stringify. The "</script>" text test fails.
 //   2. HASH. Break: hash the script from RUN_OPEN's end instead of '<script>' in assemble(). The CSP hash test fails.
-//   3. HOSTILE MARK. Break: let singlePath accept any attribute. The two-shape and transform logos stop being refused.
+//   3. HOSTILE MARK. The logo rules have their own file, export-kit-flat-logo.test.js.
 //   4. THROUGH THE ROUTE. Break: drop the cleanText call on the name in siteData. The hostile project's page holds a raw U+202E.
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { cleanText, singlePath, jsonForScript, assemble, csp, HEX, hasKitSite } from '../../api/_lib/exportThemes/v2/brandData.js'
+import { cleanText, jsonForScript, assemble, csp, HEX, hasKitSite } from '../../api/_lib/exportThemes/v2/brandData.js'
 import { loadEngine, siteBrand } from '../../api/_lib/exportThemeRoute.js'
 import { renderV2Export } from '../../api/_lib/exportThemes/v2/index.js'
 
@@ -26,18 +26,6 @@ test('jsonForScript cannot close the script tag, open a comment or break a JS st
   const out = jsonForScript({ name: '</script><!--&\u2028\u2029"\'' })
   assert.ok(!/[<>&\u2028\u2029]/.test(out))
   assert.equal(JSON.parse(out).name, '</script><!--&\u2028\u2029"\'')
-})
-
-test('only a single plain path becomes the page\'s mark; everything else is refused', () => {
-  const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inner}</svg>`
-  assert.equal(singlePath(svg('<path fill="#123456" d="M0 0H10V10Z"/>')), 'M0 0H10V10Z')
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z"/><path d="M1 1H2V2Z"/>')), null)
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z"/><circle r="2"/>')), null)
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z" transform="scale(2)"/>')), null)
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z" stroke="#000"/>')), null)
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z&quot;onload=x"/>')), null)
-  assert.equal(singlePath(svg('<path d="M0 0H10V10Z" fill="url(#g)"/>')), null)
-  assert.equal(singlePath(svg('<text>hi</text>')), null)
 })
 
 test('assemble writes the data into the block and a CSP whose hash is the page script\'s own', () => {

@@ -62,8 +62,6 @@
 .ps-lg em{font-style:normal;color:var(--v3-sec);font-variant-numeric:tabular-nums}
 .ps-lg.is-on{background:var(--v3-wash)}
 .ps-label{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ps-label-short{display:none}
-@media (max-width:767px){.ps-label-full{display:none}.ps-label-short{display:inline}}
 .ps-flag{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;font-weight:500;color:var(--err-strong)}
 .ps-flag.is-ok{color:var(--ok-strong,var(--ok))}
 .ps-flag svg{flex:none}
@@ -78,7 +76,7 @@
 .ps-overlay>*{pointer-events:auto}
 
 /* Roles layer: a ring on each element the traced colour paints, and one tag. */
-.ps-rings{position:absolute;inset:0;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
+.ps-rings{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;animation:ps-fade 150ms var(--ease-entrance) both}
 .ps-ring{position:absolute;border:2px solid #0F0F10;border-radius:10px;box-shadow:0 0 0 1px #FFFFFF}
 /* Where the traced colour is used: one line in the footer, never over the scene. After a folded legend row it keeps a fixed width, so selecting a chip never re-folds the row. */
 .ps-trace{flex:1 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
@@ -126,12 +124,21 @@
 .ps-pick{min-width:44px}
 .ps-pick .ps-pick-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ps-pick>svg{flex:none}
+/* Font Pair and Semantic Colour only: below 430 their buttons leave the scene name too little to read. Trim the
+   dock's own space, not the targets; Font Pair needs the picker's too to fit at 360. */
+@media (max-width:429.98px){
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock{gap:var(--s-1);padding-inline:var(--s-2)}
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock>.ps-quiet{padding-inline:var(--s-1)}
+  [data-tool="font-pair"] .ps.ps--phone .ps-dock>.ps-pick{gap:var(--s-1);padding-inline:var(--s-2)}
+}
 /* At 320 the three dock buttons share 294px: trim padding and gaps so the scene button keeps its 44px touch target (name ellipsised) and nothing overlaps. */
 @media (max-width:359.98px){
   .ps.ps--phone .ps-dock .ps-pick{padding-inline:var(--s-2);min-width:44px}
   .ps.ps--phone .ps-dock .ps-quiet{padding-inline:6px}
   .ps.ps--phone .ps-dock .ps-tog{padding-right:var(--s-2)}
   .ps.ps--phone .ps-dock{gap:var(--s-1);padding-inline:var(--s-2)}
+  /* The legend button shows its icon alone, so the scene button beside it can show the scene's name. Its word stays as the button's name. */
+  :is([data-tool="font-pair"],.stc) .ps.ps--phone .ps-dock>.ps-quiet{width:44px;padding-inline:0;gap:0;font-size:0;justify-content:center}
 }
 .ps-dock .ps-tog{flex:none;height:48px}
 .ps-dock-act{flex:none;display:flex;align-items:center}
@@ -191,6 +198,9 @@
 .ps-ltitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;font-size:14px;font-weight:500;color:var(--v3-ink)}
 .ps-chips{display:flex;flex:0 1 auto;min-width:0;gap:2px;padding:4px;margin:-4px;overflow:hidden}
 .ps-chips .ps-lg[hidden]{display:none}
+.ps-chips.is-tight .ps-lg{flex:0 1 auto;min-width:0}
+.ps-chips.is-tight .ps-lg span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ps-chips.is-tight .ps-lg em{display:none}
 .ps-chips .ps-lg i,.ps-pop .ps-lg i{font-style:normal;color:var(--v3-sec)}
 .ps-chips .ps-lg i{display:none}
 .ps--index .ps-lg em{font-family:var(--font);font-variant-numeric:tabular-nums;font-size:12px}
@@ -248,13 +258,19 @@
 .ps--keyed .ps-title--keyed small{flex:0 100 auto;min-width:0;font-size:13px;font-weight:400;color:var(--v3-sec);overflow:hidden;text-overflow:ellipsis}
 .ps--keyed .ps-title--stack{flex-direction:column;align-items:flex-start;gap:0}
 .ps--keyed .ps-title--stack b,.ps--keyed .ps-title--stack small{max-width:100%}
+/* On a phone the name takes two lines instead of an ellipsis; the second line of detail gives way (the Previews sheet shows it). */
+@media (max-width:479.98px){
+  .ps--keyed .ps-title--keyed:not(.ps-title--stack){white-space:normal;line-height:18px}
+  .ps--keyed .ps-title--keyed:not(.ps-title--stack) b{flex:1 1 auto;max-width:100%}
+  .ps--keyed .ps-title--keyed:not(.ps-title--stack) small{display:none}
+}
 .ps--keyed .ps-dock--2{display:grid;grid-template-columns:1.35fr 1fr}
 .ps--keyed .ps-key{position:relative;flex:none;display:block;overflow:hidden}
 .ps--keyed .ps-key-art{position:absolute;inset:0;display:block}
 .ps--keyed .ps-key::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
 .ps--keyed .ps-key--dock{width:40px;height:30px;border-radius:6px}
 .ps--keyed .ps-pick{justify-content:flex-start;gap:var(--s-2);padding:0 var(--s-3)}
-.ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;line-height:18px;white-space:normal}
 .ps--keyed .ps-quiet{min-width:0;justify-content:center;padding:0 var(--s-3)}
 .ps-swatches{display:inline-flex;flex:none;padding-left:6px}
 .ps-swatches s{width:18px;height:18px;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px var(--v3-wash);text-decoration:none}

@@ -20,23 +20,22 @@ import { colorName } from '../../src/utils/paletteNames.js'
 const COLOURS = ['#2E6A36', '#49A086', '#61BF6B', '#DEE5D9', '#133718']
 const DESIGN = { palette: { base: COLOURS[0], colors: COLOURS } }
 const E = await loadEngine()
-const sectionOf = async (theme, id) => {
-  const book = await renderKitWhole({ theme, what: 'book', design: DESIGN, projectName: 'Dune', free: false, plan: { id: 'pro' } })
+const sectionOf = async (theme, id, design = DESIGN) => {
+  const book = await renderKitWhole({ theme, what: 'book', design, projectName: 'Dune', free: false, plan: { id: 'pro' } })
   return book.html.split('<section').find((s) => s.slice(0, 160).includes(`data-id="${id}"`))
 }
 
 test('1. the Toolbook palette prints each job whole, and none for a colour with no job of its own', async () => {
-  const text = (await sectionOf('45-uil4b', 'palette')).replace(/<[^>]+>/g, '')
-  assert.ok(text.includes('Buttons, links and the one thing to do next.'))
+  const text = (await sectionOf('45-uil4b', 'palette', { palette: { base: COLOURS[0], colors: [...COLOURS, '#7A2E2E'] } })).replace(/<[^>]+>/g, '')
+  assert.ok(text.includes('Buttons, links and the one thing to do next'))
   assert.ok(!text.includes('Where the main colours need'))
 })
 
-test('2. a fitted ink has its own name and the chosen colour keeps its name', () => {
+test('2. every chosen colour is listed as chosen, under its own name, and no made ink is added beside it', () => {
   const brand = E.projectToBrand({ design: DESIGN, fit: true })
   const plain = E.projectToBrand({ design: DESIGN, fit: false })
-  const ink = brand.colours.find((c) => c.id === 'ink'), was = plain.colours.find((c) => c.id === 'ink')
-  assert.notEqual(ink.hex, was.hex, 'this palette needs a fitted ink')
-  assert.ok(ink.name.startsWith(colorName(ink.hex)))
+  assert.equal(brand.colours.find((c) => c.id === 'ink').hex, plain.colours.find((c) => c.id === 'ink').hex)
+  assert.equal(brand.colours.filter((c) => c.role !== 'label').length, COLOURS.length)
   for (const hex of COLOURS) assert.equal(brand.colours.find((c) => c.hex === hex)?.name, colorName(hex), hex)
 })
 
@@ -58,8 +57,8 @@ test('4. shares are whole and add to 100', () => {
   const shares = v2BrandFrom(E.projectToBrand({ design: DESIGN, fit: true }), DESIGN).colours.map((c) => c.share)
   assert.equal(shares.reduce((a, b) => a + b, 0), 100)
   const many = { palette: { base: COLOURS[0], colors: [...COLOURS, '#7A2E2E', '#2E4A7A', '#7A6A2E', '#5A2E7A', '#2E7A76', '#7A2E5E', '#444B2A', '#A86A3D'] } }
-  const raw = E.projectToBrand({ design: many, fit: true }), listed = v2BrandFrom(raw, many).colours, sum = raw.colours.filter((c) => c.role !== 'label').slice(0, 9).reduce((a, c) => a + c.share, 0)
-  assert.equal(listed.length, 9)
+  const raw = E.projectToBrand({ design: many, fit: true }), listed = v2BrandFrom(raw, many).colours, sum = raw.colours.filter((c) => c.role !== 'label').slice(0, 12).reduce((a, c) => a + c.share, 0)
+  assert.equal(listed.length, 12)
   assert.equal(listed.reduce((a, c) => a + c.share, 0), 100)
   const ground = raw.colours.find((c) => c.role === 'ground').share / sum * 100
   assert.ok(Math.abs(Math.max(...listed.map((c) => c.share)) - ground) <= 3, 'the largest is not given the unlisted colours')

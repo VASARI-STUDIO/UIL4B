@@ -15,13 +15,15 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ICON_PACK_TIERS, isAnimatedPack } from '../src/data/iconPackTiers.js'
+import { RIGHT_SPELLING } from '../src/data/iconSpellings.js'
+import { stemWord } from '../src/utils/iconSearch.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SNAPSHOTS = path.join(root, 'public', 'iconify', 'collections')
 const OUT = path.join(root, 'src', 'data', 'iconVocabulary.js')
 
 const maxArg = process.argv.find((a) => a.startsWith('--max='))
-const MAX_WORDS = maxArg ? Number(maxArg.slice(6)) : 3200
+const MAX_WORDS = maxArg ? Number(maxArg.slice(6)) : 4900
 const MIN_LENGTH = 3
 const MIN_ICONS = 3
 // Style words every pack repeats; nobody searches for them, so they are never a correction.
@@ -48,6 +50,8 @@ for (const file of (await readdir(SNAPSHOTS)).sort()) {
 
 const words = [...counts.entries()]
   .filter(([, n]) => n >= MIN_ICONS)
+  // Left out: wrong spellings, and a plural whose singular is here (the search knows it by that).
+  .filter(([w]) => !RIGHT_SPELLING.has(w) && (stemWord(w) === w || (counts.get(stemWord(w)) || 0) < MIN_ICONS))
   .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
   .slice(0, MAX_WORDS)
   .map(([w]) => w)

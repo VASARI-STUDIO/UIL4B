@@ -283,7 +283,6 @@
    "limit": 30,
    "pages": [
     "open-colour",
-    "palette",
     "colour-roles",
     "type"
    ],
@@ -1592,7 +1591,7 @@
    "default": "Outlined, so they open without the font installed",
    "size": 12,
    "lines": 1,
-   "width": 738,
+   "width": 747,
    "limit": 58,
    "pages": [
     "files"
@@ -1692,7 +1691,7 @@
    "default": "Web fonts, desktop fonts and their licences",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 43,
    "pages": [
     "files"
@@ -1707,7 +1706,7 @@
    "default": "Variables and tokens for Figma",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 30,
    "pages": [
     "files"
@@ -1722,7 +1721,7 @@
    "default": "Swatches for Adobe apps",
    "size": 12,
    "lines": 1,
-   "width": 318,
+   "width": 327,
    "limit": 25,
    "pages": [
     "files"
@@ -1737,7 +1736,7 @@
    "default": "For the build",
    "size": 12,
    "lines": 1,
-   "width": 327,
+   "width": 335,
    "limit": 25,
    "pages": [
     "files"
@@ -1765,7 +1764,7 @@
   "files.text-b": {
    "type": "text",
    "default": "svg/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.svg",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1780,7 +1779,7 @@
   "files.text-b10": {
    "type": "text",
    "default": "OFL.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1795,7 +1794,7 @@
   "files.text-b11": {
    "type": "text",
    "default": "{primitives,light,dark}.tokens.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1810,7 +1809,7 @@
   "files.text-b12": {
    "type": "text",
    "default": "tokens-studio.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1825,7 +1824,7 @@
   "files.text-b13": {
    "type": "text",
    "default": "HOW-TO-figma.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1840,7 +1839,7 @@
   "files.text-b14": {
    "type": "text",
    "default": "ui-l4b-palette.ase",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1855,7 +1854,7 @@
   "files.text-b15": {
    "type": "text",
    "default": "ui-l4b-palette.aco",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1870,7 +1869,7 @@
   "files.text-b16": {
    "type": "text",
    "default": "tokens.json",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1882,24 +1881,10 @@
     "project"
    ]
   },
-  "files.text-b17": {
-   "type": "text",
-   "default": "tokens.json",
-   "size": 15,
-   "lines": 1,
-   "width": 380,
-   "limit": 41,
-   "pages": [
-    "files"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "files.text-b2": {
    "type": "text",
    "default": "png/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}-{512,1024,2048}.png",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1914,7 +1899,7 @@
   "files.text-b3": {
    "type": "text",
    "default": "pdf/ui-l4b-{symbol,wordmark,lockup}-{light,dark,brand}.pdf",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -1929,7 +1914,7 @@
   "files.text-b4": {
    "type": "text",
    "default": "Geist-400.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1944,7 +1929,7 @@
   "files.text-b5": {
    "type": "text",
    "default": "Geist-500.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1959,7 +1944,7 @@
   "files.text-b6": {
    "type": "text",
    "default": "Geist-600.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1974,7 +1959,7 @@
   "files.text-b7": {
    "type": "text",
    "default": "GeistMono-400.woff2",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -1989,7 +1974,7 @@
   "files.text-b8": {
    "type": "text",
    "default": "desktop/*.ttf",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2004,7 +1989,7 @@
   "files.text-b9": {
    "type": "text",
    "default": "FONTS.txt",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2019,7 +2004,7 @@
   "files.text2": {
    "type": "text",
    "default": "ui-l4b-brand-guidelines-45-uil4b.zip",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -2034,7 +2019,7 @@
   "files.text3": {
    "type": "text",
    "default": "logos",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 800,
    "limit": 86,
@@ -2049,7 +2034,7 @@
   "files.text4": {
    "type": "text",
    "default": "fonts",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2064,7 +2049,7 @@
   "files.text5": {
    "type": "text",
    "default": "figma",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2079,7 +2064,7 @@
   "files.text6": {
    "type": "text",
    "default": "adobe",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2094,7 +2079,7 @@
   "files.text7": {
    "type": "text",
    "default": "code",
-   "size": 15,
+   "size": 12,
    "lines": 1,
    "width": 380,
    "limit": 41,
@@ -2915,10 +2900,10 @@
   },
   "palette.job": {
    "type": "text",
-   "default": "The page",
-   "size": 15,
+   "default": "Panels and the second surface",
+   "size": 18,
    "lines": 1,
-   "width": 288,
+   "width": 262,
    "limit": 29,
    "pages": [
     "palette"
@@ -2930,11 +2915,11 @@
   },
   "palette.job2": {
    "type": "text",
-   "default": "Panels",
-   "size": 15,
+   "default": "The one highlight on a page",
+   "size": 18,
    "lines": 1,
-   "width": 128,
-   "limit": 13,
+   "width": 138,
+   "limit": 27,
    "pages": [
     "palette"
    ],
@@ -2945,113 +2930,11 @@
   },
   "palette.job3": {
    "type": "text",
-   "default": "Text",
-   "size": 15,
-   "lines": 1,
-   "width": 128,
-   "limit": 13,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job4": {
-   "type": "text",
    "default": "The dark page",
-   "size": 15,
-   "lines": 1,
-   "width": 128,
-   "limit": 13,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job5": {
-   "type": "text",
-   "default": "The brand blue. Fills, the mark, selected things",
    "size": 16,
    "lines": 1,
-   "width": 412,
-   "limit": 48,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.job6": {
-   "type": "text",
-   "default": "The quietest text",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 42,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.job7": {
-   "type": "text",
-   "default": "The highlight. Once a page, behind dark text",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 44,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.mark-b": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.mark-b4": {
-   "type": "logo",
-   "default": "",
+   "width": 456,
+   "limit": 47,
    "pages": [
     "palette"
    ],
@@ -3062,9 +2945,9 @@
   "palette.name": {
    "type": "text",
    "default": "Bone",
-   "size": 22,
+   "size": 32,
    "lines": 1,
-   "width": 288,
+   "width": 712,
    "limit": 24,
    "pages": [
     "palette"
@@ -3078,9 +2961,9 @@
   "palette.name10": {
    "type": "text",
    "default": "Colour name",
-   "size": 20,
+   "size": 16,
    "lines": 1,
-   "width": 484,
+   "width": 1232,
    "limit": 24,
    "pages": [
     "palette"
@@ -3093,9 +2976,9 @@
   "palette.name2": {
    "type": "text",
    "default": "White",
-   "size": 22,
+   "size": 26,
    "lines": 1,
-   "width": 128,
+   "width": 197,
    "limit": 24,
    "pages": [
     "palette"
@@ -3111,7 +2994,7 @@
    "default": "Ink",
    "size": 22,
    "lines": 1,
-   "width": 128,
+   "width": 138,
    "limit": 24,
    "pages": [
     "palette"
@@ -3125,9 +3008,9 @@
   "palette.name4": {
    "type": "text",
    "default": "Night",
-   "size": 22,
+   "size": 26,
    "lines": 1,
-   "width": 128,
+   "width": 403,
    "limit": 24,
    "pages": [
     "palette"
@@ -3141,9 +3024,9 @@
   "palette.name5": {
    "type": "text",
    "default": "Accent",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
+   "width": 136,
    "limit": 24,
    "pages": [
     "palette"
@@ -3157,9 +3040,9 @@
   "palette.name6": {
    "type": "text",
    "default": "Text 3",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
+   "width": 136,
    "limit": 24,
    "pages": [
     "palette"
@@ -3173,9 +3056,9 @@
   "palette.name7": {
    "type": "text",
    "default": "Hi",
-   "size": 24,
+   "size": 18,
    "lines": 1,
-   "width": 412,
+   "width": 136,
    "limit": 24,
    "pages": [
     "palette"
@@ -3189,9 +3072,9 @@
   "palette.name8": {
    "type": "text",
    "default": "Colour name",
-   "size": 20,
+   "size": 26,
    "lines": 1,
-   "width": 484,
+   "width": 235,
    "limit": 24,
    "pages": [
     "palette"
@@ -3201,116 +3084,28 @@
    ],
    "brand": "colour"
   },
-  "palette.reads": {
+  "palette.name9": {
    "type": "text",
-   "default": "Dark text 16.8:1",
-   "size": 15,
+   "default": "Colour name",
+   "size": 26,
    "lines": 1,
-   "width": 1212,
-   "limit": 73,
+   "width": 234,
+   "limit": 24,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
     "project"
-   ]
-  },
-  "palette.reads2": {
-   "type": "text",
-   "default": "Dark text 18.4:1",
-   "size": 15,
-   "lines": 1,
-   "width": 892,
-   "limit": 25,
-   "pages": [
-    "palette"
    ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
+   "brand": "colour"
   },
-  "palette.reads3": {
+  "palette.title": {
    "type": "text",
-   "default": "Light text 16.8:1",
-   "size": 15,
+   "default": "Our colours, by share",
+   "size": 38,
    "lines": 1,
-   "width": 732,
-   "limit": 17,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads4": {
-   "type": "text",
-   "default": "Light text 17.9:1",
-   "size": 15,
-   "lines": 1,
-   "width": 572,
-   "limit": 17,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads5": {
-   "type": "text",
-   "default": "Light text 4.88:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
+   "width": 712,
    "limit": 22,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.reads6": {
-   "type": "text",
-   "default": "Light text 5.29:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 23,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.reads7": {
-   "type": "text",
-   "default": "Dark text 16.6:1",
-   "size": 16,
-   "lines": 1,
-   "width": 412,
-   "limit": 23,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
-  "palette.text": {
-   "type": "text",
-   "default": "The colours, by how much they are used",
-   "size": 44,
-   "lines": 1,
-   "width": 1120,
-   "limit": 38,
    "pages": [
     "palette"
    ],

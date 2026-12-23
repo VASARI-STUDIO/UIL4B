@@ -162,8 +162,8 @@ function breakName(s, face, size, w) {
 
 PAGES.files = page((P, g, ctx, th) => {
   const a4 = g.a4, G = GRID[k2(a4)], Ty = TYPE[k2(a4)], cl = fieldColours('ink'), man = exportManifest(th, !!ctx.free);
-  const mono = faceFor(th, 'mono', 400), nameLH = a4 ? 18 : 20, noteZ = 12;
-  let nameZ = a4 ? 12 : Ty.body;
+  const mono = faceFor(th, 'mono', 400), noteZ = 12;
+  let nameZ = a4 ? 12 : Ty.body, nameLH = a4 ? 18 : 20;
   const F = a4 ? { x: 0, y: 0, w: G.w, h: 4 * G.m } : { x: G.w - 4 * G.m, y: 0, w: 4 * G.m, h: G.h };
   const f = field(P, th, { ...F, kind: 'ink', a: bestCrop(th, G.m, F), id: 'p18f', m: G.m, nx: bestCrop(th, G.m, F).nx });
   let s = f.html;
@@ -175,20 +175,23 @@ PAGES.files = page((P, g, ctx, th) => {
   const tb = titleBlock(P, th, ctx.title, a4, sx, titleTop, sw, C.ink);
   s += tb.html;
   const listTop = a4 ? Math.round(titleTop + tb.h + 56) : 200, listEnd = a4 ? 12.5 * G.m : 648, gap = a4 ? 32 : 40, colW = (sw - gap) / 2;
+  const breakAll = () => {
+    for (;;) {
+      let over = false;
+      gs = groups.map((gr, i) => {
+        const span = i === 0 || [gr.dir, ...gr.files.map((fi) => fi.name)].some((n) => measure(n, mono, nameZ, 0) * padOf(mono) > colW), W = span ? sw : colW;
+        const brk = (n) => { const r = breakName(n, mono, nameZ, W); over = over || r.over; return r.ln; };
+        return { ...gr, span, W, dl: brk(gr.dir), fl: gr.files.map((fi) => brk(fi.name)) };
+      });
+      if (!over || nameZ <= 12) break;
+      nameZ--;
+    }
+  };
   const groups = [{ dir: man.zip, note: 'Every file below, in one download', files: [] }, ...man.groups];
   // A group spans the whole sheet (one row across both columns) when the zip heads the list (it is the first group) or when one of its names is wider than a column, so a long name is never broken.
   // Every name is broken at the page's name size, at its group's width; if a brace group alone is wider than its line the whole list steps down (to 12) and is measured again
   let gs;
-  for (;;) {
-    let over = false;
-    gs = groups.map((gr, i) => {
-      const span = i === 0 || [gr.dir, ...gr.files.map((fi) => fi.name)].some((n) => measure(n, mono, nameZ, 0) * padOf(mono) > colW), W = span ? sw : colW;
-      const brk = (n) => { const r = breakName(n, mono, nameZ, W); over = over || r.over; return r.ln; };
-      return { ...gr, span, W, dl: brk(gr.dir), fl: gr.files.map((fi) => brk(fi.name)) };
-    });
-    if (!over || nameZ <= 12) break;
-    nameZ--;
-  }
+  breakAll();
   const hang = 'padding-left:16px;text-indent:-16px;white-space:nowrap;';   // a wrapped name's later lines are indented 16
   const noteW = (gr) => measure(gr.note, faceFor(th, 'body', 500), noteZ, 0) * padOf(faceFor(th, 'body', 500));
   const fitsInline = (gr) => gr.dl.length === 1 && measure(gr.dl[0], mono, nameZ, 0) * padOf(mono) + 16 + noteW(gr) <= gr.W;
@@ -198,8 +201,9 @@ PAGES.files = page((P, g, ctx, th) => {
   const heightOf = (col, pitch) => (col.length ? col.reduce((a, gr) => a + headH(gr) + gr.fl.reduce((b, l) => b + (l.length - 1) * nameLH + pitch, 0) + GAPG, 0) - GAPG : 0);
   // the list is a run of segments: a spanning group is a row on its own; the groups between two spanning groups are split contiguously into two columns whose heights are closest.
   // One row pitch for the page: the largest of 32 to 22 at which the whole list fits (22 if none does)
-  const segs = [];
-  gs.forEach((gr) => { const last = segs[segs.length - 1]; if (gr.span) segs.push({ row: gr }); else if (last && last.cols) last.cols.push(gr); else segs.push({ cols: [gr] }); });
+  let segs;
+  const cut = () => { segs = []; gs.forEach((gr) => { const last = segs[segs.length - 1]; if (gr.span) segs.push({ row: gr }); else if (last && last.cols) last.cols.push(gr); else segs.push({ cols: [gr] }); }); };
+  cut();
   const avail = listEnd - listTop, plan = (p) => segs.map((sg) => {
     if (sg.row) return { ...sg, h: heightOf([sg.row], p) };
     let best = null;
@@ -212,6 +216,11 @@ PAGES.files = page((P, g, ctx, th) => {
   const total = (pl) => pl.reduce((a, sg) => a + sg.h, 0) + GAPG * (pl.length - 1);
   let pitch = 22, picked = plan(22);
   for (const p of [32, 30, 28, 26, 24, 22]) { const pl = plan(p); if (total(pl) <= avail) { pitch = p; picked = pl; break; } }
+  // a long name breaks its files over more lines: the list closes up until all of it is on the page
+  for (const z of [[12, 16, 18], [12, 16, 16], [11, 14, 14], [10, 13, 13]]) {
+    if (total(picked) <= avail) break;
+    [nameZ, nameLH, pitch] = z; breakAll(); cut(); picked = plan(pitch);
+  }
   const drawGroup = (gr, x0, y) => {
     s += rect(P, { x: x0, y: Math.round(y), w: gr.W, h: 1, bg: C.hair, cls: 'hl' });
     s += t(P, { id: 'text', f: 'm', x: x0, y: Math.round(y + 12), w: gr.W, size: nameZ, line: nameLH, wt: 400, c: C.ink, html: gr.dl.map(esc).join('<br>'), st: hang });

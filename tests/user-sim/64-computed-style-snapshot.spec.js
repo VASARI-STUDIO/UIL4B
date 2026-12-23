@@ -292,7 +292,7 @@ const ADDED_SELECTORS = {
     '.pl-pmv', '.pl-endq', '.pa-more', '.pa-more-h', '.pa-more-p', '.hpl-link', '.pa-help', '.hm-close',
     '.hm-close-in', '.hm-close-btns', '.hm-close-ghost', '.hm-close-cta', '.hm-close-icon', '.pl-bar', '.pl-bar-text',
     '.pl-bar-top', '.pl-bar-pro', '.pl-bar-sub', '.pl-bar-go', '.sp-footer', '.sp-footer--home',
-    '.sp-footer--no-page', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core', '.sp-footer-inner',
+    '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core', '.sp-footer-inner',
     '.sp-footer-grid', '.sp-footer-brand', '.sp-footer-say', '.sp-footer-links', '.sp-footer-col', '.sp-footer-col-h',
     '.sp-footer-col--legal', '.sp-footer-legal', '.sp-footer-copy', '.sp-footer-place', '.sp-footer-attrib',
     '.sp-footer-attrib-icon', '.sp-footer-mark', '.pl-t', '.pl-ink', '.pl-headpro', '.pl-headlabel', '.pl-pill',

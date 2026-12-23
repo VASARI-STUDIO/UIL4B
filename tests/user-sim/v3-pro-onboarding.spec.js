@@ -252,6 +252,24 @@ test.describe('onboarding kit, desktop 1440', () => {
     await context.close()
   })
 
+  // MUTATION: drop the document keydown effect in src/pages/Onboarding.jsx -> red: the key goes to the body and is lost.
+  test('9b Escape with nothing focused still returns one beat, and does nothing on the first', async ({ browser }) => {
+    const { context, page } = await open(browser, DESKTOP)
+    await toBeat(page, 3)
+    await expect.poll(() => isFocused(page, '#onb-name')).toBe(true)
+    const bareEscape = async () => { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Escape') }
+    await bareEscape()
+    await expect(h1(page)).toHaveText(BEATS[1])
+    await expect.poll(() => isFocused(page, '[data-go]')).toBe(true)
+    await bareEscape()
+    await expect(h1(page)).toHaveText(BEATS[0])
+    await expect.poll(() => isFocused(page, '[data-go]')).toBe(true)
+    await bareEscape()
+    await expect(h1(page)).toHaveText(BEATS[0])
+    await expect(page).toHaveURL(/\/onboarding/)
+    await context.close()
+  })
+
   test('10 failed save: the alert names the fix and keeps the kit', async ({ browser }) => {
     const { context, page } = await open(browser, DESKTOP, {}, AT_CAP)
     await hex(page).fill('#02677D')

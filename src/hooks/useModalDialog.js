@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { lockScroll } from '../utils/scrollLock.js'
 import { markScrollContainers } from '../utils/scrollContainment.js'
+import { useBackOnPhone } from './useCloseOnBack.js'
 
 // The keyboard contract every modal surface in the app owes its user: a focus
 // trap, Escape to close, the background scroll locked while it is open, and
@@ -44,7 +45,7 @@ function inClosedDetails(el) {
   return false
 }
 
-export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external } = {}) {
+export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external, back = true } = {}) {
   const own = useRef(null)
   const ref = external || own
   // The restore this hook still owes from its last cleanup — see the end of
@@ -67,6 +68,8 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
     initialFocusRef.current = initialFocus
     escapeRef.current = escape
   })
+  // Back closes it on a phone. `back: false` opts a dialog out.
+  useBackOnPhone(enabled && back, () => onCloseRef.current(), ref)
 
   useEffect(() => {
     if (!enabled) return undefined

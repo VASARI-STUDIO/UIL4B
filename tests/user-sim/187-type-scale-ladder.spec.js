@@ -42,7 +42,7 @@ test.describe('Type Scale · ladder, panel, sheet and default width', () => {
         }
         return { px: parseFloat(el.dataset.px), fs: parseFloat(getComputedStyle(text).fontSize), label: el.querySelector('.tsc-row-num').textContent, transforms }
       }))
-      expect(rows, 'four steps up, the base and one down').toHaveLength(6)
+      expect(rows, 'four steps up and the base').toHaveLength(5)
       if (w < 1024) {
         // A phone or a tablet prints the size at the width the preview opens on,
         // which is also the size the row is drawn at; nothing is fitted yet.
@@ -409,7 +409,7 @@ test.describe('Type Scale · source order, Tab order and screen order agree belo
     // The Preview item is a toolbar item on a phone, so the walk (which starts from the toolbar's last button) meets the width, then the rows.
     await expect(page.locator('[data-tool-toolbar] .tsc-preview-tb')).toHaveCount(1)
     expect(zones.slice(0, 2), walked).toEqual(['width', 'row'])
-    expect(stops.filter(s => s.zone === 'row'), walked).toHaveLength(6)
+    expect(stops.filter(s => s.zone === 'row'), walked).toHaveLength(5)
   })
 
   for (const [w, h] of [[1024, 800], [1200, 900], [1440, 900]]) {
@@ -450,7 +450,7 @@ test.describe('Type Scale · the ladder and its Preview button', () => {
     await expect(page.locator('#tsc-view-panel')).not.toHaveAttribute('role', 'tabpanel')
     await expect(page.locator('#tsc-view-panel')).toHaveAttribute('data-view', 'scale')
     await expect(page.locator('.tpv-host')).toHaveCount(0)
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    await expect(page.locator('.tsc-row')).toHaveCount(5)
     await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
   })
 

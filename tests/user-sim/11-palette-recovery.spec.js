@@ -351,7 +351,8 @@ test.describe('Palette Builder recovery and tool continuity', () => {
 
     await expect(paletteToolbar(page).getByRole('button', { name: /Contrast/i })).toHaveCount(0)
     // The AA chip on each colour (D:1032) is a free check: it prints the ratio.
-    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 on /)
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 with (light|dark) text/)
+    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toHaveAccessibleName(/:1 contrast with (light|dark) text$/)
 
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()

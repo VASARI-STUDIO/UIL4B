@@ -63,7 +63,8 @@ const download = (blob, filename) => {
  *   copy(formatId, { projectId, scope })  put a Code file on the clipboard: { ok, count, gated } (count is the
  *                                 number of tokens). Never asks for an account. Raises no toast.
  *   upgradeTarget(formatId, projectId)  where a Pro pick goes for this account: { to, checkout, pick, gate }
- *   reset()                       clear the notice, the error and the success line (a new pick)
+ *   reset()                       clear the notice, the error and the success line (a new pick). A 429's wait stays: it is the account's, not the pick's
+ *   cancel()                      stop the export being made: nothing downloads and the window it reserved closes
  *   busy, stage                   an export is running, and which step it is on (a BUSY_LABEL key)
  *   error                         a failure line; the dock shows it as an alert
  *   notice                        { lead, detail } for a finished export that has something to say
@@ -93,7 +94,7 @@ export default function useExportRunner() {
   // Which step a long export is on, for the button label: 'fonts' | 'building' | 'document' | 'pages'.
   const [stage, setStage] = useState('')
   const [done, setDone] = useState(null)
-  // Seconds left of a 429's Retry-After; 0 when there is no wait. One tick a second, cleared when the dialog unmounts or resets.
+  // Seconds left of a 429's Retry-After; 0 when there is no wait. One tick a second; a new pick does not clear it.
   const [retryIn, setRetryIn] = useState(0)
   // The error line a 429 put up, so the countdown can take back its own line (and only that one) when it ends.
   const limitLine = useRef('')
@@ -147,6 +148,10 @@ export default function useExportRunner() {
     ...resolveUpgradeTarget({ formatId, projectId, signedIn: Boolean(user) }),
     gate: gateOf(formatId),
   })
+
+  // The export being made: its AbortController and the print window it reserved. Null when there is none.
+  const job = useRef(null)
+  useEffect(() => () => { job.current?.control.abort() }, [])
 
   // A line that stops an export before it starts.
   const stop = (line) => {
@@ -250,6 +255,9 @@ export default function useExportRunner() {
     // The file this export handed over, and whether a print window is showing it.
     let savedFile = ''
     let opened = false
+    const control = new AbortController()
+    const { signal } = control
+    job.current = { control, closeWindow: () => closePrintWin() }
     try {
       if (themed) {
         // A themed file: the server builds it in the chosen theme. A zip is saved under the name the dialog lists (themedZipName); a print row is written
@@ -260,7 +268,8 @@ export default function useExportRunner() {
         // A kit takes the project's name as typed, with no stand-in: the server falls back to the identity name, then "Your brand", as for the preview.
 
         const kitEdits = await kitEditsToSend(projectId, theme, user?.uid)
-        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: fileProject, page, kitEdits }, { loadAuth: loadAuthSdk })
+        const answer = await requestThemeExport({ theme, row: themed.row, format: themed.format, design, projectName: fileProject, page, kitEdits }, { loadAuth: loadAuthSdk, signal })
+        if (signal.aborted) { closePrintWin(); return { status: 'cancelled' } }
         if (!mounted.current) { closePrintWin(); return { status: 'unmounted' } }
         if (answer.status !== 'ok') {
           // A 429 that said how long to wait: the button counts it down instead of staying live for a click that will be refused again.
@@ -277,8 +286,9 @@ export default function useExportRunner() {
           // Every page of the print document drawn at 2x. A browser that cannot draw it says so (PagesRasterError); nothing fails silently.
           setStage('pages')
           const { renderPagePngs, zipPagePngs } = await import('../utils/pagesRaster')
-          const pngs = await renderPagePngs(answer.html)
+          const pngs = await renderPagePngs(answer.html, { signal })
           const zip = await zipPagePngs(pngs)
+          if (signal.aborted) return { status: 'cancelled' }
           if (!mounted.current) return { status: 'unmounted' }
           savedFile = download(zip, themedZipName(fileProject, format, theme))
         } else {
@@ -315,6 +325,7 @@ export default function useExportRunner() {
       // The dialog stays open on failure: closing it would leave the user with
       // no file and no explanation, which reads as the button doing nothing.
       closePrintWin()
+      if (signal.aborted) return { status: 'cancelled' }
       if (!mounted.current) return { status: 'failed' }
       setBusy(false)
       setStage('')
@@ -326,6 +337,8 @@ export default function useExportRunner() {
         return { status: 'pro-required' }
       }
       return { status: 'failed' }
+    } finally {
+      if (job.current?.control === control) job.current = null
     }
   }
 
@@ -333,23 +346,37 @@ export default function useExportRunner() {
   // (the account gate and the plan wait both await before it) would reserve a
   // second window and send a second request. The ref is set synchronously, so
   // the second call sees it at once; state would not be updated yet.
-  const exporting = useRef(false)
+  const exporting = useRef(null)
   const run = async (formatId, { projectId, theme, signIn, page } = {}) => {
     if (exporting.current) return { status: 'busy' }
-    exporting.current = true
+    const turn = {}
+    exporting.current = turn
     // Signed out, the account gate may create a new account; onboarding waits
     // until this export has saved its file.
     const release = user ? null : holdOnboardingForExport()
     try { return await runExport(formatId, projectId, theme, signIn, page) } finally {
-      exporting.current = false
+      // A cancelled export has already given up its turn.
+      if (exporting.current === turn) exporting.current = null
       if (release) release()
     }
   }
 
-  const reset = () => { setError(''); setNotice(null); setDone(null); setStage(''); setRetryIn(0) }
+  const cancel = () => {
+    const now = job.current
+    if (!now) return
+    job.current = null
+    exporting.current = null
+    now.control.abort()
+    now.closeWindow()
+    setBusy(false)
+    setStage('')
+    setNotice({ lead: 'Export cancelled.', detail: 'Nothing was downloaded.' })
+  }
+
+  const reset = () => { setError(''); setNotice(null); setDone(null); setStage('') }
 
   // True when the server refused this file (in this theme) for want of a Pro plan while this dialog was open.
   const isRefused = (formatId, theme) => Boolean(refused) && refused === refusedKey(formatId, theme)
 
-  return { run, busy, stage, error, notice, done, reset, upgradeTarget, retryIn, isRefused }
+  return { run, busy, stage, error, notice, done, reset, cancel, upgradeTarget, retryIn, isRefused }
 }

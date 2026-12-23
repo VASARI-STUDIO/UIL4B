@@ -269,7 +269,7 @@ test('the hub lists palette submissions so a sent palette no longer reads Not se
 
 test('withdrawing a palette deletes its server document when it has one', () => {
   const hub = read('src/components/community/useCommunityHub.js')
-  assert.match(hub, /if \(row\.docId\) await deleteSubmission\(row\.docId\)/)
+  assert.match(hub, /if \(row\.docId\) \{\s*const \{ deleteSubmission \} = await loadCommunityQueue\(\)\s*await deleteSubmission\(row\.docId\)\s*\}/)
   assert.match(hub, /setPaletteServer\(\(prev\) => prev\.filter\(\(s\) => s\.id !== row\.id\)\)/)
 })
 

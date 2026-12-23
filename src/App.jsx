@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from 'react'
-import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType, matchPath } from 'react-router-dom'
 import PillNav from './components/PillNav'
 import { suppressPhoneBar } from './components/nav/PhoneTabBar'
 import Toast from './components/Toast'
@@ -11,6 +11,8 @@ import BillingBanner from './components/BillingBanner'
 import NoticeStack from './components/NoticeStack'
 import { useToast } from './hooks/useToast'
 import { forgetSupportSenders } from './utils/supportRequest'
+import { claimDrafts } from './utils/keptValues'
+import { dropAltKept } from './utils/altTextStore'
 import { useClipboard } from './hooks/useClipboard'
 import useSmoothScroll, { getLenis } from './hooks/useSmoothScroll'
 import { landOnHash } from './utils/hashLanding'
@@ -30,6 +32,7 @@ import { LoginPromptProvider } from './contexts/LoginPromptContext'
 import { TOOL_VOTES_ON } from './data/toolVotes'
 import { ProModalProvider } from './contexts/ProModalContext'
 import { ProLayerProvider } from './contexts/ProLayerContext'
+import { SaveOverProvider } from './contexts/SaveOverContext'
 import { useFirestoreSync } from './hooks/useFirestoreSync'
 import { useSessionHint } from './hooks/useSessionHint'
 import useOnboardingHold from './hooks/useOnboardingHold'
@@ -174,7 +177,7 @@ function RequireAuth({ children }) {
   // to /login because onAuthStateChanged hasn't fired yet.
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+      <div data-auth-wait style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
         <div className="fg-loader" />
       </div>
     )
@@ -204,7 +207,7 @@ function RequireAdmin({ children, notFound = false }) {
   useEffect(() => { openFirebaseGate() }, [])
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
+      <div data-auth-wait style={{ display: 'flex', justifyContent: 'center', padding: 80 }}>
         <div className="fg-loader" />
       </div>
     )
@@ -246,7 +249,11 @@ function AppInner({ toast }) {
   useEffect(() => {
     if (authLoading) return
     const uid = authUser?.uid || null
-    if (sendersAccount.current && uid !== sendersAccount.current) forgetSupportSenders()
+    if (sendersAccount.current && uid !== sendersAccount.current) {
+      forgetSupportSenders()
+      dropAltKept()
+    }
+    claimDrafts(uid)
     sendersAccount.current = uid
   }, [authUser?.uid, authLoading])
   const copy = useClipboard(toast)
@@ -424,8 +431,11 @@ function AppInner({ toast }) {
   }, [location, navigationType])
 
   useEffect(() => {
-    trackPageView(location.pathname)
-    trackSessionPage(location.pathname)
+    // A later onboarding step is a history entry on the same page, not a new view.
+    if (!(location.state?.beat > 1)) {
+      trackPageView(location.pathname)
+      trackSessionPage(location.pathname)
+    }
     // Titles/descriptions for real destinations only. Legacy redirect-only paths
     // (/dashboard, /resources, /docs-*) are intentionally absent — they render a
     // <Navigate> and inherit their target's metadata, so an entry here would only
@@ -444,7 +454,9 @@ function AppInner({ toast }) {
     // The dev sheet has no metadata entry on purpose (routeMetaMap is shipped),
     // so it is cleared here the same way, and only where the route exists.
     const devSheetPage = DEV_SHEET && location.pathname.replace(/\/+$/, '') === '/dev/components'
-    const missing = !roadmapPage && !devSheetPage && isUnknownRoute(location.pathname)
+    // A param route with no metadata entry: a real page, still kept out of search.
+    const specimenPage = !!matchPath('/create/icons/:name/styles', location.pathname)
+    const missing = !roadmapPage && !devSheetPage && !specimenPage && isUnknownRoute(location.pathname)
     // THE LOOKUP KEY IS NORMALISED, and it has to be, because the other two
     // readers of this same pathname already are: canonicalUrl() strips a
     // trailing slash (routeMeta.js) and so does isUnknownRoute() one line
@@ -703,6 +715,8 @@ function AppInner({ toast }) {
               {CLIENT_REDIRECT_ROUTES.map(([from, to]) => (
                 <Route key={from} path={from} element={<LegacyRedirect to={to} />} />
               ))}
+              {/* The British spelling of a tool address. */}
+              <Route path="/create/semantic-colour" element={<LegacyRedirect to="/create/semantic-color" />} />
 
               {/* Curated gradient gallery — copy CSS or hand a gradient to the
                   Gradient Generator (?gs= scheme). Renders inside the app-shell. */}
@@ -848,7 +862,7 @@ export default function App() {
             a crash is a recovery screen rather than a blank page. The shell
             keeps its own boundary inside <main> so the nav survives there. */}
         <RouteErrorBoundary resetKey={pathname} outer>
-          {maintenanceOn() ? <MaintenanceShell /> : <AppInner toast={toast} />}
+          {maintenanceOn() ? <MaintenanceShell /> : <SaveOverProvider toast={toast}><AppInner toast={toast} /></SaveOverProvider>}
         </RouteErrorBoundary>
         <Toast message={message} visible={visible} type={type} onDismiss={dismiss} action={toastAction} onHold={holdToast} onRelease={releaseToast} />
         {/* Mounted out here rather than inside AppInner's shell: every Create

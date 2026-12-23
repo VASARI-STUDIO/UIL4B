@@ -1,4 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useDeferredValue } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useStored } from '../utils/keptValues'
 import usePopover from '../hooks/usePopover'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
@@ -59,9 +61,11 @@ const CATEGORY_OPTIONS = [
 
 
 export default function EmojiLibrary({ onCopy }) {
-  const [search, setSearch] = useState('')
+  // The search is kept in the address (?q=), as the Icon library's is, so a reload or a shared link keeps it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [activeCat, setActiveCat] = useState(null)
-  const [skinTone, setSkinTone] = useState('')
+  const [skinTone, setSkinTone] = useStored('vs-emoji-tone', '', { accept: tone => TONES.includes(tone) })
   const [toneOpen, setToneOpen] = useState(false)
   // The emoji whose detail dialog is open (the untoned catalogue character), or null.
   const [detail, setDetail] = useState(null)
@@ -70,7 +74,7 @@ export default function EmojiLibrary({ onCopy }) {
   // second search in the same session is ready on the first render, with no
   // loading flash for an index that is already in memory.
   const [index, setIndex] = useState(getLoadedEmojiIndex)
-  const [indexState, setIndexState] = useState(() => (getLoadedEmojiIndex() ? 'ready' : 'idle'))
+  const [indexState, setIndexState] = useState(() => (getLoadedEmojiIndex() ? 'ready' : normaliseQuery(search) ? 'loading' : 'idle'))
   // The skin-tone popover is a non-modal disclosure like every other popover
   // in the app, so it takes the shared contract (Escape, outside press,
   // focus in, tab out) — and, the reason it moved here: EDGE FLIPPING. Its
@@ -87,6 +91,15 @@ export default function EmojiLibrary({ onCopy }) {
   const [sort] = useLibrarySort()
   const byName = sort === 'az' || sort === 'za'
 
+  const fetchIndex = useCallback(() => {
+    loadEmojiIndex().then(
+      (loaded) => { setIndex(loaded); setIndexState('ready') },
+      // "You are offline" and "that request failed" get different messages and
+      // different recovery. Both beat a search box that silently does nothing.
+      () => setIndexState(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error'),
+    )
+  }, [])
+
   // Fetch the index. Called on focus, so it is normally resolved before the
   // first keystroke, and again on each keystroke as a backstop for anyone who
   // reaches the field without a focus event — paste, autofill, or a browser
@@ -95,13 +108,25 @@ export default function EmojiLibrary({ onCopy }) {
   const requestIndex = useCallback(() => {
     if (getLoadedEmojiIndex()) return
     setIndexState('loading')
-    loadEmojiIndex().then(
-      (loaded) => { setIndex(loaded); setIndexState('ready') },
-      // "You are offline" and "that request failed" get different messages and
-      // different recovery. Both beat a search box that silently does nothing.
-      () => setIndexState(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error'),
-    )
-  }, [])
+    fetchIndex()
+  }, [fetchIndex])
+
+  // A page opened with a search already in its address needs the index without a focus or a keystroke.
+  const [openedWithSearch] = useState(!!query)
+  useEffect(() => { if (openedWithSearch && !getLoadedEmojiIndex()) fetchIndex() }, [openedWithSearch, fetchIndex])
+
+  // Written once typing pauses, and never while the detail dialog is open: the dialog owns the
+  // current history entry then.
+  useEffect(() => {
+    if (detail || (searchParams.get('q') || '') === search.trim()) return undefined
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(window.location.search)
+      if (search.trim()) next.set('q', search.trim())
+      else next.delete('q')
+      setSearchParams(next, { replace: true, preventScrollReset: true })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search, detail, searchParams, setSearchParams])
 
   // A search produces ONE flat ranked list, not categories. Re-grouping ranked
   // results by category would bury the best match again — the exact fault this
@@ -177,7 +202,7 @@ export default function EmojiLibrary({ onCopy }) {
   }), [search, handleSearch, requestIndex])
 
   const toggleTone = useCallback(() => setToneOpen(o => !o), [])
-  const pickTone = useCallback((tone) => { setSkinTone(tone); setToneOpen(false) }, [])
+  const pickTone = useCallback((tone) => { setSkinTone(tone); setToneOpen(false) }, [setSkinTone])
   const toneAction = useMemo(() => (
     <>
     {/* Skin tone lives in a compact popover instead of six inline buttons —

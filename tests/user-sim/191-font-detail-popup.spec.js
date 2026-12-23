@@ -223,10 +223,10 @@ test.describe('Font Gallery pop-up: the action bar', () => {
     const tabs = dialog.getByRole('tablist', { name: 'About Inter' })
     await expect(tabs.getByRole('tab')).toHaveText(['Specimen', 'About', 'Examples', 'In use'])
     await expect(tabs.getByRole('tab', { name: 'Specimen' })).toHaveAttribute('aria-selected', 'true')
-    await expect(dialog.getByRole('heading', { name: 'Every weight, in your words' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Every weight', exact: true })).toBeVisible()
     await tabs.getByRole('tab', { name: 'About' }).click()
     await expect(tabs.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true')
-    await expect(dialog.getByRole('heading', { name: 'Every weight, in your words' })).toHaveCount(0)
+    await expect(dialog.getByRole('heading', { name: 'Every weight', exact: true })).toHaveCount(0)
     await expect(dialog.locator('section.fdx-licence')).toBeVisible()
   })
 

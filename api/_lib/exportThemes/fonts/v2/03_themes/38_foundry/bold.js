@@ -60,7 +60,8 @@ export const palette = page((theme) => theme.ground, (P, g, theme, K) => {
       s += t(P, { fixed: true, f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
     } else {
       const ty = y + Math.round((h - 24) / 2);
-      s += t(P, { id: 'text-b', x: m, y: ty, w: a4 ? 150 : 200, size: 16, line: 24, wt: 500, c: T.ink, h: c.name });
+      const nw = a4 ? 150 : 200, face = faceFor(theme, 'body', 500), ns = [16, 15, 14, 13, 12].find((z) => measure(c.name, face, z) <= nw - 2), nl = ns ? 24 : 16;   // a long name is set smaller to stay on one line; past 12 px it takes two
+      s += t(P, { id: 'text-b', x: m, y: ns ? ty : y + Math.round((h - 32) / 2), w: nw, size: ns || 12, line: nl, st: ns ? 'white-space:nowrap;' : undefined, wt: 500, c: T.ink, h: c.name });
       s += t(P, { id: 'job-b', x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
       s += t(P, { fixed: true, f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
     }
@@ -138,7 +139,7 @@ const ICON = (kind, c, px) => {
 };
 // Info: the palette's blue (hue 200 to 270) if it has one, else the first palette colour that sits 40 degrees or more from the three status hues, else ink
 const infoColour = (theme, K) => {
-  if (theme.status) return theme.status.light.info.hex;   // the project's own information colour, at its Base step
+  if (theme.status) return theme.status.light.info.base;   // the project's own information colour, at its Base step
   const R = theme.roles.light, hs = [R.success, R.warning, R.danger].map((h) => oklch(h).h), far = (h) => hs.every((x) => Math.min(Math.abs(h - x), 360 - Math.abs(h - x)) >= 40);
   const A = accents(theme), pick = A.find((h) => { const o = oklch(h); return o.h >= 200 && o.h <= 270; }) ?? A.find((h) => far(oklch(h).h)) ?? K.ink;
   return ensureContrast(pick, theme.ground, 4.5);
@@ -146,7 +147,7 @@ const infoColour = (theme, K) => {
 
 // ---- pairs: Success, Warning, Error, Info as four full-width bands, name large, hex, the icon
 export const cPairs = page((theme) => theme.ground, (P, g, theme, K) => {
-  const R = theme.roles.light, a4 = g.a4, top = 72, H = g.h - 48 - top, bh = H / 4, m = g.margin;
+  const own = theme.status?.light, R = own ? { success: own.success.base, warning: own.warning.base, danger: own.danger.base } : theme.roles.light, a4 = g.a4, top = 72, H = g.h - 48 - top, bh = H / 4, m = g.margin;
   const rows = [
     ['Success', R.success, 'tick', 'Saved, done, correct'],
     ['Warning', R.warning, 'alert', 'Look at this soon'],
@@ -219,7 +220,7 @@ export const cDevice = page((theme) => theme.ground, (P, g, theme, K) => {
   const cells = [
     ['Primary button', (x, y) => pill(x, y, 264, 80, R.action, null, 'Continue', R.actionLabel)],
     ['Quiet button', (x, y) => pill(x, y, 264, 80, undefined, R.text, 'Cancel', R.text)],
-    ['Text field', (x, y) => t(P, { id: 'email', x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { id: 'hello-yourbrand', x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'hello at yourbrand' })],
+    ['Text field', (x, y) => t(P, { id: 'email', x, y, size: 16, line: 24, wt: 500, c: R.text, h: 'Email' }) + rect(P, { x, y: y + 32, w: fw, h: 80, r: FR, bg: R.raised, st: `box-shadow:inset 0 0 0 3px ${R.focus};` }) + t(P, { id: 'hello-yourbrand', x: x + 28, y: y + 32 + 20, size: 24, line: 40, c: R.textSoft, h: 'name@example.com' })],
     ['Tick box', (x, y) => [['Remember me', true], ['Send me a copy', false]].map(([lb, on], i) => {
       const yy = y + i * 72;
       return rect(P, { id: 'box', x, y: yy, w: 56, h: 56, r: 16, bg: on ? R.action : R.raised, st: `box-shadow:inset 0 0 0 3px ${on ? R.action : R.text};`, html: on ? `<svg width="56" height="56" viewBox="0 0 56 56"><path d="M15 29 24 38 41 19" fill="none" stroke="${R.actionLabel}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '' }) + t(P, { id: 'text-b', x: x + 80, y: yy + 8, size: 28, line: 40, c: R.text, h: lb });

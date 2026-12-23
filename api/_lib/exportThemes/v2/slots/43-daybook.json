@@ -382,62 +382,6 @@
     "project"
    ]
   },
-  "booking.price": {
-   "type": "text",
-   "default": "Price",
-   "size": 16,
-   "lines": 1,
-   "width": 64,
-   "limit": 6,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "booking.price2": {
-   "type": "text",
-   "default": "Price",
-   "size": 16,
-   "lines": 1,
-   "width": 64,
-   "limit": 6,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "booking.price3": {
-   "type": "text",
-   "default": "Price",
-   "size": 16,
-   "lines": 1,
-   "width": 64,
-   "limit": 6,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "booking.price4": {
-   "type": "text",
-   "default": "Price",
-   "size": 16,
-   "lines": 1,
-   "width": 64,
-   "limit": 6,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "booking.text": {
    "type": "text",
    "default": "Book a studio hour",
@@ -525,20 +469,6 @@
    ],
    "shapes": [
     "sample",
-    "project"
-   ]
-  },
-  "booking.text-e": {
-   "type": "text",
-   "default": "Price",
-   "size": 24,
-   "lines": 1,
-   "width": 90,
-   "limit": 5,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
     "project"
    ]
   },
@@ -689,20 +619,6 @@
    ],
    "shapes": [
     "sample"
-   ]
-  },
-  "booking.text-j": {
-   "type": "text",
-   "default": "Price",
-   "size": 24,
-   "lines": 1,
-   "width": 90,
-   "limit": 5,
-   "pages": [
-    "booking"
-   ],
-   "shapes": [
-    "project"
    ]
   },
   "booking.text-k": {
@@ -2714,7 +2630,8 @@
     "files"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "files.text-d": {
@@ -2753,7 +2670,7 @@
    "size": 13,
    "lines": 1,
    "width": 436,
-   "limit": 43,
+   "limit": 19,
    "pages": [
     "files"
    ],
@@ -2768,7 +2685,7 @@
    "size": 13,
    "lines": 1,
    "width": 436,
-   "limit": 43,
+   "limit": 19,
    "pages": [
     "files"
    ],
@@ -2788,8 +2705,7 @@
     "files"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "files.text-d14": {
@@ -3249,7 +3165,8 @@
     "files"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "files.text-g": {
@@ -3393,7 +3310,8 @@
     "files"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "files.text-i": {
@@ -3467,7 +3385,8 @@
     "files"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "files.text-j": {
@@ -3611,8 +3530,7 @@
     "files"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "files.text-k14": {
@@ -6776,6 +6694,21 @@
    ],
    "brand": "colour-alias"
   },
+  "palette.text-b10": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 618,
+   "limit": 60,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour-alias"
+  },
   "palette.text-b2": {
    "type": "text",
    "default": "Chalk",
@@ -6917,6 +6850,21 @@
    ],
    "brand": "colour"
   },
+  "palette.text-d10": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 2,
+   "width": 84,
+   "limit": 16,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
   "palette.text-d2": {
    "type": "text",
    "default": "Chalk",
@@ -7002,7 +6950,7 @@
    "default": "Colour name",
    "size": 16,
    "lines": 2,
-   "width": 76,
+   "width": 84,
    "limit": 16,
    "pages": [
     "palette"
@@ -7017,7 +6965,7 @@
    "default": "Colour name",
    "size": 16,
    "lines": 2,
-   "width": 76,
+   "width": 84,
    "limit": 16,
    "pages": [
     "palette"
@@ -7032,7 +6980,7 @@
    "default": "Colour name",
    "size": 16,
    "lines": 2,
-   "width": 76,
+   "width": 84,
    "limit": 16,
    "pages": [
     "palette"

@@ -22,13 +22,10 @@ test('the client sends only the design fields the documents read, with the accou
   assert.equal(seen[0].init.headers.Authorization, 'Bearer tok')
   const body = JSON.parse(seen[0].init.body)
   assert.equal(body.format, 'guidelines')
-  assert.equal(body.design.states, undefined, 'the whole-kit request carries no status roles')
-  assert.equal(body.design.tints, undefined, 'the whole-kit request carries no tints')
-  const withTool = documentDesign({ ...DESIGN, states: { success: 2 }, tints: { scale: ['#FAF0FF'], lumBias: 1 } }, { withTool: true })
-  assert.deepEqual(withTool.states, { success: 2 }, 'the kit-page request sends the chosen status roles')
-  assert.deepEqual(withTool.tints, { scale: ['#FAF0FF'] }, 'and only the scale of the tints')
+  assert.deepEqual(body.design.states, { success: 2 }, 'the chosen status roles are sent')
+  assert.deepEqual(body.design.tints, { scale: ['#FAF0FF'] }, 'and only the scale of the tints')
   assert.equal(body.design.name, undefined)
-  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'typeScale'])
+  assert.deepEqual(Object.keys(documentDesign(null)).sort(), ['fonts', 'gradient', 'identity', 'logo', 'palette', 'states', 'tints', 'typeScale'])
 })
 
 test('of the identity only the description is sent: trimmed, folded, capped at 280, and absent when blank', () => {

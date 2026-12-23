@@ -66,8 +66,8 @@ test.describe('Type Scale Generator', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Type Scale', exact: true })).toBeAttached()
     await showTypeScaleLadder(page)
-    // Default scale: 4 steps up + base + 1 down.
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    // Default scale: 4 steps up + base. A step below 15px would be 9.27px, too small to read.
+    await expect(page.locator('.tsc-row')).toHaveCount(5)
 
     // The five-up `.tsc-status` figure strip is gone (#type-scale-ui-overhaul);
     // the two numbers it reported are the two live controls in `.tsc-scale-bar`
@@ -79,7 +79,7 @@ test.describe('Type Scale Generator', () => {
     // replaces and it is why it is not replaced in kind.
     await expect(page.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     await expect(page.getByLabel('Scale ratio')).toHaveAttribute('value', '1.618')
-    await expect(page.locator('.tsc-scale-range')).toHaveText('6 steps, 9.27px to 102.8px')
+    await expect(page.locator('.tsc-scale-range')).toHaveText('5 steps, 15px to 102.8px')
 
     // The ratio genuinely drives the maths: a smaller ratio must move the top step.
     // 15 × 1.618^4 = 102.8 and 15 × 1.5^4 = 75.94, both exact to two decimals,
@@ -649,7 +649,9 @@ test.describe('Font Gallery', () => {
     await page.locator('.fg-card-open').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('tab')).toHaveCount(0)
+    // Examples loads late and brings its own two scene tabs; wait for it, then look for tabs anywhere else.
+    await expect(dialog.locator('#fgd-examples').getByRole('tab')).toHaveCount(2)
+    await expect(dialog.locator('[role="tab"]:not(#fgd-examples [role="tab"])')).toHaveCount(0)
 
     const inside = () => dialog.evaluate((el) => el.contains(document.activeElement))
     const reached = new Set()
@@ -672,7 +674,7 @@ test.describe('Font Gallery', () => {
     await page.getByLabel('Search font families').fill('zzzzzznotafont')
     await expect(page.locator('.fg-empty')).toBeVisible()
     await expect(page.locator('.fg-card')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.locator('.fg-empty').getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card').first()).toBeVisible()
   })
 
@@ -1052,7 +1054,7 @@ test.describe('typography hand-offs', () => {
     // The slot is one-consumption and in-memory only: a fresh load has no draft,
     // so the tool opens on the saved kit rather than someone else's leftovers.
     await showTypeScaleLadder(page)
-    await expect(page.locator('.tsc-row')).toHaveCount(6)
+    await expect(page.locator('.tsc-row')).toHaveCount(5)
     await expect(page.locator('.toast.show')).toHaveCount(0)
   })
 })
@@ -1297,6 +1299,13 @@ test.describe('the font picker is browsable', () => {
       const clipped = seen.filter((s) => s.clipped || s.overflowing)
       expect(clipped.map((s) => `${s.name} ${s.lines} lines in a ${s.clamp}-line clamp @${s.px}px`),
         `@${width}: these specimens are trimmed or overflow their tile`).toEqual([])
+
+      // Close what is open before the next width: an open sheet holds a history
+      // entry on a phone, and widening the window hands it back mid-load.
+      while (await page.getByRole('dialog').count()) {
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(400)
+      }
 
       // And the specimen is still SET at a readable size rather than shrunk to
       // fit — the other way this could go green.

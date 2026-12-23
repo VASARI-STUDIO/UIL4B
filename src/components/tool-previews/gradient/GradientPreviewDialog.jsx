@@ -6,6 +6,7 @@
 // The frame carries the Check text toggle (controlled here), the headline flag, the Copy CSS
 // action and the overlay that holds the ring and the two fixes.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEscapeLayer } from '../../palette/escapeLayer'
 import PreviewStage from '../PreviewStage.jsx'
 import ToolIcon from '../../tool/ToolIcon'
 import { HeroScene, SocialScene, IconScene, SpecScene } from './scenes.jsx'
@@ -40,6 +41,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const [moved, setMoved] = useState(false)
   const [scrimOn, setScrimOn] = useState(false)
   const [top, setTop] = useState(null)
+  const [fixing, setFixing] = useState(false)
   const [geom, setGeom] = useState(null)
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
@@ -90,6 +92,11 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
     return () => { ro.disconnect(); panes.removeEventListener('scroll', measure, true) }
   }, [hero, check, geom, top, scrimOn, layout, theme, scene.id])
 
+  const closeFixes = useCallback(() => {
+    setFixing(false)
+    host.current?.querySelector('.gpv-fix')?.focus()
+  }, [])
+
   const copy = async () => {
     const withScrim = hero && scrim ? `${g.cssCode}\n\n${scrimCss(scrim.colour, scrim.opacity)}` : g.cssCode
     const ok = await onCopy(withScrim)
@@ -107,26 +114,40 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
   const failing = Boolean(result && !result.ok)
   const showFixes = hero && check && result && (failing || moved || scrimOn)
-  const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH - (phone ? MORE_BAND : 0) : true
+  const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH : true
 
   const flag = hero && result && check ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
+  const inDock = phone && showFixes
+  const copyLabel = hero && scrim ? 'Copy CSS with scrim' : 'Copy CSS'
   const copyButton = (
-    <button type="button" className="gpv-copy" onClick={copy}>
-      <ToolIcon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Copied' : hero && scrim ? 'Copy CSS with scrim' : 'Copy CSS'}
+    <button type="button" className="gpv-copy" onClick={copy} aria-label={inDock && !copied ? copyLabel : undefined}>
+      <ToolIcon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Copied' : inDock ? 'Copy CSS' : copyLabel}
     </button>
   )
+  const fixes = (
+    <>
+      <button type="button" aria-pressed={moved} onClick={toggleMove}>Move text up</button>
+      <button type="button" aria-pressed={scrimOn} onClick={() => setScrimOn((v) => !v)}>Add scrim</button>
+    </>
+  )
+  // A phone has no room beside the hero, so the result is in the footer line and the fixes take over the
+  // dock's row: the headline stays in view while it changes, and Fix text turns into Done where it stands.
+  const dockActions = inDock ? (
+    <>
+      <button type="button" className="gpv-copy gpv-fix" aria-expanded={fixing} onClick={() => setFixing((v) => !v)}>{fixing ? 'Done' : 'Fix text'}</button>
+      {fixing ? <div className="gpv-dockfixes" role="group" aria-label="Fix text">{fixes}</div> : copyButton}
+    </>
+  ) : copyButton
+  useEscapeLayer(Boolean(inDock && fixing), closeFixes)
   const overlay = hero && check && ring ? (
     <div className="gpv-layer" style={phone ? { bottom: MORE_BAND, overflow: 'hidden' } : undefined}>
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
-      <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: phone ? 4 : 12 }) }}>
-        {result && <p role="status">{checkMessage(result, g.type)}<span className={phone ? 'sr-only' : undefined}>{checkMethod(result)}</span></p>}
-        {showFixes && (
-          <div className="gpv-fixes">
-            <button type="button" aria-pressed={moved} onClick={toggleMove}>Move text up</button>
-            <button type="button" aria-pressed={scrimOn} onClick={() => setScrimOn((v) => !v)}>Add scrim</button>
-          </div>
-        )}
+      {phone ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
+      <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
+        {result && <p role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>}
+        {showFixes && <div className="gpv-fixes">{fixes}</div>}
       </div>
+      )}
     </div>
   ) : null
 
@@ -147,11 +168,11 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
           fill={scene.fill}
           railHeading={railHeading}
           note={note}
-          checkLabel={hero ? 'Check text' : ''}
+          checkLabel={hero && !(inDock && fixing) ? 'Check text' : ''}
           check={check}
           onCheckChange={setCheck}
           flag={flag}
-          footerActions={copyButton}
+          footerActions={dockActions}
           overlay={overlay}
         />
     </div>

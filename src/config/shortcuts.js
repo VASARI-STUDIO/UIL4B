@@ -31,6 +31,9 @@
 /** Opens the command palette. PillNav.jsx binds it; /info prints it. */
 export const SEARCH_KEY = '/'
 
+/** The chord that opens the same search, as the header prints it. PillNav.jsx binds it (⌘K on a Mac). */
+export const SEARCH_CHORD = 'Ctrl K'
+
 /** Rolls a fresh random palette. Bound in PaletteBuilder.jsx on `e.code`. */
 export const PALETTE_ROLL_KEY = 'Space'
 
@@ -49,7 +52,7 @@ export const DISMISS_KEY = 'Esc'
  */
 export const DOCUMENTED_SHORTCUTS = [
   {
-    keys: [SEARCH_KEY],
+    keys: [SEARCH_KEY, SEARCH_CHORD],
     what: 'command palette',
     file: 'src/components/PillNav.jsx',
     // The handler reads SEARCH_KEY rather than a literal, which is the point of

@@ -276,22 +276,15 @@
   .sp-footer--home .sp-footer-inner { padding-bottom: 0; }
   .sp-footer--home .sp-footer-grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-top: 32px; }
   .sp-footer--home .sp-footer-say { font-size:calc(22px * var(--ws-t,1)); max-width: 14ch; }
-  .sp-footer.sp-footer--home .sp-footer-links {
-    display: grid;
-    columns: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 16px;
-  }
-  .sp-footer.sp-footer--home .sp-footer-col { padding-bottom: 0; }
+  /* Two stacks of whole columns in reading order, balanced by the browser, so a
+     short group is not left beside a tall gap. */
+  .sp-footer.sp-footer--home .sp-footer-links { display: block; columns: 2; column-gap: 16px; }
+  .sp-footer.sp-footer--home .sp-footer-col { break-inside: avoid; padding-bottom: 28px; }
   .sp-footer.sp-footer--home .sp-footer-col--legal { display: block; }
-  /* /tools and /mobile have three columns: Tools over Legal on the left, the
-     longer Explore beside them, so Legal does not wait for Explore to end. */
-  .mkt .sp-footer--no-page .sp-footer-links > .sp-footer-col:nth-of-type(2) { grid-column: 2; grid-row: 1 / span 2; }
-  .mkt .sp-footer--no-page .sp-footer-col--legal { grid-column: 1; grid-row: 2; }
   .sp-footer--home .sp-footer-col-h { display: block; min-height: 0; padding-bottom: 0; font-size:calc(13px * var(--ws-t,1)); }
   .sp-footer--home .sp-footer-col ul { margin-top: 8px; gap: 0; }
   .sp-footer.sp-footer--home .sp-footer-col a { display: flex; min-height: 44px; }
-  .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 .35em; margin-top: 24px; }
+  .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 20px; margin-top: 24px; }
   .sp-footer.sp-footer--home .sp-footer-legal > * { display: flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a,
   .sp-footer.sp-footer--home .app-footer-note { display: inline-flex; align-items: center; min-height: 44px; }
@@ -326,16 +319,6 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 /* /plans and /mobile drop the "This page" column, so the headline line has
    four columns instead of five, four across on a tablet. Phones keep the
    single-column stack above. */
-@media (min-width: 1024px) {
-  .sp-footer--home.sp-footer--no-page .sp-footer-grid {
-    grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 768px) and (max-width: 1023px) {
-  .sp-footer--home.sp-footer--no-page .sp-footer-grid {
-    grid-template-columns: repeat(4, minmax(max-content, 1fr));
-  }
-}
 
 /* ── Light theme: /tools and /mobile ────────────────────────────────────────────
    The homepage's closing block stays dark in every theme (see the top of this

@@ -27,8 +27,9 @@ function readable(shades, from, grounds, dir) {
 /**
  * { light, dark } status tones, `role: { hex, step, base, tint }` for success, warning, danger and info; null when none were set.
  * `asTool` also asks for what the Semantic Colour tool asks of its text colour: 4.5:1 on its own page and on the colour's own tint.
+ * `darkCard` asks for 4.5:1 on that dark ground's faint tint of the colour as well.
  */
-export function statusTones(states, roles, { asTool = false } = {}) {
+export function statusTones(states, roles, { asTool = false, darkCard = '' } = {}) {
   if (!ownStates(states)) return null
   const shades = semanticShades(states)
   const at = SEMANTIC_STEPS.indexOf(readSemanticStates(states).baseStep)
@@ -36,7 +37,7 @@ export function statusTones(states, roles, { asTool = false } = {}) {
   const out = { light: {}, dark: {} }
   for (const [key, id] of Object.entries(ROLE_OF)) {
     const s = shades[id]
-    const on = (mode) => [...grounds(roles[mode]), ...(asTool ? [GROUNDS[mode], washOver(GROUNDS[mode], s[at])] : [])]
+    const on = (mode) => [...grounds(roles[mode]), ...(asTool ? [GROUNDS[mode], washOver(GROUNDS[mode], s[at])] : []), ...(darkCard && mode === 'dark' ? [washOver(darkCard, s[at], 0.07)] : [])]
     const li = readable(s, at, on('light'), 1), di = readable(s, at, on('dark'), -1)
     out.light[key] = { hex: s[li], step: SEMANTIC_STEPS[li], base: s[at], tint: s[0] }
     out.dark[key] = { hex: s[di], step: SEMANTIC_STEPS[di], base: s[at], tint: s[9] }

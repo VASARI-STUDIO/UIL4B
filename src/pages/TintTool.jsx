@@ -29,7 +29,8 @@ import { getLenis } from '../hooks/useSmoothScroll'
 import { refreshScrollLimit } from '../utils/hashLanding'
 import { consumeTintDraft, readTintDraft } from '../utils/colorHandoff'
 import { partsPresent } from '../utils/userHome'
-import { activeColour, openedRamp, tintsFor, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
+import { parseTintWorking, tintBasis, TINT_WORKING_KEY } from '../utils/tintWorking'
+import { activeColour, openedRamp, tintsFor, tintPageDesign, tintSavePatch, tintsNeedWrite } from '../utils/projectTints'
 // The ramp is shared with the Palette Builder's swatch tints.
 import { curveIconPath, LIGHTNESS_RANGE, SATURATION_MAX, SOURCE_STEP, sourceStep, TINT_LABELS, tintRampForHex } from '../utils/tintRamp'
 // The page's own sheet; every rule is scoped under `.tt`, the page root.
@@ -212,13 +213,13 @@ function isEditingField(el) {
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
 // not call the export hook (tests/unit/activation-exports.test.js).
 export default function TintTool({ onCopy, toast }) {
-  const { design, setTints, saveProject, canSaveProjects, projects } = useProject()
+  const { design, setTints, saveProject, canSaveProjects, projects, sayProjectKept } = useProject()
   const { requireLogin } = useLoginPrompt()
   const { loading: authLoading } = useAuth()
   const gatedDownload = useGatedDownload()
   // The project's own ramp as last opened or saved: typing another colour writes over the working copy.
   const ownTintsRef = useRef(design?.tints)
-  const carried = readTintDraft()
+  const [carried] = useState(readTintDraft)
   // With no hand-off, a project that already has colours is tinted from its own
   // active colour; the blue below is only the example a blank project opens on.
   const [projectHex] = useState(() => {
@@ -227,13 +228,18 @@ export default function TintTool({ onCopy, toast }) {
   })
   // That colour's saved ramp, when it is current, reopens on its own step count and step.
   const [opened] = useState(() => (projectHex && !carried ? openedRamp(design) : null))
-  const [sources, setSources] = useState(() => (carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
-  const [selectedId, setSelectedId] = useState(() => sources[0].id)
-  const [steps, setSteps] = useState(opened?.steps || 11)
-  const [curve, setCurve] = useState(opened?.curve || 0)
-  const [spacing, setSpacing] = useState('perceived')
-  const [lightness, setLightness] = useState(0)
-  const [saturation, setSaturation] = useState(100)
+  // Reload and Back: this tab's own settings come first, unless a colour was just handed over.
+  const [working] = useState(() => {
+    if (carried) return null
+    try { return parseTintWorking(sessionStorage.getItem(TINT_WORKING_KEY), tintBasis(design, projectHex)) } catch { return null }
+  })
+  const [sources, setSources] = useState(() => (working ? working.sources.map((s) => ({ ...mkSource(s.hex), at: s.at })) : carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
+  const [selectedId, setSelectedId] = useState(() => sources[working?.selected || 0].id)
+  const [steps, setSteps] = useState(working?.steps || opened?.steps || 11)
+  const [curve, setCurve] = useState(working ? working.curve : opened?.curve || 0)
+  const [spacing, setSpacing] = useState(working?.spacing || 'perceived')
+  const [lightness, setLightness] = useState(working?.lightness || 0)
+  const [saturation, setSaturation] = useState(working ? working.saturation : 100)
   // The contrast tooltip: which tint is open, whether a tap pinned it (shown
   // inline under the note), whether it opens leftward (a note near the right
   // edge) and whether it opens above the note (it opens below by default).
@@ -249,7 +255,7 @@ export default function TintTool({ onCopy, toast }) {
   // runs out TIP_HOLD_MS after the pointer last got nearer the card. Then a
   // pointer that stays over a note opens it, and one over none lets the card go.
   const holdRef = useRef({ held: null, pending: null, timer: 0, inside: null, last: null })
-  // Ramp or Preview, in the toolbar. Not kept, like the other Tint settings.
+  // Ramp or Preview, in the toolbar. Not kept.
   // `swapped` turns the fade-in on once the person has changed it (not on open).
   const [view, setView] = useState('ramp')
   const [swapped, setSwapped] = useState(false)
@@ -307,7 +313,7 @@ export default function TintTool({ onCopy, toast }) {
   // committed tree).
   useEffect(() => {
     const draft = readTintDraft()
-    if (draft) toast?.(`Opened ${draft.colors[0]} from your palette`)
+    if (draft) toast?.(`Opened with ${draft.colors[0]}`)
     consumeTintDraft()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -322,7 +328,10 @@ export default function TintTool({ onCopy, toast }) {
 
   // A saved ramp does not record its sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
   const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
-  const [held, setHeld] = useState(() => opened && { id: sources[0].id, scale: opened.scale, settings })
+  const [held, setHeld] = useState(() => {
+    const own = working ? working.saved : opened?.scale
+    return own?.length === steps ? { id: sources[0].id, scale: own, settings } : null
+  })
   if (held && held.settings !== settings) setHeld(null)
 
   const scales = useMemo(() => sources.map((s) => {
@@ -363,10 +372,35 @@ export default function TintTool({ onCopy, toast }) {
     if (!ownColours) return undefined
     if (first && !(projectHex && !carried && !opened?.from && tintsNeedWrite(design?.tints, projectHex))) return undefined
     const from = selected?.hex
-    const t = setTimeout(() => setTints({ scale: keptRamp, from, curve: 0 }), first ? 0 : 200)
+    // Back on the first colour while it still shows its saved ramp: that ramp, not a plain one.
+    const own = selIndex === 0 && held ? { scale: held.scale.map((h) => h.toLowerCase()), curve } : { scale: keptRamp, curve: 0 }
+    const t = setTimeout(() => setTints({ ...own, from }), first ? 0 : 200)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keptKey])
+
+  // Keep the settings for this tab once the person has changed one (or arrived with a handed-over colour).
+  const everything = JSON.stringify({ sources: sources.map(({ hex, at: step }) => ({ hex, at: step })), selected: selIndex, steps, curve, spacing, lightness, saturation })
+  const openedWith = useRef(everything)
+  const keeping = useRef(!!working || !!carried)
+  const lastKept = useRef(working ? everything : null)
+  const basis = tintBasis(design, partsPresent(design).palette ? normaliseHex(activeColour(design)) : null)
+  const saved = held ? held.scale : null
+  useEffect(() => {
+    if (everything !== openedWith.current) keeping.current = true
+    if (!keeping.current) return
+    try {
+      // The project changed but nothing here did, and the record is gone: a sign-out cleared it. Leave it cleared,
+      // or the next person in this tab would get these colours.
+      if (everything === lastKept.current && !sessionStorage.getItem(TINT_WORKING_KEY)) {
+        keeping.current = false
+        openedWith.current = everything
+        return
+      }
+      sessionStorage.setItem(TINT_WORKING_KEY, JSON.stringify({ basis, saved, ...JSON.parse(everything) }))
+      lastKept.current = everything
+    } catch { /* storage blocked: the tool still works */ }
+  }, [everything, basis, saved])
 
   // The notes list scrolls inside its card when the window is short: a fade at the
   // edge that has more says so. data-fade is "top", "bottom", "top bottom" or absent.
@@ -668,7 +702,7 @@ export default function TintTool({ onCopy, toast }) {
       .map(normaliseHex)
       .filter((c) => c && !seen.has(c) && seen.add(c))
       .slice(0, MAX_SOURCES)
-    if (!cols.length) { toast?.('No palette to import yet. Build one in the Palette tool first.'); return }
+    if (!cols.length) { toast?.('No palette to import yet. Build one in the Palette tool first.', 'error'); return }
     const next = cols.map(mkSource)
     setSources(next)
     setSelectedId(next[0].id)
@@ -716,7 +750,7 @@ export default function TintTool({ onCopy, toast }) {
     saveProject(name, { patch })
     ownTintsRef.current = patch.tints
     setSaveOpen(false)
-    toast?.({
+    sayProjectKept(toast, {
       first: `Saved to ${name}. ${selected.hex} is its first colour, with these tints.`,
       own: `Saved to ${name}. Tints included.`,
       kept: `Saved to ${name}. Tints of ${selected.hex} kept; the palette is unchanged.`,
@@ -728,8 +762,8 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    // The ramp on screen goes without `from`, so the page draws it even when its colour is not the project's. `mark` is the step the page opens.
-    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: { ...design, tints: { ...design.tints, scale: scale.steps.map((t) => t.hex), from: undefined, mark: selected.hex } }, projectName: exportProjectName({ projects, design }) }) },
+    // `mark` is the step the page opens
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: tintPageDesign(design, selected.hex, scale.steps.map((t) => t.hex), selected.hex), projectName: exportProjectName({ projects, design }) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`

@@ -72,6 +72,8 @@ const SALES_PATHS = new Set(['/', '/home', '/plans', '/pricing'])
 // How long a pointer rests on a disabled Export before its hint appears.
 const HINT_DELAY_MS = 280
 const SWITCH_MS = 150
+// How long a hover-opened menu waits once the pointer rests elsewhere on the bar.
+const REST_MS = 250
 // A touch on the logo this soon after a route change is ignored.
 const LOGO_GUARD_MS = 600
 // Route history survives the header remount between tool and dashboard pages.
@@ -563,11 +565,13 @@ function AppHeader() {
     if (openRef.current === id) return
     openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
   }
-  const hoverLeave = () => {
+  const hoverLeave = (_event, wait = 80) => {
     clearIntent()
     clearClose()
-    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), 80)
+    if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), wait)
   }
+  // Off a trigger but still on the bar: long enough to reach another trigger or the panel, then the menu goes.
+  const triggerLeave = (event) => hoverLeave(event, REST_MS)
   const toggle = (id) => {
     clearIntent()
     clearClose()
@@ -779,6 +783,7 @@ function AppHeader() {
                   key={section.id}
                   className={'pnav-dest pnav-dest--menu' + (here ? ' is-active' : '') + (open === section.id ? ' is-open' : '')}
                   onMouseEnter={() => hoverOpen(section.id)}
+                  onMouseLeave={triggerLeave}
                 >
                   <Link
                     className="pnav-dest-link pnav-dest-link--menu"

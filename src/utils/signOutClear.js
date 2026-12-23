@@ -79,6 +79,7 @@ export const SIGN_OUT_SESSION_KEYS = Object.freeze([
   'vs-pending-save',
   'vs-resume-after-onboarding',
   'vs-icon-draft',
+  'vs-tint-working',
 ])
 
 const matchesSessionKey = (key) => SIGN_OUT_SESSION_KEYS.some((name) => key === name || key.startsWith(`${name}:`))

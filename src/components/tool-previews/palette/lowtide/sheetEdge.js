@@ -3,7 +3,8 @@
 // logical 1 px line would draw at a third of a pixel and the soft shadow would be clipped. The stage writes the scale it
 // used on the viewport as `data-fit-scale`; this works out how much further the sheet must shrink to leave the
 // gutter (`--sheet-k`, 1 when the stage already has room) and sets `--hair` to 1 / (both scales) on the sheet.
-import { useLayoutEffect } from 'react'
+import { useContext, useLayoutEffect } from 'react'
+import { SceneShrinkContext } from '../../sceneShrink.js'
 
 export const GUTTER = 16
 
@@ -22,6 +23,7 @@ export function gutterShrink(w, h, stageW, stageH, gutter = GUTTER) {
 
 /** @param {{current: HTMLElement|null}} ref the sheet's root element */
 export function useSheetEdge(ref) {
+  const report = useContext(SceneShrinkContext)
   useLayoutEffect(() => {
     const el = ref.current
     const host = el?.closest('.tp-viewport')
@@ -32,18 +34,45 @@ export function useSheetEdge(ref) {
       const k = gutterShrink(host.offsetWidth * s, host.offsetHeight * s, stage.clientWidth, stage.clientHeight)
       el.style.setProperty('--sheet-k', k)
       el.style.setProperty('--hair', hairline(s * k))
+      report?.(k)
     }
     sync()
     const watch = new MutationObserver(sync)
     watch.observe(host, { attributes: true, attributeFilter: ['data-fit-scale'] })
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync)
     size?.observe(stage)
-    return () => { watch.disconnect(); size?.disconnect() }
-  }, [ref])
+    return () => { watch.disconnect(); size?.disconnect(); report?.(1) }
+  }, [ref, report])
 }
 
-/** Fetches a scene's font files when its chunk loads, so the first paint uses them, not the fallback. */
-export function preloadFonts(hrefs) {
+/** Hides `el` until `fonts` (CSS font shorthands) are ready, so it is never drawn in the fallback face.
+ *  A failed or slow font shows the sheet anyway. Returns the cleanup. */
+export function holdForFonts(el, fonts, fontSet, ms = 3000) {
+  if (!el || !fontSet?.load) return () => {}
+  // With reduced motion every element has a very short transition, which would
+  // draw the sheet for one frame after the hide. global.css stops it.
+  el.setAttribute?.('data-font-hold', '')
+  el.style.visibility = 'hidden'
+  let timer = null
+  const show = () => {
+    clearTimeout(timer)
+    el.style.visibility = ''
+    el.removeAttribute?.('data-font-hold')
+  }
+  timer = setTimeout(show, ms)
+  Promise.all(fonts.map((f) => fontSet.load(f))).then(show, show)
+  return show
+}
+
+/** Fetches a scene's font files when the scene is first drawn, not when its chunk loads with the page. */
+export function useSheetFonts(ref, hrefs, fonts) {
+  useLayoutEffect(() => {
+    preloadFonts(hrefs)
+    return holdForFonts(ref.current, fonts, document.fonts)
+  }, [ref, hrefs, fonts])
+}
+
+function preloadFonts(hrefs) {
   if (typeof document === 'undefined') return
   for (const href of hrefs) {
     if (document.head.querySelector(`link[rel="preload"][href="${href}"]`)) continue

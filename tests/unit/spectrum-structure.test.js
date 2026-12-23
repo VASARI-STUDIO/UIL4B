@@ -123,6 +123,15 @@ test('the Spectrum footer keeps every destination the old app footer reached', (
     + 'so a destination it drops is a destination no page can reach from its foot.')
 })
 
+test('the footer sorts its links by kind, keeps every one, and has no "This page" group', () => {
+  const mine = destinations(FOOTER)
+  for (const route of ['/discover', '/plans', '/roadmap', '/compare/coolors', '/compare/guideit',
+    '/learn', '/learn/principles', '/community', '/sitemap', '/tools']) assert.ok(mine.has(route), `${route} is gone`)
+  for (const heading of ['Product', 'Learn']) assert.ok(FOOTER.includes(`heading="${heading}"`), heading)
+  assert.ok(!FOOTER.includes('This page') && !FOOTER.includes('heading="Explore"'))
+  assert.match(FOOTER, /className="sp-footer-sitemap" to="\/sitemap"/)
+})
+
 test('the Spectrum footer reads its Create destinations from the tool tree', () => {
   assert.ok(FOOTER.includes('categoryDestination('),
     'SpectrumFooter.jsx types its Create routes. the old footer\'s own comment recorded the trap: '

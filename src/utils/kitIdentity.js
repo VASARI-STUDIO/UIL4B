@@ -8,7 +8,7 @@
 // localStorage blob that any version of the app, or a person, may have written.
 
 /** The longest name the kit sets, in characters. */
-export const IDENTITY_NAME_MAX = 120
+export const IDENTITY_NAME_MAX = 80
 /** The longest brand line the kit sets, in characters. */
 export const IDENTITY_LINE_MAX = 60
 /** The longest description the kit sets, in characters. */

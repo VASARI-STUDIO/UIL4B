@@ -5,16 +5,19 @@ import useModalDialog from '../../hooks/useModalDialog'
 import LibraryCard from '../library/LibraryCard'
 import LibraryGrid from '../library/LibraryGrid'
 import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
+import { focusAfterRemoval } from '../../utils/focusAfterRemoval'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
 import { paletteBuilderUrl } from '../../data/paletteGallery'
 import { setGradientDraft, resetGradientDraft } from '../../utils/colorHandoff'
 import { useProject } from '../../contexts/ProjectContext'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
+import useLikes from '../../hooks/useLikes'
+import { PALETTE_LIKES_KEY, flipLike } from '../../utils/likes'
 
 // Colorhunt-style palette gallery — shared by the Discover palettes view and
 // the Palette Builder's colour-gallery popup. The rows come from the page that
-// renders it: stripes are plain CSS backgrounds, likes live
-// in localStorage, and "use" either navigates to the Palette Builder with a
+// renders it: stripes are plain CSS backgrounds, likes are
+// account data, and "use" either navigates to the Palette Builder with a
 // ?c= hand-off or (when `onPick` is provided, e.g. inside the builder popup)
 // applies the colours directly via the callback.
 //
@@ -23,12 +26,6 @@ import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 // one of our invented palettes. Brands the Palette Builder gates behind Pro
 // (`pro: true`) keep that gate here: the card links to the builder, where the
 // existing upgrade path lives, instead of handing the colours straight over.
-
-const LIKES_KEY = 'vs-palette-likes'
-
-function loadLikes() {
-  try { return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) || '[]')) } catch { return new Set() }
-}
 
 function HeartGlyph({ filled }) {
   return (
@@ -176,28 +173,32 @@ function PaletteActionSheet({ palette, onClose, onSave, onGradient, onCss, onHex
 // metaOf and hexChips are the Palette Library card foot as the app file draws
 // it ("Warm, 5 colours" beside the name, the hexes as mono chips under it).
 // Opt-in, so the Palette Builder gallery popup keeps its compact card.
-export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false }) {
-  const [likes, setLikes] = useState(loadLikes)
+export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedId = null, palettes = [], labelledBy, metaOf, hexChips = false, onPreview }) {
+  const likes = useLikes(PALETTE_LIKES_KEY)
   const [sheetFor, setSheetFor] = useState(null)
   // The tile whose preview dialog is open, by position in `palettes`.
   const [previewAt, setPreviewAt] = useState(null)
-  const closePreview = useCallback(() => setPreviewAt(null), [])
+  const closePreview = useCallback(() => {
+    focusAfterRemoval(palettes.map((item) => item.id), previewAt)
+    setPreviewAt(null)
+  }, [palettes, previewAt])
+  const previewOpen = previewAt != null
+  useEffect(() => {
+    if (!previewOpen) return undefined
+    onPreview?.(true)
+    return () => onPreview?.(false)
+  }, [previewOpen, onPreview])
   const closeSheet = useCallback(() => setSheetFor(null), [])
   const navigate = useNavigate()
-  const { saveProject, canSaveProjects, projectCountPending } = useProject()
+  const { saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const { requireLogin } = useLoginPrompt()
 
   // Likes belong to an account: signed out, a press asks to sign in first and
-  // the like lands once it succeeds. The stored set is read again after the
-  // wait, because signing in may have merged the account's likes into it, and
-  // written before the state, because a popup grid can close during sign-in.
+  // the like lands once it succeeds. flipLike reads the stored set again after
+  // the wait, because signing in may have merged the account's likes into it.
   const toggleLike = useCallback(async (id) => {
     if (!await requireLogin('like palettes', { free: true, signup: true })) return
-    const next = loadLikes()
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    try { localStorage.setItem(LIKES_KEY, JSON.stringify([...next])) } catch { /* quota / disabled */ }
-    setLikes(next)
+    flipLike(PALETTE_LIKES_KEY, id)
   }, [requireLogin])
 
   const copyHex = useCallback(async (hex) => {
@@ -205,7 +206,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       await navigator.clipboard.writeText(hex)
       if (toast) toast(`Copied ${hex}`)
     } catch {
-      if (toast) toast('Failed to copy')
+      if (toast) toast('Failed to copy', 'error')
     }
   }, [toast])
 
@@ -214,7 +215,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       await navigator.clipboard.writeText(text)
       toast?.(label)
     } catch {
-      toast?.('Failed to copy')
+      toast?.('Failed to copy', 'error')
     }
   }, [toast])
 
@@ -224,14 +225,14 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   // failed navigation never leaves a stale draft behind.
   const openInGradient = useCallback((palette) => {
     if (!setGradientDraft(palette.colors)) {
-      toast?.('A gradient needs two different colours')
+      toast?.('A gradient needs two different colours', 'error')
       return
     }
     try {
       navigate('/create/gradient')
     } catch {
       resetGradientDraft()
-      toast?.('Couldn’t open the Gradient Generator. Try again')
+      toast?.('Couldn’t open the Gradient Generator. Try again', 'error')
     }
   }, [navigate, toast])
 
@@ -245,13 +246,13 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
       const id = saveProject(palette.name, {
         patch: { palette: { colors: palette.colors, baseColors: palette.colors, base: palette.colors[0] } },
       })
-      toast?.(`Saved ${palette.name} to a new project`, 'success', {
+      sayProjectKept(toast, `Saved ${palette.name} to a new project`, 'success', {
         action: { label: 'Open', onAction: () => navigate(`/projects/${id}`) },
       })
     } catch (err) {
       toast?.(err?.message || 'Couldn’t save the palette. Try again', 'error')
     }
-  }, [saveProject, navigate, toast])
+  }, [saveProject, navigate, toast, sayProjectKept])
 
   // Signed out, ask to sign in with the same popup Like uses. The save runs
   // once the account is live: saveNow above still holds the signed-out project
@@ -291,13 +292,14 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
           {palettes.map((p, i) => (
             <VerticalPanelTile
               key={p.id}
+              data-id={p.id}
               data-kind={p.kind || 'curated'}
               name={p.name}
               meta={metaFor(p)}
               hexes={p.colors}
               onOpen={() => setPreviewAt(i)}
               liked={likes.has(p.id)}
-              onLike={() => toggleLike(p.id)}
+              onLike={() => toggleLike(p.id).then(() => focusAfterRemoval(palettes.map((item) => item.id), i, '.vpt-like'))}
               feature={i === 0 && palettes.length >= 3}
             />
           ))}

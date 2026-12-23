@@ -504,6 +504,9 @@
 
 .v3d .v3d-out:has(input:focus-visible) { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
 
+/* A third of the row cannot hold "Compressed GLB", so that choice takes two. */
+.v3d .v3d-out:has(input[value="glb-meshopt"]) { grid-column: span 2; }
+
 .v3d .v3d-out input {
   /* Over the tile's hairline too, so the control is the tile's full size. */
   position: absolute;
@@ -643,3 +646,9 @@
   .v3d .tl-dock .v3d-actions .v3d-btn--primary { flex: 1 1 auto; min-width: 0; }
 }
 .v3d .v3d-btn--sample { margin-top: 8px; }
+
+/* On a phone a third of the row cannot hold "Compressed GLB", so that choice
+   takes two. */
+@media (max-width: 767px) {
+  .v3d .v3d-out:has(input[value="glb-meshopt"]) { grid-column: span 2; }
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { markScrollContainers } from '../utils/scrollContainment.js'
+import { useBackOnPhone } from './useCloseOnBack.js'
 
 // The keyboard + dismissal contract every NON-MODAL popover in the app owes its
 // user. Modals get useModalDialog (focus trapped, background inert); popovers
@@ -279,6 +280,9 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
     closeRef.current?.()
   }, [])
 
+  // On a phone these are sheets and pickers, so Back closes them.
+  useBackOnPhone(open, closeToTrigger, popRef)
+
   // Placement runs before paint so the panel is never seen in the wrong place.
   //
   // The FIRST placement stays synchronous, inside the layout effect, for exactly
@@ -363,6 +367,8 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       })
     }
 
+    // A dialog the panel opened sits on top and answers its own presses and keys.
+    const inDialogAbove = (e) => !!e.target.closest?.('.ov-layer') && !panel?.closest('.ov-layer')
     const onDown = (e) => {
       // A modal panel (a phone's bottom sheet) is closed by useToolSheet on the
       // click, not here: closing on pointerdown takes the scrim away mid-tap, and
@@ -370,11 +376,13 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       if (modal) return
       if (panel?.contains(e.target) || triggerRef.current?.contains(e.target)) return
       if (e.target.closest?.('[data-pop-scrim]')?.getAttribute('data-pop-scrim') === panel?.id) return
+      if (inDialogAbove(e)) return
       const owner = e.target.closest?.('[data-pop-trigger]')?.getAttribute('data-pop-trigger')
       if (owner && panel?.contains(document.getElementById(owner))) return
       closeRef.current?.()
     }
     const onKey = (e) => {
+      if (inDialogAbove(e)) return
       if (e.key === 'Escape') {
         // stopPropagation so a popover opened inside another surface closes only
         // itself rather than collapsing the whole stack.

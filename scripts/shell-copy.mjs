@@ -24,6 +24,7 @@ const row = (h1, size, w, intro) => ({ h1, size, w, ...(intro ? { intro } : {}) 
 
 import { comparesForTool } from './compare-copy.mjs'
 import { TOOLS_LEAD } from '../src/data/toolsLead.js'
+import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 
 export const SHELL_COPY = {
   '/community': row('Community Hub', 'display', 1336, 'Brand kits, exports and inspiration made with UI L4B.'),
@@ -35,11 +36,12 @@ export const SHELL_COPY = {
   '/feedback': row('Feedback', 'display', 1336, 'Help us make UI L4B even better. Share your bugs, feature ideas, or general feedback.'),
   '/info': row('Everything you need to know about UI L4B', 'display', 1168, 'What each tool does, the keyboard shortcuts, and how your screen measures up, all on one page.'),
   '/learn': row('Learn', 'display', 1240),
-  '/learn/help': row('Open any tool. It starts with something in it.', 'display', 720, 'No more trying to remember the name of the specific app for the tool you liked.'),
-  '/learn/principles': row('Every rule here is enforced by a screen.', 'display', 1168, 'Nothing on this page is only a statement. Each one names the tool that applies it, and the figures beside it were measured when the page loaded.'),
-  '/mobile': row('The same tools on a phone.', 'display', 1336, 'Every tool runs the same on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.'),
-  '/plans': row('Improve your design systems for less than 1 coffee per month.', 'display', 1240),
+  '/learn/help': row(PAGE_HEADINGS['/learn/help'], 'display', 720, 'No more trying to remember the name of the specific app for the tool you liked.'),
+  '/learn/principles': row(PAGE_HEADINGS['/learn/principles'], 'display', 1168, 'Nothing on this page is only a statement. Each one names the tool that applies it, and the figures beside it were measured when the page loaded.'),
+  '/mobile': row('The same tools on a phone.', 'display', 1336, 'Every tool works on a phone. Pick colours on the train, check contrast in a meeting, then copy the tokens when you get back to your desk.'),
+  '/plans': row(PAGE_HEADINGS['/plans'], 'display', 1240),
   '/privacy': row('Privacy & data.', 'display', 720),
+  '/sitemap': row(PAGE_HEADINGS['/sitemap'], 'display', 720),
   '/terms': row('Terms of Service', 'display', 720),
   '/tools': row('Tools', 'display', 1336, TOOLS_LEAD),
   '/seo': row('Meta & SERP Inspector', 'label', 1312),
@@ -53,7 +55,7 @@ export const SHELL_COPY = {
   '/create/font-gallery': row('Font Gallery', 'label', 1312),
   '/create/font-pair': row('Font Pair', 'heading', 1312),
   '/create/gradient': row('Gradient', 'label', 1312),
-  '/create/icons': row('Icon Library', 'heading', 1312, 'Recolor, resize and restyle any icon: adjust the stroke, set the color, then copy clean SVG or export in a click.'),
+  '/create/icons': row('Icon Library', 'heading', 1312, 'Recolour, resize and restyle any icon: adjust the stroke, set the colour, then copy clean SVG or export in a click.'),
   '/create/icons/groups': row('Icon Groups', 'heading', 1312, 'Sets of icons from multiple packs that follow a similar style and fit a theme or task.'),
   '/create/palette': row('Palette Generator', 'heading', 1312),
   '/create/semantic-color': row('Semantic Colour', 'label', 1312),
@@ -177,10 +179,10 @@ export const TOOL_CONTENT = {
   },
   gradient: {
     name: 'Gradient',
-    promise: 'Linear, radial and conic. Copy the CSS',
-    opener: 'Design a CSS gradient and copy the code. Choose linear, radial or conic, move the stops, set the angle and see the result on a preview. Copy the CSS or a Tailwind class in one click. Gradients can be built in the OKLCH colour space where your browser supports it. No account is needed to copy.',
+    promise: 'Linear, radial, conic and mesh. Copy the CSS',
+    opener: 'Design a CSS gradient and copy the code. Choose linear, radial, conic or mesh, move the stops, set the angle and see the result on a preview. Copy the CSS or a Tailwind class in one click. Gradients can be built in the OKLCH colour space where your browser supports it. No account is needed to copy.',
     facts: [
-      'Linear, radial and conic types.',
+      'Linear, radial, conic and mesh types.',
       'Copy CSS and Copy Tailwind class.',
       'OKLCH interpolation is used only where the browser supports it, sRGB otherwise.',
     ],

@@ -14,6 +14,7 @@
 // legend that folds overflow into a "+N more" popover).
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import SceneFrame from './SceneFrame.jsx'
+import { SceneShrinkContext } from './sceneShrink.js'
 import ToolIcon from '../tool/ToolIcon'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import useToolSheet from '../../hooks/useToolSheet'
@@ -22,9 +23,10 @@ import '../../styles/tool-previews/stage.css'
 const PIN_MS = 3000
 const LEGEND_MAX_H = 92 // two 44 px chip rows and a gap
 
-/** "1280 px wide, shown at 84%" or "390 px wide, actual size". */
-export function scaleLabel(scale, size, fill) {
+/** "1280 px wide, shown at 84%" or "390 px wide, actual size". `short`, on a phone: "Shown at 84%", so the number is never cut off. */
+export function scaleLabel(scale, size, fill, short = false) {
   if (!size || !scale) return ''
+  if (short) return scale >= 0.999 ? 'Actual size' : `Shown at ${Math.round(scale * 100)}%`
   const dims = fill ? `${size.width} px wide` : `${size.width} × ${size.height} px`
   return `${dims}${scale >= 0.999 ? ', actual size' : `, shown at ${Math.round(scale * 100)}%`}`
 }
@@ -211,7 +213,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
         return k
       }
       // A chip gives up its "used here" text before it gives up its place in the row.
-      chips.classList.remove('is-compact')
+      chips.classList.remove('is-compact', 'is-tight')
       let n = take()
       if (n < els.length && !(keepWhere && n >= keepWhere)) { // keepWhere: this many chips with where-text beat all of them without
         const full = n
@@ -224,6 +226,10 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
           n = full
         }
       }
+      // One name always shows: in a very narrow row it shortens with an ellipsis instead of leaving only "+N more".
+      const tight = n === 0 && els.length > 0
+      chips.classList.toggle('is-tight', tight)
+      if (tight) { chips.classList.add('is-compact'); n = 1 }
       els.forEach((c, i) => { c.hidden = i >= n })
       setCount(n)
     }
@@ -315,7 +321,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.title] the heading ("Preview")
  * @param {() => void} props.onClose
  * @param {'rail'|'tabs'|'phone'|'index'} props.layout
- * @param {{id: string, name: string, hint?: string}[]} props.scenes
+ * @param {{id: string, name: string, short?: string, hint?: string}[]} props.scenes
  * @param {string} props.sceneId
  * @param {(id: string) => void} props.onScene
  * @param {'light'|'dark'} props.theme
@@ -337,7 +343,6 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.legendTitle]
  * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
- * @param {boolean} [props.scaleShort] under 768px the scale label reads "Shown at 31%", without the dimensions (default off)
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
@@ -365,7 +370,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -373,7 +378,12 @@ export default function PreviewStage({
   const single = scenes.length < 2
   const site = siteTheme || (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
   const themeInSheet = phone && inline
-  const pickLabel = single ? 'Theme' : themeInSheet && theme !== site ? `${sceneName}, ${theme === 'dark' ? 'Dark' : 'Light'}` : sceneName
+  // A scene's `short` (its name, or the first words of it) is all the phone dock shows: the ", Dark" or ", Light"
+  // ending, which would not fit, stays in the button's accessible name and the sheet.
+  const short = phone ? scenes.find((s) => s.id === sceneId)?.short : undefined
+  const otherTheme = themeInSheet && theme !== site ? `, ${theme === 'dark' ? 'Dark' : 'Light'}` : ''
+  const pickLabel = single ? 'Theme' : short || `${sceneName}${otherTheme}`
+  const pickName = short && !single ? `${sceneName}${otherTheme}` : undefined
   const showPicker = !single || themeInSheet
   const compare = panes.length > 1
   // Index layout below 1024: the scene keeps its own height and sits centred in the frame (see
@@ -411,7 +421,8 @@ export default function PreviewStage({
   const [role, setRole] = useState(legend[0]?.key)
   const [picked, setPicked] = useState(false)
   const [measure, setMeasure] = useState({ scale: 0, size: null })
-  const [rings, setRings] = useState({ boxes: [], count: 0 })
+  const [shrink, setShrink] = useState(1)
+  const [rings, setRings] = useState({ boxes: [], count: 0, foot: 0 })
   const [scenesOpen, setScenesOpen] = useState(false)
   const [coloursOpen, setColoursOpen] = useState(false)
   const panesRef = useRef(null)
@@ -455,7 +466,7 @@ export default function PreviewStage({
   }, [])
   useLayoutEffect(() => {
     const host = panesRef.current
-    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0 } : r)); return }
+    if (!showing || !host) { setRings((r) => (r.boxes.length || r.count ? { boxes: [], count: 0, foot: 0 } : r)); return }
     const hr = host.getBoundingClientRect()
     const nodes = [...host.querySelectorAll('.tp-viewport [data-role]')]
       // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
@@ -466,7 +477,10 @@ export default function PreviewStage({
       const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
       return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
-    const next = { boxes, count: nodes.length }
+    // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
+    const stage = host.querySelector('.tp-stage')
+    const foot = stage ? Math.max(0, Math.round(hr.bottom - stage.getBoundingClientRect().bottom)) : 0
+    const next = { boxes, count: nodes.length, foot }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes])
 
@@ -530,9 +544,8 @@ export default function PreviewStage({
     coloursWas.current = coloursOpen
   }, [coloursOpen])
 
-  const label = scaleLabel(measure.scale, measure.size, fill)
-  // `scaleShort`: under 768 px the label drops the dimensions ("Shown at 31%") so the number is never cut off.
-  const labelNode = scaleShort && label ? <><span className="ps-label-full">{label}</span><span className="ps-label-short">{measure.scale >= 0.999 ? "Actual size" : `Shown at ${Math.round(measure.scale * 100)}%`}</span></> : label
+  const drawn = measure.scale * shrink
+  const label = scaleLabel(drawn, measure.size, fill, phone)
   const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
@@ -559,14 +572,15 @@ export default function PreviewStage({
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}
+              resetKey={sceneId}
             >
-              {p.node}
+              {p === first ? <SceneShrinkContext.Provider value={setShrink}>{p.node}</SceneShrinkContext.Provider> : p.node}
             </SceneFrame>
           </div>
         </section>
       ))}
       {showing && (
-        <div className="ps-rings" aria-hidden="true">
+        <div className="ps-rings" style={{ bottom: rings.foot }} aria-hidden="true">
           {rings.boxes.map((b, i) => <i key={i} className="ps-ring" style={b} />)}
         </div>
       )}
@@ -622,7 +636,7 @@ export default function PreviewStage({
             {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
             {footerNote && <span className="ps-fnote">{footerNote}</span>}
             {flagNode}
-            <span className="ps-label" data-scale-label>{labelNode}</span>
+            <span className="ps-label" data-scale-label>{label}</span>
           </div>
         </div>
         <button type="button" className="ps-x ps-x--head" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
@@ -640,7 +654,7 @@ export default function PreviewStage({
       )}
       {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true)}
       {flagNode}
-      <span className="ps-label" data-scale-label>{labelNode}</span>
+      <span className="ps-label" data-scale-label>{label}</span>
     </div>
   )
 
@@ -671,14 +685,14 @@ export default function PreviewStage({
         )}
         {stage}
         <div className="ps-info" role="status">
-          <span data-scale-label>{labelNode}</span>
+          <span data-scale-label>{label}</span>
           {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
         <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
           {showPicker && (
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
-              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : undefined}>
+              aria-label={keyed ? `Scene: ${sceneName}. Change scene` : pickName}>
               {keyed && <span className="ps-key ps-key--dock" aria-hidden="true">{renderKey(scenes.find((s) => s.id === sceneId) || scenes[0], 'dock')}</span>}
               <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>

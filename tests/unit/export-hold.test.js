@@ -57,7 +57,7 @@ test('the onboarding route waits while an export holds it', () => {
 test('a signed-out export holds onboarding for the whole run', () => {
   const runner = read('src/hooks/useExportRunner.js')
   assert.match(runner, /const release = user \? null : holdOnboardingForExport\(\)/)
-  assert.match(runner, /finally \{[\s\S]{0,80}if \(release\) release\(\)/)
+  assert.match(runner, /finally \{[\s\S]{0,200}if \(release\) release\(\)/)
 })
 
 test('the download gate holds onboarding while it asks for an account', () => {

@@ -724,7 +724,7 @@ test.describe('the library when the signed-out cap empties a mood', () => {
     await expect(empty).not.toContainText('Nothing open to you')
     await expect(empty.getByRole('button', { name: /free account/ })).toHaveCount(0)
     await expect(page.locator('.geg')).toHaveCount(0)
-    await expect(empty.getByRole('button', { name: 'Clear filters' })).toBeVisible()
+    await expect(empty.getByRole('button', { name: 'Clear search' })).toBeVisible()
   })
 
   test('a free account on ?mood=mono gets the mono gradients, not the sign-up gate', async ({ page }) => {

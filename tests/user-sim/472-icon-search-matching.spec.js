@@ -5,7 +5,7 @@
 // word of the query match a name, as the real service does). Cells are read by their
 // "Customise <name>" label; the first cell is the best match.
 //
-//   * "calender"        no match, so the empty state offers "calendar" as a button that works
+//   * "calender"        shows the calendar icons at once, the typed text left as it is
 //   * "homes"           the singular is searched alongside, so home comes first
 //   * "bin"             a synonym always expands, so trash comes ahead of anything named bin...
 //   * "up arrow"        words in any order find arrow-up; "shopping cart" finds shopping-cart
@@ -14,7 +14,7 @@
 //                       ("/" stays the app-wide tool search key)
 //
 // MUTATIONS (each should fail the named test):
-//   * correctQuery in src/utils/iconSearch.js returns null           -> "a typo offers the corrected word"
+//   * planSearch returns the words as typed                          -> "a typo shows the right icons"
 //   * stemVariant returns null                                        -> "a plural finds the singular"
 //   * buildLexicon hands back synonymsOf: () => []                    -> "a synonym always expands"
 //   * tierFor ranks the literal substring above the synonym exact name -> "a synonym always expands"
@@ -55,15 +55,26 @@ async function open(page, width = 1440) {
 }
 
 test.describe('icon search matching', () => {
-  test('a typo offers the corrected word, and pressing it shows icons', async ({ page }) => {
+  test('a typo shows the right icons, with nothing to press', async ({ page }) => {
     watch(page, 'a designer who misspells calendar')
     await open(page)
     await field(page).fill('calender')
-    const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
-    await expect(empty).toContainText('No icons match “calender”. Try “calendar”.', { timeout: 20_000 })
-    await empty.getByRole('button', { name: 'Search “calendar” instead' }).click()
-    await expect(field(page)).toHaveValue('calendar')
     await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise calendar/, { timeout: 20_000 })
+    await expect(field(page)).toHaveValue('calender')
+    await expect(page.getByRole('button', { name: /instead/ })).toHaveCount(0)
+  })
+
+  test('a typo is put right when the word lists arrive late', async ({ page }) => {
+    watch(page, 'a designer on a slow connection who misspells calendar')
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(/iconLexicon[^/]*\.js/, async (route) => { await held; await route.continue() })
+    await open(page)
+    await field(page).fill('calender')
+    await expect(page.getByText(/No icons match/).first()).toBeVisible({ timeout: 20_000 })
+    release()
+    await expect(firstCell(page)).toHaveAttribute('aria-label', /Customise calendar/, { timeout: 20_000 })
+    await expect(field(page)).toHaveValue('calender')
   })
 
   test('a plural finds the singular', async ({ page }) => {
@@ -118,19 +129,23 @@ test.describe('icon search matching', () => {
     await expect(field(page)).not.toBeFocused()
   })
 
+  // MUTATION: the search field's onKeyDown without its Enter case -> red.
   test('Enter searches without waiting for the debounce', async ({ page }) => {
     watch(page, 'an impatient typist')
     const searches = mainSearches(page)
+    // The debounce is a 300 ms timer. Held for a minute, only Enter can send the search,
+    // however slow the machine is.
+    await page.addInitScript(() => {
+      const real = window.setTimeout.bind(window)
+      window.setTimeout = (fn, ms, ...rest) => real(fn, window.holdDebounce && ms === 300 ? 60_000 : ms, ...rest)
+    })
     await open(page)
     const before = searches.length
+    await page.evaluate(() => { window.holdDebounce = true })
     await field(page).fill('heart')
-    // Timed from the key press, so a slow fill() on a busy runner is not counted against Enter.
-    const started = Date.now()
+    await page.waitForTimeout(600)
+    expect(searches.slice(before).map((s) => s.query), 'the debounce was not held').not.toContain('heart')
     await field(page).press('Enter')
-    await expect.poll(() => searches.length, { timeout: 5_000 }).toBeGreaterThan(before)
-    const first = searches.slice(before).find((s) => s.query === 'heart')
-    expect(first, 'no search for the typed words').toBeTruthy()
-    // The debounce is 300 ms from the last keystroke, so a search that left well inside that (250 ms) was sent by Enter.
-    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(250)
+    await expect.poll(() => searches.slice(before).map((s) => s.query), { timeout: 10_000 }).toContain('heart')
   })
 })

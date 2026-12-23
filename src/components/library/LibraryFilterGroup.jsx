@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useId } from 'react'
 import { isOn, selectionSummary, toggleSelection } from './filterSelection'
 import { trayOverflowsRow } from './filterFit'
 import useMediaQuery from '../../hooks/useMediaQuery'
@@ -182,7 +182,11 @@ export default function LibraryFilterGroup({
   // that is a row of chips at some widths. That also removes the shape change
   // itself, the fault that collapsing the emoji tray was meant to fix.
   alwaysCollapsed = false,
+  // A visible name over the expanded options, for a panel that holds more than
+  // one list. It also becomes the group's accessible name.
+  heading,
 }) {
+  const headingId = useId()
   const trayRef = useRef(null)
   // The wrapper that exists in BOTH forms, so the column can be measured while
   // the tray itself is not rendered.
@@ -363,8 +367,10 @@ export default function LibraryFilterGroup({
           // pick cost a reopen. That is why this is inside the branch and not
           // after it.
           if (collapsed) {
+            // At once, not a frame later: a late call takes focus back from
+            // wherever it has gone since.
+            triggerRef.current?.focus()
             setOpen(false)
-            requestAnimationFrame(() => triggerRef.current?.focus())
           }
           return
         }
@@ -382,7 +388,11 @@ export default function LibraryFilterGroup({
           decoration twice. Dropping the glyphs instead would have been a
           silent regression dressed as consistency. */}
       {option.icon && <span className="lbry-filter-icon" aria-hidden="true">{option.icon}</span>}
-      {option.label}
+      {/* `glyph` or `short` stands in for the word where the stylesheet says
+          there is no room; the word stays as the button's accessible name. */}
+      {option.glyph && <span className="lbry-filter-glyph" aria-hidden="true">{option.glyph}</span>}
+      {option.short && <span className="lbry-filter-short" aria-hidden="true">{option.short}</span>}
+      {option.glyph || option.short ? <span className="lbry-filter-word">{option.label}</span> : option.label}
       {option.count != null && <span className="lbry-filter-count" aria-hidden="true">{option.count}</span>}
       {/* `lock` is the tier word a gated option carries ("Pro", "Log in").
           On a chip it is a padlock inside the chip's right padding, positioned
@@ -440,11 +450,13 @@ export default function LibraryFilterGroup({
     <div
       className={`lbry-filters${className ? ` ${className}` : ''}`}
       role="group"
-      aria-label={multiSelect && hint ? `${label}. ${hint}` : label}
+      aria-label={heading ? undefined : multiSelect && hint ? `${label}. ${hint}` : label}
+      aria-labelledby={heading ? headingId : undefined}
       data-active-count={activeCount}
       ref={(node) => { trayRef.current = node; boxRef.current = node }}
     >
       <span className="lbry-filter-ind" aria-hidden="true" />
+      {heading && <span className="lbry-filters-head" id={headingId}>{heading}</span>}
       {options.map(renderOption)}
       {/* Visible, because a modifier gesture nobody is told about is a gesture
           nobody uses. aria-hidden: the same words are already in the group's

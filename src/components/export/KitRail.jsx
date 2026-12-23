@@ -1,26 +1,33 @@
-import { KIT_MENU, KIT_SHAPES, KIT_SWITCHES, samplePageUrl } from '../../config/exportKitMenu'
+import { useState } from 'react'
+import { KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
+import { ContentFields } from './ExportSteps'
 import { FREE_KIT } from '../../data/exportThemes'
 
-// The choices of the Export menu: the four kits (2 x 2), the shape, the file, and the quiet way to the other files. All of them are
-// plain buttons that say what they are; the menu holds the state.
+// The choices of the Export menu: the file, its shape, Edit content and the four kits. All of them are plain buttons that say what
+// they are; the menu holds the state. Below 1024px the kits come first and the file is one switch; on a computer the file is drawn tiles.
 
-export const ProTag = () => (
+const Icon = ({ d, size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
+const PEN = 'M4 20h4L19 9l-4-4L4 16z'
+
+const ProTag = () => (
   <span className="xk-tag">
     <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg>
     Pro
   </span>
 )
 
-// Shape tiles. Custom size and A4 wide are not launched (KIT_SWITCHES), so they are not drawn at all.
-const SHAPE_TILES = [
-  { id: '16x9', text: '16:9', box: [34, 19] },
-  { id: 'a4-portrait', text: 'A4 tall', box: [20, 28] },
-  { id: 'web', text: 'Web', box: [30, 22], web: true },
+// The three files: what is picked, its name, what it is for, and its small drawing.
+export const KIT_FILES = [
+  { id: 'PDF', name: 'Book', use: 'PDF to send or print', draw: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14' },
+  { id: 'PNG', name: 'Page images', use: 'PNGs for slides and posts', draw: 'M7 4h14v10H7zM17 14v6H3V10h4' },
+  { id: 'web', name: 'Website', use: 'One HTML file for any browser', draw: 'M3 4.5h18v15H3zM3 9h18' },
 ]
 
-export const tileList = () => SHAPE_TILES.filter((t) => (t.id !== 'a4-landscape' || KIT_SWITCHES.a4Landscape))
-
 export function KitCards({ kitId, onKit, isPro, loading, edited = [] }) {
+  // The kit the person has just picked: its outline turns once. The one already picked on opening stays still.
+  const [fresh, setFresh] = useState('')
   if (loading) {
     return (
       <div className="xk-grid" aria-busy="true">
@@ -31,55 +38,81 @@ export function KitCards({ kitId, onKit, isPro, loading, edited = [] }) {
   return (
     <div className="xk-grid" role="group" aria-label="Kit">
       {KIT_MENU.map((k) => (
-        <button key={k.id} type="button" className="xk-card" aria-pressed={k.id === kitId} onClick={() => onKit(k.id)}>
-          <span className="xk-im">
-            {edited.includes(k.id) && <span className="xk-em xk-em-card">Edited</span>}
-            {[k.sample.lead, ...k.sample.three].map((n, i) => (
-              <img key={n} alt="" decoding="async" loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
-            ))}
+        <button key={k.id} type="button" className="xk-card" aria-pressed={k.id === kitId} data-fresh={fresh === k.id ? '' : undefined} onClick={() => { setFresh(k.id); onKit(k.id) }}>
+          <span className="xk-ring">
+            <span className="xk-im">
+              {edited.includes(k.id) && <span className="xk-em xk-em-card">Edited</span>}
+              {[k.sample.lead, ...k.sample.three].map((n, i) => (
+                <img key={n} alt="" decoding="async" loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
+              ))}
+            </span>
           </span>
-          <span className="xk-nm">{k.name}{!isPro && (k.id === FREE_KIT ? <span className="xk-tag xk-free">Free</span> : <ProTag />)}</span>
+          <span className="xk-nm">
+            <span>{k.id === kitId && <Icon d="M4 12.5l5 5L20 7" size={14} />}{k.name}</span>
+            {!isPro && (k.id === FREE_KIT ? <span className="xk-tag xk-free">Free</span> : <ProTag />)}
+          </span>
         </button>
       ))}
     </div>
   )
 }
 
-const Seg = ({ label, items, value, onPick }) => (
-  <div className="xk-seg" role="group" aria-label={label}>
+const Seg = ({ label, items, value, onPick, className = '' }) => (
+  <div className={`xk-seg ${className}`} role="group" aria-label={label}>
     {items.map(([id, text]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => onPick(id)}>{text}</button>)}
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, onEditIntent, checking, edited }) {
-  const current = web ? 'web' : shape
-  return (
-    <div className="xk-opt">
-      <div className="xk-c1"><KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} edited={edited} /></div>
-      <div className="xk-c2">
-        <div>
-          <div className="xk-lb"><span>Shape</span></div>
-          <div className="xk-tiles" role="group" aria-label="Shape" style={{ '--tiles': tileList().length }}>
-            {tileList().map((t) => (
-              <button key={t.id} type="button" className="xk-tile" aria-pressed={t.id === current} onClick={() => setShape(t.id)}>
-                <i><span style={{ width: t.box[0], height: t.box[1], borderTopWidth: t.web ? 6 : undefined }} /></i>{t.text}
-              </button>
-            ))}
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited }) {
+  if (edit) {
+    return (
+      <div className="xk-opt xk-ed">
+        {desk && (
+          <div className="xk-back">
+            <button type="button" className="xk-ib" aria-label="Back to export options" onClick={onBack}><Icon d="m15 6-6 6 6 6" /></button>
+            <h3 id="xk-edit-h" tabIndex={-1}>Edit content</h3>
           </div>
+        )}
+        <div className="xk-fields">
+          <ContentFields name={name} project={project} onRenameState={onRenameState} />
+          <p className="xd-note">Pages you haven’t filled in are left out.</p>
         </div>
-        {!web && (
-          <div className="xk-two">
-            <div><div className="xk-lb"><span>File</span></div><Seg label="File" value={file} onPick={setFile} items={[['PDF', 'PDF'], ['PNG', 'PNG']]} /></div>
-          </div>
-        )}
-        {!checking && (
-          <button type="button" className="xk-edit" onClick={onEdit} onPointerEnter={onEditIntent} onFocus={onEditIntent}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit words and pages
-          </button>
-        )}
       </div>
+    )
+  }
+  const web = file === 'web'
+  const picked = KIT_FILES.find((f) => f.id === file) || KIT_FILES[0]
+  const kits = (
+    <div className="xk-kits" key="kits">
+      {desk && <h3 className="xk-lb">Kit <span>shown on our brand</span></h3>}
+      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} edited={edited} />
     </div>
   )
+  const files = (
+    <div className="xk-files" key="files">
+      {desk ? (
+        <>
+          <h3 className="xk-lb">File <span>{picked.use}</span></h3>
+          <div className="xk-tiles" role="group" aria-label="File">
+            {KIT_FILES.map((f) => (
+              <button key={f.id} type="button" className="xk-tile" aria-pressed={f.id === file} onClick={() => setFile(f.id)}><Icon d={f.draw} size={26} />{f.name}</button>
+            ))}
+          </div>
+        </>
+      ) : <Seg label="File" className="xk-big" value={file} onPick={setFile} items={KIT_FILES.map((f) => [f.id, f.name])} />}
+      <div className="xk-two">
+        {web
+          ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
+          : <Seg label="Shape" value={shape} onPick={setShape} items={[['16x9', <><i aria-hidden="true" />Wide</>], ['a4-portrait', <><i className="tall" aria-hidden="true" />A4</>]]} />}
+      </div>
+      {!loading && (
+        <div className="xk-edits">
+          <button type="button" className="xk-edit ui-pill-out" onClick={onEdit}><Icon d={PEN} />Edit content</button>
+          <button type="button" className="xk-edit xk-edit-kit ui-pill-out" onClick={onEditKit} onPointerEnter={onEditIntent} onFocus={onEditIntent}><Icon d={PEN} />Edit words and pages</button>
+        </div>
+      )}
+    </div>
+  )
+  // The reading order matches the screen.
+  return <div className="xk-opt">{desk ? [files, kits] : [kits, files]}</div>
 }
-
-export { KIT_SHAPES }

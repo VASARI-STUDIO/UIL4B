@@ -63,7 +63,7 @@ async function plainPoint(page) {
 }
 
 test.describe('1 · the floating Feedback button on a narrow mouse window', () => {
-  for (const width of [390, 767]) {
+  for (const width of [390, 767, 768, 1439]) {
     test(`the floating Feedback button is not drawn at ${width}px`, async ({ page }) => {
       watch(page, 'someone reading with a narrow desktop window')
       await page.setViewportSize({ width, height: 900 })
@@ -72,7 +72,7 @@ test.describe('1 · the floating Feedback button on a narrow mouse window', () =
     })
   }
 
-  for (const width of [768, 1440]) {
+  for (const width of [1440, 1920]) {
     test(`the floating Feedback button is still there from ${width}px`, async ({ page }) => {
       watch(page, 'someone on a tablet or desktop')
       await page.setViewportSize({ width, height: 900 })
@@ -212,7 +212,7 @@ test.describe('3 · a revealed GIF clears the tab bar and the action bar', () =>
     expect(hidden.resultBottom, 'set-up: the result bottom should hide behind the bars').toBeGreaterThan(Math.min(hidden.barTop, hidden.tabsTop) + 10)
     expect(hidden.resultTop, 'set-up: the result top should still be on screen').toBeGreaterThanOrEqual(hidden.stickyBottom)
 
-    await page.getByRole('button', { name: 'Build GIF' }).click()
+    await page.getByRole('button', { name: 'Build again' }).click()
     await expect.poll(() => img.getAttribute('src'), { timeout: 150_000, message: 'the second build never replaced the result' }).not.toBe(firstSrc)
 
     await expect.poll(async () => {
