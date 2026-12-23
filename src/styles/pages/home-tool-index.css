@@ -44,7 +44,10 @@
   .hti-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .hti-group, .hti-rows { display: contents; }
   .hti-gl, .hti-desc { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .hti-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; padding: 10px; background: var(--hm-frame); box-shadow: inset 0 0 0 1px var(--hair); }
+  .hti-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: 100%; padding: 6px 6px 10px; border-radius: 14px; background: var(--hm-frame); box-shadow: inset 0 0 0 1px var(--hair); }
+  /* The picture fills the tile's width, so nothing drawn in it is cut */
+  .hti-thumb { width: 100%; border-radius: 8px; }
+  .hti-text { padding: 0 4px; }
   .hti-row::before { content: none; }
   .hti-name { font-size: 14px; line-height: 18px; }
   .hti-brief { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: rgba(var(--ink), .72); }
@@ -53,7 +56,7 @@
   .hti-all { display: flex; width: 100%; }
   .hti-beta { margin-top: 8px; }
 }
-@media (max-width: 359px) { .hti-row { padding: 8px; } .hti-name { font-size: 13px; letter-spacing: -.01em; } }
+@media (max-width: 359px) { .hti-text { padding: 0 2px; } .hti-name { letter-spacing: -.02em; } }
 @media (min-width: 768px) {
   .hti-h { font-size: 36px; }
   .hti-groups { column-count: 2; column-gap: var(--s-6); }

@@ -720,12 +720,22 @@
 @media (max-width: 767px) {
   .hx-stack { margin-top: 24px; }
   .hx-card { min-height: 0; }
-  .hx-art--files .hx-stage { height: 300px; }
+  .hx-art--files .hx-stage { height: 240px; }
+  /* Six of the ten colour steps, and four of the six text sizes, show the idea; the file still holds them all */
+  .hx-rrow:is(:nth-child(2), :nth-child(4), :nth-child(7), :nth-child(9)) { display: none; }
+  .hx-type { padding: 4px 12px 4px 16px; }
+  .hx-ts { padding: 3px 0; }
+  .hx-ts:is(:nth-child(2), :nth-child(4)) { display: none; }
+  .hx-ts .hx-dim { line-height: 15px; }
+  .hx-pc .hx-tag { opacity: .84; }
   .hx-list:has(> .hx-row:only-child) { display: none; }
   .hx-list:not(.hx-list--pieces) .hx-row { min-height: 48px; }
   .hx-list:not(.hx-list--pieces) .hx-sub { display: none; }
-  /* The projects run off the card's edge as a strip, without a second panel around them. */
-  .hx-art--proj { height: 256px; }
+  /* The picked project fills the card's width, without a second panel around it. */
+  .hx-art--proj { height: 232px; }
+  .hx-tiles { gap: 20px; padding: 16px; transform: translateX(calc(var(--proj) * (-100% + 12px))); }
+  .hx-tile { width: 100%; }
+  .hx-ph { height: 200px; }
   .hx-ws { left: 0; top: 0; right: 0; bottom: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   .hx-wshead { display: none; }
   .hx-tmeta { display: none; }

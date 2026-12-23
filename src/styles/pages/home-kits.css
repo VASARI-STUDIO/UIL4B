@@ -138,3 +138,5 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
   .kb-art[data-show="guide"] .kb-view { position: relative; left: auto; top: auto; width: 100%; }
   .kb-art[data-show="guide"] .kb-bar { display: none; }
 }
+/* The line above it already says the page and the total. */
+@media (max-width: 767px) { .kb-sub { display: none; } }

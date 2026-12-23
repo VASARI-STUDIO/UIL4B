@@ -4,12 +4,15 @@ import { FolderIcon } from './BookmarkGlyphs.jsx'
 import BookmarkPhonePane from './BookmarkPhonePane.jsx'
 
 // THE BOOKMARKS SECTION FOR A NARROW SCREEN (below 1024px; the desktop stage is hidden at these
-// widths). A 2x2 grid of folders, then the toolkit window with the open folder's tools at work.
-// Each picture in the window is the link to its tool. The window is one height for every folder,
+// widths). Four folders on one line, then the toolkit window with the open folder's tools at work,
+// each beside the bookmarks it replaces. Each row is the link to its tool. The window is one height for every folder,
 // and it changes only when a folder is pressed.
 
 // How many of our tools stand in for each folder's bookmarks
 const TOOL_COUNT = FOLDERS.map((_, i) => TOOLS.filter((tool) => tool.group === i).length)
+
+// Four folders fit one line, so two of them go by the kind of thing they hold
+const SHORT = { 'Icons and emoji': 'Icons', 'Image tools': 'Images' }
 
 export default function BookmarkPhone({ tour }) {
   const { open } = tour
@@ -23,7 +26,7 @@ export default function BookmarkPhone({ tour }) {
       <div className="bmp-folds" role="group" aria-label="Folders inside Graphic design">
         {FOLDERS.map((f, i) => (
           <button key={f.name} type="button" className={i === open ? 'bmp-fold on' : 'bmp-fold'} aria-pressed={i === open} onClick={tour.folder(i).onClick}>
-            <span className="bmp-fold-n">{f.name}</span>
+            <span className="bmp-fold-n">{SHORT[f.name] || f.name}</span>
             <span className="bmp-cnt"><span className="bm-dot" aria-hidden="true" style={{ background: DOT[i] }} /><span>{f.count}</span><span className="bm-sr"> bookmarks</span></span>
           </button>
         ))}

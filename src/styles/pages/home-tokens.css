@@ -55,6 +55,35 @@
   }
 }
 
+/* One short type scale on a phone: 12 for labels, 14 for controls and notes, 16 for reading, 26 for a
+   heading inside a section, 36 for a section's own. The first and last headings are 40. */
+@media (max-width: 767px) {
+  .spectrum.spectrum-home {
+    --t-label: calc(12px * var(--ws-t, 1));
+    --t-note: calc(14px * var(--ws-t, 1));
+    --t-body: calc(16px * var(--ws-t, 1));
+    --t-sub: calc(26px * var(--ws-t, 1));
+    --t-head: calc(36px * var(--ws-t, 1));
+  }
+  .spectrum.spectrum-home :is(.hx-tag, .kb-cap, .kb-pnum .hx-mono, .hpl-badge, .hpl-save) { font-size: var(--t-label); }
+  .spectrum.spectrum-home :is(
+    .hh-note, .bmp-bar-c, .ht-next, .ht-pal-nm, .ht-pal-role, .ht-seg, .ht-btn, .ht-go,
+    .hx-note, .hx-seg, .hx-aa, .kb-pname, .kb-pnum, .hsc-rowlabel, .hsc-rownote, .hsc-name,
+    .hpl-freefoot, .hpl-small, .hpl-link
+  ) { font-size: var(--t-note); }
+  .spectrum.spectrum-home :is(
+    .hh-sub, .sp-search-ghost, .sp-search-rot, .ht-lead, .hti-sub, .hx-say > p:not(.hx-note), .hx-row:not(.hx-pc),
+    .hsc-cta, .hp-way, .hpl-plan, .hpl-billed, .hpl-row-t, .hpl-more, .hpl-ghost, .hpl-freelist, .hpl-minus
+  ) { font-size: var(--t-body); }
+  .spectrum.spectrum-home :is(.hti-h, .hx-say h3, .hpl-tagline) { font-size: var(--t-sub); line-height: 1.12; }
+  .spectrum.spectrum-home :is(.bm-h, .ht-h2, .hx-h2, .hsc-h, .hsc-h-line, .hp-h, .hpl-h2) { font-size: var(--t-head); line-height: 1.08; }
+  .spectrum.spectrum-home :is(.hpl-amount, .hm-close h2, .hm-close-in) { font-size: calc(40px * var(--ws-t, 1)); line-height: 1.05; }
+  .spectrum.spectrum-home .hh-sub { text-wrap: balance; }
+}
+@media (max-width: 374px) {
+  .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); --t-sub: calc(24px * var(--ws-t, 1)); }
+}
+
 /* The 104px that clears the sticky nav lives on the page scroller, so it holds
    for an anchor jump, a Lenis glide and keyboard focus alike (focus is kept
    clear of the nav, WCAG 2.4.11). A jump lands a target at its scroll-margin-top

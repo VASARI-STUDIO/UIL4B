@@ -22,10 +22,14 @@ export function KitBar({ kit }) {
   )
 }
 
+// On a phone the Studio kits row comes soon after this and shows the same page, so the book opens at its cover there.
+const openingPage = (kit) =>
+  (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches ? 1 : shotPage(kit))
+
 export default function KitBook({ kit }) {
   const total = kit.pages.length
   const all = useMemo(() => Array.from({ length: total }, (_, i) => i + 1), [total])
-  const [at, setAt] = useState(() => shotPage(kit))
+  const [at, setAt] = useState(() => openingPage(kit))
   const [say, setSay] = useState('')
   const [range, setRange] = useState('')
   const [open, setOpen] = useState(null)
