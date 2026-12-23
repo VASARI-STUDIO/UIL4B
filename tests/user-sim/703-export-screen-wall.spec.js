@@ -136,12 +136,14 @@ test('a double-click on Download image at 390x600 starts one picture and does no
   await expect.poll(() => seen.length).toBe(1)
 
   const at = await primaryButton(panel).boundingBox()
-  await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2, { delay: 40 })
+  // near the top edge, where Cancel comes to sit under the pointer
+  const point = { x: at.x + at.width / 2, y: at.y + 8 }
+  await page.mouse.dblclick(point.x, point.y, { delay: 40 })
   await expect.poll(() => files).toBe(1)
   // the second click has landed by now; a cancel would have taken the heading away
   await page.waitForTimeout(500)
   await expect(panel.getByRole('heading', { name: 'Making your image' })).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.textContent, point), 'the pointer rests on Cancel').toBe('Cancel')
   expect(files).toBe(1)
 })
 
