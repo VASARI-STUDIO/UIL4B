@@ -258,7 +258,7 @@ test.describe('e · what reaches Copy CSS', () => {
         await startFrom(page, set)
         const out = await css(page)
         expect(names(out).size, set).toBe(44)
-        expect(out, `${set}: the dark values`).toMatch(/\.dark, \[data-theme="dark"\] \{[^}]*--/)
+        expect(out, `${set}: the dark values`).toMatch(/\.dark,\s+\[data-theme="dark"\] \{[^}]*--/)
         for (const role of ROLES) {
           expect(firstValue(out, `--color-${role}`), `${set} ${role}`).toBe(baseOfSet(set, role, step))
           expect(firstValue(out, `--color-${role}-900`), `${set} ${role} 900`).toBe(baseOfSet(set, role, '900'))
