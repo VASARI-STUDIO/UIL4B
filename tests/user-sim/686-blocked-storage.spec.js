@@ -28,3 +28,15 @@ for (const route of PAGES) {
     await expect(page.getByRole('main').getByRole('button').or(page.getByRole('main').getByRole('link')).first()).toBeVisible()
   })
 }
+
+// MUTATION: Settings.jsx back to one sentence for everyone -> red.
+test('Settings does not say this browser keeps the work when it keeps nothing', async ({ page }) => {
+  watch(page, 'someone who blocks site data')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/settings')
+  await page.locator('#settab-data').click()
+  const panel = page.locator('#set-data')
+  await expect(panel.getByText('Your browser is blocking storage, so nothing is kept once this tab reloads or closes.')).toBeVisible()
+  await expect(panel.getByText(/in this tab, gone when it reloads or closes/)).toBeVisible()
+  await expect(page.getByText(/only copy|and only here|in this browser( only\.)?$/)).toHaveCount(0)
+})

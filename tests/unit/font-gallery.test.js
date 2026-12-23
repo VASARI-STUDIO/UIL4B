@@ -264,4 +264,6 @@ test('a family is found with or without its spaces', () => {
   assert.ok(!familyMatches('Karia Libre', 'open'))
   assert.ok(!familyMatches('Kari Alibre', 'arial'), 'letters joined across a gap do not count from mid-word')
   assert.ok(!familyMatches('Inter', '!!!'))
+  assert.ok(familyMatches('Open Sans', 'Ópen sáns'), 'accents make no difference')
+  assert.ok(!familyMatches('Abril Fatface', 'a.'), 'one letter and a mark is not a search for every A')
 })

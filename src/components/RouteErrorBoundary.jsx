@@ -4,6 +4,7 @@ import { reportError } from '../utils/errorReport'
 import { isChunkLoadError } from '../utils/lazyRoute'
 import useOnline from '../hooks/useOnline'
 import EdgeScreen, { EdgeOutline, EdgePill } from './edge/EdgeScreen'
+import { localIsTemporary } from '../utils/storageStandIn'
 
 // What a person sees when a page crashes, instead of a blank screen.
 //
@@ -84,7 +85,9 @@ function ErrorCard({ outer, load }) {
           art={offline ? 'drain' : 'calm'}
           title={copy.title}
           body={offline ? copy.offline : copy.body}
-          safe="Saved projects are fine. Changes you hadn’t saved may be lost."
+          safe={localIsTemporary
+            ? 'Your browser is blocking storage, so only work saved to an account is kept.'
+            : 'Saved projects are fine. Changes you hadn’t saved may be lost.'}
           status={status}
           waiting={offline}
           actions={offline ? null : (
