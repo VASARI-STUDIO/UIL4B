@@ -42,8 +42,8 @@ for (const plan of ['free', 'pro']) for (const [width, height] of [[390, 600], [
     await expect(panel.getByRole('group', { name: 'Shape', exact: true })).toHaveCount(0)
     await expect(primaryButton(panel)).toHaveText('Download website')
 
-    // the keyboard meets things in the order they are seen: the preview, the kits, then the file
-    const order = await panel.evaluate((el) => [...el.querySelectorAll('.xk-st .xk-row button, .xk-card, .xk-files .xk-big button')].map((b) => Math.round(b.getBoundingClientRect().top)))
+    // the keyboard meets things in the order they are seen: the preview, the kits, then the file (middles, as buttons on one line differ in height)
+    const order = await panel.evaluate((el) => [...el.querySelectorAll('.xk-st .xk-row button, .xk-card, .xk-files .xk-big button')].map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2) }))
     expect(order.length).toBeGreaterThan(7)
     expect(order).toEqual([...order].sort((a, b) => a - b))
 

@@ -305,3 +305,23 @@ test('signed out, Edit content says when the words appear on the pages', async (
   await panel.getByRole('button', { name: 'Edit content' }).click()
   await expect(panel.getByText('Your words show on the pages once you log in.')).toBeInViewport({ ratio: 1 })
 })
+
+for (const [width, height] of [[390, 664], [390, 600]]) {
+  test(`at ${width}x${height} the website opens at a size a person can read, and Back returns to its button`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await panel.getByRole('button', { name: 'Website', exact: true }).click()
+    await panel.getByRole('button', { name: 'Phone', exact: true }).click()
+    const site = panel.locator('.xk-site .xk-scr')
+    const small = await site.boundingBox()
+    const bigger = panel.getByRole('button', { name: 'See it bigger' })
+    await expect(bigger).toBeInViewport({ ratio: 1 })
+    await bigger.click()
+    await expect(panel.locator('.xk-title')).toHaveText('Toolbook websiteSample brand')
+    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(small.width * 2)
+    await expect(site).toBeInViewport({ ratio: 1 })
+    await panel.getByRole('button', { name: 'Back', exact: true }).click()
+    await expect(bigger).toBeFocused()
+  })
+}

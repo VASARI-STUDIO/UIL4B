@@ -36,6 +36,9 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
+// Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
+const PLAIN_SAMPLE = 'Sample pages, in our brand'
+
 export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName, sampleName }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
@@ -131,7 +134,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
   // What the pages on show are, said in one line.
-  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : 'Sample pages, in our brand'
+  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
@@ -231,10 +234,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       )}
       {!desk && !full && (
         <>
-          {!one && about && <p className="xk-about">{about}</p>}
+          {!one && about && <p className={`xk-about ${about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
           <div className="xk-row">
             {whose}
             {side && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All {count} pages</button>}
+            {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
                 <button type="button" className="xk-ib" aria-label="All pages" onClick={() => setOne(0)}>{grid}</button>
