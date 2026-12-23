@@ -53,7 +53,7 @@ export function deriveTints(design) {
   const hex = activeColour(design)
   if (!hex) return null
   const kept = keptRamps(design).find((r) => sameHex(r.from, hex))
-  return { ...tintsFor(hex, design?.tints), ...(kept && { scale: kept.scale, curve: kept.curve || 0 }) }
+  return { ...tintsFor(hex, design?.tints), ...(kept && { scale: kept.scale, curve: kept.curve || 0, ...(kept.tune && { tune: kept.tune }) }) }
 }
 
 /** Does this design already carry a ramp? */
@@ -95,8 +95,8 @@ export function extraRamps(design) {
  *   kept   any other colour: the ramp is kept beside the project's own
  * `ownTints` is the project's ramp as it stood before the tool wrote over it.
  */
-export function tintSavePatch(design, { hex, scale, curve = 0, hasPalette, ownTints }) {
-  const ramp = { ...tintsFor(hex, design?.tints), scale, curve }
+export function tintSavePatch(design, { hex, scale, curve = 0, tune, hasPalette, ownTints }) {
+  const ramp = { ...tintsFor(hex, design?.tints), scale, curve, ...(tune && { tune }) }
   const others = keptRamps(design).filter((r) => !sameHex(r.from, hex))
   const cleared = design?.keptTints ? { keptTints: { ramps: others.slice(-MAX_KEPT), open: null } } : null
   if (!hasPalette) {
@@ -106,7 +106,7 @@ export function tintSavePatch(design, { hex, scale, curve = 0, hasPalette, ownTi
   if (sameHex(active, hex)) return { kind: 'own', patch: { tints: ramp, ...cleared } }
   const own = tintsCurrent({ ...design, tints: ownTints }) ? { curve: 0, ...ownTints } : deriveTints(design)
   // The newest is the open one, so the oldest are the ones dropped.
-  return { kind: 'kept', patch: { tints: own, keptTints: { ramps: [...others, { from: hex, scale, curve }].slice(-MAX_KEPT), open: hex } } }
+  return { kind: 'kept', patch: { tints: own, keptTints: { ramps: [...others, { from: hex, scale, curve, ...(tune && { tune }) }].slice(-MAX_KEPT), open: hex } } }
 }
 
 /**
@@ -152,14 +152,16 @@ export function openedRamp(design) {
   const open = design?.keptTints?.open
   const kept = open ? keptRamps(design).find((r) => sameHex(r.from, open)) : null
   if (!kept && !tintsCurrent(design)) return null
-  const { scale, from, curve } = kept || design.tints
+  const { scale, from, curve, tune } = kept || design.tints
   if (!savedShape(scale)) return null
   const far = (label) => Math.abs(Number(label) - 500)
   const at = tintLabelsFor(scale.length)
     .filter((_, i) => sameHex(scale[i], from))
     .sort((a, b) => far(a) - far(b))[0]
   if (!at) return null
-  return { steps: scale.length, at, scale, ...(curve === 1 || curve === 2 ? { curve } : null), ...(kept && { from }) }
+  // The sliders reopen only while they still make this ramp: a later write can replace the scale and leave them behind.
+  const makes = tune && tintRampForHex(from, scale.length, curve || 0, { ...tune, at }).every((s, i) => sameHex(s.hex, scale[i]))
+  return { steps: scale.length, at, scale, ...(curve === 1 || curve === 2 ? { curve } : null), ...(makes && { tune }), ...(kept && { from }) }
 }
 
 /**

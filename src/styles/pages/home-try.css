@@ -70,7 +70,7 @@
 .ht-next { margin: 16px 0 0; font-size: 16px; line-height: 26px; color: rgba(var(--ink), .72); text-wrap: pretty; }
 @media (max-width: 767px) {
   .ht-lead { font-size: 15px; line-height: 22px; }
-  .ht-next { font-size: 13px; line-height: 20px; color: rgba(var(--ink), .62); }
+  .ht-next { font-size: 13px; line-height: 20px; color: rgba(var(--ink), .7); }
 }
 
 .ht-left { display: contents; }
@@ -404,6 +404,8 @@
 .ht-tabs { flex: none; align-self: flex-start; display: inline-flex; height: 36px; margin-bottom: 16px; padding: 1px; border: 1px solid var(--ht-line); border-radius: var(--btn-radius); background: transparent; max-width: 100%; overflow: hidden; }
 /* From a tablet up the tabs all fit, so the track need not clip, and each 40px tab keeps its 44px touch area. */
 @media (pointer: coarse) and (min-width: 768px) { .ht-tabs { overflow: visible; } }
+/* Clipped side to side only, so the hit area above and below each tab counts on a phone too. */
+@media (pointer: coarse) and (max-width: 767px) { .ht-tabs { overflow-x: clip; overflow-y: visible; } }
 .ht-tabs button { flex: 1 1 auto; height: 32px; padding: 0 14px; border: 0; border-radius: var(--btn-radius); background: transparent; font-size: 13px; font-weight: 500; line-height: 16px; white-space: nowrap; color: rgba(var(--ink), .78); }
 @container (max-width: 459px) { .ht-tabs button { padding: 0 8px; } }
 /* Touch: this sits after the base sizes above so it wins (the shared coarse rule near the top of the file comes first and lost). */
@@ -422,6 +424,7 @@
 .ht-cv-res { margin-top: 16px; min-width: 0; }
 .ht-cv-fig { height: 44px; font-size: 40px; font-weight: 600; line-height: 44px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ht-cv-fig[data-tone="win"] { color: #98B98C; }
+[data-theme="light"] .ht-cv-fig[data-tone="win"] { color: #3F6B34; }
 .ht-cv-fig[data-load="true"] { width: 160px; border-radius: 12px; background: var(--l2); }
 .ht-cv-out { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: rgba(var(--ink), .62); }
 .ht-cv-out.is-alert { color: var(--hm-ink); }
