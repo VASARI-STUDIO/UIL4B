@@ -3,7 +3,7 @@
 // general rule can do this.
 export const STRANGERS = {
   bat: ['bath', 'batter', 'battle', 'batch'],
-  cat: ['categor', 'catalog', 'cattle', 'cattail', 'catch', 'caterpillar'],
+  cat: ['categor', 'catalog', 'cattle', 'catch', 'caterpillar'],
   cup: ['cupra'],
   dog: ['doge'],
   paw: ['pawn'],

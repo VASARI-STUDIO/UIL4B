@@ -130,7 +130,7 @@ test('unrelated words that only begin like a short one are left out', async () =
   assert.deepEqual(await run('bat', ['bath', 'bathtub']), ['bath', 'bathtub'], 'never empties an answer')
   assert.deepEqual(await run('category', ['category', 'catalog']), ['catalog', 'category'])
   assert.deepEqual(await run('doc', ['doc', 'document']), ['doc', 'document'])
-  assert.equal(isRealMatch('x:plant-cattail', 'cat', lexicon), false)
+  assert.equal(isRealMatch('x:tag-category', 'cat', lexicon), false)
 })
 
 test('a word with a picture of its own leads its wider group', () => {

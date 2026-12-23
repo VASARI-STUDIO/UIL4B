@@ -18,7 +18,7 @@
 // misspelt word can be asked for as the word meant; without them it goes out as typed.
 
 import { RIGHT_SPELLING, respellName } from '../data/iconSpellings.js'
-import { STRANGERS } from '../data/iconStrangers.js'
+import { STRANGERS } from '../data/iconLookalikes.js'
 
 /** The most /search requests one query may cost. */
 export const MAX_SEARCH_REQUESTS = 3
