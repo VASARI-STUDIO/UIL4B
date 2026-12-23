@@ -369,3 +369,23 @@ for (const scheme of ['light', 'dark']) {
     })
   }
 }
+
+// BREAK: take the under-360 title rule out of stage.css and the name ends in an ellipsis.
+for (const w of [320, 340]) {
+  test(`every scene name is whole in the bar at ${w}, and nothing opens too small to read`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 568 }, isMobile: true, hasTouch: true })
+    const page = await ctx.newPage()
+    watch(page, 'a designer on a small phone')
+    await go(page, ROUTE)
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.getByText('Every step is 12 px or more').first()).toBeVisible()
+    for (const name of ['Docs page', 'Order tracking', 'Landing hero', 'Editorial article']) {
+      await dialog.locator('.ps-pick').click()
+      await page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+      const title = dialog.locator('.ps-title b')
+      await expect(title).toHaveText(name)
+      expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= 60), `${name} fits`).toBe(true)
+    }
+    await ctx.close()
+  })
+}

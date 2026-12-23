@@ -168,7 +168,9 @@ const DEFAULTS = {
   ratio: 1.618,
   custom: 1.333,
   up: 4,
-  down: 1,
+  // One step below 15px at this ratio is 9.27px, too small to read, so the opening
+  // scale stops at the base. The slider still adds smaller steps.
+  down: 0,
   lineHeight: 1.5,
   // Matches the project's own default (data/designDefaults.js, 0), so the first
   // load and Reset scale read the same letter spacing (K17).

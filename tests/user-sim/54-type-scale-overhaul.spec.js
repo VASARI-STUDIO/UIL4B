@@ -88,16 +88,15 @@ test.describe('Type Scale · the overhaul', () => {
 
     // WIRING. The ratio is a control in the bar; the range beside it and the
     // top row of the ladder are both computed from it. The scale opens on base 15,
-    // golden ratio 1.618, four steps up and one down, to two decimals:
-    // 15 x 1.618^4 = 102.8 and 15 / 1.618 = 9.27; then 15 x 1.5^4 = 75.94 and
-    // 15 / 1.5 = 10; then 20 x 1.5^4 = 101.25.
+    // golden ratio 1.618, four steps up, to two decimals:
+    // 15 x 1.618^4 = 102.8; then 15 x 1.5^4 = 75.94; then 20 x 1.5^4 = 101.25.
     const range = page.locator('.tsc-scale-range')
     const largest = page.locator('.tsc-row').first().locator('.tsc-row-num')
-    await expect(range).toHaveText('6 steps, 9.27px to 102.8px')
+    await expect(range).toHaveText('5 steps, 15px to 102.8px')
     await expect(largest).toHaveText(/^102\.8 \//)
 
     await chooseMenuOption(page, page.getByLabel('Scale ratio'), '1.5')
-    await expect(range).toHaveText('6 steps, 10px to 75.94px')
+    await expect(range).toHaveText('5 steps, 15px to 75.94px')
     await expect(largest).toHaveText(/^75\.94 \//)
 
     // And the base, from its own control in the same bar.
@@ -148,16 +147,17 @@ test.describe('Type Scale · the overhaul', () => {
       // the other four hold the whole of it.
       const FIRST_WORD_ROWS = 2
       await expect(rows.first()).toHaveText('Build')
-      // The smallest step also prints its "Under 12px" note inside the row.
-      await expect(rows.last()).toHaveText(/^Build the kit once\./)
+      await expect(rows.last()).toHaveText('Build the kit once.')
+      // Nothing the tool opens with is too small to read.
+      await expect(page.locator('.tsc-row-cap')).toHaveCount(0)
 
       // Exact: the 390 settings sheet's name also contains "preview text".
       await page.getByLabel('Preview text', { exact: true }).fill('Checkout · 3 items')
 
       // WIRING, and the point of the control: EVERY step takes the words, so the
-      // question "is this size usable for this string" can be asked at all six.
+      // question "is this size usable for this string" can be asked at all five.
       const count = await rows.count()
-      expect(count).toBe(6)
+      expect(count).toBe(5)
       for (let i = 0; i < count; i++) {
         await expect(rows.nth(i)).toHaveText(i < FIRST_WORD_ROWS ? 'Checkout' : /^Checkout · 3 items/)
       }
