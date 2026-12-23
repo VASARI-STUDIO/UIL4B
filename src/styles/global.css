@@ -3383,6 +3383,8 @@ html.lenis{scroll-behavior:auto!important}
    fills the window instead of the 1240px column. */
 html[data-view="full"]{--nav-h:0px}
 .app-page--full{max-width:none}
+/* The community pages reach both edges, from before their own code loads (App.jsx EDGE_TO_EDGE). */
+.app-page--edge{max-width:none;padding-inline:0;padding-top:var(--chrome-h)}
 
 /* ══ Tool-page shell (rail-) ══ */
 /* The in-tool left rail is retired — navigation lives entirely in the PillNav
