@@ -16,13 +16,14 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
+import { galleryLimit } from '../../src/utils/lockedPreview.js'
 
 const FIRST_NAME = LIBRARY_PALETTES.find((p) => p.pro !== true).name
 // An open panel tile: not the locked ones, and not the faded copies behind a gate.
 const CARD = '.vpt:not(.vpt--locked):not([data-gate-fade] *)'
 
-/** The Pro library has arrived: more tiles than a free account opens. */
-const arrived = (page) => expect.poll(() => page.locator(CARD).count(), { timeout: 10000 }).toBeGreaterThan(10)
+/** The Pro library has arrived: more tiles than a free account opens, which is what the page shows until then. */
+const arrived = (page) => expect.poll(() => page.locator(CARD).count(), { timeout: 10000 }).toBeGreaterThan(galleryLimit('free'))
 
 test.describe('palette library, desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
