@@ -44,10 +44,10 @@ test.describe('first-time visitor', () => {
 
     // THROUGH THE FOOTER'S NAVIGATION.
     // The marketing menu is the design's four items — no tool tree — so
-    // the front door's way to a named utility tool is the Footer landmark's
+    // the front door's way to a named utility tool is the footer's
     // Sitemap, which lists every tool from the one tree. Still navigation
     // alone, still no search, still no app route typed by the test.
-    const footerNav = page.getByRole('navigation', { name: 'Footer' })
+    const footerNav = page.locator('footer.sp-footer')
     await footerNav.getByRole('link', { name: 'Sitemap', exact: true }).click()
     await expect(page).toHaveURL(/\/sitemap$/)
     const tool = page.getByRole('link', { name: 'Aspect & Resolution' }).first()

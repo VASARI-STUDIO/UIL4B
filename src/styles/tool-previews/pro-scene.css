@@ -16,9 +16,9 @@
 .psc-note{position:relative;margin:0;padding:var(--s-2) var(--s-4);border-radius:999px;background:var(--v3-raised);color:var(--v3-ink);font-size:14px;line-height:20px}
 .tp-viewport:has(>.psc-frame){display:grid}
 .psc-frame{display:block;width:100%;height:100%;min-height:0;align-self:stretch;border:0;background:var(--v3-l2)}
-.ps-key-still{width:100%;height:100%;object-fit:cover}
+.ps-key-pro{width:100%;height:100%}
 .ps-tab-pro{display:inline-flex;align-items:center;gap:3px;margin-left:var(--s-2);font-size:12px;font-weight:600;line-height:inherit;color:var(--v3-sec);vertical-align:top}
-.ps-tab[aria-busy="true"] .ps-key-still{opacity:.5}
+.ps-tab[aria-busy="true"] .ps-key-pro{opacity:.5}
 @media (max-width:1023.98px) and (min-width:768px){.ps--index .ps-tab-pro{margin-left:var(--s-1)}}
 @media (prefers-reduced-motion:reduce){.ps .psc-btn{transition:none}}
 /* A phone on its side: the whole card, button included, fits without scrolling. */

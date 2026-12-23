@@ -21,7 +21,7 @@ import {
 import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
-import { toCsv } from '../utils/csv'
+import { tabRows, toCsv } from '../utils/csv'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
 import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTarget } from '../utils/aiEmailGate'
@@ -247,7 +247,7 @@ export default function AltTextGenerator({ toast }) {
   const handleFiles = useCallback(async (files) => {
     const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     if (!imageFiles.length) {
-      toast?.('No images found in selection')
+      toast?.('No images found in selection', 'error')
       return
     }
     const next = imageFiles.map(f => ({
@@ -271,7 +271,7 @@ export default function AltTextGenerator({ toast }) {
         const twin = seen.find(p => p.size === it.size && p.base64 === base64)
         if (twin) {
           setItems(prev => prev.filter(p => p.id !== it.id))
-          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`)
+          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`, 'info')
           continue
         }
         seen.push({ ...it, base64 })
@@ -318,7 +318,7 @@ export default function AltTextGenerator({ toast }) {
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
       const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
-      toast?.(why)
+      toast?.(why, 'error')
       return false
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
@@ -443,12 +443,12 @@ export default function AltTextGenerator({ toast }) {
 
   const copyAll = async () => {
     if (!outputRows.length) return
-    const text = outputRows.map(it => `${it.name}\t${altOf(it)}`).join('\n')
+    const text = tabRows(outputRows.map(it => [it.name, altOf(it)]))
     try {
       await navigator.clipboard.writeText(text)
       toast?.(`Copied ${outputRows.length} alt text${outputRows.length === 1 ? '' : 's'}`)
     } catch {
-      toast?.('Copy failed')
+      toast?.('Copy failed', 'error')
     }
   }
 

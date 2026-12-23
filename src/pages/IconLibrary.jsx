@@ -47,7 +47,7 @@ import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } 
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, monoFirst, orderIconsByPack } from '../utils/iconPackOrder'
+import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
 import { lineTryKey, tryCopy } from '../utils/iconProTry'
 import {
@@ -97,7 +97,7 @@ import { ICON_PACK_CREDITS, creditRows, iconifyCredit } from '../data/iconPackCr
 import { iconifyFetch, clearIconifyCooldown, iconifyCooldownUntil, fitsUrl, HELD_HEADER } from '../utils/iconifyFetch'
 import { glyphChunkPlan } from '../utils/iconGroupGlyphs'
 import { fetchCollectionSnapshot } from '../utils/iconCollectionSnapshot'
-import { searchIcons, preloadIconLexicon, tokenise, localMatches } from '../utils/iconSearch'
+import { searchIcons, holdsSynonym, isRealMatch, preloadIconLexicon, tokenise, localMatches, planSearch, lexiconSoon, loadLexicon, loadedLexicon } from '../utils/iconSearch'
 import GalleryEndGate from '../components/library/GalleryEndGate'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -2558,6 +2558,12 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     if (format.kind === 'png' && !isPro) { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
     if (!(await requireExportAccount('download this icon'))) return { status: 'cancelled' }
     const file = downloadFileName(activeIcon?.name, format)
+    // The button only has room for "Retry", so the toast says what happened and what to do.
+    const failed = () => {
+      const message = format.kind === 'png' ? 'Couldn’t make the PNG. Try again, or pick SVG.' : 'Couldn’t make the file. Try again.'
+      window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type: 'error' } }))
+      return { status: 'failed' }
+    }
     try {
       if (format.kind === 'svg') {
         saveBlobAs(new Blob([serializedOutput], { type: 'image/svg+xml' }), file)
@@ -2575,13 +2581,13 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         const made = await requestGlyphExport({ kind: 'icon-png', svg, px: format.px })
         if (made.status === 'pro-required') { tryPro('export-png', null, { caption: 'PNG at 1x, 2x and 4x' }); return { status: 'none' } }
         if (made.status === 'signed-out') { await requireExportAccount('download this icon'); return { status: 'none' } }
-        if (made.status !== 'ok') return { status: 'failed' }
+        if (made.status !== 'ok') return failed()
         const blob = glyphPngBlob(made)
-        if (!blob) return { status: 'failed' }
+        if (!blob) return failed()
         saveBlobAs(blob, file)
       }
       return { status: 'done', file }
-    } catch { return { status: 'failed' } }
+    } catch { return failed() }
   }
   const pickDownloadFormat = (id) => { setDlFormat(id); writeDownloadFormat(id) }
 
@@ -3104,7 +3110,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                     </>
                   )}
                 </div>
-                <p className="ied-note ied-cap">Drawn large to inspect. Exports at <span className="ied-num">{exportPx}px</span>.</p>
+                <p className="ied-note ied-cap">Drawn large to inspect. {exportPx === size ? 'Exports' : `The ${exportFormat.mark} PNG exports`} at <span className="ied-num">{exportPx}px</span>.</p>
               </div>
             </div>
 
@@ -3216,16 +3222,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   )}
                 </div>
               )}
-              {styleTiles.length > 1 && (
-                <StylesSection
-                  tiles={styleTiles}
-                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
-                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
-                  ink={ownColours ? undefined : themeInk}
-                  onPick={onPick}
-                />
-              )}
-              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection selfId={icon.id} alts={icon.alts} onPick={onPick} />}
               {colourRow !== 'none' && (<div className="ied-colsec" id="ied-sec-colour">
                 <div className="ied-lblrow">
                   <label className="ied-lbl" id="ied-colour-label">Colour</label>
@@ -3448,6 +3444,18 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   </button>
                 </div>
               </div>
+
+              {/* Other styles come after the controls, so Colour is on screen when the editor opens. */}
+              {styleTiles.length > 1 && (
+                <StylesSection
+                  tiles={styleTiles}
+                  fullName={`${activeIcon.pack}:${activeIcon.name}`}
+                  packLabel={/^icon-park-/.test(activeIcon.pack) ? 'IconPark' : packName}
+                  ink={ownColours ? undefined : themeInk}
+                  onPick={onPick}
+                />
+              )}
+              {Array.isArray(icon?.alts) && icon.alts.length > 0 && <AltsSection selfId={icon.id} alts={icon.alts} onPick={onPick} />}
 
               <div id="ied-sec-code">
                 <button
@@ -4113,8 +4121,8 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
    one speaks as a status, since it can stand in for the empty message. `to`
    makes the primary control a link to /plans; without it the primary control is
    a button that calls `onAction`. `tease` is the faded rows above the copy: the
-   signed-out band and the search band fill it with IconEndTease, the free band
-   leaves it empty. A blurred row for free viewers is passed here, as long as it
+   signed-out band fills it with IconEndTease while browsing; a search and the
+   free band leave it empty. A blurred row for free viewers is passed here, as long as it
    holds no markup of a pack that viewer may not load (see
    src/utils/lockedPreview.js). */
 function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, tease }) {
@@ -4375,9 +4383,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // A count still on its way: the empty message waits for it rather than
   // showing "No icons match" a moment before the band takes its place.
   const [teasePending, setTeasePending] = useState(false)
-  // A corrected spelling offered when a search matched nothing: `{ query, word }`, the
-  // query it answers and the word to try instead. Read only while the empty state is up.
-  const [searchCorrection, setSearchCorrection] = useState(null)
+  // What a misspelt search was read as: `{ query, word }`, the text it answers and the words
+  // searched. Only the result count names it.
+  const [searchRead, setSearchRead] = useState(null)
   // The search field, for the `/` shortcut and Escape.
   const searchInputRef = useRef(null)
   // An ephemeral draft handed over from the homepage icon preview. Read during
@@ -4468,7 +4476,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // the grid goes empty under the outage notice rather than showing static icons the category does not hold.
     const scope = categoryPacks(categoryRef.current)
     // Every word of the query, in any order, in the name or its category.
-    const words = tokenise(q)
+    const { words } = planSearch(q, loadedLexicon())
     const filtered = capList(localIcons.filter(i =>
       (!packFilter || i.p === pc) &&
       canSee(prefixOf[i.p] || i.p) &&
@@ -4841,16 +4849,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       packs: ALL_PACKS, tier, packFilter, groupPacks: groupKey ? ICON_GROUPS[groupKey].packs : null,
     })
     const finish = (probeIds) => {
+      const accept = (p, n) => matchesWeight(p, n, weight) && isRealMatch(`${p}:${n}`, q)
       const counted = summariseLockedMatches({
-        probeIds, probed, mainIds, tier, limit: API_LIMIT, labelOf: packLabel,
-        accept: (p, n) => matchesWeight(p, n, weight),
+        probeIds, probed, mainIds, tier, limit: API_LIMIT, labelOf: packLabel, accept,
       })
       // A signed-out visitor also gets the NAMES of matches in free-account packs,
       // for the one free row above the band (see freeRowIcons). Names only: the
       // drawings are asked for later, for the few the row shows, and for no other
       // locked pack.
       const row = tier === 'anon'
-        ? freeRowCandidates({ probeIds, probed, accept: (p, n) => matchesWeight(p, n, weight) })
+        ? freeRowCandidates({ probeIds, probed, accept })
         : []
       const summary = counted && row.length ? { ...counted, row } : counted
       if (SEARCH_TEASE_CACHE.size >= SEARCH_TEASE_CACHE_MAX) SEARCH_TEASE_CACHE.delete(SEARCH_TEASE_CACHE.keys().next().value)
@@ -4876,7 +4884,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     const groupKey = ICON_GROUPS[requestedGroup] ? requestedGroup : null
     setSearchTease(null)
     setTeasePending(false)
-    setSearchCorrection(null)
+    setSearchRead(null)
     // THE SEARCH BOX WAS THE HOLE. Left unscoped, /search answers from the whole
     // Iconify registry — type "apple" signed out and the old code would have
     // handed back simple-icons:apple, logos:apple and twemoji:apple, three packs
@@ -4912,13 +4920,14 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       setSource('search')
       setLoading(true); setLoadError(false); setSoftNotice(null); setAnimatedNotice(null); glyphFails.current = 0
       setIcons([]); setVisible(PAGE_SIZE) // the last query's results are not this query's: skeletons until it answers
-      // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
-      const words = tokenise(q)
       // Inside a category the artwork is Regular, as in every group scope.
       const searchWeight = drawnWeight(groupKey, weightRef.current)
-      Promise.all(animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names }))))
-        .then((results) => {
+      Promise.all([lexiconSoon(), ...animatedPacks.map(p => getCollectionNames(p).then(({ names }) => ({ pack: p, names })))])
+        .then(([lex, ...results]) => {
           if (rid !== reqId.current) return
+          // The names are hyphenated, so "up arrow" has to match arrow-up: every word, in any order.
+          const { words, query: read } = planSearch(q, lex)
+          if (read !== tokenise(q).join(' ')) setSearchRead({ query: q, word: read })
           cdnOk.current = true
           const lists = results.map(({ pack: p, names }) => names
             .filter(n => localMatches(n, words) && matchesWeight(p, n, searchWeight))
@@ -4965,8 +4974,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     // Keep the shared synonym/plural/correction path and its scope/query cache.
     // Its literal request now holds the concept expansion; a single-term query
     // still makes exactly the requests the shared helper made before.
-    const { concept, terms } = expandQuery(q)
-    const literalQuery = tokenise(q).join(' ')
+    let terms = []
+    let literalQuery = ''
+    let lists = null
     const scopeKey = `lib|${params.toString()}`
     const pendingTerms = new Map()
     const fetchTerm = (term) => {
@@ -4987,21 +4997,35 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         // fails (a rate limit under the burst) is dropped and the rest still answer.
         const [literal, ...stems] = terms
         return Promise.all([fetchTerm(literal), Promise.allSettled(stems.map(fetchTerm))])
-          .then(([first, rest]) => [...new Set([first, ...rest.map(r => (r.status === 'fulfilled' ? r.value : []))].flat())])
+          // A related word brings only names it is really in: `paw` is asked for with pet, not pawn.
+          .then(([first, rest]) => [...new Set([first, ...rest.map((r, i) => (r.status === 'fulfilled'
+            ? r.value.filter(id => holdsSynonym(id, tokenise(stems[i]), tokenise(literal), lists?.known)) : []))].flat())])
       }
       return fetchTerm(words).then(answer => [...new Set(answer)])
     }
-    searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS })
-      .then(({ ids, correction }) => {
-        if (rid !== reqId.current) return
+    lexiconSoon()
+      .then((lexicon) => {
+        if (rid !== reqId.current) return null
+        // Misspelt words are asked for as the words meant; the box keeps what was typed.
+        lists = lexicon
+        const plan = planSearch(q, lexicon)
+        literalQuery = plan.query
+        terms = expandQuery(plan.query === tokenise(q).join(' ') ? q : plan.query).terms
+        return searchIcons({ query: q, scopeKey, fetchIds, packOrder: ALL_PACKS, packs: (params.get('prefix') ?? params.get('prefixes'))?.split(',') ?? null, lexicon })
+      })
+      .then((answer) => {
+        if (!answer || rid !== reqId.current) return
+        const { ids, query: read } = answer
         cdnOk.current = true
-        probeLockedMatches(q, packFilter, groupKey, ids, rid)
-        if (!ids.length) {
-          // Nothing matched as typed; a close spelling that does is offered on the empty state.
-          if (correction) setSearchCorrection({ query: q, word: correction })
-          noMatch()
-          return
+        // The word lists came too late to read the search with: if they read it another way, search again.
+        if (!lists) {
+          loadLexicon().then((late) => {
+            if (late && rid === reqId.current && planSearch(q, late).query !== read) doSearch(q, scope)
+          })
         }
+        if (read !== tokenise(q).join(' ')) setSearchRead({ query: q, word: read })
+        probeLockedMatches(read === tokenise(q).join(' ') ? q : read, packFilter, groupKey, ids, rid)
+        if (!ids.length) { noMatch(); return }
         // THE SECOND CHECK, on the way back. `prefixes` above is a request the
         // API is asked to honour; this is the one we enforce. A proxy that drops
         // the parameter, a future API that widens it, a cached answer from a
@@ -5021,18 +5045,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
         const eligible = matches.filter(ic => matchesSearchWeight(ic.pack, ic.name, searchWeight, matchesWeight))
         const glyphs = collapseGlyphs(eligible.map(ic => ic.id), searchWeight, matches.map(ic => ic.id))
         const collapsed = glyphs.map(ic => ic.id)
-        // Concept ranking applies to a concept query across packs only. Any other query keeps the
-        // order searchIcons built (exact, whole-word, synonym, typo tiers), with the editable packs
-        // first as before; a pack-filtered search keeps the service's order untouched.
-        const ranked = !groupKey && !packFilter && concept
-          ? rankIcons(collapsed, { concept, query: q, copyCounts: readIconSearchCopyCounts() })
+        // Best match ordering applies across packs only. A group or pack-filtered search keeps the
+        // order searchIcons built.
+        const ranked = !groupKey && !packFilter
+          ? rankIcons(collapsed, { concept: expandQuery(read).concept, query: read, copyCounts: readIconSearchCopyCounts() })
           : collapsed
         const byId = new Map(glyphs.map(glyph => {
           const [pack, name] = glyph.id.split(':')
           return [glyph.id, { ...glyph, pack, name, cdn: true }]
         }))
-        const rankedItems = ranked.map(id => byId.get(id))
-        const ordered = !groupKey && !packFilter && !concept ? monoFirst(rankedItems, p => COLORED_PACKS.has(p)) : rankedItems
+        const ordered = ranked.map(id => byId.get(id))
         const items = groupKey
           ? orderIconsByPack(capList(ordered), ICON_GROUPS[groupKey].packs)
           : capList(ordered)
@@ -5721,9 +5743,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // which says what it is and how to open it.
   const searchEmpty = !isMyIcons && !gated && !loading && !(teasePending && source === 'search') && icons.length === 0 && !animatedNotice
     && (!loadError || query.trim().length > 0 || !!pack || !!group)
-  // A close spelling that does match ("calender" for "calendar"): offered as a button on the
-  // empty state. The search already checked it matches, so pressing it shows icons.
-  const synonym = searchEmpty && searchCorrection && searchCorrection.query === query.trim() ? searchCorrection.word : ''
+  // The word the count names: the one meant, when what was typed was read as another.
+  const searchedFor = searchRead && searchRead.query === query.trim() ? searchRead.word : query.trim()
 
   /* ── THE WALLS AND THE END BAND, AND WHICH ONE IS ON SCREEN ───────────────
      `gated` replaces the grid: the viewer asked for a set they may not have, so
@@ -5992,9 +6013,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
      from the grid's width, never from how many cells it holds, so the cut
      cannot feed back into the count it was cut by.
 
-     It is read for every tier, not only the capped one: a signed-in viewer's
-     search can also end in blurred rows (see searchTeaseBand), and an empty
-     grid still resolves its columns, so the rows line up there too. */
+     An empty grid still resolves its columns. */
   const [gridCellH, setGridCellH] = useState(null)
   useLayoutEffect(() => {
     if (gated || isMyIcons) return
@@ -6016,7 +6035,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     || teaseColsFallback(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 760px)').matches)
   // Built-in icons only, from packs this viewer may browse, and not repeating
   // anything already on screen. No network involved.
-  const wantsTease = endKind === 'anon' || teaseBand === 'empty' || teaseBand === 'end'
+  // Only where the grid is being browsed: under a search they would read as wrong results, so a search
+  // ends after its real matches and the band counts the rest in words.
+  const wantsTease = endKind === 'anon' && source !== 'search'
   const teaseCells = useMemo(() => {
     if (!wantsTease) return []
     return pickTeaseIcons({
@@ -6024,14 +6045,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
       shownNames: icons.slice(0, visible).map((i) => i.name),
       shownIds: icons.slice(0, visible).map((i) => i.id),
       isReal: packListsName,
-      // A search band draws no more stand-ins than the matches it counts, so
-      // "3 icons match" sits over three faded shapes, not two full rows.
-      count: teaseBand === 'empty' || teaseBand === 'end'
-        ? Math.min(teaseCellCount(teaseCols), searchTease?.total || 0)
-        : teaseCellCount(teaseCols),
+      count: teaseCellCount(teaseCols),
       canSee,
     })
-  }, [wantsTease, teaseBand, searchTease, icons, visible, teaseCols, canSee, builtin])
+  }, [wantsTease, icons, visible, teaseCols, canSee, builtin])
 
   /* THE FREE ROW. A signed-out search that found matches in free-account packs
      shows ONE row of them above the sign-in band: exactly `gridCols` tiles, so
@@ -6548,7 +6565,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           {toolbarCount ? (
             <>
               <strong className="ibub-status-n">{toolbarCount}</strong>
-              {query.trim() ? <span> for “{query.trim()}”</span> : null}
+              {query.trim() ? <span> for “{searchedFor}”</span> : null}
             </>
           ) : <span>{loading ? 'Searching…' : ''}</span>}
           {gridFocused ? <span className="ibub-keys"><kbd>Enter</kbd> opens · <kbd>C</kbd> copies</span> : null}
@@ -6826,30 +6843,21 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                {synonym ? (
-                  <>
-                    <p>{`No icons match “${query.trim()}”. Try “${synonym}”.`}</p>
-                    <button type="button" className="btn pl-empty-try" onClick={() => handleTrySynonym(synonym)}>
-                      {`Search “${synonym}” instead`}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p>{query.trim()
-                      ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
-                      : loadError
-                        ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
-                        : 'No icons to show — try another pack or search.'}</p>
-                    {/* "Try All" as a real control, not a word 250px from the category control. */}
-                    {query.trim() && category !== 'all' && CATEGORY_EMPTY[category] && (
-                      <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
-                    )}
-                  </>
-                )}
+                <>
+                  <p>{query.trim()
+                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
+                    : loadError
+                      ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
+                      : 'No icons to show — try another pack or search.'}</p>
+                  {/* "Try All" as a real control, not a word 250px from the category control. */}
+                  {query.trim() && category !== 'all' && CATEGORY_EMPTY[category] && (
+                    <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
+                  )}
+                </>
                 {query.trim() && (
                   <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
                     <span className="ig-try-label">Try</span>
-                    {suggestIconQueries(query).filter((word) => word !== synonym).map((word) => (
+                    {suggestIconQueries(query).map((word) => (
                       <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
                     ))}
                   </div>
@@ -6888,8 +6896,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               </div>
             )}
 
-            {/* A search with matches in sets above this viewer's tier: the same
-                blurred rows and band the signed-out grid ends in, in place of the
+            {/* A search with matches in sets above this viewer's tier: the band
+                the signed-out grid ends in, without its blurred rows, in place of the
                 empty message ('empty') or of the generic upgrade band ('end').
                 The signed-out band is not repeated; it carries the count itself,
                 below. The way in is Pro whenever any match needs it. */}
@@ -6901,13 +6909,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 action={SEARCH_TEASE_COPY.action[teaseNeed]}
                 to={teaseNeed === 'paid' ? '/plans' : undefined}
                 onAction={() => (teaseNeed === 'paid' ? reportUpgradeGate('icon-search-pro') : openGate('free'))}
-                tease={teaseCells.length > 0 && (
-                  <IconEndTease
-                    cells={teaseCells}
-                    cols={teaseCols}
-                    cellH={gridCellH}
-                  />
-                )}
               />
             )}
             {endKind === 'anon' && (

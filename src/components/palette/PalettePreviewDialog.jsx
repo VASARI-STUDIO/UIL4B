@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
-import ProSceneCover, { ProSceneFrame } from '../tool-previews/ProScene.jsx'
+import ProSceneCover, { ProSceneFrame, ProSceneKey } from '../tool-previews/ProScene.jsx'
 import SceneKey from '../tool-previews/palette/SceneKey.jsx'
 import { legendFromRoles, worstText, liftNote } from '../tool-previews/palette/legendFromRoles.js'
 import { slotColours, tokens, legendEntries, worstColour } from '../tool-previews/palette/tokens.js'
@@ -154,7 +154,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           onDevice={(d) => onChange({ device: d })}
           medium={fixed ? scene.medium : scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
-          renderKey={(s) => (s.pro ? <img className="ps-key-art ps-key-still" src={s.still} alt="" /> : <SceneKey id={s.id} t={t} />)}
+          renderKey={(s) => (s.pro ? <ProSceneKey colors={Object.values(slotColours(seen(colors)))} /> : <SceneKey id={s.id} t={t} />)}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}
@@ -171,7 +171,6 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           legend={pro ? [] : legend}
           legendKeepWhere={3}
           flagShort={lift ? 'Primary lifted' : 'Pass as text'}
-          scaleShort={fixed}
           flag={pro ? null : flag}
           note={pro ? undefined : note}
           extra={compare && !phone && wide ? (

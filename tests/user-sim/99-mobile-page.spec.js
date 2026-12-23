@@ -237,8 +237,8 @@ test.describe('the footers', () => {
   test('/mobile keeps the home-style footer: Tools, Explore, Support and Legal, no Project column, no Cookies', async ({ page }) => {
     await go(page, '/mobile')
     const footer = page.locator('footer.sp-footer')
-    // Mutation: drop `home` or add `pageColumn` in SpectrumMobile.jsx → the headings change.
-    await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Explore', 'Support', 'Legal'])
+    // Mutation: drop `home` or render the Project column on the homepage style → the headings change.
+    await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Product', 'Learn', 'Support', 'Legal'])
     await expect(footer.locator('.sp-footer-col').first().locator('a')).toHaveText(['All tools', 'Colour', 'Type', 'Assets', 'Imagery'])
     await expect(footer.getByRole('link', { name: 'Cookies' }), 'there is no cookies page to link').toHaveCount(0)
     await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
@@ -249,7 +249,7 @@ test.describe('the footers', () => {
   test('a page on the plain footer (/sitemap) keeps the Project column, and its anchors are real sales-page sections', async ({ page }) => {
     await go(page, '/sitemap')
     const footer = page.locator('footer.sp-footer')
-    await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Explore', 'Support', 'Legal'])
+    await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Product', 'Learn', 'Support', 'Legal'])
     await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
     // Off the sales page the PROJECT links carry the page with them…
     const project = await footer.locator('.sp-footer-col').nth(1).locator('a')
@@ -397,15 +397,14 @@ test.describe('the closing band and footer, light and dark', () => {
     })
   }
 
-  test('at 390 the footer puts Legal under Tools in the first column, and Explore beside them', async ({ browser }) => {
+  test('at 390 the footer keeps its groups in two stacks, with Legal under Support', async ({ browser }) => {
     const { ctx, page } = await ctxAt(browser, 390)
     await go(page, '/mobile')
-    const [tools, explore, legal] = await page.locator('footer .sp-footer-col-h').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) } }))
-    // Mutation: delete the `.mkt .sp-footer--no-page` grid placement in home-footer.css -> Legal drops out of column 1.
-    expect(legal.x, 'Legal sits in the first column').toBe(tools.x)
-    expect(legal.y, 'Legal sits under Tools').toBeGreaterThan(tools.y)
-    expect(explore.x, 'Explore is in the second column').toBeGreaterThan(tools.x)
-    expect(explore.y).toBe(tools.y)
+    const [tools, , , support, legal] = await page.locator('footer .sp-footer-col-h').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) } }))
+    // Mutation: delete `columns: 2` on .sp-footer-links in home-footer.css -> everything stacks in one column.
+    expect(legal.x, 'Legal shares a column with Support').toBe(support.x)
+    expect(legal.y, 'Legal sits under Support').toBeGreaterThan(support.y)
+    expect(support.x, 'Support is in the second column').toBeGreaterThan(tools.x)
     await ctx.close()
   })
 

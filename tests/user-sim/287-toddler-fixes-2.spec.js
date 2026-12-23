@@ -22,8 +22,8 @@
 //       -> "the close control is a 44px target"
 //   * pass `lockScroll()` without `{ hold: true }` in useModalDialog
 //       -> "the page does not move behind the sign-in popup"
-//   * make correctQuery in src/utils/iconSearch.js return null
-//       -> "an empty search offers its synonym as a button"
+//   * make planSearch in src/utils/iconSearch.js keep the typed words
+//       -> "a misspelt search shows the right icons"
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
@@ -283,28 +283,16 @@ test.describe('sign-in popup and page scroll', () => {
 // ── 5. Icon search: a synonym hint ───────────────────────────────────────────
 
 test.describe('icon search spelling hint', () => {
-  test('an empty search offers its corrected spelling as a button, and pressing it searches', async ({ page }) => {
-    watch(page, 'a designer searching for a padlock icon')
-    // "calender" matches nothing and no synonym covers it, so the catalogue offers
-    // the spelling "calendar" on the empty state; every query is left to the fixture.
-    const calendarSearches = []
-    page.on('request', (r) => {
-      const u = new URL(r.url())
-      if (ICONIFY_HOSTS.includes(u.hostname) && u.pathname === '/search' && u.searchParams.get('query') === 'calendar') calendarSearches.push(r.url())
-    })
+  test('a misspelt search shows the right icons and leaves the text as typed', async ({ page }) => {
+    watch(page, 'a designer who misspells calendar')
     await go(page, '/create/icons')
     await expect.poll(() => page.locator('.ic').count(), { timeout: 20000 }).toBeGreaterThan(20)
 
     const input = page.locator('.lbry-search input').first()
     await input.fill('calender')
-    const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
-    await expect(empty).toBeVisible({ timeout: 20000 })
-    await expect(empty).toContainText('No icons match “calender”. Try “calendar”.')
-
-    await empty.getByRole('button', { name: 'Search “calendar” instead' }).click()
-    await expect(input).toHaveValue('calendar')
-    await expect.poll(() => calendarSearches.length, { timeout: 10000 }).toBeGreaterThan(0)
-    await expect(empty.getByRole('button', { name: /instead/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Customise calendar/ }).first()).toBeVisible({ timeout: 20000 })
+    await expect(input).toHaveValue('calender')
+    await expect(page.getByRole('button', { name: /instead/ })).toHaveCount(0)
   })
 
   test('a word with no synonym keeps the generic line and offers no button', async ({ page }) => {

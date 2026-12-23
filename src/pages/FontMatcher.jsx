@@ -23,7 +23,7 @@ import {
 } from '../utils/googleFonts'
 import { popPairHistory, pushPairHistory, shufflePair, swapPair } from '../utils/fontPairing'
 import {
-  bodyFaceWeights, describePairImport, headingFaceWeights, pairImportFamilies,
+  bodyFaceWeights, describePairImport, fontImportLine, headingFaceWeights, pairImportFamilies,
 } from '../utils/fontImport'
 import { categoryLabel, categoryWord, weightCount } from '../utils/fontGallery'
 import { shortFamilyName } from '../utils/familyLabel'
@@ -539,9 +539,9 @@ export default function FontMatcher({ onCopy, toast }) {
   // landing both slots on one family.
   const shuffle = useCallback(() => {
     if (!headingFont || !bodyFont) return
-    if (lock === 'both') { toast?.('Both families are locked. Unlock one to shuffle.'); return }
+    if (lock === 'both') { toast?.('Both families are locked. Unlock one to shuffle.', 'error'); return }
     const next = shufflePair(catalog, { heading: headingFont, body: bodyFont, lock })
-    if (!next) { toast?.('No other pair fits. Unlock a family or pick one by hand.'); return }
+    if (!next) { toast?.('No other pair fits. Unlock a family or pick one by hand.', 'error'); return }
     const headingNext = next.heading.family === headingFont.family
       ? headingW
       : (next.heading.variants.includes(headingW) ? headingW : headingWeight(next.heading))
@@ -642,7 +642,7 @@ export default function FontMatcher({ onCopy, toast }) {
     if (!importUrl) return
     if (headingFont) trackFontCopy(headingFont.family)
     if (bodyFont && bodyFont.family !== headingFont?.family) trackFontCopy(bodyFont.family)
-    onCopy?.(importUrl)
+    onCopy?.(fontImportLine(importUrl))
   }
 
   const openInTypeScale = () => {
@@ -653,7 +653,7 @@ export default function FontMatcher({ onCopy, toast }) {
       scale: scaleNow ? { base: scaleNow.base, ratio: scaleNow.ratio } : undefined,
       picked,
     })
-    if (!staged) { toast?.('Choose a family first. The type scale needs a font to preview.'); return }
+    if (!staged) { toast?.('Choose a family first. The type scale needs a font to preview.', 'error'); return }
     navigate('/create/type-scale')
   }
 

@@ -203,7 +203,7 @@ export default function BookmarkPanes({ open, cardCls }) {
           </div>
         </Card>
         <Card {...card} j={11} width={168} height={260} pvStyle={{ alignItems: 'center' }}>
-          <Picture name="evening" w1={224} w={112} h={140} style={{ width: 112, height: 140, borderRadius: 6, objectPosition: 'center 45%' }} />
+          <Picture name="blue-jacket" w1={224} w={112} h={140} style={{ width: 112, height: 140, borderRadius: 6, objectPosition: 'center 45%' }} />
           <div className="ink" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <span style={{ fontSize: 20, lineHeight: '20px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#EFEEEA' }}>1080 &times; 1350</span>
             <span style={{ marginTop: 6, ...caption }}>4:5 &middot; Portrait</span>

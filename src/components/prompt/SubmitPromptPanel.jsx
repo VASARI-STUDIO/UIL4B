@@ -21,8 +21,8 @@ export default function SubmitPromptPanel({ onClose, user, userProfile, toast })
     if (!file) return
     const isImage = file.type.startsWith('image/')
     const isVideo = file.type.startsWith('video/')
-    if (!isImage && !isVideo) { toast('Only images and videos are supported'); return }
-    if (file.size > 10 * 1024 * 1024) { toast('File must be under 10 MB'); return }
+    if (!isImage && !isVideo) { toast('Only images and videos are supported', 'error'); return }
+    if (file.size > 10 * 1024 * 1024) { toast('File must be under 10 MB', 'error'); return }
     setSubmitMedia(file)
     if (isImage) {
       // Compress to WebP (SVGs pass through) so the stored demo stays small.
@@ -30,7 +30,7 @@ export default function SubmitPromptPanel({ onClose, user, userProfile, toast })
         const { dataUrl } = await processImageForUpload(file, { maxDimension: 1200, quality: 0.8 })
         setSubmitMediaPreview({ url: dataUrl, type: 'image' })
       } catch (err) {
-        toast(err.message || 'Could not process image')
+        toast(err.message || 'Could not process image', 'error')
       }
       return
     }
@@ -40,8 +40,8 @@ export default function SubmitPromptPanel({ onClose, user, userProfile, toast })
   }, [toast])
 
   const submitToComm = useCallback(async () => {
-    if (!submitText.trim()) { toast('Enter a prompt to submit'); return }
-    if (!user) { toast('Sign in to submit prompts'); return }
+    if (!submitText.trim()) { toast('Enter a prompt to submit', 'error'); return }
+    if (!user) { toast('Sign in to submit prompts', 'error'); return }
     setSubmitting(true)
     let mediaDropped = false
     try {
@@ -87,7 +87,7 @@ export default function SubmitPromptPanel({ onClose, user, userProfile, toast })
       }
       await publishPrompt(doc)
       toast('Prompt submitted for review')
-      if (mediaDropped) toast('Your image was too large to attach (after compression). The prompt was submitted without it')
+      if (mediaDropped) toast('Your image was too large to attach (after compression). The prompt was submitted without it', 'info')
       setSubmitTitle('')
       setSubmitText('')
       setSubmitTags('')
@@ -98,7 +98,7 @@ export default function SubmitPromptPanel({ onClose, user, userProfile, toast })
       onClose()
     } catch (err) {
       // The 30-second gap and the daily cap have wording of their own.
-      toast(isPostLimit(err) ? err.message : 'Failed to submit. Try again')
+      toast(isPostLimit(err) ? err.message : 'Failed to submit. Try again', 'error')
     } finally {
       setSubmitting(false)
     }

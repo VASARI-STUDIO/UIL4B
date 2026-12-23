@@ -194,11 +194,13 @@ test('a section that arrives after the landing deadline still takes focus on its
   await expect(page.locator('#exports-h')).toBeFocused()
 })
 
-test('an in-page section link lands below the nav bar and moves focus to the heading', async ({ page }) => {
-  watch(page, 'a visitor following Exports from the footer of the homepage')
+// No link on the homepage points at one of its own sections, so the address changes by hand here:
+// an edited address, or Back and Forward between two sections, takes the same path.
+test('a section address opened on the homepage lands below the nav bar and moves focus to the heading', async ({ page }) => {
+  watch(page, 'a visitor already on the homepage opening the Exports address')
   await go(page, '/')
   await homeSectionsLoaded(page)
-  await page.locator('.sp-footer a[href="#exports"]').click()
+  await page.evaluate(() => { window.location.hash = '#exports' })
   const { top, bar } = await homeLanding(page, 'exports')
   expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
   await expect(page.locator('#exports-h')).toBeFocused()

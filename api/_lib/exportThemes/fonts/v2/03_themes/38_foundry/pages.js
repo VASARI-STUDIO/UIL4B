@@ -1112,7 +1112,7 @@ const contentsNew = page((P, B, a4, ctx, theme) => {
 
 // Dividers: Ledger ground (the app's dark neutral), the word bottom-left, one real artefact from the section bleeding off the right edge
 const dividerNew = page((P, B, a4, ctx, theme) => {
-  const QUIET = P.T.dark ? sheet(theme, 'Paper 500') : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
+  const QUIET = P.T.dark ? ensureContrast(sheet(theme, 'Paper 500'), P.ground, 4.5) : P.T.quiet; // the dark --quiet, 8.05:1 on Ledger
   const g = P.g, K = tk(theme), sec = ctx.sections.find((x) => x.n === ctx.secN), rows = sec.ids.filter((x) => !x.startsWith('open-')), sz = g.display(144), two = sec.name.includes(' ') && sec.name.length > 8, long = sec.name.length > 12; let s = '';
   // the section's name at the largest size at which its widest word sits whole in the box (a word is never cut)
   const mh = a4 ? 440 : 400, ts = fitWord(sec.name, faceFor(theme, 'display', 600), a4 ? 714 : 740, long ? g.display(72) : sz, { floor: 40, track: (z) => (theme.type?.track ? theme.type.track(z) : 0) });
@@ -1339,7 +1339,7 @@ const versionsNew = page((P, B, a4, ctx, theme) => {
   // a customer's name is long: the lockup already carries the wordmark, and a second wordmark column would run into its neighbours
   ['Lockup', 'Wordmark', 'Symbol'].forEach((l, i) => { if (theme.source && i === 1) return; s += t(P, { id: 'text', x: R + (i ? cw[0] + (i > 1 ? cw[1] : 0) : 0), y: B.y, size: 12, c: 'quiet', h: l }); });
   bands.forEach((c, i) => {
-    const y = top + i * bh, fg = contrast(c.hex, C.ledger) >= contrast(c.hex, C.paper) ? C.ledger : C.paper, last = i === bands.length - 1, h = last ? B.y + B.h - y : bh;
+    const y = top + i * bh, fg = theme.source ? textOn(c.hex, C.ledger, C.paper) : contrast(c.hex, C.ledger) >= contrast(c.hex, C.paper) ? C.ledger : C.paper, last = i === bands.length - 1, h = last ? B.y + B.h - y : bh;
     const rad = (i === 0 ? 'border-top-left-radius:12px;border-top-right-radius:12px;' : '') + (last ? 'border-bottom-left-radius:12px;border-bottom-right-radius:12px;' : '');
     s += rect(P, { x: B.x, y, w: B.w, h, bg: c.hex, bd: edge(c.hex, P.ground), st: rad });
     const ty = y + Math.round(h / 2) - 36;
@@ -1653,11 +1653,12 @@ const assets = page((P, B, a4, ctx, theme) => {
       const cw = Math.floor(z.w / 3), y = z.y + Math.round((z.h - 72) / 2);
       // the three status marks are flat discs in the sheet's own colours (Fern, Marigold, Clay), never the platform's colour emoji
       const paper = S('Paper 100'), ledger = S('Ledger 800');
-      const sk = (bg, d) => (theme.source ? onFill(theme, bg) : d), pF = sk(S('Fern'), paper), lM = sk(S('Marigold'), ledger), pC = sk(S('Clay'), paper);
+      const set = theme.status?.light, fern = set ? set.success.base : S('Fern'), gold = set ? set.warning.base : S('Marigold'), clay = set ? set.danger.base : S('Clay');   // a project's own status colours win
+      const sk = (bg, d) => (theme.source ? onFill(theme, bg) : d), pF = sk(fern, paper), lM = sk(gold, ledger), pC = sk(clay, paper);
       const glyph = [
-        [S('Fern'), `<path d="M14 25l7 7 14-15" fill="none" stroke="${pF}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Marigold'), `<path d="M24 13v11l7 5" fill="none" stroke="${lM}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
-        [S('Clay'), `<path d="M24 12v14" fill="none" stroke="${pC}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${pC}"/>`],
+        [fern, `<path d="M14 25l7 7 14-15" fill="none" stroke="${pF}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [gold, `<path d="M24 13v11l7 5" fill="none" stroke="${lM}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`],
+        [clay, `<path d="M24 12v14" fill="none" stroke="${pC}" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="35" r="2.25" fill="${pC}"/>`],
       ];
       [['Lodged'], ['Due 28 Oct'], ['Late']].forEach(([w], i) => {
         const x = z.x + i * cw;

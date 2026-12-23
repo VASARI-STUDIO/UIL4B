@@ -198,6 +198,38 @@ const noteProblems = async (dialog) => {
 
 const WIDTHS = [[1440, 900, false], [1024, 800, false], [768, 1024, false], [390, 844, true], [360, 740, true]]
 
+/** The label's percentage is the size the sheet is drawn at, gutter included. */
+const labelScale = (dialog, sel) => dialog.evaluate((root, s) => {
+  const el = [...root.querySelectorAll('[data-scale-label]')].find((l) => l.offsetParent)
+  const sheet = root.querySelector(s)
+  return {
+    said: Number(el?.innerText.match(/(\d+)%/)?.[1]),
+    drawn: Math.round((sheet.getBoundingClientRect().width / sheet.offsetWidth) * 100),
+    stage: Math.round(Number(sheet.closest('.tp-viewport').dataset.fitScale) * 100),
+  }
+}, sel)
+
+// ---- the size label is the drawn size ----
+
+test.describe('the size label is the size the sheet is drawn at', () => {
+  for (const [w, h] of [[1440, 900], [1024, 800], [390, 664]]) {
+    for (const [key, sc] of Object.entries(SCENES)) {
+      test(`${sc.tab} at ${w}x${h}`, async ({ page }) => {
+        const dialog = await open(page, { width: w, height: h, scene: key })
+        await expect.poll(async () => { const l = await labelScale(dialog, sc.sel); return l.said - l.drawn }).toBe(0)
+      })
+    }
+  }
+
+  test('a scene without a gutter, opened after one, goes back to the stage scale', async ({ page }) => {
+    const dialog = await open(page, { width: 1440, height: 900, scene: 'lowtide' })
+    const before = await labelScale(dialog, SCENES.lowtide.sel)
+    expect(before.drawn, 'the poster has a gutter to subtract here').toBeLessThan(before.stage)
+    await dialog.getByRole('tab', { name: /^Website/ }).click()
+    await expect.poll(async () => { const l = await labelScale(dialog, '.pps'); return l.said - l.stage }).toBe(0)
+  })
+})
+
 // ---- both scenes open by tab name ----
 
 test.describe('both scenes open by tab name', () => {

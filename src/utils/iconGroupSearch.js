@@ -51,13 +51,12 @@ export function groupSearchRefs(answer, tier) {
 }
 
 /**
- * Search the library, the way the Icon Library's box does (iconSearch.js: plurals, synonyms, a close
- * spelling, the words in any order). Resolves { refs, synonym } where `synonym` is a corrected spelling
- * that matches, offered only when nothing else did. Rejects when the service cannot be reached, so the
- * caller shows its refused state.
+ * Search the library, the way the Icon Library's box does (iconSearch.js: plurals, synonyms,
+ * misspellings, the words in any order). Resolves { refs }. Rejects when the service cannot be
+ * reached, so the caller shows its refused state.
  */
 export async function searchGroupLibrary(query, tier, { fetchImpl = null } = {}) {
-  if (!groupSearchUrl(query, tier)) return { refs: [], synonym: '' }
+  if (!groupSearchUrl(query, tier)) return { refs: [] }
   // One /search for these words, already narrowed to what this viewer may open.
   const fetchRefs = async (words) => {
     const url = groupSearchUrl(words, tier)
@@ -67,10 +66,10 @@ export async function searchGroupLibrary(query, tier, { fetchImpl = null } = {})
     return groupSearchRefs(await r.json(), tier)
   }
   const packs = groupSearchPacks(tier)
-  const { ids, correction } = await searchIcons({
-    query, scopeKey: `group|${packs.join(',')}`, fetchIds: fetchRefs, packOrder: packs,
+  const { ids } = await searchIcons({
+    query, scopeKey: `group|${packs.join(',')}`, fetchIds: fetchRefs, packOrder: packs, packs,
   })
-  return { refs: ids.slice(0, GROUP_SEARCH_LIMIT), synonym: correction }
+  return { refs: ids.slice(0, GROUP_SEARCH_LIMIT) }
 }
 
 /** Map(pack → names) for `refs`, the shape loadGroupGlyphs takes. */

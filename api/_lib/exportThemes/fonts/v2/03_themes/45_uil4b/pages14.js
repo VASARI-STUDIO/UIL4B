@@ -8,7 +8,8 @@ import { layout } from '../../08_v2_book/lib/brand/logo.js';
 
 export const PAGES = {};
 const { markModel, fieldColours } = _debug;
-const nc = (h) => `<div data-nocheck style="position:absolute;left:0;top:0;width:0;height:0">${h}</div>`;   // drawn art and specimens are not type sizes of the page
+export { markModel };
+export const nc = (h) => `<div data-nocheck style="position:absolute;left:0;top:0;width:0;height:0">${h}</div>`;   // drawn art and specimens are not type sizes of the page
 const TYPE = { wide: { title: 44, tl: 46, body: 15, bl: 22, lab: 12, ll: 16, lead: 20, leadL: 27 }, a4: { title: 36, tl: 38, body: 13, bl: 20, lab: 12, ll: 16, lead: 18, leadL: 24 } };
 const up = (h) => String(h).toUpperCase();
 const T = (P, o) => t(P, { id: 'text', f: 'b', line: Math.round(o.size * 1.3), ...o });
@@ -19,21 +20,21 @@ const hair = (P, x, y, w, h, c) => rect(P, { x, y, w, h, bg: c || C.hair, cls: '
 
 // ---- chrome, copied from pages12.js (running head top-left, folio bottom-right, the Free credit)
 import { slotAttr } from '../../08_v2_book/lib/blocks.js';
-function runHead(P, th, G, o) {
+export function runHead(P, th, G, o) {
   const row = G.m / 2;
   return T(P, { x: G.m, y: row - 8, size: 12, line: 16, wt: 500, c: o.c, fixed: true, id: null, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: 240, size: 12, wt: 500 }, 'text')}>${esc(th.brand.name)}</span>${o.part ? `<span${slotAttr(P, { id: 'all.section-' + String(o.part).toLowerCase().replace(/[^a-z0-9]+/g, '-'), h: o.part, x: G.m, w: 300, size: 12, wt: 400 }, 'text')} style="color:${o.c2 || o.c};font-weight:400">${esc(o.part)}</span>` : ''}`, st: 'display:flex;gap:16px;white-space:nowrap;' });
 }
-const folio = (P, ctx, G, colour, inset = G.m) => ctx.single ? '' : t(P, { fixed: true, f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
+export const folio = (P, ctx, G, colour, inset = G.m) => ctx.single ? '' : t(P, { fixed: true, f: 'm', right: G.w - inset, y: (G === GRID.wide ? G.h - G.m / 2 : 1123 - 90.8 / 2) - 8, size: 12, line: 16, wt: 400, c: colour, h: `${pad2(ctx.folio, ctx.total)} / ${ctx.total}` });
 const credit = (P, ctx, x, y, colour) => (ctx.free ? T(P, { fixed: true, x, y, size: 12, line: 16, wt: 500, c: colour, h: CREDIT }) : '');
-const section = (g, ctx, bg, ink, body) => `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${bg};color:${ink}">${body}</section>`;
-const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.secN)?.name || '';
+export const section = (g, ctx, bg, ink, body) => `<section class="pg" data-id="${ctx.id}" style="width:${g.w}px;height:${g.h}px;background:${bg};color:${ink}">${body}</section>`;
+export const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.secN)?.name || '';
 // the mark from the brand's hook, re-boxed to the ink's own bounding box (as in pages12.js)
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 // a whole mark of height h with its top-left at (x, y); `box` is the square (side) it is centred in when given
-const markAt = (P, th, M, x, y, h, fg, id, box) => {
+export const markAt = (P, th, M, x, y, h, fg, id, box) => {
   const w = (h * M.bbox.w) / M.bbox.h;
   return box ? rect(P, { id: 'mark', x, y, w: box, h: box, html: `<div style="position:absolute;left:${(box - w) / 2}px;top:${(box - h) / 2}px;line-height:0">${markHtml(th, M, h, fg, id)}</div>` })
     : rect(P, { id: 'mark-b', x, y, w, h, html: `<div style="position:absolute;left:0;top:0;line-height:0">${markHtml(th, M, h, fg, id)}</div>` });
@@ -41,7 +42,7 @@ const markAt = (P, th, M, x, y, h, fg, id, box) => {
 // the ink for a colour: the book's ink or bone when either holds 4.5:1, else the best of a few
 const inkOn = (hex) => {
   for (const c of [C.ink, C.bone]) if (contrast(hex, c) >= 4.5) return c;
-  return [C.ink, C.bone, C.white, C.night, C.darkText].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
+  return [C.ink, C.bone, C.white, C.night, C.darkText, '#000000', '#FFFFFF'].sort((a, b) => contrast(hex, b) - contrast(hex, a))[0];
 };
 const sentence = (s) => (String(s || '').match(/^.*?[.!?](\s|$)/) || [String(s || '')])[0].trim();
 const STOP = /^(and|or|the|a|an|of|to|for|in|on|with|that|is|are|by|as|who|which|can|will|from|into|your|their|it|its|at|but)$/i;
@@ -59,104 +60,11 @@ const nLines = (th, text, size, w, wt = 400) => (text ? wrap(text, faceFor(th, '
 // the lines a browser sets for a short text. A face with no readable file (the sample's woff2) is estimated about 20% wide, so its width is relaxed by that much, else one line counts as two
 const nLinesC = (th, text, size, w, wt = 400) => { if (!text) return 0; const f = faceFor(th, 'body', wt); return wrap(text, f, size, f.approx ? w / 0.82 : w, 0).length; };
 // a title at 44 (36 on A4): one line when it fits, else balanced on two. Returns { html, h }
-function titleBlock(P, th, text, g, G, top, w) {
+export function titleBlock(P, th, text, g, G, top, w) {
   const Ty = TYPE[g.a4 ? 'a4' : 'wide'], face = faceFor(th, 'display', dispWt(th)), ww = w / (face.approx ? 1.15 : 1);
   const n = Math.min(2, wrap(text, face, Ty.title, ww, dispLs(th, Ty.title)).length), h = n * Ty.tl;
   return { html: T(P, { id: 'text', f: 'd', x: G.m, y: top, w, size: Ty.title, line: Ty.tl, wt: dispWt(th), ls: dispLs(th, Ty.title), c: C.ink, h: text, st: n === 1 ? 'white-space:nowrap;' : '' }), h };
 }
-
-// ============================================================ palette
-// Bands snapped to modules by share, with a minimum of 2: any band whose proportional width falls under the minimum is fixed at it, and the rest share what is left.
-function snap(shares, total, min) {
-  const n = shares.length, fixed = new Array(n).fill(false);
-  if (n * min >= total) return new Array(n).fill(Math.floor(total / n));
-  for (;;) {
-    const free = shares.map((s, i) => i).filter((i) => !fixed[i]), rem = total - (n - free.length) * min, sum = free.reduce((a, i) => a + shares[i], 0);
-    const ideal = (i) => (sum > 0 ? (rem * shares[i]) / sum : rem / free.length);
-    const low = free.filter((i) => ideal(i) < min);
-    if (!low.length) {
-      const w = shares.map((s, i) => (fixed[i] ? min : Math.floor(ideal(i))));
-      let left = total - w.reduce((a, b) => a + b, 0);
-      free.map((i) => [i, ideal(i) - Math.floor(ideal(i))]).sort((a, b) => b[1] - a[1]).forEach(([i]) => { if (left > 0) { w[i]++; left--; } });
-      return w;
-    }
-    low.forEach((i) => { fixed[i] = true; });
-  }
-}
-PAGES.palette = page((P, g, ctx, th) => {
-  const a4 = g.a4, k = a4 ? 'a4' : 'wide', G = GRID[k], Ty = TYPE[k], own = !!th.source, M = markModel(th);
-  const cols = th.colours.map((c) => ({ ...c, hex: up(c.hex) })), given = own && th.source.colours.every((c) => Number.isFinite(c.share));   // a share the brand file does not hold is only a suggestion
-  const order = cols.map((c, i) => ({ ...c, i })).sort((x, y) => (Number(y.share) || 0) - (Number(x.share) || 0) || x.i - y.i);
-  const nAll = order.length, cap = a4 ? (nAll <= 4 ? nAll : Math.min(4, Math.max(3, nAll - 4))) : (nAll <= 6 ? nAll : Math.max(5, nAll - 3));   // singles; the rest share one band of rows (at most 3 at 16:9)
-  let bandsOwn = order.slice(0, cap), rest = order.slice(cap);
-  if (rest.length === 1) { bandsOwn = bandsOwn.concat(rest); rest = []; }   // a lone leftover is just another band
-  const bands = bandsOwn.map((c) => ({ c, share: Number(c.share) || 0 }));
-  if (rest.length) bands.push({ rows: rest, share: rest.reduce((s, c) => s + (Number(c.share) || 0), 0) });
-  const MODS = a4 ? 10 : 16, widths = snap(bands.map((b) => b.share), 2 * MODS, 3).map((u) => u / 2);   // half modules with a 1.5 module minimum, so a band's width follows its share (order and ratio read)
-  const unit = G.m, R = { y: a4 ? 3 * G.m : 2 * G.m }; R.h = G.h - R.y;
-  const limit = a4 ? 13 * G.m : 8 * G.m;   // the foot row holds the folio; nothing else of the page sits in it
-  const jobOf = (c) => (own ? c.role || '' : (th.rules.colours.find((r) => r.name === c.name && r.of == null)?.job ?? c.role) || '');
-  const guard = (c, html) => (up(c.hex) === up(C.hi || '') ? demo('hi', html) : html);
-
-  // a cell holds a block, top to bottom: the share label, the share (the size the colour holds), the name, the hex, the role. `sel` is the fit ladder of a row: 1 drops the label,
-  // 2 cuts the role to its first sentence on one line, 3 drops the role. Name, hex and the share always print.
-  const label = given ? 'Share' : 'Suggested share';
-  const lay = (c, w, nl, sel = 0) => {
-    // a long colour name steps down a size to fit two lines; if it still needs more, it takes the lines it needs (the box grows with it, never clips)
-    const tw = w - 40, job = jobOf(c), lines = (s) => Math.max(nLines(th, c.name, s, tw, 600), nLinesC(th, c.name, s, tw, 600)), ladder = [Ty.body, Math.max(Ty.lab, Ty.body - 2)];
-    const ns = ladder.find((s) => lines(s) <= 2) ?? Ty.body, nL = lines(ns), nsl = ns === Ty.body ? Ty.bl : Math.round(ns * 1.35);
-    const one = sel === 2 ? clipLines(th, sentence(job), Ty.lab, tw, 2) : '';   // a sentence that does not fit whole is dropped
-    const jt = !job || sel >= 3 ? '' : sel === 2 ? (one === sentence(job) ? one : '') : clipLines(th, job, Ty.lab, tw, 8), jL = jt ? nLines(th, jt, Ty.lab, tw) : 0, lab = sel < 1;
-    return { tw, nL, ns, nsl, jt, jL, lab, labT: tw < 112 ? 'Share' : label, nl, stack: (lab ? 16 + 4 : 0) + nl + 16 + nL * nsl + 4 + Ty.ll + (jL ? 4 + jL * Ty.ll : 0) };
-  };
-  function block(c, x, top, L, z, ink) {
-    let s = '', yy = top;
-    if (L.lab) { s += T(P, { id: 'text', x: x + 20, y: yy, w: L.tw, size: 12, line: 16, wt: 500, c: ink, h: L.labT, st: 'white-space:nowrap;' }); yy += 16 + 4; }
-    s += t(P, { fixed: true, f: 'd', x: x + 20, y: yy, size: z, line: L.nl, wt: dispWt(th), ls: dispLs(th, z), c: ink, h: `${Number(c.share) || 0}%`, st: 'white-space:nowrap;font-variant-numeric:tabular-nums;' }); yy += L.nl + 16;
-    s += T(P, { id: 'text-b', x: x + 20, y: yy, w: L.tw, size: L.ns, line: L.nsl, wt: 600, c: ink, html: String(c.name).split(' ').map((wd) => (wd.includes('-') ? `<span style="white-space:nowrap">${esc(wd)}</span>` : esc(wd))).join(' '), st: `min-height:${L.nL * L.nsl}px;` }); yy += L.nL * L.nsl + 4;
-    s += t(P, { fixed: true, f: 'm', x: x + 20, y: yy, size: 12, line: Ty.ll, wt: 400, c: ink, h: c.hex }); yy += Ty.ll;
-    if (L.jL) s += T(P, { id: 'text-c', x: x + 20, y: yy + 4, w: L.tw, size: Ty.lab, line: Ty.ll, wt: 400, c: ink, h: L.jt });
-    return s;
-  }
-  // band positions, then the singles share one top for their blocks and one Block size for their marks (the numbers read as one row)
-  const place = []; { let xx = 0; bands.forEach((b, i) => { place.push({ x: xx, w: i === bands.length - 1 ? G.w - xx : widths[i] * unit }); xx += widths[i] * unit; }); }
-  const bigZ = a4 ? 36 : 44, bigL = a4 ? 38 : 46, rowZ = Ty.lead, rowL = Ty.leadL;
-  const singles = bands.map((b, i) => (b.c ? { b, i, L: lay(b.c, place[i].w, bigL) } : null)).filter(Boolean);
-  const commonTop = limit - 20 - Math.max(...singles.map((q) => q.L.stack));
-  const side = Math.min(...singles.map((q) => Math.min(place[q.i].w, Math.floor((commonTop - R.y - 20) / unit) * unit)));
-  let body = '', prev = null, lastC = null, firstC = null;
-  bands.forEach((b, i) => {
-    const { x, w } = place[i];
-    if (b.c) {
-      const ink = inkOn(b.c.hex), q = singles.find((e) => e.i === i);
-      let s = rect(P, { x, y: R.y, w, h: R.h, bg: b.c.hex });
-      if (side >= unit) { const mh = Math.min(side * 0.5, (side * 0.5 * M.bbox.h) / M.bbox.w); s += nc(markAt(P, th, M, x, R.y, mh, ink, 'p' + i, side)); }
-      body += guard(b.c, s + block(b.c, x, commonTop, q.L, bigZ, ink));
-      if (i === 0) firstC = b.c; lastC = b.c;
-      if (contrast(b.c.hex, C.bone) < 1.5) body += hair(P, x, R.y, w, 1);
-      if (prev && contrast(b.c.hex, prev) < 1.5) body += hair(P, x, R.y, 1, R.h);
-      prev = b.c.hex;
-    } else {   // the rest share one band as rows: the usable modules split evenly (extra to the first rows), the last row painting down to the page edge
-      const mods = Math.round((limit - R.y) / unit), kRows = b.rows.length, base = Math.floor(mods / kRows), extra = mods - base * kRows;
-      let cy = R.y;
-      b.rows.forEach((c, j) => {
-        const rh = (base + (j < extra ? 1 : 0)) * unit, h = j === kRows - 1 ? G.h - cy : rh, ink = inkOn(c.hex);
-        let L = lay(c, w, rowL, 0);
-        for (let sel = 1; L.stack > rh - 40 && sel <= 3; sel++) L = lay(c, w, rowL, sel);
-        body += guard(c, rect(P, { x, y: cy, w, h, bg: c.hex }) + block(c, x, cy + 20, L, rowZ, ink));
-        if (j > 0 && contrast(c.hex, b.rows[j - 1].hex) < 1.5) body += hair(P, x, cy, w, 1);
-        if (j === 0 && contrast(c.hex, C.bone) < 1.5) body += hair(P, x, cy, w, 1);
-        cy += rh; lastC = c;
-      });
-      if (prev && contrast(b.rows[0].hex, prev) < 1.5) body += hair(P, x, R.y, 1, R.h);
-    }
-  });
-  const title = titleBlock(P, th, ctx.title, g, G, a4 ? 1.35 * G.m : 97 - (0), a4 ? G.w - 2 * G.m : 1120);
-  // chrome: the running head and title sit on the Bone sheet above the bands; the folio and the credit sit on the colour under them
-  body += runHead(P, th, G, { part: partName(ctx), c: C.ink, c2: C.t3 }) + title.html;
-  body += folio(P, ctx, G, inkOn(lastC.hex), place[place.length - 1].w < 3 * unit ? 20 : G.m) + credit(P, ctx, 20, (a4 ? 1123 - 90.8 / 2 : G.h - G.m / 2) - 8, inkOn(firstC.hex));
-  return section(g, ctx, C.bone, C.ink, body);
-}, 'bone');
 
 // ============================================================ colour-roles
 const ratioTxt = (r) => (r >= 10 ? r.toFixed(1) : r.toFixed(2));

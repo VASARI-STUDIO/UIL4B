@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 import { miniOf } from './OtherProjects'
+import useTryAgain from '../../hooks/useTryAgain'
 
 // "Brands": one section under the tool band. Each brand is one row (swatch, the name as a link to the brand, four
 // part segments with one plain line, and one outline pill that names the next step, or Export once all four are
@@ -80,7 +81,18 @@ function Skeleton({ first }) {
   )
 }
 
-export default function BrandsBlock({ projects, loading, failed, onRetry, onOpenBrand, meter, newControl, signedOut }) {
+// The failed line. Pressing Try again reads the account again and says so while it waits.
+function FailedNote({ refused, onRetry }) {
+  const { busy, tries, run } = useTryAgain(onRetry)
+  return (
+    <div className="dc-note" role="alert">
+      <p key={tries}>Your brands didn't load. Tools still work.{refused && ' Signing out and back in usually clears it.'}</p>
+      <button type="button" className="dc-btn2" aria-disabled={busy || undefined} onClick={run}>{busy ? 'Trying…' : 'Try again'}</button>
+    </div>
+  )
+}
+
+export default function BrandsBlock({ projects, loading, failed, refused, onRetry, onOpenBrand, meter, newControl, signedOut }) {
   const { openLogin } = useLoginPrompt()
   const [all, setAll] = useState(false)
   const [archivedOpen, setArchivedOpen] = useState(false)
@@ -106,12 +118,7 @@ export default function BrandsBlock({ projects, loading, failed, onRetry, onOpen
       </div>
       {meter && <p className="dc-meter">{meter}</p>}
       {loading && <Skeleton first={first} />}
-      {!loading && failed && (
-        <div className="dc-note" role="alert">
-          <p>Your brands didn't load. Tools still work.</p>
-          <button type="button" className="dc-btn2" onClick={onRetry}>Try again</button>
-        </div>
-      )}
+      {!loading && failed && <FailedNote refused={refused} onRetry={onRetry} />}
       {!loading && !failed && signedOut && (
         <div className="dc-note">
           <p>Sign in to keep brands here.</p>

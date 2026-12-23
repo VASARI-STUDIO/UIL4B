@@ -313,7 +313,7 @@ export default function TintTool({ onCopy, toast }) {
   // committed tree).
   useEffect(() => {
     const draft = readTintDraft()
-    if (draft) toast?.(`Opened ${draft.colors[0]} from your palette`)
+    if (draft) toast?.(`Opened with ${draft.colors[0]}`)
     consumeTintDraft()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -702,7 +702,7 @@ export default function TintTool({ onCopy, toast }) {
       .map(normaliseHex)
       .filter((c) => c && !seen.has(c) && seen.add(c))
       .slice(0, MAX_SOURCES)
-    if (!cols.length) { toast?.('No palette to import yet. Build one in the Palette tool first.'); return }
+    if (!cols.length) { toast?.('No palette to import yet. Build one in the Palette tool first.', 'error'); return }
     const next = cols.map(mkSource)
     setSources(next)
     setSelectedId(next[0].id)
@@ -762,7 +762,8 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-css', label: 'Copy CSS', icon: 'copy', onSelect: copyCss },
     { id: 'save', label: 'Save to project', icon: 'bookmark-simple', hint: accountHint, onSelect: startSave },
     { id: 'download', label: 'Download', icon: 'download-simple', hint: accountHint, onSelect: downloadCss },
-    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: tintPageDesign(design, selected.hex, scale.steps.map((t) => t.hex)), projectName: exportProjectName({ projects, design }) }) },
+    // `mark` is the step the page opens
+    { id: 'tints-page', label: 'Download tints page', icon: 'swatches', onSelect: () => setPngSheet({ design: tintPageDesign(design, selected.hex, scale.steps.map((t) => t.hex), selected.hex), projectName: exportProjectName({ projects, design }) }) },
   ]
 
   const lightnessLabel = lightness === 0 ? '0' : `${lightness > 0 ? '+' : '\u2212'}${Math.abs(lightness)}`

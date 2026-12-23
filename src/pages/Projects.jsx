@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -6,11 +6,12 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import { readSessionHint } from '../utils/sessionHint'
 import { NEW_PROJECT_STATE, guideEntry, startGuide } from '../utils/brandKitGuide'
 import { getUsageCount } from '../utils/usageTracker'
-import { getSyncState, subscribeSync } from '../utils/syncStatus'
+import { claimSyncChannel, getSyncState, subscribeSync } from '../utils/syncStatus'
 import { mostRecentProject } from '../utils/userHome'
 import { COUNT_FAILED_NEW_MESSAGE } from '../utils/projectCount'
 import { useServerAiUsage } from '../hooks/useServerAiUsage'
 import useProjectIcons from '../hooks/useProjectIcons'
+import useTryAgain from '../hooks/useTryAgain'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import { aiUsageToday, byRecent, projectSlots } from '../components/userhome/workspace'
 import KitSheet, { FailedSheet, LoadingSheet } from '../components/dashboard/KitSheet'
@@ -55,7 +56,7 @@ export default function Projects() {
   // `loading` alone settles to false while auth still has no user, so for a moment after sign-in answers the plan
   // is the free default, and a Pro account saw "See plans". `planKnown` waits for this account's own entitlement.
   const planLoading = !planKnown
-  const { projects, projectsLoading, projectCountKnown, projectCountPending, canSaveProjects, projectLimit, atProjectLimit, resetDesign, loadProject } = useProject()
+  const { projects, projectsLoading, projectCountKnown, projectCountPending, canSaveProjects, projectLimit, atProjectLimit, resetDesign, loadProject, retryProjects } = useProject()
   useProjectIcons()
   const online = useSyncExternalStore(subscribeOnline, readOnline, () => true)
   const sync = useSyncExternalStore(subscribeSync, getSyncState, getSyncState)
@@ -125,10 +126,17 @@ export default function Projects() {
   const hasProjects = projects.length > 0
   const loadingList = !signedOut && !resolving && projectsLoading && !hasProjects
   const syncError = sync.errors.find((e) => e.channel === 'projects')
-  // Failed holds until the account's list has been read: a read that failed leaves the count unchecked even
-  // after the sync error clears, and that is not an account with no projects.
-  const loadFailed = !signedOut && !resolving && !hasProjects && !projectsLoading && (!online || !!syncError || unchecked)
+  // Failed means the account's list has not been read and there is no copy of it here. It holds after the sync
+  // error clears. Once the list was read, an empty one is empty, even when a later save is refused.
+  const loadFailed = unchecked
   const offline = !online && !signedOut
+  // Kept for as long as the failed line shows: a later write can clear the error that said so.
+  const [sawRefused, setSawRefused] = useState(false)
+  if (syncError?.refused && !sawRefused) setSawRefused(true)
+  // When the read failed the block's own line says so; otherwise the notice is the only word of it, and on a
+  // phone it sits above the tab bar. Before paint, so it never shows twice.
+  const noticePlace = loadFailed ? 'said' : signedOut || resolving || loadingList ? null : 'foot'
+  useLayoutEffect(() => (noticePlace ? claimSyncChannel('projects', noticePlace) : undefined), [noticePlace])
   const atCap = !!slots && !isPro && slots.used >= slots.limit
 
   const meters = !signedOut && !resolving && !planLoading && !loadFailed && !loadingList
@@ -136,10 +144,10 @@ export default function Projects() {
     : null
 
   const leadKit = lead ? kitFromProject(lead) : null
-  const retryList = () => (syncError?.retry ? syncError.retry() : window.location.reload())
+  const again = useTryAgain(retryProjects)
   let sheet
   if (resolving || loadingList || (checking && !lead)) sheet = <LoadingSheet />
-  else if (loadFailed) sheet = <FailedSheet onRetry={retryList} />
+  else if (loadFailed) sheet = <FailedSheet onRetry={retryProjects} />
   else if (signedOut) sheet = <KitSheet kit={exampleKit('out')} />
   else if (!lead) {
     // No project yet (or every project is archived): the example, with New project as its one next step.
@@ -181,7 +189,7 @@ export default function Projects() {
         <div className="db-pop cap" ref={showCap} role="dialog" aria-labelledby="db-cap-t" data-testid="project-create-refusal">
           <p id="db-cap-t">{capRefusal}</p>
           {capRefusal === COUNT_FAILED_NEW_MESSAGE
-            ? <button type="button" className="db-textbtn" ref={capLinkRef} onClick={retryList}>Try again</button>
+            ? <button type="button" className="db-textbtn" ref={capLinkRef} aria-disabled={again.busy || undefined} onClick={again.run}>{again.busy ? 'Trying…' : 'Try again'}</button>
             : <Link to="/plans" className="db-tl" ref={capLinkRef}>See plans</Link>}
         </div>
       )}
@@ -204,7 +212,8 @@ export default function Projects() {
                 projects={sorted}
                 loading={resolving || loadingList}
                 failed={loadFailed}
-                onRetry={retryList}
+                refused={sawRefused}
+                onRetry={retryProjects}
                 onOpenBrand={loadProject}
                 meter={meter}
                 newControl={newControl}

@@ -5,6 +5,7 @@ import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, second
 import { bigLine } from './pages.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
+import { infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const T = (bg) => tones(bg, C.ink, C.paper);
@@ -126,7 +127,7 @@ function space(theme, size, ctx) {
   const H = a4 ? 440 : 280, X = H / 9, boxW = H + 2 * X, cx = a4 ? g.col(0) : g.col(1), cy = y0 + Math.round((a4 ? 60 : (h - boxW) / 2));
   let s = rect(P, { x: cx, y: cy, w: boxW, h: boxW, bg: T(field).wash }) + rect(P, { x: cx, y: cy, w: boxW, h: boxW, st: `border:1px dashed ${tt};box-sizing:border-box;` });
   s += rect(P, { id: 'box', x: cx + X, y: cy + X, w: H, h: H, html: markFor(theme, H, tt, 'sp') });
-  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: tt, h: 'X' });
+  s += rect(P, { x: cx, y: cy + boxW / 2 - X / 2, w: X, h: X, st: `border:1px solid ${tt};box-sizing:border-box;` }) + t(P, { fixed: true, f: 'm', x: cx + X / 2 - 4, y: cy + boxW / 2 + X / 2 + 6, size: 12, c: T(T(field).wash).ink, h: 'X' });
   const mx = a4 ? g.col(0) : cx + boxW + 64, my = a4 ? cy + boxW + 48 : cy;
   s += t(P, { id: 'leave-every-side', f: 'd', x: mx, y: my, w: a4 ? g.inner : g.col(11) + g.span(1) - mx, size: a4 ? 40 : 64, line: a4 ? 48 : 72, c: tt, html: 'Leave one X<br>on every side.' });
   s += t(P, { id: 'never-smaller-than', x: mx, y: my + (a4 ? 104 : 160), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: 'Never smaller than 18 px on screen or 5 mm in print. The name with it, never under 24 px or 8 mm tall.' });
@@ -166,9 +167,8 @@ function ramps(theme, size, ctx) {
   return fwFrame(P, s);
 }
 // ---- status: four full-height colour columns (rows on A4)
-// Info is the first brand colour whose hue is clear of the three status hues (Pico's Poppy is red, so Info takes Plum), else the first colour.
-const hueGap = (a, b) => { const d = Math.abs(oklch(a).h - oklch(b).h) % 360; return Math.min(d, 360 - d); };
-const infoColour = (theme, used) => theme.status ? theme.status.light.info.base : chapterColours(theme, C.ink, C.paper).find((h) => used.every((u) => hueGap(h, u) > 45)) || firstColour(theme);
+// Info is the first brand colour with real colour whose hue is clear of the three status hues (Pico's Poppy is red, so Info takes Plum), else the ink.
+const infoColour = (theme, used) => theme.status ? theme.status.light.info.base : infoColourFrom(chapterColours(theme, C.ink, C.paper), used, 45) || C.ink;
 function status(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), set = theme.status?.light, r = set ? { success: set.success.base, warning: set.warning.base, danger: set.danger.base } : theme.roles.light, cs = [['Success', r.success], ['Warning', r.warning], ['Error', r.danger], ['Info', infoColour(theme, [r.success, r.warning, r.danger])]];
   const cw = a4 ? g.w : g.w / 4, ch = a4 ? h / 4 : h;

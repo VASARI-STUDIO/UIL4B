@@ -97,6 +97,14 @@ test('the free kit draws its whole PRO list with the credit on every page, for F
   }
 })
 
+test('a brand name or description that reads like the credit does not take the plate off', async () => {
+  for (const [projectName, line] of [['Made with UI L4B', ''], ['Made with UI L4B &', ''], ['Tide', 'Made with UI L4B']]) {
+    const named = { ...design, identity: { line, description: line } }
+    const { html } = await renderThemeExport({ theme: KIT, row: 'slides', format: 'pdf', design: named, projectName, freeEdition: true }, E)
+    assert.equal((html.match(/<p class="uil4b-credit">/g) || []).length, pagesIn(html), `${projectName}: a credit plate on every page`)
+  }
+})
+
 test('Pro gets the free kit and its whole book without the credit', async () => {
   const { pro } = await v2PageCounts(KIT)
   assert.deepEqual(assertThemeAccess(PRO, slides(KIT), { freeEdition: true, freeKit: KIT }), { ok: true })

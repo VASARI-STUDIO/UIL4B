@@ -61,10 +61,10 @@ const TOOLS = [
   { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
-  // Download colour roles page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
+  // Download status colours page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
   // Reset is in More at every width. On a phone Copy CSS is a 48px icon in the dock beside Export, so
   // it leaves the row (the dock test below checks it is there).
-  { route: '/create/semantic-color', actions: ['Copy CSS'], menuOnly: ['Reset'], primary: /^Download (colour roles )?page/, title: 'Semantic Colour', phoneDock: true, dockedBelow: 768, docked: ['Copy CSS'] },
+  { route: '/create/semantic-color', actions: ['Copy CSS'], menuOnly: ['Reset'], primary: /^Download (status colours )?page/, title: 'Semantic Colour', phoneDock: true, dockedBelow: 768, docked: ['Copy CSS'] },
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no
   // primary; /seo's three tools are tabs under the toolbar, so its row is the
@@ -109,7 +109,7 @@ const TOOLS = [
     selects: ['Sort families'],
     sliders: ['Specimen size'],
     // Preview text is a field on the row only where the row has room for it (about
-    // 1440 and up); below that it is in the overflow ("More filters" at 1024 and up).
+    // 1440 and up); below that it is in the second row's overflow, "Filters" at 1024 and up.
     fields: ['Preview text'],
     links: ['Build a font pair'],
     // The phone has no onward link: its switcher goes to Font Pair.
@@ -137,6 +137,8 @@ const TOOLS = [
     },
     // What the tool calls whatever is left in its overflow at each width.
     overflow: () => 'More',
+    // The second row's own overflow has its own name, so the page never shows two Mores.
+    secondOverflow: 'Filters',
     // The phone's More holds the Project row, the ground and the View, and no Send feedback.
     bareMore: (width) => (width < 768 ? { ids: ['project', 'ttb-ground', 'view'], optional: false } : null),
     // On a tablet the category pills and the ground switch also fold into More, beside Send feedback.
@@ -310,11 +312,12 @@ for (const tool of TOOLS) {
           await expect(more).toBeFocused()
         }
         if (inOverflow.length || overflowSelects.length || overflowSliders.length || overflowFields.length) {
+          const spillName = tool.secondOverflow || overflowName
           // A tool with a second toolbar folds what does not fit into that one's More.
-          const more = (tool.secondRow ? page.locator('[data-tool-toolbar]').last() : bar).getByRole('button', { name: overflowName, exact: true })
-          await expect(more, `${width}px: ${[...inOverflow, ...overflowSelects, ...overflowSliders, ...overflowFields].join(', ')} are off the row and there is no ${overflowName}`).toBeVisible()
+          const more = (tool.secondRow ? page.locator('[data-tool-toolbar]').last() : bar).getByRole('button', { name: spillName, exact: true })
+          await expect(more, `${width}px: ${[...inOverflow, ...overflowSelects, ...overflowSliders, ...overflowFields].join(', ')} are off the row and there is no ${spillName}`).toBeVisible()
           await more.click()
-          const panel = page.getByRole('dialog', { name: overflowName })
+          const panel = page.getByRole('dialog', { name: spillName })
           await expect(panel).toBeVisible()
           for (const name of inOverflow) {
             await expect(panel.getByRole('button', { name: startsWith(name) }).first(), `${width}px: "${name}" is not in the overflow`).toBeVisible()
@@ -343,7 +346,7 @@ test('/create/semantic-color · on a phone Copy CSS is a square 44px-plus icon i
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/create/semantic-color')
   const dock = page.locator('[data-tl-dock]')
-  await expect(dock.getByRole('button', { name: 'Download page, colour roles' })).toBeVisible()
+  await expect(dock.getByRole('button', { name: 'Download page, status colours' })).toBeVisible()
   const copy = dock.getByRole('button', { name: 'Copy CSS' })
   await expect(copy).toBeVisible()
   const box = await copy.boundingBox()

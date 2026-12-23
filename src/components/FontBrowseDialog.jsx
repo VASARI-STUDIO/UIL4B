@@ -5,9 +5,11 @@ import LibraryFilterGroup from './library/LibraryFilterGroup'
 import LibraryGrid from './library/LibraryGrid'
 import LibraryCard from './library/LibraryCard'
 import LibraryEmpty from './library/LibraryEmpty'
+import { clearLabel, clearPhrase, noFamilyReason } from './library/clearReset'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import useModalDialog from '../hooks/useModalDialog'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
-import { FONT_CATEGORIES, categoryLabel, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
+import { FONT_CATEGORIES, categoryLabel, familyMatches, filterPickableTypefaces, ladderWeights, specimenSizeCqw, weightCount, weightName } from '../utils/fontGallery'
 import { bodyWeight, fontStack, headingWeight, loadFont } from '../utils/googleFonts'
 import useFaceStatus from '../hooks/useFaceStatus'
 // The dialog brings its own styles: Font Pair opens it without the picker.
@@ -300,10 +302,9 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
   const pickable = useMemo(() => filterPickableTypefaces(fonts), [fonts])
 
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return pickable.filter((font) => {
       if (category !== 'all' && font.category !== category) return false
-      if (q && !font.family.toLowerCase().includes(q)) return false
+      if (!familyMatches(font.family, query)) return false
       return true
     })
   }, [pickable, category, query])
@@ -395,8 +396,12 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
                 <LibraryEmpty
                   className="fbd-empty"
                   title="No family matches that."
-                  detail={`Nothing in the loaded catalogue ${query.trim() ? `contains “${query.trim()}”` : 'is in this category'}. Clear the filters to see all ${pickable.length.toLocaleString()} again.`}
-                  onClear={clear}
+                  detail={`${noFamilyReason(query, CATS.find(c => c.id !== 'all' && c.id === category)?.label)} To see all ${pickable.length.toLocaleString()} again, ${clearPhrase(query, category !== 'all')}.`}
+                  clearLabel={clearLabel(query, category !== 'all')}
+                  onClear={(event) => {
+                    clear()
+                    focusAfterReset(event, { field: '.fbd-dialog .lbry-search input', landing: '.fbd-count' })
+                  }}
                 />
               ) : (
                 <>

@@ -16,7 +16,7 @@ export function useClipboard(toast) {
   const copy = useCallback((text, { written = false, quiet = false } = {}) => {
     const value = normalizeClipboardText(text)
     if (!value) {
-      toast?.('Nothing to copy')
+      toast?.('Nothing to copy', 'error')
       return Promise.resolve(false)
     }
     if (written) {

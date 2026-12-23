@@ -92,6 +92,18 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
   )
 }
 
+/** The scene list's small picture: a printed bag in the visitor's own colours, flat like its neighbours. */
+export function ProSceneKey({ colors }) {
+  const [primary, , , light, dark] = colors
+  return (
+    <svg className="ps-key-art ps-key-pro" viewBox="0 0 40 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path fill={dark} d="M0 0h40v30H0z" />
+      <path fill={primary} d="M12.5 6.5h15L29 26a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" />
+      <path fill={light} d="M11.8 5h16.4v2.6H11.8zM17.6 12h1.8v16h-1.8zM20.8 12h1.8v16h-1.8z" />
+    </svg>
+  )
+}
+
 export default function ProSceneCover({ scene, state, colors, onRetry, onDismiss }) {
   const [stills, setStills] = useState(null)
   const [noPiece, setNoPiece] = useState(false)

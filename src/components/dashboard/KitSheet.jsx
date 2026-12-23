@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { loadFont } from '../../utils/googleFonts'
+import useTryAgain from '../../hooks/useTryAgain'
 
 // The kit sheet (design B): a name, one line about it, the next-step pill, and the four parts as plates
 // with their own "Open in" link. `kit` comes from kit.js; the loading and failed sheets are below.
@@ -149,12 +150,13 @@ export function LoadingSheet() {
 }
 
 export function FailedSheet({ onRetry }) {
+  const { busy, tries, run } = useTryAgain(onRetry)
   return (
     <section className="db-sheet failed" aria-label="Latest project">
       <div className="db-fail" role="alert">
         <h2>Your projects didn&apos;t load.</h2>
-        <p>Your tools still work. Try again in a moment.</p>
-        <button type="button" className="db-go" onClick={onRetry}>Try again<GoArrow /></button>
+        <p key={tries}>Your tools still work. Try again in a moment.</p>
+        <button type="button" className="db-go" aria-disabled={busy || undefined} onClick={run}>{busy ? 'Trying…' : 'Try again'}<GoArrow /></button>
       </div>
     </section>
   )

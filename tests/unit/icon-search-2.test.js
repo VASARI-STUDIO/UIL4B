@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs'
 import { ICON_CONCEPTS, expandQuery } from '../../src/data/iconConcepts.js'
 import { collapseWeights, collapseGlyphs, matchesSearchWeight, iconBaseName } from '../../src/utils/iconWeightCollapse.js'
 import { rankIcons, readIconSearchCopyCounts } from '../../src/utils/iconSearchRank.js'
+import { orderIconsByPack } from '../../src/utils/iconPackOrder.js'
 import { COLORED_PACKS } from '../../src/utils/iconEditable.js'
 import { matchesRegular } from '../../src/data/iconRegularRules.js'
-import { searchIcons, clearSearchCache, tokenise } from '../../src/utils/iconSearch.js'
-import { orderIconsByPack, monoFirst } from '../../src/utils/iconPackOrder.js'
+import { searchIcons, clearSearchCache, tokenise, planSearch, lexiconSoon, loadedLexicon, loadLexicon, localMatches, holdsSynonym, isRealMatch } from '../../src/utils/iconSearch.js'
 
 test('concept expansion starts with the query, then the commonest stems', () => {
   assert.deepEqual(expandQuery('cold').terms, ['cold', 'snowflake', 'snow'])
@@ -70,24 +70,66 @@ test('regular rules stay as the curated heads expect; collapsing, not new rules,
   assert.equal(matchesRegular('unknown', 'snowflake'), true)
 })
 
-test('cold ranks editable snowflakes, snow, thermometers and fans before coloured art', () => {
+test('cold leads with every snowflake, single colour first, then the close names', () => {
   const ids = ['lucide:fan', 'twemoji:snowflake', 'tabler:snow', 'lucide:thermometer-cold', 'ph:snowflake', 'lucide:snowflake-off', 'tabler:snowflake']
   assert.ok(COLORED_PACKS.has('twemoji'))
   const ranked = rankIcons(ids, { ...expandQuery('cold'), query: 'cold', copyCounts: { 'lucide:fan': 999 } })
-  assert.deepEqual(ranked, ['ph:snowflake', 'tabler:snowflake', 'lucide:snowflake-off', 'tabler:snow', 'lucide:thermometer-cold', 'lucide:fan', 'twemoji:snowflake'])
+  assert.deepEqual(ranked, ['tabler:snowflake', 'ph:snowflake', 'twemoji:snowflake', 'lucide:thermometer-cold', 'lucide:fan', 'tabler:snow', 'lucide:snowflake-off'])
   assert.equal(ids[0], 'lucide:fan', 'input is unchanged')
 })
 
-test('popularity breaks relevance ties, and equal ranks take turns by pack', () => {
+test('popularity breaks relevance ties, and plain names from the common sets come first', () => {
   const concept = expandQuery('cold').concept
-  assert.deepEqual(rankIcons(['ph:snowflake', 'tabler:snowflake'], { concept, copyCounts: { 'tabler:snowflake': 2 } }), ['tabler:snowflake', 'ph:snowflake'])
+  assert.deepEqual(rankIcons(['tabler:snowflake', 'ph:snowflake'], { concept, copyCounts: { 'ph:snowflake': 2 } }), ['ph:snowflake', 'tabler:snowflake'])
   assert.deepEqual(rankIcons(['ph:snowflake', 'ph:snowflake-bold', 'tabler:snowflake', 'solar:snowflake-linear', 'tabler:snowflake-fill'], { concept }),
-    ['ph:snowflake', 'tabler:snowflake', 'solar:snowflake-linear', 'ph:snowflake-bold', 'tabler:snowflake-fill'])
+    ['tabler:snowflake', 'ph:snowflake', 'tabler:snowflake-fill', 'ph:snowflake-bold', 'solar:snowflake-linear'])
 })
 
-test('without a concept, exact base names beat prefixes and substrings', () => {
+test('without a concept, the exact name leads and a struck-through one goes last', () => {
   assert.deepEqual(rankIcons(['lucide:megastar', 'ph:star-off', 'ph:star-bold', 'lucide:other'], { query: 'STAR' }),
-    ['ph:star-bold', 'ph:star-off', 'lucide:megastar', 'lucide:other'])
+    ['ph:star-bold', 'lucide:megastar', 'lucide:other', 'ph:star-off'])
+})
+
+test('a short synonym counts only as a word of the name, so a search ends after its real matches', async () => {
+  const { known } = await loadLexicon()
+  const held = (word, typed, names) => names.filter((name) => holdsSynonym(`x:${name}`, word.split(' '), [typed], known))
+  assert.deepEqual(held('bot', 'robots', ['bot', 'bot-off', 'chatbot', 'bot2', 'bottle', 'panel-bottom']), ['bot', 'bot-off', 'chatbot', 'bot2'])
+  assert.deepEqual(held('sign in', 'login', ['sign-in-alt', 'signin', 'traffic-sign-thin']), ['sign-in-alt', 'signin'])
+  assert.deepEqual(held('mic', 'microphone', ['microphone', 'micro-sd']), ['microphone'], 'a name holding the typed word stays')
+  assert.deepEqual(['doghouse', 'dogecoin', 'dog'].filter((name) => holdsSynonym(`x:${name}`, ['dog'], ['puppy'], known)), ['doghouse', 'dog'])
+  assert.deepEqual(['bottle', 'bottom'].filter((name) => holdsSynonym(`x:${name}`, ['bot'], ['robots'], known)), [])
+  assert.deepEqual(held('host', 'server', ['host', 'hosting', 'ghost']), ['host', 'hosting'], 'four letters may start a word, not sit inside one')
+  assert.deepEqual(held('bot', 'bot', ['bottle']), ['bottle'], 'the words typed match as the service matches them')
+  clearSearchCache()
+  const answers = { robots: [], robot: ['tabler:robot'], bot: ['lucide:bot', 'lucide:bottle-wine', 'lucide:panel-bottom'] }
+  const { ids } = await searchIcons({ query: 'robots', fetchIds: async (q) => answers[q] ?? [], lexicon: await loadLexicon() })
+  assert.deepEqual([...ids].sort(), ['lucide:bot', 'tabler:robot'])
+})
+
+test('a short word typed is counted in locked sets only where it is a word of the name', async () => {
+  const lexicon = await loadLexicon()
+  const real = (query, names) => names.filter((name) => isRealMatch(`x:${name}`, query, lexicon))
+  assert.deepEqual(real('pet', ['pets', 'pet-bowl', 'petrol-pump', 'trumpet', 'carpet', 'text-snippet']), ['pets', 'pet-bowl'])
+  assert.deepEqual(real('cale', ['calendar']), ['calendar'], 'a word still being typed is left alone')
+  assert.deepEqual(real('apple', ['pineapple']), ['pineapple'])
+  assert.deepEqual(real('pet', ['trumpet']).length, 0)
+  assert.equal(isRealMatch('x:trumpet', 'pet', null), true, 'without the word lists nothing is judged')
+  assert.deepEqual(lexicon.synonymsOf('hosting').slice(0, 2), ['host', 'server'])
+  assert.deepEqual(lexicon.synonymsOf('server').slice(0, 2), ['database', 'host'])
+})
+
+test('a word with a picture of its own leads its wider group', () => {
+  const snow = ['lucide:cloud-snow', 'lucide:mountain-snow', 'tabler:temperature-snow', 'iconoir:snow', 'lucide:thermometer-snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:snowflake']
+  assert.deepEqual(rankIcons(snow, { query: 'snowflake' }).slice(0, 4), ['lucide:snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:thermometer-snowflake'])
+  for (const [word, rival] of [['laptop', 'monitor'], ['server', 'database'], ['clipboard', 'copy'], ['stopwatch', 'timer'], ['plant', 'flower'], ['photo', 'camera'], ['alert', 'bell']]) {
+    assert.equal(rankIcons([`lucide:${rival}`, `lucide:${word}`], { query: word })[0], `lucide:${word}`, word)
+  }
+})
+
+test('a broken heart is not a heart, but the broken-line style of one is', () => {
+  const ids = ['tabler:heart-broken', 'solar:heart-broken', 'lucide:heart', 'lucide:heart-plus']
+  assert.deepEqual(rankIcons(ids, { query: 'heart' }), ['lucide:heart', 'solar:heart-broken', 'lucide:heart-plus', 'tabler:heart-broken'])
+  assert.equal(rankIcons(ids, { query: 'broken heart' })[0], 'tabler:heart-broken')
 })
 
 test('the replaceable popularity reader tolerates unavailable or invalid storage', () => {
@@ -108,6 +150,8 @@ const page = readFileSync(new URL('../../src/pages/IconLibrary.jsx', import.meta
 const pageMatchesWeight = new Function('matchesRegular', `${page.slice(page.indexOf('const WEIGHT_RULES ='), page.indexOf('function buildSvgUrl'))}; return matchesWeight`)(matchesRegular)
 // The page's own rule for which weight a scope draws (a group draws Regular, except Editable), read from the page so the harness cannot drift from it.
 const pageDrawnWeight = new Function(`${page.slice(page.indexOf('const drawnWeight ='), page.indexOf('const weightPacks ='))}; return drawnWeight`)()
+// The word lists are a separate chunk; loaded up front so a search asks at once.
+await loadLexicon()
 function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   clearSearchCache()
   const calls = []
@@ -116,7 +160,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
   const noop = () => {}
   const refs = { reqId: { current: 0 }, retryRef: {}, cdnOk: { current: true }, glyphFails: {}, weightRef: { current: weight } }
   const deps = {
-    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, orderIconsByPack, monoFirst,
+    ...refs, expandQuery, collapseGlyphs, matchesSearchWeight, rankIcons, readIconSearchCopyCounts, tokenise, planSearch, lexiconSoon, loadedLexicon, localMatches, holdsSynonym, orderIconsByPack,
     searchIcons: options => searchIcons({ ...options, lexicon: { synonymsOf: () => [], known: () => true } }),
     useCallback: fn => fn, tier: 'anon', allowedPacks: ['lucide', 'ph', 'solar', 'mingcute'], ALL_PACKS: [], API_LIMIT: 999, PAGE_SIZE: 50,
     ICON_GROUPS: { editable: { packs: ['lucide', 'ph'], label: 'Editable' } },
@@ -131,7 +175,7 @@ function searchHarness({ answer, group = false, weight = 'regular' } = {}) {
     setIcons: icons => { if (icons.length) finish(icons) },
     renderLocal: () => finish([]),
   }
-  for (const name of ['setSearchTease', 'setTeasePending', 'setSearchCorrection', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
+  for (const name of ['setSearchTease', 'setTeasePending', 'setSearchRead', 'setSource', 'refuseScope', 'packLabel', 'tierOf', 'needFor', 'setGated', 'searchLogos', 'browsePack', 'browseGroup', 'browseAll', 'setVisible', 'setLoading', 'setLoadError', 'setSoftNotice', 'setAnimatedNotice', 'probeLockedMatches', 'failAnimatedScope']) deps[name] = noop
   const start = page.indexOf('useCallback(function doSearch(')
   const end = page.indexOf('  // Consume the homepage draft', start)
   const callback = new Function(...Object.keys(deps), `return ${page.slice(start, end).trim()}`)(...Object.values(deps))
@@ -179,16 +223,12 @@ test('a lone suffixed name is its own glyph and is never collapsed (sun-medium, 
   assert.equal(collapseWeights(['ph:a', 'ph:a-bold'], 'regular').length, 1, 'real siblings still collapse')
 })
 
-test('a non-concept query keeps the order the search built, apart from editable packs first', async () => {
-  // rankIcons would put ph:star (an exact match) first; the search's own tiers do not.
-  const icons = ['lucide:megastar', 'ph:star', 'ph:star-off', 'twemoji:star-off']
-  clearSearchCache()
-  const built = (await searchIcons({ query: 'star', scopeKey: 'expect', fetchIds: async () => icons, packOrder: [], lexicon: { synonymsOf: () => [], known: () => true } })).ids
-  assert.notDeepEqual(rankIcons(built, { query: 'star' }), built, 'the two orders differ, so the check can fail')
+test('a query with no concept is ranked too: the word, then what starts with it, then the rest', async () => {
+  const icons = ['lucide:megastar', 'twemoji:star', 'ph:star-half', 'lucide:sparkle', 'ph:star']
   const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons }) }) })
   const tiles = await harness.run('star')
-  assert.deepEqual(tiles.map(i => i.id), monoFirst(built.filter(id => id !== 'twemoji:star-off').map(id => ({ id, pack: id.split(':')[0] })), p => COLORED_PACKS.has(p)).map(i => i.id))
-  assert.deepEqual(tiles.find(i => i.id === 'ph:star-off').alts, ['twemoji:star-off'])
+  assert.deepEqual(tiles.map(i => i.id), ['ph:star', 'ph:star-half', 'lucide:sparkle', 'lucide:megastar'])
+  assert.deepEqual(tiles[0].alts, ['twemoji:star'])
 })
 
 test('a rejected stem request still returns the literal results and leaves cdnOk alone', async () => {
@@ -252,12 +292,16 @@ const qaCold = [
   'tabler:snow', ...Array.from({ length: 18 }, (_, i) => `uix:snow-variant-${i}`),
   'lucide:thermometer-cold', 'lucide:ice', 'lucide:fan',
 ]
-test('cold interleaves at most three tiles per stem so its first 12 include snow and thermometer-cold', async () => {
+test('cold opens with a full row of snowflakes, and no numbered copy holds back the other cold things for long', async () => {
   const harness = searchHarness({ answer: async () => ({ json: async () => ({ icons: qaCold }) }) })
   const tiles = await harness.run('cold')
   assert.equal(tiles[0].name, 'snowflake')
-  for (const name of ['snowflake', 'snow', 'thermometer-cold']) assert.ok(tiles.slice(0, 12).some(t => t.name === name), name)
-  assert.ok(tiles.findIndex(t => t.name === 'snow') <= 3)
+  assert.ok(tiles.slice(0, 13).every(t => t.name.startsWith('snowflake')))
+  const plainFlakes = tiles.filter(t => t.name === 'snowflake').length
+  for (const name of ['thermometer-cold', 'snow', 'ice']) {
+    const at = tiles.findIndex(t => t.name === name)
+    assert.ok(at >= 13 && at < plainFlakes + 13 + 18, name)
+  }
 })
 
 test('literal chiller glyphs precede concept stems, including a coloured literal', async () => {
