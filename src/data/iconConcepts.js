@@ -1,3 +1,5 @@
+import { mainShapeFor } from './iconMainShapes.js'
+
 // Everyday meanings, with the most recognisable glyph first. Aliases trigger a
 // concept; stems are the icon-name vocabulary searched and used for relevance.
 export const ICON_CONCEPTS = [
@@ -105,12 +107,11 @@ export function expandQuery(q) {
   }
   const terms = words.length > 1 ? [...new Set([normal, [...words].reverse().join('-')])] : [query]
   const seen = new Set(terms.map(normalise))
-  if (concept) {
-    // Two stems are fetched (three requests with the literal); ranking uses the whole stem list.
-    for (const stem of concept.stems.slice(0, MAX_FETCHED_STEMS)) {
-      if (!seen.has(stem)) { seen.add(stem); terms.push(stem) }
-    }
-  }
+  // The main drawing is asked for first. A concept query fetches two extra names (three requests with
+  // the literal), another curated word one; ranking uses the whole lists.
+  const extra = [...new Set([mainShapeFor(normal)?.main[0], ...(concept?.stems.slice(0, MAX_FETCHED_STEMS) ?? [])])]
+    .filter(stem => stem && !seen.has(stem))
+  for (const stem of extra.slice(0, Math.max(0, MAX_FETCHED_STEMS + 1 - terms.length))) { seen.add(stem); terms.push(stem) }
   return { concept, terms }
 }
 
