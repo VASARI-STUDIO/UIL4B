@@ -206,11 +206,12 @@ button.xk-pn{min-height:44px;justify-content:center}
 @media (max-width:767px) and (max-height:700px){
   .xk[data-kit-editing] .xk-eg-main h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .xk[data-kit-editing] .xk-tap{display:none}
+  .xk[data-kit-editing] .xk-ev{height:205px}
 }
 
 /* a short phone screen: the page picture gives up height first, so the fields keep room to scroll */
 @media (max-width:767px) and (max-height:640px){
-  .xk[data-kit-editing] .xk-ev{height:157px}
+  .xk[data-kit-editing] .xk-ev{height:152px}.xk[data-kit-editing] .xk-hd{height:48px}
   /* with the keyboard up there is no room for both: the page steps aside so the field being typed in is whole */
   .xk[data-kit-editing][data-kb] .xk-st{display:none}
 }

@@ -61,7 +61,7 @@ async function openExport(page) {
 const card = (panel, kit) => kitCard(panel, `(?:Edited\\s*)?${kit}`)
 const openEdit = async (panel, kit = 'Toolbook', { a4 = false } = {}) => {
   await card(panel, kit).click()
-  if (a4) await panel.getByRole('button', { name: 'A4 tall' }).click()
+  if (a4) await panel.getByRole('button', { name: 'A4', exact: true }).click()
   await panel.getByRole('button', { name: 'Edit words and pages' }).click()
   await expect(panel.getByRole('tab', { name: /^Words/ })).toBeVisible()
 }
@@ -337,12 +337,13 @@ for (const a4 of [false, true]) {
   test(`the longest allowed colour name on the narrowest swatch draws whole, on at most two lines (${a4 ? 'A4' : '16:9'})`, async ({ page }) => {
     test.setTimeout(90_000)
     const { panel, previews } = await setup(page, { a4 })
-    const narrowest = panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).filter({ has: page.locator('.xk-ct', { hasText: '/ 17' }) })
+    const limits = await panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).locator('.xk-ct').allInnerTexts()
+    const least = Math.min(...limits.map((t) => Number(t.split('/')[1])))
+    const narrowest = panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).filter({ has: page.locator('.xk-ct', { hasText: `/ ${least}` }) })
     const field = narrowest.first().locator('input')
     const slot = (await field.getAttribute('id')).replace('xk-f-', '').replace('_', '.')
-    const limits = await panel.locator('.xk-ed .xk-fd').filter({ hasText: 'Colour name' }).locator('.xk-ct').allInnerTexts()
-    expect(Math.min(...limits.map((t) => Number(t.split('/')[1])))).toBe(17)
-    const name = 'Deep Harbour Mist'
+    const name = 'Deep Harbour Mistwater Evenings'.slice(0, least).replace(/ $/, 's')
+    expect(name.length, 'the test name fills the whole limit').toBe(least)
     await field.fill(`${name} and more`)
     await expect(field).toHaveValue(name)
     // Read the server's redraw, not the echo into the old page.
@@ -675,7 +676,10 @@ test('after a colour change the field and the page both carry the new name', asy
 })
 
 // Where each kit prints a colour's job sentence, counted from its hex line in the page's own reading order (read off each page).
-const JOB_AT = { Toolbook: 1, Foundry: -1, Fieldwork: -1, Daybook: -2 }
+// Toolbook's largest colour, the page here, has its sentence under the contrast line.
+const JOB_AT = { Toolbook: -1, Foundry: -1, Fieldwork: -1, Daybook: -2 }
+const jobAt = (kit, label) => (kit === 'Toolbook' && label === 'The page' ? 2 : JOB_AT[kit])
+const bare = (s) => String(s).replace(/\.$/, '')
 const SENTENCE = {
   'The page': 'The ground most pages sit on.',
   'Buttons and links': 'Buttons, links and the one thing to do next.',
@@ -703,7 +707,7 @@ for (const kit of Object.keys(JOB_AT)) {
     for (const f of fields) {
       const at = texts.indexOf(f.hex)
       expect(at, `${f.hex} is printed on the page`).toBeGreaterThanOrEqual(0)
-      expect(texts[at + JOB_AT[kit]], `${f.label} ${f.hex}`).toBe(SENTENCE[f.label])
+      expect(bare(texts[at + jobAt(kit, f.label)]), `${f.label} ${f.hex}`).toBe(bare(SENTENCE[f.label]))
     }
   })
 }

@@ -389,7 +389,8 @@ function allColours(listed, brand, design) {
   const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
   const chosen = new Set(list.slice(0, MOST_COLOURS).map(hexOf).filter(Boolean))
   if (!chosen.size) return listed
-  const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
+  // two jobs can hold one colour: it is drawn once, with the first one's job and that one's name
+  const known = new Map([...listed].reverse().map((c) => [c.hex.toUpperCase(), c]))
   const byHex = new Map()
   for (const c of brand.colours) {
     const hex = String(c.hex).toUpperCase()

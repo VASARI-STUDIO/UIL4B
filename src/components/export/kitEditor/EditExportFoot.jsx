@@ -13,7 +13,7 @@ export default function EditExportFoot({ kit, ed, store, colours, runner, projec
   const counted = !web && file === 'PNG'
   const shownPages = ed.ready && ed.shape === 'project' ? ed.counts.total : pages
   const changed = `· ${fileLine(ed.changedPages, colours.unsaved, Object.keys(ed.edits.text).length > 0)}`
-  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${shownPages ? `, ${shownPages} ${shownPages === 1 ? 'page' : 'pages'}` : ''}`
+  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4' : 'Wide'} ${file}${shownPages ? `, ${shownPages} ${shownPages === 1 ? 'page' : 'pages'}` : ''}`
   let label = web ? 'Export website' : `Export ${file}`
   let msg = ''
   let tone = ''
