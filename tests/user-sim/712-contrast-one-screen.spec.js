@@ -212,6 +212,7 @@ test.describe('taking the result away', () => {
     expect(await lastCopy(page)).toBe('--color-text: #767676;\n--color-background: #FFFFFF; /* 4.54:1, WCAG 2.2 AA for normal text */')
     await page.getByRole('button', { name: 'Copy codes' }).click()
     expect(await lastCopy(page)).toBe('Text #767676\nBackground #FFFFFF')
+    await expect(page.locator('.toast.show')).toContainText('Copied text #767676 and background #FFFFFF')
     await page.getByRole('button', { name: 'Copy link' }).click()
     const link = await lastCopy(page)
     expect(new URL(link).search).toBe('?fg=767676&bg=FFFFFF')
