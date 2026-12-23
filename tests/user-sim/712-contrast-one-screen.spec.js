@@ -1,0 +1,641 @@
+// /create/contrast as one screen: what a person relies on, checked through the page itself.
+// Expected numbers are worked out here from the WCAG formula, never read from the page.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+import { openPaletteTools } from './palette-helpers.js'
+
+const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
+const NINE = [...PALETTE, '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
+const TABLET_DESK = [[768, 1024], [1024, 768], [1440, 900]]
+
+const lum = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const ratioOf = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
+
+const seed = (page, colors = PALETTE) => page.addInitScript((c) => {
+  if (sessionStorage.getItem('seeded')) return
+  sessionStorage.setItem('seeded', '1')
+  localStorage.setItem('vs-current-design', JSON.stringify({
+    palette: { base: c[0], harmony: 'auto', extraColors: c.slice(5), locked: [], activeIdx: 0, colors: c },
+  }))
+}, colors)
+const stored = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('vs-current-design') || '{}').palette?.colors || []).map((c) => String(c).toUpperCase()))
+
+const root = (page) => page.locator('.cc')
+const query = (page) => Object.fromEntries(new URL(page.url()).searchParams)
+const big = (page) => page.locator('.cc-ratio-num')
+const verdictLine = (page) => page.locator('.cc-verdict small').first()
+const verdictHead = (page) => page.locator('.cc-verdict-t')
+const results = (page) => page.locator('.cc-check b')
+const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
+const more = (page) => page.getByRole('button', { name: 'More', exact: true })
+
+// Only one colour field is on screen at a time: pick the side first.
+async function side(page, which) {
+  await page.locator(`#cc-pick-${which}`).click()
+  const field = page.locator(which === 'text' ? '#cc-fg' : '#cc-bg')
+  await expect(field).toBeVisible()
+  return field
+}
+async function expectPair(page, fg, bg) {
+  await expect(await side(page, 'text')).toHaveValue(fg)
+  await expect(await side(page, 'background')).toHaveValue(bg)
+}
+async function setPair(page, fg, bg) {
+  await (await side(page, 'text')).fill(fg)
+  await (await side(page, 'background')).fill(bg)
+}
+const clipboard = (page) => page.addInitScript(() => {
+  window.__clip = []
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip.push(t) } } })
+})
+const lastCopy = (page) => page.evaluate(() => window.__clip.at(-1))
+
+async function phone(browser, width = 390, height = 844, theme = 'light') {
+  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+  await ctx.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+  return { ctx, page: await ctx.newPage() }
+}
+
+// Visible controls under 44px inside a scope.
+const smallTargets = (page, scope) => page.locator(scope).evaluate((host) => [...host.querySelectorAll('button, a[href], input:not([type="hidden"]), [role="menuitem"], [role="menuitemcheckbox"]')]
+  .filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('.sr-only'))
+  .map((el) => ({ el, r: el.getBoundingClientRect() }))
+  .filter(({ r }) => r.width > 1 && (r.width < 43.5 || r.height < 43.5))
+  .map(({ el, r }) => `${el.getAttribute('aria-label') || el.textContent.trim() || el.className} ${Math.round(r.width)}x${Math.round(r.height)}`))
+
+// Text under AA against what is painted behind it. The sample and the colour chips show the
+// person's own pair, so they are left out.
+const faintText = (page, scope) => page.locator(scope).evaluate((host) => {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1
+  const g = canvas.getContext('2d', { willReadFrequently: true })
+  const rgba = (css) => { g.clearRect(0, 0, 1, 1); g.fillStyle = css; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]))
+  const l = (c) => { const [r, gg, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * gg + 0.0722 * b }
+  const out = []
+  let measured = 0
+  for (const el of host.querySelectorAll('*')) {
+    if (el.closest('.cc-stage, .cc-fix-chip, .cc-pair-chip, .sr-only, [aria-disabled="true"], :disabled')) continue
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim()
+    if (!text || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const chain = []
+    for (let n = el; n; n = n.parentElement) {
+      const paint = getComputedStyle(n)
+      // Some panels are painted by a flat gradient over a clear background colour.
+      const flat = paint.backgroundImage.startsWith('linear-gradient') && paint.backgroundImage.match(/(?:rgba?|color|oklab|oklch)\([^()]*\)/)?.[0]
+      chain.unshift(rgba(paint.backgroundColor), ...(flat ? [rgba(flat)] : []))
+    }
+    const ground = chain.reduce((under, c) => over(c, under), [255, 255, 255])
+    const s = getComputedStyle(el)
+    const ink = over(rgba(s.color), ground)
+    const [hi, lo] = [l(ink), l(ground)].sort((a, b) => b - a)
+    const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700)
+    measured += 1
+    if ((hi + 0.05) / (lo + 0.05) < (large ? 3 : 4.5)) out.push(`${text.slice(0, 30)} ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}`)
+  }
+  return measured ? out : ['nothing measured']
+})
+
+// Opened as a modal: named by the caller, holds Tab, the page behind cannot be focused,
+// Escape shuts it and focus goes back to what opened it.
+async function expectModal(page, dialog, opener, { behind = true } = {}) {
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveAttribute('aria-modal', 'true')
+  await expect.poll(() => dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true)
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < 14; i += 1) {
+      await page.keyboard.press(key)
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `${key} ${i} left the dialog`).toBe(true)
+    }
+  }
+  if (behind) {
+    const reached = await page.evaluate(() => { const b = document.querySelector('.cc .tf-bar button'); b.focus(); return document.activeElement === b })
+    expect(reached, 'the page behind can still be focused').toBe(false)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
+}
+
+test.describe('links and the address', () => {
+  test('?fg=&bg= set both sides, 3-digit codes work, and a bad value is ignored for its side only', async ({ page }) => {
+    watch(page, 'someone opening a shared pair')
+    await go(page, '/create/contrast?fg=1F2937&bg=F8FAFC')
+    await expectPair(page, '#1F2937', '#F8FAFC')
+    await go(page, '/create/contrast?fg=123&bg=abc')
+    await expectPair(page, '#112233', '#AABBCC')
+    await go(page, '/create/contrast?fg=112233&bg=nope')
+    await expectPair(page, '#112233', '#FFFFFF')
+    await go(page, '/create/contrast?fg=zz&bg=EEDDCC')
+    await expectPair(page, '#6B7280', '#EEDDCC')
+  })
+
+  test('an edited pair replaces the address, survives reload and survives choosing the tool again', async ({ page }) => {
+    watch(page, 'someone checking their own two colours')
+    await go(page, '/create/contrast')
+    const entries = await page.evaluate(() => history.length)
+    await setPair(page, '#112233', '#EEDDCC')
+    await expect.poll(() => [query(page).fg, query(page).bg]).toEqual(['112233', 'EEDDCC'])
+    expect(await page.evaluate(() => history.length)).toBe(entries)
+    await page.reload()
+    await expectPair(page, '#112233', '#EEDDCC')
+    await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
+    await page.getByRole('region', { name: 'Tools menu' }).getByRole('link', { name: /Contrast/ }).first().click()
+    await expect.poll(() => [query(page).fg, query(page).bg]).toEqual(['112233', 'EEDDCC'])
+  })
+})
+
+test.describe('the number, the verdict and the five tests', () => {
+  test('the number is floored and agrees with the verdict and all five tests', async ({ page }) => {
+    watch(page, 'a designer on pairs close to a threshold')
+    const cases = [
+      // text, background, big, small, heading, the five results
+      ['#777777', '#FFFFFF', '4.4', '4.47', 'Large text and UI parts only', 'FFPFP'],
+      ['#5C7E6F', '#FFFFFF', '4.4', '4.49', 'Large text and UI parts only', 'FFPFP'],
+      ['#767676', '#FFFFFF', '4.5', '4.54', 'Passes AA for all text', 'PFPPP'],
+      ['#000000', '#FFFFFF', '21.0', '21.00', 'Passes AAA for all text', 'PPPPP'],
+      ['#808080', '#7F7F7F', '1.0', '1.01', 'Fails every WCAG check', 'FFFFF'],
+    ]
+    await go(page, '/create/contrast')
+    for (const [fg, bg, one, two, head, marks] of cases) {
+      await setPair(page, fg, bg)
+      await expect(big(page)).toHaveText(`${one}:1`)
+      await expect(verdictLine(page)).toContainText(`${two}:1.`)
+      await expect(verdictHead(page)).toHaveText(head)
+      await expect(results(page)).toHaveText([...marks].map((m) => (m === 'P' ? 'Pass' : 'Fail')))
+      await expect(page.locator('.cc-check')).toContainText(['Normal text, AA', 'Normal text, AAA', 'Large text, AA', 'Large text, AAA', 'UI parts and graphics, AA'])
+    }
+  })
+
+  test('the pair list never prints a number its own mark contradicts, failing pairs first', async ({ page }) => {
+    watch(page, 'a designer reading the palette pairs')
+    await seed(page, ['#5C7E6F', '#FFFFFF', '#0B0C0E', '#777777', '#767676'])
+    await go(page, '/create/contrast')
+    await page.getByRole('button', { name: 'Start from' }).click()
+    const names = await page.locator('.cc-pair').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    expect(names.length).toBeGreaterThan(3)
+    const cards = names.map((n) => n.match(/, ([\d.]+) to 1, (.+)$/))
+    for (const [, n, mark] of cards) expect(mark).toBe(+n >= 7 ? 'AAA' : +n >= 4.5 ? 'AA' : +n >= 3 ? 'Large only' : 'Fails')
+    const ratios = cards.map((c) => +c[1])
+    const failing = ratios.filter((r) => r < 4.5)
+    expect(ratios.slice(0, failing.length)).toEqual([...failing].sort((a, b) => a - b))
+  })
+
+  test('the levels dialog is modal and words the thresholds correctly, with a new-tab article link', async ({ page }) => {
+    watch(page, 'someone asking what the levels mean')
+    await go(page, '/create/contrast')
+    const opener = page.getByRole('button', { name: 'What the levels mean' })
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: 'What the levels mean' })
+    for (const words of ['4.5:1', '3:1', '7:1', /24\spx/, /18\.66\spx/]) await expect(dialog).toContainText(words)
+    await expect(dialog).not.toContainText(/\b19\s?px/)
+    const link = dialog.getByRole('link', { name: 'How contrast is measured (opens in a new tab)' })
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', /noopener/)
+    await expectModal(page, dialog, opener)
+  })
+})
+
+test.describe('taking the result away', () => {
+  test('Copy result, Copy CSS, Copy link and Copy codes put the right text on the clipboard', async ({ page, context }) => {
+    watch(page, 'someone pasting the result into a ticket')
+    await clipboard(page)
+    await go(page, '/create/contrast?fg=767676&bg=FFFFFF')
+    await more(page).click()
+    await menuItem(page, 'Copy result').click()
+    expect(await lastCopy(page)).toBe('Text #767676 on background #FFFFFF\nContrast 4.54:1 (WCAG 2.2)\nNormal text, AA 4.5:1: Pass\nNormal text, AAA 7:1: Fail\nLarge text, AA 3:1: Pass\nLarge text, AAA 4.5:1: Pass\nUI components and graphics, AA 3:1: Pass')
+    await more(page).click()
+    await menuItem(page, 'Copy CSS').click()
+    expect(await lastCopy(page)).toBe('--color-text: #767676;\n--color-background: #FFFFFF; /* 4.54:1, WCAG 2.2 AA for normal text */')
+    await page.getByRole('button', { name: 'Copy codes' }).click()
+    expect(await lastCopy(page)).toBe('Text #767676\nBackground #FFFFFF')
+    await page.getByRole('button', { name: 'Copy link' }).click()
+    const link = await lastCopy(page)
+    expect(new URL(link).search).toBe('?fg=767676&bg=FFFFFF')
+    const other = await context.newPage()
+    await go(other, link)
+    await expectPair(other, '#767676', '#FFFFFF')
+  })
+})
+
+test.describe('fixes', () => {
+  test('a fix for either side passes the target and leaves the other side alone', async ({ page }) => {
+    watch(page, 'a designer taking the offered fix')
+    for (const [which, index] of [['text', 0], ['background', 1]]) {
+      await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+      await expect(page.locator('.cc-fixes-sec h2')).toHaveText('Change one colour to reach 4.5:1')
+      await page.locator('.cc-fix-use').nth(index).click()
+      const fg = await (await side(page, 'text')).inputValue()
+      const bg = await (await side(page, 'background')).inputValue()
+      expect(ratioOf(fg, bg), `${which} fix`).toBeGreaterThanOrEqual(4.5)
+      expect(which === 'text' ? bg : fg).toBe(which === 'text' ? '#FFFFFF' : '#9CA3AF')
+      await expect(results(page).first()).toHaveText('Pass')
+    }
+  })
+
+  test('the fixes aim at the next level missed, and stop once AAA is met', async ({ page }) => {
+    await go(page, '/create/contrast?fg=FF0000&bg=FFFFFF')
+    await expect(page.locator('.cc-fixes-sec h2')).toHaveText('Change one colour to reach 4.5:1')
+    await expect(page.locator('.cc-fix-use').first()).toBeVisible()
+    await go(page, '/create/contrast?fg=767676&bg=FFFFFF')
+    await expect(page.locator('.cc-fixes-sec h2')).toHaveText('Change one colour to reach 7:1')
+    await go(page, '/create/contrast?fg=000000&bg=FFFFFF')
+    await expect(results(page).first()).toHaveText('Pass')
+    await expect(page.locator('.cc-fixes-sec')).toHaveCount(0)
+  })
+
+  test('a palette colour fix can be applied to the palette, and both Undos put it back', async ({ page }) => {
+    watch(page, 'a designer fixing a palette colour')
+    await seed(page, NINE)
+    await go(page, '/create/contrast?fg=F59E0B&bg=F7F7F4')
+    const row = page.locator('.cc-fix').first()
+    const hex = (await row.locator('small').textContent()).toUpperCase()
+    const apply = async () => {
+      await row.getByRole('button', { name: /^More for #/ }).click()
+      await menuItem(page, 'Apply to palette').click()
+      await expect.poll(async () => (await stored(page))[1]).toBe(hex)
+      await expect(await side(page, 'text')).toHaveValue(hex)
+    }
+    await apply()
+    await page.locator('.toast.show .toast-action').click()
+    await expect.poll(() => stored(page)).toEqual(NINE)
+    await expect(await side(page, 'text')).toHaveValue('#F59E0B')
+    await apply()
+    await page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => stored(page)).toEqual(NINE)
+    await expect(await side(page, 'text')).toHaveValue('#F59E0B')
+  })
+
+  test('a typed colour with no palette column is offered Use and Copy, never Apply', async ({ page }) => {
+    await seed(page, NINE)
+    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+    await page.locator('.cc-fix').first().getByRole('button', { name: /^More for #/ }).click()
+    await expect(menuItem(page, 'Copy code')).toBeVisible()
+    await expect(menuItem(page, 'Apply to palette')).toHaveCount(0)
+  })
+})
+
+test.describe('palette and hand-off', () => {
+  test('with a palette and no pair in the address it opens on the worst failing pair, kept on reload', async ({ page }) => {
+    watch(page, 'a designer opening the checker on a palette with weak pairs')
+    await seed(page)
+    await go(page, '/create/contrast')
+    // Primary on the darkest colour, 1.75:1, is the weakest pair of this palette.
+    await expectPair(page, '#1E3A8A', '#0B1220')
+    await expect.poll(() => [query(page).fg, query(page).bg]).toEqual(['1E3A8A', '0B1220'])
+    await page.reload()
+    await expectPair(page, '#1E3A8A', '#0B1220')
+    await page.getByRole('button', { name: 'Start from' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Start from' })
+    for (const hex of [...PALETTE, '#FFFFFF', '#0B0C0E']) await expect(dialog.locator(`.cc-swatch[aria-label$=", ${hex}"]`)).toHaveCount(1)
+    await expect(dialog.getByRole('heading', { name: 'Your palette' })).toBeVisible()
+  })
+
+  test('Check contrast from the Palette Builder keeps the pair, the role names and the way back', async ({ page }) => {
+    watch(page, 'a designer checking a palette and going back to it')
+    await seed(page)
+    await go(page, '/create/palette')
+    await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+    const panel = await openPaletteTools(page)
+    await panel.getByRole('menuitem', { name: 'Check contrast' }).or(panel.getByRole('button', { name: 'Check contrast' })).first().click()
+    await expect(page).toHaveURL(/from=palette/)
+    expect(query(page)).toMatchObject({ fg: '0B1220', bg: 'F7F7F4', fgRole: 'deep', bgRole: 'subtle' })
+    await expect(page.locator('.cc-pick-role')).toHaveCount(2)
+    const roles = await page.locator('.cc-pick-role').allTextContents()
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect(page.locator('.cc-verdict-roles')).toBeVisible()
+    await expect(page.locator('.cc-verdict-roles')).toHaveText(`${roles[0]} on ${roles[1].toLowerCase()}`)
+    await page.reload()
+    await expectPair(page, '#0B1220', '#F7F7F4')
+    await expect(root(page)).toHaveAttribute('data-fg-role', 'deep')
+    await page.getByRole('link', { name: 'Back to palette' }).click()
+    await expect(page).toHaveURL(/\/create\/palette$/)
+    expect(await stored(page)).toEqual(PALETTE)
+  })
+
+  test('a palette column opens its own colour, as text when dark and as the background when light', async ({ page }) => {
+    await seed(page)
+    const check = async (name) => {
+      await go(page, '/create/palette')
+      const col = page.getByRole('group', { name: new RegExp(`^${name} #`, 'i') })
+      await col.hover()
+      await col.getByRole('button', { name: `More actions for ${name}` }).click()
+      await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Check contrast' }).click()
+      await expect(page).toHaveURL(/\/create\/contrast\?/)
+    }
+    await check('PRIMARY')
+    await expectPair(page, '#1E3A8A', '#F7F7F4')
+    await check('SECONDARY')
+    await expectPair(page, '#0B0C0E', '#F59E0B')
+  })
+
+  test('an 8th colour handed off is still named', async ({ page }) => {
+    await seed(page, NINE)
+    await go(page, '/create/contrast?fg=7C2D12&bg=FFFFFF&from=palette&fgRole=alt-3&bgRole=canvas')
+    await expect(root(page)).toHaveAttribute('data-fg-role', 'alt-3')
+    await expect(page.locator('#cc-pick-text .cc-pick-role')).toBeVisible()
+  })
+
+  test('a forged role is ignored, with a palette and without one, and no palette is claimed without one', async ({ page }) => {
+    const forged = '/create/contrast?fg=A78BFA&bg=E5E7EB&from=palette&fgRole=primary&bgRole=secondary'
+    await go(page, forged)
+    await expect(page.locator('.cc-pick-role, .cc-verdict-roles')).toHaveCount(0)
+    await expect(root(page)).not.toHaveAttribute('data-fg-role', /./)
+    await page.getByRole('button', { name: 'Start from' }).click()
+    await expect(page.getByRole('dialog', { name: 'Start from' }).getByRole('heading', { name: 'Generated colours' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Start from' })).not.toContainText('Your palette')
+    await page.keyboard.press('Escape')
+    await more(page).click()
+    await expect(menuItem(page, 'Copy result')).toBeVisible()
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Preview on your palette' })).toHaveCount(0)
+    await seed(page)
+    await page.evaluate(() => sessionStorage.clear())
+    await go(page, forged)
+    await expect(page.locator('.cc-pick-role, .cc-verdict-roles')).toHaveCount(0)
+  })
+
+  test('swatches and pairs are picked from Start from by keyboard, which is modal', async ({ page }) => {
+    watch(page, 'a keyboard user starting from the palette')
+    await seed(page)
+    await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
+    const opener = page.getByRole('button', { name: 'Start from' })
+    const dialog = page.getByRole('dialog', { name: 'Start from' })
+    await opener.click()
+    await expectModal(page, dialog, opener)
+    // A swatch sets the side chosen in the dialog, and only that side.
+    await opener.click()
+    await dialog.getByRole('group', { name: 'Swatches change the' }).getByRole('button', { name: 'Background' }).click()
+    await dialog.getByRole('button', { name: /, #F59E0B$/ }).click()
+    await expectPair(page, '#112233', '#F59E0B')
+    for (const key of ['Enter', 'Space']) {
+      await opener.click()
+      const pair = dialog.locator('.cc-pair[aria-pressed="false"]').first()
+      const want = (await pair.getAttribute('aria-label')).match(/, ([\d.]+) to 1/)[1]
+      await pair.focus()
+      await page.keyboard.press(key)
+      await expect(dialog).toHaveCount(0)
+      await expect(verdictLine(page)).toContainText(`${want}:1.`)
+    }
+  })
+})
+
+test.describe('typing and swapping', () => {
+  test('Swap exchanges the colours and swaps back', async ({ page }) => {
+    await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
+    const swap = page.getByRole('button', { name: 'Swap text and background' })
+    const ratio = await verdictLine(page).textContent()
+    await swap.click()
+    await expectPair(page, '#EEDDCC', '#112233')
+    await expect(verdictLine(page)).toHaveText(ratio)
+    await swap.click()
+    await expectPair(page, '#112233', '#EEDDCC')
+  })
+
+  test('half typed stays quiet, a wrong code is named, leaving restores, and rgb, hsl and names are read', async ({ page }) => {
+    watch(page, 'someone typing a colour by hand')
+    await go(page, '/create/contrast')
+    const field = await side(page, 'text')
+    const hint = page.locator('#cc-fg-hint')
+    await field.fill('#6B')
+    await expect(hint).toHaveText('')
+    await expect(field).toHaveAttribute('aria-invalid', 'false')
+    await field.fill('#GGGGGG')
+    await expect(hint).toContainText('Showing #6B7280.')
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await field.blur()
+    await expect(field).toHaveValue('#6B7280')
+    await expect(hint).toContainText('Showing #6B7280.')
+    for (const [typed, hex] of [['rgb(17, 34, 51)', '#112233'], ['hsl(0, 100%, 50%)', '#FF0000'], ['rebeccapurple', '#663399']]) {
+      await field.fill(typed)
+      await field.press('Enter')
+      await expect(field).toHaveValue(hex)
+      await expect(field).toBeFocused()
+      await expect(hint).toHaveText('')
+    }
+    await field.fill('#abc')
+    await field.blur()
+    await expect(field).toHaveValue('#AABBCC')
+  })
+})
+
+test.describe('the page itself', () => {
+  test('its own text is AA in light and dark while the pair fails, dialogs included', async ({ browser }) => {
+    for (const theme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+      await ctx.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+      const page = await ctx.newPage()
+      await seed(page)
+      await go(page, '/create/contrast?fg=EEEEEE&bg=FFFFFF')
+      await expect(page.locator('.cc-fix').first()).toBeVisible()
+      expect(await faintText(page, '.cc'), `${theme} page`).toEqual([])
+      await page.getByRole('button', { name: 'Start from' }).click()
+      await expect(page.locator('.cc-start-dialog')).toBeVisible()
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity))
+      expect(await faintText(page, '.cc-start-dialog'), `${theme} Start from`).toEqual([])
+      await ctx.close()
+    }
+  })
+
+  test('no page scroll and one toolbar row at tablet and desktop, and the height holds across pairs', async ({ page }) => {
+    watch(page, 'someone on a tablet or laptop')
+    await seed(page)
+    for (const [width, height] of TABLET_DESK) {
+      await page.setViewportSize({ width, height })
+      for (const pair of ['fg=EEEEEE&bg=FFFFFF', 'fg=000000&bg=FFFFFF']) {
+        await go(page, `/create/contrast?${pair}`)
+        const at = await page.evaluate(() => ({
+          extra: document.documentElement.scrollHeight - innerHeight,
+          wide: document.documentElement.scrollWidth - innerWidth,
+          stage: document.querySelector('.cc-stage').getBoundingClientRect().height,
+          rows: new Set([...document.querySelectorAll('.cc .tf-bar > :is(a, button)')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => Math.round((b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 20))).size,
+          cut: (() => {
+            const s = document.querySelector('.cc-stage')
+            const b = s.getBoundingClientRect()
+            return [...s.querySelectorAll('.cc-sample > div')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.right + 1 || r.left < b.left - 1 || (s.tabIndex !== 0 && r.bottom > b.bottom + 1) }).map((e) => e.className)
+          })(),
+        }))
+        expect(at, `${width}x${height} ${pair}`).toMatchObject({ extra: 0, wide: 0, rows: 1, cut: [] })
+        expect(at.stage).toBeGreaterThanOrEqual(280)
+      }
+    }
+  })
+
+  test('phones: no sideways scroll, no page scroll, the sample is seen, the dock keeps its words', async ({ browser }) => {
+    for (const [width, height] of [[320, 640], [360, 640], [390, 844], [430, 746]]) {
+      const { ctx, page } = await phone(browser, width, height)
+      await clipboard(page)
+      await seed(page)
+      await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF&from=palette')
+      const at = await page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect()
+        const tabs = document.querySelector('.pnav-tabs')
+        return {
+          extra: document.documentElement.scrollHeight - innerHeight,
+          wide: document.documentElement.scrollWidth - innerWidth,
+          stage: r('.cc-stage').height,
+          covered: r('.cc-phone-actions').bottom - (tabs && tabs.checkVisibility() ? tabs.getBoundingClientRect().top : innerHeight),
+          offside: [...document.querySelectorAll('.cc :is(.tf-bar, .cc-phone-actions) > *, .cc-details')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 0.5 || b.left < -0.5) }).map((e) => e.className),
+          clipped: [...document.querySelectorAll('.cc-phone-actions :is(button, .cc-pick-code)')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+          rows: new Set([...document.querySelectorAll('.cc .tf-bar > :is(a, button)')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => Math.round((b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 20))).size,
+        }
+      })
+      expect(at, `${width}x${height}`).toMatchObject({ extra: 0, wide: 0, offside: [], clipped: [], rows: 1 })
+      expect(at.covered, `${width}x${height} dock under the tab bar`).toBeLessThanOrEqual(1)
+      expect(at.stage, `${width}x${height} sample height`).toBeGreaterThanOrEqual(180)
+      await page.locator('.cc-copy-codes').click()
+      await expect(page.locator('.toast.show')).toBeVisible()
+      await expect.poll(() => page.evaluate(() => document.querySelector('.toast.show').getBoundingClientRect().bottom - document.querySelector('.cc-phone-actions').getBoundingClientRect().top), `${width}x${height} toast over the dock`).toBeLessThanOrEqual(1)
+      await ctx.close()
+    }
+  })
+
+  test('phone controls are 44px: page, details, edit panel, More and Start from', async ({ browser }) => {
+    const { ctx, page } = await phone(browser, 390)
+    await seed(page)
+    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF&from=palette')
+    expect(await smallTargets(page, '.cc'), 'page').toEqual([])
+    await page.locator('.cc-details').click()
+    expect(await smallTargets(page, '.cc'), 'details panel').toEqual([])
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.locator('#cc-pick-text').click()
+    expect(await smallTargets(page, '.cc .tf-panel-h'), 'edit panel head').toEqual([])
+    const sizes = await page.locator('#cc-fg').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    expect(sizes, 'under 16px the phone zooms on focus').toBeGreaterThanOrEqual(16)
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Start from' }).click()
+    expect(await smallTargets(page, '.cc-start-dialog'), 'Start from').toEqual([])
+    await ctx.close()
+  })
+
+  test('phone Details and edit panels are named, take focus, and Escape or Done returns it', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+    await page.locator('.cc-details').click()
+    await expect(page.getByRole('region', { name: 'Fails every WCAG check' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Done' })).toBeFocused()
+    await expect(page.locator('.cc-check')).toHaveCount(5)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#cc-details')).toBeFocused()
+    await page.locator('#cc-pick-background').click()
+    await expect(page.getByRole('region', { name: 'Background' })).toBeVisible()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.locator('#cc-pick-background')).toBeFocused()
+    await ctx.close()
+  })
+
+  test('a colour changed in a phone panel is still in the address after it closes', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+    await page.locator('.cc-details').click()
+    await page.getByRole('button', { name: /^Use #[0-9A-F]{6} for the text/ }).click()
+    await expect.poll(() => query(page).fg).not.toBe('9CA3AF')
+    const chosen = query(page).fg
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.waitForTimeout(500) // the panel's own history step back lands after it has gone
+    expect(query(page).fg).toBe(chosen)
+    await ctx.close()
+  })
+
+  test('phone More menu: first item focused, arrows wrap, Escape returns focus to More', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast')
+    await more(page).focus()
+    await page.keyboard.press('Enter')
+    const first = menuItem(page, 'Preview')
+    await expect(first).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(menuItem(page, 'Send feedback')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(first).toBeFocused()
+    await expect(menuItem(page, 'Copy link')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(first).toHaveCount(0)
+    await expect(more(page)).toBeFocused()
+    await ctx.close()
+  })
+
+  test('phone colour picker sits above the tab bar, with a 24px hue slider and the result in its heading', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast?fg=767676&bg=FFFFFF')
+    await page.locator('#cc-pick-text').click()
+    await page.getByRole('button', { name: 'Pick text colour' }).click()
+    const pop = page.locator('.cc-pop')
+    await expect(pop).toBeVisible()
+    await expect(pop.locator('.cc-picker-result')).toContainText('4.54:1')
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity))
+    const at = await page.evaluate(() => {
+      const box = document.querySelector('.cc-pop').getBoundingClientRect()
+      const tabs = document.querySelector('.pnav-tabs')
+      const hue = [...document.querySelectorAll('.cc-pop :is(input[type="range"], [role="slider"])')].filter((e) => /hue/i.test(e.getAttribute('aria-label') || e.className))[0]
+      return { over: box.bottom - (tabs && tabs.checkVisibility() ? tabs.getBoundingClientRect().top : innerHeight), hue: hue?.getBoundingClientRect().height }
+    })
+    expect(at.over).toBeLessThanOrEqual(1)
+    expect(at.hue).toBeGreaterThanOrEqual(24)
+    await ctx.close()
+  })
+
+  test('the sample and the result are named and add no headings of their own', async ({ page }) => {
+    await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
+    await expect(page.getByRole('region', { name: /#112233 text on #EEDDCC, [\d.]+ to 1/ })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Contrast result' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Contrast Checker' })).toHaveCount(1)
+    await expect(page.locator('.cc-stage :is(h1,h2,h3,h4,h5,h6)')).toHaveCount(0)
+  })
+})
+
+test.describe('Preview', () => {
+  test('it is modal, shows all five scenes with a legend that agrees, and returns focus', async ({ page }) => {
+    watch(page, 'a designer previewing a pair')
+    await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
+    const opener = page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'Preview', exact: true })
+    const dialog = page.getByRole('dialog', { name: 'Contrast preview' })
+    await opener.click()
+    await expect(dialog.getByRole('tab')).toHaveCount(5)
+    for (let i = 0; i < 5; i += 1) {
+      await dialog.getByRole('tab').nth(i).click()
+      await expect(dialog.getByRole('tab').nth(i)).toHaveAttribute('aria-selected', 'true')
+      await expect.poll(() => dialog.locator('.tp-stage').evaluate((s) => s.getBoundingClientRect().height > 200 && s.innerText.trim().length > 20)).toBe(true)
+      await expect(dialog.locator('.ctd-lg').first()).toContainText('4.4:1')
+      // At 4.47:1 every scene has a job that fails and one that passes.
+      await expect(dialog.locator('.ctd-lg-f').first()).toHaveText('Fails')
+      await expect(dialog.locator('.ctd-lg-p').first()).toHaveText('Passes')
+    }
+    const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+    expect(over).toBe(0)
+    // The preview holds Tab inside itself; it does not make the page inert.
+    await expectModal(page, dialog, opener, { behind: false })
+  })
+
+  test('on a phone it opens from More, Escape returns focus to More', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast')
+    await more(page).click()
+    await menuItem(page, 'Preview').click()
+    const dialog = page.getByRole('dialog', { name: 'Contrast preview' })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(more(page)).toBeFocused()
+    await ctx.close()
+  })
+
+  test('with reduced motion nothing animates when panels and dialogs open', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    await go(page, '/create/contrast')
+    const moving = () => page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().duration > 100)
+      .map((a) => `${a.animationName || a.transitionProperty} on ${a.effect.target?.className}`))
+    for (const name of ['Start from', 'What the levels mean', 'Preview']) {
+      await page.getByRole('button', { name, exact: true }).click()
+      await expect(page.getByRole('dialog').first()).toBeVisible()
+      expect(await moving(), name).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    await ctx.close()
+  })
+})
