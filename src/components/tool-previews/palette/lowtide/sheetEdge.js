@@ -3,7 +3,8 @@
 // logical 1 px line would draw at a third of a pixel and the soft shadow would be clipped. The stage writes the scale it
 // used on the viewport as `data-fit-scale`; this works out how much further the sheet must shrink to leave the
 // gutter (`--sheet-k`, 1 when the stage already has room) and sets `--hair` to 1 / (both scales) on the sheet.
-import { useLayoutEffect } from 'react'
+import { useContext, useLayoutEffect } from 'react'
+import { SceneShrinkContext } from '../../sceneShrink.js'
 
 export const GUTTER = 16
 
@@ -22,6 +23,7 @@ export function gutterShrink(w, h, stageW, stageH, gutter = GUTTER) {
 
 /** @param {{current: HTMLElement|null}} ref the sheet's root element */
 export function useSheetEdge(ref) {
+  const report = useContext(SceneShrinkContext)
   useLayoutEffect(() => {
     const el = ref.current
     const host = el?.closest('.tp-viewport')
@@ -32,14 +34,15 @@ export function useSheetEdge(ref) {
       const k = gutterShrink(host.offsetWidth * s, host.offsetHeight * s, stage.clientWidth, stage.clientHeight)
       el.style.setProperty('--sheet-k', k)
       el.style.setProperty('--hair', hairline(s * k))
+      report?.(k)
     }
     sync()
     const watch = new MutationObserver(sync)
     watch.observe(host, { attributes: true, attributeFilter: ['data-fit-scale'] })
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync)
     size?.observe(stage)
-    return () => { watch.disconnect(); size?.disconnect() }
-  }, [ref])
+    return () => { watch.disconnect(); size?.disconnect(); report?.(1) }
+  }, [ref, report])
 }
 
 /** Hides `el` until `fonts` (CSS font shorthands) are ready, so it is never drawn in the fallback face.
