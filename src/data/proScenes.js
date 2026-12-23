@@ -4,8 +4,9 @@
 // saved. The scene itself (its page, artwork and photos) is not in this repository or this
 // bundle: a Pro account asks GET /api/ai?proAsset=scene&id=<id> for it (hooks/useProScene.js).
 //
-//   { id: '<tool>-<name>', name, line2, line, still, width, height }
+//   { id: '<tool>-<name>', name, line2, line, still, width, height, oneTheme? }
 //
+// `oneTheme` is for a photographed scene that has one light, so no Light and Dark switch.
 // `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes `still`.
 const PRO_SCENES = { palette: [] }
 

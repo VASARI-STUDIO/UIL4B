@@ -22,11 +22,11 @@ const ROW = { id: 'palette-sample', name: 'Sample scene', line2: 'Placeholder, 1
 const SIZES = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 664]]
 
 // `answers` is what the scene route returns, in turn; the last one repeats.
-async function setup(page, { as, answers = [200], ...session }) {
+async function setup(page, { as, answers = [200], row, ...session }) {
   // Sign-in first: its helper answers this route too, and the route added last wins.
   if (as) await signIn(page, { plan: as, ...session })
   const asked = []
-  await page.addInitScript((row) => { globalThis.__UIL4B_PRO_SCENES__ = { palette: [row] } }, ROW)
+  await page.addInitScript((row) => { globalThis.__UIL4B_PRO_SCENES__ = { palette: [row] } }, { ...ROW, ...row })
   await page.route('**/api/ai?proAsset=scene**', (route) => {
     const status = answers[Math.min(asked.length, answers.length - 1)]
     asked.push(route.request().headers().authorization || '')
@@ -108,6 +108,12 @@ for (const [size, width, height] of SIZES) {
       await dialog.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: before === 'dark' ? 'Light' : 'Dark' }).click()
       await expect(body).toHaveAttribute('data-theme', before === 'dark' ? 'light' : 'dark')
       expect(asked).toHaveLength(1)
+      const fit = await frame.evaluate((el) => {
+        const stage = el.closest('.tp-stage')
+        return { spill: stage.scrollHeight - stage.clientHeight, short: stage.clientHeight - el.getBoundingClientRect().height }
+      })
+      expect(fit.spill, 'the frame scrolls, not the stage around it').toBeLessThanOrEqual(1)
+      expect(Math.abs(fit.short), 'the frame fills the stage').toBeLessThanOrEqual(2)
       expect(asked[0]).toMatch(/^Bearer /)
       await expect(dialog.getByRole('tab', { name: /Pro$/ })).toHaveCount(0)
     })
@@ -196,3 +202,13 @@ for (const [width, height] of [[844, 340], [667, 325], [568, 320]]) {
     expect(cut).toBeLessThanOrEqual(0)
   })
 }
+
+test('a scene with one light has no Light and Dark switch, and a short palette still sends five colours', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: '#C2410C', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#C2410C', '#0F766E'], baseColors: ['#C2410C', '#0F766E'], globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [] } })))
+  await setup(page, { as: 'pro', row: { oneTheme: true } })
+  const dialog = await openPreview(page)
+  await expect(dialog.getByRole('group', { name: 'Preview theme' })).toHaveCount(1)
+  await pickSample(dialog)
+  await expect(page.frameLocator('iframe.psc-frame').locator('body')).toHaveAttribute('data-painted', /^#C2410C,#0F766E,#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/i)
+  await expect(dialog.getByRole('group', { name: 'Preview theme' })).toHaveCount(0)
+})

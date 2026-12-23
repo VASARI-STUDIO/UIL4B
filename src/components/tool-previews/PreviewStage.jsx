@@ -348,6 +348,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
+ * @param {boolean} [props.themes] true by default; false hides the theme switch, for a scene with one light
  * @param {import('react').ReactNode} [props.cover] shown in place of the scene (a locked scene, or one still
  *   loading). The theme and device switches and the scale label go with the scene.
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
@@ -372,7 +373,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame, cover,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, scaleShort = false, frame, cover, themes = true,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -621,7 +622,7 @@ export default function PreviewStage({
           <span className="ps-sp" />
           {deviceSwitch}
           {roleToggle}
-          {!cover && <ThemeSwitch theme={theme} onTheme={onTheme} />}
+          {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} />}
         </div>
         <aside className="ps-ilist">
           {!scenes.some((s) => s.group) && <p className="ps-rail-h">{railHeading}</p>}
@@ -679,7 +680,7 @@ export default function PreviewStage({
                 </h2>
               )
             ) : <h2 className="ps-title">{title}</h2>}
-            {!cover && <ThemeSwitch theme={theme} onTheme={onTheme} />}
+            {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} />}
             {keyed && devices && (
               <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
                 <ToolIcon name="dots-three" size={20} />

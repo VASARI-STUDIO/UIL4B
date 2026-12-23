@@ -41,7 +41,8 @@ export default function ProSceneCover({ scene, state, onRetry }) {
   )
 }
 
-export function ProSceneFrame({ scene, html, colors, theme, height, onEscape }) {
+// The page scrolls inside its frame, so the frame is as tall as the stage (pro-scene.css), whatever the scale.
+export function ProSceneFrame({ scene, html, colors, theme, onEscape }) {
   const ref = useRef(null)
   const key = colors.join()
   const message = useMemo(() => paletteMessage(key.split(','), theme), [key, theme])
@@ -57,7 +58,6 @@ export function ProSceneFrame({ scene, html, colors, theme, height, onEscape }) 
     <iframe
       ref={ref}
       className="psc-frame"
-      style={{ height }}
       srcDoc={html}
       onLoad={send}
       title={`${scene.name}, in your palette`}

@@ -101,7 +101,8 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
   const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
-  const viewport = fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  // A Pro scene has no height of its own: it fills the stage.
+  const viewport = pro ? { width: devicePhone ? 390 : pro.width, height: 1 } : fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
   const cardPhone = phone || (!compare && webPhone)
@@ -113,7 +114,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const Scene = scene.Scene
   const theme = dark ? 'dark' : 'light'
   const panes = pro
-    ? [{ key: 'pro', node: <ProSceneFrame scene={pro} html={proScene.html} colors={seen(colors)} theme={theme} height={viewport.height} onEscape={onClose} /> }]
+    ? [{ key: 'pro', node: <ProSceneFrame scene={pro} html={proScene.html} colors={Object.values(slotColours(seen(colors)))} theme={theme} onEscape={onClose} /> }]
     : compare
     ? [
       { key: 'a', label: 'Current', node: <Scene t={t} roles={roles} extras={extras} theme={theme} phone={false} /> },
@@ -158,6 +159,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           theme={mode}
           onTheme={(m) => onChange({ mode: m })}
           checkLabel={pro ? '' : 'Show roles'}
+          themes={!pro?.oneTheme}
           panes={panes}
           viewport={viewport}
           fill={scene.fill}
