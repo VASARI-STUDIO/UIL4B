@@ -1282,6 +1282,8 @@
     width: min(100%, calc(var(--fc-cap, 420px) * var(--src-w, 16) / var(--src-h, 9)),
       max(130px, calc((var(--fc-free) - 90px) * var(--src-w, 16) / var(--src-h, 9))));
   }
+  /* The After view shares that room; its frame adds 18px above the picture. */
+  .fc .fc-bench--rail .fc-stage-canvas { max-height: max(120px, min(52vh, 480px, var(--fc-free) - 108px)); }
   /* The finished file, under its "Result" heading, clears the same stack. */
   .fc .fc-bench--rail .fc-result-media { max-height: max(120px, min(480px, 40vh, var(--fc-free) - 72px)); }
 }
@@ -1297,6 +1299,7 @@
     width: min(100%, calc(var(--fc-cap, 420px) * var(--src-w, 16) / var(--src-h, 9)),
       max(130px, calc((var(--fc-free) - 64px) * var(--src-w, 16) / var(--src-h, 9))));
   }
+  .fc .fc-bench--rail .fc-stage-canvas { max-height: max(120px, min(52vh, 480px, var(--fc-free) - 82px)); }
 }
 
 /* On a phone the fixed tab bar covers the bottom edge, so the pinned action bar
