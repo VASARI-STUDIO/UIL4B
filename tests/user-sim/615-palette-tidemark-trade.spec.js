@@ -242,7 +242,7 @@ test.describe('Tidemark at 390 (touch) and 768 shows its 390 layout, text at lea
         watch(page, 'someone previewing the hotel palette')
         const dialog = await open(page, { scene: HOTEL })
         await expect(dialog.locator('.pps.tm.tm--phone')).toBeVisible()
-        await expect(dialog.locator('[data-scale-label]').first()).toHaveText('390 px wide, actual size')
+        await expect(dialog.locator('[data-scale-label]').first()).toHaveText(w < 768 ? 'Actual size' : '390 px wide, actual size')
         expect(await smallTextProblems(dialog)).toEqual([])
         expect(await sidewaysProblems(dialog)).toEqual([])
       })
