@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { wallLayout } from '../../utils/exportWall'
 import { ScaledPage } from './KitPageSheet'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
-import { bookWithLayout, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
+import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
 // The Export menu's stage, a light wall: the pages (sideways on a phone, scrolling down otherwise) (one frame holds the whole book; real buttons lie over its pages), one page at a time,
 // or the kit's website. Every plan sees the sample brand as ready-made pictures; "Your brand" is drawn by the server (useLivePage).
@@ -82,7 +82,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     return { ...wallLayout({ count, size, columns, width, order, lead: order[0], gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
   }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk])
 
-  const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, layout.css) : ''), [liveOk, live.html, layout.css])
+  const corner = one ? 12 : 10
+  const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, `${layout.css}\n${pageCorners(layout.boxes, size, corner)}`) : ''), [liveOk, live.html, layout.css, layout.boxes, size, corner])
 
   const shown = layout.boxes
 

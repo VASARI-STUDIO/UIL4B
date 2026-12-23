@@ -32,6 +32,11 @@ export function bookWithLayout(html, css) {
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${style}</head>`) : style + html
 }
 
+/** Rounds the live book's pages to the corner the wall's buttons and pictures have: each page is drawn scaled, so its own radius is larger. */
+export function pageCorners(boxes, size, radius) {
+  return boxes.map((b) => `html body section.pg[data-n="${b.n}"]{clip-path:inset(0 round ${Math.round((radius * size.w / b.w) * 100) / 100}px)}`).join('\n')
+}
+
 /**
  * The phone's opening view, swiped sideways: one large page and the rest in pairs. Returns a box for each page in `order`, the width of
  * the whole run, and the layout CSS for the live book (the same rules wallLayout writes for the wall).

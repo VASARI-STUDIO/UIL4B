@@ -3,7 +3,8 @@
 //
 // The kit page route is answered by the real handler (kit-page-route.js), which records every request.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
+import { serveExportRoutes } from './export-live.js'
 import { exportPanel, primaryButton, kitCard, filePill, shapeTile } from './export-rows.js'
 import { routeKitPage, pngSize } from './kit-page-route.js'
 
@@ -218,3 +219,26 @@ for (const [motion, turns] of [['no-preference', true], ['reduce', false]]) {
     } else expect(running).toEqual([])
   })
 }
+
+test('in dark mode the wall shows between the pages of your own book, not a white sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, { plan: 'free' })
+  await serveExportRoutes(page)
+  const { panel } = await openExport(page)
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await tab(panel, 'Whole brand kit').click()
+  await expect(panel.locator('.xk-wall.is-live iframe')).toBeVisible()
+  const [a, b] = await panel.locator('.xk-pg').evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().toJSON()))
+  const shot = await page.screenshot({ clip: { x: a.right + 2, y: a.top + 80, width: b.left - a.right - 4, height: 20 } })
+  const light = await page.evaluate(async (src) => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = 1; c.height = 1
+    const g = c.getContext('2d')
+    g.drawImage(img, 0, 0, 1, 1)
+    return Math.max(...g.getImageData(0, 0, 1, 1).data.slice(0, 3))
+  }, `data:image/png;base64,${shot.toString('base64')}`)
+  expect(light).toBeLessThan(90)
+})
