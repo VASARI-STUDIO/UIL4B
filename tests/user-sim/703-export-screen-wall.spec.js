@@ -279,3 +279,29 @@ for (const [width, height] of [[390, 600], [1024, 768]]) {
     await expect(panel.locator('.xk-pk')).toBeVisible()
   })
 }
+
+test('a page notice waits behind the window, and a page already drawn stays when the connection drops', async ({ page, context }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(panel.locator('.xk-mine iframe')).toHaveCount(1)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: 'Opened the shared palette.', action: { label: 'Go back to it', onAction: () => {} } } })))
+  await expect(page.locator('.toast.show')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Go back to it' })).toBeHidden()
+
+  await context.setOffline(true)
+  await expect(primaryButton(panel)).toHaveAttribute('aria-disabled', 'true')
+  await expect(panel.locator('.xk-mine iframe')).toHaveCount(1)
+  await expect(whose(panel).getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'true')
+  await context.setOffline(false)
+
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Go back to it' })).toBeVisible()
+})
+
+test('signed out, Edit content says when the words appear on the pages', async ({ page }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'Edit content' }).click()
+  await expect(panel.getByText('Your words show on the pages once you log in.')).toBeInViewport({ ratio: 1 })
+})

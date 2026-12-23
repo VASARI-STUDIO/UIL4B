@@ -87,6 +87,12 @@ export default function ExportDialog({ onClose, projectId }) {
     setSigningIn(true)
   })
   useEffect(() => () => { signInGate.current?.(false) }, [])
+  // The page's messages wait behind the window (export-kit-menu.css); their clock waits too.
+  useEffect(() => {
+    const cover = (on) => window.dispatchEvent(new CustomEvent('uil4b:toast-cover', { detail: { on } }))
+    cover(true)
+    return () => cover(false)
+  }, [])
   // Returns false when the window stays open. While a file is being made, the first close cancels it.
   const requestClose = useCallback(() => {
     if (signInGate.current) { finishSignIn(false); return false }

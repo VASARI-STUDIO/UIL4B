@@ -63,7 +63,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited, note }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -74,7 +74,7 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
           </div>
         )}
         <div className="xk-fields">
-          <ContentFields name={name} project={project} onRenameState={onRenameState} />
+          <ContentFields name={name} project={project} onRenameState={onRenameState} note={note} />
           <p className="xd-note">Pages you haven’t filled in are left out.</p>
         </div>
       </div>

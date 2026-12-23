@@ -7,7 +7,7 @@ import { themedFileIsPro, themeForFile } from '../../config/exportThemePicker'
 import { kitPageFor } from '../../config/kitToolPages'
 import { samplePageUrl } from '../../config/exportKitMenu'
 import { FREE_KIT } from '../../data/exportThemes'
-import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE } from '../../utils/exportRefusal'
+import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE } from '../../utils/exportRefusal'
 import { KIT_PAGE_PRO, ScaledPage } from './KitPageSheet'
 import { KitCards } from './KitRail'
 import { ICON } from './KitStage'
@@ -140,7 +140,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           <h3 id="xk-run-h" tabIndex={-1}>Making your image</h3>
           <p>{slow ? SLOW_LINE : 'Keep this open until it’s done.'}</p>
           <div className="xk-bar" role="progressbar" aria-label="Making your image"><span /></div>
-          <button type="button" className="xk-primary xk-hollow" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; reset(); toPrimary() }}>Cancel</button>
+          <button type="button" className="xk-primary xk-hollow ui-pill-out" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; reset(); toPrimary() }}>Cancel</button>
         </>
       )}
       {run === 'done' && (
@@ -152,8 +152,8 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}><Icon d={STOP} />Your image isn’t ready</h3>
-          <p>{error}</p>
+          <h3 id="xk-run-h" tabIndex={-1}><Icon d={STOP} />Your image {error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}</h3>
+          <p>{error === FAILED_LINE ? 'Nothing was downloaded. Try again.' : error}</p>
           <div className="xk-ways"><button type="button" className="xk-link" onClick={() => { reset(); toPrimary() }}>Change file</button></div>
           <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={wait ? true : undefined} onClick={go}>{wait || 'Try again'}</button>
         </>

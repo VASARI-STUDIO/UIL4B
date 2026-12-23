@@ -45,7 +45,7 @@ function NameLine({ lead, name, project, onRenameState, field = false }) {
     return (
       <div className="xd-name xd-name--field">
         <span className="xd-name-l">{lead}</span>
-        {!project ? <p className="xd-note"><strong>{name || 'Your brand'}</strong>. Save this as a project to change it.</p> : <span className="xd-name-v">
+        {!project ? <p className="xd-note"><strong>{name || 'Your brand'}</strong>. Once you save this as a project, its name goes here.</p> : <span className="xd-name-v">
           <strong>{name}</strong>
           <button type="button" className="xd-link" ref={trigger} onClick={() => { setDraft(name); setEditing(true) }}>Rename</button>
         </span>}
@@ -66,7 +66,7 @@ function NameLine({ lead, name, project, onRenameState, field = false }) {
 // is in it. The row for the chosen file is marked. On the phone sheet a category with
 // several files folds to one line ("4 files") that opens in place.
 
-export function ContentFields({ name, project, onRenameState }) {
+export function ContentFields({ name, project, onRenameState, note = '' }) {
   const { design: working, updateDesign } = useProject()
   const id = useId()
   const raw = working?.identity && typeof working.identity === 'object' ? working.identity : {}
@@ -74,6 +74,7 @@ export function ContentFields({ name, project, onRenameState }) {
   const set = (key) => (e) => updateDesign({ identity: { [key]: e.target.value } })
   return (
     <>
+      {note && <p className="xd-note">{note}</p>}
       <label className="xd-name xd-name--field xk-in" htmlFor={`${id}-line`}>
         <span className="xd-name-l">Brand line</span>
         <input id={`${id}-line`} type="text" value={value(raw.line)} onChange={set('line')} maxLength={IDENTITY_LINE_MAX} autoComplete="off" />
