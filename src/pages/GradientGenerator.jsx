@@ -1919,7 +1919,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       const to = list?.querySelector(`.grd-stop-select[data-stop="${activeStop}"]`) || list?.querySelector('.grd-stop-select')
       to?.focus({ preventScroll: true })
       // The list may have stayed with another row while selecting.
-      if (to) showStopRow(Number(to.dataset.stop), false)
+      if (to) {
+        showStopRow(Number(to.dataset.stop), false)
+        // In the phone sheet the list itself can sit past the sheet's edge. The page behind is locked.
+        if (sheetRef.current?.contains(to)) to.scrollIntoView({ block: 'nearest' })
+      }
     })
   }, [clearSelection, activeStop, showStopRow])
   const startSelecting = useCallback(() => {
@@ -2037,7 +2041,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   }, [activeStop, stops.length, showStopRow])
   // The phone sheet draws the list afresh each time it opens, at its top.
   useLayoutEffect(() => {
-    if (sheetOpen) showStopRow(activeStop, false)
+    if (!sheetOpen) return
+    showStopRow(activeStop, false)
+    const row = stopListRef.current?.children[activeStop]
+    if (activeStop > 0 && sheetRef.current?.contains(row)) row.scrollIntoView({ block: 'nearest' })
   }, [sheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)

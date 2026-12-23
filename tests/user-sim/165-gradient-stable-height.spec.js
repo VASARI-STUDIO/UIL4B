@@ -1424,7 +1424,7 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       await twelveStops(page)
       const labels = page.locator('.grd-stop-select')
       await page.getByRole('button', { name: 'Select stops' }).click()
-      for (const i of [0, 3, 7, 11, 0, 3, 7, 11]) { await labels.nth(i).focus(); await page.keyboard.press('Space') }
+      for (const i of [0, 3, 7, 11, 11, 7, 3, 0]) { await labels.nth(i).focus(); await page.keyboard.press('Space') }
       await page.getByRole('button', { name: 'Done', exact: true }).focus()
       await page.keyboard.press('Enter')
       await expect.poll(() => focusShown(page)).toBe(true)
@@ -1439,10 +1439,11 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       await expect(page.locator('.grd-sheet')).toHaveCount(0)
       await page.locator('.grd-sheet-pill').click()
       await windowSettled(page)
-      expect(await page.locator('.grd-stops').evaluate((win) => {
-        const w = win.getBoundingClientRect()
-        const r = win.querySelector('.grd-stop-select[aria-pressed="true"]').getBoundingClientRect()
-        return r.top >= w.top - 1 && r.bottom <= w.bottom + 1
+      // Whole, inside the list and the sheet, with nothing over it.
+      await expect.poll(() => page.evaluate(() => {
+        const el = document.querySelector('.grd-sheet .grd-stop-select[aria-pressed="true"]')
+        const r = el.getBoundingClientRect()
+        return [r.top + 3, r.bottom - 3].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
       })).toBe(true)
     })
 
