@@ -28,7 +28,7 @@ import { MAX_KEPT, activeColour, exportRampOf, extraRamps } from '../../../../sr
 import { tintLabelsFor } from '../../../../src/utils/tintLabels.js'
 import { semanticShades } from '../../../../src/data/semanticPresets.js'
 import { ownStates, statusTones, withStatusRoles } from './statusRoles.js'
-import { cleanPageStates, wordmarkOf } from '../brandFromProject.js'
+import { cleanPageStates, cleanTintScale, wordmarkOf } from '../brandFromProject.js'
 import { jobOfRole } from './colourJobs.js'
 import { wholePercents } from './percents.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
@@ -63,7 +63,7 @@ export async function v2PageCounts(themeId) {
 // The credit a Free edition carries on every page. A theme that draws it in its own footer keeps that; any other page gets this plate,
 // set in the bottom 4px so it clears a folio set in the page's bottom corner.
 export const V2_FREE_CREDIT = 'Made with UI L4B'
-const CREDIT_CSS = '.uil4b-credit{position:absolute;right:16px;bottom:4px;z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
+const CREDIT_CSS = '.uil4b-credit{position:absolute;top:var(--credit-top,auto);right:var(--credit-right,16px);bottom:var(--credit-bottom,4px);z-index:2147483647;margin:0;padding:3px 8px;border-radius:4px;'
   + 'background:#f7f6f2;color:#16181d;font:500 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;pointer-events:none}'
 const PAGE_OPEN = /<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"[^>]*>/
 
@@ -211,13 +211,8 @@ function threeFaces(info, theme) {
   return out
 }
 
-// A page whose own footer sets the credit keeps it; the brand's name is left out of that test, so a name that reads like the
-// credit still gets the plate.
-function withCredit(html, name) {
-  const words = String(name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const rest = words ? html.replace(new RegExp(words, 'gi'), '') : html
-  return /Made with UI L4B/i.test(rest) ? html : html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
-}
+// Every page of a free export carries the credit plate, whatever the page's own words say.
+const withCredit = (html) => html.replace(PAGE_OPEN, (tag) => `${tag}<p class="uil4b-credit">${V2_FREE_CREDIT}</p>`)
 
 // The last resort for a page neither the theme nor the library can draw for this brand: the page's title on the brand's ground, at
 // the page's size, so the book keeps its page count and folios.
@@ -292,6 +287,18 @@ function guardPages(theme, free, edits, single) {
   return { ...theme, hooks: { ...theme.hooks, pages } }
 }
 
+// Pages only a tool's PNG draws: id -> title. No book lists them; one joins the theme's list (after the palette page) only when it
+// is the page asked for.
+const TOOL_ONLY_PAGES = { '45-uil4b': { 'status-colours': 'Status colours', 'tint-steps': 'The tints, from light to dark' } }
+function addToolPage(theme, themeId, single) {
+  const pages = TOOL_ONLY_PAGES[themeId]
+  const title = pages && Object.hasOwn(pages, single || '') ? pages[single] : ''
+  if (!title) return
+  const list = theme.pagelist
+  const after = (ids) => (ids.includes('palette') ? ids.flatMap((id) => (id === 'palette' ? [id, single] : [id])) : ids)
+  theme.pagelist = { ...list, PRO: after(list.PRO), SECTIONS: list.SECTIONS.map((s) => ({ ...s, ids: after(s.ids) })), TITLES: { ...list.TITLES, [single]: title } }
+}
+
 /** The theme with this project's brand laid over it, ready for the library's builders. */
 export async function v2Theme(themeId, brand, design, { free = false, edits = null, single } = {}) {
   if (!isV2Theme(themeId)) throw new Error(`not a v2 theme: ${themeId}`)
@@ -315,6 +322,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     faceInfo: threeFaces(t.faceInfo, base),
   }
   theme.colours = keyColours(theme)
+  theme.allColours = allColours(theme.colours, brand, design)
   // the status colours the project set replace the kit's own on every page that draws them
   const status = statusTones(states, theme.roles)
   if (status) { theme.roles = withStatusRoles(theme.roles, status); theme.status = status }
@@ -348,7 +356,42 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     }
     theme.siteEdit = siteEdit
   }
+  // the status page reads the person's own states and Base step
+  theme.states = cleanPageStates(design?.states)
+  // the tints page draws every step of the person's scale, and opens the row that is their own colour
+  const tintSteps = cleanTintScale(design?.tints)
+  if (tintSteps) theme.tintSteps = tintSteps
+  const mark = typeof design?.tints?.mark === 'string' ? design.tints.mark.toUpperCase() : ''
+  if (HEX6.test(mark)) theme.tintMark = mark
+  addToolPage(theme, themeId, single)
   return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
+}
+
+const HEX6 = /^#[0-9A-F]{6}$/
+const hexOf = (v) => (typeof v === 'string' && HEX6.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null)
+
+// Every colour of the project for the palette page, those past the twelve a book lists included. The person's own share 100 between
+// them; a colour the kit added is marked `added` and holds no share. A spare colour has no job of its own, so its job is left empty.
+// A page holds MOST_COLOURS of them.
+const MOST_COLOURS = 60
+function allColours(listed, brand, design) {
+  const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
+  const chosen = new Set(list.slice(0, MOST_COLOURS).map(hexOf).filter(Boolean))
+  if (!chosen.size) return listed
+  const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
+  const byHex = new Map()
+  for (const c of brand.colours) {
+    const hex = String(c.hex).toUpperCase()
+    if (c.role === 'label' || byHex.has(hex)) continue
+    byHex.set(hex, { name: known.get(hex)?.name ?? c.name, hex, role: c.role === 'alternative' ? '' : jobOfRole(c.role), share: c.share, ...(chosen.has(hex) ? {} : { added: true }) })
+  }
+  // the brand lists twelve colours at most; a chosen colour past them is named and weighed as the spare ones are
+  const spare = Math.min(...brand.colours.filter((c) => c.role !== 'label').map((c) => c.share))
+  for (const hex of chosen) if (!byHex.has(hex)) byHex.set(hex, { name: colorName(hex) || 'Colour', hex, role: '', share: spare })
+  const all = [...byHex.values()], own = all.filter((c) => !c.added)
+  const total = own.reduce((a, c) => a + c.share, 0)
+  const shares = wholePercents(own.map((c) => (total ? c.share / total : 1 / own.length)))
+  return uniqueNames(all.map((c) => ({ ...c, share: c.added ? 0 : shares[own.indexOf(c)], part: c.added ? 0 : total ? c.share / total : 1 / own.length })))
 }
 
 const sizeOf = (page) => (page === 'a4-portrait' ? 'a4' : 'wide')
@@ -400,14 +443,14 @@ export async function renderV2Page({ theme: themeId, brand, design, page, size, 
 }
 
 /**
- * One page of the kit on its own, drawn by the same page functions as the book, at 16:9: the print document holds that one
+ * One page of the kit on its own, drawn by the same page functions as the book, at 16:9 unless `page` is 'a4-portrait': the print document holds that one
  * section.pg and no folio. `free` puts the credit plate on it (V2_FREE_CREDIT, as every Free page carries it). The caller has
  * already checked that `pageId` is one the kit lists and that the plan may have the kit.
  */
-export async function renderV2KitPage({ theme: themeId, brand, design, pageId, free = false, kitEdits, plan }) {
+export async function renderV2KitPage({ theme: themeId, brand, design, pageId, page, free = false, kitEdits, plan }) {
   const theme = await v2Theme(themeId, brand, design, { free, single: pageId, edits: normaliseEdits(themeId, kitEdits, plan) })
   if (!pageList(theme).PRO.includes(pageId)) throw new Error('unknown_page')
-  const doc = buildDoc(theme, { size: 'wide', edition: 'pro' })
+  const doc = buildDoc(theme, { size: sizeOf(page), edition: 'pro' })
   if ((doc.html.match(/<section\b[^>]*\bclass="(?:[^"]*\s)?pg(?:\s[^"]*)?"/g) || []).length !== 1) throw new Error('kit page did not draw one page')
   return { html: noScript(free ? addCreditCss(doc.html) : doc.html) }
 }

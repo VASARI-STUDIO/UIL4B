@@ -49,14 +49,18 @@ test('no kit’s palette page prints a role key as a colour’s job', async () =
   for (const theme of KITS) {
     const html = await pageOf(theme, 'palette')
     for (const key of KEYS) assert.doesNotMatch(html, new RegExp(`>\\s*${key}\\.?\\s*<`, 'i'), `${theme}: ">${key}<" is on the page`)
-    for (const role of ['action', 'text', 'panel']) assert.ok(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').includes(jobOfRole(role)), `${theme}: no line for ${role}`)
+    // Toolbook prints a job without its full stop, and gives the text colour the kit added a short one
+    const line = (role) => (theme !== '45-uil4b' ? jobOfRole(role) : role === 'text' ? 'Text and lines' : jobOfRole(role).replace(/\.$/, ''))
+    for (const role of ['action', 'text', 'panel']) assert.ok(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').includes(line(role)), `${theme}: no line for ${role}`)
   }
 })
 
 test('the tints and semantic pages of each kit print no role key either', async () => {
   for (const theme of KITS) for (const tool of ['tints', 'semantic']) {
     const html = await pageOf(theme, tool)
-    for (const key of ['action', 'text', 'panel', 'highlight', 'label', 'alternative']) assert.doesNotMatch(html, new RegExp(`>\\s*${key}\\.?\\s*<`, 'i'), `${theme} ${tool}: ">${key}<"`)
+    // Toolbook's tints page says what each step is good for, and one step is for Text
+    const keys = ['action', 'text', 'panel', 'highlight', 'label', 'alternative'].filter((k) => !(k === 'text' && theme === '45-uil4b' && tool === 'tints'))
+    for (const key of keys) assert.doesNotMatch(html, new RegExp(`>\\s*${key}\\.?\\s*<`, 'i'), `${theme} ${tool}: ">${key}<"`)
   }
   assert.deepEqual(TOOLS.length, 3)
 })

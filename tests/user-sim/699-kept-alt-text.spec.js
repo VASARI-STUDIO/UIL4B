@@ -48,6 +48,8 @@ for (const width of [390, 1440]) {
 
     await page.getByRole('button', { name: 'Remove photo.png' }).click()
     await expect(page.locator('.alt-row img')).toHaveCount(0)
+    // The delete is on its way: a reload in the same instant can beat it.
+    await expect.poll(() => stored(page)).toBe(0)
     await page.reload()
     await expect(page.locator('.alt-dropzone')).toBeVisible()
     await expect(page.locator('textarea.alt-row-text')).toHaveCount(0)

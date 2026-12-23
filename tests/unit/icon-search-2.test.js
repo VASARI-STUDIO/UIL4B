@@ -118,9 +118,25 @@ test('a short word typed is counted in locked sets only where it is a word of th
   assert.deepEqual(lexicon.synonymsOf('server').slice(0, 2), ['database', 'host'])
 })
 
+test('unrelated words that only begin like a short one are left out', async () => {
+  const lexicon = await loadLexicon()
+  const run = async (query, names) => {
+    clearSearchCache()
+    return (await searchIcons({ query, scopeKey: `strangers-${query}`, lexicon, fetchIds: async (q) => (q === query ? names.map((name) => `x:${name}`) : []) })).ids.map((id) => id.slice(2)).sort()
+  }
+  assert.deepEqual(await run('cat', ['cat', 'category', 'category-plus', 'catalog', 'octocat', 'cat-category']), ['cat', 'cat-category', 'octocat'])
+  assert.deepEqual(await run('dog', ['dog', 'doghouse', 'currency-dogecoin']), ['dog', 'doghouse'])
+  assert.deepEqual(await run('tea', ['tea-bag', 'teapot', 'brand-teams']), ['tea-bag', 'teapot'])
+  assert.deepEqual(await run('bat', ['bath', 'bathtub']), ['bath', 'bathtub'], 'never empties an answer')
+  assert.deepEqual(await run('category', ['category', 'catalog']), ['catalog', 'category'])
+  assert.deepEqual(await run('doc', ['doc', 'document']), ['doc', 'document'])
+  assert.equal(isRealMatch('x:tag-category', 'cat', lexicon), false)
+})
+
 test('a word with a picture of its own leads its wider group', () => {
   const snow = ['lucide:cloud-snow', 'lucide:mountain-snow', 'tabler:temperature-snow', 'iconoir:snow', 'lucide:thermometer-snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:snowflake']
-  assert.deepEqual(rankIcons(snow, { query: 'snowflake' }).slice(0, 4), ['lucide:snowflake', 'iconoir:snow-flake', 'tabler:brand-snowflake', 'lucide:thermometer-snowflake'])
+  assert.deepEqual(rankIcons(snow, { query: 'snowflake' }).slice(0, 3), ['lucide:snowflake', 'iconoir:snow-flake', 'lucide:thermometer-snowflake'])
+  assert.equal(rankIcons(snow, { query: 'snowflake' }).at(-1), 'tabler:brand-snowflake', 'the company comes after the weather')
   for (const [word, rival] of [['laptop', 'monitor'], ['server', 'database'], ['clipboard', 'copy'], ['stopwatch', 'timer'], ['plant', 'flower'], ['photo', 'camera'], ['alert', 'bell']]) {
     assert.equal(rankIcons([`lucide:${rival}`, `lucide:${word}`], { query: word })[0], `lucide:${word}`, word)
   }

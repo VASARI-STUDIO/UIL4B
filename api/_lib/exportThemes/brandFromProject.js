@@ -288,7 +288,7 @@ const cleanStates = (v) => {
 };
 // The Tints tool's scale (design.tints.scale): 5 to 13 hex colours, light to dark, or null. Resampled to the lengths the kit pages draw.
 const TINT_MIN = 5, TINT_MAX = 13;
-const cleanTintScale = (tints) => {
+export const cleanTintScale = (tints) => {
   const sc = plain(tints).scale;
   if (!Array.isArray(sc) || sc.length < TINT_MIN || sc.length > TINT_MAX) return null;
   const hexes = sc.map((h) => (typeof h === 'string' ? up(h.trim()) : ''));

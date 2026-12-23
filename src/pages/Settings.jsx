@@ -57,6 +57,7 @@ import { db } from '../utils/firebase'
 import '../styles/deferred/account.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/settings.css'
+import { localIsTemporary } from '../utils/storageStandIn'
 import '../styles/pages/settings-v3.css'
 
 // Two prices, one slot: the new figure fades in over 150ms while the old one fades out on top of it.
@@ -926,6 +927,11 @@ function rememberSection(id) {
   try { localStorage.setItem(SECTION_KEY, id) } catch { /* private mode: nothing to remember with */ }
 }
 
+// What a signed-out visitor's browser holds, said truthfully when it refuses to hold anything.
+const SIGNED_OUT_KEPT = localIsTemporary
+  ? 'Your browser is blocking storage, so nothing is kept once this tab reloads or closes.'
+  : 'Signed out, everything UI L4B keeps is in this browser, and only here.'
+
 export default function Settings({ toast }) {
   // Warm App Check so a token is cached before any re-sign-in popup is opened.
   useEffect(() => { ensureAppCheck() }, [])
@@ -1656,7 +1662,7 @@ export default function Settings({ toast }) {
         {showOverview && !user && !authLoading && <Link className="stg-signin" to="/login" state={{ from: '/settings' }}>Sign in</Link>}
         {!(isPhone && phoneView === 'section') && !(showOverview && !user) && (
           <p className="stg-status">
-            {!user ? 'Signed out, everything UI L4B keeps is in this browser, and only here.' : (
+            {!user ? SIGNED_OUT_KEPT : (
               <>
                 Signed in with {signInMethod}.{' '}
                 {planPending ? <span className="stg-sk" aria-hidden="true" />
@@ -2137,8 +2143,10 @@ export default function Settings({ toast }) {
                   the profile and the synced design live in Firestore. */}
               <p>
                 {user
-                  ? 'Some of it lives in this browser, and some on our server so it follows you between devices. Either way it is yours.'
-                  : 'Signed out, everything UI L4B keeps is in this browser, and only here.'}
+                  ? (localIsTemporary
+                    ? 'Your browser is blocking storage, so only the copy in your account is kept.'
+                    : 'Some of it lives in this browser, and some on our server so it follows you between devices. Either way it is yours.')
+                  : SIGNED_OUT_KEPT}
               </p>
             </div>
             <div className="settings-card">
@@ -2146,7 +2154,7 @@ export default function Settings({ toast }) {
                 <div>
                   <h3>What we hold</h3>
                   <p>
-                    {localKeyCount} item{localKeyCount === 1 ? '' : 's'} in this browser
+                    {localKeyCount} item{localKeyCount === 1 ? '' : 's'} {localIsTemporary ? 'in this tab, gone when it reloads or closes' : 'in this browser'}
                     {user ? ', plus your account’s copy on the server' : ''}
                   </p>
                   <p className="settings-data-note">
@@ -2163,7 +2171,7 @@ export default function Settings({ toast }) {
                       {user && !online
                         ? 'You’re offline, so this file has this browser’s copy only: every key in this browser. Reconnect to add your account’s copy.'
                         : <>
-                          A JSON copy of everything — every key in this browser
+                          A JSON copy of everything — every key in this {localIsTemporary ? 'tab' : 'browser'}
                           {user ? ', plus your account’s copy from the server' : ''}
                         </>}
                     </div>
@@ -2179,7 +2187,9 @@ export default function Settings({ toast }) {
                     <div className="settings-row-meta">
                       {user
                         ? 'Clears this browser’s copy. Your account keeps everything, and it comes back next time this page loads.'
-                        : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
+                        : localIsTemporary
+                          ? 'Deletes your projects, palettes and preferences from this tab. They go when it reloads or closes, so export first if you want to keep them.'
+                          : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
                     </div>
                     {confirmClear && (
                       <div className="settings-row-meta settings-clear-warn" role="status">
@@ -2222,7 +2232,7 @@ export default function Settings({ toast }) {
                     // train on them, and fall back to Gemini.
                     'No ad networks and no third-party cookies.',
                     'Sign-in is handled by Firebase Authentication (Google).',
-                    'Signed in, your settings and projects sync to your account so they follow you to other devices. Signed out, they stay in this browser only.',
+                    `Signed in, your settings and projects sync to your account so they follow you to other devices. Signed out, ${localIsTemporary ? 'they go when this tab reloads or closes, because your browser is blocking storage.' : 'they stay in this browser only.'}`,
                     <>Images you give our AI tools are sent to Google Gemini. Text-only AI requests go first to a model reached through OpenRouter, set to hosts that do not keep or train on them, and fall back to Gemini if that route is unavailable. <NavLink to={AI_TERMS_PATH} onClick={crossRouteHashClick(AI_TERMS_PATH)}>Read the Terms</NavLink>.</>,
                     'You can export or delete your data yourself, any time, from Your data.',
                   ].map((line, i) => (

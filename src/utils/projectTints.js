@@ -125,9 +125,10 @@ export function exportRampOf(design, hex) {
 /**
  * The design a tints page is drawn from: the ramp on screen (`scale`, made from
  * `hex`) as the project's own, with `hex` its active colour. A colour the
- * palette does not hold comes first; the project's saved ramps stay.
+ * palette does not hold comes first; the project's saved ramps stay. `mark` is
+ * the step the page opens.
  */
-export function tintPageDesign(design, hex, scale) {
+export function tintPageDesign(design, hex, scale, mark) {
   const palette = design?.palette || {}, colors = Array.isArray(palette.colors) ? palette.colors : []
   const at = colors.findIndex((c) => sameHex(String(c), hex)), active = activeColour(design)
   const ramps = keptRamps(design).filter((r) => !sameHex(r.from, hex))
@@ -135,7 +136,7 @@ export function tintPageDesign(design, hex, scale) {
   return {
     ...design,
     palette: at >= 0 ? { ...palette, activeIdx: at } : { ...palette, base: hex, colors: [hex, ...colors], activeIdx: 0 },
-    tints: { ...design?.tints, scale, from: hex },
+    tints: { ...design?.tints, scale, from: hex, ...(mark ? { mark } : null) },
     keptTints: { ...design?.keptTints, ramps },
   }
 }
