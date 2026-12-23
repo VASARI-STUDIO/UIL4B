@@ -365,6 +365,8 @@ html{scroll-behavior:smooth}
    down the file still apply on top of this. */
 html[data-reduced-motion="true"],html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]),html:not([data-reduced-motion="false"]) *,html:not([data-reduced-motion="false"]) *::before,html:not([data-reduced-motion="false"]) *::after{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-delay:0s!important;animation-delay:0s!important}}
+/* A sheet waiting for its fonts (sheetEdge.js) is hidden with no transition at all. */
+html [data-font-hold],html [data-font-hold] *{transition:none!important}
 body{font-family:var(--font);font-weight:400;background:var(--bg-0);color:var(--t0);line-height:1.65;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
 /* V2: selection is one of the four sanctioned --hi appearances (with the hero
    headline mark, the AAA contrast badge and the Pro pricing row). It is global

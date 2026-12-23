@@ -227,7 +227,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     setClosing(true)
     timers.current.push(setTimeout(onClose, CLOSE_MS))
   }, [onClose])
-  const dialogRef = useModalDialog(requestClose, { back: false })
+  const dialogRef = useModalDialog(requestClose)
 
   // The visitor has left for /plans: fade out.
   const closeAfterLeave = useCallback(() => {

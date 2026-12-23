@@ -823,7 +823,3 @@ html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr
 
 /* The base size value stays on one line whatever the fallback face (it wrapped to "15 / px"). */
 .tsc-page .tsc-scale-term--base .snapv-value { flex: none; white-space: nowrap; }
-
-/* The scene footer wraps so the Sizes legend gets its own line instead of a sideways scroll strip. */
-.tpv-host[data-tool="type-scale"] .ps-foot { flex-wrap: wrap; }
-.tpv-host[data-tool="type-scale"] .ps-foot .ps-trace { flex: 1 0 auto; }
