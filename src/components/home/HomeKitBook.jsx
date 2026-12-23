@@ -6,9 +6,9 @@ import '../../styles/pages/home-kits.css'
 
 // Card 2's book: one studio kit's guidelines, every page, page by page.
 
-/** The file bar under the book: the file's name and its page count. */
+/** The bar under the book: the guidelines' name and page count. It names no file type: the app opens the pages ready to print or save. */
 export function KitBar({ kit }) {
-  const name = `${kit.id}-visual-guidelines.pdf`
+  const name = `${kit.kitName} visual guidelines`
   return (
     <div className="hx-bar kb-bar" style={{ '--kb-fn': `${name.length}ch` }}>
       <span className="hx-file">

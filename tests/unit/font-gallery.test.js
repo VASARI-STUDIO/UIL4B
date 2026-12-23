@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  familyMatches,
   FONT_CATEGORIES, GALLERY_CATEGORIES, categoryLabel, filterGalleryListTypefaces, filterGalleryTypefaces,
   filterPickableTypefaces, formatSubsets, isGalleryTypeface, isPickableTypeface, ladderWeights, weightName,
 } from '../../src/utils/fontGallery.js'
@@ -252,4 +253,15 @@ test('every category the picker can serve has a chip that reaches it', () => {
       `the tray offers a "${id}" chip for a category the corpus never contains`,
     )
   }
+})
+
+test('a family is found with or without its spaces', () => {
+  for (const typed of ['open sans', 'opensans', 'Open-Sans', 'open  sans', ' sans', 'opens', '']) {
+    assert.ok(familyMatches('Open Sans', typed), `"${typed}" finds Open Sans`)
+  }
+  assert.ok(familyMatches('Source Serif 4', 'serif4'))
+  assert.ok(familyMatches('PT Sans', 'ptsans'))
+  assert.ok(!familyMatches('Karia Libre', 'open'))
+  assert.ok(!familyMatches('Kari Alibre', 'arial'), 'letters joined across a gap do not count from mid-word')
+  assert.ok(!familyMatches('Inter', '!!!'))
 })

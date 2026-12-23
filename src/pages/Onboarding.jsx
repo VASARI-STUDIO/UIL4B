@@ -229,6 +229,20 @@ export default function Onboarding() {
     return () => window.removeEventListener('popstate', onPop)
   }, [leaving, navigate])
 
+  // Escape with nothing focused: between two steps, or after a click on empty space, the key goes to the
+  // page itself and never reaches the handler on the steps below.
+  const canStepBack = beat > 1 && status !== 'saving' && !leaving
+  useEffect(() => {
+    if (!canStepBack) return undefined
+    const onKey = (event) => {
+      if (event.key !== 'Escape' || event.target !== document.body || event.defaultPrevented) return
+      event.preventDefault()
+      navigate(-1)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [canStepBack, navigate])
+
   useEffect(() => {
     // A phone starts each step at the top, where its main button is in view.
     if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0)

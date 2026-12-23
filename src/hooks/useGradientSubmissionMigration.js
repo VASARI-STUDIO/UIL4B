@@ -68,7 +68,7 @@ export default function useGradientSubmissionMigration({ toast, onMigrated } = {
       const n = result.published
       toast?.(n > 0
         ? `Kept ${n} ${n === 1 ? 'gradient' : 'gradients'} from this browser with your account. ${POST_LIMIT_RULE} The rest can move over on your next visit.`
-        : `${POST_LIMIT_RULE} Your gradients can move over on your next visit.`)
+        : `${POST_LIMIT_RULE} Your gradients can move over on your next visit.`, 'info')
     } else {
       setAnswered(n => n + 1)
       const n = result.published

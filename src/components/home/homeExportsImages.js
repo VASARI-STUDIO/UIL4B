@@ -10,7 +10,7 @@ function img(file, widths, width, height) {
 }
 
 export const HOME_EXPORT_IMAGES = Object.freeze({
-  evening: img('kerbside-evening', [720, 960, 1600], 1600, 1065),
+  'blue-jacket': img('blue-jacket', [720, 960, 1600, 1920], 1920, 1280),
   riders: img('kerbside-riders', [520, 1040], 1040, 633),
   busstop: img('kerbside-busstop', [480, 960], 960, 640),
   'riders-jacket': img('kerbside-riders-jacket', [264, 340], 340, 440),
@@ -22,7 +22,7 @@ export const HOME_EXPORT_IMAGES = Object.freeze({
   'uil4b-icon-set': img('uil4b-icon-set', [360, 706], 706, 1000),
 })
 
-/** The file for one image at one width, as a URL path: `homeExportSrc('evening', 'webp', 960)`. */
+/** The file for one image at one width, as a URL path: `homeExportSrc('blue-jacket', 'webp', 960)`. */
 export function homeExportSrc(id, format, width) {
   const image = HOME_EXPORT_IMAGES[id]
   if (!image) throw new Error(`No home export image called ${id}`)

@@ -19,6 +19,7 @@ test.describe('on a phone', () => {
   test('the rows drop the arrow and the jump links are 44px targets', async ({ page }) => {
     watch(page, 'a visitor browsing the site map on a phone')
     await go(page, '/sitemap')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Site map')
     const row = page.locator('.mk-map .mk-row:not(.mk-row--text)').first()
     await expect(row).toBeVisible()
     await expect(row.locator('.mk-row-go')).toBeHidden()

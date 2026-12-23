@@ -157,7 +157,7 @@ export default function handler(req, res) {
     : 'https://uil4b.com'
   const appUrl = `${origin}/create/palette?c=${clean}`
   const imgUrl = `${origin}/api/share?c=${clean}&img=1`
-  const title = `${hexes.length}-colour palette — UI L4B`
+  const title = `A palette of ${hexes.length} ${hexes.length === 1 ? 'colour' : 'colours'} | UI L4B`
   const desc = hexes.map(h => `#${h}`).join(' · ')
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')

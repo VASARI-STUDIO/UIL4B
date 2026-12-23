@@ -16,13 +16,13 @@ import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
 // Ink span at 1440, read off the build before this change. A move here is a regression.
-// The home reads 1307 (was 1336): the .hp-in cap is still 1336px, but the community band no longer has a
-// right-hand figure column, so the rightmost ink is the Plans pill (right edge 1359) rather than the cap.
+// The home reads 1336, the .hp-in cap: the community band's links end at its right edge, so their arrows
+// are the rightmost ink. It read 1307 while the band had nothing drawn out to that edge.
 // FRAME: the page takes the shared reading-page frame, so its ink is as wide as the content box of
 // .app-page, read from /info: a different page, so a page that drifts off the frame still fails.
 const FRAME = 'frame'
 const AT_1440 = {
-  '/': 1307,
+  '/': 1336,
   '/tools': 1336,
   '/discover': 1240,
   '/discover/palettes': 1168,
