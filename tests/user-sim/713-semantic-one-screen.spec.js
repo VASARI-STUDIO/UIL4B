@@ -326,12 +326,7 @@ test.describe('f · the sample', () => {
             await button(page, mode).click()
             await expect(page.locator('.sc-orders')).toHaveAttribute('data-mode', mode.toLowerCase())
             await page.waitForTimeout(250) // colour transitions finish before the pixels are read
-            const found = await faint(page, '.sc-board')
-            // Material's amber has no step that clears 4.5 as text on its own tint. The page must say so;
-            // that one title is the only shortfall allowed.
-            const known = (x) => set === 'Material' && mode === 'Light' && x.includes('"Inner tubes are running')
-            if (found.some(known)) await expect(page.locator('.sc-summary')).toContainText('text pairs to check')
-            out.push(...found.filter((x) => !known(x)).map((x) => `${hue} ${set} ${mode}: ${x}`))
+            out.push(...(await faint(page, '.sc-board')).map((x) => `${hue} ${set} ${mode}: ${x}`))
           }
         }
       }
