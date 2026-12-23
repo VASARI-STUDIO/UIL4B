@@ -1,6 +1,6 @@
 // DOM helpers every converter mode shares. Kept apart from utils/mediaEncode.js,
 // which is DOM-free on purpose so its numbers can be unit-tested as numbers.
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import useExportGate from '../../hooks/useExportGate'
 import { getLenis } from '../../hooks/useSmoothScroll'
 
@@ -72,10 +72,74 @@ export function revealResult(node) {
   // the foot of the screen. The tab bar is display:none from 768px up.
   const tabbar = document.querySelector('.pnav-tabs')
   const tabbarH = tabbar && getComputedStyle(tabbar).display !== 'none' ? tabbar.getBoundingClientRect().height : 0
+  // The Video tab's pinned tool strip, on a phone, covers more of it.
+  const rail = node.closest('.fc-bench')?.querySelector('.fc-rail--bar')
   const bottom = window.innerHeight - tabbarH - (actionbar ? actionbar.getBoundingClientRect().height : 0)
+    - (rail ? rail.getBoundingClientRect().height : 0)
   const r = node.getBoundingClientRect()
   if (r.top >= top && r.bottom <= bottom) return
   scrollDocTo(Math.max(0, r.top + window.scrollY - top - REVEAL_GAP))
+}
+
+/**
+ * On a phone, bring a clip that has just loaded to just under the toolbar, so
+ * the picture shows whole above the pinned tool strip and Convert bar. `node`
+ * is the source panel. Focus is left where it is.
+ */
+export function revealClip(node) {
+  const stage = node?.querySelector('.fc-vstage')
+  if (!stage) return
+  const height = (el) => (el ? el.getBoundingClientRect().height : 0)
+  const bench = node.closest('.fc-bench')
+  const top = stickyTopOffset()
+  const free = window.innerHeight - top - height(document.querySelector('.pnav-tabs'))
+    - height(bench?.querySelector('.fc-actionbar')) - height(bench?.querySelector('.fc-rail--bar'))
+  const r = node.getBoundingClientRect()
+  const s = stage.getBoundingClientRect()
+  // Room to spare leaves a small gap above. Too little, and the switch over the
+  // picture goes under the toolbar first, so the picture itself still shows whole.
+  const spare = free - (s.bottom - r.top)
+  const shift = spare >= 0 ? -Math.min(8, spare) : Math.min(-spare, s.top - r.top)
+  scrollDocTo(Math.max(0, r.top + window.scrollY - top + shift))
+}
+
+// Anything that says the person has moved on by themselves.
+const OWN_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+
+/**
+ * One reveal per picked clip, on a phone. `arm()` when a file is picked; once
+ * `size` (the clip's own, known when it has loaded) arrives, the source panel
+ * found from `mediaRefs` is brought into view. A scroll, touch, click or key in
+ * between calls it off, and so does leaving.
+ */
+export function useClipReveal(size, mediaRefs) {
+  const off = useRef(null)
+  const arm = useCallback(() => {
+    off.current?.()
+    if (!window.matchMedia?.('(max-width: 767px)').matches) return
+    const stop = () => {
+      OWN_MOVES.forEach(type => window.removeEventListener(type, stop, true))
+      off.current = null
+    }
+    OWN_MOVES.forEach(type => window.addEventListener(type, stop, { capture: true, passive: true }))
+    off.current = stop
+  }, [])
+  useEffect(() => () => off.current?.(), [])
+  useEffect(() => {
+    if (!size || !off.current) return undefined
+    // Two frames: the stage takes the clip's ratio, then the pinned bars are measured.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        if (!off.current) return
+        off.current()
+        revealClip(mediaRefs.map(m => m.current).find(Boolean)?.closest('.fc-source'))
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+    // The refs are stable; only a new size is news.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size])
+  return arm
 }
 
 // THE RAW DOWNLOAD. The account gate is NOT here, and that is deliberate:
@@ -118,7 +182,8 @@ export function useGatedDownload() {
  * as tabs change and files arrive, and its height changes with its notes, so
  * it is found again on every change under `rootRef` and measured while it
  * lives: its height goes to --fc-bar-live on <html>, which the page sheet
- * adds to the toast's offset on a phone.
+ * adds to the toast's offset on a phone. --fc-bar-rest is the same without a
+ * running job's progress, for what must not change size while one runs.
  */
 export function useActionBarLift(rootRef) {
   useEffect(() => {
@@ -128,7 +193,9 @@ export function useActionBarLift(rootRef) {
     let bar = null
     let sizer = null
     const publish = () => {
-      html.style.setProperty('--fc-bar-live', `${Math.round(bar ? bar.getBoundingClientRect().height : 0)}px`)
+      const h = `${Math.round(bar ? bar.getBoundingClientRect().height : 0)}px`
+      html.style.setProperty('--fc-bar-live', h)
+      if (!bar?.querySelector('.fc-job')) html.style.setProperty('--fc-bar-rest', h)
     }
     const find = () => {
       const next = [...root.querySelectorAll('.fc-actionbar')].find(el => !el.closest('[hidden]')) || null
@@ -150,6 +217,7 @@ export function useActionBarLift(rootRef) {
       sizer?.disconnect()
       html.classList.remove('fc-has-bar')
       html.style.removeProperty('--fc-bar-live')
+      html.style.removeProperty('--fc-bar-rest')
     }
   }, [rootRef])
 }

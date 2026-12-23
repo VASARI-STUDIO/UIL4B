@@ -16,7 +16,7 @@ import {
 } from '../components/converter/keptStore'
 import JobStatus from '../components/converter/JobStatus'
 import {
-  REVEAL_QUERY, loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useGatedDownload,
+  REVEAL_QUERY, loadImage, revealResult, scrollDocTo, stickyTopOffset, useActionBarLift, useClipReveal, useGatedDownload,
 } from '../components/converter/shared'
 import {
   DRAFT_FORMATS,
@@ -1504,8 +1504,20 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
   useEffect(() => {
     if (!result || !revealNext.current) return undefined
     revealNext.current = false
-    const raf = requestAnimationFrame(() => revealResult(resultRef.current))
-    return () => cancelAnimationFrame(raf)
+    // A video or picture has no height until it has loaded, and whether the
+    // result already fits can only be judged once it does.
+    const media = resultRef.current?.querySelector('video, img')
+    const isVideo = media?.tagName === 'VIDEO'
+    const waiting = !!media && (isVideo ? media.readyState < 1 : !media.complete)
+    const event = isVideo ? 'loadedmetadata' : 'load'
+    let raf = 0
+    const reveal = () => { raf = requestAnimationFrame(() => revealResult(resultRef.current)) }
+    if (waiting) media.addEventListener(event, reveal, { once: true })
+    else reveal()
+    return () => {
+      cancelAnimationFrame(raf)
+      media?.removeEventListener(event, reveal)
+    }
   }, [result])
 
   useStoppedByLeaving('vid.running', working, () => toast('Converting stopped when you left. Your file and settings are still here.', 'info'))
@@ -1564,6 +1576,8 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
     return () => { live = false }
   }, [file])
 
+  const armClipReveal = useClipReveal(srcSize, [videoRef, imgRef])
+
   // `animated` is true for a file already found to move, which lets a PNG in.
   const onFiles = useCallback((files, animated = false) => {
     const f = Array.from(files)[0]
@@ -1575,6 +1589,7 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
     if (f.size > LARGE_FILE_BYTES) toast('Heads up: file is over 50 MB. Conversion may be slow or run out of memory', 'info')
     if (srcUrl) URL.revokeObjectURL(srcUrl)
     if (result?.url) URL.revokeObjectURL(result.url)
+    armClipReveal()
     setFile(f)
     setSrcUrl(URL.createObjectURL(f))
     setIsImage(animImage)
@@ -1594,7 +1609,7 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
     // The censor box is in this file's pixels, so it does not carry over.
     setCensor(CENSOR_DEFAULTS)
     resetEdits({ trimStart: 0, trimEnd: null, shape: 'original', anchor: 'centre', box: null, fit: 'crop', censor: CENSOR_DEFAULTS })
-  }, [srcUrl, result, toast, resetEdits, setAnchor, setBox, setCensor, setDuration, setFile, setFit, setImageLen, setIsImage, setResult, setShape, setSrcSize, setSrcUrl, setTrimEnd, setTrimStart, setView])
+  }, [srcUrl, result, toast, armClipReveal, resetEdits, setAnchor, setBox, setCensor, setDuration, setFile, setFit, setImageLen, setIsImage, setResult, setShape, setSrcSize, setSrcUrl, setTrimEnd, setTrimStart, setView])
 
   // A file sent across from the Image tab replaces what this tab held.
   useEffect(() => {
