@@ -127,7 +127,7 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }
     }
     // Nothing was chosen, so nothing is written, and the menu stays open: the same
     // screen can still be saved as a new project.
-    if (!plan) { toast?.(unchanged); return }
+    if (!plan) { toast?.(unchanged, 'info'); return }
     // Only the project the working design came from becomes that design. Any other keeps its own
     // work, read again at the moment of writing in case another tab has changed it.
     // A refusal leaves the menu open, where the same work can be saved as a new project.
@@ -137,7 +137,7 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }
       else {
         try { overwriteProject(project.id, { patch: plan.patch, ifCurrent: true }) } catch (err) {
           if (!isChangedElsewhereError(err)) throw err
-          if (!writePicks(true)) { toast?.(unchanged); return }
+          if (!writePicks(true)) { toast?.(unchanged, 'info'); return }
           said = `Updated: ${project.name}. It was changed elsewhere, so only your type changes went in`
         }
       }

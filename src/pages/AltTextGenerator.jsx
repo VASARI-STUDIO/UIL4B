@@ -247,7 +247,7 @@ export default function AltTextGenerator({ toast }) {
   const handleFiles = useCallback(async (files) => {
     const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     if (!imageFiles.length) {
-      toast?.('No images found in selection')
+      toast?.('No images found in selection', 'error')
       return
     }
     const next = imageFiles.map(f => ({
@@ -271,7 +271,7 @@ export default function AltTextGenerator({ toast }) {
         const twin = seen.find(p => p.size === it.size && p.base64 === base64)
         if (twin) {
           setItems(prev => prev.filter(p => p.id !== it.id))
-          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`)
+          toast?.(`${it.name} is the same picture as ${twin.name}, so it was not added`, 'info')
           continue
         }
         seen.push({ ...it, base64 })
@@ -318,7 +318,7 @@ export default function AltTextGenerator({ toast }) {
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
       const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
-      toast?.(why)
+      toast?.(why, 'error')
       return false
     }
     setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'generating', error: null } : p))
@@ -448,7 +448,7 @@ export default function AltTextGenerator({ toast }) {
       await navigator.clipboard.writeText(text)
       toast?.(`Copied ${outputRows.length} alt text${outputRows.length === 1 ? '' : 's'}`)
     } catch {
-      toast?.('Copy failed')
+      toast?.('Copy failed', 'error')
     }
   }
 

@@ -849,7 +849,7 @@ export default function FontGallery({ onCopy, toast }) {
       heading: draft.heading,
       ...(draft.body ? { body: draft.body } : {}),
     }))
-    if (!setPairDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
+    if (!setPairDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.', 'error'); return }
     setSelected(null)
     navigate('/create/font-pair')
   }, [design, navigate, updateDesign, toast])
@@ -860,7 +860,7 @@ export default function FontGallery({ onCopy, toast }) {
       body: { family: font.family, weight: bodyWeight(font), category: font.category },
     }
     updateDesign(pickFonts(design, draft))
-    if (!setScaleDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.'); return }
+    if (!setScaleDraft(draft)) { toast?.('Couldn’t carry that selection over. Try again.', 'error'); return }
     setSelected(null)
     navigate('/create/type-scale')
   }, [design, navigate, updateDesign, toast])
