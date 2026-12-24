@@ -304,6 +304,22 @@ test.describe('the colour picker', () => {
     })
   }
 
+  test('on a touch tablet every control in it is 44px tall, and its heading fits', async ({ browser }) => {
+    for (const [width, height] of [[768, 1024], [1024, 768]]) {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true })
+      const page = await ctx.newPage()
+      await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
+      await page.locator('.cc-pick button').filter({ hasText: 'Background' }).tap()
+      await page.getByRole('button', { name: 'Pick background colour' }).tap()
+      await expect(page.locator('.cpk-hue')).toBeVisible()
+      const short = await page.locator('.cc-pop').evaluate((el) => [...el.querySelectorAll('button, input')].filter((n) => n.offsetHeight && n.offsetHeight < 44).map((n) => `${n.className} ${n.offsetHeight}`))
+      expect(short, `under 44px at ${width}`).toEqual([])
+      const name = page.locator('.cpk-head-name')
+      expect(await name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+      await ctx.close()
+    }
+  })
+
   test('on the shortest phone both rows of preset colours stay in view beside a message', async ({ page }) => {
     watch(page, 'someone who mistypes a colour on a small phone')
     await page.setViewportSize({ width: 320, height: 568 })
