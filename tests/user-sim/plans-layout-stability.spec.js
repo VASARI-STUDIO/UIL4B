@@ -265,4 +265,15 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
     await doubleText(page)
     expect(await cutOff(page, 'main')).toEqual([])
   }
+  // The day stays with its month. A set day, since "30 December" is wider than most.
+  const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 28)
+  for (const say of [{ status: 'trialing', trialEndsAt: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: ends.getTime() }]) {
+    await signIn(page, { plan: 'pro', subscription: { interval: 'yearly', cancelAtPeriodEnd: false, currentPeriodEnd: ends.getTime(), ...say } })
+    await go(page, '/plans')
+    const date = page.locator('.hpl-pro .pa-price .pa-sentence')
+    await expect(date).toContainText('28')
+    await doubleText(page)
+    const lines = await date.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size })
+    expect(lines, 'the day is on a line without its month').toBe(1)
+  }
 })

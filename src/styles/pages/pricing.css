@@ -257,12 +257,13 @@
 .pricing .hm-close-cta { justify-content: center; height: auto; padding: 0 28px; }
 /* A label that wraps stays centred. */
 .pricing :is(.pa-go, .pa-act .hpl-ghost, .pl-bar-go, .hm-close-cta) > span { text-align: center; }
-/* Half a price reads as another price, so at very large text it is drawn smaller instead of broken.
+/* Half a price reads as another price, so at very large text it is drawn smaller instead of broken,
+   and so is a date, which would leave its day on a line alone.
    The width is in the row's own text size, so no price changes at normal size. */
 .pricing .pa-price { container-type: inline-size; }
 .pricing .pa-amt { max-width: 100%; }
 .pricing .pa-amt:not(.pa-amt--word) { white-space: nowrap; }
-@container (max-width: 10em) { .pricing .pa-amt:not(.pa-amt--word) { zoom: .75; } }
+@container (max-width: 10em) { .pricing :is(.pa-amt:not(.pa-amt--word), .pa-amt--date) { zoom: .75; } }
 
 /* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
