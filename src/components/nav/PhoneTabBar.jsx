@@ -18,9 +18,9 @@ import { PHONE_TABS } from '../../data/navigation'
 // the router.
 //
 // Active tab: the route's owner only (resolveNavOwner, passed in by PillNav).
-// You is current only while the sheet is open on its account section (opened
-// from You, not from the header Menu button). Learn, Plans, Home and Settings
-// own no tab, so no tab is current there.
+// You is current on Settings, and while the sheet is open on its account section
+// (opened from You, not from the header Menu button). Learn, Plans and Home own no
+// tab, so no tab is current there.
 // Phones only (global.css and v3-shell.css hide it from 768).
 
 const TABS = PHONE_TABS
@@ -59,7 +59,7 @@ function YouGlyph() {
 const GLYPHS = { create: PaletteGlyph, discover: CompassGlyph, dashboard: () => <FoldersGlyph size={20} /> }
 
 // ── The store: what PillNav last told the bar ────────────────────────────────
-let state = { owner: null, menuOpen: false, youCurrent: false }
+let state = { owner: null, menuOpen: false, youCurrent: false, youPage: false }
 let actions = { navigate: null, onNavigate: null, onMenu: null, path: null }
 // A Menu tap waiting for its page: the path it was made on.
 let pendingMenu = null
@@ -67,7 +67,7 @@ const listeners = new Set()
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const getState = () => state
 function setState(next) {
-  if (next.owner === state.owner && next.menuOpen === state.menuOpen && next.youCurrent === state.youCurrent) return
+  if (next.owner === state.owner && next.menuOpen === state.menuOpen && next.youCurrent === state.youCurrent && next.youPage === state.youPage) return
   state = next
   listeners.forEach((fn) => fn())
 }
@@ -94,7 +94,7 @@ function tapMenu() {
 }
 
 function Bar() {
-  const { owner, menuOpen, youCurrent } = useSyncExternalStore(subscribe, getState, getState)
+  const { owner, menuOpen, youCurrent, youPage } = useSyncExternalStore(subscribe, getState, getState)
   return (
     <>
       {TABS.map((tab) => {
@@ -116,6 +116,7 @@ function Bar() {
       <button
         type="button"
         className={'pnav-tab pnav-tab--menu' + (youCurrent ? ' is-current' : '')}
+        aria-current={youPage ? 'page' : undefined}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         onClick={tapMenu}
@@ -183,7 +184,7 @@ function ensureHost() {
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // Rendered by PillNav; draws nothing itself, only keeps the bar's node informed.
-export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, onMenu, onNavigate, navigate, path }) {
+export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, youPage = false, onMenu, onNavigate, navigate, path }) {
   // Always the latest handlers, without re-rendering the bar.
   useBeforePaint(() => {
     actions = { navigate, onNavigate, onMenu, path }
@@ -199,10 +200,10 @@ export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, onMen
     // A PillNav is mounting, so this route has a bar.
     if (suppressed) suppressPhoneBar(false)
     ensureHost()
-    setState({ owner, menuOpen, youCurrent })
-  }, [owner, menuOpen, youCurrent])
+    setState({ owner, menuOpen, youCurrent, youPage })
+  }, [owner, menuOpen, youCurrent, youPage])
   // A sheet that unmounted with its PillNav is closed; the owner stays until
   // the next PillNav publishes, so the bar never blanks between shells.
-  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false, youCurrent: false }), [])
+  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false, youCurrent: false, youPage: state.youPage }), [])
   return null
 }

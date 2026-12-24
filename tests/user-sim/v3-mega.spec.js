@@ -118,7 +118,7 @@ test.describe('desktop menus at 1440', () => {
       const t = await box(trig(page, name))
       expect(p.x, `${name} left edge`).toBeGreaterThanOrEqual(15.5)
       expect(p.right, `${name} right edge`).toBeLessThanOrEqual(1440 - 15.5)
-      expect(p.y, `${name} top clears the bar`).toBeGreaterThanOrEqual(64)
+      expect(p.y, `${name} top clears the bar`).toBeGreaterThanOrEqual(56)
       expect(p.y, `${name} top clears its trigger`).toBeGreaterThanOrEqual(t.bottom)
       await page.keyboard.press('Escape')
     }

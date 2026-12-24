@@ -204,6 +204,8 @@
   :root .cp-input { height: 44px; }
   /* The suggestion chips are touch targets here. */
   :root .cp-try-btn { min-height: 44px; }
+  /* One line of suggestions: the fourth does not fit the narrowest phones. */
+  @media (max-width: 374px) { :root .cp-try-btn:last-of-type { display: none; } }
   /* A word, not a glyph, and drawn by CSS so the button's name stays "Close". */
   :root .cp-input-wrap .cp-kbd {
     display: inline-flex;
@@ -224,6 +226,6 @@
   :root .cp-input-wrap .cp-kbd::after { content: 'Close'; }
   :root .cp-item { min-height: 48px; height: auto; padding-block: 8px; }
   :root .cp-item-desc { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
-  :root .cp-footer-keys { display: none; }
-  :root .cp-footer { padding-bottom: env(safe-area-inset-bottom, 0px); height: auto; min-height: 40px; }
+  /* The strip holds key hints, and a phone has no keys. */
+  :root .cp-footer { display: none; }
 }

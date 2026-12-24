@@ -35,12 +35,12 @@ test('the comparison head sits flush under the header, going down and coming bac
   const navBottom = async () => Math.round((await nav.boundingBox()).y + (await nav.boundingBox()).height)
   const tableTop = await page.locator('.pl-t').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 
-  expect(await navBottom(), 'the header band is --nav-h').toBe(64)
+  expect(await navBottom(), 'the header band is --nav-h').toBe(56)
   // The header never hides, so the sticky head has one resting place: under it.
   for (const y of [tableTop + 600, tableTop + 500, tableTop + 650]) {
     await page.evaluate((to) => window.scrollTo(0, to), y)
     await expect.poll(async () => Math.abs((await headTop()) - (await navBottom())), { message: `the head is not flush under the header at scroll ${y}` }).toBeLessThanOrEqual(1)
-    expect(await navBottom(), 'the header moved').toBe(64)
+    expect(await navBottom(), 'the header moved').toBe(56)
   }
 })
 

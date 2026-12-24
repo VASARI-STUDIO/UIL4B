@@ -24,9 +24,6 @@ export const PHONE_TABS = [
   DASHBOARD_DESTINATION,
 ]
 
-// Below this width the last of the left items fold into "More".
-export const NAV_FOLDED_IDS = ['learn', 'plans']
-
 function clean(pathname) {
   const p = (pathname || '/').toLowerCase().replace(/\/+$/, '')
   return p || '/'

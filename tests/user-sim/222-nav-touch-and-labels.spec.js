@@ -114,9 +114,8 @@ test.describe('hover styles', () => {
 })
 
 // ── 3b: the quiet links' size ────────────────────────────────────────────────
-// The one header's destination links (a 44px pill each). Learn and Plans fold into More under 1100.
+// The one header's destination links (44px tall each), all five in the bar from 768.
 const WIDE_LINKS = ['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard']
-const NARROW_LINKS = ['Tools', 'Discover', 'More', 'Dashboard']
 
 const quietBoxes = (page) => page.locator('.pnav-dest-link').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect()
@@ -130,7 +129,7 @@ const ownerAt = (page, x, y) => page.evaluate(
 )
 
 test.describe('quiet links', () => {
-  test('768 touch: each link is a 44px tall target and its box is the one a mouse sees', async ({ browser }) => {
+  test('768 touch: each link is a 44px tall target on the line a mouse sees, never narrower', async ({ browser }) => {
     const touch = await open(browser, TABLET, 'a tablet visitor')
     await go(touch.page, '/')
     expect(await touch.page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'POSITIVE CONTROL: not a coarse pointer').toBe(true)
@@ -140,11 +139,12 @@ test.describe('quiet links', () => {
 
     const drawn = await quietBoxes(touch.page)
     const base = await quietBoxes(mouse.page)
-    expect(drawn.map((b) => b.text)).toEqual(NARROW_LINKS)
+    expect(drawn.map((b) => b.text)).toEqual(WIDE_LINKS)
     drawn.forEach((b, i) => {
       expect(b.h, `${b.text} is not drawn 44px tall`).toBe(44)
-      // The same layout for a finger and a mouse: every edge matches.
-      for (const k of ['x', 'y', 'w', 'h']) expect(b[k], `${b.text} ${k} moved on touch`).toBeCloseTo(base[i][k], 2)
+      // The same line for a finger and a mouse. A finger gets more room at the sides, so x and w grow.
+      for (const k of ['y', 'h']) expect(b[k], `${b.text} ${k} moved on touch`).toBeCloseTo(base[i][k], 2)
+      expect(b.w, `${b.text} is narrower on touch`).toBeGreaterThanOrEqual(base[i].w)
     })
     // Neighbouring links never share a point.
     drawn.slice(1).forEach((b, i) => expect(b.x, `${b.text} overlaps ${drawn[i].text}`).toBeGreaterThanOrEqual(drawn[i].x + drawn[i].w))

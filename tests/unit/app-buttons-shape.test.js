@@ -165,8 +165,9 @@ const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:
 // a 40px square with 10px corners inside the 12px-cornered search field (index spec, Learn tools row).
 // The V3 library filter sheet reuses the filter class for its 48px full-width option rows.
+// The header's current page and open menu are tabs joined to the page or panel below, not buttons.
 // Contrast on phones: Text and Background are drawn as fields, a dot and a code in a 12px box.
-const KEEP_CONTEXT = ['.cc .cc-phone-actions', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
+const KEEP_CONTEXT = ['.pnav-dest.is-active', '.pnav-dest.is-open', '.cc .cc-phone-actions', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
 // The sales pages are built to their own drawn radii.
 const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 

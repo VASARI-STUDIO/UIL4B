@@ -131,17 +131,13 @@ test.describe('/mobile renders as its own page', () => {
 })
 
 test.describe('the nav reaches /mobile and says where you are', () => {
-  // The header is PillNav, the same bar as every page. Below 1100px "More" holds "On mobile";
-  // the phone sheet has no entry for it (it is reached from the footer and the sales pages).
-  test('On mobile, from the More menu, at 1024', async ({ browser }) => {
-    const { ctx, page } = await ctxAt(browser, 1024)
+  // /mobile belongs to none of the header's destinations, so none of them is current.
+  test('at 900 the header marks no destination on /mobile', async ({ browser }) => {
+    const { ctx, page } = await ctxAt(browser, 900)
     watch(page, PERSONA)
-    await go(page, '/home')
-    await page.locator('nav.pnav .pnav-dest-link--more').click()
-    await page.locator('#pnav-more-pop').getByRole('link', { name: 'On mobile' }).click()
-    await expect(page).toHaveURL(/\/mobile$/)
+    await go(page, '/mobile')
     await expect(page.locator('h1')).toHaveAccessibleName('The same tools on a phone.')
-    // /mobile belongs to none of the destinations, so none of them is current.
+    await expect(page.locator('nav.pnav .pnav-dest-link')).toHaveCount(5)
     await expect(page.locator('nav.pnav .pnav-dest-link[aria-current]')).toHaveCount(0)
     await ctx.close()
   })
@@ -277,8 +273,8 @@ test.describe('/mobile at every width', () => {
         // (margin-right only) → the page scrolls sideways at every phone width.
         expect(over, `${w}px ${theme}: the page scrolls sideways by ${over}px`).toBeLessThanOrEqual(0)
         const bar = await page.locator('nav.pnav').boundingBox()
-        // One row: the 64px band (--nav-h) from 768px, the 56px phone band below.
-        expect(bar.height, `${w}px: the bar wrapped or changed band`).toBe(w >= 768 ? 64 : 56)
+        // One row: the 56px band (--nav-h) at every width.
+        expect(bar.height, `${w}px: the bar wrapped or changed band`).toBe(56)
         await ctx.close()
       })
     }

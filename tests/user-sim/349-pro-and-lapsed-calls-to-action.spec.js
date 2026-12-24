@@ -31,7 +31,7 @@ import { withAvailability } from './price-payload.js'
 const PRICES = withAvailability({ monthly: { usd: 7 }, quarterly: { usd: 18 }, yearly: { usd: 48 } })
 const stubPrices = (page) => page.route('**/api/get-prices*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PRICES) }))
 
-const CTA = /\b(upgrade|go pro|see (all )?plans)\b/i
+const CTA = /\b(upgrade|go pro|see (all )?plans|see what pro adds)\b/i
 const pathOf = (page) => new URL(page.url()).pathname
 
 // The words of every visible link, button and role=button on the page now.
@@ -97,7 +97,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await go(page, '/projects')
 
     const menu = await openAccountMenu(page)
-    const pill = menu.getByRole('link', { name: 'Upgrade to Pro' })
+    const pill = menu.getByRole('link', { name: 'See what Pro adds' })
     await expect(pill, 'the Upgrade row').toBeVisible()
     await expect(pill).toHaveAttribute('href', '/plans')
     await expect(page.locator('.pnav-upgrade'), 'Upgrade is not in the bar').toHaveCount(0)
@@ -111,7 +111,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     watch(page, 'a lapsed subscriber going back to the plans')
     await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
     await go(page, '/projects')
-    await (await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' }).click()
+    await (await openAccountMenu(page)).getByRole('link', { name: 'See what Pro adds' }).click()
     await expect.poll(() => pathOf(page)).toBe('/plans')
   })
 
@@ -120,7 +120,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await stubPrices(page)
     await signIn(page, { plan: 'free', subscription: LAPSED() })
     await go(page, '/settings')
-    await expect((await openAccountMenu(page)).getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+    await expect((await openAccountMenu(page)).getByRole('link', { name: 'See what Pro adds' })).toBeVisible()
     await page.keyboard.press('Escape')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
     const upgrade = page.locator('#set-support').getByRole('link', { name: 'Upgrade to Pro' })
@@ -135,6 +135,6 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await go(page, '/projects')
     // The Upgrade row lives in the Account menu now, so the scan reads it once the menu is open.
     await openAccountMenu(page)
-    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(expect.arrayContaining(['Upgrade to Pro', 'See plans']))
+    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(expect.arrayContaining(['See what Pro adds', 'See plans']))
   })
 })

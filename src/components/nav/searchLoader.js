@@ -1,0 +1,38 @@
+import { useEffect } from 'react'
+import { quietLoad } from '../../utils/quietLoad'
+
+let palette = null
+export const loadSearch = () => import('../CommandPalette').then((m) => { palette = m.default; return palette })
+
+/** The window's component, once it has arrived. */
+export const loadedSearch = () => palette
+
+/** The press itself: a miss is shown in the window, so the page behind it is not reloaded. */
+export function openSearch() {
+  const load = loadSearch()
+  quietLoad(() => load)
+  return load
+}
+
+/** Fetches the window ahead of the press. A miss is silent: the press itself tries again. */
+export function warmSearch() {
+  if (palette || navigator.onLine === false) return
+  quietLoad(loadSearch)
+}
+
+/** Warms the window once the page is loaded and idle. */
+export function useWarmSearch() {
+  useEffect(() => {
+    let idle
+    const start = () => {
+      idle = window.requestIdleCallback ? window.requestIdleCallback(warmSearch, { timeout: 4000 }) : setTimeout(warmSearch, 2000)
+    }
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => {
+      window.removeEventListener('load', start)
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle)
+      else clearTimeout(idle)
+    }
+  }, [])
+}

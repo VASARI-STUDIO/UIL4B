@@ -200,7 +200,7 @@ test.describe('settings on a phone: history and focus', () => {
     await stubPrices(page)
     await go(page, '/projects')
     await page.getByRole('button', { name: 'Account and settings' }).click()
-    await page.locator('#pnav-account-pop').getByRole('link', { name: 'Account and settings', exact: true }).click()
+    await page.locator('.mx-sheet--account').getByRole('link', { name: 'Account and settings', exact: true }).click()
     await expect(page).toHaveURL(SETTINGS)
     await expect(page.locator('.settings-nav')).toBeVisible()
     // The position in the history, not history.length: on a phone the menu has an
@@ -214,7 +214,7 @@ test.describe('settings on a phone: history and focus', () => {
     expect(await position(), 'opening a section adds one entry').toBe(`${inList + 1} with 0 open`)
 
     await page.getByRole('button', { name: 'Account and settings' }).click()
-    await page.locator('#pnav-account-pop').getByRole('link', { name: 'Manage plan' }).click()
+    await page.locator('.mx-sheet--account').getByRole('link', { name: 'Manage plan' }).click()
     await expect(page.locator('#set-support'), 'the menu link did not open Plan and billing').toBeVisible()
     await expect.poll(position, 'the deep link stacked another entry').toBe(`${inList + 1} with 0 open`)
 
