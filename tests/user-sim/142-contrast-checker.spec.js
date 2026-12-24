@@ -35,12 +35,10 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(hint(page, 'bg')).toHaveText('Try #1A2B3C, rgb() or a name.')
   })
 
-  // Leaving the field puts the last valid colour back, so the field is valid
-  // again, and the hint STAYS: a value that was refused is never put right
-  // without a word. It goes on the next value that reads.
+  // An unread value is left where it was typed, so it can be corrected.
   //
-  // MUTATION: in ContrastChecker.jsx make the field's onBlur do nothing; the
-  // field keeps "#6B72Z" while the hint stays, and the revert expectation goes red.
+  // MUTATION: in ContrastChecker.jsx put the last good colour back when the field
+  // is left, and the blur test's kept-value expectation goes red.
   // BREAK: drop the hex part of stillTyping and "#1a2b" is called wrong on the way to "#1a2b3c".
   test('a hex is never called wrong while it is being typed', async ({ page }) => {
     watch(page, 'someone typing a hex one key at a time')
@@ -52,15 +50,23 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     }
   })
 
-  // BREAK: refuse with the last colour read ("dee" in "deeppurple") and the text turns #DDEEEE.
-  test('a refused word puts back the colour from before typing', async ({ page }) => {
+  // BREAK: keep the last colour read ("dee" in "deeppurple") and the pair's text turns #DDEEEE.
+  test('a refused word stays to be corrected, and Escape puts back the colour from before typing', async ({ page }) => {
     watch(page, 'someone typing a colour name that does not exist')
     await go(page, '/create/contrast?fg=112233&bg=FFFFFF')
+    const ratio = await page.locator('.cc-ratio-num').textContent()
     await fgInput(page).fill('')
     await fgInput(page).pressSequentially('deeppurple')
     await fgInput(page).press('Enter')
-    await expect(fgInput(page)).toHaveValue('#112233')
+    await expect(fgInput(page)).toHaveValue('deeppurple')
+    await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
+    expect(await fgInput(page).evaluate((i) => [i.selectionStart, i.selectionEnd]), 'selected, ready to type over').toEqual([0, 10])
     await expect(hint(page, 'fg')).toHaveText('“deeppurple” is not a colour. Try #1A2B3C, rgb() or a name.')
+    await expect(page.locator('.cc-ratio-num'), 'the pair never changes').toHaveText(ratio)
+    await expect(page).toHaveURL(/fg=112233/)
+    await fgInput(page).press('Escape')
+    await expect(fgInput(page)).toHaveValue('#112233')
+    await expect(hint(page, 'fg')).toHaveText('')
   })
 
   // BREAK: read only hex on blur and each of these is refused.
@@ -76,7 +82,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     }
     await fgInput(page).fill('rgb(0 0 0 / 50%)')
     await fgInput(page).press('Enter')
-    await expect(hint(page, 'fg')).toHaveText('Use a solid colour. Showing #AABBCC.')
+    await expect(hint(page, 'fg')).toHaveText('That colour is see-through. Use a solid one.')
     for (const typed of ['#12', 'reddish']) {
       await fgInput(page).fill(typed)
       await fgInput(page).press('Enter')
@@ -84,14 +90,15 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     }
   })
 
-  test('on blur the field returns to the last valid colour and the hint stays until a value reads', async ({ page }) => {
+  test('on blur an unread value stays in the field with its hint until a value reads', async ({ page }) => {
     watch(page, 'someone tabbing away from a typo')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#6B72Z')
     await expect(hint(page, 'fg')).not.toHaveText('')
     await page.locator('#cc-pick-text').focus()
-    await expect(fgInput(page)).toHaveValue('#6B7280')
-    // The page marks the field invalid for as long as the refusal is still being said.
+    await expect(fgInput(page)).toHaveValue('#6B72Z')
+    // The page keeps the last good colour, and the field stays marked while it cannot be read.
+    await expect(page.locator('.cc-ratio-num')).toHaveText('4.8:1')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
     await expect(hint(page, 'fg')).toHaveText('“#6B72Z” is not a colour. Try #1A2B3C, rgb() or a name.')
 
@@ -105,7 +112,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await fgInput(page).fill('nope!')
     await expect(hint(page, 'fg')).not.toHaveText('')
     await fgInput(page).press('Enter')
-    await expect(fgInput(page)).toHaveValue('#1F2937')
+    await expect(fgInput(page)).toHaveValue('nope!')
     await expect(hint(page, 'fg')).toHaveText('“nope!” is not a colour. Try #1A2B3C, rgb() or a name.')
 
     // A long refusal is cut short, so the message stays one thought.

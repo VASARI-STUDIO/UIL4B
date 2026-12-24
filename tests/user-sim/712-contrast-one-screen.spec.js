@@ -30,6 +30,7 @@ const big = (page) => page.locator('.cc-ratio-num')
 const verdictLine = (page) => page.locator('.cc-verdict small').first()
 const verdictHead = (page) => page.locator('.cc-verdict-t')
 const results = (page) => page.locator('.cc-check b')
+const fixHex = async (row) => (await row.locator('small').textContent()).match(/#[0-9A-F]{6}/i)[0].toUpperCase()
 const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
 const more = (page) => page.getByRole('button', { name: 'More', exact: true })
 
@@ -143,9 +144,13 @@ test.describe('links and the address', () => {
   test('a link with a colour that cannot be read says so and names what is shown instead', async ({ page }) => {
     watch(page, 'someone opening a broken link')
     const told = page.locator('.toast.show')
-    for (const [query, fg, bg] of [['fg=112233&bg=nope', '#112233', '#FFFFFF'], ['fg=zz&bg=EEDDCC', '#6B7280', '#EEDDCC']]) {
+    for (const [query, words] of [
+      ['fg=112233&bg=nope', 'The background colour in this link could not be read. Showing #FFFFFF instead.'],
+      ['fg=zz&bg=EEDDCC', 'The text colour in this link could not be read. Showing #6B7280 instead.'],
+      ['fg=zz&bg=nope', 'The colours in this link could not be read. Showing #6B7280 on #FFFFFF instead.'],
+    ]) {
       await go(page, `/create/contrast?${query}`)
-      await expect(told).toContainText(`A colour in this link could not be read. Showing ${fg} on ${bg}.`)
+      await expect(told).toContainText(words)
     }
     await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
     await expectPair(page, '#112233', '#EEDDCC')
@@ -304,7 +309,9 @@ test.describe('fixes', () => {
     await seed(page, NINE)
     await go(page, '/create/contrast?fg=F59E0B&bg=F7F7F4')
     const row = page.locator('.cc-fix').first()
-    const hex = (await row.locator('small').textContent()).toUpperCase()
+    // A palette colour's row says which side it changes on its second line.
+    await expect(row.locator('small')).toHaveText(/^Text #[0-9A-F]{6}$/i)
+    const hex = await fixHex(row)
     const apply = async () => {
       await row.getByRole('button', { name: /^More for #/ }).click()
       await menuItem(page, 'Apply to palette').click()
@@ -458,7 +465,7 @@ test.describe('typing and swapping', () => {
     await expectPair(page, '#112233', '#EEDDCC')
   })
 
-  test('half typed stays quiet, a wrong code is named, leaving restores, and rgb, hsl and names are read', async ({ page }) => {
+  test('half typed stays quiet, a wrong code is named and kept, Escape restores, and rgb, hsl and names are read', async ({ page }) => {
     watch(page, 'someone typing a colour by hand')
     await go(page, '/create/contrast')
     const field = await side(page, 'text')
@@ -470,8 +477,12 @@ test.describe('typing and swapping', () => {
     await expect(hint).toHaveText('Try #1A2B3C, rgb() or a name.')
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     await field.blur()
-    await expect(field).toHaveValue('#6B7280')
     await expect(hint).toHaveText('“#GGGGGG” is not a colour. Try #1A2B3C, rgb() or a name.')
+    await expect(field).toHaveValue('#GGGGGG')
+    await field.focus()
+    await field.press('Escape')
+    await expect(field).toHaveValue('#6B7280')
+    await expect(hint).toHaveText('')
     for (const [typed, hex] of [['rgb(17, 34, 51)', '#112233'], ['hsl(0, 100%, 50%)', '#FF0000'], ['rebeccapurple', '#663399']]) {
       await field.fill(typed)
       await field.press('Enter')
@@ -720,8 +731,8 @@ test.describe('Preview', () => {
       await expect.poll(() => dialog.locator('.tp-stage').evaluate((s) => s.getBoundingClientRect().height > 200 && s.innerText.trim().length > 20)).toBe(true)
       await expect(dialog.locator('.ps-flag')).toContainText('4.4:1')
       // At 4.47:1 every scene has a job that fails and one that passes.
-      await expect(dialog.locator('.ctd-lg-f').first()).toHaveText('Fails')
-      await expect(dialog.locator('.ctd-lg-p').first()).toHaveText('Passes')
+      await expect(dialog.locator('.ctd-lg-f').first()).toHaveText('Fail')
+      await expect(dialog.locator('.ctd-lg-p').first()).toHaveText('Pass')
     }
     const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
     expect(over).toBe(0)
@@ -991,8 +1002,9 @@ test.describe('the whole palette and its fixes', () => {
     await seed(page, NINE)
     await go(page, FAILING)
     const row = page.locator('.cc-fix').first()
-    await expect(row.locator('.cc-fix-desc > span')).toHaveText(/^Text:\s.+\s(50|[1-9]00|950)$/)
-    const hex = (await row.locator('small').textContent()).toUpperCase()
+    await expect(row.locator('.cc-fix-desc > span')).toHaveText(/^.+\s(50|[1-9]00|950)$/)
+    await expect(row.locator('small')).toHaveText(/^Text #[0-9A-F]{6}$/i)
+    const hex = await fixHex(row)
     await applyRow(page, 0)
     const back = page.getByRole('link', { name: 'Back to palette' })
     await expect(back).toHaveAttribute('title', 'Back to your palette. 1 change applied.')
