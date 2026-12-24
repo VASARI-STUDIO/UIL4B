@@ -210,6 +210,12 @@ const cutOff = (page, root) => page.evaluate((sel) => {
   return bad
 }, root)
 
+// A price that breaks over two lines reads as a smaller one.
+const priceLines = (page) => page.locator('.hpl-pro .pa-amt').evaluate((n) => {
+  const range = document.createRange(); range.selectNodeContents(n)
+  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+})
+
 for (const width of [320, 360, 390]) {
   test(`at ${width} text at twice the size is never cut off, on the page or in the payment step`, async ({ page }) => {
     watch(page, 'someone with large text choosing Pro on a phone')
@@ -239,9 +245,14 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
   await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$12.50')
   await doubleText(page)
   expect(await cutOff(page, 'main')).toEqual([])
-  await signIn(page, { plan: 'pro' })
-  await go(page, '/plans')
-  await expect(page.getByRole('link', { name: 'Manage plan' })).toBeVisible()
-  await doubleText(page)
-  expect(await cutOff(page, 'main')).toEqual([])
+  expect(await priceLines(page), 'the price is split over two lines').toBe(1)
+  for (const [interval, paid] of [['monthly', 'A$19.99'], ['yearly', 'A$150']]) {
+    await signIn(page, { plan: 'pro', subscription: { status: 'active', interval, currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
+    await go(page, '/plans')
+    await expect(page.getByRole('link', { name: 'Manage plan' })).toBeVisible()
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(paid)
+    await doubleText(page)
+    expect(await cutOff(page, 'main')).toEqual([])
+    expect(await priceLines(page), 'the price is split over two lines').toBe(1)
+  }
 })

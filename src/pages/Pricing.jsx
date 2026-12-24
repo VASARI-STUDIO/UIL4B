@@ -314,13 +314,18 @@ export default function Pricing() {
   }, [price.loaded, state, offer.id])
 
   // What a Pro account is on: a trial, a plan set to end, or neither. Read off the
-  // same fields Settings prints, so the two never disagree.
-  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+  // same fields Settings prints, and only a date still to come is said.
   const [openedAt] = useState(() => Date.now())
+  // A date most of a year off carries its year, or it could be read as the one just gone.
+  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', ...(ms - openedAt > 300 * 86_400_000 && { year: 'numeric' }) })
   const trialEnd = Number.isFinite(subscription?.trialEndsAt) ? subscription.trialEndsAt : null
   const onTrial = isPro && subscription?.status === 'trialing' && (trialEnd === null || trialEnd > openedAt)
   const ending = isPro && !!subscription?.cancelAtPeriodEnd
   const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
+
+  // The date stands where a price would: no amount is known, and the date is the news.
+  const dateSay = endsOn ? `Pro ends on ${endsOn}` : !ending && onTrial && trialEnd ? `Free until ${dayMonth(trialEnd)}` : ''
+  const planName = accountOffer ? `${offer.label} plan` : ''
 
   // The words the price slot prints, by state.
   const bestOffer = offers.find((o) => o.id === DEFAULT_BILLING)
@@ -332,9 +337,10 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    if (ending) foot1 = `Pro ends ${endsOn ? `on ${endsOn}` : 'when this billing period does'}. Your saved projects stay.`
-    else if (onTrial && trialEnd) foot1 = `Free until ${dayMonth(trialEnd)}. Cancel any time before then.`
-    else foot1 = 'Manage your plan and receipts in Settings.'
+    if (endsOn) foot1 = `${planName ? `${planName}. ` : ''}Your saved projects stay.`
+    else if (ending) foot1 = 'Pro ends when this billing period does. Your saved projects stay.'
+    else if (dateSay) foot1 = `Then your ${planName ? planName.toLowerCase() : 'plan'} is charged. Cancel any time before.`
+    else if (subscription) foot1 = 'Your receipts are in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
@@ -546,10 +552,12 @@ export default function Pricing() {
           {switchByPrice && billingSwitch}
           {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
               no live price, and nothing when its record names no cadence. */}
-          {/* On a trial or a cancelled plan only the cadence is named: the record holds no amount, so the
-              list price could differ from the next charge, or there may be no next charge. */}
-          {isPro ? accountOffer && (onTrial || ending ? (
-            <p className="pa-price"><span className="pa-per">{offer.label} plan</span></p>
+          {/* On a trial or a cancelled plan no amount is printed: the record holds none, so the list
+              price could differ from the next charge, or there may be no next charge. */}
+          {isPro ? dateSay ? (
+            <p className="pa-price"><span className="pa-amt pa-amt--word pa-amt--date">{dateSay}</span></p>
+          ) : accountOffer && (onTrial || ending ? (
+            <p className="pa-price"><span className="pa-per">{planName}</span></p>
           ) : (
             <p className="pa-price" aria-live="polite">
               {live && <span className="pa-amt">{liveTotal}</span>}
@@ -606,7 +614,7 @@ export default function Pricing() {
           {isPro || wide
             ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
             : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
-          {leftCheckout && <p className="pa-left-note" role="status">No charge made. {offer.label} is still selected.</p>}
+          {leftCheckout && <p className="pa-left-note" role="status"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>No charge made. {offer.label} is still selected.</p>}
         </header>
 
         <div className="pa-wrap">

@@ -59,8 +59,8 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
-    await expect(pro(page).locator('.pa-foot')).toContainText(`Free until ${await longDay(page, ends)}. Cancel any time before then.`)
-    await expect(pro(page).locator('.pa-per')).toHaveText('Yearly plan')
+    await expect(pro(page).locator('.pa-price')).toHaveText(`Free until ${await longDay(page, ends)}`)
+    await expect(pro(page).locator('.pa-foot')).toHaveText('Then your yearly plan is charged. Cancel any time before.')
     await expect(pro(page).locator('.pa-pro-grid'), 'a list price was printed as this account’s charge').not.toContainText('US$')
   })
 
@@ -72,7 +72,8 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
-    await expect(pro(page).locator('.pa-foot')).toHaveText('Manage your plan and receipts in Settings.')
+    await expect(pro(page).locator('.pa-price')).toHaveText('Yearly plan')
+    await expect(pro(page).locator('.pa-foot')).toHaveText('Your receipts are in Settings.')
     await expect(pro(page).locator('.pa-pro-grid')).not.toContainText(/US\$|Free until|Invalid/)
   })
 
@@ -85,9 +86,9 @@ test.describe('a Pro account sees the cadence it pays on', () => {
       await go(page, '/plans')
       await expectRendered(page)
 
-      await expect(pro(page).locator('.pa-foot')).toContainText(`Pro ends on ${await longDay(page, ends)}. Your saved projects stay.`)
-      await expect(pro(page).locator('.pa-foot'), 'a cancelled plan was told it will be charged').not.toContainText(/US\$|Free until/)
-      await expect(pro(page).locator('.pa-price')).toHaveText('Yearly plan')
+      await expect(pro(page).locator('.pa-price')).toHaveText(`Pro ends on ${await longDay(page, ends)}`)
+      await expect(pro(page).locator('.pa-foot')).toHaveText('Yearly plan. Your saved projects stay.')
+      await expect(pro(page).locator('.pa-pro-grid'), 'a cancelled plan was told it will be charged').not.toContainText(/US\$|Free until|charged/)
     })
   }
 
