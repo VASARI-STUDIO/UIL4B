@@ -77,7 +77,7 @@ function AppScene({ phone }) {
           <span className="ss-parts">{k.parts} of 4{phone ? ' jobs done' : ''}</span>
           <span className="ss-st"><Badge role={k.role}>{k.status}</Badge></span>
           <span className="ss-act">
-            {k.role === 'warning' && <span className="ss-open r-warning"><span data-role="warning"><Glyph role="warning" size={16} /></span>Open</span>}
+            {k.role === 'warning' && <span className="ss-open">See part</span>}
           </span>
         </div>
       ))}

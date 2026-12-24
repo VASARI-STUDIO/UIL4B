@@ -3,7 +3,7 @@ import ColorPickerPop from '../ColorPickerPop'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 
-export default function ColourPicker({ value, onChange, label, className, children, result }) {
+export default function ColourPicker({ value, onChange, label, className, children, result, swatches }) {
   const ref = useRef(null)
   const [open, setOpen] = useState(false)
   const phone = useMediaQuery('(max-width: 767px)')
@@ -24,7 +24,7 @@ export default function ColourPicker({ value, onChange, label, className, childr
     const trigger = e.target.closest('.cpk-trigger')
     if (trigger) setOpen(trigger.getAttribute('aria-expanded') !== 'true')
   }}>
-    <ColorPickerPop value={value} onChange={onChange} ariaLabel={label} portal
+    <ColorPickerPop value={value} onChange={onChange} ariaLabel={label} portal swatches={swatches}
       triggerClassName={className} triggerChildren={children} popClassName="sc-picker-sheet"
       headNote={result} onClose={() => {
         setOpen(false)

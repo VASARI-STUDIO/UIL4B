@@ -39,6 +39,9 @@ function rowsOf(stage, withField) {
   return [...stage.querySelectorAll('.tp-viewport *')].flatMap((el) => {
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) {
       const lines = linesOf(el, scale)
+      // An outline round the text belongs to its first line, so it leaves the view with it.
+      const look = getComputedStyle(el)
+      if (lines.length && look.outlineStyle === 'solid') lines[0].top = Math.min(lines[0].top, el.getBoundingClientRect().top - (parseFloat(look.outlineOffset) + 3) * scale)
       const field = withField && isField(el.nextElementSibling) ? el.nextElementSibling.getBoundingClientRect() : null
       return field && lines.length === 1 && field.top >= lines[0].bottom ? [{ top: lines[0].top, bottom: field.bottom + 4 }] : lines
     }

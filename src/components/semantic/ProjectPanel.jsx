@@ -69,9 +69,10 @@ export default function ProjectPanel({ mode, onClose, toast }) {
           <div className="stc-save-sub">Or save as a new project</div>
         </>
       )}
+      <label className="stc-save-label" htmlFor="stc-project-name">{NAME_LABEL}</label>
       <div className="stc-save-row">
         <input
-          type="text" className="stc-save-input" value={name} aria-label={NAME_LABEL} placeholder="Name this project"
+          id="stc-project-name" type="text" className="stc-save-input" value={name}
           aria-invalid={!!error} aria-describedby={error ? 'sc-project-error' : undefined}
           onChange={(e) => { setName(e.target.value); if (error) setError('') }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
@@ -101,7 +102,6 @@ export default function ProjectPanel({ mode, onClose, toast }) {
       <div className="tl-sheet-layer stc-sheet-layer">
         <div className="tl-sheet-scrim" aria-hidden="true" onClick={close} />
         <div ref={popRef} className="tl-sheet stc-save-sheet" role="dialog" aria-label={title} tabIndex={-1}>
-          <span className="tl-sheet-grab" aria-hidden="true" />
           <div className="tl-sheet-head">
             <span className="tl-sheet-title">{title}</span>
             <button type="button" className="tl-sheet-x" onClick={close} aria-label="Close"><SemIcon name="x" size={16} /></button>

@@ -7,10 +7,12 @@ import Dialog from '../components/overlay/Dialog'
 import KitPageSheet from '../components/export/KitPageSheet'
 import UIKitGuide from '../components/UIKitGuide'
 import { useProject } from '../contexts/ProjectContext'
+import { useAuth } from '../contexts/AuthContext'
+import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import useMediaQuery from '../hooks/useMediaQuery'
-import useRowEdge from '../components/tool-previews/contrast/useRowEdge'
+import useRowEdge from '../components/tool-previews/semantic/useRowEdge'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
@@ -53,20 +55,23 @@ const radio = (id, label, checked, onSelect) => ({ id, label, role: 'menuitemrad
 
 function BrandColour({ value, onChange }) {
   const [draft, setDraft] = useState(null)
-  const [error, setError] = useState('')
+  // A refused entry stays in the field to be put right, until the colour itself changes.
+  const [refused, setRefused] = useState(null)
+  const kept = refused?.at === value ? refused : null
+  const error = kept?.say || ''
   const accept = () => {
-    if (draft === null) { setError(''); return }
+    if (draft === null) return
     const read = readTypedColour(draft)
     setDraft(null)
-    if (read.hex) { onChange(read.hex.toUpperCase()); setError('') }
-    else setError(read.reason === 'transparent' ? 'Use a solid colour.' : `Not a colour. Try ${value}.`)
+    if (read.hex) { onChange(read.hex.toUpperCase()); setRefused(null) }
+    else setRefused({ at: value, text: draft, say: read.reason === 'transparent' ? 'Use a solid colour.' : `Not a colour. Try ${value}.` })
   }
   return <div className="sc-brand" style={{ '--sc-fill': value, '--sc-ink': textColorForBg(value) }}>
-    <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
-      onChange={(e) => { setDraft(e.target.value); setError(''); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); accept() } }} /></div>
+    <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? kept?.text ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
+      onChange={(e) => { setDraft(e.target.value); setRefused(null); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); accept() } }} /></div>
     <ColourPicker className="sc-brand-picker" value={value} label="Pick your comparison colour"
       result={<span className="sc-picker-comparison" style={{ background: value, color: textColorForBg(value) }}>Your colour {value}</span>}
-      onChange={(hex) => { setDraft(null); setError(''); onChange(hex.toUpperCase()) }}>
+      onChange={(hex) => { setDraft(null); setRefused(null); onChange(hex.toUpperCase()) }}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M12 7l5 5-8 8H4v-5l8-8Zm3-3 2-2 5 5-2 2M3 21l1-1" /></svg>
     </ColourPicker>
   </div>
@@ -74,8 +79,11 @@ function BrandColour({ value, onChange }) {
 
 export default function ColorStudio({ onCopy, toast }) {
   const { design, setPalette, setStates, setTints, setGradient, canSaveProjects, projects } = useProject()
+  const { user } = useAuth()
+  const { requireLogin } = useLoginPrompt()
   const { theme } = useTheme()
   const phone = useMediaQuery('(max-width: 767px)')
+  const touch = useMediaQuery('(pointer: coarse)')
   const wide = useMediaQuery('(min-width: 1000px)')
   const roomy = useMediaQuery('(min-width: 1280px)')
   const tiny = useMediaQuery('(max-width: 359px)')
@@ -246,19 +254,25 @@ export default function ColorStudio({ onCopy, toast }) {
   }
   const menuKeys = (id, r) => (e) => { const at = menuOpenKey(e); if (at) { e.preventDefault(); openMenu(id, e, r) } }
   const subMenu = (id, r) => setMenu({ ...menu, id, role: r || menu?.role, keyboard: true })
+  const saveProject = async () => {
+    if (canSaveProjects) { setProjectPanel('save'); return }
+    if (await requireLogin('save these colours to a project', { free: true, signup: true })) setProjectPanel('save')
+  }
+  // A row that opens another menu carries an arrow.
+  const opens = (value) => <span className="sc-row-opens">{value}<ToolIcon name="caret-right" size={14} /></span>
   const saveItems = [
     { id: 'codes', label: 'Copy all codes', onSelect: () => copy(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
     { id: 'download', label: 'Download status colours page', onSelect: () => setExportOpen(true) },
-    ...(canSaveProjects ? [{ id: 'save', label: 'Save to a project', onSelect: () => setProjectPanel('save') }] : []),
+    ...(canSaveProjects || !user ? [{ id: 'save', label: 'Save to a project', onSelect: saveProject }] : []),
     ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a project', onSelect: () => setProjectPanel('open') }] : []),
   ]
   const mainItems = [
-    ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => { setPreviewMode(mode); setWindowId('preview') } }, { id: 'from', label: 'Start from', onSelect: () => subMenu('start') }] : []),
+    ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => { setPreviewMode(mode); setWindowId('preview') } }, { id: 'from', label: 'Start from', value: opens(), onSelect: () => subMenu('start') }] : []),
     ...((!wide && !phone) || (phone && editing) ? [{ id: 'pairs', label: 'Text pairs', onSelect: () => setWindowId('pairs') }] : []),
     { id: 'both', label: 'Both themes', pro: !proUser, ...(!proUser ? {} : phone ? { value: shownBoth ? 'On' : 'Off' } : { role: 'menuitemcheckbox', checked: shownBoth }), onSelect: () => proUser ? setCompare(!compare) : tryBoth() },
-    { id: 'vision', label: 'See as', value: shownVision === 'typical' ? undefined : VISIONS.find((v) => v.id === shownVision)?.label, pro: !proUser, onSelect: () => proUser ? subMenu('vision') : tryVision() },
-    { id: 'base', label: 'Base step', value: api.baseStep, onSelect: () => subMenu('base') },
-    ...(phone && editing ? [{ id: 'save', label: 'Save or share', onSelect: () => subMenu('save') }, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
+    { id: 'vision', label: 'See as colour-blind', value: proUser ? opens(shownVision === 'typical' ? undefined : VISIONS.find((v) => v.id === shownVision)?.label) : undefined, pro: !proUser, onSelect: () => proUser ? subMenu('vision') : tryVision() },
+    { id: 'base', label: 'Base step', value: opens(api.baseStep), onSelect: () => subMenu('base') },
+    ...(phone && editing ? [{ id: 'save', label: 'Save or share', value: opens(), onSelect: () => subMenu('save') }, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
     'sep',
     { id: 'roles', label: 'Show roles', onSelect: () => {
       setPreviewRoles(false); setPreviewMode(mode); setWindowId('preview')
@@ -266,7 +280,7 @@ export default function ColorStudio({ onCopy, toast }) {
       setTimeout(() => Promise.allSettled((document.querySelector('.sc-preview-dialog')?.getAnimations({ subtree: true }) || []).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => setPreviewRoles(true)), 60)
     } },
     { id: 'reset', label: 'Reset all four', disabled: api.isDefault, onSelect: () => change(api.resetAll, '', true) },
-    { id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') },
+    ...(phone && touch ? [] : [{ id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') }]),
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
   ]
   const startItems = [
@@ -278,23 +292,24 @@ export default function ColorStudio({ onCopy, toast }) {
     ...(!phone && editing !== role ? [{ id: 'change', label: 'Change', onSelect: () => edit(role) }] : []),
     ...(phone ? [{ id: 'copy', label: 'Copy code', onSelect: () => copy(api.baseOf(role)) }] : []),
     { id: 'ramp', label: 'Copy all shades', onSelect: () => copy(api.rampCss(role)) },
-    { id: 'hues', label: 'Choose a hue', onSelect: () => subMenu('hues', role) },
-    { id: 'source', label: 'Source', onSelect: () => subMenu('source', role) },
+    { id: 'hues', label: 'Choose a hue', value: opens(), onSelect: () => subMenu('hues', role) },
+    { id: 'source', label: 'Source', value: opens(), onSelect: () => subMenu('source', role) },
     { id: 'details', label: 'Details', onSelect: () => { setDetailsRole(role); setWindowId('details') } },
-    { id: 'reset', label: 'Reset this colour', onSelect: () => change(() => api.resetRole(role)) },
+    { id: 'reset', label: 'Reset this colour', disabled: api.isDefaultRole(role), onSelect: () => change(() => api.resetRole(role)) },
   ]
+  const ownSource = !api.isCustom(role) && !SOURCES.some((s) => api.sourceOn(role, s.sel))
   const lists = {
     main: mainItems, start: startItems, save: saveItems, role: roleItems,
     base: [...['400', '500', '600'].map((s) => radio(s, s, api.baseStep === s, () => change(() => api.setBaseStep(s)))), { type: 'note', text: <>{BASE_HINT} <span style={{ whiteSpace: 'nowrap' }}>--color-success</span>. This also changes the shade shown.</> }],
     vision: VISIONS.map((v) => radio(v.id, v.label, shownVision === v.id, () => setVision(v.id))),
     hues: HUE_CHIPS[role].map((chip) => radio(chip.name, chip.name, api.chipOn(role, chip), () => change(() => api.pickChip(role, chip)))),
-    source: [...SOURCES.map((s) => radio(s.name, s.name, api.sourceOn(role, s.sel), () => change(() => api.pickSource(role, s.sel)))), radio('custom', 'Custom', api.isCustom(role), () => change(() => api.pickCustom(role)))],
+    source: [radio('own', 'UI L4B', ownSource, () => { if (!ownSource) change(() => api.resetRole(role)) }), ...SOURCES.map((s) => radio(s.name, s.name, api.sourceOn(role, s.sel), () => change(() => api.pickSource(role, s.sel)))), radio('custom', 'Custom', api.isCustom(role), () => change(() => api.pickCustom(role)))],
   }
   const menuNames = { main: 'More', start: 'Start from', save: 'Save or share', role: `More for ${STATE_META[role].label}`, base: 'Base step', vision: 'See as', roles: 'Show roles', hues: `${STATE_META[role].label} hue`, source: `${STATE_META[role].label} source` }
   const menuButton = (id, label, props = {}) => <FrameButton aria-haspopup="menu" aria-expanded={menu?.id === id} onClick={(e) => openMenu(id, e)} onKeyDown={menuKeys(id)} {...props}>{label}</FrameButton>
   const saveButton = (outlined) => menuButton('save', 'Save or share', { kind: outlined ? 'out' : 'plain' })
   const bar = <>
-    <div className="sc-theme" role="group" aria-label="Theme shown">{['light', 'dark'].map((m) => <FrameButton key={m} aria-pressed={!shownBoth && mode === m} onClick={() => { setPickedMode(m); setCompare(false) }}>{cap(m)}</FrameButton>)}</div>
+    <div className="sc-theme" role="group" aria-label="Theme shown">{['light', 'dark'].map((m) => <FrameButton key={m} aria-pressed={shownBoth || mode === m} onClick={() => { setPickedMode(m); setCompare(false) }}>{cap(m)}</FrameButton>)}</div>
     {!phone && menuButton('start', <><span className="sc-start-label">Start from</span><span className="sc-start-value">{api.activeBundle >= 0 ? STATE_BUNDLES[api.activeBundle].name : 'Custom'}</span><ToolIcon name="caret-down" size={14} /></>)}
     <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" title="Undo (Ctrl+Z)" aria-disabled={!history.past.length} onClick={undo} />
     <FrameButton icon="arrow-clockwise" aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-disabled={!history.future.length} onClick={redo} />
@@ -313,9 +328,10 @@ export default function ColorStudio({ onCopy, toast }) {
     <VisionDefs />
     <FrameWork className={phone ? 'sc-rows' : 'sc-board'} style={{ filter }}>
       {phone ? DRAW_ORDER.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-description={`Change ${STATE_META[r].label}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
-        {shownModes.map((m) => <span key={m} className="sc-phone-half" style={{ ...roleStyle(tokens[m][r]), '--sc-page': GROUNDS[m], '--sc-body': m === 'dark' ? '#F1F0EC' : '#121418' }}>
-          <span className="sc-phone-code"><span>{shownBoth ? cap(m) : STATE_META[r].label}</span><span>{api.baseOf(r)}</span>{!shownBoth && <ToolIcon name="pencil-simple" size={14} />}</span><span className="sc-phone-message"><Message role={r} short compact={shownBoth} /></span>
-        </span>)}
+        <span className="sc-phone-code" style={roleStyle(tokens[mode][r])}><span>{STATE_META[r].label}</span><span>{api.baseOf(r)}</span><ToolIcon name="pencil-simple" size={14} /></span>
+        <span className="sc-phone-halves">{shownModes.map((m) => <span key={m} className="sc-phone-half" style={{ ...roleStyle(tokens[m][r]), '--sc-page': GROUNDS[m], '--sc-body': m === 'dark' ? '#F1F0EC' : '#121418' }}>
+          <span className="sc-phone-message"><Message role={r} short compact={shownBoth} />{shownBoth && <small className="sc-phone-mode">{cap(m)}</small>}</span>
+        </span>)}</span>
       </button>) : <>
         <div className="sc-colours">{DRAW_ORDER.map((r) => <section key={r} className="sc-colour" data-selected={editing === r ? '' : undefined} aria-label={STATE_META[r].label}>
           {/* The fill and its label are the same in light and dark, so one band serves both. */}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { rowTrim } from '../../src/components/tool-previews/contrast/useRowEdge.js'
+import { rowTrim } from '../../src/components/tool-previews/semantic/useRowEdge.js'
 
 test('the opening view of a scene ends between two rows', () => {
   assert.equal(rowTrim([{ top: 10, bottom: 30 }, { top: 90, bottom: 110 }], 100), 11)
