@@ -5,7 +5,7 @@
 // Journeys:
 //   1. A profile shows who the maker is, says it is a sample, and splits their
 //      pieces into Made and Inspiration; the tabs work by click and by arrow key.
-//   2. A tab with nothing in it says so, in words, rather than showing a blank.
+//   2. With no inspiration there is one list and no tabs.
 //   3. A maker with several pieces gets "More from <maker>" under a piece.
 //   4. A profile that is not there says so.
 //
@@ -45,6 +45,8 @@ test.describe('Community maker profile', () => {
     // A profile's own tiles do not repeat the maker's name on every card.
     await expect(page.locator('.cm-maker-link')).toHaveCount(0)
 
+    // With no inspiration there is one list, so no tabs (test 2).
+    if (photos.length === 0) return
     await page.getByRole('tab', { name: /^Inspiration/ }).click()
     expect((await titles(page, 'Inspiration')).sort()).toEqual(photos.map((p) => p.title).sort())
     await expect(page.getByRole('tab', { name: /^Inspiration/ })).toHaveAttribute('aria-selected', 'true')
@@ -57,15 +59,15 @@ test.describe('Community maker profile', () => {
     expect((await titles(page, 'Made')).sort()).toEqual(made.map((p) => p.title).sort())
   })
 
-  test('2. a tab with nothing in it says so', async ({ page }) => {
+  test('2. an empty Inspiration is not offered: one list, no tabs', async ({ page }) => {
     watch(page, 'a visitor opening a maker with only one kind of piece')
-    // UI L4B's showcase has no photo pieces, so Inspiration is the empty tab.
-    expect(piecesBy(KERBSIDE.handle).some(isInspiration)).toBe(false)
+    test.skip(piecesBy(KERBSIDE.handle).some(isInspiration), 'the maker has inspiration now, so test 1 covers the tabs')
     await go(page, `/u/${KERBSIDE.handle}`)
-    const emptyTab = 'Inspiration'
-    await page.getByRole('tab', { name: new RegExp(`^${emptyTab}`) }).click()
-    await expect(page.getByRole('heading', { name: emptyTab === 'Made' ? 'Nothing made here yet' : 'No inspiration here yet' })).toBeVisible()
-    await expect(page.getByText('UI L4B has nothing in this section.')).toBeVisible()
+    await expect(grid(page, 'Made').first()).toBeVisible()
+    // MUTATION: draw <Tabs> without the `counts.inspiration > 0` guard and this fails.
+    await expect(page.getByRole('tab')).toHaveCount(0)
+    await expect(page.getByRole('tabpanel')).toHaveCount(0)
+    await expect(page.getByText('UI L4B has nothing in this section.')).toHaveCount(0)
   })
 
   test('3. a maker with several pieces gets More from them', async ({ page }) => {
