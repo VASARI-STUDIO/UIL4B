@@ -405,6 +405,8 @@
   .tsc-page .tsc-row:has(.is-first) .tsc-row-cp { display: none; }
   .tsc-page .tsc-row { grid-template-columns: 88px minmax(0, 1fr); }
   .tsc-page .tsc-use { padding-inline: 16px; }
+  /* The open settings leave a short screen little room, so the steps come first and these lines wait. */
+  .tsc-page:has(.tsc-sheet[data-open="true"]) :is(.tsc-use, .tsc-fit-note) { display: none; }
 
   .tsc-page .tsc-sheet {
     --tsc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + env(safe-area-inset-bottom, 0px));
@@ -419,8 +421,8 @@
        above the sheet; the sheet's contents scroll inside. */
     /* The page's own chrome (site header, toolbar, tab bar) leaves less room than
        a bare screen, so the height is what is left under the toolbar once the
-       pinned sample card keeps 245px; never under 300px or over 56%. */
-    height: clamp(300px, calc(100dvh - var(--tsc-sheet-bottom) - var(--tsc-top) - 16px - 245px), min(56dvh, 480px));
+       pinned sample card keeps 245px; never under 240px or over 56%. */
+    height: clamp(240px, calc(100dvh - var(--tsc-sheet-bottom) - var(--tsc-top) - 16px - 245px), min(56dvh, 480px));
     border-radius: 16px 16px 0 0;
     border: 1px solid var(--tl-line-2);
     border-bottom: 0;

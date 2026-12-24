@@ -3379,10 +3379,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     />
   )
   // `inMenu`: inside Extra tools the menu's own scroll edge cuts a panel off, so it opens over the menu.
+  // On a phone it is the bottom sheet, clear of the Hue bar, which cut off its Copy button and swatches.
   const seedChip = (inMenu) => (
     <span className="plb-seedpick">
       <ColorPickerPop
-        portal={inMenu}
+        portal={inMenu || phone}
         value={shownSeed}
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
         ariaLabel="Pick seed colour"

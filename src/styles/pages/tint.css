@@ -646,6 +646,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   font-weight: 600;
   cursor: pointer;
 }
+.tt .tl-dock { gap: var(--s-2); }
 .tt .tt-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
 .tt .tt-sheet {
   position: fixed;
@@ -654,14 +655,17 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   z-index: 60;
   display: flex;
   flex-direction: column;
-  max-height: min(78dvh, 640px);
+  /* Never over the site's top bar. */
+  max-height: min(100dvh - var(--chrome-h) - var(--tl-dock-h) - var(--tool-dock-bottom) - 8px, 640px);
   border: 1px solid var(--tl-line);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: var(--tl-card);
   box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
 }
-.tt .tt-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.tt .tt-sheet-ramp { flex: none; display: flex; height: 44px; margin: var(--s-2) 60px var(--s-3) var(--s-4); border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--tl-line); }
+.tt .tt-sheet-ramp > span { flex: 1; display: grid; place-items: center; background: var(--tt-c, transparent); }
+.tt .tt-sheet-ramp > [data-yours]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tt-ink, currentColor); }
 .tt .tt-sheet-x {
   position: absolute; top: var(--s-2); right: var(--s-2);
   width: 44px; height: 44px; display: grid; place-items: center;

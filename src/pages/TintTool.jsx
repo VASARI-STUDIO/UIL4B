@@ -1130,7 +1130,10 @@ export default function TintTool({ onCopy, toast }) {
           onInput={() => setEscArmed(false)}
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true) }}>
           <button type="button" className="tt-sheet-x" aria-label="Close controls" onClick={closeSheet}><ToolIcon name="x" size={20} /></button>
-          <p className="tt-sheet-t">Controls</p>
+          {/* The ramp being changed, so no change is made blind while the sheet covers the page. */}
+          <div className="tt-sheet-ramp" aria-hidden="true">
+            {scale.steps.map((t) => <span key={t.label} ref={cellRef(t.hex)} data-yours={t.label === at ? 'true' : undefined} />)}
+          </div>
           <div className="tt-sheet-body">
             {panelEl}
             {chartEl}
