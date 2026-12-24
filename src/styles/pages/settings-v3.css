@@ -60,7 +60,7 @@ html[data-theme="light"] .stg.stg {
 
 /* controls: 36px tonal pills, one ink pill per screen */
 .stg.stg .btn { height: 36px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--raised); color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1; font-weight: 500; transition: background-color 150ms ease, transform 120ms var(--stg-ease); }
-@media (hover: hover) { .stg.stg .btn:hover { background: var(--raised-h); color: var(--ink); } .stg.stg .btn-accent:hover { background: var(--ink-h); } }
+@media (hover: hover) { .stg.stg .btn:hover { background: var(--raised-h); color: var(--ink); } .stg.stg .btn-accent:hover { background: var(--ink-h); color: var(--on-ink); } }
 .stg.stg .btn:active { transform: scale(.97); }
 .stg.stg .btn-accent { background: var(--ink); color: var(--on-ink); }
 .stg.stg .btn:disabled, .stg.stg .btn[aria-disabled="true"] { opacity: .48; cursor: not-allowed; transform: none; }

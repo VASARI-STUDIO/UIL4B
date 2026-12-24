@@ -1,7 +1,7 @@
 // THE HOMEPAGE'S BUTTONS STAY READABLE UNDER THE POINTER, AND A SECTION THAT NEVER ARRIVES SAYS SO.
 //
 //   1. A filled button keeps at least 4.5:1 between its words and its fill while hovered, in light and dark.
-//      A button whose resting fill follows the theme had one fixed pale hover, so in light its words vanished.
+//      A button whose resting fill follows the theme had one fixed pale hover, so in light its words vanished. The filled Settings buttons were repainted in the colour of their own fill.
 //   2. When the Plans file never downloads, the section says so, offers another try and the plans page, and
 //      holds no empty space. Offline the reload is not offered. Trying again brings the section back.
 //   3. Where the plan cards stack, the keyboard meets them in the order they are seen.
@@ -9,7 +9,7 @@
 //
 // Seen to fail on the build before these changes: all four.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 // The plans page pill renders only on a live price.
@@ -79,6 +79,26 @@ for (const theme of ['light', 'dark']) {
         expect(await button.evaluate((el) => el.matches(':hover')), `POSITIVE CONTROL: ${name} is not hovered`).toBe(true)
         expect(await ratioOf(button), `${name} hovered in ${theme}`).toBeGreaterThanOrEqual(4.5)
       }
+    }
+  })
+}
+
+for (const theme of ['light', 'dark']) {
+  test(`the filled Settings buttons keep their words under the pointer, ${theme}`, async ({ page }) => {
+    watch(page, 'a Pro account pointing at a filled Settings button')
+    await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
+    await signIn(page, { plan: 'pro', subscription: { status: 'active', interval: 'year', currentPeriodEnd: Date.now() + 90 * 86400e3, cancelAtPeriodEnd: false } })
+    await go(page, '/settings')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    for (const [tab, name] of [['support', 'Manage billing'], ['account', 'Update password']]) {
+      await page.locator(`#settab-${tab}`).click()
+      if (tab === 'account') await page.getByRole('button', { name: 'Change password' }).click()
+      const button = page.locator(`#set-${tab}`).getByRole('button', { name })
+      await button.scrollIntoViewIfNeeded()
+      await button.hover()
+      await page.waitForTimeout(250)
+      expect(await button.evaluate((el) => el.matches('.btn-accent:hover')), `POSITIVE CONTROL: ${name} is not a hovered filled button`).toBe(true)
+      expect(await ratioOf(button), `${name} hovered in ${theme}`).toBeGreaterThanOrEqual(4.5)
     }
   })
 }
