@@ -46,32 +46,32 @@ function useToastLane() {
   return ref
 }
 
-export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome }) {
-  const p = (r) => part(r, ratio, check)
+export default function AlertScene({ fg, bg, ratio, theme, narrow }) {
+  const p = part
   const laneRef = useToastLane()
   return (
-    <Page scene="alert" name="Alert and toast" what="an Understorey account page" accent="oklch(0.52 0.11 150)" {...{ fg, bg, ratio, theme, check, narrow, chrome }}>
+    <Page scene="alert" name="Alert and toast" what="an Understorey account page" accent="oklch(0.52 0.11 150)" {...{ fg, bg, ratio, theme, narrow }}>
       <header className="pg-top">
-        <div className="pg-wm" data-group="brand" {...p('large')}>
+        <div className="pg-wm" {...p('large')}>
           <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M9 19V8M9 8C9 4 6 1.5 1.5 1.5 1.5 6 4.5 8 9 8Zm0 3c0-3.5 3-6 7.5-6 0 4.5-3 6-7.5 6Z" fill="var(--accent)" stroke="var(--accent)" strokeWidth="1.4" /></svg>Understorey
         </div>
         {narrow ? (
-          <span className="pg-menu" data-group="nav" {...p('body')}>Menu</span>
+          <span className="pg-menu" {...p('body')}>Menu</span>
         ) : (
-          <nav className="pg-nav" data-group="nav" {...p('body')}><span>Plants</span><span>Gifts</span><span className="is-cur">Your boxes</span><span>Mia Okafor</span></nav>
+          <nav className="pg-nav" {...p('body')}><span>Plants</span><span>Gifts</span><span className="is-cur">Your boxes</span><span>Mia Okafor</span></nav>
         )}
       </header>
 
       <div className="al-main">
         <section className="al-acct">
-          <h1 data-group="headline" {...p('large')}>Your January box is being potted</h1>
-          <p className="al-sub" data-group="intro" {...p('body')}>Four shade plants for a south-facing balcony, with a care card for each.</p>
-          <div className="al-alert" data-group="alert">
+          <h1 {...p('large')}>Your January box is being potted</h1>
+          <p className="al-sub" {...p('body')}>Four shade plants for a south-facing balcony, with a care card for each.</p>
+          <div className="al-alert">
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" {...p('alert-icon')}><path d="M10 2 19 18H1L10 2Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M10 8v4.5M10 15v.1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
-            <p {...p('alert-text')}><b>Card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
+            <p {...p('alert-text')}><b>Card ending 4417 expires soon</b>Update it by 28 December so your January box can ship.</p>
             <span className="al-act" {...p('button-label')}>Update card</span>
           </div>
-          <dl className="al-sum" data-group="summary">
+          <dl className="al-sum">
             <div><dt {...p('label')}>Delivery</dt><dd {...p('figures')}>Fri 8 Jan, 8 am to 1 pm</dd></div>
             <div><dt {...p('label')}>Box</dt><dd {...p('body')}>Shade, small</dd></div>
             <div><dt {...p('label')}>Price</dt><dd {...p('figures')}>$64.00</dd></div>
@@ -86,7 +86,7 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
       </div>
 
       <div className="al-lane" ref={laneRef}>
-        <div className="al-toast" data-group="toast">
+        <div className="al-toast">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" {...p('alert-icon')}><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span {...p('alert-text')}>Delivery moved to 8 January</span>
           <u {...p('button-label')}>Undo</u>

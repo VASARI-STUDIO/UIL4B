@@ -227,7 +227,7 @@ test.describe('the number, the verdict and the five tests', () => {
     await expect(dialog.locator('p')).toHaveText([
       'AA is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.',
       'AAA is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.',
-      /^Large text is 24\spx and up, or 18\.66\spx bold and up\.$/,
+      /^Large text starts at 24\spx, or 18\.66\spx bold\.$/,
     ])
     await expect(dialog).not.toContainText(/\b19\s?px/)
     const link = dialog.getByRole('link', { name: 'How contrast is measured (opens in a new tab)' })
@@ -252,7 +252,141 @@ test.describe('the colour picker', () => {
     for (const width of [320, 340, 360, 375, 390, 430]) {
       await page.setViewportSize({ width, height: 664 })
       await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+      await expect(page.locator('.cc-picker-pair'), `the pair as text at ${width}`).toBeVisible()
     }
+  })
+
+  test('on a computer its heading fits beside the longest result', async ({ page }) => {
+    watch(page, 'someone changing the background on a computer')
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
+      await page.locator('.cc-pick button').filter({ hasText: 'Background' }).click()
+      await page.getByRole('button', { name: 'Pick background colour' }).click()
+      await expect(page.locator('.cc-picker-result')).toContainText('3.45:1 Large only')
+      const name = page.locator('.cpk-head-name')
+      await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+    }
+  })
+
+  test('a code it cannot read stays in the field, marked, until it is fixed', async ({ page }) => {
+    watch(page, 'someone who mistypes a colour in the picker')
+    for (const [width, height] of [[1440, 900], [390, 664]]) {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      if (width < 768) await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+      await page.getByRole('button', { name: 'Pick text colour' }).click()
+      const field = page.locator('.cpk-hex')
+      await field.fill('banana!')
+      await field.press('Enter')
+      await expect(page.locator('.cpk-hint')).toContainText('read that')
+      await expect(field, 'what was typed is still there').toHaveValue('banana!')
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      if (width >= 768) await expect(page.locator('.cc-hex-input').first(), 'the other field is not blamed').toHaveAttribute('aria-invalid', 'false')
+      await field.fill('#1A2B3C')
+      await field.press('Enter')
+      await expect(page.locator('.cpk-hint')).toHaveText('')
+      await field.fill('nope')
+      await field.press('Enter')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Pick text colour' }).click()
+      await expect(field, 'opening again shows the real colour').toHaveValue(/^#1a2b3c$/i)
+      await page.keyboard.press('Escape')
+    }
+  })
+
+  for (const [width, height] of [[320, 568], [390, 664], [1440, 900]]) {
+    test(`the X closes on the first press at ${width}, whatever is in the field`, async ({ page }) => {
+      watch(page, 'someone who gives up on a code')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      if (width < 768) await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+      for (const [typed, after] of [['nope', '6B7280'], ['', '6B7280'], ['#1A2B3C', '1A2B3C']]) {
+        await page.getByRole('button', { name: 'Pick text colour' }).click()
+        await page.locator('.cpk-hex').fill(typed)
+        // Pressed where it rests, and held for as long as a finger does.
+        await page.locator('.cc-pop').evaluate((el) => Promise.all(el.getAnimations().map((m) => m.finished)))
+        const x = await page.locator('.cpk-close').boundingBox()
+        await page.mouse.move(x.x + x.width / 2, x.y + x.height / 2)
+        await page.mouse.down()
+        await page.waitForTimeout(80)
+        await page.mouse.up()
+        await expect(page.locator('.cpk-hex'), `closed with "${typed}"`).toHaveCount(0)
+        await expect.poll(() => new URL(page.url()).searchParams.get('fg')?.replace('#', '').toUpperCase() ?? '6B7280').toBe(after)
+      }
+    })
+  }
+
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+    test(`after a code it cannot read, the next tap works at ${width}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })
+      const page = await ctx.newPage()
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).tap()
+      await page.getByRole('button', { name: 'Pick text colour' }).tap()
+      const field = page.locator('.cpk-hex')
+      for (const code of ['#444444', '#555555', '#333333']) { await field.fill(code); await field.press('Enter') }
+      await expect(page.locator('.cpk-hint')).toHaveText('')
+      // Every tap lands where the control was before the field was left.
+      const tap = async (target) => {
+        await target.scrollIntoViewIfNeeded()
+        const box = await target.boundingBox()
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+      }
+      const colour = () => page.evaluate(() => new URL(location.href).searchParams.get('fg')?.replace('#', '').toUpperCase())
+      await expect.poll(colour, 'the address has the last code').toBe('333333')
+      for (const [name, target] of [['a recent colour', page.locator('.cpk-swatches').first().getByRole('option', { name: /444444/i })], ['a preset', page.locator('.cpk-swatches').last().getByRole('option').nth(3)]]) {
+        const before = await colour()
+        await field.fill('nope')
+        await tap(target)
+        await expect.poll(colour, name).not.toBe(before)
+        await expect(field, name).not.toHaveValue('nope')
+        await expect(page.locator('.cpk-hint'), name).toHaveText('')
+      }
+      // Copy cannot copy a code it cannot read, so it says why, once the tap is over.
+      await field.fill('nope')
+      await tap(page.locator('.cpk-copy'))
+      await expect(page.locator('.cpk-hint')).toContainText('read that')
+      await field.fill('nope')
+      await field.press('Enter')
+      await field.fill('zzz')
+      await tap(page.locator('.cpk-format'))
+      await expect(page.getByRole('option', { name: 'RGB' }).or(page.getByRole('menuitemradio', { name: 'RGB' })).first()).toBeVisible()
+      await ctx.close()
+    })
+  }
+
+  test('on a touch tablet every control in it is 44px tall, and its heading fits', async ({ browser }) => {
+    for (const [width, height] of [[768, 1024], [1024, 768]]) {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true })
+      const page = await ctx.newPage()
+      await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
+      await page.locator('.cc-pick button').filter({ hasText: 'Background' }).tap()
+      await page.getByRole('button', { name: 'Pick background colour' }).tap()
+      await expect(page.locator('.cpk-hue')).toBeVisible()
+      const short = await page.locator('.cc-pop').evaluate((el) => [...el.querySelectorAll('button, input')].filter((n) => n.offsetHeight && n.offsetHeight < 44).map((n) => `${n.className} ${n.offsetHeight}`))
+      expect(short, `under 44px at ${width}`).toEqual([])
+      const name = page.locator('.cpk-head-name')
+      expect(await name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+      await ctx.close()
+    }
+  })
+
+  test('on the shortest phone both rows of preset colours stay in view beside a message', async ({ page }) => {
+    watch(page, 'someone who mistypes a colour on a small phone')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await go(page, '/create/contrast')
+    await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+    await page.getByRole('button', { name: 'Pick text colour' }).click()
+    const field = page.locator('.cpk-hex')
+    await field.fill('banana!')
+    await field.press('Enter')
+    const hint = page.locator('.cpk-hint')
+    await expect(hint).toContainText('read that')
+    await expect(page.locator('.cpk-swatches button').last()).toBeInViewport({ ratio: 1 })
+    const [f, h, tools] = [await field.boundingBox(), await hint.boundingBox(), await page.locator('.cpk-tools').boundingBox()]
+    expect(h.y, 'the message is under its field').toBeGreaterThanOrEqual(f.y + f.height)
+    expect(tools.y, 'and above the tools').toBeGreaterThanOrEqual(h.y + h.height)
   })
 
   test('beside the sliders its heading fits next to the ratio', async ({ page }) => {
@@ -1110,4 +1244,27 @@ test.describe('Preview on arrival', () => {
     await expect(page.locator('.ctd-lg').first()).toBeVisible()
     await ctx.close()
   })
+})
+
+test.describe('the handle in the colour square', () => {
+  for (const [width, height] of [[390, 664], [1440, 900]]) {
+    for (const [name, hex, x, y] of [['white', 'FFFFFF', 0, 0], ['black', '000000', 0, 1], ['full red', 'FF0000', 1, 0], ['grey', '808080', 0, null]]) {
+      test(`on ${name} at ${width} the whole handle is inside the square`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await go(page, `/create/contrast?fg=1E3A8A&bg=${hex}`)
+        await page.locator('#cc-pick-background').click()
+        await page.locator('.cc .cc-picker').first().click()
+        const pad = page.locator('.cpk-pad')
+        await expect(pad).toBeVisible()
+        const gap = await pad.evaluate((el) => {
+          const p = el.getBoundingClientRect(); const h = el.querySelector('.cpk-pad-thumb').getBoundingClientRect()
+          return { left: h.left - p.left, right: p.right - h.right, top: h.top - p.top, bottom: p.bottom - h.bottom }
+        })
+        for (const edge of Object.values(gap)) expect(edge).toBeGreaterThanOrEqual(0.5)
+        // Still in the right corner, not just somewhere inside.
+        expect(x ? gap.right : gap.left).toBeLessThanOrEqual(2)
+        if (y !== null) expect(y ? gap.bottom : gap.top).toBeLessThanOrEqual(2)
+      })
+    }
+  }
 })

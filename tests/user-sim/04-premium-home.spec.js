@@ -203,15 +203,16 @@ test.describe('premium homepage', () => {
     await expect(page.locator('.htools-facts'), 'the figure strip is back').toHaveCount(0)
     await expect(page.locator('.home-proof-item')).toHaveCount(0)
 
-    // The bookmarks section is the proof. The window's sidebar has one link per
-    // bookmark row (counted, never typed), each to that tool's route.
+    // The bookmarks section is the proof. Opened, the app has one link per tool
+    // (counted, never typed), each to that tool's route.
     // #bookmarks is an empty stand-in until the section's chunk arrives, and the
     // stand-in is replaced while the scroll below is under way, so wait for the
     // real sections first.
     await homeSectionsLoaded(page)
     const bench = page.locator('#bookmarks')
     await bench.scrollIntoViewIfNeeded()
-    await expect(bench.locator('a[data-tool]'), 'one sidebar link per bookmark row').toHaveCount(BOOKMARK_ROWS.length)
+    await bench.getByRole('button', { name: 'Put them in one app' }).click()
+    await expect(bench.getByRole('listitem').getByRole('link'), 'one link per tool').toHaveCount(BOOKMARK_ROWS.length)
     for (const [name, href] of [
       ['Palette', '/create/palette'],
       ['Icon Library', '/create/icons'],

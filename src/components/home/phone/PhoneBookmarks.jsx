@@ -20,6 +20,7 @@ import '../../../styles/pages/home-phone-bookmarks.css'
 const LINES_H = 50
 const PAD = 8
 const TILE = 52 // the app tile's centre once it has moved to the card's left edge
+const NAME = 12 // a name's size in px, whatever the visitor's text size
 const MOVE_MS = 420
 const SHOW = [0, 2, 4, 6] // the names that light by themselves
 const SHOW_MS = 850
@@ -38,6 +39,7 @@ const Names = memo(function Names() {
   return (
     <div className="phb-names" aria-hidden="true">
       {MARKS.map((m, k) => <span key={m.title} style={{ '--k': k, '--mark': m.dark, '--mark-light': m.light }}><b>{m.title}</b></span>)}
+      <i className="phb-probe">M</i>
     </div>
   )
 })
@@ -97,7 +99,18 @@ export default function PhoneBookmarks() {
     size()
     const watch = new ResizeObserver(size)
     watch.observe(stage)
-    return () => watch.disconnect()
+    const probe = stage.querySelector('.phb-probe')
+    if (!probe) return () => watch.disconnect() // the tools are listed, so there are no names
+    // Some browsers enlarge the names anyway, and 26 of them no longer fit: draw them back to size.
+    const names = probe.parentElement
+    const fit = () => {
+      const by = NAME / (probe.getBoundingClientRect().height || NAME)
+      if (by < 0.95) { names.style.setProperty('--fit', by); names.setAttribute('data-fit', '') } else names.removeAttribute('data-fit')
+    }
+    fit()
+    const text = new ResizeObserver(fit)
+    text.observe(probe)
+    return () => { watch.disconnect(); text.disconnect() }
   }, [stage, view, draw])
 
   useLayoutEffect(() => {

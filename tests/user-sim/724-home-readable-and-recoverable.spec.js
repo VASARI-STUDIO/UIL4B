@@ -187,3 +187,35 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
   expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
 })
+
+test('a damaged photo in the File Converter leaves the sample on show and says so', async ({ page }) => {
+  await go(page, '/#try')
+  await mountAll(page)
+  await page.locator('#ht-n-3').click()
+  const tool = page.locator('#ht-s-3')
+  await tool.locator('input.ht-cv-file').setInputFiles([{ name: 'holiday.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }])
+  await expect(tool.getByText('“holiday.jpg” won’t open. Try another photo.')).toBeVisible()
+  await expect(tool.locator('.ht-cv-name'), 'the sample is not called by the other file’s name').not.toHaveText('holiday.jpg')
+  // Mutation: draw the chosen photo whether or not it opened.
+  await expect(tool.getByRole('img', { name: 'The photo you chose' })).toHaveCount(0)
+  await expect.poll(() => tool.locator('.ht-cv-thumb img').evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('three picked fonts are named in full from 768 to 1440', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await go(page, '/#try')
+  await mountAll(page)
+  const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
+  await third.scrollIntoViewIfNeeded()
+  await third.click()
+  const line = page.locator('.ht-fn-tray .ht-fn-trn')
+  await expect(line).toHaveText(/, .+ and /)
+  const cut = []
+  for (let width = 768; width <= 1440; width += 16) {
+    await page.setViewportSize({ width, height: 900 })
+    // Mutation: keep the line on one row.
+    const [over, height] = await line.evaluate((el) => [el.scrollWidth - el.clientWidth, el.offsetHeight])
+    if (over > 0 || height > 36) cut.push(width)
+  }
+  expect(cut).toEqual([])
+})
