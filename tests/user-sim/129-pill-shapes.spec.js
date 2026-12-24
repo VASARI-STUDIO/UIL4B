@@ -127,7 +127,8 @@ for (const width of [1440, 390]) {
 
     for (const [route, listed] of SURFACES) {
       // The one header's search is the same control on the sales pages: a pill from 1200, an icon below.
-      const selectors = route === '/' ? [...listed, HEADER_SEARCH] : listed
+      // The homepage's own phone layout has no search bar in the page.
+      const selectors = route !== '/' ? listed : width === 390 ? [HEADER_SEARCH] : [...listed, HEADER_SEARCH]
       await go(page, route)
       for (const selector of selectors) {
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})

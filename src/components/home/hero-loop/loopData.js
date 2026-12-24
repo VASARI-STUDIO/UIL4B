@@ -28,17 +28,10 @@ export const keystrokes = (...parts) => {
   }));
   return out;
 };
-// The phone's typist: one string, a quicker rhythm, no deletes.
-export const keystrokesPhone = (text) => {
-  const RHYTHM = [95, 72, 115, 80, 65, 100, 76, 90, 68, 120, 85, 60];
-  return [...text].map((ch, i) => [text.slice(0, i + 1), RHYTHM[i % RHYTHM.length] + (ch === ' ' ? 120 : 0)]);
-};
 // Two typing beats: the icon search, and the brand's name in the font preview. Everything else pastes or is prefilled.
 export const FIELD_KEYS = keystrokes(BRAND);
 export const SEARCH = ICON_SEARCH;
 export const SEARCH_KEYS = keystrokes(SEARCH);
-export const FIELD_KEYS_PHONE = keystrokesPhone(BRAND);
-export const SEARCH_KEYS_PHONE = keystrokesPhone(SEARCH);
 // The photo the alt-text chapter writes about: the blue-door hallway sample (public/samples/from-image/interior.webp), cut to 400 and 800 wide.
 // The sentence says only what is in the picture; the marked words are what a screen reader leans on.
 export const LOOP_PHOTO = {
@@ -151,9 +144,6 @@ export const tone = (hex, l) => {
 // The panel accessible name: what the loop shows, in words.
 export const PANEL_LABEL =
   "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: colours are randomised, one is locked, another is added and its tints opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing its first three pages: the cover, the palette with its contrast checks, and the type scale."
-export const PHONE_PANEL_LABEL =
-  "UI L4B in use on a phone, building UI L4B's own brand kit in five short chapters: a palette is randomised with its accent locked, a search for palette is typed and the palette icon is recoloured with the colour picker and flipped, a display heading and type scale are set, alt text is written for a photo, and the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened on its first three pages: the cover, the palette with its contrast checks, and the type scale."
-
 // The panel pictures, in the widths the asset set holds (public/hero-loop).
 export const IMAGES = {
   kit: { path: '/hero-loop/ui-kit', widths: [870, 1740] },
