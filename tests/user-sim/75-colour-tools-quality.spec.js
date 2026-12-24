@@ -331,7 +331,7 @@ test('the project-name field has a visible name, not only a placeholder', async 
   expect(await field.evaluate((el) => {
     const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)
     return el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.closest('label') ? 'wrapping-label' : '') || (byFor ? 'label-for' : '')
-  }), 'the only thing naming this field is its placeholder').toBe('Project name')
+  }), 'the only thing naming this field is its placeholder').toBe('label-for')
   // And the browser's own role-and-name computation agrees.
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveCount(1)
 

@@ -125,7 +125,7 @@ function FormScene({ phone }) {
           <div className="ss-fd is-fail r-error">
             <span className="ss-lab">Customer name</span>
             <span className="ss-in" data-role="error"><span className="ss-caret" aria-hidden="true" /></span>
-            <p className="ss-msg"><Glyph role="error" size={16} /><span data-role="error">Add a name before you book it in.</span></p>
+            <p className="ss-msg"><span className="ss-msg-in" data-role="error"><Glyph role="error" size={16} />Add a name before you book it in.</span></p>
           </div>
           <div className="ss-fd">
             <span className="ss-lab">Service</span>

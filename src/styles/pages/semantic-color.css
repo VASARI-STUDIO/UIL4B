@@ -528,6 +528,15 @@
 .sc-picker-sheet .cpk-hex { text-transform: uppercase; }
 .sc-picker-sheet--hue .cpk-swatches.cpk-swatches { max-width: none; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sc-picker-sheet--hue .cpk-swatch { width: 100%; aspect-ratio: auto; height: 44px; }
+/* On a phone the picker is a sheet like the page's others: the same title, margins and round X. */
+@media (max-width: 767px) {
+  .pop.sc-picker-sheet.sc-picker-sheet { padding-inline: 16px; }
+  .sc-picker-sheet .cpk-head-name { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--v3-ink); }
+  .sc-picker-sheet .cpk-instrument { margin-inline: -16px; }
+  .sc-picker-sheet .cpk-close { position: relative; width: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--v3-ink) 7%, transparent); font-size: 0; }
+  .sc-picker-sheet .cpk-close::before, .sc-picker-sheet .cpk-close::after { content: ''; position: absolute; left: 15px; top: 21px; width: 14px; height: 1.5px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
+  .sc-picker-sheet .cpk-close::after { transform: rotate(-45deg); }
+}
 .sc-picker-note { flex: 1 0 100%; order: 1; color: var(--v3-sec); font: 400 13px/18px var(--font); }
 @media (max-width: 767px) {
   .pop.cpk-pop.sc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
@@ -788,21 +797,27 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   html.has-tabbar:has(.sc.tf) .pnav-tab { height: 64px; min-height: 64px; }
 }
 /* Messages never take room from the page. On computers they sit on the strip, and over the
-   site bar while a colour is edited and on phones, so no colour or control is covered. */
+   site bar while a colour is edited. On phones they sit just above the action row, so search, Log in
+   and Copy CSS stay in reach. Every message is the same white box. */
 .sc-reset-message { position: fixed; z-index: 1200; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 16px); height: 44px; padding-left: 14px; background: var(--v3-raised); color: var(--v3-ink); border: 1px solid var(--v3-ring); border-radius: 12px; font-size: 14px; }
 .sc-reset-message > span { flex: 1; }
 html:has(.sc-reset-message) body .toast.toast { visibility: hidden; }
 .sc .sc-reset-message .tf-b { min-width: 44px; height: 44px; min-height: 44px; flex: none; }
-html:has(.sc.tf) body .toast.toast { min-height: 44px; max-height: 56px; margin: 0; padding: 0 4px 0 14px; gap: 6px; }
+html:has(.sc.tf) body .toast.toast { background: var(--v3-raised); color: var(--v3-ink); border: 1px solid var(--v3-ring); border-radius: 12px; box-shadow: none; box-sizing: border-box; min-height: 44px; max-height: 56px; margin: 0; padding: 0 4px 0 14px; gap: 6px; }
 @media (min-width: 768px) {
   .sc-reset-message, html:has(.sc.tf) body .toast.toast { top: auto; right: 24px; left: auto; bottom: 28px !important; transform: none; translate: none; width: max-content; max-width: 340px; }
   .sc:has(.sc-editor) .sc-reset-message, html:has(.sc .sc-editor) body .toast.toast { top: 10px; bottom: auto !important; }
 }
 @media (max-width: 767px) {
-  .sc-reset-message, html:has(.sc.tf) body .toast.toast { top: calc(env(safe-area-inset-top, 0px) + 6px); right: 8px; bottom: auto !important; left: 8px; width: auto; max-width: none; transform: none; translate: none; }
+  .sc-reset-message, html:has(.sc.tf) body .toast.toast { inset-block: auto calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 51px) !important; right: 8px; left: 8px; width: auto; max-width: none; transform: none; translate: none; }
+  /* While a colour is edited its controls are down there, so the message goes to the top. */
+  .sc:has(.sc-editor) .sc-reset-message, html:has(.sc .sc-editor) body .toast.toast { inset-block: calc(env(safe-area-inset-top, 0px) + 6px) auto !important; }
 }
 @media (max-width: 767px) {
   html:has(.sc.tf) body .toast.toast { width: calc(100vw - 16px); }
+  html:has(.sc.tf) body .toast.toast.show .toast-msg { flex: 1; font-size: 14px; }
+  html:has(.sc.tf) body .toast .toast-x:not(:active) { background: none; color: var(--v3-ink); }
+  html:has(.sc.tf) body .toast.toast.toast.show:not(.toast-error, .has-action):has(.toast-msg:not(:empty)) .toast-x { display: grid; }
   html:has(.sc.tf) body .toast :is(.toast-x, .toast-action) { flex: none; min-width: 44px; width: auto; height: 44px; min-height: 44px; padding: 0 8px; }
   html:has(.sc.tf) body .toast .toast-msg { font-size: 14px; }
 }
@@ -862,6 +877,12 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 .sc-preview-dialog--roles .tp-stage { clip-path: none !important; }
 /* The outline for a colour stands clear of the focus ring it frames. */
 .sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 5; }
+/* The phone window's Light and Dark match the page's own pair. */
+.sc-preview-dialog .ps--phone .ps-seg { background: none; }
+.sc-preview-dialog .ps--phone .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
+.sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { padding-bottom: 8px; }
+.sc-preview-dialog .ss-msg-in { --ps-ring-pad: 5; display: inline-flex; align-items: center; gap: 6px; }
+.sc-preview-dialog .ss--phone .ss-msg { margin-block: 4px; }
 @media (min-width: 768px) and (max-width: 1279px) { .sc-preview-dialog .ss-toast { bottom: 16px; } }
 /* States spreads its rows over the window, so nothing sits blank under it. */
 .sc-preview-dialog .sc-states { display: flex; flex-direction: column; }

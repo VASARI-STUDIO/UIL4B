@@ -395,7 +395,7 @@ test.describe('o · keyboard order and small targets', () => {
       await field.press('Enter')
       await expect(field, raw).toHaveAccessibleDescription(words)
       await expect(field, raw).toHaveValue(raw)
-      await expect(page.locator('#sc-edit-success'), 'a refused value changes nothing').toContainText(typed)
+      await expect(code(page, 'success'), 'a refused value changes nothing').toHaveText(typed)
     }
   })
 
