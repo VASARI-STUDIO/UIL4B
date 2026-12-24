@@ -877,7 +877,7 @@ for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]
       const all = [el, ...el.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e); return [e, parseFloat(s.fontSize), parseFloat(s.lineHeight)] })
       for (const [e, size, line] of all) { e.style.setProperty('font-size', `${size * 2}px`, 'important'); if (line) e.style.setProperty('line-height', `${line * 2}px`, 'important') }
     })
-    await expect(panel).toHaveAttribute('data-large', '')
+    await expect(panel).toHaveAttribute('data-large', 'more')
     const close = panel.getByRole('button', { name: 'Close', exact: true })
     await expect(close).toBeInViewport({ ratio: 1 })
     const box = await close.boundingBox()
@@ -924,3 +924,33 @@ for (const [how, media, look] of [
     expect(look(bar), JSON.stringify(bar)).toBe(true)
   })
 }
+
+test.describe('a phone with larger text', () => {
+  test.use({ isMobile: true, hasTouch: true })
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+    for (const percent of [110, 115, 125, 150]) {
+      test(`at ${width}x${height} and ${percent}% text, Close and the main button stay whole, names stand apart, and a new view starts at its top`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await routeKitPage(page)
+        const { panel } = await openExport(page)
+        await page.addStyleTag({ content: `.xk, .xk * { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
+        await expect(panel).toHaveAttribute('data-large', percent < 135 ? 'some' : 'more')
+        await kitCard(panel, 'Foundry').click()
+        await expect(panel.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 })
+        const main = panel.getByRole('button', { name: 'See what Pro adds' })
+        if (percent < 135) await expect(main).toBeInViewport({ ratio: 1 })
+        expect(await main.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const a = r.getBoundingClientRect(), b = el.getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom })).toBe(true)
+        const names = await panel.locator('.xk-nm > span:first-child').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const w = r.getBoundingClientRect(), c = e.closest('.xk-card').getBoundingClientRect(); return w.right <= c.right + 1 }))
+        expect(names).toEqual([true, true, true, true])
+        await panel.locator('.xk-b').evaluate((el) => { el.scrollTop = 1e5 })
+        await panel.getByRole('button', { name: 'Edit content', exact: true }).click()
+        await expect(panel.getByRole('heading', { name: 'Edit content' })).toBeVisible()
+        await expect.poll(() => panel.locator('.xk-b').evaluate((el) => el.scrollTop)).toBe(0)
+        await panel.getByRole('button', { name: 'Back', exact: true }).click()
+        const edit = panel.getByRole('button', { name: 'Edit content', exact: true })
+        await expect(edit).toBeFocused()
+        await expect(edit).toBeInViewport({ ratio: 1 })
+      })
+    }
+  }
+})

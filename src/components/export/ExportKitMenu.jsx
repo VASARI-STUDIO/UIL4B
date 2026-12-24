@@ -146,10 +146,13 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       } else {
         to = viewKey === 'edit' ? root.querySelector('#xk-edit-h') || root.querySelector('.xk-title') : viewKey === 'one' ? root.querySelector(prev === 'page' ? '.xk-grow' : '#xk-one-t') : root.querySelector('.xk-title')
       }
-      ;(to || root).focus({ preventScroll: true })
+      // Going back in the one-column layout, the page moves to the control too.
+      ;(to || root).focus({ preventScroll: !(back && root.hasAttribute('data-large')) })
     })
     return () => cancelAnimationFrame(raf)
   }, [viewKey, bigPage, dialogRef])
+  // The large-text layout scrolls as one column, so a new view starts at its top.
+  useEffect(() => { dialogRef.current?.querySelector('.xk-b')?.scrollTo(0, 0) }, [viewKey, tab, signingIn, dialogRef])
 
   const pickKit = (id) => { if (runner.busy || signingIn) return; runner.reset(); setOne(0); onKit(id) }
   const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
@@ -292,7 +295,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       ref={dialogRef}
       data-phone={desk ? undefined : ''}
       data-full={full ? '' : undefined}
-      data-large={large ? '' : undefined}
+      data-large={large || undefined}
       data-run={(tool ? toolRun : run) || undefined}
       data-signin={signingIn ? '' : undefined}
       data-edit={editing && !tool ? '' : undefined}

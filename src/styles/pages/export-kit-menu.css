@@ -291,7 +291,8 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
   .xk[data-run] .xk-ch-in{visibility:visible}.xk[data-run] .xk-pk{opacity:.4;overflow:hidden}.xk[data-run] .xk-ft{visibility:hidden}
   .xk-run{inset:auto 0 0;max-height:100%;padding:20px 24px 24px;background:var(--v3-raised);box-shadow:0 -1px 0 var(--v3-hair)}
 }
-/* text drawn much larger than asked for (a phone's own text size): nothing keeps a fixed height, kits go two across, buttons stack */
+/* text drawn larger than asked for (a phone's own text size): nothing keeps a fixed height, kits go two across, buttons stack.
+   "some" keeps the main button in reach at the foot; "more" needs the room, so everything scrolls */
 .xk[data-large] :is(.xk-primary,.xk-edit,.xk-seeall,.xk-seg button,.xk-tile,.xk-link){height:auto!important;min-height:44px;padding-block:6px;white-space:normal;line-height:1.2;text-align:center}
 .xk[data-large] .xk-seg{flex-wrap:wrap;height:auto;border-radius:24px}
 .xk[data-large] .xk-seg button{min-width:0;padding-inline:12px!important}
@@ -300,18 +301,19 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 .xk[data-large] .xk-hd{height:auto;min-height:56px;padding-block:6px}
 .xk[data-large] .xk-hd .xk-ib{flex:none;margin-left:auto}.xk[data-large] .xk-hd.sub .xk-ib:first-child{margin-left:0}
 .xk[data-large] .xk-tabs{flex:1 1 0;min-width:0}
-.xk[data-large] :is(.xk-row,.xk-files,.xk-two,.xk-edits,.xk-sbar,.xk-cap){flex-wrap:wrap;height:auto;gap:8px}
+.xk[data-large] :is(.xk-row,.xk-tcap,.xk-files,.xk-two,.xk-edits,.xk-sbar,.xk-cap){flex-wrap:wrap;height:auto;gap:8px}
 .xk[data-large] .xk-pager p{white-space:normal}
 .xk[data-large] .xk-go{flex-direction:column}.xk[data-large] .xk-go>*{flex:none!important;width:100%}
 .xk[data-large] :is(.xk-msg,.xk-gate,.xk-about,.xk-nm,.xk-lb,.xk-url){height:auto;min-height:0;line-height:1.25!important;white-space:normal}
 .xk[data-large] .xk-nm{flex-flow:row wrap;align-items:center;gap:2px 8px}
 .xk[data-large] .xk-nm .xk-tag{position:static!important;order:0;width:auto!important;height:auto!important;padding:2px 8px!important;clip-path:none}
 @media (max-width:1023px){
-  .xk[data-large] .xk-b{display:block;height:100%;overflow-y:auto}
+  .xk[data-large] .xk-b{display:flex;flex-direction:column;height:100%;overflow-y:auto;scroll-padding:120px 0 16px}.xk[data-large] .xk-b>*{flex:none}
   .xk[data-large] .xk-hd{position:sticky;top:0;z-index:3;background:var(--v3-raised)}.xk[data-large][data-full] .xk-hd{background:var(--wall)}
-  .xk[data-large]:not([data-full]) .xk-st{height:auto;min-height:0}.xk[data-large]:not([data-full]) .xk-sv{flex:none;height:240px}
-  .xk[data-large] :is(.xk-ch,.xk-ch-in){display:block;height:auto}.xk[data-large][data-run] .xk-ch-in{display:none}
+  .xk[data-large]:not([data-full]) .xk-st{height:auto;min-height:0}.xk[data-large]:not([data-full]) .xk-sv[data-mode]{flex:none;height:240px;margin:0 0 8px}
+  .xk[data-large] .xk-b>.xk-ch,.xk[data-large] .xk-ch-in{display:flex;flex-direction:column;flex:1 0 auto;height:auto}.xk[data-large] .xk-ft{margin-top:auto}
+  .xk[data-large="some"] .xk-ft{position:sticky;bottom:0;z-index:2;padding-top:8px;box-shadow:0 -1px 0 var(--v3-hair);background:var(--v3-raised)}.xk[data-large="some"] .xk-b{scroll-padding-bottom:170px}.xk[data-large][data-run] .xk-ch-in{display:none}
   .xk[data-large]:not([data-full]) .xk-tv{flex:none;height:240px}
-  .xk[data-large] .xk-pk{overflow:visible}
+  .xk[data-large] .xk-pk{flex:none;overflow:visible}
   .xk[data-large] .xk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
