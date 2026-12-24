@@ -71,7 +71,7 @@ export default function StatesScene({ tk }) {
               <div key={k} className="sc-one-cell"><span className="sc-one-l" aria-hidden="true">{l}</span><Cell role={chosen} kind={k} label={l} tk={tk} /></div>
             ))}
           </div>
-          <div className="sc-one-try"><Try role={chosen} /></div>
+          <div className="sc-one-try"><span className="sc-one-l" aria-hidden="true">Live</span><Try role={chosen} /></div>
         </div>
       )}
     </div>

@@ -244,6 +244,7 @@
   .stc .sc-one-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
   .stc .sc-one-cell { display: grid; align-content: center; gap: 6px; min-height: 80px; border-bottom: 1px solid var(--border); }
   .stc .sc-one-l { font-size: 12px; font-weight: 500; color: var(--t1); }
+  .stc .sc-one-try { display: grid; justify-items: start; gap: 8px; }
   .stc .sc-one-try .sc-try { height: 44px; padding: 0 20px; font-size: 14px; }
 }
 :where(html[data-reduced-motion="true"]) .stc .sc-try { transition: none; }
@@ -413,6 +414,9 @@
    serve the original scenes, which stay in Preview. */
 .sc.tf { --sc-rail: 360px; min-height: 0; }
 .sc .tf-bar { padding-bottom: 4px; gap: 4px; }
+/* Copy CSS ends where the bar above it does. */
+@media (min-width: 900px) { .sc .tf-bar { padding-right: 24px; } }
+@media (min-width: 1280px) { .sc .tf-bar { padding-right: 32px; } }
 .sc[data-both] .sc-theme { border-radius: 999px; background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
 .sc[data-both] .sc-theme .tf-b { background: none; }
 .sc-theme { display: flex; margin-right: 18px; }
@@ -526,9 +530,14 @@
 .sc-picker-sheet--hue .cpk-instrument .cpk-hue::-moz-range-thumb { width: 24px; height: 24px; }
 .sc-picker-sheet .cpk-swatches { gap: 8px; }
 .sc-picker-sheet .cpk-hex { text-transform: uppercase; }
+.sc-picker-sheet .cpk-chip { display: none; }
 .sc-picker-sheet--hue .cpk-swatches.cpk-swatches { max-width: none; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sc-picker-sheet--hue .cpk-swatch { position: relative; width: 100%; aspect-ratio: auto; height: 44px; margin-bottom: 20px; }
 .sc-picker-sheet--hue .cpk-swatch::after { content: attr(data-name); position: absolute; inset: calc(100% + 5px) -4px auto; font: 500 12px/16px var(--font); color: var(--v3-ink); text-align: center; white-space: nowrap; }
+@media (min-width: 768px) {
+  .sc-picker-sheet--hue .cpk-swatch:first-child::after { left: 0; text-align: left; }
+  .sc-picker-sheet--hue .cpk-swatch:last-child::after { right: 0; left: auto; text-align: right; }
+}
 /* On a phone the picker is a sheet like the page's others: the same title, margins and round X. */
 @media (max-width: 767px) {
   .pop.sc-picker-sheet.sc-picker-sheet { padding-inline: 16px; }
@@ -568,16 +577,18 @@
 @media (min-width: 768px) {
   .sc-editor:has(.cpk-trigger[aria-expanded="true"]) > :not(.sc-editor-head, .sc-editor-error) { visibility: hidden; }
   .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-editor-head input { display: none; }
+  /* The picker opens at the sample's near edge, so the messages it changes stay in view. */
+  .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 368px !important; right: auto !important; }
+}
+@media (min-width: 1200px) {
   .sc-editor:has(.cpk-trigger[aria-expanded="true"]) { grid-template-columns: minmax(0, 1fr); padding-right: 20px; }
   .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-hue { display: none; }
   .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-edit-code { margin-right: auto; }
-  /* The picker opens at the sample's near edge, so the messages it changes stay in view. */
-  .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 368px !important; right: auto !important; }
 }
 @media (min-width: 768px) and (max-width: 1279px) { .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 280px !important; } }
 @media (min-width: 768px) and (max-width: 999px) { .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 244px !important; } }
 .pop.cpk-pop.sc-picker-sheet .cpk-tools.cpk-tools { margin-top: 8px; }
-@media (min-width: 768px) { .pop.cpk-pop.sc-picker-sheet--hue.sc-picker-sheet--hue { width: 262px; min-width: 0; max-width: 262px; } .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-edit-code { margin-left: 8px; } }
+@media (min-width: 768px) { .pop.cpk-pop.sc-picker-sheet--hue.sc-picker-sheet--hue { width: 260px; min-width: 0; max-width: 260px; } .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-edit-code { margin-left: 8px; } }
 .sc-phone-editor:has([aria-haspopup="menu"][aria-expanded="true"]) { opacity: 0; }
 .sc .sc-edit-code > input[aria-invalid="true"] { border-color: var(--err-strong); outline-color: var(--err-strong); }
 .sc-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -648,6 +659,12 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 .sc-preview-dialog .ss .ss-fd.is-fail { padding-left: 0; border-left: 0; }
 .sc-preview-dialog .ss--phone .ss-tr.is-fail { padding-left: 0; }
 .sc-preview-dialog.ov-dialog { width: min(1314px, calc(100vw - 32px)); max-width: none; height: calc(100dvh - 32px); max-height: none; overflow: hidden; }
+/* The window is wider than its layer's padding allows, so it takes the difference from both sides. */
+@media (min-width: 768px) {
+  .sc-preview-dialog.ov-dialog { margin-inline: -8px; }
+  .sc-preview-dialog .ps--tabs .ps-head { padding: 4px 3px 0 17px; }
+  .sc-preview-dialog .ps--tabs .ps-bar { padding-right: 0; }
+}
 .sc-preview-dialog > .ov-dialog-body { height: 100%; padding: 0; }
 .sc-preview-dialog > .ov-dialog-body > .ov-dialog-title { display: none; }
 .sc-preview-dialog .ps { height: 100%; }
@@ -735,21 +752,28 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc.tf { --sc-rail: 272px; }
   .sc-theme { margin-right: 6px; }
   .sc-summary { padding: 0 28px; }
-  .sc-editor { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .sc-bottom--edit { min-height: 132px; }
+  /* The note sits in the first row's spare middle, so the strip keeps the height it has at rest. */
+  .sc-editor { grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 0 8px; align-content: center; padding-block: 0; }
+  .sc-editor-head { display: contents; }
+  .sc-editor-head > b { margin: 0 8px 0 0; }
+  .sc-editor-note { grid-area: 1 / 3; align-self: center; line-height: 14px; }
+  .sc-editor-head > .tf-b--icon { grid-area: 1 / 4; }
+  .sc-editor-head > .tf-b--out { grid-area: 1 / 5; }
+  .sc .sc-hue { grid-area: 2 / 1 / 3 / -1; height: 40px; }
+  .sc .sc-hue input { height: 40px; }
 }
 @media (min-width: 768px) and (max-width: 999px) { .sc.tf { --sc-rail: 236px; } }
-@media (min-width: 768px) and (max-width: 899px) { .sc .tf-bar { gap: 0; padding-inline: 12px; } .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 8px; } .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 14px; } }
+@media (min-width: 768px) and (max-width: 899px) { .sc .tf-bar { gap: 0; padding-inline: 12px 24px; } .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 8px; } .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 14px; } }
 @media (min-width: 768px) and (max-width: 899px) and (pointer: coarse) {
   .sc-theme { margin-right: 0; }
-  .sc .tf-bar { padding-inline: 8px; }
+  .sc .tf-bar { padding-inline: 8px 24px; }
   .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 6px; }
   .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 12px; }
-  .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 4px; }
+  .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 12px; }
   .sc-start-label { margin-right: -3px; }
 }
 @media (min-width: 768px) and (pointer: coarse) {
-  .sc .sc-brand input:not([type="color"]) { height: 44px; }
+  .sc .sc-brand input:not([type="color"]) { height: 44px; border: 0; font-size: 22px !important; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sc-ink) 50%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .sc .sc-error-detail { min-height: 44px; }
   .sc .sc-role-more { width: 44px; height: 44px; }
   .sc .sc-copy-code, .sc .sc-colour-head { min-height: 44px; }

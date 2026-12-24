@@ -76,7 +76,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
           onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
         <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
-          result={<><span className="sc-picker-note">Only the hue is used.</span>{result}</>}
+          result={<><span className="sc-picker-note">We keep the hue and set the shade.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>
       <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMore} />
