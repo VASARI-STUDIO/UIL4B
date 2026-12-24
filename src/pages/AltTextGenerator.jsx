@@ -22,6 +22,7 @@ import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
 import { tabRows, toCsv } from '../utils/csv'
+import { requestErrorMessage, statusMessage } from '../utils/requestError'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
 import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTarget } from '../utils/aiEmailGate'
@@ -364,14 +365,14 @@ export default function AltTextGenerator({ toast }) {
         await delay(wait)
         return generateForItem(item, retries - 1, useTone)
       }
-      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`)
+      if (!r.ok) throw new Error(data.error || statusMessage(r.status))
       recordUsage(ALT_TEXT_TOOL_ID)
       // The server answers a reply cut off at the token ceiling with an error,
       // so any altText that arrives here is a finished answer.
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, altText: data.altText, status: 'done', tone: useTone } : p))
       return true
     } catch (err) {
-      setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: err.message } : p))
+      setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: requestErrorMessage(err) } : p))
       return false
     }
   }
