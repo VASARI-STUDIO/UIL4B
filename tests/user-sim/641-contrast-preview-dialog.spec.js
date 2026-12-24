@@ -268,23 +268,26 @@ test('P4 the result and the legend carry the ratio once, then a verdict per job'
     await openDialog(opened.page)
     return { ...opened, chips: dialog(opened.page).locator('.ps-lg'), flag: dialog(opened.page).locator('.ps-flag') }
   }
-  // From 1280 the result carries the ratio, so the legend has no ratio row.
+  // The result carries the ratio, so the legend has no ratio row.
   const wide = await at(1440, FAIL)
   await expect(wide.flag).toHaveText(/fails at [\d.]+:1, needs 4\.5:1|Every part fails at [\d.]+:1/)
   await expect(wide.chips.filter({ hasText: /^\s*Pair/ })).toHaveCount(0)
-  await expect(wide.chips.filter({ hasText: /Normal text.*4\.5:1.*Fails/ })).toHaveCount(1)
+  await expect(wide.chips.filter({ hasText: /Normal text.*4\.5:1.*Fail$/ })).toHaveCount(1)
   await wide.ctx.close()
-  // Below 1280 the legend starts with the pair's ratio and the result is short.
+  // Below 1280 one button lists the parts.
   const mid = await at(1024, FAIL)
-  await expect(mid.chips.first()).toHaveText(/^\s*Pair\s+[\d.]+:1/)
-  await expect(mid.flag).not.toContainText(':1')
+  await expect(mid.flag).toContainText(/at [\d.]+:1/)
+  await dialog(mid.page).getByRole('button', { name: /^\d+ parts checked$/ }).click()
+  const list = mid.page.getByRole('dialog', { name: 'Parts in this scene' })
+  await expect(list).toContainText(/Normal text.*4\.5:1.*Fail/)
+  await expect(list).not.toContainText(/\bPair\b/)
   await mid.ctx.close()
   // 2.54:1 misses every limit.
   const none = await at(1440, '?fg=9CA3AF&bg=FFFFFF')
   await expect(none.flag).toHaveText('Every part fails at 2.5:1')
   await none.ctx.close()
   const pass = await at(1440, PASS)
-  await expect(pass.chips.filter({ hasText: /Normal text.*Passes/ })).toHaveCount(1)
+  await expect(pass.chips.filter({ hasText: /Normal text.*Pass$/ })).toHaveCount(1)
   await pass.ctx.close()
 })
 
@@ -399,7 +402,7 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
 }
 
 test('at 800 the footer gives the result in words and leaves the size note to screen readers', async ({ browser }) => {
-  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, 'Every part passes']]) {
+  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, /^Every part passes, [\d.]+:1$/]]) {
     const { ctx, page } = await open(browser, { width: 800, height: 900, query })
     await openDialog(page)
     const foot = dialog(page).locator('.ps-foot')
@@ -415,30 +418,23 @@ test('at 800 the footer gives the result in words and leaves the size note to sc
   }
 })
 
-// Lines of text in the preview that the bottom of what is shown cuts through.
-const cutLines = (stage) => stage.evaluate((s) => {
-  const inset = parseFloat(s.style.clipPath.match(/inset\(\S+ \S+ ([\d.]+)px/)?.[1] || '0')
-  const edge = s.getBoundingClientRect().bottom - inset
-  const walk = document.createTreeWalker(s.querySelector('.tp-viewport'), NodeFilter.SHOW_TEXT)
-  const cut = []
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (!n.data.trim()) continue
-    const range = document.createRange()
-    range.selectNodeContents(n)
-    const hit = [...range.getClientRects()].find((r) => r.top + r.height / 4 < edge && r.bottom - r.height / 4 > edge); if (hit) cut.push(`${n.data.trim().slice(0, 20)} ${Math.round(hit.top)}-${Math.round(hit.bottom)} edge ${Math.round(edge)} in ${n.parentElement.tagName}.${n.parentElement.className}`)
-  }
-  return { inset, cut }
-})
-
-test('the opening view ends between two rows, and the trim goes once the preview is scrolled', async ({ browser }) => {
+test('the opening view fades under "More below", and both go once the preview is scrolled', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 800, height: 700 })
   await openDialog(page)
   const stage = dialog(page).locator('.tp-stage').first()
-  await expect.poll(async () => (await cutLines(stage)).inset, 'the view is trimmed on opening').toBeGreaterThan(0)
-  await expect.poll(async () => (await cutLines(stage)).cut, 'lines cut by the edge').toEqual([])
+  const more = dialog(page).getByRole('button', { name: 'Scroll the preview down' })
+  const band = dialog(page).locator('.tp-more-band')
+  await expect(more).toBeVisible()
+  // The fade lies over the foot of the page, so no line is left cut under the button.
+  await expect(band).toHaveCSS('position', 'absolute')
+  await expect(band).toHaveCSS('background-image', /linear-gradient/)
+  const [over, under] = [await band.boundingBox(), await stage.boundingBox()]
+  expect(over.y, 'the fade starts inside the page').toBeLessThan(under.y + under.height - 40)
+  await more.focus()
   await stage.evaluate((s) => s.scrollTo({ top: 60 }))
-  await expect(stage).toHaveCSS('clip-path', 'none')
+  await expect(band).toBeHidden()
+  await expect(stage, 'the keyboard keeps its place').toBeFocused()
   await stage.evaluate((s) => s.scrollTo({ top: 0 }))
-  await expect.poll(async () => (await cutLines(stage)).inset, 'trimmed again at the top').toBeGreaterThan(0)
+  await expect(more, 'back at the top').toBeVisible()
   await ctx.close()
 })
