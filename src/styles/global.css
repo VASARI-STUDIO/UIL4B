@@ -3155,7 +3155,7 @@ html.lenis{scroll-behavior:auto!important}
    ColorPickerPop's `data-more` is set. It is the scroll cue — a flat
    cut-off row reads as the end of the list. Sticky so it stays on the panel's
    edge while the content moves under it. */
-.cpk-pop[data-more]::after{content:"";position:sticky;bottom:0;flex:0 0 auto;height:28px;margin-top:-28px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-1) 0%,transparent),var(--bg-1) 85%)}
+.cpk-pop[data-more]::after{content:"";position:sticky;bottom:calc(-1 * var(--s-3));flex:0 0 auto;height:28px;margin-top:-28px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-1) 0%,transparent),var(--bg-1) 85%)}
 .pop.cpk-pop{scrollbar-width:thin;scrollbar-color:var(--t3) transparent}
 /* Touch: the value row is a row of tap targets, and 32px is under the 44px
    floor every other control on a touch screen meets. The hex field also takes

@@ -12,6 +12,17 @@ for (const [width, height] of [[390, 664], [390, 600], [360, 740]]) {
     const panel = page.locator('.cpk-pop')
     await expect(panel).toBeVisible()
     await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    // Something is cut by the sheet's foot, so it reads as going on, and the fade reaches that foot.
+    const foot = await panel.evaluate((el) => {
+      const end = el.getBoundingClientRect().bottom
+      const cut = [...el.querySelectorAll('button, input, .cpk-section-label')].some((n) => {
+        const r = n.getBoundingClientRect()
+        return r.height && r.top < end - 4 && r.bottom > end
+      })
+      return { more: el.scrollHeight > el.clientHeight + 2, cut, fade: getComputedStyle(el, '::after').bottom, pad: getComputedStyle(el).paddingBottom }
+    })
+    if (foot.more) expect(foot.cut, 'the sheet shows there is more below').toBe(true)
+    if (foot.more) expect(foot.fade).toBe(`-${foot.pad}`)
     // Each control, once scrolled to, is the thing a finger lands on.
     const covered = await panel.evaluate(async (el) => {
       const out = []
