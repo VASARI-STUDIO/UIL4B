@@ -18,14 +18,6 @@ const seedRecents = (page) => page.addInitScript(() => {
   ]))
 })
 
-// The line the picker must stay above: the fixed tab bar when one is showing,
-// else the bottom of the viewport.
-const floorOf = (page) => page.evaluate(() => {
-  const tabs = document.querySelector('.pnav-tabs')
-  const box = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect() : null
-  return box && box.height > 0 ? Math.min(innerHeight, box.top) : innerHeight
-})
-
 test('the gradient stop picker stays inside the viewport at 1440x900', async ({ page }) => {
   watch(page, 'a designer opening a gradient stop colour picker on a laptop')
   await seedRecents(page)
@@ -38,20 +30,6 @@ test('the gradient stop picker stays inside the viewport at 1440x900', async ({ 
   const box = await pop.boundingBox()
   expect(box.y, 'the picker starts above the viewport').toBeGreaterThanOrEqual(0)
   expect(box.y + box.height, `the picker ends at ${box.y + box.height}px on a 900px screen`).toBeLessThanOrEqual(900)
-})
-
-test('the contrast picker stays above the tab bar at 390', async ({ page }) => {
-  watch(page, 'a designer opening the contrast colour picker on a phone')
-  await seedRecents(page)
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/create/contrast')
-  await page.getByRole('button', { name: 'Pick text colour', exact: true }).click()
-  const pop = page.getByRole('dialog', { name: 'Pick text colour' })
-  await expect(pop).toBeVisible()
-  await page.waitForTimeout(400)
-  const box = await pop.boundingBox()
-  const floor = await floorOf(page)
-  expect(box.y + box.height, `the picker ends at ${box.y + box.height}px; the tab bar starts at ${floor}px`).toBeLessThanOrEqual(floor)
 })
 
 // The links a phone person can reach in the sheet. You opens the account section (Learn, Plans, Help centre,

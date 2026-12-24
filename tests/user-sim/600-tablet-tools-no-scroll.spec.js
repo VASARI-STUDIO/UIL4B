@@ -12,7 +12,7 @@ const TOOLS = [
   { route: '/create/font-pair', stage: '.ps-pane-stage' },
   { route: '/create/type-scale', stage: '#tsc-view-panel' },
   { route: '/create/gradient', stage: '.grd-stage' },
-  { route: '/create/contrast', stage: '.ps-pane-stage' },
+  { route: '/create/contrast', stage: '.cc-stage', bar: '.cc .tf-bar' },
   { route: '/create/semantic-color', stage: '.ps-pane-stage' },
   { route: '/create/tint', stage: '.tt-stage' },
 ]
@@ -25,7 +25,7 @@ const SIZES = [
 // Overridable so the mutation run can use a short screen without editing the table.
 const HEIGHT = process.env.TABLET_TEST_HEIGHT ? Number(process.env.TABLET_TEST_HEIGHT) : 0
 
-for (const { route, stage } of TOOLS) {
+for (const { route, stage, bar = '.tl-toolbar' } of TOOLS) {
   for (const { width, height: h, hasTouch = false } of SIZES) {
     const height = HEIGHT || h
     test.describe(`${route} at ${width}x${height}`, () => {
@@ -45,7 +45,7 @@ for (const { route, stage } of TOOLS) {
         await expect.poll(pageOver, { message: 'the page scrolls' }).toBeLessThanOrEqual(0)
         await expect.poll(async () => (await box.boundingBox()).height, { message: 'the stage is under 280px tall' }).toBeGreaterThanOrEqual(280)
 
-        const centres = await page.locator('.tl-toolbar').first().evaluate((bar) =>
+        const centres = await page.locator(bar).first().evaluate((bar) =>
           [...bar.children]
             .filter((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(c).visibility !== 'hidden' })
             .map((c) => { const r = c.getBoundingClientRect(); return Math.round(r.top + r.height / 2) }))

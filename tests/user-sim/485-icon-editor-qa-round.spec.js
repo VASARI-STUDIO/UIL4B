@@ -11,6 +11,7 @@
 //   delete the `body:has(.ied-spn) .toast` rule (icon-editor.css)     -> "the toast stays clear of the save sheet"
 //   handleClearRecents drops its toast action                         -> "Clear all recently copied can be undone"
 //   .ig-rail-clear loses min-height (library.css)                     -> "both Clear buttons are tall enough"
+//   the paste note asks for Pro to save                                -> "a Free account pastes an icon and saves it"
 //   the stage caption reads `size` instead of exportPx                -> "the stage caption and the file chip agree"
 //   `copied` stops comparing copiedMark.out with serializedOutput      -> "Copied! clears when the settings change"
 //   the two setIcons([]) lines in doSearch are removed                -> "a search with no match never shows the last results"
@@ -125,6 +126,30 @@ test('Escape in the paste box leaves the box and keeps the editor open', async (
   await box.press('Escape')
   await expect(box, 'the pasted markup is kept').toHaveValue('<svg viewBox="0 0 24 24"></svg>')
   await expect(box).toBeVisible()
+  await ctx.close()
+})
+
+test('a Free account pastes an icon and saves it, and the paste box says so', async ({ browser }) => {
+  const ctx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  watch(page, PERSONA)
+  await signIn(page, { plan: 'free', projects: 1 })
+  await go(page, '/create/icons')
+  await page.getByRole('button', { name: /My icons/i }).first().click()
+  await page.getByRole('button', { name: 'Add icon' }).first().click()
+  const box = page.getByRole('textbox', { name: 'SVG markup' })
+  await expect(box).toBeVisible()
+  // Saving is free up to the project's icon limit, so the note may not ask for Pro.
+  const note = page.locator('.ied-paste .ied-note')
+  await expect(note).toContainText('save it to a project')
+  await expect(note).not.toContainText(/\bPro\b/)
+  await box.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>')
+  await page.getByRole('button', { name: 'Add to stage', exact: true }).click()
+  await page.getByRole('button', { name: 'Save to project', exact: true }).click()
+  await page.locator('.ied-spn .ied-pj').first().click()
+  await expect(page.locator('.ied-spn'), 'the save went through').toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: /Pro/ }), 'no upgrade prompt').toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => Object.values(localStorage).filter((v) => v.includes('M4 12h16')).length), { message: 'the icon was not stored' }).toBeGreaterThan(0)
   await ctx.close()
 })
 

@@ -77,6 +77,17 @@ async function inlinePreview(page, url, host) {
   return page.locator(host)
 }
 
+// Contrast's Preview is on the toolbar from 390 wide and in More below that.
+async function contrastPreview(page) {
+  await go(page, '/create/contrast')
+  const direct = page.getByRole('button', { name: 'Preview', exact: true })
+  if (!(await direct.isVisible())) {
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Preview', exact: true }).click()
+  } else await direct.click()
+  return page.getByRole('dialog', { name: 'Contrast preview' })
+}
+
 // `file` is the source file that renders <PreviewStage>. `many`: the preview has more than one scene, so a
 // missing tablist is a failure rather than a one-scene preview.
 const PREVIEWS = [
@@ -89,8 +100,7 @@ const PREVIEWS = [
       return page.locator('.tt')
     },
   },
-  { name: 'Contrast inline', file: 'pages/ContrastChecker.jsx', many: true, open: (p) => inlinePreview(p, '/create/contrast', '.cc-frame') },
-  { name: 'Contrast dialog', file: 'components/tool-previews/contrast/ContrastPreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/contrast', '.cc-preview-btn') },
+  { name: 'Contrast dialog', file: 'components/tool-previews/contrast/ContrastPreviewDialog.jsx', many: true, open: contrastPreview },
   {
     name: 'Type Scale dialog', file: 'components/tool-previews/type-scale/TypeScalePreviewDialog.jsx', many: true,
     open: async (page) => { await go(page, '/create/type-scale'); return openTypeScalePreview(page) },
@@ -261,10 +271,9 @@ test.describe('the phone dock reads every scene name in full', () => {
 })
 
 // Scrolling the stage.
-const SCROLL_TOOLS = ['Palette', 'Contrast inline', 'Contrast dialog', 'Type Scale dialog', 'Font Pair', 'Semantic Colour', 'Gradient']
+const SCROLL_TOOLS = ['Palette', 'Contrast dialog', 'Type Scale dialog', 'Font Pair', 'Semantic Colour', 'Gradient']
   .map((name) => PREVIEWS.find((p) => p.name === name))
-// A phone has no Contrast dialog: the inline preview is the only one there.
-const scrollTools = (width) => SCROLL_TOOLS.filter((p) => width >= 768 || p.name !== 'Contrast dialog')
+const scrollTools = () => SCROLL_TOOLS
 
 async function openStage(page, preview) {
   const root = await preview.open(page)
