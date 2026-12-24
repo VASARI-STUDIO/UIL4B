@@ -1,0 +1,55 @@
+/* The opening demo on a phone (components/home/phone/PhoneDemo.jsx). It fills the box the hero
+   leaves between the two bars, so nothing here sets a height. Colours are the slot's --hl-* set. */
+.phd { display: flex; flex-direction: column; height: 100%; color: var(--hl-ink); background: var(--hl-frame); text-align: left; }
+.phd button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.phd :focus-visible { outline-offset: -3px; }
+
+.phd-bar { flex: none; display: flex; height: 44px; padding: 0 4px; }
+.phd-bar > div { flex: 1; display: flex; }
+.phd-bar [role="tab"] { position: relative; flex: 1; font-size: 14px; color: rgba(var(--hl-ink-rgb), .64); }
+.phd-bar [aria-selected="true"] { color: var(--hl-ink); font-weight: 500; }
+.phd-bar [aria-selected="true"]::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: currentColor; }
+.phd-bar .phd-pause { flex: 0 0 44px; display: grid; place-items: center; }
+
+.phd-view { flex: 1; min-height: 0; animation: phd-in 240ms ease-out; }
+.phd-view > * { height: 100%; animation: phd-in 240ms ease-out; }
+@keyframes phd-in { from { opacity: 0; } }
+
+.phd-cols { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) 1.12fr; }
+.phd-cols button { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12px 2px 12px 8px; text-align: left; transition: background-color 420ms cubic-bezier(.23, 1, .32, 1), color 200ms; }
+.phd-cols button:first-child { padding-left: 14px; }
+.phd-cols b { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.phd-cols code { display: block; font: 500 11px/1.35 "Geist Mono", ui-monospace, monospace; }
+
+.phd-icons { display: grid; grid-template-columns: 1.35fr 1fr; }
+.phd-icons > div { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; }
+.phd-icons button { display: grid; place-items: center; border-radius: 12px; font-size: 26px; transition: background-color 160ms; }
+.phd-icons button[aria-pressed="true"] { background: rgba(var(--hl-ink-rgb), .1); }
+.phd-icons > span { display: grid; place-items: center; background: #F5F5F2; color: #2A60E8; font-size: 104px; }
+.phd-icons .sp-ph { display: block; }
+
+.phd-type { display: flex; flex-direction: column; justify-content: space-between; padding: 16px; background: #F5F5F2; color: #0F0F10; }
+.phd-type p { margin: 0; font-size: 16px; line-height: 1.45; }
+.phd-type p:first-child { max-width: 6em; font-size: 46px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+.phd-type p:last-child { font: 500 13px/1.4 var(--hm-font); color: #55554F; }
+
+.phd-export { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+.phd-export img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 10px; background: var(--hl-card); animation: phd-in 240ms ease-out; outline: 1px solid var(--hl-img-line); outline-offset: -1px; }
+.phd-export a { flex: none; display: grid; place-items: center; height: 44px; border: 1px solid rgba(var(--hl-ink-rgb), .18); border-radius: 999px; font-size: 15px; font-weight: 500; text-decoration: none; }
+.hh-slot .phd-export a { background: transparent; color: var(--hl-ink); }
+
+@media (max-width: 374px) {
+  .phd-bar [role="tab"] { font-size: 13px; }
+  .phd-cols button { padding-left: 6px; }
+  .phd-cols button:first-child { padding-left: 8px; }
+  .phd-cols b { font-size: 12px; }
+  .phd-cols code { font-size: 10.5px; }
+  .phd-icons > span { font-size: 80px; }
+  .phd-type p:first-child { font-size: 38px; }
+}
+/* A short first screen: the words keep their room by giving up the paragraph. */
+@media (max-height: 570px) { .phd-type p:nth-child(2) { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .phd * { animation: none !important; transition: none !important; }
+}
+html[data-reduced-motion="true"] .phd * { animation: none !important; transition: none !important; }

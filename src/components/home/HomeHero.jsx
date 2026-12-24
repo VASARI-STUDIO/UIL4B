@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { SPECTRUM_HERO, SPECTRUM_HERO_SUB } from '../spectrum/spectrumHero'
 import SpectrumSearch from '../spectrum/SpectrumSearch'
 import { useAutoplaySlot } from './useAutoplaySlot'
-import { LOOP_SIZES, useLoopSize } from './heroLoopSize'
+import { loopFrame, useLoopSize } from './heroLoopSize'
 import ChunkBoundary from './ChunkBoundary'
 
 const HeroLoop = lazy(() => import('./HeroLoop'))
@@ -20,7 +20,8 @@ const HeroLoop = lazy(() => import('./HeroLoop'))
 //
 // The search is the page's command bar: while it is mounted it owns Ctrl/Cmd+K
 // (the nav's palette stands down for that chord and keeps "/"). It follows the
-// loop, so the product is on the first screen at every width.
+// loop, so the product is on the first screen at every width. A phone draws no
+// search here: the top bar has it, and Ctrl/Cmd+K stays with the nav's palette.
 //
 // The loop's frame (`.hh-slot`) is the element the page's autoplay owner
 // watches. It is sized by CSS from the first paint, and the loop module that
@@ -30,10 +31,9 @@ const HeroLoop = lazy(() => import('./HeroLoop'))
 
 /** The loop's panel with nothing drawn in it: what the frame holds when the loop's code did not arrive. */
 function LoopStandIn({ size, onReady }) {
-  const { width, height } = LOOP_SIZES[size] || LOOP_SIZES.wide
   // The stand-in is all there will be, so the frame may enter around it.
   useEffect(() => { onReady() }, [onReady])
-  return <div className="hh-loop" data-size={size} style={{ width, height }} aria-hidden="true" />
+  return <div className="hh-loop" data-size={size} style={loopFrame(size)} aria-hidden="true" />
 }
 
 export default function HomeHero() {
@@ -83,10 +83,15 @@ export default function HomeHero() {
           </ChunkBoundary>
         </div>
       </figure>
-      <p className="sr-only" id="hh-search-label">Search every tool</p>
-      <div className="hh-search">
-        <SpectrumSearch labelledBy="hh-search-label" />
-      </div>
+      {/* A phone has the top bar's search a thumb away, and its first screen is the demo's. */}
+      {size !== 'phone' && (
+        <>
+          <p className="sr-only" id="hh-search-label">Search every tool</p>
+          <div className="hh-search">
+            <SpectrumSearch labelledBy="hh-search-label" />
+          </div>
+        </>
+      )}
     </section>
   )
 }

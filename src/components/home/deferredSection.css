@@ -45,77 +45,26 @@
 @media (max-width: 797px) { .dsh-try { min-height: 4655px; } }
 @media (max-width: 786px) { .dsh-plans { min-height: 2109px; } }
 @media (max-width: 784px) { .dsh-examples { min-height: 1544px; } }
-@media (max-width: 767px) { .dsh-bookmarks { min-height: 661px; } .dsh-try { min-height: 1813px; } .dsh-exports { min-height: 2023px; } .dsh-examples { min-height: 1155px; } .dsh-plans { min-height: 1511px; } }
-@media (max-width: 749px) { .dsh-examples { min-height: 1135px; } }
-@media (max-width: 734px) { .dsh-try { min-height: 1793px; } }
-@media (max-width: 731px) { .dsh-exports { min-height: 2003px; } .dsh-examples { min-height: 1114px; } }
-@media (max-width: 713px) { .dsh-examples { min-height: 1094px; } }
-@media (max-width: 701px) { .dsh-try { min-height: 1772px; } }
-@media (max-width: 695px) { .dsh-exports { min-height: 1983px; } .dsh-examples { min-height: 1074px; } }
-@media (max-width: 677px) { .dsh-examples { min-height: 1054px; } }
-@media (max-width: 668px) { .dsh-try { min-height: 1751px; } }
-@media (max-width: 659px) { .dsh-exports { min-height: 1967px; } .dsh-examples { min-height: 1033px; } }
-@media (max-width: 641px) { .dsh-examples { min-height: 1013px; } }
-@media (max-width: 635px) { .dsh-try { min-height: 1731px; } }
-@media (max-width: 632px) { .dsh-exports { min-height: 1992px; } }
-@media (max-width: 631px) { .dsh-exports { min-height: 1997px; } }
-@media (max-width: 623px) { .dsh-examples { min-height: 993px; } }
-@media (max-width: 605px) { .dsh-examples { min-height: 973px; } }
-@media (max-width: 602px) { .dsh-try { min-height: 1710px; } }
-@media (max-width: 597px) { .dsh-exports { min-height: 1999px; } }
-@media (max-width: 587px) { .dsh-examples { min-height: 952px; } }
-@media (max-width: 569px) { .dsh-try { min-height: 1690px; } .dsh-examples { min-height: 932px; } }
-@media (max-width: 561px) { .dsh-exports { min-height: 1979px; } }
-@media (max-width: 551px) { .dsh-examples { min-height: 912px; } }
-@media (max-width: 536px) { .dsh-try { min-height: 1676px; } }
-@media (max-width: 533px) { .dsh-examples { min-height: 892px; } }
-@media (max-width: 531px) { .dsh-plans { min-height: 1535px; } }
-@media (max-width: 525px) { .dsh-exports { min-height: 1958px; } }
-@media (max-width: 515px) { .dsh-examples { min-height: 871px; } }
-@media (max-width: 500px) { .dsh-try { min-height: 1695px; } }
-@media (max-width: 497px) { .dsh-examples { min-height: 851px; } }
-@media (max-width: 490px) { .dsh-try { min-height: 1707px; } }
-@media (max-width: 489px) { .dsh-exports { min-height: 1948px; } }
-@media (max-width: 482px) { .dsh-plans { min-height: 1556px; } }
-@media (max-width: 479px) { .dsh-examples { min-height: 831px; } }
-@media (max-width: 472px) { .dsh-plans { min-height: 1577px; } }
-@media (max-width: 467px) { .dsh-plans { min-height: 1621px; } }
-@media (max-width: 461px) { .dsh-examples { min-height: 811px; } }
-@media (max-width: 452px) { .dsh-exports { min-height: 1976px; } }
-@media (max-width: 450px) { .dsh-plans { min-height: 1642px; } }
-@media (max-width: 446px) { .dsh-try { min-height: 1705px; } }
-@media (max-width: 445px) { .dsh-plans { min-height: 1663px; } }
-@media (max-width: 444px) { .dsh-exports { min-height: 1999px; } }
-@media (max-width: 443px) { .dsh-examples { min-height: 790px; } }
-@media (max-width: 442px) { .dsh-plans { min-height: 1684px; } }
-@media (max-width: 441px) { .dsh-exports { min-height: 2010px; } }
-@media (max-width: 437px) { .dsh-plans { min-height: 1707px; } }
-@media (max-width: 430px) { .dsh-plans { min-height: 1736px; } }
-@media (max-width: 425px) { .dsh-examples { min-height: 770px; } }
-@media (max-width: 416px) { .dsh-exports { min-height: 2028px; } }
-@media (max-width: 413px) { .dsh-try { min-height: 1731px; } }
-@media (max-width: 410px) { .dsh-plans { min-height: 1759px; } }
-@media (max-width: 407px) { .dsh-examples { min-height: 750px; } }
-@media (max-width: 399px) { .dsh-plans { min-height: 1788px; } }
-@media (max-width: 389px) { .dsh-examples { min-height: 733px; } }
-@media (max-width: 384px) { .dsh-plans { min-height: 1811px; } }
+@media (max-width: 767px) { .dsh-bookmarks { min-height: 661px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 828px; } .dsh-plans { min-height: 754px; } }
+@media (max-width: 732px) { .dsh-try { min-height: 1173px; } }
+@media (max-width: 697px) { .dsh-try { min-height: 1152px; } }
+@media (max-width: 662px) { .dsh-try { min-height: 1131px; } }
+@media (max-width: 639px) { .dsh-plans { min-height: 775px; } }
+@media (max-width: 627px) { .dsh-try { min-height: 1110px; } }
+@media (max-width: 592px) { .dsh-try { min-height: 1089px; } }
+@media (max-width: 577px) { .dsh-plans { min-height: 814px; } }
+@media (max-width: 557px) { .dsh-try { min-height: 1068px; } }
+@media (max-width: 525px) { .dsh-exports { min-height: 689px; } }
+@media (max-width: 522px) { .dsh-try { min-height: 1047px; } }
+@media (max-width: 520px) { .dsh-examples { min-height: 867px; } }
+@media (max-width: 487px) { .dsh-try { min-height: 1026px; } }
+@media (max-width: 465px) { .dsh-examples { min-height: 882px; } }
+@media (max-width: 452px) { .dsh-try { min-height: 1005px; } .dsh-exports { min-height: 705px; } }
+@media (max-width: 417px) { .dsh-try { min-height: 984px; } }
 @media (max-width: 383px) { .dsh-bookmarks { min-height: 730px; } }
-@media (max-width: 380px) { .dsh-exports { min-height: 2025px; } }
-@media (max-width: 376px) { .dsh-plans { min-height: 1819px; } }
-@media (max-width: 374px) { .dsh-exports { min-height: 1974px; } .dsh-examples { min-height: 704px; } }
-@media (max-width: 373px) { .dsh-exports { min-height: 1997px; } }
-@media (max-width: 370px) { .dsh-try { min-height: 1772px; } }
-@media (max-width: 363px) { .dsh-plans { min-height: 1843px; } }
-@media (max-width: 359px) { .dsh-bookmarks { min-height: 657px; } .dsh-plans { min-height: 1871px; } }
-@media (max-width: 356px) { .dsh-examples { min-height: 684px; } }
-@media (max-width: 352px) { .dsh-exports { min-height: 2020px; } }
-@media (max-width: 349px) { .dsh-bookmarks { min-height: 730px; } .dsh-try { min-height: 1797px; } }
-@media (max-width: 348px) { .dsh-exports { min-height: 2041px; } }
-@media (max-width: 347px) { .dsh-exports { min-height: 2060px; } }
-@media (max-width: 342px) { .dsh-plans { min-height: 1894px; } }
-@media (max-width: 338px) { .dsh-examples { min-height: 664px; } }
-@media (max-width: 337px) { .dsh-exports { min-height: 2072px; } }
-@media (max-width: 335px) { .dsh-try { min-height: 1833px; } }
-@media (max-width: 332px) { .dsh-try { min-height: 1859px; } }
-@media (max-width: 321px) { .dsh-plans { min-height: 1921px; } }
-@media (max-width: 320px) { .dsh-examples { min-height: 662px; } }
+@media (max-width: 382px) { .dsh-try { min-height: 979px; } }
+@media (max-width: 374px) { .dsh-try { min-height: 938px; } }
+@media (max-width: 359px) { .dsh-bookmarks { min-height: 657px; } }
+@media (max-width: 349px) { .dsh-bookmarks { min-height: 730px; } }
+@media (max-width: 340px) { .dsh-try { min-height: 925px; } }
+@media (max-width: 336px) { .dsh-plans { min-height: 837px; } }

@@ -9,8 +9,10 @@ import DeferredSection from '../components/home/DeferredSection'
 import { useBelowFoldReady } from '../components/home/useBelowFoldReady'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import {
-  loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans, prefetchBelowFold,
+  PHONE, loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans,
+  loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans, prefetchBelowFold,
 } from '../components/home/belowFoldSections'
+import { useMediaOn } from '../components/tools-map/toolIndexHooks'
 import { usePageAnchors } from '../components/spectrum/usePageAnchors'
 // THE FRONT DOOR'S SHEET, SO IT IS RENDER-BLOCKING ON PURPOSE: this page is
 // `/`, the first paint, which must not wait on a chunk. The budget test
@@ -42,10 +44,21 @@ const HomeTry = lazy(loadTry)
 const HomeExports = lazy(loadExports)
 const HomeShowcase = lazy(loadShowcase)
 const HomePlans = lazy(loadPlans)
+// Under 768 the tools, exports, kits and plans are sections of their own (components/home/phone),
+// under the same ids and headings, so every link into the page still lands.
+const PhoneTools = lazy(loadPhoneTools)
+const PhoneExports = lazy(loadPhoneExports)
+const PhoneKits = lazy(loadPhoneKits)
+const PhonePlans = lazy(loadPhonePlans)
 
 export default function Spectrum() {
   usePageAnchors()
   const below = useBelowFoldReady()
+  const phone = useMediaOn(PHONE)
+  const [Tools, tools] = phone ? [PhoneTools, loadPhoneTools] : [HomeTry, loadTry]
+  const [Exports, exportsLoad] = phone ? [PhoneExports, loadPhoneExports] : [HomeExports, loadExports]
+  const [Examples, examples] = phone ? [PhoneKits, loadPhoneKits] : [HomeShowcase, loadShowcase]
+  const [Plans, plans] = phone ? [PhonePlans, loadPhonePlans] : [HomePlans, loadPlans]
   useEffect(() => prefetchBelowFold(), [])
 
   return (
@@ -64,22 +77,22 @@ export default function Spectrum() {
 
         {/* ── Try the tools (slot) ────────────────────────────────────────── */}
         <section id="try" aria-labelledby="try-h">
-          <DeferredSection ready={below} size="try" load={loadTry}><HomeTry /></DeferredSection>
+          <DeferredSection ready={below} size="try" load={tools}><Tools /></DeferredSection>
         </section>
 
         {/* ── Exports: renders its own <section id="exports"> ─────────────── */}
-        <DeferredSection ready={below} holdId="exports" size="exports" load={loadExports}><HomeExports /></DeferredSection>
+        <DeferredSection ready={below} holdId="exports" size="exports" load={exportsLoad}><Exports /></DeferredSection>
 
         {/* ── Examples (slot) ─────────────────────────────────────────────── */}
         <section id="examples" aria-labelledby="examples-h" data-slot="examples">
-          <DeferredSection ready={below} size="examples" load={loadShowcase}><HomeShowcase /></DeferredSection>
+          <DeferredSection ready={below} size="examples" load={examples}><Examples /></DeferredSection>
         </section>
 
-        {/* ── Proof ───────────────────────────────────────────────────────── */}
+        {/* ── Proof: not drawn on a phone, where its links are the footer's Community row ── */}
         <HomeProof />
 
         {/* ── Plans (slot) ────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="plans" size="plans" load={loadPlans}><HomePlans /></DeferredSection>
+        <DeferredSection ready={below} holdId="plans" size="plans" load={plans}><Plans /></DeferredSection>
 
         {/* ── Final call: last child of main. The light behind it is drawn on
             the footer's box, so this section paints nothing of its own. ───── */}
@@ -87,7 +100,7 @@ export default function Spectrum() {
       </main>
       </AutoplayOwner>
 
-      <SpectrumFooter toolkitTo="/projects" home />
+      <SpectrumFooter toolkitTo="/projects" home fold={phone} />
     </div>
   )
 }
