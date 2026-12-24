@@ -9,7 +9,7 @@ const strong = (text) => proFigures(text).filter((run) => run.strong).map((run) 
 test('the figures Pro gives are lifted, and the ones Free gives are not', () => {
   assert.deepEqual(strong('30 generations a day and 300 a month, up from 5 and 40.'), ['30', '300'])
   assert.deepEqual(strong('Any export size from 8 to 1024px, Sharp and Crisp line styles.'), ['8 to 1024px'])
-  assert.deepEqual(strong('All 101 palettes, 100 gradients and 37 brand palettes.'), ['All 101', '100', '37'])
+  assert.deepEqual(strong('All 101 palettes, 37 of them brand palettes, and 100 gradients.'), ['All 101', '37', '100'])
   assert.deepEqual(strong('Unlimited'), ['Unlimited'])
   assert.deepEqual(strong('No “Made with UI L4B” line on any file you hand over.'), [], 'the 4 in the name is not a figure')
   assert.deepEqual(strong('Removed'), [])

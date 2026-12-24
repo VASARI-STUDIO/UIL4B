@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { themeById } from '../../config/exportFormats'
-import { THEME_FACTS, proRows } from '../../config/planFacts'
+import { FREE_ACCOUNT_LINE, THEME_FACTS, proRows } from '../../config/planFacts'
 import { usePrices } from '../../hooks/usePrices'
 import { useProLayer } from '../../contexts/ProLayerContext'
 import { FreeList, ProList } from './PlanLists'
@@ -117,7 +117,7 @@ export default function HomePlans() {
             <FreeList />
             <div className="hpl-freefoot">
               <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-              <p>No account needed to start.</p>
+              <p>{FREE_ACCOUNT_LINE}</p>
             </div>
           </div>
 

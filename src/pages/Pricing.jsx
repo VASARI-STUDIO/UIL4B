@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
@@ -20,7 +20,7 @@ import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 // The offers, cadences and billed lines live in one module that every surface
 // describing Free and Pro reads: Settings, Checkout and the upgrade modal too.
 import {
-  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE,PRO_ROWS, PRO_VALUE,
+  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, FREE_ACCOUNT_LINE, MADE_WITH_LINE, PRO_ROWS, PRO_VALUE,
   canCheckout, perMonth, priceState, priceStateCopy, resolveOffers, subscriptionCadence,
   THEME_FACTS,
 } from '../config/planFacts'
@@ -58,6 +58,8 @@ const NBSP = ' '
 // A plain line with no price claim, so it stays true whatever the live price or currency is.
 const HEADLINE = PAGE_HEADINGS['/plans']
 
+// Someone already on Pro is not told to upgrade.
+const PRO_HEADLINE = 'You’re on Pro. Every kit and tool is yours.'
 const HERO_LEAD = `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, unlimited projects and exports without the ${MADE_WITH_LINE}.`
 
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
@@ -476,7 +478,7 @@ export default function Pricing() {
         <div className="hpl-freefoot">
           {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
           <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-          {!user && <p>You don’t need an account to start.</p>}
+          {!user && <p>{FREE_ACCOUNT_LINE}</p>}
         </div>
       </div>
       <FreeList />
@@ -551,7 +553,8 @@ export default function Pricing() {
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
           {hasAction && <div className="pa-cta">{proCta}</div>}
           <div key={`foot-${fxKey}`} className={`pa-foot${fx}`}>
-            <p>{foot1}</p>
+            {/* A sentence that does not fit moves down whole. */}
+            <p>{(foot1.match(/[^.]+\./g) || []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
             <p>{foot2}</p>
           </div>
         </div>
@@ -580,8 +583,8 @@ export default function Pricing() {
 
       <main id="main" tabIndex={-1}>
         <header className="pa-wrap pa-head">
-          <h1 className="pa-h1" id="pricing-h1">{HEADLINE}</h1>
-          <p className="pa-lead">{HERO_LEAD}</p>
+          <h1 className="pa-h1" id="pricing-h1">{isPro ? PRO_HEADLINE : HEADLINE}</h1>
+          <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
           {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
         </header>
 

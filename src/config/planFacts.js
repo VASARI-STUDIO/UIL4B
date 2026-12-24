@@ -263,7 +263,7 @@ export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} kits, with
 export const PRO_POINTS = Object.freeze([
   `${AI.pro.daily} AI generations a day, ${AI.pro.monthly} a month`,
   `All ${SYSTEMS_TOTAL} colour systems, plus HCT editing`,
-  PROMPT_LIBRARY_OPEN ? 'Every palette, gradient, prompt and brand palette' : 'Every palette, gradient and brand palette',
+  PROMPT_LIBRARY_OPEN ? 'Every palette, gradient and prompt, brand palettes included' : 'Every palette and gradient, brand palettes included',
   `${capitalise(joinAnd(PAID_PACK_WORDS))} icons, in any size and line style`,
   'Unlimited saved projects and custom icons',
   `${proDocumentsLine()}, and no ${MADE_WITH_LINE} on anything`,
@@ -301,6 +301,9 @@ export const freeLines = () => Object.freeze([
 ])
 export const FREE_LINES = freeLines()
 
+/** Said beside Free's button to a signed-out reader: the tools open without an account, and what a free one adds. */
+export const FREE_ACCOUNT_LINE = `Start without an account. A free one adds downloads, saving, AI and ${LIBRARY_CAP} of each library.`
+
 // Nothing free in full: every theme is Pro's to add, so the line names them without a count.
 const PRO_ADDS_ALL = PRO_ADDED_THEMES.length === THEME_COUNT
 // ships with the export themes
@@ -330,7 +333,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
     `${AI.pro.daily} generations a day and ${AI.pro.monthly} a month, up from ${AI.free.daily} and ${AI.free.monthly}.`,
   ),
   proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus sliders to tune each colour.`),
-  proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`),
+  proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.brandPalettes} of them brand palettes, and ${LIBRARY_TOTALS.gradients} gradients.`),
   proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library.`),
   proRow('saves', 'infinity', 'Unlimited saves', 'Projects and custom icons, kept in your account with no cap.'),
 ].map((row) => [row.id, row])))

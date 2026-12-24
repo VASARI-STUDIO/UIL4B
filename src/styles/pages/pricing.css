@@ -188,7 +188,8 @@
 .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 5; margin-top: 24px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 768px) {
-  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* The same columns and gap as the pictures under it, so the price starts on the second picture's edge. */
+  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 3; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; }
   /* Level with the button beside it. */
@@ -203,7 +204,8 @@
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
-.pricing .pa-foot p { margin: 0; text-wrap: balance; }
+.pricing .pa-foot p { margin: 0; text-wrap: pretty; }
+.pricing .pa-sentence { display: inline-block; }
 
 .pricing .pa-proline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .pricing .pa-price {

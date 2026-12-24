@@ -42,6 +42,8 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
+    await expect(page.getByRole('heading', { level: 1 }), 'a subscriber is told to upgrade').toHaveText('You’re on Pro. Every kit and tool is yours.')
+    await expect(page.locator('.pa-lead')).toHaveText(/^You have all four kits/)
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$48')
     await expect(pro(page).locator('.pa-per')).toHaveText('a year')
   })
@@ -81,6 +83,7 @@ test.describe('the comparison head offers checkout only for a live price on a Fr
     await signIn(page, { plan: 'free' })
     await go(page, '/plans')
     await expectRendered(page)
+    await expect(page.getByText(/Start without an account/), 'someone with an account is offered one').toHaveCount(0)
     await expect(page.locator('thead a.pl-pill')).toHaveCount(1)
     await expect(page.locator('thead a.pl-pill')).toHaveAttribute('href', '/checkout?plan=yearly')
   })
