@@ -473,3 +473,38 @@ test('All pages keeps the focus it was pressed with, and an A4 pair says which p
   await page.waitForTimeout(150)
   await expect(all).toBeFocused()
 })
+
+for (const [width, height] of [[320, 568], [340, 640]]) {
+  test(`at ${width} wide, every button that turns the page is whole and nothing shifts`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await panel.locator('.xk-pg').first().click()
+    const pager = panel.getByRole('group', { name: 'Page' })
+    for (const name of ['All pages', 'Previous page', 'Next page']) {
+      const box = await pager.getByRole('button', { name, exact: true }).boundingBox()
+      expect(box.x, name).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, name).toBeLessThanOrEqual(width)
+    }
+    await pager.getByRole('button', { name: 'Next page' }).click()
+    expect(await panel.locator('.xk-st').evaluate((el) => el.scrollLeft)).toBe(0)
+  })
+}
+
+for (const [width, height] of [[390, 664], [390, 600]]) {
+  test(`at ${width}x${height} the pages themselves get half the screen, and no page count is promised before login`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await expect(mine(panel)).toHaveCount(1)
+    expect((await panel.locator('.xk-sv').boundingBox()).height).toBeGreaterThanOrEqual(height * 0.5)
+    await expect(panel.locator('.xk-seeall')).toHaveText('All pages')
+    await whose(panel).getByRole('button', { name: /Sample/ }).click()
+    await expect(panel.locator('.xk-seeall')).toHaveText(/^All \d+ pages$/)
+    // The last pages scroll clear of the switches that float over them.
+    await panel.locator('.xk-sv').evaluate((el) => { el.scrollTop = el.scrollHeight })
+    const last = await panel.locator('.xk-pg').last().boundingBox()
+    const row = await panel.locator('.xk-row').boundingBox()
+    expect(last.y + last.height).toBeLessThanOrEqual(row.y + 1)
+  })
+}

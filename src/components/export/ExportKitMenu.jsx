@@ -185,8 +185,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const full = !desk && view === 'all' && !one
   const phoneEdit = !desk && view === 'edit'
   const count = pages || kit.sample.names.length
-  const brandWords = mine ? 'Log in for your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
-  const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{brandWords === DRAWING ? DRAWING : `${count} pages. ${brandWords}`}</span></> : 'Edit content'
+  const brandWords = mine ? 'Log in for the rest in your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
+  const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.

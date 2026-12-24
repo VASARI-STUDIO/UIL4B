@@ -50,6 +50,8 @@ const PLAIN_SAMPLE = 'Sample pages, in our brand'
 export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName, sampleName }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
+  const stRef = useRef(null)
+  const { h: stage } = useBox(stRef)
   const a4 = shape === 'a4-portrait'
   const size = KIT_SHAPES[shape]
 
@@ -68,9 +70,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
   // A phone or tablet with room for a whole wide page and a good part of the next runs down too, so nothing is cut to a sliver.
-  const roomy = !a4 && !desk && (phone ? height >= ((width - 32) * size.h) / size.w + 72 : height >= 360)
+  const roomy = !a4 && !desk && (phone ? stage >= ((width - 32) * size.h) / size.w + 100 : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
+  // On a phone the pages run on behind the switches, and a chip on the first sample page says what the line of words says elsewhere.
+  const float = phone && every && !full
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
   const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
@@ -214,6 +218,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           >
             {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
+            {float && yours > 0 && i === 1 && <span className="xk-chip" aria-hidden="true">Sample</span>}
           </button>
         ))}
       </div>
@@ -225,7 +230,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   )
 
   return (
-    <section className="xk-st" aria-label="Preview" data-full={full ? '' : undefined}>
+    <section className="xk-st" ref={stRef} aria-label="Preview" data-full={full ? '' : undefined} data-float={float ? '' : undefined}>
       {desk && (
         <div className="xk-sbar">
           {whose}
@@ -244,11 +249,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       )}
       {!desk && !full && (
         <>
-          {!one && about && <p className={`xk-about ${about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
+          {!one && about && <p className={`xk-about ${float || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
           {one > 0 && one === yours && !web && <p className="xk-about">Your colours. This is page {one} of the book</p>}
           <div className="xk-row">
             {whose}
-            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}{drawing ? 'All pages' : `All ${count} pages`}</button>}
+            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}{liveOk || !own ? `All ${count} pages` : 'All pages'}</button>}
             {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
