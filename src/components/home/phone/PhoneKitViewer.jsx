@@ -42,8 +42,8 @@ function KitPage({ kit, n, total }) {
   }
   const src = samplePageUrl(kit, '16x9', n)
   return (
-    <div className="phv-frame" ref={frame} data-large={large || undefined} style={{ '--large': LARGE }}>
-      <button type="button" aria-pressed={large} onClick={onTap}>
+    <div className="phv-frame" ref={frame} data-large={large || undefined}>
+      <button type="button" aria-pressed={large} style={large ? { width: `${LARGE * 100}%` } : undefined} onClick={onTap}>
         <span className="sr-only">Make larger: </span>
         <img
           className="phv-page"

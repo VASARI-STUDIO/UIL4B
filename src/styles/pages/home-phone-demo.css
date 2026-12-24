@@ -4,7 +4,7 @@
 .phd { height: 100%; background: var(--hl-frame); }
 .phd button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .phd :focus-visible { outline-offset: -3px; }
-.phd-bar :focus-visible { border-radius: 10px; }
+.phd .phd-bar button { border-radius: 10px; } /* unseen at rest; the focus outline follows it */
 
 /* The palette lands on the same five columns the still frame shows, so it doesn't fade. */
 .phd-view > :not(.phd-cols) { animation: phd-in 240ms ease-out; }

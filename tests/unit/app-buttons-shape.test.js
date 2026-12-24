@@ -53,6 +53,8 @@ const KEEP = {
     'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'ic-menu-row', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
+    // the phone homepage's four tool rows: a full-width name that opens a panel; its corners only show in the focus outline
+    'pho-row',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
     // the template card's shared class

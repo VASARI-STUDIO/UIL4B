@@ -335,22 +335,24 @@ const WIDTHS = [
 ]
 
 // The home-style footer (the front page, /tools and /mobile) keeps the LEGAL column at every width and has no baseline row of them.
+// Under 768 the front page folds its columns into rows, with the legal links in one line below them.
 const HOME_FOOTER_ROUTES = [['/', 'front page'], ['/tools', '/tools'], ['/mobile', '/mobile']]
 for (const [route, label] of HOME_FOOTER_ROUTES) {
   for (const w of WIDTHS) {
     const touch = w.width <= 768
-    test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the LEGAL column`, async ({ browser }) => {
+    const folded = route === '/' && w.width < 768
+    test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the ${folded ? 'line under the rows' : 'LEGAL column'}`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
       await go(page, route)
       const footer = page.locator('footer.sp-footer')
       await footer.scrollIntoViewIfNeeded()
       for (const [name, href] of LEGAL) {
         await expect(footer.locator(`a[href="${href}"]`), `${name} should be in the page once`).toHaveCount(1)
-        await expect(footer.locator(`.sp-footer-col--legal a[href="${href}"]`), `${name} should sit in the LEGAL column`).toBeVisible()
+        await expect(footer.locator(`${folded ? '.sp-fold-line' : '.sp-footer-col--legal'} a[href="${href}"]`), `${name} is not where it belongs`).toBeVisible()
       }
       await expect(footer.locator('.sp-footer-legal-links'), 'the baseline row of legal links is back on the page').toHaveCount(0)
       await expect(footer.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
-      await expect(footer.locator('.sp-footer-col--legal .sp-footer-col-h')).toHaveText('Legal')
+      if (!folded) await expect(footer.locator('.sp-footer-col--legal .sp-footer-col-h')).toHaveText('Legal')
       await ctx.close()
     })
   }

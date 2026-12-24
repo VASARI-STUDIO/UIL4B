@@ -27,8 +27,7 @@
 
 /* ── tools ── */
 .pho-list { margin-top: 20px; }
-.pho .pho-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.025em; text-align: left; color: var(--hm-ink-2); transition: color 160ms; }
-.pho .pho-row:focus-visible { border-radius: 10px; }
+.pho .pho-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; border-radius: 10px; font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.025em; text-align: left; color: var(--hm-ink-2); transition: color 160ms; }
 .pho .pho-row[aria-expanded="true"], .pho .pho-row:active { color: var(--hm-ink); }
 .pho-panel { margin: 4px 0 12px; padding: 12px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); animation: pho-in 220ms cubic-bezier(.23, 1, .32, 1); }
 @keyframes pho-in { from { opacity: 0; transform: translateY(-6px); } }
@@ -128,7 +127,7 @@
 .phv-frame { overflow: hidden; margin-bottom: 8px; scrollbar-width: none; }
 .phv-frame[data-large] { overflow-x: auto; overscroll-behavior-x: contain; }
 .phv-frame button { display: block; width: 100%; cursor: zoom-in; }
-.phv-frame[data-large] button { width: calc(100% * var(--large)); cursor: zoom-out; }
+.phv-frame[data-large] button { cursor: zoom-out; }
 .phv-page { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--hm-well); }
 .phv-page--msg { margin-bottom: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .phv .phv-page--msg .pho-btn { width: auto; }
