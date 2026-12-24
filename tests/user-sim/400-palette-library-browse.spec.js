@@ -42,7 +42,7 @@ test.describe('palette library, desktop', () => {
 
     await search.fill('zzzz no such palette')
     await expect(page.locator(CARD)).toHaveCount(0)
-    const empty = page.getByRole('status').filter({ hasText: 'No palettes match that combination.' })
+    const empty = page.getByRole('status').filter({ hasText: 'No palettes match “zzzz no such palette”.' })
     await expect(empty).toBeVisible()
     await expect(empty).toContainText('Try a broader search, or clear the search to see every palette.')
 

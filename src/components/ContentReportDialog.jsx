@@ -94,6 +94,8 @@ function ReportForm({ target, onClose }) {
       // Focus the first field in the order it is read.
       const first = ['reason', 'details', 'email', 'goodFaith'].find(k => check.errors[k])
       ;({ reason: firstRadioRef, details: detailsRef, email: emailRef, goodFaith: faithRef })[first]?.current?.focus()
+      // The buttons stay put under the form, so the message is brought clear of them.
+      requestAnimationFrame(() => dialogRef.current?.querySelector('.fb-error')?.scrollIntoView({ block: 'nearest' }))
       return
     }
     const payload = buildReportPayload({ target, reasonId, details, email: contact, accountEmail, goodFaith })
@@ -152,6 +154,7 @@ function ReportForm({ target, onClose }) {
 
             <fieldset className="rp-reasons" aria-describedby={errors.reason ? 'rp-reason-error' : undefined}>
               <legend className="fb-label">Why are you reporting it? <span className="fb-required" aria-hidden="true">*</span></legend>
+              {errors.reason && <p className="fb-error" id="rp-reason-error" role="alert">{errors.reason}</p>}
               {REPORT_REASONS.map((r, i) => (
                 <label key={r.id} className={`rp-opt${reasonId === r.id ? ' on' : ''}`}>
                   <input
@@ -169,7 +172,6 @@ function ReportForm({ target, onClose }) {
                   </span>
                 </label>
               ))}
-              {errors.reason && <p className="fb-error" id="rp-reason-error" role="alert">{errors.reason}</p>}
             </fieldset>
 
             <div className="fb-field">

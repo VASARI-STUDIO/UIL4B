@@ -210,9 +210,7 @@ test.describe('the per-swatch quick tools', () => {
       await swap.focus()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('menu', { name: /^Swap / })).toBeVisible()
-      await page.keyboard.press('Tab') // Remove
-      await page.keyboard.press('Tab') // More actions — the menu is built after it
-      await page.keyboard.press('Tab') // the first direction
+      await page.keyboard.press('Tab') // the first direction: the menu follows its button
       expect(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'focus is on a menu item').toBe('menuitem')
 
       await page.keyboard.press(how)

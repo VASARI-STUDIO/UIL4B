@@ -374,7 +374,7 @@
     flex-wrap: nowrap;
     align-items: center;
     box-sizing: border-box;
-    height: 54px;
+    min-height: 54px;
     margin: calc(var(--tl-gap) * -1) calc(var(--tl-pad) * -1) 0;
     padding: 4px var(--tl-pad);
     border-bottom: 1px solid var(--tl-line);
@@ -386,6 +386,7 @@
 }
 
 @media (max-width: 767px) and (min-height: 480px) {
+  .arc-page .rc-result-dims--empty { font-size: 14px; font-weight: 500; line-height: calc(18em / 14); color: var(--err-strong, var(--err)); }
   .arc-page .rc-result-dims { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) - 1px); z-index: 5; }
   .arc-page .arc-panel :is(input, button) { scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + 72px); }
 }
@@ -433,4 +434,15 @@
 @media (max-width: 420px) {
   .arc-page .tl-pills.rc-tabs { gap: 4px; }
   .arc-page .tl-pills.rc-tabs .tl-pill { min-width: 0; padding-inline: 4px; }
+}
+
+/* Large phone text: the choices wrap and the result drops under its fields, so every number reads whole. */
+@media (max-width: 767px) {
+  .arc-page .arc-panel { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .arc-page .tl-pills--block { flex-wrap: wrap; }
+    .arc-page .tl-pills--block .tl-pill { flex: 1 1 auto; }
+    .arc-page .rc-ratio-row { flex-wrap: wrap; }
+    .arc-page .rc-ratio-row input { flex: 1 0 3.4em; }
+  }
 }

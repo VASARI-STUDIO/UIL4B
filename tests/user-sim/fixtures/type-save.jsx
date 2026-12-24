@@ -62,7 +62,6 @@ function Panel({ id, used, note }) {
           <SaveTypeSystemMenu
             quota={quota}
             projects={PROJECTS}
-            isPro={false}
             label="this type scale"
             summary="18px base on a 1.25 ratio, Inter and Inter."
             name={name}

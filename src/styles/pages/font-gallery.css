@@ -643,6 +643,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   border-block: 1px solid var(--tl-line);
   border-radius: 0;
 }
+.fg-page .fg-empty > svg { display: none; }
+.fg-page .fg-empty .lbry-empty-clear { min-height: 44px; padding-inline: 20px; border: 1px solid var(--tl-line); background: transparent; color: var(--tl-ink); font-size: 14px; font-weight: 500; }
+@media (hover: hover) { .fg-page .fg-empty .lbry-empty-clear:hover { background: var(--tl-wash); } }
 
 /* No transitions at all under reduced motion: the wake switches at once. */
 html[data-reduced-motion="true"] .fg-page .fg-card-skeleton::after { animation: none; }
@@ -952,15 +955,21 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
 html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet-x { transition: none; }
 .fg-page .fg-sheet-x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--tl-ink); background: color-mix(in srgb, var(--tl-ink) 6%, var(--tl-card)); border: 0; border-radius: 999px; cursor: pointer; transition: background-color var(--dur-1) var(--ease-standard); }
 .fg-page .fg-sheet-body { display: grid; flex: 1 1 auto; gap: 20px; min-height: 0; padding: 12px max(20px, env(safe-area-inset-right, 0px)) 20px max(20px, env(safe-area-inset-left, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+/* A fade over the last rows, only while more sit below, so a cut row reads as more to scroll and not as the end.
+   Sticky on the body's edge. The margin gives back its height, and the grid gap it adds stands in for the bottom padding. */
+.fg-page .fg-sheet-body { --fg-sheet-fade: 48px; scroll-padding-block-end: var(--fg-sheet-fade); }
+.fg-page .fg-sheet-body[data-more="true"] { padding-bottom: 0; }
+.fg-page .fg-sheet-body[data-more="true"]::after { content: ""; position: sticky; bottom: 0; z-index: 1; height: var(--fg-sheet-fade); margin-top: calc(-1 * var(--fg-sheet-fade)); pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--tl-card) 0%, transparent), var(--tl-card)); }
 .fg-page .fg-sheet-group { display: grid; gap: 10px; min-width: 0; }
 .fg-page .fg-sheet-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .fg-page .fg-sheet-k { font-size:calc(13px * var(--ws-t,1)); line-height: 1.3; color: var(--tl-soft); }
 .fg-page .fg-sheet-v { font-size:calc(13px * var(--ws-t,1)); color: var(--tl-soft); font-variant-numeric: tabular-nums; }
-.fg-page .fg-sheet-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Three across; fewer when the phone's text is large. */
+.fg-page .fg-sheet-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.2em, (100% - 16px) / 3)), 1fr)); gap: 8px; }
 .fg-page .fg-sheet-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .fg-page .fg-sheet-btn {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 6px 20px;
   font-family: var(--font);
   font-size:calc(15px * var(--ws-t,1));
   font-weight:560;
@@ -1026,6 +1035,12 @@ html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet
 .fg-page .fg-sheet-field::placeholder { color: var(--tl-dim); }
 .fg-page .fg-sheet-foot { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--tl-line); }
 .fg-page .fg-sheet-btn { min-height: 48px; }
+/* Large phone text: the two buttons stack, so their words stay inside the pill. */
+.fg-page .fg-sheet { container-type: inline-size; }
+@container (max-width: 17em) {
+  .fg-page .fg-sheet-foot { flex-wrap: wrap; gap: 8px; }
+  .fg-page .fg-sheet-foot .fg-sheet-btn { flex: 1 1 100%; }
+}
 
 /* While the preview text is being typed the sheet shrinks to its field, so the
    keyboard leaves room to see the bands change behind a thinner scrim. */
@@ -1228,8 +1243,8 @@ html .fg-page .fg-chips { animation-duration: auto !important; }
   .fg-page .tl-toolbar .fg-filt:not(:has(.fg-filt-badge)) { width: 44px; }
 }
 /* Category pills in the Filters sheet carry their count. */
-.fg-page .fg-sheet-pill--cat { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 4px; min-height: 44px; line-height: 18px; }
-.fg-page .fg-sheet-pill--cat em { font-style: normal; font-size:calc(12px * var(--ws-t,1)); line-height: 14px; font-weight: 400; color: var(--fg-pill-sub); font-variant-numeric: tabular-nums; }
+.fg-page .fg-sheet-pill--cat { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 4px; min-height: 44px; line-height: calc(18em / 14); }
+.fg-page .fg-sheet-pill--cat em { font-style: normal; font-size:calc(12px * var(--ws-t,1)); line-height: calc(14em / 12); font-weight: 400; color: var(--fg-pill-sub); font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
   .fg-page .fg-chip[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--tl-ink) 10%, var(--tl-page)); }
 }

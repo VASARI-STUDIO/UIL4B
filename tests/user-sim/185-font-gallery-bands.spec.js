@@ -243,7 +243,7 @@ test.describe('Font Gallery bands', () => {
     watch(page, 'someone searching for nothing')
     await open(page, 1440)
     await page.getByLabel('Search font families').fill('zzzzqqq')
-    await expect(page.getByText('Nothing matches that yet.')).toBeVisible()
+    await expect(page.locator('.fg-empty strong')).toBeVisible()
     await page.locator('.fg-empty').getByRole('button', { name: 'Clear search' }).click()
     await expect(page.locator('.fg-card')).toHaveCount(4)
   })

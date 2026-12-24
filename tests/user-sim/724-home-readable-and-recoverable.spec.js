@@ -219,3 +219,24 @@ test('three picked fonts are named in full from 768 to 1440', async ({ page }) =
   }
   expect(cut).toEqual([])
 })
+
+for (const width of [768, 1440]) {
+  test(`a link to a section focuses its heading without drawing a box round it, ${width}px`, async ({ context }) => {
+    let page
+    const box = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)
+    for (const [hash, heading] of [['top', '#top'], ['bookmarks', '#bm-h'], ['try', '#try-h'], ['exports', '#exports-h'], ['examples', '#examples-h'], ['plans', '#plans-h'], ['start', '#start-h']]) {
+      // A page of its own each time, so every link is an arrival.
+      await page?.close()
+      page = await context.newPage()
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, `/#${hash}`)
+      await expect(page.locator(heading)).toBeFocused({ timeout: 15000 })
+      // Mutation: drop the :focus rule in home-tokens.css.
+      expect(await box(), `#${hash} draws a box`).toBe('none')
+    }
+    // The ring still shows on something you can press.
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement.matches('a, button'))).toBe(true)
+    expect(await box(), 'a control lost its ring').not.toBe('none')
+  })
+}

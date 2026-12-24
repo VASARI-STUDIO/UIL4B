@@ -271,6 +271,25 @@ for (const [width, by] of [[390, 2], [360, 2], [320, 2], [390, 1.35], [320, 1.35
   })
 }
 
+test('a link to a section focuses its heading without drawing a box round it', async ({ browser }) => {
+  const { ctx, page: first } = await phone(browser, { loaded: false })
+  let page = first
+  const box = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)
+  for (const [hash, heading] of [['top', '#top'], ['bookmarks', '#bm-h'], ['try', '#try-h'], ['exports', '#exports-h'], ['examples', '#examples-h'], ['plans', '#plans-h'], ['start', '#start-h']]) {
+    await page.close()
+    page = await ctx.newPage()
+    await go(page, `/home#${hash}`)
+    await expect(page.locator(heading)).toBeFocused({ timeout: 15000 })
+    // Mutation: drop the :focus rule in home-phone.css.
+    await expect.poll(box, { message: `#${hash} draws a box` }).toBe('none')
+  }
+  // The box still shows on something you can press.
+  await page.keyboard.press('Tab')
+  expect(await page.evaluate(() => document.activeElement.matches('a, button'))).toBe(true)
+  expect(await box(), 'a control lost its focus mark').not.toBe('none')
+  await ctx.close()
+})
+
 test('Exports copies the ramp and the type scale in the format picked', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   const section = page.locator('#exports')

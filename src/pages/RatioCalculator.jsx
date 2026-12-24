@@ -482,6 +482,21 @@ export default function RatioCalculator({ onCopy }) {
   // rest, and eases to a new ratio by FLIP: it starts scaled to the old shape and
   // the transform transition takes it to none. Under reduced motion the
   // transition is off and it lands at once.
+  // The pinned size sits under the toolbar, whose title wraps when the phone's text is large, so its real height is used.
+  const outRef = useRef(null)
+  useEffect(() => {
+    const page = outRef.current?.closest('.arc-page')
+    const bar = page?.querySelector('.tl-toolbar')
+    if (!bar) return undefined
+    const measure = () => {
+      page.style.removeProperty('--tl-bar-h')
+      const set = parseFloat(getComputedStyle(page).getPropertyValue('--tl-bar-h')) || 0
+      if (bar.offsetHeight > set + 2) page.style.setProperty('--tl-bar-h', `${bar.offsetHeight}px`)
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(bar)
+    return () => watch.disconnect()
+  }, [])
   const frameRef = useRef(null)
   const lastVis = useRef(null)
   useLayoutEffect(() => {
@@ -647,7 +662,7 @@ export default function RatioCalculator({ onCopy }) {
       <ToolGrid className="arc-grid">
         <ToolMain className="arc-main">
           {/* The answer: the shape at its true proportions, then the numbers. */}
-          <div className="arc-stage rc-vis-panel">
+          <div ref={outRef} className="arc-stage rc-vis-panel">
             <div className="rc-vis-head">
               <span className="tl-sec-label">Shape preview</span>
               {orientation && <span className="rc-vis-tag">{orientation}</span>}
@@ -669,8 +684,9 @@ export default function RatioCalculator({ onCopy }) {
             </div>
           </div>
 
-          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing. */}
-          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true"><span className="rc-times">–</span><span className="rc-times">×</span><span className="rc-times">–</span></div>}
+          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing,
+              and says what is missing: the message beside the field can sit under the Copy bar. */}
+          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true">{validRatio ? knownError : ratioError}</div>}
 
           {out && diag && (
             <div className="rc-out">
