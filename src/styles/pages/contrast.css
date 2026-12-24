@@ -220,6 +220,7 @@
   .cc .cc-details-panel .tf-panel-h { padding-top: 12px; }
   .cc .cc-panel-ico { order: -1; flex: none; align-self: flex-start; margin-top: 1px; }
   .cc-pop[data-pop-fixed="true"] .cpk-swatches { grid-template-columns: repeat(5, 1fr); }
+  .cc-pop[data-pop-fixed="true"] .cpk-swatch { width: 100%; height: 44px; aspect-ratio: auto; }
   .cc-check { min-height: 40px; font-size: 15px; }
   .cc .cc-levels { min-height: 44px; }
   .cc-hint { position: static; order: 1; flex: 0 0 100%; align-items: flex-start; white-space: normal; }
