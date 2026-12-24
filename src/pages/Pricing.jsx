@@ -189,6 +189,8 @@ export default function Pricing() {
   const [open, setOpen] = useState({})
   // Under 768 the Pro list shows its first rows; this opens the rest.
   const [allRows, setAllRows] = useState(false)
+  // The line-by-line comparison repeats the two cards in more detail, so it is closed at rest.
+  const [compareOpen, setCompareOpen] = useState(false)
   // Under 1200 a docked bar carries the Pro action whenever the page's own
   // action is off screen.
   const [barOn, setBarOn] = useState(false)
@@ -306,7 +308,7 @@ export default function Pricing() {
     if (offer.trialDays) {
       if (noTrialOffer?.total != null) detail2 = `Or ${money(noTrialOffer.total)} month to month, charged${NBSP}today.`
     } else if (bestOffer?.total != null && bestOffer.id !== offer.id) {
-      detail2 = `${bestOffer.label} is ${money(perMonth(bestOffer.total, bestOffer.months))} a month${bestOffer.trialDays ? `, with ${bestOffer.trialDays} days${NBSP}free` : ''}.`
+      detail2 = `Or ${money(perMonth(bestOffer.total, bestOffer.months))} a month, billed ${BILLED_EVERY[bestOffer.id]}.`
     }
     foot1 = CANCEL_LINE
     foot2 = STRIPE_LINE
@@ -556,7 +558,22 @@ export default function Pricing() {
           </div>
 
           <section className="pl-panel" aria-labelledby="pl-tbl-h">
-            <h2 id="pl-tbl-h" className="sr-only">What you get on each plan</h2>
+            <h2 id="pl-tbl-h" className="pl-cmph">
+              <button
+                type="button"
+                className="pl-q pl-cmp"
+                aria-expanded={compareOpen}
+                aria-controls="pl-cmp-body"
+                onClick={() => setCompareOpen((value) => !value)}
+              >
+                <span>Compare Free and Pro line by line</span>
+                <svg className="pl-pm" aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M2.5 8h11" />
+                  <path className="pl-pmv" d="M8 2.5v11" />
+                </svg>
+              </button>
+            </h2>
+            <div id="pl-cmp-body" hidden={!compareOpen}>
             <table className="pl-t">
               <caption className="sr-only">Free and Pro compared</caption>
               <thead>
@@ -651,6 +668,7 @@ export default function Pricing() {
                 <h3 id="pl-same-h">Same on both plans</h3>
                 <p>{SAME_ON_BOTH}</p>
               </section>
+            </div>
             </div>
           </section>
         </div>

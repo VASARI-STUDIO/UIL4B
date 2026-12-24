@@ -110,9 +110,9 @@
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-pro-top { align-self: stretch; display: flex; flex-direction: column; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: auto; padding-top: 24px; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-act { margin-top: 16px; }
-  /* Beside a Pro account that shows its price, Free spreads evenly to the same height. */
-  .pricing .pa-pair:has(.pa-pro-grid--mine):not(:has(.pa-price--hold)) .hpl-amount { margin-top: 28px; }
-  .pricing .pa-pair:has(.pa-pro-grid--mine):not(:has(.pa-price--hold)) .pa-freefig { margin: 28px 0 32px; }
+  /* Beside a Pro account, Free spreads evenly to the same height. */
+  .pricing .pa-pair:has(.pa-pro-grid--mine) .hpl-amount { margin-top: 28px; }
+  .pricing .pa-pair:has(.pa-pro-grid--mine) .pa-freefig { margin: 28px 0 32px; }
   /* The shorter Free list spreads to the height of Pro's. */
   .pricing .pa-pair .hpl-freelist { align-content: space-between; gap: 12px; }
   /* Three columns, so nine rows leave no gap; the icon sits on the title's line and the text takes the full column. */
@@ -172,26 +172,30 @@
   flex-wrap: wrap;
   gap: 12px 24px;
 }
-/* An account already on Pro has nothing to choose: the heading runs on one line, the price it pays
-   sits under it with the account button beside it, and the two kits run side by
-   side across the panel. With no price to show, the button takes that row alone. */
-.pricing .pa-pair .pa-pro-grid--mine .pa-slot { min-height: 0; }
+/* An account already on Pro has nothing to choose: the heading runs on one line, then the account button,
+   with the price it pays under it on a phone and beside it from 768. The button comes before the price, so
+   it holds still while the price loads and when none can be shown. The two kits run across the panel. */
+.pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1 / -1; grid-row: 1; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1 / -1; grid-row: 2; }
+.pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 3; max-width: none; }
+.pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 1; grid-row: 4; align-self: start; display: block; max-width: none; min-height: 0; margin-top: 20px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { margin-top: 0; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 12px; min-height: 0; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 5; margin: 20px 0 0; min-height: 0; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-price--hold { display: none; }
+.pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 1; grid-row: 6; margin: 4px 0 0; min-height: 0; }
+.pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 7; margin-top: 24px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 768px) {
-  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1 / -1; grid-row: 1; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1 / -1; grid-row: 2; }
-  .pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 3; max-width: none; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 4; margin: 20px 0 0; min-height: 0; }
+  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 4 / span 2; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 44px; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price--hold { display: none; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 1; grid-row: 5; margin: 4px 0 0; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 4 / span 2; align-self: end; display: flex; gap: 12px 20px; max-width: none; min-height: 0; margin-top: 16px; }
-  .pricing .pa-pair .pa-pro-grid--mine:has(.pa-price--hold) > .pa-act { grid-column: 1 / -1; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; margin-top: 0; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 0; min-height: 0; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 6; margin-top: 24px; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; grid-row: 4; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 2; grid-row: 5; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 6; }
 }
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
 .pricing .pa-cta { flex: none; display: flex; align-items: center; }
@@ -365,6 +369,9 @@
   border: 1px solid rgba(var(--sp-ink-rgb), .12);
   background: var(--pa-panel);
 }
+/* Closed at rest: one row, the same press as a question below. */
+.pricing .pl-cmph { margin: 0; font-size: inherit; font-weight: inherit; }
+.pricing .pl-panel:has(#pl-cmp-body[hidden]) { padding-bottom: 0; }
 .pricing .pl-t thead th:nth-child(1) { width: 33.333%; }
 .pricing .pl-t thead th:nth-child(2) { width: 25%; }
 .pricing .pl-t thead th:nth-child(3) { width: 41.667%; }

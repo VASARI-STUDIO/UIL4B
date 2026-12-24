@@ -24,7 +24,7 @@
 // Tap is stubbed on the browser fixture, and tests/unit/one-tap-stub.test.js
 // fails the build for any spec that reaches past it.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered } from './helpers.js'
+import { go, watch, expectRendered, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import {
   EXPORT_FORMATS,
@@ -85,6 +85,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const benefitText = await page.evaluate(() => document.querySelector('table')?.innerText ?? '')
 
@@ -115,6 +116,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     // Open every question: a closed answer is hidden and has no text to read.
     const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
@@ -136,6 +138,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const text = await page.locator('.pricing main').innerText()
     const systemsFree = COLOUR_SYSTEMS.filter((s) => s.free).length
@@ -169,6 +172,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     // Everything the page says about what a free account gets: the Free cell of
     // each row, and the line for what both plans share. A Pro-only export has a
@@ -209,6 +213,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const row = ledgerRow(page, 'Export kits')
     await expect(row, 'the ledger has no export-themes row').toHaveCount(1)
@@ -312,6 +317,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const text = await page.locator('.pricing main').innerText()
     const banned = [
@@ -337,6 +343,7 @@ test.describe('/plans says what it claims', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     await expect(page.getByRole('heading', { level: 1 }))
       .toHaveText('Start free. Upgrade to Pro when you need more.')
@@ -357,6 +364,7 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const text = (await page.locator('body').innerText()).toLowerCase()
     for (const phrase of ['no card', 'in two clicks', 'version history']) {
       expect(text, `/plans says "${phrase}"`).not.toContain(phrase)
@@ -381,6 +389,7 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const main = page.locator('.pricing main')
     await expect(main).toContainText(/palettes?/i)
     // The Image Prompt tool is hidden (not built), so only a library claim counts.
@@ -393,6 +402,7 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
     for (const q of await faq.getByRole('button').all()) await q.click()
     const text = await faq.innerText()

@@ -4,7 +4,7 @@
 //   · the docked bar stays on screen from the Retry press until the price lands
 //   · the headline states no price, so it stays true on any currency, and fits the screen
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -29,6 +29,7 @@ test('the comparison head sits flush under the header, going down and coming bac
   await page.setViewportSize({ width: 1440, height: 900 })
   await stubLive(page)
   await go(page, '/plans')
+  await openComparison(page)
   const nav = page.locator('nav.pnav')
   const head = page.locator('.pl-t thead th').first()
   const headTop = async () => Math.round((await head.boundingBox()).y)
@@ -50,6 +51,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     watch(page, 'someone reading the plans in daylight')
     await stubLive(page)
     await go(page, '/plans')
+    await openComparison(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
 
@@ -88,6 +90,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         ['the Free card footnote', '.hpl-freefoot p'],
         ['the comparison head, first cell', '.pl-t thead th:first-child'],
         ['the stacked comparison value label', '.pl-vl'],
+        ['Free’s values in the comparison', '.pl-t .pl-f, .pl-val--free .pl-vv'],
+        ['Free’s numbers in the comparison', '.pl-t .pl-f .pl-n, .pl-val--free .pl-n'],
       ]
       const out = [{ what: '--pa-quiet', quiet, ratio: null }]
       for (const [what, selector] of probes) {

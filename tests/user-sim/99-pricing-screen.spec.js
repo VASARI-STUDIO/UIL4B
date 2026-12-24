@@ -20,7 +20,7 @@
 // with production's own answer shape. The outage path is asserted too, because a
 // pricing page that cannot name a price must not start a checkout.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered, signIn, continueWithEmail } from './helpers.js'
+import { go, watch, expectRendered, openComparison, signIn, continueWithEmail } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
 
@@ -136,7 +136,7 @@ test.describe('the billing switch', () => {
     await expect(option(page, 'Yearly'), 'the switch is one tab stop').toHaveAttribute('tabindex', '-1')
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.monthly.usd))
     await expect(note(page)).toContainText(`${money(LIVE.monthly.usd)} today, then ${money(LIVE.monthly.usd)} each month.`)
-    await expect(note(page)).toContainText(`Yearly is ${money(LIVE.yearly.usd / 12)} a month, with 7 days\u00a0free.`)
+    await expect(note(page)).toContainText(`Or ${money(LIVE.yearly.usd / 12)} a month, billed yearly.`)
     await expect(proCta(page)).toHaveText('Get Pro')
 
     await choose(page, 'Yearly')
@@ -186,6 +186,9 @@ test.describe('the comparison table, the questions and the closing call', () => 
     await go(page, '/plans')
     await expectRendered(page)
     const table = page.getByRole('table', { name: 'Free and Pro compared' })
+    // The cards above say the same things in short, so the detail is closed until it is asked for.
+    await expect(table, 'the comparison is open at rest').toBeHidden()
+    await openComparison(page)
     await expect(table).toBeVisible()
     await expect(table.getByRole('rowheader', { name: 'AI generations (Alt Text)' })).toBeVisible()
     await expect(table.getByRole('rowheader', { name: 'Same on both plans' })).toHaveCount(1)
@@ -202,6 +205,7 @@ test.describe('the comparison table, the questions and the closing call', () => 
     watch(page, PERSONA)
     await stubPrices(page)
     await go(page, '/plans')
+    await openComparison(page)
     const weights = await page.locator('td:has(.pl-n)').first().evaluate((td) => ({
       cell: Number(getComputedStyle(td).fontWeight), number: Number(getComputedStyle(td.querySelector('.pl-n')).fontWeight),
     }))
@@ -282,6 +286,8 @@ test.describe('the comparison head carries the Pro price once the pair has scrol
       await stubPrices(page)
       await go(page, '/plans')
       await expectRendered(page)
+      await openComparison(page)
+      await page.evaluate(() => window.scrollTo(0, 0))
       const head = page.locator('table thead')
       const headPill = head.getByRole('link', { name: /free trial|Get Pro/ })
       await expect(head.locator('.pl-headlabel')).toHaveText('Pro')
@@ -389,6 +395,7 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     // Each of them starts the sign-up layer on this page too. Closing it
     // (Escape on step 1) leaves the visitor on /plans with nothing started.
     const popup = page.locator('[data-pro-layer]')
+    await openComparison(page)
     await page.evaluate(() => window.scrollTo(0, document.querySelector('table').getBoundingClientRect().top + window.scrollY + 400))
     // the head button is offered once the table head has scrolled under the nav
     await page.locator('thead').getByRole('link', { name: /free trial|Get Pro/ }).click()

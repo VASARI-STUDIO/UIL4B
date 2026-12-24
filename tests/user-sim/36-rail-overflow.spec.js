@@ -30,7 +30,7 @@
 //       the Space-bar shortcut. `.plb-random{order:-1}` existed for ≤768px and
 //       was never extended to the 769–960 band.
 import { test, expect } from './base.js'
-import { go, expectRendered, watch } from './helpers.js'
+import { go, expectRendered, openComparison, watch } from './helpers.js'
 import { openPresets } from './tool-views.js'
 
 const PHONE = { width: 390, height: 844 }
@@ -46,6 +46,7 @@ test.describe('the Pro column is reachable on a phone (A2)', () => {
     await go(page, '/plans')
     await expectRendered(page)
     // Under 1200 the comparison is a stack: each row prints Free and Pro on their own lines.
+    await openComparison(page)
     await expect(page.locator('.pl-stack')).toBeVisible()
     await expect(page.locator('.pl-t')).toBeHidden()
 

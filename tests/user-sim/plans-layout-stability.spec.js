@@ -1,7 +1,7 @@
 // The Pro price never breaks mid-number, the Pro button does not jump between
 // Monthly and Yearly, and nothing moves at 320 while the prices load.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -116,5 +116,23 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       })
     }
+  })
+}
+
+for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800], [1200, 900], [1440, 900], [1920, 1080]]) {
+  test(`at ${width} a Pro account's button holds still while its price loads`, async ({ page }) => {
+    watch(page, 'a subscriber opening the page to reach their account')
+    await page.setViewportSize({ width, height })
+    let release
+    await stub(page, new Promise((resolve) => { release = resolve }))
+    await signIn(page, { plan: 'pro', subscription: { status: 'active', interval: 'yearly', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
+    await go(page, '/plans')
+    const button = page.getByRole('link', { name: 'View account details' })
+    await expect(button).toBeVisible()
+    const at = async () => { const r = await button.boundingBox(); return { x: Math.round(r.x), y: Math.round(r.y) } }
+    const before = await at()
+    release()
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    expect(await at(), 'the button moved when the price landed').toEqual(before)
   })
 }

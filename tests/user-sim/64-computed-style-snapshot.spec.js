@@ -101,7 +101,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 const BASELINE_FILE = path.join(process.cwd(), 'tests', 'user-sim', 'fixtures', 'computed-style-baseline.json')
@@ -539,6 +539,8 @@ async function openSettled(browser, route, width, selectors) {
     // rendered route apart from the lazy-chunk fallback, which measures as a
     // full page (421 characters of chrome) and would be snapshotted as one.
     await go(page, route)
+    // /plans keeps its comparison closed at rest; it is opened so its rows stay measured.
+    if (route === '/plans') await openComparison(page)
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {})
     // `fonts.ready` resolves before the Type Scale and Font Pair pages have asked for their
     // catalogue faces (it reads "loaded" ~270ms in, the request goes out ~240ms and lands ~800ms),
