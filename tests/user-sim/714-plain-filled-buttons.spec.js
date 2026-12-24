@@ -1,5 +1,5 @@
-// Filled buttons are plain: a centred label with no arrow. On the /mobile sales page the button also draws
-// the colour ring outside its edge on hover, and never together with the focus ring.
+// Filled buttons are plain: a centred label with no arrow, and a change of tone on hover. The colour ring is
+// for outline buttons only.
 // Seen to fail: put an icon back inside any of these buttons, or push its label to one side.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -73,20 +73,14 @@ for (const width of [390, 1440]) {
   })
 }
 
-test('on /mobile the ring shows on hover and gives way to the focus ring', async ({ page }) => {
+test('on /mobile the filled button changes tone on hover and wears no ring', async ({ page }) => {
   watch(page, 'pointing at Open the toolkit')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/mobile')
   const pill = page.locator('.mk-intro .mk-pill')
-  const ring = () => pill.evaluate((el) => {
-    const s = getComputedStyle(el, '::before')
-    return s.content === 'none' ? 'none' : Number(s.opacity)
-  })
-  expect(await ring()).toBe(0)
+  const tone = () => pill.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const rest = await tone()
   await pill.hover()
-  await expect.poll(ring).toBe(1)
-  await page.mouse.move(5, 5)
-  await page.keyboard.press('Tab')
-  await pill.focus()
-  await expect.poll(ring).toBe('none')
+  await expect.poll(tone).not.toBe(rest)
+  expect(await pill.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none')
 })
