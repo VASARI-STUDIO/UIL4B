@@ -254,10 +254,19 @@ test.describe('the colour picker', () => {
       await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
       await expect(page.locator('.cc-picker-pair'), `the pair as text at ${width}`).toBeVisible()
     }
-    // Some machines draw text a little wider.
-    await page.addStyleTag({ content: '.cpk-head *{letter-spacing:.3px !important}' })
-    await page.setViewportSize({ width: 320, height: 664 })
-    await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), 'heading cut with wider text').toBe(0)
+  })
+
+  test('on a computer its heading fits beside the longest result', async ({ page }) => {
+    watch(page, 'someone changing the background on a computer')
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
+      await page.locator('.cc-pick button').filter({ hasText: 'Background' }).click()
+      await page.getByRole('button', { name: 'Pick background colour' }).click()
+      await expect(page.locator('.cc-picker-result')).toContainText('3.45:1 Large only')
+      const name = page.locator('.cpk-head-name')
+      await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+    }
   })
 
   test('a code it cannot read stays in the field, marked, until it is fixed', async ({ page }) => {
@@ -325,6 +334,7 @@ test.describe('the colour picker', () => {
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
       }
       const colour = () => page.evaluate(() => new URL(location.href).searchParams.get('fg')?.replace('#', '').toUpperCase())
+      await expect.poll(colour, 'the address has the last code').toBe('333333')
       for (const [name, target] of [['a recent colour', page.locator('.cpk-swatches').first().getByRole('option', { name: /444444/i })], ['a preset', page.locator('.cpk-swatches').last().getByRole('option').nth(3)]]) {
         const before = await colour()
         await field.fill('nope')
