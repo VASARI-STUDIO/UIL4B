@@ -393,3 +393,30 @@ test('a scene with one light has no Light and Dark switch, and a short palette s
   await expect(page.frameLocator('iframe.psc-frame').locator('body')).toHaveAttribute('data-painted', /^#C2410C,#0F766E,#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/i)
   await expect(dialog.getByRole('group', { name: 'Preview theme' })).toHaveCount(0)
 })
+
+for (const [size, width, height] of [SIZES[0], SIZES[2]]) {
+  for (const theme of ['light', 'dark']) {
+    test(`a scene's row answers a press on a ${size} in ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await setup(page, {})
+      const dialog = await openPreview(page)
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
+      const mine = dialog.getByRole('tab', { name: /^Sample scene/ })
+      // The first press opens the row; the second is on the open row.
+      for (const open of ['false', 'true']) {
+        if (!(await mine.isVisible())) await dialog.locator('.ps-pick').click()
+        await expect(mine).toHaveAttribute('aria-selected', open)
+        const paint = () => mine.evaluate((el) => { el.getAnimations().forEach((a) => a.finish()); return getComputedStyle(el).backgroundColor })
+        await page.mouse.move(1, 1)
+        const rest = await paint()
+        await mine.hover()
+        const hover = await paint()
+        await page.mouse.down()
+        const pressed = await paint()
+        await page.mouse.up()
+        expect(pressed, 'pressed is not rest').not.toBe(rest)
+        expect(pressed, 'pressed is not hover').not.toBe(hover)
+      }
+    })
+  }
+}

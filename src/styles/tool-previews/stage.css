@@ -313,3 +313,6 @@ html[data-theme="dark"] .ps--keyed .ps-rows .ps-tab.is-on{background:color-mix(i
 /* Footer note (opt-in): one line after the trace, only into leftover width; a phone shows it in the Colours sheet instead. */
 .ps-fnote{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
 .ps--phone .ps-fnote{display:none}
+/* A scene's row answers a press, by mouse or finger: darker than hover, and darker again on the open row. */
+html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab:active{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
+html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab.is-on:active{background:color-mix(in srgb,var(--v3-ink) 20%,transparent)}
