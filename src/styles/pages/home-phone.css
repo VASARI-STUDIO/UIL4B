@@ -139,6 +139,8 @@
   .pho .pho-row { min-height: 56px; font-size: 25px; }
   .pho .pho-btn { padding: 4px 10px; font-size: 15px; }
   .pho .pho-ft .pho-btn { padding: 4px 6px; }
+  .pho-strip li { flex-basis: 196px; }
+  .pho-fn span { font-size: 26px; }
   .pho-tw :is(th, td) { font-size: 14px; }
   .pho-tw tbody td:nth-child(3) { font-size: 18px; }
   .pho-tw thead strong { font-size: 21px; }

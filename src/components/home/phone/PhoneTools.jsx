@@ -171,9 +171,9 @@ function ConverterPanel({ name }) {
   const size = out?.type === type ? out.size : null
   const pct = src && size != null ? Math.round(100 - (size / src.before) * 100) : null
   const figure = pct == null ? 'Measuring' : pct > 0 ? `${pct}% smaller` : pct < 0 ? `${-pct}% larger` : 'Same size'
-  // A chosen photo goes with the link, set to the format on screen. One that never opened stays behind.
+  // A chosen photo goes with the link, set to the format on screen. One that won’t open stays behind.
   const carry = (e) => {
-    if (!pick?.file || (failed && !src) || !navigatesThisTab(e)) return
+    if (!pick?.file || failed === 'open' || !navigatesThisTab(e)) return
     setImageHandoff([pick.file], { resolution: 'original', format: type, compression: type === 'image/png' ? 'lossless' : 'high' })
   }
   return (
