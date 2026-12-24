@@ -61,34 +61,42 @@
 @media (max-width: 529px) { .dsh-try { min-height: 4555px; } }
 @media (max-width: 521px) { .dsh-examples { min-height: 1220px; } }
 @media (max-width: 498px) { .dsh-try { min-height: 4597px; } .dsh-examples { min-height: 1194px; } }
-@media (max-width: 482px) { .dsh-plans { min-height: 1559px; } }
 @media (max-width: 475px) { .dsh-examples { min-height: 1169px; } }
 @media (max-width: 468px) { .dsh-exports { min-height: 2538px; } }
 @media (max-width: 458px) { .dsh-exports { min-height: 2585px; } }
 @media (max-width: 453px) { .dsh-examples { min-height: 1144px; } }
-@media (max-width: 450px) { .dsh-try { min-height: 4651px; } .dsh-plans { min-height: 1601px; } }
-@media (max-width: 448px) { .dsh-plans { min-height: 1632px; } }
-@media (max-width: 445px) { .dsh-plans { min-height: 1694px; } }
+@media (max-width: 450px) { .dsh-try { min-height: 4651px; } }
 @media (max-width: 437px) { .dsh-exports { min-height: 2641px; } }
 @media (max-width: 433px) { .dsh-examples { min-height: 1118px; } }
-@media (max-width: 427px) { .dsh-plans { min-height: 1744px; } }
 @media (max-width: 420px) { .dsh-try { min-height: 4693px; } }
 @media (max-width: 413px) { .dsh-examples { min-height: 1093px; } }
 @media (max-width: 396px) { .dsh-try { min-height: 4733px; } }
-@media (max-width: 391px) { .dsh-plans { min-height: 1787px; } }
 @media (max-width: 386px) { .dsh-try { min-height: 4773px; } }
 @media (max-width: 378px) { .dsh-try { min-height: 4834px; } }
 @media (max-width: 377px) { .dsh-exports { min-height: 2648px; } .dsh-examples { min-height: 1067px; } }
 @media (max-width: 373px) { .dsh-exports { min-height: 2680px; } }
 @media (max-width: 371px) { .dsh-exports { min-height: 2709px; } }
 @media (max-width: 368px) { .dsh-exports { min-height: 2752px; } }
-@media (max-width: 367px) { .dsh-plans { min-height: 1818px; } }
-@media (max-width: 359px) { .dsh-plans { min-height: 1846px; } }
 @media (max-width: 357px) { .dsh-try { min-height: 4900px; } .dsh-examples { min-height: 1042px; } }
 @media (max-width: 355px) { .dsh-exports { min-height: 2788px; } }
 @media (max-width: 348px) { .dsh-try { min-height: 4960px; } }
 @media (max-width: 336px) { .dsh-bookmarks { min-height: 1667px; } .dsh-examples { min-height: 1023px; } }
 @media (max-width: 332px) { .dsh-try { min-height: 5004px; } .dsh-exports { min-height: 2829px; } }
-@media (max-width: 328px) { .dsh-plans { min-height: 1889px; } }
 @media (max-width: 323px) { .dsh-try { min-height: 5044px; } }
 @media (max-width: 320px) { .dsh-try { min-height: 5086px; } }
+/* The plans section, phones: its lines wrap at their own widths. */
+@media (max-width: 518px) { .dsh-plans { min-height: 1568px; } }
+@media (max-width: 505px) { .dsh-plans { min-height: 1589px; } }
+@media (max-width: 481px) { .dsh-plans { min-height: 1610px; } }
+@media (max-width: 467px) { .dsh-plans { min-height: 1631px; } }
+@media (max-width: 450px) { .dsh-plans { min-height: 1652px; } }
+@media (max-width: 448px) { .dsh-plans { min-height: 1684px; } }
+@media (max-width: 445px) { .dsh-plans { min-height: 1746px; } }
+@media (max-width: 427px) { .dsh-plans { min-height: 1796px; } }
+@media (max-width: 417px) { .dsh-plans { min-height: 1817px; } }
+@media (max-width: 391px) { .dsh-plans { min-height: 1839px; } }
+@media (max-width: 376px) { .dsh-plans { min-height: 1848px; } }
+@media (max-width: 367px) { .dsh-plans { min-height: 1864px; } }
+@media (max-width: 348px) { .dsh-plans { min-height: 1885px; } }
+@media (max-width: 344px) { .dsh-plans { min-height: 1904px; } }
+@media (max-width: 328px) { .dsh-plans { min-height: 1925px; } }

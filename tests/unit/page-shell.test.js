@@ -59,7 +59,7 @@ const WORD_PAGES = {
   '/learn/help': 'Search help and guides',
   '/learn/principles': 'measured when the page loaded',
   '/mobile': 'Every tool works on a phone',
-  '/plans': 'Pro gives you all',
+  '/plans': 'Pro adds all',
   '/privacy': 'About this policy',
   '/terms': 'Who we are and acceptance',
   '/u/uil4b': 'Sample kit',
