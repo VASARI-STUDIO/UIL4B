@@ -365,7 +365,7 @@ test.describe('g · typed colours, Undo and Redo', () => {
     }
     await field.fill('bad!')
     await field.press('Enter')
-    await expect(field).toHaveAccessibleDescription(/Try #2563EB.*Showing #000080/)
+    await expect(field).toHaveAccessibleDescription(/Not a colour\. Try #000080/)
     await expect(field).toHaveValue('#000080')
   })
 
