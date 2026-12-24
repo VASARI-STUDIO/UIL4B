@@ -190,34 +190,79 @@ test.describe('phone bar everywhere, 390', () => {
     expect((await currentOf(page)).names).toEqual([])
   })
 
+  const lastOfPage = async (page) => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(150)
+    return page.evaluate(() => {
+      const bar = document.querySelector('nav.pnav-tabs').getBoundingClientRect()
+      // The lowest visible, painted thing inside the page's own content (not the bar, not fixed overlays).
+      let lowest = 0
+      let who = ''
+      const root = document.querySelector('#main') || document.querySelector('#root')
+      for (const el of root.querySelectorAll('*')) {
+        const cs = getComputedStyle(el)
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed' || Number(cs.opacity) === 0) continue
+        if (el.closest('.pnav-tabs,.pnav-sheet,[inert],[aria-hidden="true"],.pl-bar,.db-bar')) continue
+        // Text in a closed panel (hidden="until-found") has a box but is never drawn.
+        if (el.closest('[hidden]') && !el.checkVisibility()) continue
+        const b = el.getBoundingClientRect()
+        if (b.width < 2 || b.height < 2 || b.bottom > innerHeight + 4000) continue
+        const text = el.children.length === 0 && el.textContent.trim().length > 0
+        if (!text && !['IMG', 'BUTTON', 'A', 'INPUT', 'SVG', 'CANVAS'].includes(el.tagName.toUpperCase())) continue
+        if (b.bottom > lowest) { lowest = b.bottom; who = `${el.tagName}.${String(el.className).slice(0, 40)} "${el.textContent.trim().slice(0, 30)}"` }
+      }
+      return { barTop: bar.top, lowest, who, scrollY: scrollY, max: document.documentElement.scrollHeight - innerHeight }
+    })
+  }
+
   for (const [route] of ROUTES) {
     test(`${route}: the last of the page ends above the bar`, async ({ page }) => {
       await phone(page, route)
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      await page.waitForTimeout(150)
-      const r = await page.evaluate(() => {
-        const bar = document.querySelector('nav.pnav-tabs').getBoundingClientRect()
-        // The lowest visible, painted thing inside the page's own content (not the bar, not fixed overlays).
-        let lowest = 0
-        let who = ''
-        const root = document.querySelector('#main') || document.querySelector('#root')
-        for (const el of root.querySelectorAll('*')) {
-          const cs = getComputedStyle(el)
-          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed' || Number(cs.opacity) === 0) continue
-          if (el.closest('.pnav-tabs,.pnav-sheet,[inert],[aria-hidden="true"],.pl-bar,.db-bar')) continue
-          // Text in a closed panel (hidden="until-found") has a box but is never drawn.
-          if (!el.checkVisibility()) continue
-          const b = el.getBoundingClientRect()
-          if (b.width < 2 || b.height < 2 || b.bottom > innerHeight + 4000) continue
-          const text = el.children.length === 0 && el.textContent.trim().length > 0
-          if (!text && !['IMG', 'BUTTON', 'A', 'INPUT', 'SVG', 'CANVAS'].includes(el.tagName.toUpperCase())) continue
-          if (b.bottom > lowest) { lowest = b.bottom; who = `${el.tagName}.${String(el.className).slice(0, 40)} "${el.textContent.trim().slice(0, 30)}"` }
-        }
-        return { barTop: bar.top, lowest, who, scrollY: scrollY, max: document.documentElement.scrollHeight - innerHeight }
-      })
+      const r = await lastOfPage(page)
       expect(r.lowest, `the lowest visible thing (${r.who}) ends at or above the bar's top`).toBeLessThanOrEqual(r.barTop + 0.5)
     })
   }
+
+  // The comparison is closed at rest, and /plans#compare opens it.
+  for (const [state, route] of [['closed', '/plans'], ['open', '/plans#compare']]) {
+    test(`/plans, comparison ${state}, text at double size: nothing is cut and the last of the page clears the bar`, async ({ page }) => {
+      await phone(page, route)
+      await expect(page.locator('#pl-cmp-body .pl-stack')).toBeVisible({ visible: state === 'open' })
+      const cut = () => page.evaluate(() => [...document.querySelectorAll('#compare *')].filter((el) => {
+        if (el.children.length || !el.textContent.trim() || el.closest('.sr-only') || !el.checkVisibility()) return false
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        const r = text.getBoundingClientRect()
+        return r.right > innerWidth + 1 || r.left < -1
+      }).map((el) => el.textContent.trim().slice(0, 40)))
+      await page.evaluate(() => {
+        const all = [...document.querySelectorAll('#main *, footer *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+        for (const [el, size] of all) el.style.fontSize = `${size * 2}px`
+      })
+      expect(await cut()).toEqual([])
+      const r = await lastOfPage(page)
+      expect(r.lowest, `the lowest visible thing (${r.who}) ends at or above the bar's top`).toBeLessThanOrEqual(r.barTop + 0.5)
+      // The check itself: push the drawn words sideways and they are reported.
+      await page.addStyleTag({ content: '#compare .pl-cmp > span, #compare .pl-stack * { position: relative; left: 200px }' })
+      expect((await cut()).length).toBeGreaterThan(0)
+    })
+  }
+
+  test('the check above still sees drawn text that sits under the bar', async ({ page }) => {
+    await phone(page, '/plans#compare')
+    await page.evaluate(() => {
+      const last = document.createElement('p')
+      last.textContent = 'Under the bar'
+      last.style.cssText = 'position:absolute;margin:0;left:20px'
+      document.querySelector('#pl-cmp-body').append(last)
+      last.style.top = '0'
+      const shift = document.documentElement.scrollHeight - 20 - (last.getBoundingClientRect().top + scrollY)
+      last.style.top = `${shift}px`
+    })
+    const r = await lastOfPage(page)
+    expect(r.who).toContain('Under the bar')
+    expect(r.lowest).toBeGreaterThan(r.barTop)
+  })
 
   test('/plans: the docked .pl-bar ends at or above the bar when it shows', async ({ page }) => {
     await phone(page, '/plans')

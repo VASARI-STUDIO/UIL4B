@@ -72,30 +72,59 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
 }
 
 // BREAK: in home-footer.css make `.sp-fold ul` a grid of two equal columns again.
+// Opens every row, doubles the text, and returns whatever a visitor would see cut off or overlapping.
+async function faultsAtDoubleText(page) {
+  for (const row of await page.locator('.sp-fold button').all()) await row.click()
+  return page.locator('.sp-footer').evaluate((foot) => {
+    const all = [...foot.querySelectorAll('*')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+    for (const [el, size] of all) el.style.fontSize = `${size * 2}px`
+    const out = []
+    const links = [...foot.querySelectorAll('a, button')].map((el) => {
+      const text = document.createRange(), hidden = el.querySelector('.sr-only')
+      text.selectNodeContents(el)
+      if (hidden) {
+        // Words kept for a screen reader alone: skipped only while they really are a 1px clipped box.
+        const b = hidden.getBoundingClientRect()
+        if (b.width > 1 || b.height > 1) out.push(`${hidden.textContent.trim()} is on screen`)
+        text.setEndBefore(hidden)
+      }
+      const name = el.textContent.trim(), r = text.getBoundingClientRect()
+      if (name && (!r.width || !el.checkVisibility())) out.push(`${name} is not drawn`)
+      for (let box = el; box && box !== document.body; box = box.parentElement) {
+        const cs = getComputedStyle(box), b = box.getBoundingClientRect()
+        if ((cs.overflowX !== 'visible' && (r.right > b.right + 1 || r.left < b.left - 1))
+          || (cs.overflowY !== 'visible' && (r.bottom > b.bottom + 1 || r.top < b.top - 1))) { out.push(`${name} is clipped`); break }
+      }
+      return [name, r]
+    })
+    out.push(...links.filter(([, r]) => r.right > innerWidth || r.left < 0).map(([name]) => `${name} is cut off`))
+    links.forEach(([a, r], i) => links.slice(i + 1).forEach(([b, s]) => {
+      if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 8 && s.top < r.bottom - 8) out.push(`${a} is over ${b}`)
+    }))
+    return out
+  })
+}
 for (const width of [320, 360, 390]) {
   test(`${width}: the footer reads whole with text at double size`, async ({ page }) => {
     watch(page, 'someone whose phone draws text twice as large')
     await page.setViewportSize({ width, height: 664 })
     for (const route of ['/tools', '/create/emoji']) {
       await go(page, route)
-      for (const row of await page.locator('.sp-fold button').all()) await row.click()
-      const faults = await page.locator('.sp-footer').evaluate((foot) => {
-        const all = [...foot.querySelectorAll('*')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
-        for (const [el, size] of all) el.style.fontSize = `${size * 2}px`
-        const links = [...foot.querySelectorAll('a, button')].map((el) => {
-          // Words kept for a screen reader alone are never drawn, so they are not measured.
-          const text = document.createRange(), hidden = el.querySelector('.sr-only')
-          text.selectNodeContents(el)
-          if (hidden) text.setEndBefore(hidden)
-          return [el.textContent.trim(), text.getBoundingClientRect()]
-        }).filter(([, r]) => r.width)
-        const out = links.filter(([, r]) => r.right > innerWidth || r.left < 0).map(([name]) => `${name} is cut off`)
-        links.forEach(([a, r], i) => links.slice(i + 1).forEach(([b, s]) => {
-          if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 8 && s.top < r.bottom - 8) out.push(`${a} is over ${b}`)
-        }))
-        return out
-      })
-      expect(faults, route).toEqual([])
+      expect(await faultsAtDoubleText(page), route).toEqual([])
     }
+  })
+}
+// The check itself: a visible word that is cut, by the screen or by its own box, is reported.
+for (const [how, css, fault] of [
+  ['running off the screen', '.sp-fold li a { width: max-content; margin-left: 300px }', /is cut off/],
+  ['clipped by its own row', '.sp-fold li { overflow: hidden; max-width: 60px }', /is clipped/],
+  ['a maker name running off the screen', '.sp-footer a:has(.sr-only) { position: relative; left: 300px }', /is cut off/],
+]) {
+  test(`the double size check catches a word ${how}`, async ({ page }) => {
+    watch(page, 'someone whose phone draws text twice as large')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await go(page, '/create/emoji')
+    await page.addStyleTag({ content: css })
+    expect((await faultsAtDoubleText(page)).filter((line) => fault.test(line)).length).toBeGreaterThan(0)
   })
 }
