@@ -582,6 +582,8 @@ function AppHeader() {
   useEffect(() => {
     if (!exportBack || !canExport) return
     setExportBack('')
+    // Nothing pressed Export this time, so its button takes the focus first: closing the window gives it back there.
+    document.querySelector('.pnav-export')?.focus({ preventScroll: true })
     openExport()
     setExportKit(exportBack)
     // eslint-disable-next-line react-hooks/exhaustive-deps

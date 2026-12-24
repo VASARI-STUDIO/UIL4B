@@ -336,3 +336,4 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 }
 /* on a computer with much larger text the progress panel needs the whole column, so the choices behind it step back */
 @media (min-width:1024px){.xk[data-large="more"][data-run] .xk-pk{visibility:hidden}.xk[data-large="more"][data-run] .xk-run{inset:0;box-shadow:none}}
+@media (max-width:379px){.xk[data-large="more"] input[type="email"]::placeholder{font-size:.68em}}

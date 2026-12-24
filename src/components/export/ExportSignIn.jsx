@@ -22,7 +22,7 @@ export default function ExportSignIn({ onDone, kit, back }) {
   return (
     <section className="xd-signin" ref={root} aria-label="Log in to export">
       <div className="xd-signin-head">
-        <p className="xd-signin-lead"><strong>{kit ? `${kit} is free with login.` : 'Free with login.'}</strong> The file has a small “Made with UI L4B” credit.</p>
+        <p className="xd-signin-lead"><strong>{kit ? `${kit} is free with login.` : 'Free with login.'}</strong> The file has a small “Made with UI&nbsp;L4B” credit.</p>
         {!back && <button type="button" className="btn xd-signin-x" onClick={() => onDone(false)} disabled={busy}>Cancel</button>}
       </div>
       <AuthForm

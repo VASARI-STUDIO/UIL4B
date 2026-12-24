@@ -800,6 +800,24 @@ test('Back before the plans page has drawn opens Export again too', async ({ pag
   await expect(kitCard(exportPanel(page), 'Foundry')).toHaveAttribute('aria-pressed', 'true')
 })
 
+for (const width of [390, 1440]) {
+  test(`at ${width}, closing Export after Back from the plans page puts the focus on the Export button`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await kitCard(panel, 'Foundry').click()
+    await primaryButton(panel).click()
+    await expect(page).toHaveURL(/\/plans/)
+    await expect(page.locator('.pricing').first()).toBeVisible()
+    await page.goBack()
+    await expect(exportPanel(page)).toBeVisible({ timeout: 15000 })
+    await expect(exportPanel(page).locator(':focus')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(exportPanel(page)).toHaveCount(0)
+    await expect(page.locator('.pnav-export')).toBeFocused()
+  })
+}
+
 test('offline, picking a shape that was never drawn keeps the pages on show and says so', async ({ page, context }) => {
   await routeKitPage(page)
   const { panel } = await openExport(page)
@@ -1032,6 +1050,24 @@ test.describe('larger text on a phone, upright and on its side', () => {
     await page.keyboard.press('Tab')
     await expect(about).toBeFocused()
     await whole(about, 'the About box')
+  })
+
+  test('at 320 and 200%, the example email in the log in shows whole', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await larger(page, 200)
+    await expect(panel).toHaveAttribute('data-large', 'more')
+    await panel.getByRole('button', { name: 'Save as PDF' }).click()
+    const email = panel.locator('input[type="email"]')
+    await expect(email).toBeVisible()
+    // The words drawn at the placeholder's own size, against the room inside the box.
+    const room = await email.evaluate((el) => {
+      const box = getComputedStyle(el), hint = getComputedStyle(el, '::placeholder'), pen = document.createElement('canvas').getContext('2d')
+      pen.font = `${hint.fontWeight} ${hint.fontSize} ${hint.fontFamily}`
+      return el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - pen.measureText(el.placeholder).width
+    })
+    expect(room).toBeGreaterThanOrEqual(0)
   })
 
   test('at 200%, going back from the log in shows the button that has the focus', async ({ page }) => {
