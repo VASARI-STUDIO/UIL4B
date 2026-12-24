@@ -286,7 +286,7 @@
   .sp-footer.sp-footer--home .sp-footer-legal a,
   .sp-footer.sp-footer--home .app-footer-note { display: inline-flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a.sp-footer-attrib { padding-block: 0; margin-block: 0; }
-  .sp-footer--home .sp-footer-place { flex: 1 0 100%; flex-wrap: wrap; margin-left: 0; gap: 0 .35em; }
+  .sp-footer--home .sp-footer-place { flex: 1 0 100%; flex-wrap: wrap; margin-left: 0; gap: .35em; }
   /* Whole letters: the page ends at the bottom bar, where a clipped word looks covered */
   .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 40px; margin-bottom: 20px; transform: none; }
 
