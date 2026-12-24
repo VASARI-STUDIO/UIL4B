@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useId } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { canonicalUrl } from '../../utils/canonicalUrl'
 import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
@@ -184,6 +184,16 @@ export default function MetaInspector({ onCopy, toast }) {
   // One column: the result being written sits ahead of the fields, in the page and in the reading order.
   const phone = useMediaQuery('(max-width: 760px)')
 
+  // On a phone the score scrolls away before the last fields, so once it has gone a small copy sits in the tool bar.
+  const scoreRef = useRef(null)
+  const [scoreGone, setScoreGone] = useState(false)
+  useEffect(() => {
+    if (!phone || typeof IntersectionObserver === 'undefined') return undefined
+    const watcher = new IntersectionObserver(([e]) => setScoreGone(!e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top + 1), { rootMargin: '-119px 0px 0px' })
+    watcher.observe(scoreRef.current)
+    return () => { watcher.disconnect(); setScoreGone(false) }
+  }, [phone])
+
   const inputs = (
     // On focus the browser only brings the caret into view, which can leave the field behind the pinned result.
     <div className="seo-inputs" key="inputs" onFocus={phone ? (e) => { const el = e.target; requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest' })) } : undefined}>
@@ -224,7 +234,7 @@ export default function MetaInspector({ onCopy, toast }) {
   )
 
   const scoreCard = (
-    <div className={`seo-score seo-tone--${scoreBand.tone}${empty ? ' is-empty' : ''}`}>
+    <div ref={scoreRef} className={`seo-score seo-tone--${scoreBand.tone}${empty ? ' is-empty' : ''}`}>
       {!empty && <div className="seo-score-num">{score}</div>}
       <div className="seo-score-meta">
         <div className="seo-score-band">{scoreBand.label}</div>
@@ -232,6 +242,11 @@ export default function MetaInspector({ onCopy, toast }) {
       </div>
       <div className="seo-score-bar"><div className="seo-score-bar-fill" style={{ width: `${empty ? 0 : score}%` }} /></div>
     </div>
+  )
+
+  // A repeat of the score card, so it is hidden from a screen reader.
+  const scoreCopy = scoreGone && !empty && (
+    <div className={`seo-score-copy seo-tone--${scoreBand.tone}`} aria-hidden="true"><b>{score}</b><span>/100</span></div>
   )
 
   const searchPreview = (
@@ -273,7 +288,7 @@ export default function MetaInspector({ onCopy, toast }) {
       <div className="seo-grid">
         {/* Keyed and in one list, so turning the phone moves the fields without remounting the one being typed in. */}
         {[
-          phone && <Fragment key="lead">{scoreCard}{searchPreview}</Fragment>,
+          phone && <Fragment key="lead">{scoreCard}{scoreCopy}{searchPreview}</Fragment>,
           inputs,
           phone ? <Fragment key="social">{socialCard}</Fragment> : <div className="seo-preview-col" key="col">{scoreCard}{searchPreview}{socialCard}</div>,
         ]}
