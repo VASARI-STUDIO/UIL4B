@@ -356,12 +356,12 @@ for (const [route, label] of HOME_FOOTER_ROUTES) {
   }
 }
 
-// Every marketing page that keeps the plain footer (here /sitemap) carries both sets and lets CSS choose.
+// Every page inside the app (here /community) carries both sets and lets CSS choose.
 for (const w of WIDTHS) {
   const touch = w.width <= 768
-  test(`/sitemap at ${w.width}: Privacy, Terms and Credits are shown once, in the ${w.inColumn ? 'LEGAL column' : 'baseline row'}`, async ({ browser }) => {
+  test(`/community at ${w.width}: Privacy, Terms and Credits are shown once, in the ${w.inColumn ? 'LEGAL column' : 'baseline row'}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
-    await go(page, '/sitemap')
+    await go(page, '/community')
     const footer = page.locator('footer.sp-footer')
     await footer.scrollIntoViewIfNeeded()
     const keep = w.inColumn ? '.sp-footer-col--legal' : '.sp-footer-legal-links'
@@ -385,7 +385,7 @@ for (const w of WIDTHS) {
 // Nothing in the footer's link markup changes after it first appears, at either
 // side of the 760/761 line, and its height is the same once it has settled.
 for (const width of [760, 761]) {
-  test(`/sitemap at ${width}: the footer's links and height do not change after it first appears`, async ({ browser }) => {
+  test(`/community at ${width}: the footer's links and height do not change after it first appears`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { name: String(width), width, height: 900, touch: false }, 'a visitor loading the page')
     await page.addInitScript(() => {
       const state = { first: null, linkChanges: 0 }
@@ -404,7 +404,7 @@ for (const width of [760, 761]) {
         }
       }).observe(document, { childList: true, subtree: true })
     })
-    await go(page, '/sitemap')
+    await go(page, '/community')
     await page.locator('footer.sp-footer').scrollIntoViewIfNeeded()
     await page.waitForTimeout(800)
     const seen = await page.evaluate(() => {

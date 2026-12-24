@@ -321,14 +321,72 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
    four columns instead of five, four across on a tablet. Phones keep the
    single-column stack above. */
 
-/* ── Light theme: /tools and /mobile ────────────────────────────────────────────
+/* ── Footer on the other visitor pages (`.sp-footer--themed`) ─────────────────────
+   The page margin lives on the homepage's root, so this footer carries its own. The typeface is the page's. */
+.sp-footer.sp-footer--themed {
+  --gutter-x: 52px;
+}
+@media (max-width: 1199px) { .sp-footer.sp-footer--themed { --gutter-x: 40px; } }
+@media (max-width: 767px) { .sp-footer.sp-footer--themed { --gutter-x: 16px; } }
+
+/* Plain and centred, with no arrow. The hover is the colour ring, 3px off the edge because the pill is filled. */
+.sp-footer.sp-footer--themed .sp-footer-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #EFEEEA;
+  color: #0B0C0E;
+  font-family: inherit;
+  font-size: calc(16px * var(--ws-t, 1));
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sp-footer--themed .sp-footer-cta::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  padding: var(--chroma-w);
+  border-radius: inherit;
+  background: conic-gradient(from var(--chroma-angle), hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  --chroma-angle: 0deg;
+  --chroma-w: .5px;
+  transition: opacity 280ms cubic-bezier(.25, 1, .5, 1), --chroma-w 0s linear 280ms, --chroma-angle 0s linear 280ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-footer--themed .sp-footer-cta:hover::before {
+    opacity: 1;
+    --chroma-w: 1.5px;
+    --chroma-angle: 140deg;
+    transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
+  }
+}
+.sp-footer--themed .sp-footer-cta:focus-visible::before { content: none; }
+html[data-reduced-motion="true"] .sp-footer--themed .sp-footer-cta::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .sp-footer--themed .sp-footer-cta::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+}
+@media (forced-colors: active) { .sp-footer--themed .sp-footer-cta::before { content: none; } }
+[data-theme="light"] .sp-footer.sp-footer--themed .sp-footer-cta { background: var(--v3-ink); color: var(--v3-on-ink); }
+
+/* ── Light theme: every page but the homepage and /plans ────────────────────────────────────────────
    The homepage's closing block stays dark in every theme (see the top of this
    file). The sales pages keep the theme: the final call and the footer take the
    page's ground and ink, the wash drops to .3 and its band halves, and the
-   screen-blend core is hidden (it vanishes on a light ground). Scoped to .mkt, so
-   the homepage and /plans are untouched. */
+   screen-blend core is hidden (it vanishes on a light ground). Scoped to .mkt and
+   .sp-footer--themed, so the homepage and /plans are untouched. */
 [data-theme="light"] .mkt .hm-close,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home {
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) {
   background: var(--v3-ground);
   color: var(--v3-ink);
 }
@@ -354,25 +412,25 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 }
 [data-theme="light"] .mkt .hm-close-cta:focus-visible,
 [data-theme="light"] .mkt .hm-close-ghost:focus-visible,
-[data-theme="light"] .mkt .sp-footer--home a:focus-visible,
-[data-theme="light"] .mkt .sp-footer--home .app-footer-note:focus-visible { outline-color: var(--v3-ink); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) a:focus-visible,
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note:focus-visible { outline-color: var(--v3-ink); }
 
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-grid { border-top-color: var(--v3-hair); }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-col-h { color: var(--v3-ink); }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-col a,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .app-footer-note { color: var(--v3-sec); }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal { color: var(--v3-sec); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-grid { border-top-color: var(--v3-hair); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col-h { color: var(--v3-ink); }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col a,
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a,
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note { color: var(--v3-sec); }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal { color: var(--v3-sec); }
 @media (hover: hover) {
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-col a:hover,
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a:hover,
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .app-footer-note:hover { color: var(--v3-ink); }
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col a:hover,
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a:hover,
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note:hover { color: var(--v3-ink); }
 }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a.sp-footer-attrib,
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-mark .brand-logo { color: var(--v3-ink); }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-horizon { height: 340px; opacity: .3; }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-core { display: none; }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a.sp-footer-attrib,
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-mark .brand-logo { color: var(--v3-ink); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-horizon { height: 340px; opacity: .3; }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-core { display: none; }
 @media (max-width: 767px) {
-  [data-theme="light"] .mkt .sp-footer--home .sp-footer-horizon { height: 190px; }
+  [data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-horizon { height: 190px; }
 }
 

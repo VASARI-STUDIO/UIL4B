@@ -19,7 +19,7 @@ const SALES_CLOSE_ROUTES = new Set([
 ])
 export function footerClosesSale(pathname) {
   const path = (pathname || '/').toLowerCase().replace(/\/+$/, '') || '/'
-  return SALES_CLOSE_ROUTES.has(path) || path.startsWith('/learn/') || path.startsWith('/discover/')
+  return SALES_CLOSE_ROUTES.has(path) || /^\/(learn|discover|compare)\//.test(path)
 }
 
 // No route pins the footer's theme: the dashboard follows the visitor's theme like every

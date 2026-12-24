@@ -4,8 +4,6 @@ import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
 import useMediaQuery from '../../hooks/useMediaQuery'
-import PhGlyph from './PhGlyph'
-import { PH_ARROW_UP_RIGHT } from './phosphorNav'
 import { crossRouteHashClick, salesHref } from './salesLinks'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import { BrandLockup } from '../BrandLogo'
@@ -181,15 +179,16 @@ function Sky() {
 
 // `notice` is a small-print row between the link columns and the baseline: the
 // licence credits a library page owes, kept inside the contentinfo landmark.
-// `home` is the homepage's closing look: the rising light, the wordmark, the
-// "Save time" line without a second call to action (the final call above has
-// it), and the Legal column kept at every width. Every other page leaves it off.
-// `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
+// Visitor pages all close the same way: the rising light, the "Save time" line, five link columns and the
+// wordmark. `home` marks a page whose own final call sits right above the footer, so it adds no second
+// button; every other visitor page gets a plain "Open the toolkit" and follows the visitor's theme.
+// `inApp` is the footer inside the app: links and small print only, in ink rather than the link colour.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
 export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme }) {
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
+  const site = !inApp
   const footerRef = useRef(null)
   // A phone's toolbar resizes the window as it scrolls, which would switch the
   // curtain on and off mid-scroll, so a coarse pointer gets a plain footer.
@@ -199,21 +198,20 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
   return (
     <footer
       ref={footerRef}
-      className={home ? 'sp-footer sp-footer--home' : `sp-footer${inApp ? ' sp-footer--app' : ''}`}
+      className={`sp-footer ${inApp ? 'sp-footer--app' : home ? 'sp-footer--home' : 'sp-footer--home sp-footer--themed'}`}
       data-theme={theme}
       data-curtain={curtain || undefined}
       onFocus={curtain ? uncoverFooter : undefined}
     >
-      {home && <Sky />}
+      {site && <Sky />}
       <div className="sp-footer-inner">
         <div className="sp-footer-grid">
-          {!inApp && (
+          {site && (
             <div className="sp-footer-brand">
               <p className="sp-footer-say">Save time, and save your mind.</p>
               {!home && (
                 <Link className="sp-footer-cta" to={toolkitTo}>
-                  <span>Open the toolkit</span>
-                  <span className="sp-footer-cta-icon" aria-hidden="true"><PhGlyph d={PH_ARROW_UP_RIGHT} size={13} /></span>
+                  Open the toolkit
                 </Link>
               )}
             </div>
@@ -229,7 +227,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 <li key={groupId}><NavLink to={categoryDestination(groupId)}>{label}</NavLink></li>
               ))}
             </Column>
-            {!home && (
+            {inApp && (
               <Column heading="Project">
                 {PROJECT.map(([hash, label]) => {
                   const href = salesHref(hash, pathname)
@@ -277,7 +275,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
           <span className="sp-footer-copy">© {year} UI L4B.</span>
           <FounderNote />
           <NavLink className="sp-footer-sitemap" to="/sitemap">Sitemap</NavLink>
-          {!home && (
+          {inApp && (
             <nav className="sp-footer-legal-links" aria-label="Legal">
               {LEGAL.map(([to, label]) => (
                 <NavLink key={to} to={to}>{label}</NavLink>
@@ -293,7 +291,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               rel="noopener noreferrer"
             >
               Dylan Coleman
-              {home
+              {site
                 ? (
                   <span className="mi-go sp-footer-attrib-icon" aria-hidden="true">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M7 17L17 7M8 7h9v9" /></svg>
@@ -305,7 +303,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
           </span>
         </div>
 
-        {home && (
+        {site && (
           <div className="sp-footer-mark">
             <BrandLockup label="UI L4B" />
           </div>

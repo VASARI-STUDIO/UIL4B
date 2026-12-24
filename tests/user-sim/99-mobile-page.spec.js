@@ -246,8 +246,8 @@ test.describe('the footers', () => {
     await expect(footer.locator('.sp-footer-attrib')).toHaveAttribute('href', 'https://dylan-coleman.com/')
   })
 
-  test('a page on the plain footer (/sitemap) keeps the Project column, and its anchors are real sales-page sections', async ({ page }) => {
-    await go(page, '/sitemap')
+  test('a page inside the app (/community) keeps the Project column, and its anchors are real sales-page sections', async ({ page }) => {
+    await go(page, '/community')
     const footer = page.locator('footer.sp-footer')
     await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Product', 'Learn', 'Support', 'Legal'])
     await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
