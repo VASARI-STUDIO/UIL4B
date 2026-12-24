@@ -788,3 +788,14 @@ test('offline, picking a shape that was never drawn keeps the pages on show and 
   await context.setOffline(false)
   await expect.poll(async () => { const b = await panel.locator('.xk-pg').nth(1).boundingBox(); return b.height > b.width }).toBe(true)
 })
+
+for (const height of [768, 900, 1100]) {
+  test(`on a computer ${height} tall, the window never cuts through the words of the top bar`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    const top = (await panel.boundingBox()).y
+    const words = await page.locator('.pnav-export').first().boundingBox()
+    expect(top <= words.y || top >= words.y + words.height, `window at ${top}, words ${words.y} to ${words.y + words.height}`).toBe(true)
+  })
+}
