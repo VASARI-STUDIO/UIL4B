@@ -105,11 +105,13 @@ function Bar() {
             key={tab.id}
             href={tab.to}
             className={'pnav-tab' + (current ? ' is-current' : '')}
+            aria-label={tab.label}
             aria-current={current ? 'page' : undefined}
             onClick={(event) => go(event, tab.to)}
           >
             <Glyph />
-            <span>{tab.label}</span>
+            {/* The one name too long for the narrowest phone with large text may take two lines there; the label keeps it one word when read aloud. */}
+            <span>{tab.label === 'Dashboard' ? <>Dash<wbr />board</> : tab.label}</span>
           </a>
         )
       })}

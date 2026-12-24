@@ -1,8 +1,6 @@
 import { stateTokens } from '../../utils/semanticRoleModel'
 import { hexToOklch } from '../../utils/colors'
-import Menu from './Menu'
-import SemIcon from './SemIcon'
-import SemanticScene from '../tool-previews/semantic/scenes'
+import RoleProof from './RoleProof'
 
 // See as: the stage as a colour-blind viewer would see it. The three views are the
 // Machado et al. (2009) matrices at full severity, applied to linear RGB (the default
@@ -49,111 +47,48 @@ function seenHex(hex, vision) {
   return `#${out.map((n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** How far apart the Success and Error icons sit in lightness (0 to 1) as `vision` shows them. */
-export function iconGap(live, mode, vision) {
+/** How far apart two roles look (OKLab distance) as `vision` shows them: the closer of their fills and their icons. */
+export function seenGap(live, mode, vision, one = 'success', two = 'error') {
   const tk = stateTokens(live, mode)
-  if (!tk.success?.border || !tk.error?.border) return null
-  const L = (hex) => hexToOklch(seenHex(hex, vision))[0] / 100
-  return Math.abs(L(tk.success.border) - L(tk.error.border))
+  if (!tk[one]?.border || !tk[two]?.border) return null
+  const lab = (hex) => {
+    const [l, c, h] = hexToOklch(seenHex(hex, vision))
+    return [l / 100, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
+  }
+  const apart = (a, b) => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
+  return Math.min(apart(tk[one].rest.fill, tk[two].rest.fill), apart(tk[one].border, tk[two].border))
 }
 
-// The footer line while a view is on: the lightness gap it measures, in plain words, with its own
-// verdict. 0.1 is where the two icons stop reading as different lightness (judgement).
-export const SEE_AS_MIN_GAP = 0.1
+// The footer line while a view is on, in plain words. Below 0.15 the two read as shades of one colour (judgement).
+export const SEE_AS_MIN_GAP = 0.15
+const PAIRS = [['success', 'error'], ['warning', 'success'], ['warning', 'error'], ['info', 'success'], ['info', 'error'], ['info', 'warning']]
 export function seeAsFlag({ live, mode, both, vision }) {
   if (!vision || vision === 'typical') return null
-  const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => iconGap(live, m, vision))
-  if (gaps.some((g) => g == null)) return null
-  const sized = both ? `${gaps[0].toFixed(2)} in light and ${gaps[1].toFixed(2)} in dark` : gaps[0].toFixed(2)
-  const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
-  return {
-    tone: ok ? 'ok' : 'error',
-    text: `Seen as ${visionLabel(vision)}: success and error icons differ by ${sized} in lightness${ok ? '' : '. The icon and the word carry the difference'}`,
-  }
-}
-
-// The Pro views as menu groups: a Free viewer's rows try the view and raise the Pro popup; `pro`
-// carries the state (see ColorStudio).
-export function proGroups(pro) {
-  if (!pro.isPro) {
-    return [{ head: 'Views', items: [
-      { label: 'See as', hint: 'Pro', onSelect: () => pro.tryVision() },
-      { label: 'Both themes', hint: 'Pro', onSelect: () => pro.tryBoth() },
-    ] }]
-  }
-  return [
-    { head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: pro.vision === v.id, onSelect: () => pro.onVision(v.id) })) },
-    { head: 'Views', items: [{ label: 'Both themes', pressed: pro.both, onSelect: pro.onBoth }] },
-  ]
-}
-
-// The 12px lock after a Pro control's label. Free sees it; Pro does not.
-export function ProLock() {
-  return (
-    <svg className="stc-lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <rect x="4" y="10.5" width="16" height="10.5" rx="1.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-    </svg>
-  )
-}
-
-// The bar control. Pro opens the four views; Free presses once, the view is applied and
-// the Pro popup opens (`onTry`).
-export function SeeAsControl({ isPro, vision, onPick, onTry }) {
-  const on = vision !== 'typical'
-  if (!isPro) {
-    return (
-      <button type="button" className="ps-quiet stc-pro" aria-pressed={on} aria-haspopup="dialog" onClick={(e) => onTry(e.currentTarget)}>
-        See as<ProLock /><span className="stc-sr">, Pro</span>
-      </button>
-    )
-  }
-  return (
-    <Menu
-      label="See as" align="end"
-      groups={[{ head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: vision === v.id, onSelect: () => onPick(v.id) })) }]}
-      trigger={(p) => (
-        <button type="button" className="ps-quiet" aria-pressed={on} {...p}>
-          See as{on ? <span className="stc-seg-v">{visionLabel(vision)}</span> : null}<SemIcon name="caret" size={14} />
-        </button>
-      )}
-    />
-  )
-}
-
-// What the Pro popup shows on the right: the user's Repairs screen, under the view they tried.
-export function SeeAsThumb({ live, mode, vision }) {
-  return (
-    <div className="stc-thumb" aria-hidden="true">
-      <SemanticScene live={live} mode={mode} scene="app" filter={visionFilter(vision)} thumb />
-    </div>
-  )
+  const modes = both ? ['light', 'dark'] : [mode]
+  const gaps = PAIRS.map((pair) => ({ pair, gap: Math.min(...modes.map((m) => seenGap(live, m, vision, ...pair) ?? Infinity)) }))
+  if (gaps.some((g) => g.gap === Infinity)) return null
+  const alike = gaps.filter((g) => g.gap < SEE_AS_MIN_GAP).sort((a, b) => a.gap - b.gap)
+  // Success and error mean opposite things, so they are named first; otherwise the closest two are.
+  const worst = alike.find((g) => g.pair[0] === 'success') || alike[0]
+  const seen = `With ${visionLabel(vision).toLowerCase()} colour blindness,`
+  const where = both ? '' : ` in ${mode} mode`
+  const name = (r) => (r === 'info' ? 'information' : r)
+  return worst
+    ? { tone: 'error', text: `${seen} ${name(worst.pair[0])} and ${name(worst.pair[1])} look alike${where}. Icons and words still tell them apart.` }
+    : { tone: 'ok', text: `${seen} all four are easy to tell apart${where}.` }
 }
 
 // The popup's words and picture for a Free viewer trying See as.
 export function seeAsTry({ live, mode, vision = TRY_VISION }) {
-  const gap = iconGap(live, mode, vision)
+  const gap = seenGap(live, mode, vision)
   return {
     gate: 'semantic-see-as',
     title: 'See how colour-blind users read your roles',
     subtitle: 'Pro previews red-weak, green-weak and blue-weak vision on your own roles, and measures how far apart success and error stay.',
     lock: 'See as is Pro',
     reason: 'see your roles as colour-blind users do',
-    thumb: <SeeAsThumb live={live} mode={mode} vision={vision} />,
+    thumb: <RoleProof live={live} solid sides={[{ label: 'Typical', mode }, { label: visionLabel(vision), mode, filter: visionFilter(vision) }]} />,
     trying: visionLabel(vision),
-    measure: gap == null ? null : `Success and error icons differ by ${gap.toFixed(2)}`,
+    measure: gap == null ? null : gap >= SEE_AS_MIN_GAP ? 'Success and error are easy to tell apart.' : 'Success and error look alike. Icons and words tell them apart.',
   }
-}
-
-// A phone's one "More" pill for the two Pro views: the tool's Menu, opened as a sheet.
-export function ViewsMore({ pro }) {
-  return (
-    <Menu
-      label="More" align="end" groups={proGroups(pro)}
-      trigger={(p) => (
-        <button type="button" className="ps-quiet" aria-pressed={pro.vision !== 'typical' || pro.both} {...p}>
-          More<SemIcon name="caret" size={14} />
-        </button>
-      )}
-    />
-  )
 }

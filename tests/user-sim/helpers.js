@@ -1099,6 +1099,13 @@ export async function ready(page, what) {
   }
 }
 
+/** /plans: open the line-by-line comparison, which is closed at rest. */
+export async function openComparison(page) {
+  const button = page.getByRole('button', { name: 'Compare Free and Pro line by line' })
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+}
+
 /**
  * ASSERT that the route rendered its own content. Throws; it does not report.
  *

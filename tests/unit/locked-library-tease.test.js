@@ -257,7 +257,7 @@ test('the wall copy invents no scarcity, urgency, testimonial or metric', () => 
   )
   // Positive control: if stripping ever removed the copy as well, every
   // assertion below would pass for the wrong reason.
-  assert.ok(src.includes('See what Pro includes'), 'the CTA copy must survive comment-stripping or this test is vacuous')
+  assert.ok(src.includes('See what Pro adds'), 'the CTA copy must survive comment-stripping or this test is vacuous')
   const banned = [
     /\bonly \d+ (left|remaining|spots)/i, /\bhurry\b/i, /\blimited time\b/i,
     /\bends (soon|today|tonight)\b/i, /\d+% off\b/i, /\bact now\b/i,
@@ -274,7 +274,7 @@ test('the CTA number is derived from the data, never written as a literal', () =
   // added to brandPalettes.js, and a wall that lies about its own size is the
   // cheapest possible way to lose trust.
   const builder = stripComments(read('src/pages/PaletteBuilder.jsx'))
-  assert.ok(/Another \$\{locked/.test(builder), 'src/pages/PaletteBuilder.jsx must interpolate the remaining count into its heading')
+  assert.ok(/Pro opens all \$\{LIBRARY_TOTALS\.brandPalettes\} brand palettes/.test(builder), 'src/pages/PaletteBuilder.jsx must interpolate the brand count into the brand system wall')
   // The galleries' gates take their words from data/galleryGateCopy.js, whose
   // builders print only the number they are handed (behaviour, checked here
   // with a count no library holds). The pages must hand them live counts.
@@ -300,7 +300,7 @@ test('the CTA number is derived from the data, never written as a literal', () =
   const PAGE_CALLS = {
     'src/pages/PaletteGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
     'src/pages/GradientGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
-    'src/components/prompt/PromptGate.jsx': [/copy\.pro\.heading\(more\)/, /copy\.anon\.heading\(accountOpens\)/],
+    'src/components/prompt/PromptGate.jsx': [/copy\.pro\.heading\(more\)/, /copy\.anon\.heading\(accountOpens - shown\)/],
   }
   for (const [file, patterns] of Object.entries(PAGE_CALLS)) {
     const src = stripComments(read(file))

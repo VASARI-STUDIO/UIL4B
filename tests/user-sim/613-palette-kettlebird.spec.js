@@ -13,6 +13,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
+import { openPreview } from './semantic-page.js'
 
 const TEAL = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 const PALE = ['#f6e58d', '#f9ebb0', '#fbe6a2', '#f3f0c0', '#fdf5d0']
@@ -267,6 +268,7 @@ test.describe('Semantic colour\'s phone Colours sheet at 390', () => {
       await page.getByRole('button', { name: 'Close preview' }).click()
       await page.evaluate(() => { window.history.pushState({}, '', '/create/semantic-color'); window.dispatchEvent(new PopStateEvent('popstate')) })
     } else await go(page, '/create/semantic-color')
+    await openPreview(page)
     await expect(page.locator('.ps--phone').first()).toBeVisible()
     await page.locator('.ps-dock .ps-quiet').last().click()
     await expect(page.locator('.ps-sheet .ps-lg').first()).toBeVisible()

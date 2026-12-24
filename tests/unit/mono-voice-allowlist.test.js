@@ -139,7 +139,6 @@ const ALLOWED = {
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',
-    '.pg-seed': 'hex',
     '.pg-sub code': 'code',
   },
   'pages/alt-text.css': {
@@ -171,7 +170,6 @@ const ALLOWED = {
     '.cc-pick-code b': 'hex',
   },
   'pages/credits.css': {
-    '.crd-foot code': 'code',
     '.crd-more summary code': 'code',
     '.crd-row--pkg .crd-row-name': 'token',
   },
@@ -239,6 +237,13 @@ const ALLOWED = {
   },
   'pages/home-exports.css': {
     '.hx-mono': 'value',
+  },
+  'pages/home-phone.css': {
+    '.pho-pal-c code': 'hex',
+    '.pho-ramp li': 'hex',
+  },
+  'pages/home-hero.css': {
+    '.hh-loop .phd-cols code': 'hex',
   },
   'pages/home-tool-index.css': {
     '.hti-route': 'code',
@@ -340,9 +345,11 @@ const ALLOWED = {
   },
   'pages/semantic-color.css': {
     '.stc code': 'code',
-    '.stc-menu-note code': 'code',
-    '.stc .stc-rb-hex': 'hex',
-    '.stc .stc-hex': 'hex',
+    '.sc-copy-code': 'code',
+    '.sc .sc-brand input:not([type="color"])': 'hex',
+    '.sc .sc-edit-code > input': 'hex',
+    '.sc-phone-code > :nth-child(2)': 'hex',
+    '.sc-info-dialog.stc .stc-chip-name small': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',

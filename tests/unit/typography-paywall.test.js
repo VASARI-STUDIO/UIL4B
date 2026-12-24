@@ -555,7 +555,7 @@ test('8b · ProjectContext.saveProject refuses at the cap, and says how many the
   const value = render()
   assert.equal(value.atProjectLimit, true, 'a full free account does not report itself at the limit')
   assert.throws(() => value.saveProject('One more'),
-    new RegExp(`up to ${LIMIT} projects`),
+    new RegExp(`Your ${LIMIT} projects are saved\\.`),
     'a save at the cap went through, or the refusal does not say what the cap is')
   assert.equal(stored().length, LIMIT, 'the refused save still wrote a project')
   assert.deepEqual(activations, [], 'a refused save counted as an activation')
@@ -575,7 +575,7 @@ test('8c · under the cap the save goes through, is kept, and is the activation 
   assert.deepEqual(activations, [['project', 'save']], 'a genuine first save did not fire the activation event')
 
   // The slot the save just took is the last one: the very next save refuses.
-  assert.throws(() => render().saveProject('And another'), new RegExp(`up to ${LIMIT} projects`))
+  assert.throws(() => render().saveProject('And another'), new RegExp(`Your ${LIMIT} projects are saved\\.`))
 })
 
 test('8d · a blank project is a container, not work — no activation', () => {
@@ -601,7 +601,7 @@ test('8d3 · before the account\'s list is read, a device holding a copy counts 
   assert.ok(room.render().saveProject('Second kit'), 'a device holding a copy of the account was made to wait')
   assert.equal(room.stored().length, 2)
   const full = loadProjectContext({ saved: projects(LIMIT), read: false })
-  assert.throws(() => full.render().saveProject('Fourth kit'), new RegExp(`up to ${LIMIT} projects`))
+  assert.throws(() => full.render().saveProject('Fourth kit'), new RegExp(`Your ${LIMIT} projects are saved\\.`))
   assert.equal(full.stored().length, LIMIT, 'nothing is removed or added')
 })
 
@@ -693,7 +693,7 @@ test('8e · duplicating is a new save and answers to the same cap', () => {
   // three-project plan would be the cap leaking, and the cap is what Pro sells.
   const LIMIT = FREE_SAVE_LIMITS.projects
   const full = loadProjectContext({ saved: projects(LIMIT) })
-  assert.throws(() => full.render().duplicateProject('p1'), new RegExp(`up to ${LIMIT} projects`),
+  assert.throws(() => full.render().duplicateProject('p1'), new RegExp(`Your ${LIMIT} projects are saved\\.`),
     'duplicate at the cap created a project')
   assert.equal(full.stored().length, LIMIT)
 
@@ -867,4 +867,24 @@ test('12e · signing out drops refused changes when nothing was ever stored', as
     await m.setUser(ALICE)
     assert.deepEqual(names(m.ctx().projects), [], 'the refused change outlived the sign-out')
   })
+})
+
+// SaveRefusal reads the count out of the refusal, so the two have to agree for
+// any count: one project, and an account holding more than its plan allows.
+test('8g · a refused save still reads as the cap for one project and for more than the limit', () => {
+  const src = fs.readFileSync(new URL('../../src/components/SaveRefusal.jsx', import.meta.url), 'utf8')
+  const found = src.match(/message\.match\(\/(.+?)\/\)/)
+  assert.ok(found, 'SaveRefusal no longer reads the count from the message')
+  const reads = new RegExp(found[1])
+  const over = FREE_SAVE_LIMITS.projects + 2
+  for (const [limit, held, words] of [
+    [1, 1, 'Your 1 project is saved.'],
+    [FREE_SAVE_LIMITS.projects, over, `Your ${over} projects are saved.`],
+  ]) {
+    const { render } = loadProjectContext({ plan: { id: 'free', limits: { projects: limit } }, saved: projects(held) })
+    let message = ''
+    try { render().saveProject('One more') } catch (error) { message = error.message }
+    assert.ok(message.startsWith(words), message)
+    assert.equal(message.match(reads)?.[1], String(held), 'the replace option would not show')
+  }
 })

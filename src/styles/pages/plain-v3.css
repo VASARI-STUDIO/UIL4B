@@ -285,7 +285,9 @@
 }
 .pv3 .crd-search-input::placeholder { color: var(--plv-3); }
 .pv3 .crd-search-status { margin: 8px 0 0; font-size: 14px; color: var(--plv-3); }
-.pv3 .crd-empty { font-size: 17px; line-height: 1.65; color: var(--plv-2); }
+.pv3 .crd-empty { margin: -32px 0 48px; }
+.pv3 .crd-empty .ui-pill { min-height: 44px; padding: 0 20px; font-size: 14px; }
+.pv3 .crd-search-status { overflow-wrap: anywhere; }
 
 .pv3 .crd-sec { margin-bottom: 72px; }
 .pv3 .crd-sec-head { max-width: none; margin-bottom: 24px; }
@@ -326,13 +328,50 @@
 .pv3 .crd-more summary { font-size: 14px; color: var(--plv-3); }
 .pv3 .crd-scope li { font-size: 13px; color: var(--plv-3); }
 .pv3 .crd-foot { max-width: 68ch; font-size: 14px; color: var(--plv-3); }
-.pv3 .crd-foot code { color: var(--plv-2); }
 
-/* Two columns at most: a third would leave an `@firebase/app-check-interop-types`
-   a 230px cell inside a 720px column. */
-@media (min-width: 1100px) {
-  .pv3 .crd-list--pkgs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pv3 .crd-group-body > .crd-list > .crd-row:nth-child(3) { border-top: 1px solid var(--plv-hair); }
+/* ── A computer screen ────────────────────────────────────────────────────────
+   The pages use the whole frame. A policy keeps its contents beside the text as you
+   read; the credits run in three columns, each wide enough for the longest name. */
+@media screen and (min-width: 1024px) {
+  .pv3.lgl, .pv3.crd { max-width: none; padding-bottom: 56px; }
+
+  .pv3.lgl {
+    display: grid;
+    grid-template-columns: clamp(232px, 23vw, 300px) minmax(0, 1fr);
+    column-gap: clamp(48px, 6.5vw, 96px);
+    align-items: start;
+  }
+  .pv3.lgl .lgl-head { grid-column: 1 / -1; }
+  .pv3.lgl .pv-toc-wrap {
+    position: sticky;
+    top: calc(var(--chrome-h) + 24px);
+    max-height: calc(100dvh - var(--chrome-h) - 48px);
+    margin: 0;
+    /* The ring of a focused link is drawn inside this box, which clips. */
+    padding: 4px;
+    margin-inline-start: -4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .pv3.lgl .pv-toc > .pv-toc-list { columns: 1; }
+  .pv3.lgl .lgl-sec:first-child { border-top: 0; padding-top: 0; }
+  .pv3.lgl .lgl-sec:last-child { padding-bottom: 0; }
+  /* Reading text keeps a comfortable line; the tables use the whole column. */
+  .pv3.lgl .lgl-doc { max-width: none; }
+  .pv3.lgl .lgl-sec :is(.lgl-p, .lgl-list, .lgl-aside) { max-width: 560px; }
+  .pv3.lgl .lgl-h:focus-visible { outline-offset: 6px; }
+
+  .pv3 .crd-search { max-width: 720px; }
+  .pv3 .crd-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; }
+  .pv3 .crd-group-body > .crd-list > .crd-row.crd-row:nth-child(-n+3) { border-top: 0; }
+  /* A package with more notices inside it is one cell like the others, so no row is left half empty. */
+  .pv3 .crd-group-body > .crd-list--pkgs > .crd-row--pkg:is(:has(.crd-more), :has(.crd-more) + .crd-row--pkg) { grid-column: auto; }
+}
+
+/* A short window: close the list up so every clause still shows at once. */
+@media screen and (min-width: 1024px) and (max-height: 720px) {
+  .pv3.lgl .pv-toc-wrap { top: calc(var(--chrome-h) + 8px); max-height: calc(100dvh - var(--chrome-h) - 16px); }
+  .pv3.lgl .pv-toc > .pv-toc-list > li { padding-bottom: 2px; }
 }
 
 /* ── States ───────────────────────────────────────────────────────────────── */

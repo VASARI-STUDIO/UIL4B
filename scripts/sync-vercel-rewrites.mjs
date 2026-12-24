@@ -30,7 +30,7 @@ import { PRIVATE_SHELL_ROUTES } from './private-shells.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LEGACY_REDIRECTS } from '../src/data/legacyRoutes.js'
+import { HELD_ROUTES, LEGACY_REDIRECTS } from '../src/data/legacyRoutes.js'
 import { clientOnlyRoutes, prerenderRoutes } from './route-matrix.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -71,12 +71,12 @@ export function buildRewrites(routes, clientOnly = clientOnlyRoutes()) {
   ]
 }
 
-// Permanent redirects use Vercel's 308 status.
-export function buildRedirects(pairs = LEGACY_REDIRECTS) {
-  return pairs.map(([source, destination]) => ({
-    source, destination,
-    permanent: true,
-  }))
+// Permanent redirects use Vercel's 308 status; a held page gets the temporary 307.
+export function buildRedirects(pairs = LEGACY_REDIRECTS, held = HELD_ROUTES) {
+  return [
+    ...pairs.map(([source, destination]) => ({ source, destination, permanent: true })),
+    ...held.map(([source, destination]) => ({ source, destination, permanent: false })),
+  ]
 }
 
 // Run directly (not when imported by the test, which only wants the helpers).

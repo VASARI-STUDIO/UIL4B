@@ -24,10 +24,18 @@ test('Free at the daily wall: the reset in UTC, and a way to the plans', async (
   await exhaustToday(page, AI_LIMITS.free.daily)
   await go(page, '/create/alt-text')
 
-  const msg = page.locator('.quota-msg')
-  await expect(msg).toContainText(/^Back tomorrow/)
+  const msg = page.locator('.quota-msg--out')
+  await expect(msg).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(msg).not.toContainText('midnight')
-  await expect(page.getByRole('link', { name: `Get ${AI_LIMITS.pro.daily} a day with Pro` })).toHaveAttribute('href', '/plans')
+  const proLine = page.locator('.quota-msg:not(.quota-msg--out)')
+  await expect(proLine).toContainText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
+  // One Pro control for the meter: the page's button or the link, under one name.
+  const plans = page.getByRole('link', { name: 'See what Pro adds' }).filter({ visible: true })
+  for (const size of [{ width: 390, height: 664 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size)
+    await expect(plans, `Pro controls at ${size.width}`).toHaveCount(1)
+    await expect(plans).toHaveAttribute('href', '/plans')
+  }
 })
 
 test('Pro at the wall is told when it resets, and is not sold the plan they have', async ({ page }) => {
@@ -35,6 +43,23 @@ test('Pro at the wall is told when it resets, and is not sold the plan they have
   await exhaustToday(page, AI_LIMITS.pro.daily)
   await go(page, '/create/alt-text')
 
-  await expect(page.locator('.quota-msg')).toContainText(/^Back tomorrow/)
+  await expect(page.locator('.quota-msg')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(page.locator('.quota-link')).toHaveCount(0)
+})
+
+test('the wall never promises more than the month still holds', async ({ page }) => {
+  const { daily, monthly } = AI_LIMITS.free
+  await signIn(page, { plan: 'free' })
+  await page.route('**/api/ai', (route) => route.fulfill({
+    status: 429,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Daily limit reached', usage: { used: daily, limit: daily, monthUsed: monthly - 3, monthLimit: monthly } }),
+  }))
+  await go(page, '/create/alt-text')
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: 'dot.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+  })
+  await page.getByRole('button', { name: /^Write alt text/ }).filter({ visible: true }).first().click()
+  await expect(page.locator('.quota-msg--out')).toHaveText(/^Your next 3 AI generations arrive /)
 })

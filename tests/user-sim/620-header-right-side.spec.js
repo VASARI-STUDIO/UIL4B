@@ -166,7 +166,6 @@ test.describe('header right side', () => {
     for (const width of [390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 })
       await go(page, '/home')
-      await expect(page.locator('.hcmd-input')).toHaveCount(1)
       await expect(page.locator('.pnav-find'), `${width}`).toBeVisible()
     }
   })

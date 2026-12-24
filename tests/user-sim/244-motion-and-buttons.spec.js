@@ -1,52 +1,13 @@
-// Spec 244: the sliding pill, matched toolbar controls, the phone dock gutter,
+// Spec 244: matched toolbar controls, the phone dock gutter,
 // the Back arrow and the Tints Pro cue.
 //
 // MUTATIONS (each should turn the named test red):
-//   - drop the useSlideIndicator call in ToolPills                -> "the selected pill slides"
-//   - remove `transition: none` for reduced motion in tool-layout.css -> "reduced motion"
 //   - put .tl-select back to its 12px radius in a toolbar          -> "toolbar controls share a height and a radius"
 //   - put the dock padding back to var(--tl-pad)                   -> "Copy size keeps the page gutter"
 //   - default ToolBack to /projects                                -> "Back goes to the tools index"
 //   - hide .grd-pro-tag at 360                                     -> "Tints shows Pro at 360"
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls } from './helpers.js'
-
-const pillIndicator = (page) => page.evaluate(() => {
-  const g = document.querySelector('.tl-pills[data-slide]')
-  if (!g) return null
-  const cs = getComputedStyle(g, '::before')
-  const m = new DOMMatrix(cs.transform)
-  return { x: m.m41, y: m.m42, w: parseFloat(cs.width), dur: cs.transitionDuration }
-})
-
-test.describe('the sliding pill', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-
-  test('the selected pill slides to the clicked option', async ({ page }) => {
-    watch(page, 'designer switching a pill group')
-    await go(page, '/create/semantic-color')
-    const group = page.locator('.tl-pills[data-slide]').first()
-    await expect(group).toBeVisible()
-    const before = await pillIndicator(page)
-    const other = group.locator('.tl-pill:not(.is-on)').first()
-    const box = await other.evaluate((el) => ({ x: el.offsetLeft, y: el.offsetTop }))
-    await other.click()
-    await expect.poll(async () => (await pillIndicator(page)).x).not.toBe(before.x)
-    await expect.poll(async () => {
-      const now = await pillIndicator(page)
-      return Math.abs(now.x - box.x) + Math.abs(now.y - box.y)
-    }).toBeLessThan(1)
-  })
-
-  test('reduced motion: the pill moves with no transition', async ({ page }) => {
-    watch(page, 'designer with reduced motion on')
-    await go(page, '/create/semantic-color')
-    await page.evaluate(() => { document.documentElement.dataset.reducedMotion = 'true' })
-    await expect(page.locator('.tl-pills[data-slide]').first()).toBeVisible()
-    const ind = await pillIndicator(page)
-    expect(parseFloat(ind.dur)).toBe(0)
-  })
-})
 
 test.describe('toolbar controls share a height and a radius', () => {
   test.use({ viewport: { width: 1440, height: 900 } })

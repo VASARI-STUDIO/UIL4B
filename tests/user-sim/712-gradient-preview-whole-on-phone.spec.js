@@ -81,3 +81,34 @@ for (const [width, height] of [[390, 600], [320, 568]]) {
     })
   })
 }
+
+for (const [width, height] of [[390, 664], [320, 568], [430, 700], [470, 700], [540, 700], [664, 390]]) {
+  test.describe(`text fixes in the gradient tool's preview at ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+    test('the buttons keep their distance, and one at most is filled', async ({ page }) => {
+      watch(page, 'a designer fixing hard-to-read text on a phone')
+      const stops = [['#FFFFFF', 0], ['#FFF3A0', 100]].map(([color, position]) => ({ color, position }))
+      await page.addInitScript((g) => localStorage.setItem('vs-current-design', JSON.stringify({ gradient: g })), { type: 'linear', angle: 180, stops })
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'Preview', exact: true }).first().tap()
+      const row = () => page.locator('.ps-dock-act button').evaluateAll((els) => els.map((el) => {
+        const b = el.getBoundingClientRect()
+        return { left: b.left, right: b.right, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, filled: getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)' }
+      }))
+      const check = async (count, filled) => {
+        await expect(page.locator('.ps-dock-act button')).toHaveCount(count)
+        await expect.poll(async () => (await row()).filter((b) => b.filled).length).toBe(filled)
+        const at = await row()
+        for (let i = 1; i < at.length; i += 1) expect(at[i].left - at[i - 1].right).toBeGreaterThanOrEqual(7.5)
+        expect(at.at(-1).right).toBeLessThanOrEqual(width)
+        expect(at.filter((b) => b.cut), 'every label shows whole, on one line').toEqual([])
+      }
+      await check(2, 1)
+      await page.getByRole('button', { name: 'Fix text' }).tap()
+      await check(3, 0)
+      await page.getByRole('button', { name: 'Add scrim' }).tap()
+      await check(3, 1)
+    })
+  })
+}

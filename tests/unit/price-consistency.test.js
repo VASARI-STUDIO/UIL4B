@@ -170,6 +170,12 @@ const WINDOW = 400
 // what we charge."
 const NOT_A_PLAN_PRICE = [
   {
+    file: 'src/components/semantic/OrdersBoard.jsx',
+    context: /'(?:Sent|Packing|Due Monday|Delivered|Refunded)'|sc-order-row/,
+    why: 'The Semantic Colour sample is a made-up bike shop\'s orders list. Its order totals are set '
+      + 'dressing for the status colours, not tiers of UIL4B.',
+  },
+  {
     file: 'src/components/tool-previews/palette/tidemark/TidemarkHotel.jsx',
     context: /a night|Garden Room|Sea Room/,
     why: 'The Palette preview\'s Tidemark House scene is a made-up boutique hotel. Its room rates '

@@ -18,7 +18,7 @@ import { installGlobalErrorCapture } from './utils/errorReport'
 import { handlePreloadError } from './utils/lazyRoute'
 import { prepareReload } from './components/spectrum/usePageAnchors'
 import { exampleLoading } from './components/palette/examples/loading'
-import { quietLoading } from './utils/quietLoad'
+import { quietMiss } from './utils/quietLoad'
 import { awaitRouteChunks } from './utils/routeChunks'
 import './styles/global.css'
 // Here, not in PillNav: a component's sheet loads before this one in the live build, and the
@@ -46,7 +46,7 @@ window.addEventListener('vite:preloadError', (event) => {
   // "This example didn't load" state, and a reload would close the dialog.
   if (exampleLoading()) return
   // A fetch made ahead of need: nobody is waiting, so the page stays.
-  if (quietLoading()) return
+  if (quietMiss(event.payload)) return
   let storage
   // A store that forgets on reload can't remember that it already reloaded: that would loop.
   try { storage = sessionIsTemporary ? null : window.sessionStorage } catch { storage = null }

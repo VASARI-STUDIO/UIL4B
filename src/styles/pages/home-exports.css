@@ -241,7 +241,7 @@
   transition: transform 150ms var(--hx-ease), background-color 150ms ease;
 }
 @media (hover: hover) {
-  .hx-pill:hover { background: #FFFFFF; }
+  .hx-pill:hover { background: var(--hm-fill-hover); }
 }
 .hx-pill:active { transform: scale(.97); }
 

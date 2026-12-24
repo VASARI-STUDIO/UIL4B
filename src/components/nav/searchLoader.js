@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { quietLoad } from '../../utils/quietLoad'
 
+// What the build calls the window's own files.
+const FILES = 'CommandPalette'
+
 let palette = null
 export const loadSearch = () => import('../CommandPalette').then((m) => { palette = m.default; return palette })
 
@@ -10,14 +13,14 @@ export const loadedSearch = () => palette
 /** The press itself: a miss is shown in the window, so the page behind it is not reloaded. */
 export function openSearch() {
   const load = loadSearch()
-  quietLoad(() => load)
+  quietLoad(FILES, () => load)
   return load
 }
 
 /** Fetches the window ahead of the press. A miss is silent: the press itself tries again. */
 export function warmSearch() {
   if (palette || navigator.onLine === false) return
-  quietLoad(loadSearch)
+  quietLoad(FILES, loadSearch)
 }
 
 /** Warms the window once the page is loaded and idle. */

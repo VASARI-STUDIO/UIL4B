@@ -30,7 +30,7 @@
 //       the Space-bar shortcut. `.plb-random{order:-1}` existed for ≤768px and
 //       was never extended to the 769–960 band.
 import { test, expect } from './base.js'
-import { go, expectRendered, watch } from './helpers.js'
+import { go, expectRendered, openComparison, watch } from './helpers.js'
 import { openPresets } from './tool-views.js'
 
 const PHONE = { width: 390, height: 844 }
@@ -46,8 +46,24 @@ test.describe('the Pro column is reachable on a phone (A2)', () => {
     await go(page, '/plans')
     await expectRendered(page)
     // Under 1200 the comparison is a stack: each row prints Free and Pro on their own lines.
+    await openComparison(page)
     await expect(page.locator('.pl-stack')).toBeVisible()
     await expect(page.locator('.pl-t')).toBeHidden()
+
+    // The plan's name and its value share a line, with or without a tick before the words.
+    const uneven = await page.locator('.pl-stack .pl-val').evaluateAll((rows) => rows.map((row) => {
+      const mark = (el) => {
+        const probe = document.createElement('span')
+        probe.style.cssText = 'display:inline-block;width:0;height:0'
+        el.prepend(probe)
+        const y = probe.getBoundingClientRect().bottom
+        probe.remove()
+        return y
+      }
+      const words = row.querySelector('.pl-v > span') || row.querySelector('.pl-vv')
+      return { row: row.closest('.pl-srow').querySelector('dt').textContent, off: Math.abs(mark(row.querySelector('.pl-vl')) - mark(words)) }
+    }).filter((r) => r.off > 1))
+    expect(uneven, 'a plan name sits above or below its value').toEqual([])
 
     const report = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth

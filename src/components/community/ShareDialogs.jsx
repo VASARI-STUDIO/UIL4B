@@ -112,9 +112,9 @@ function ProjectStep({ hub, onSent }) {
   if (!projectsLoading && list.length === 0) {
     return (
       <>
-        <p className="cm-note">You have no projects yet. Make a palette in the Palette Builder, then share it from here.</p>
+        <p className="cm-note">You have no projects yet. Make a palette in Palette, then share it from here.</p>
         <Footer back="Back" onBack={() => hub.setOpen('pick')}>
-          <Link to="/create/palette" className="cm-btn cm-btn-ink" onClick={() => hub.setOpen(null)}>Open the Palette Builder</Link>
+          <Link to="/create/palette" className="cm-btn cm-btn-ink" onClick={() => hub.setOpen(null)}>Open Palette</Link>
         </Footer>
       </>
     )

@@ -53,7 +53,7 @@ test.describe('Pro catch on the palette: try first, keep asks', () => {
     await go(page, EIGHT)
     await expect(page.locator('.plb-hex')).toHaveCount(8)
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    const catchDialog = page.getByRole('dialog', { name: /Keep 9 colours/ })
+    const catchDialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(catchDialog).toBeVisible()
     await expect(catchDialog.getByRole('button', { name: 'Undo' })).toBeVisible()
     await catchDialog.getByRole('button', { name: 'Undo' }).click()
@@ -87,8 +87,10 @@ test.describe('Meter: one line, from 3 of 5 used', () => {
 
     await seed(page, AI_LIMITS.free.daily)
     await go(page, '/create/alt-text')
-    await expect(page.locator('.quota-msg')).toHaveText(/^Back tomorrow/)
-    await expect(page.getByRole('link', { name: `Get ${AI_LIMITS.pro.daily} a day with Pro` })).toHaveAttribute('href', '/plans')
+    await expect(page.locator('.quota-msg--out')).toHaveText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
+    const proLine = page.locator('.quota-msg:not(.quota-msg--out)')
+    await expect(proLine).toContainText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
+    await expect(page.getByRole('link', { name: 'See what Pro adds' }).filter({ visible: true })).toHaveAttribute('href', '/plans')
   })
 })
 
@@ -105,7 +107,7 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     // Let the eight be saved and recorded before the trial.
     await page.waitForTimeout(1200)
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    const dialog = page.getByRole('dialog', { name: /Keep 9 colours/ })
+    const dialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(dialog).toBeVisible()
     await expect(page.locator('.plb-hex')).toHaveCount(9)
     // Longer than both the save (0.2s) and the History (0.9s) debounces.

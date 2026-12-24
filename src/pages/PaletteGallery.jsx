@@ -599,7 +599,7 @@ export default function PaletteGallery({ toast }) {
       {proPending ? null : isPro === true ? (
         <GalleryCloseCta
           className="pgl-cta"
-          detail="Build one in the Palette Builder, then submit it to the community from there."
+          detail="Build one in Palette, then submit it to the community from there."
           action="Create and submit your own"
           to="/create/palette"
         />
@@ -618,7 +618,7 @@ export default function PaletteGallery({ toast }) {
           <GalleryCloseCta
             className="pgl-cta"
             detail={ladderLine}
-            action="See what Pro includes"
+            action="See what Pro adds"
             to="/plans"
           />
         )

@@ -87,7 +87,7 @@
   font-size: var(--fs-caption);
   color: var(--t2);
 }
-.crd-empty { margin: 0 0 var(--s-7); font-size: var(--fs-body); color: var(--t1); }
+.crd-empty { margin: 0 0 var(--s-7); }
 
 /* ── Sections ── */
 .crd-sec { margin-bottom: var(--s-8); }
@@ -285,7 +285,7 @@ a.crd-row-link .crd-row-name {
   color: var(--t2);
   border-radius: var(--radius-xs);
 }
-.crd-more summary code { font-family: var(--mono); font-size: inherit; margin: 0 .3em; }
+.crd-more summary code { font-family: var(--mono); font-size: inherit; }
 @media (hover: hover) {
   .crd-more summary:hover { color: var(--t0); }
 }
@@ -318,7 +318,6 @@ a.crd-row-link .crd-row-name {
   color: var(--t2);
   max-width: 68ch;
 }
-.crd-foot code { font-family: var(--mono); font-size: max(12px, .95em); color: var(--t1); margin: 0 3px; }
 
 /* ── Focus. Never removed, only drawn. ──
  * The radius is declared at rest on every control above, not here: a focus style

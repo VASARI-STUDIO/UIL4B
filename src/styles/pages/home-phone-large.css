@@ -1,0 +1,59 @@
+/* The phone homepage with enlarged text (components/home/phone/useLargeText.js). At the usual size the
+   attribute is absent and nothing here applies. */
+.phone-text-probe { position: absolute; top: 0; left: 0; display: block; visibility: hidden; pointer-events: none; font: 400 16px/1 sans-serif; }
+
+/* The demo's four tabs sit two by two, so all of them stay in view. */
+html[data-large-text] .hh-loop .phd-bar > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+html[data-large-text] .hh-loop .phd-bar > div > * { min-height: 44px; }
+html[data-large-text] .hh-loop .phd-cols { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+html[data-large-text] .hh-loop .phd-cols > * { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 14px; }
+html[data-large-text] .hh-loop .phd-cols > * > span:last-child { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+html[data-large-text] .phd-type { gap: 8px; overflow-y: auto; }
+html[data-large-text] .phd-type p:first-child { zoom: .6; }
+html[data-large-text] .phd-type p:nth-child(2) { display: none; }
+html[data-large-text] .phd-type p:nth-child(3) { zoom: .6; white-space: normal; overflow-wrap: anywhere; }
+
+/* Two columns become one. */
+html[data-large-text] .phb-app p i { flex: none; }
+html[data-large-text] .phb-tools { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+html[data-large-text] .phb .phb-tools :is(a, button) { min-height: 48px; }
+html[data-large-text] .pho .pho-rest { grid-template-columns: minmax(0, 1fr); }
+html[data-large-text] .sp-fold ul { grid-template-columns: minmax(0, 1fr); }
+
+/* Names and samples take a second line instead of being cut. */
+html[data-large-text] .pho .pho-row { gap: 12px; padding-block: 8px; }
+html[data-large-text] .pho .pho-pal-c { flex-wrap: wrap; align-content: center; gap: 4px 12px; padding-block: 8px; }
+html[data-large-text] .pho-pal-c span { white-space: normal; }
+html[data-large-text] .pho-fn span { white-space: normal; overflow-wrap: anywhere; }
+html[data-large-text] .pho-ic svg { max-width: 100%; }
+html[data-large-text] .pho-seg { grid-auto-columns: auto; }
+html[data-large-text] .pho .pho-ft { grid-template-columns: minmax(0, 1fr); }
+html[data-large-text] .spectrum-home .hm-close-cta { height: auto; min-height: 52px; padding-block: 8px; }
+html[data-large-text] .spectrum-home .sp-footer--home .sp-footer-place { flex-wrap: wrap; }
+html[data-large-text] .pho-ramp li[data-main] > span:first-child { zoom: .7; }
+html[data-large-text] .pho .pho-words { padding-inline: 8px; letter-spacing: -.03em; }
+
+/* Each limit's name sits above its two answers. The table's roles are set in PhonePlans.jsx, since a
+   changed display can drop them. */
+html[data-large-text] .pho-tw :is(table, thead, tbody) { display: block; }
+html[data-large-text] .pho-tw tr { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+/* Unseen but still in the row, so each heading keeps its own column for a screen reader. */
+html[data-large-text] .pho-tw thead td { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+html[data-large-text] .pho-tw tbody th { grid-column: 1 / -1; height: auto; padding: 12px 0 0; }
+html[data-large-text] .pho-tw :is(th, td) { padding-left: 0; }
+html[data-large-text] .pho-tw tbody td { height: auto; padding-block: 2px 12px; border-top: 0; }
+html[data-large-text] .pho-tw :is(thead th:nth-child(3), tbody td:nth-child(3)) { padding-left: 8px; }
+html[data-large-text] .pho-tw tbody tr { align-items: baseline; }
+html[data-large-text] .pho-tw .pho-ring { display: none; }
+
+html[data-large-text] .phv header { height: auto; min-height: calc(56px + env(safe-area-inset-top, 0px)); padding-block: calc(8px + env(safe-area-inset-top, 0px)) 8px; }
+
+@media (max-width: 374px) {
+  html[data-large-text] .pho-tw thead strong { zoom: .84; }
+}
+
+@media (min-width: 375px) {
+  html[data-large-text] .pho-tw tr { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); }
+}
+
+html[data-large-text] .fnote-title { line-height: 1.15; }

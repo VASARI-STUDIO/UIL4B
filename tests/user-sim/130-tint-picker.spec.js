@@ -99,16 +99,18 @@ test.describe('1440 · the picker follows its trigger', () => {
     await triggerOf(page).click()
     await expect(picker).toBeVisible()
 
-    // Trigger still below the toolbar: the panel hangs off it, wherever it moved to.
+    // Trigger still below the toolbar: the panel stays with it, wherever it moved to.
     await page.evaluate(() => window.scrollTo({ top: 60, behavior: 'instant' }))
     await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(60)
     await expect.poll(async () => {
       const t = await rect(page, TRIGGER_SEL)
       const p = await rect(page, '.cpk-pop')
       if (!p) return 'closed'
+      // Beside the controls column, level with the trigger; under or over it where there is no room for that.
+      const sitsBeside = p.right <= t.left && p.top <= t.bottom && p.bottom >= t.top
       const hangsBelow = Math.abs(p.top - t.bottom) <= 16
       const hangsAbove = Math.abs(p.bottom - t.top) <= 16
-      return hangsBelow || hangsAbove ? 'attached' : `detached: trigger ${Math.round(t.top)}-${Math.round(t.bottom)}, panel ${Math.round(p.top)}-${Math.round(p.bottom)}`
+      return sitsBeside || hangsBelow || hangsAbove ? 'attached' : `detached: trigger ${Math.round(t.top)}-${Math.round(t.bottom)}, panel ${Math.round(p.top)}-${Math.round(p.bottom)}`
     }).toBe('attached')
 
     await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }))

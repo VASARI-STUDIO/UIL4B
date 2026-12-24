@@ -338,7 +338,12 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
 @media(min-width:768px){
   .hlp .hlp-contact{column-gap:var(--s-4)}
   .hlp .hlp-contact-link{min-height:36px;padding:0 var(--s-4);border:1px solid var(--v3-hl20);border-radius:999px;font-size:14px;line-height:1;text-decoration:none;white-space:nowrap;transition:transform 120ms var(--cpg-ease)}
+  .hlp .hlp-contact-link:hover{color:var(--cpg-ink)}
   .hlp .hlp-contact-link:active{transform:scale(.97)}
+}
+/* A plain text link on phones: no outline, so no ring (over the shared ring rule in global.css). */
+@media(max-width:767px){
+  .hlp .hlp-contact-link::before{content:none!important}
 }
 @media(min-width:768px) and (pointer:coarse){
   .hlp .hlp-contact-link{min-height:44px}
@@ -360,6 +365,7 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
 
 .hlp .hlr{margin-top:calc(72px - var(--cpg-sec))}
 .hlp .hlr-q{margin-bottom:var(--s-6);font-size:32px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.hlp .hlr-clear{min-height:44px;margin-bottom:var(--s-6);padding:0 20px;font-size:14px}
 .hlp .hlr-rc{margin:0 0 var(--s-4);font:600 13px/1.4 var(--font);color:var(--cpg-ink);overflow-wrap:anywhere}
 @media(max-width:767px){
   .hlp .hlr{margin-top:calc(88px - var(--cpg-sec))}

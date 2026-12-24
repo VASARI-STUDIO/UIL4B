@@ -195,9 +195,9 @@ export default function NearestMatchPanel({ hex, isPro, planKnown, onCopy, onClo
         {locked ? (
           <LockedTeaseCta
             gate="palette-nearest-match"
-            heading={`Name this colour in ${NEAREST_SYSTEMS.length} colour systems`}
+            heading={`Find the closest ${list} match`}
             body={`Pro shows the nearest ${list} colour for every swatch, and how close each one is.`}
-            action="Upgrade to Pro"
+            action="See what Pro adds"
           />
         ) : null}
       </div>

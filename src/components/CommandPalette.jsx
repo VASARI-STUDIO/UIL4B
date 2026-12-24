@@ -63,6 +63,24 @@ export default function CommandPalette({ open, onClose }) {
   }, [open])
   const { recent } = useWorkspace()
   const { t } = useI18n()
+  const hint = t('cmd.placeholder')
+  // The hint is one word where larger text leaves no room for all of it.
+  const [hintFits, setHintFits] = useState(true)
+  useLayoutEffect(() => {
+    const field = inputRef.current
+    if (!field || typeof ResizeObserver === 'undefined') return undefined
+    const ink = document.createElement('canvas').getContext('2d')
+    const measure = () => {
+      const style = getComputedStyle(field)
+      ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      const words = ink.measureText(hint).width + hint.length * (parseFloat(style.letterSpacing) || 0)
+      setHintFits(words <= field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(field)
+    return () => watch.disconnect()
+  }, [open, hint])
 
   const { isAdmin } = useIsAdmin()
   const { user } = useAuth()
@@ -214,7 +232,7 @@ export default function CommandPalette({ open, onClose }) {
             autoComplete="off"
             spellCheck="false"
             aria-label={t('cmd.placeholder') || 'Search UI L4B'}
-            placeholder={t('cmd.placeholder')}
+            placeholder={hintFits ? hint : t('common.search')}
             value={query}
             onChange={e => { setQuery(e.target.value); setHighlight(0); setMoved(false) }}
             onKeyDown={onKey}

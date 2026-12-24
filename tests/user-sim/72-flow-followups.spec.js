@@ -231,7 +231,7 @@ test.describe('3 — the palette save menu refuses the cap under the field, not 
 
       const refusal = page.getByTestId('palette-save-refusal')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`You’ve used all ${CAP} free projects`)
+      await expect(refusal).toContainText(`Your ${CAP} projects are saved.`)
       await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
@@ -299,7 +299,7 @@ test.describe('4 — an error toast stays until it is read or dismissed; a succe
 
       const toast = page.locator('.toast-error.show')
       await expect(toast).toBeVisible()
-      await expect(toast).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(toast).toContainText(`Your ${CAP} projects are saved.`)
       await expect(toast).toHaveAttribute('role', 'alert')
       // The old clock was 1.8s for everything. An error holds for at least six.
       await page.waitForTimeout(TOAST_MIN_MS + 700)

@@ -1071,8 +1071,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     openProModal({
       gate: 'gradient-gallery-edit',
       eyebrow: 'Pro gradient tools',
-      title: 'Editing gallery gradients is Pro',
-      subtitle: 'Every gradient in the gallery is free to preview and copy. Reshaping one is a Pro tool: adding stops, recolouring, changing the type or angle. Prefer to stay free? Press Reset, Random or Shuffle from palette to start an editable gradient of your own.',
+      title: 'Make this gradient your own',
+      subtitle: 'Pro lets you change its colours, stops, type and angle. Copying it is free.',
       features: [
         'Add, move & recolour stops on any gallery gradient',
         'Switch gradient type and fine-tune the angle',
@@ -1395,8 +1395,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     openProModal({
       gate: 'gradient-stop-tints',
       eyebrow: 'Pro gradient tools',
-      title: 'Tint any stop',
-      subtitle: 'Open the tints of a stop and put one on it in a single press. Free accounts can see the ramp; applying a tint is a Pro tool.',
+      title: 'Use this tint in your gradient',
+      subtitle: 'Pro puts any of its eleven tints on the stop in one press.',
       features: [
         'Eleven tints of any stop colour, light to dark',
         'Put one on the stop in a single press',
@@ -1536,7 +1536,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const list = []
     const current = (design?.palette?.colors || []).filter(isValidHex)
     if (current.length >= 2) {
-      list.push({ key: 'palette', name: 'Current palette', meta: 'Palette Builder', colors: current.slice(0, 5) })
+      list.push({ key: 'palette', name: 'Current palette', meta: 'Palette', colors: current.slice(0, 5) })
     }
     for (const p of projects || []) {
       const colors = (p?.design?.palette?.colors || []).filter(isValidHex)
@@ -1677,8 +1677,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     if (!isPro) {
       openProModal({
         gate: 'gradient-fill-image',
-        title: 'Export your fill as an image',
-        subtitle: 'Download the selected finish as a PNG for layouts, slides or print.',
+        title: 'Save it as a PNG with Pro',
+        subtitle: 'Ready for layouts, slides or print. Copying the code is free.',
       })
       return
     }
@@ -2088,7 +2088,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     gate: 'gradient-guided',
     eyebrow: 'Pro gradient tools',
     title: 'Gradients made for where they go',
-    subtitle: 'Pick Hero, Button, Card or Background, or start from your own colour, and Random builds gradients that fit. Hue and tone stay free.',
+    subtitle: 'Choose Hero, Button, Card or Background and Random makes gradients to fit.',
     features: [
       'Gradients shaped for heroes, buttons, cards and backgrounds',
       'Built round a base colour you choose',
@@ -2216,7 +2216,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   Copy. Copy's margin-left:auto keeps it at the right edge either way. */}
               <button
                 type="button"
-                className={`grd-copy${copied ? ' is-copied' : ''}`}
+                className={`grd-copy ui-ring${copied ? ' is-copied' : ''}`}
                 onClick={copyCode}
                 aria-label={copied ? 'Copied' : `Copy ${fmtLabel}`}
               >
@@ -2316,6 +2316,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                     disabled={editLocked}
                     onDisabledClick={guardEdit}
                     portal
+                    beside
                   />
                 </span>
                 <button
@@ -2393,7 +2394,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 ))}
                 {hiddenRow > 0 && (
                   <Link to="/create/palette" className="grd-chips-more">
-                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette Builder</span>
+                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette</span>
                   </Link>
                 )}
               </div>
@@ -2746,7 +2747,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           {editLocked && (
             <p className="grd-note">
               <ToolIcon name="lock-simple" size={13} />
-              <span>Gallery gradient: free to preview and copy. Editing it is Pro. Press Reset or Random to start one of your own.</span>
+              <span>Free to preview and copy. Press Random to make your own, or edit this one with Pro.</span>
             </p>
           )}
           <div className="grd-preview-bar">

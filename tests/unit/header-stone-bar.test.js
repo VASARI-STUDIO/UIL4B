@@ -29,7 +29,7 @@ test('the current page is a tab with two feet, not a mark under the word', () =>
 test('the shared ring is on search, Log in and the account disc, never a menu item', () => {
   assert.doesNotMatch(bar, /conic-gradient|hsl\(/)
   assert.doesNotMatch(bar, /\.pnav-dest[^{},]*::before/)
-  assert.match(global, /\.spnav-icon,\.pnav-ring,[^{]*::before\{/)
+  assert.match(global, /\.ui-ring,\.pnav-ring,[^{]*::before\{/)
   for (const name of ['pnav-find', 'pnav-loginpill', 'pnav-av']) {
     assert.match(actions, new RegExp(`${name}[ a-z-]* pnav-ring|${name} pnav-ring`), name)
   }

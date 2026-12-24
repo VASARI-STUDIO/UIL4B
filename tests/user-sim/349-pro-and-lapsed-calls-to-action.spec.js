@@ -31,7 +31,7 @@ import { withAvailability } from './price-payload.js'
 const PRICES = withAvailability({ monthly: { usd: 7 }, quarterly: { usd: 18 }, yearly: { usd: 48 } })
 const stubPrices = (page) => page.route('**/api/get-prices*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PRICES) }))
 
-const CTA = /\b(upgrade|go pro|see (all )?plans|see what pro adds)\b/i
+const CTA = /\b(upgrade|go pro|get pro|see what pro adds|free trial|see (all )?plans)\b/i
 const pathOf = (page) => new URL(page.url()).pathname
 
 // The words of every visible link, button and role=button on the page now.
@@ -123,7 +123,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await expect((await openAccountMenu(page)).getByRole('link', { name: 'See what Pro adds' })).toBeVisible()
     await page.keyboard.press('Escape')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
-    const upgrade = page.locator('#set-support').getByRole('link', { name: 'Upgrade to Pro' })
+    const upgrade = page.locator('#set-support').getByRole('link', { name: 'Start 7-day free trial' })
     await expect(upgrade, 'the plan card offers Pro again').toBeVisible()
     await expect(upgrade).toHaveAttribute('href', /^\/plans\?billing=/)
     await expect(page.locator('#set-support').getByText('You’re on UI L4B Pro'), 'no Pro wording for a lapsed account').toHaveCount(0)

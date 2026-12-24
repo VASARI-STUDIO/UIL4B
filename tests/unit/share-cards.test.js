@@ -28,7 +28,6 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
-import { COMPARE, compareCardFor, compareSlugFor } from '../../scripts/compare-copy.mjs'
 import { faqRowsFor } from '../../scripts/page-shell.mjs'
 import { toolCardFor } from '../../scripts/shell-copy.mjs'
 import {
@@ -296,9 +295,6 @@ test('crumb names come from the page\'s own title, without the site name', () =>
   // No crumb repeats the site name on every level.
   for (const route of breadcrumbRoutes(prerenderRoutes(), ORIGIN)) {
     for (const item of breadcrumbFor(route, ORIGIN).itemListElement) {
-      // Intended change (d6cce201a): a comparison's own crumb is its card name ("UI L4B vs
-      // Coolors"), which names the products compared; the parent crumbs stay checked.
-      if (item.name === COMPARE[compareSlugFor(route)]?.card.name) continue
       assert.ok(!item.name.includes('UI L4B'), `"${item.name}" carries the site name`)
     }
   }
@@ -368,8 +364,8 @@ test('NO FAQPage on /help, and the built shell proves it', {
   // 504-tool-faq-visible.spec.js guards the same on the hydrated page.
   for (const shell of shells) {
     const route = shell.slice(DIST.length).replace(/\/index\.html$/, '')
-    // Intended change (d6cce201a): comparison pages and Learn guides render their
-    // questions too (Compare.jsx, LearnFaq.jsx); 504-tool-faq-visible.spec.js guards that they show.
+    // Intended change (d6cce201a): Learn guides render their
+    // questions too (LearnFaq.jsx); 504-tool-faq-visible.spec.js guards that they show.
     // (Ten shells left this check, so the floor of 25 became 20.)
     if (faqRowsFor(route)) continue
     assert.ok(!read(shell).includes('FAQPage'), `${shell} claims a FAQPage it does not render`)
@@ -387,7 +383,7 @@ test('the built shells carry the images and the breadcrumbs', {
   for (const route of routes) {
     const html = read(`${DIST}${route}/index.html`)
     // Intended change (a3aba3464): a tool route has its own drawn card.
-    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route))
+    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || cardFor(route))
     const src = cardUrl(ORIGIN, card)
     assert.equal(meta(html, 'property', 'og:image'), src,
       `${DIST}${route}/index.html does not point og:image at ${card.file}`)

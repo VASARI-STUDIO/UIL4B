@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import SemIcon from '../SemIcon'
-import { ROLE_IDS, STATE_META, rr } from '../config'
+import { STATE_META, rr } from '../config'
+import { DRAW_ORDER } from '../ordersContent'
 import { said } from '../../tool-previews/semantic/frame.js'
 import { ROLE_GLYPH } from '../SemIcon'
 
@@ -9,7 +10,7 @@ const RoleGlyph = ({ role, size = 16, stroke = 1.75 }) => (
 )
 
 const KINDS = [['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus', 'Focus'], ['disabled', 'Disabled'], ['selected', 'Selected']]
-const LIST = [['success', 'Gravel bike', 'Ready'], ['error', 'Road bike', 'Text not sent'], ['info', 'City bike', 'In progress']]
+const LIST = [['error', 'Road bike', 'Text not sent'], ['warning', 'Cargo bike', 'Part on order'], ['success', 'Gravel bike', 'Ready'], ['info', 'City bike', 'In progress']]
 
 // One pinned state: a solid button (or, for Selected, a tag chip) drawn from the
 // role's state tokens, with the ratio its label has on that fill under it. The cell
@@ -36,22 +37,23 @@ const Try = ({ role }) => (
 // Hover, pressed, focus, disabled and selected for every role. Wide frames draw a
 // matrix and a short list; below 520 one role at a time as a grid of the six states.
 export default function StatesScene({ tk }) {
-  const [one, setOne] = useState('success')
-  const roles = ROLE_IDS.filter((r) => tk[r])
+  const [one, setOne] = useState('error')
+  const roles = DRAW_ORDER.filter((r) => tk[r])
   const chosen = tk[one] ? one : roles[0]
   return (
     <div className="sc sc-states">
       <div className="sc-sm">
-        <div className="sc-sm-row is-head" aria-hidden="true"><span />{KINDS.map(([k, l]) => <span key={k}>{l}</span>)}</div>
+        <div className="sc-sm-row is-head" aria-hidden="true"><span />{KINDS.map(([k, l]) => <span key={k}>{l}</span>)}<span>Live</span></div>
         {roles.map((role) => (
           <div className="sc-sm-row" key={role}>
-            <div className={`sc-sm-id r-${role}`}><b><RoleGlyph role={role} size={16} />{STATE_META[role].label}</b><Try role={role} /></div>
+            <div className={`sc-sm-id r-${role}`}><b><RoleGlyph role={role} size={16} />{STATE_META[role].label}</b></div>
             {KINDS.map(([k, l]) => <Cell key={k} role={role} kind={k} label={l} tk={tk} />)}
+            <div className="sc-cell sc-cell-live"><Try role={role} /><span className="sc-rt" aria-hidden="true">&nbsp;</span></div>
           </div>
         ))}
-        <ul className="sc-sel-list" role="img" aria-label="Selected rows in a list, one each for Success, Error and Information">
+        <ul className="sc-sel-list" role="img" aria-label="Selected rows in a list, one each for Error, Warning, Success and Information">
           {LIST.filter((x) => tk[x[0]]).map((x) => (
-            <li key={x[0]} className={`r-${x[0]}`} data-role={x[0]}><SemIcon name="check" size={16} stroke={2.25} /><span>{x[1]}</span><b>{x[2]}</b></li>
+            <li key={x[0]} className={`r-${x[0]}`} data-role={x[0]}><RoleGlyph role={x[0]} size={16} stroke={2} /><span>{x[1]}</span><b>{x[2]}</b></li>
           ))}
         </ul>
       </div>
@@ -69,7 +71,7 @@ export default function StatesScene({ tk }) {
               <div key={k} className="sc-one-cell"><span className="sc-one-l" aria-hidden="true">{l}</span><Cell role={chosen} kind={k} label={l} tk={tk} /></div>
             ))}
           </div>
-          <div className="sc-one-try"><Try role={chosen} /></div>
+          <div className="sc-one-try"><span className="sc-one-l" aria-hidden="true">Live</span><Try role={chosen} /></div>
         </div>
       )}
     </div>

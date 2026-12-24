@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample scene</title>
+<style>
+:root{--c1:#999;--c2:#aaa;--c3:#bbb;--c4:#ccc;--c5:#222}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;grid-template-rows:1fr auto;background:var(--c4);font-family:sans-serif}
+.blocks{display:grid;grid-template-columns:2fr 1fr 1fr}
+.blocks i:nth-child(1){background:var(--c1)}.blocks i:nth-child(2){background:var(--c2)}.blocks i:nth-child(3){background:var(--c3)}
+p{padding:24px;background:var(--c5);color:#fff;font-size:24px}
+</style>
+</head>
+<body data-marker="uil4b-pro-scene-sample">
+<div class="blocks"><i></i><i></i><i></i></div>
+<p>Placeholder for tests. Not a real scene.</p>
+<script>
+addEventListener('message', (e) => {
+  if (e.source !== parent || e.data?.source !== 'uil4b-scene' || e.data.type !== 'palette') return
+  e.data.colors.forEach((c, i) => { if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--c' + (i + 1), c) })
+  document.body.dataset.theme = e.data.theme
+  document.body.dataset.painted = e.data.colors.join()
+})
+</script>
+</body>
+</html>

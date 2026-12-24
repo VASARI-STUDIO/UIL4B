@@ -24,6 +24,7 @@ import { useWarmSearch } from './nav/searchLoader'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
+import useBarFit from '../hooks/useBarFit'
 import { menuSheetCount } from './nav/menuModel'
 import '../styles/menu-stage.css'
 import '../styles/deferred/menu-moments.css'
@@ -265,7 +266,7 @@ function AppHeader() {
     ? 'Open a project to export it.'
     : 'Start with a palette, then export it.'
   const [open, setOpen] = useState(null) // open mega-menu section id
-  const [menu, setMenu] = useState(null) // 'account' | 'export' | null
+  const [menu, setMenu] = useState(null) // 'account' | 'export' | 'pages' | null
   const [sheet, setSheet] = useState(false) // phone menu sheet
   const presentMenu = useMenuPresence(open)
   const presentSheet = useMenuPresence(sheet)
@@ -293,6 +294,7 @@ function AppHeader() {
     return () => { seen.disconnect(); top.remove() }
   }, [])
   const navRef = useRef(null)
+  useBarFit(navRef)
   const menuRef = useRef(null)
   const bridgeRef = useRef(null)
   const sheetRef = useRef(null)
@@ -318,6 +320,7 @@ function AppHeader() {
   const menuOffline = useOfflineGate()
   const sheetOffline = useOfflineGate()
   const closeAccountMenu = useCallback(() => setMenu(null), [])
+  const { triggerRef: allRef, popRef: allPopRef } = usePopover(menu === 'pages', closeAccountMenu, { arrowNav: true })
   const { triggerRef: accountBtnRef, popRef: accountPopRef } = usePopover(menu === 'account', closeAccountMenu, { arrowNav: true })
   const stateRef = useRef({ open: null, menu: null, sheet: false })
   useEffect(() => {
@@ -743,6 +746,21 @@ function AppHeader() {
           >
             <span className="pnav-word"><BrandLockup className="brand-logo-wide" /><BrandSymbol className="brand-logo-narrow" /></span>
           </Link>
+
+          {/* Drawn only when larger text leaves no room for the page names (useBarFit). */}
+          <div className="pnav-pop-wrap pnav-all">
+            <button type="button" className="pnav-act" ref={allRef} aria-expanded={menu === 'pages'} aria-controls={menu === 'pages' ? 'pnav-pages' : undefined} onClick={() => toggleMenu('pages')}>
+              Menu
+              <Chevron />
+            </button>
+            {menu === 'pages' && (
+              <div className="pop pnav-pop" ref={allPopRef} id="pnav-pages" role="group" aria-label="Pages" tabIndex={-1}>
+                {[...NAV_DESTINATIONS, DASHBOARD_DESTINATION].map((dest) => (
+                  <Link key={dest.id} className="pnav-pop-item" to={dest.to} aria-current={owner?.id === dest.id ? owner.current : undefined} onClick={closeAll}><span>{dest.label}</span></Link>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="pnav-dests">
             {visibleSections.map((section, index) => {

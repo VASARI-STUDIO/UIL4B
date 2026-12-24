@@ -26,7 +26,7 @@
 // /projects (signed in), the public header on / and, signed out, on /learn.
 // One header, PillNav (`.pnav-*`), on every route; the sales header is gone.
 import { test, expect } from './base.js'
-import { go, signIn, watch, pastPageSearch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 
 const PHONE_TOUCH = { name: '390 touch', width: 390, height: 844, touch: true, needs44: true }
 const TABLET_TOUCH = { name: '768 touch', width: 768, height: 1024, touch: true, needs44: true }
@@ -199,8 +199,6 @@ for (const route of ROUTES) {
         await go(page, route.path)
         // A signed-in header draws "Log in" until the account arrives; read it once the avatar is there.
         if (route.signedIn) await expect(page.locator('.pnav .pnav-avatar-btn')).toBeVisible()
-        // Home's bar shows its search field once the page's own has scrolled away.
-        if (route.path === '/' && !route.signedIn) await pastPageSearch(page)
         const controls = await settledControls(page)
         const phoneLayout = size.width < 768 // the destinations fold into the menu button below 768
         // POSITIVE CONTROL: the header showed the controls this width is meant to show,
@@ -220,7 +218,6 @@ for (const route of ROUTES) {
           const reachFailures = controls.filter((c) => c.misses.length).map((c) => `${c.name} (${c.label}) misses ${c.misses.length}: ${c.misses.slice(0, 4).map((m) => `${m.dx},${m.dy} -> ${m.hit}`).join('; ')}`)
           // MUTATION: in global.css change `@media(pointer:coarse),(max-width:767px)` back to `@media(pointer:coarse)`:
           // the 390 mouse cases fail here. 
-          // In spectrum-chrome.css do the same to `.spnav-icon::after`: the home page fails.
           expect(reachFailures, 'part of a 44 x 44 box around a control does not land on it').toEqual([])
           // The ring is also what makes the area: a control shorter than 44 has one.
           const noRing = controls.filter((c) => c.box.height < 43.5 && !c.ring).map((c) => c.name)

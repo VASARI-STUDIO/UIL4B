@@ -72,7 +72,7 @@ test.describe('icon groups', () => {
     await expect(groupsTab).toHaveAttribute('aria-selected', 'true')
 
     // Every group is listed; the free ones open, the Pro ones are locked cards.
-    const cards = page.locator('.igp-cards > li:not(.geg-fade *)')
+    const cards = page.locator('.igp-cards > li:not(.igp-fill):not(.geg-fade *)')
     await expect(cards).toHaveCount(GROUPS.length)
     await expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)')).toHaveCount(FREE.length)
     await expect(page.locator('.igp-cards .lockt-card--group:not(.geg-fade *)')).toHaveCount(PRO.length)
@@ -184,8 +184,8 @@ test.describe('icon groups', () => {
     // A deep link to the locked group shows the wall and fetches nothing.
     await go(page, `${ROUTE}?group=commerce`)
     const lockedGate = page.locator('.geg')
-    await expect(lockedGate.getByRole('heading', { name: `${COMMERCE.label} is Pro` })).toBeVisible()
-    await expect(lockedGate.getByRole('link', { name: 'See what Pro includes' })).toHaveAttribute('href', '/plans')
+    await expect(lockedGate.getByRole('heading', { name: `${COMMERCE.label} comes with Pro` })).toBeVisible()
+    await expect(lockedGate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(lockedGate.getByRole('button', { name: 'Log in' }), 'a free account does not open a Pro group').toHaveCount(0)
     await expect(page.locator('.igp-grid')).toHaveCount(0)
     await page.waitForTimeout(500)
@@ -203,10 +203,10 @@ test.describe('icon groups', () => {
     await expect(gate).toHaveCount(1)
     await expect(gate).toHaveAttribute('data-gate', 'pro')
     await expect(gate.getByRole('heading')).toHaveText(`Pro opens ${PRO.length} more icon groups`)
-    await expect(gate.locator('.geg-p')).toContainText(`You're seeing ${FREE.length} of the ${GROUPS.length} icon groups.`)
+    await expect(gate.locator('.geg-p')).toContainText(`You're seeing ${FREE.length} of the ${GROUPS.length} now.`)
     // One way on, and it is Pro: no Log in, because a free account opens no more groups.
     await expect(gate.locator('a, button')).toHaveCount(1)
-    await expect(gate.getByRole('link', { name: 'See what Pro includes' })).toHaveAttribute('href', '/plans')
+    await expect(gate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(gate.getByRole('button', { name: 'Log in' })).toHaveCount(0)
     await expect(gate.getByRole('link', { name: 'See the plans' })).toHaveCount(0)
   })

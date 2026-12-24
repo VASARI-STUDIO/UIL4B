@@ -33,7 +33,7 @@
 // collapses to a 44px circle (44 by 44) below. The home command bar is the one hero exception: it shares the 1px
 // hairline but not the height or the colour.
 import { test, expect } from './base.js'
-import { go, watch, pastPageSearch } from './helpers.js'
+import { go, watch } from './helpers.js'
 
 // Painted search bars and pill toolbars, by route. The home page is the one
 // route that carries no PillNav (it has its own command bar), so the nav's
@@ -127,12 +127,11 @@ for (const width of [1440, 390]) {
 
     for (const [route, listed] of SURFACES) {
       // The one header's search is the same control on the sales pages: a pill from 1200, an icon below.
-      const selectors = route === '/' ? [...listed, HEADER_SEARCH] : listed
+      // The homepage's own phone layout has no search bar in the page.
+      const selectors = route !== '/' ? listed : width === 390 ? [HEADER_SEARCH] : [...listed, HEADER_SEARCH]
       await go(page, route)
       for (const selector of selectors) {
-        // Home's bar shows its search once the page's own has scrolled away.
         if (route === '/' && selector === HEADER_SEARCH) {
-          await pastPageSearch(page)
           await expect(page.locator(selector)).toBeVisible()
         }
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})

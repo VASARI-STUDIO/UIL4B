@@ -1,4 +1,5 @@
 import GalleryEndGate, { GateFadeCards } from '../library/GalleryEndGate'
+import { useLoginPrompt } from '../../contexts/LoginPromptContext'
 import { reportUpgradeGate } from '../../contexts/ProModalContext'
 import { GALLERY_GATE_COPY } from '../../data/galleryGateCopy'
 import { hasPromptPreview } from '../../data/promptPreviewAssets'
@@ -20,24 +21,25 @@ import { promptStandinSrc } from '../../utils/lockedStandin'
 //                the free rung up). Above zero, the gate offers the account.
 //   accountOpens how many prompts a free account opens in all.
 //   locked       the locked rows, for their ids.
-//   onLogin      opens the page's sign-in flow.
+//   onLogin      opens the page's sign-in flow, for someone with an account.
 const FADE_CELLS = 6
 
 export default function PromptGate({ id, tier, shown, total, viaAccount, accountOpens, locked, onLogin }) {
   const copy = GALLERY_GATE_COPY.prompts
+  const { requireLogin } = useLoginPrompt()
   const stand = locked.filter((p) => hasPromptPreview(p.id)).slice(0, FADE_CELLS).map((p) => promptStandinSrc(p.id))
   const fade = stand.length
     ? <GateFadeCards shape="poster" srcs={stand} min={280} />
     : <GateFadeCards shape="lines" count={FADE_CELLS} min={280} />
-  if (tier === 'anonymous' && viaAccount > 0) {
+  if (tier === 'anonymous' && viaAccount > 0 && accountOpens > shown) {
     return (
       <GalleryEndGate
         kind="anon"
         id={id}
-        heading={copy.anon.heading(accountOpens)}
+        heading={copy.anon.heading(accountOpens - shown)}
         body={copy.anon.body(shown, total, accountOpens)}
-        primary={{ label: copy.anon.action, onClick: onLogin }}
-        secondary={{ label: copy.anon.secondary, to: '/plans' }}
+        primary={{ label: copy.anon.action, onClick: () => requireLogin('browse more of the community prompts', { free: true, signup: true }) }}
+        secondary={{ label: copy.anon.secondary, onClick: onLogin }}
         fade={fade}
       />
     )

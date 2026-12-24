@@ -139,7 +139,7 @@ function SoonState({ title, isPro }) {
       <div className="coming-actions">
         <Link to="/home" className="btn btn-inverse coming-act">See what&rsquo;s ready</Link>
         {!isPro && (
-          <Link to="/plans" className="btn coming-act">Go Pro</Link>
+          <Link to="/plans" className="btn coming-act">See what Pro adds</Link>
         )}
       </div>
     </div>

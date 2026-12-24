@@ -1,7 +1,7 @@
 // The Pro price never breaks mid-number, the Pro button does not jump between
 // Monthly and Yearly, and nothing moves at 320 while the prices load.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -14,6 +14,10 @@ const stub = (page, delay) => page.route('**/api/get-prices*', async (route) => 
   if (delay) await delay
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(withAvailability(LIVE)) })
 })
+// The two lines of terms (42) and the space round them; more than this and the price has left its button.
+const MAX_PRICE_GAP = 100
+// What sits over the price, the switch or the heading, stays with it too.
+const MAX_GAP_OVER_PRICE = 40
 const cta = (page) => page.locator('.hpl-pro .pa-cta').locator('a, button').first()
 const top = async (page) => Math.round((await cta(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
 
@@ -50,6 +54,26 @@ test('at 320 the Pro button is where it was while the prices load, and nothing s
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
+for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`at ${width} the Monthly and Yearly switch holds still when the prices load`, async ({ page }) => {
+    watch(page, 'someone reaching for Monthly while the prices load')
+    await page.setViewportSize({ width, height })
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await stub(page, held)
+    await go(page, '/plans')
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('—')
+    const segs = () => page.locator('.pl-switch .pl-seg').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.width] }))
+    await expect(page.getByRole('radio', { name: 'Yearly', exact: true })).toBeVisible()
+    const loading = await segs()
+    release()
+    await expect(page.getByRole('radio', { name: /Save \d+%/ })).toBeVisible()
+    const loaded = await segs()
+    loading.flat().forEach((n, i) => expect(Math.abs(loaded.flat()[i] - n), 'the switch moved').toBeLessThanOrEqual(1))
+  })
+}
+
 // A price such as A$6.25 wraps "a month, billed yearly" below 370, so each
 // currency is walked through every price state and the Pro button's top and
 // the Pro card's height are compared with the loading state.
@@ -61,10 +85,10 @@ const CURRENCIES = [
 for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
   test.describe(`${name} prices`, () => {
     test.use({ locale })
-    for (const width of [320, 365, 390, 768]) {
-      test(`at ${width} the Pro button and card hold still through loading, outage, retry and live prices`, async ({ page }) => {
+    for (const [width, height] of [[320, 800], [365, 800], [390, 800], [768, 800], [900, 800], [1200, 900], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+      test(`at ${width} by ${height} the Pro button and card hold still through loading, outage, retry and live prices`, async ({ page }) => {
         watch(page, `someone on a ${width}px screen while the prices come and go`)
-        await page.setViewportSize({ width, height: 800 })
+        await page.setViewportSize({ width, height })
         let calls = 0
         const gates = []
         await page.route('**/api/get-prices*', async (route) => {
@@ -96,7 +120,7 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
         await expect(amt).toHaveText('Unavailable')
         await measure('outage')
 
-        await pro.locator('.pa-cta').getByRole('button', { name: 'Retry live pricing' }).click()
+        await pro.locator('.pa-cta').getByRole('button', { name: 'Try again' }).click()
         await expect(pro.locator('.pa-cta button')).toHaveText('Checking Stripe…')
         await measure('retrying')
 
@@ -118,3 +142,106 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
     }
   })
 }
+
+for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800], [1200, 900], [1440, 900], [1920, 1080]]) {
+  test(`at ${width} a Pro account's button holds still while its price loads`, async ({ page }) => {
+    watch(page, 'a subscriber opening the page to reach their account')
+    await page.setViewportSize({ width, height })
+    let release
+    await stub(page, new Promise((resolve) => { release = resolve }))
+    await signIn(page, { plan: 'pro', subscription: { status: 'active', interval: 'yearly', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
+    await go(page, '/plans')
+    const button = page.getByRole('link', { name: 'View account details' })
+    await expect(button).toBeVisible()
+    const at = async () => { const r = await button.boundingBox(); return { x: Math.round(r.x), y: Math.round(r.y) } }
+    const before = await at()
+    release()
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    expect(await at(), 'the button moved when the price landed').toEqual(before)
+  })
+}
+
+for (const [width, height] of [[1200, 900], [1440, 900], [1920, 1080]]) {
+  test(`at ${width} the price stays close above its button`, async ({ page }) => {
+    watch(page, 'someone reading the price and reaching for the button')
+    await page.setViewportSize({ width, height })
+    await stub(page)
+    await go(page, '/plans')
+    const price = page.locator('.hpl-pro .pa-amt')
+    await expect(price).toHaveText(/A\$/)
+    for (const cadence of ['Yearly', 'Monthly']) {
+      await page.getByRole('radiogroup', { name: 'Billing' }).getByRole('radio', { name: new RegExp(`^${cadence}`) }).click()
+      const a = await price.boundingBox()
+      const b = await cta(page).boundingBox()
+      const gap = Math.round(b.y - (a.y + a.height))
+      expect(gap, `${cadence}: the price and its button have drifted apart`).toBeLessThanOrEqual(MAX_PRICE_GAP)
+      expect(gap, `${cadence}: the price overlaps its button`).toBeGreaterThan(0)
+      const sw = await page.getByRole('radiogroup', { name: 'Billing' }).boundingBox()
+      const heading = await page.locator('.hpl-pro .hpl-tagline').boundingBox()
+      for (const [name, over, under] of [['the switch and the price', sw, a], ['the heading and the switch', heading, sw]]) {
+        const space = Math.round(under.y - (over.y + over.height))
+        expect(space, `${cadence}: ${name} overlap`).toBeGreaterThan(0)
+        expect(space, `${cadence}: a hole opened between ${name}`).toBeLessThanOrEqual(MAX_GAP_OVER_PRICE)
+      }
+    }
+  })
+}
+
+// Text at twice the size, on a phone: every line keeps inside its box, and every
+// box inside the screen. Moving pictures are left out.
+const doubleText = (page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll('body *')].filter((n) => !n.dataset.doubled && !n.closest('svg'))
+  const sizes = all.map((n) => parseFloat(getComputedStyle(n).fontSize))
+  all.forEach((n, i) => { n.style.setProperty('font-size', `${sizes[i] * 2}px`, 'important'); n.dataset.doubled = '1' })
+})
+const cutOff = (page, root) => page.evaluate((sel) => {
+  const bad = []
+  for (const n of document.querySelector(sel).querySelectorAll('*')) {
+    if (n.closest('svg, .pw, .pf-h, .sr-only') || !n.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue
+    if (![...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue
+    const range = document.createRange(); range.selectNodeContents(n)
+    const text = range.getBoundingClientRect()
+    const box = (n.closest('a, button') || n).getBoundingClientRect()
+    if (text.width < 2) continue
+    if (text.right > innerWidth + 1 || text.left < -1 || text.right > box.right + 2 || text.left < box.left - 2) {
+      bad.push(`${n.className || n.tagName}: "${n.textContent.trim().slice(0, 40)}"`)
+    }
+  }
+  return bad
+}, root)
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} text at twice the size is never cut off, on the page or in the payment step`, async ({ page }) => {
+    watch(page, 'someone with large text choosing Pro on a phone')
+    await page.setViewportSize({ width, height: 664 })
+    await stub(page)
+    await signIn(page, { plan: 'free' })
+    await go(page, '/plans')
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    await doubleText(page)
+    expect(await cutOff(page, 'main')).toEqual([])
+    const labels = await page.getByRole('radiogroup', { name: 'Billing' }).getByRole('radio').evaluateAll((all) => all.map((n) => n.scrollWidth - n.clientWidth))
+    expect(labels, 'a billing label is hidden behind its neighbour').toEqual([0, 0])
+    await cta(page).click()
+    const step = page.locator('.pf--layer')
+    await expect(step.locator('.pl-fig-n')).toHaveText(/A\$/)
+    await doubleText(page)
+    expect(await cutOff(page, '.pf--layer')).toEqual([])
+  })
+}
+
+test('at 320 the Pro account button and a long price fit with text at twice the size', async ({ page }) => {
+  watch(page, 'someone with large text and a longer price')
+  await page.setViewportSize({ width: 320, height: 664 })
+  const long = { ...LIVE, monthly: { aud: 19.99 }, yearly: { aud: 150 } }
+  await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(withAvailability(long)) }))
+  await go(page, '/plans')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$12.50')
+  await doubleText(page)
+  expect(await cutOff(page, 'main')).toEqual([])
+  await signIn(page, { plan: 'pro' })
+  await go(page, '/plans')
+  await expect(page.getByRole('link', { name: 'View account details' })).toBeVisible()
+  await doubleText(page)
+  expect(await cutOff(page, 'main')).toEqual([])
+})

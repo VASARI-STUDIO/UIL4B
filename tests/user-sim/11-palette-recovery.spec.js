@@ -356,7 +356,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
 
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-    await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
   })
 
   for (const width of [980, 768, 480, 380]) {

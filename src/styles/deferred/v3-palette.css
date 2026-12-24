@@ -54,7 +54,8 @@
 
 /* The esc chip: tonal, no border. */
 :root .cp-input-wrap .cp-kbd {
-  height: 24px;
+  height: auto;
+  min-height: 24px;
   padding: 0 8px;
   border: 0;
   border-radius: 999px;
@@ -66,9 +67,11 @@
 :root .cp-footer-keys .cp-kbd {
   width: auto;
   height: auto;
-  padding: 0;
-  background: none;
+  padding: 0 7px;
+  border: 0;
+  background: var(--ov-tone);
   font-size: 12px;
+  line-height: 20px;
   cursor: default;
 }
 
@@ -79,11 +82,11 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 20px;
 }
 :root .cp-try-label { font-size: 13px; font-weight: 500; color: var(--t3); }
 :root .cp-try-btn {
-  height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: none;
@@ -100,17 +103,18 @@
 :root .cp-section-label {
   display: flex;
   align-items: center;
-  height: 32px;
+  min-height: 32px;
   padding: 0 20px;
   font-size: 13px;
   font-weight: 500;
   color: var(--t3);
 }
 :root .cp-item {
-  height: 48px;
+  height: auto;
+  min-height: 48px;
   margin: 0 8px;
   width: calc(100% - 16px);
-  padding: 0 12px;
+  padding: 4px 12px;
   gap: 12px;
   border-radius: var(--ov-r-row);
   color: var(--t0);
@@ -129,7 +133,7 @@
 :root .cp-item-icon svg { width: 20px; height: 20px; }
 :root .cp-item-body { gap: 0; }
 :root .cp-item-label { font-size: 15px; line-height: 22px; font-weight: 500; }
-:root .cp-item-desc { font-size: 13px; line-height: 18px; color: var(--t3); }
+:root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: 18px; color: var(--t3); }
 :root .cp-item-cat {
   padding: 0;
   border: 0;
@@ -170,10 +174,10 @@
 :root .cp-clear::before { content: ''; position: absolute; inset: -10px -8px; }
 @media (hover: hover) { :root .cp-clear:hover { text-decoration-color: var(--t0); } }
 
-/* Foot: 40 high, the keys only. */
+/* Foot: 40 high, the keys only. Their chips match the esc chip above. */
 :root .cp-footer {
   flex: none;
-  height: 40px;
+  min-height: 40px;
   padding: 0 20px;
   flex-wrap: nowrap;
   background: none;
@@ -201,7 +205,8 @@
     margin-top: env(safe-area-inset-top, 0px);
   }
   :root .cp-input-wrap > svg { margin-right: 0; }
-  :root .cp-input { height: 44px; }
+  /* The field gives way first, so Close stays on screen when text is larger. */
+  :root .cp-input { min-width: 0; height: 44px; padding-right: 4px; }
   /* The suggestion chips are touch targets here. */
   :root .cp-try-btn { min-height: 44px; }
   /* One line of suggestions: the fourth does not fit the narrowest phones. */
@@ -224,7 +229,11 @@
   :root .cp-input-wrap .cp-kbd-key,
   :root .cp-input-wrap .cp-kbd-x { display: none; }
   :root .cp-input-wrap .cp-kbd::after { content: 'Close'; }
-  :root .cp-item { min-height: 48px; height: auto; padding-block: 8px; }
+  /* A row too narrow for both puts its category under the words, and names wrap whole. */
+  :root .cp-item { flex-wrap: wrap; padding-block: 8px; padding-left: 44px; }
+  :root .cp-item-icon { margin-left: -32px; }
+  :root .cp-item-body { flex: 1 1 9em; }
+  :root .cp-item-label { white-space: normal; overflow-wrap: break-word; }
   :root .cp-item-desc { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   /* The strip holds key hints, and a phone has no keys. */
   :root .cp-footer { display: none; }

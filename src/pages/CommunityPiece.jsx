@@ -55,7 +55,7 @@ function Piece({ piece, toast }) {
   const primary = !opensPalette ? (
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => actions.save(piece)}>{saved ? 'Saved' : 'Save'}</button>
   ) : (
-    <Link to={paletteBuilderUrl(piece.colours)} className="cm-btn cm-btn-ink">Open in Palette Builder</Link>
+    <Link to={paletteBuilderUrl(piece.colours)} className="cm-btn cm-btn-ink">Open in Palette</Link>
   )
 
   return (

@@ -76,10 +76,12 @@ export function createProAsset({ loadAuth = null, fetchImpl = null, createURL = 
   /**
    * Load one preview for one account. Never rejects: resolves 'ready',
    * 'unavailable', 'denied', 'error' or 'discarded' (the account changed while
-   * it was in flight). Only 'ready' and 'unavailable' are remembered.
+   * it was in flight). Only 'ready' and 'unavailable' are remembered; `again`
+   * asks once more for one the server did not have.
    */
-  function loadProAsset(kind, id, uid) {
+  function loadProAsset(kind, id, uid, { again = false } = {}) {
     const key = proAssetKey(uid, kind, id)
+    if (again) unavailable.delete(key)
     if (cache.has(key)) return Promise.resolve('ready')
     if (unavailable.has(key)) return Promise.resolve('unavailable')
     if (inflight.has(key)) return inflight.get(key)

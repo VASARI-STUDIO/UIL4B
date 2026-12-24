@@ -1,5 +1,5 @@
 // /settings on a phone: a section is a history entry, focus follows the view,
-// the back bar stays put, and a free account sees Upgrade to Pro first.
+// the back bar stays put, and a free account sees the Pro button first.
 // (page-level fixes)
 //
 // Held here:
@@ -18,7 +18,7 @@
 //   · focus is on the section's heading after opening, and on the row that was
 //     opened after coming back; the page keeps an h1 inside a section;
 //   · at 390 the Pro block comes before Free, the toggle sits over its price (only the
-//     colour field between) and Upgrade to Pro is inside the first screen; the tiers stack,
+//     colour field between) and the Pro button is inside the first screen; the tiers stack,
 //     Pro over Free, up to 899; from 900 they sit side by side, Pro on the left (7 to 5 at 1440);
 //   · the "All settings" bar stays under the site header after a scroll;
 //   · Data: Export JSON, Clear data and the Confirm pair are one line each at 768
@@ -298,7 +298,7 @@ test.describe('settings on a phone: Subscription order', () => {
     else await page.getByRole('tab', { name: 'Plan and billing' }).click()
     await expect(page.locator('#set-support .sub-tier-pro')).toBeVisible()
     // A live price, so the button is the real link and not the disabled stand-in.
-    await expect(page.locator('#set-support').getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+    await expect(page.locator('#set-support').getByRole('link', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toBeVisible()
     await restingScrollY(page, 'Subscription')
   }
 
@@ -320,7 +320,7 @@ test.describe('settings on a phone: Subscription order', () => {
     }
   })
 
-  test('at 390 Pro comes first, the toggle sits over its price, and Upgrade to Pro is on the first screen', async ({ page }) => {
+  test('at 390 Pro comes first, the toggle sits over its price, and the Pro button is on the first screen', async ({ page }) => {
     watch(page, 'a free account on a phone looking for the upgrade')
     await openSubscription(page, 390, 844)
     const b = await boxes(page)
@@ -334,9 +334,9 @@ test.describe('settings on a phone: Subscription order', () => {
     expect(b.field.bottom, 'the colour field is not above the price').toBeLessThanOrEqual(b.amount.top)
     expect(b.amount.top - b.field.bottom, 'the price is far below the colour field').toBeLessThan(120)
     // Inside the first 844px, and above the tab bar that covers the foot of it.
-    expect(b.cta.bottom, 'Upgrade to Pro is below the first screen').toBeLessThanOrEqual(844)
+    expect(b.cta.bottom, 'the Pro button is below the first screen').toBeLessThanOrEqual(844)
     expect(b.tabbarTop, 'POSITIVE CONTROL: the tab bar is on the page').not.toBeNull()
-    expect(b.cta.bottom, 'Upgrade to Pro is under the tab bar').toBeLessThanOrEqual(b.tabbarTop)
+    expect(b.cta.bottom, 'the Pro button is under the tab bar').toBeLessThanOrEqual(b.tabbarTop)
     // The hairline between the two blocks moved with the order.
     const borders = await page.evaluate(() => ({
       pro: getComputedStyle(document.querySelector('.sub-tier-pro')).borderTopWidth,
