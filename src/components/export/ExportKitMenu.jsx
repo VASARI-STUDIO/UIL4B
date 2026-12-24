@@ -11,7 +11,6 @@ import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
 import useColourPage from './useColourPage'
 import { kitPageFor } from '../../config/kitToolPages'
-import { formatFileName } from '../../utils/exportFileName'
 import PaletteExport from './PaletteExport'
 import { useExport } from '../../contexts/ExportContext'
 import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
@@ -208,8 +207,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         mine={mine}
         colourNo={colourNo}
         colourHtml={mine ? colour.html : ''}
-        fileName={formatFileName(name, 'guidelines-html')}
-        sampleName={formatFileName(kit.sampleBrand, 'guidelines-html')}
         phone={phone}
         desk={desk}
         view={view}

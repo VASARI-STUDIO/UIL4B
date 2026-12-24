@@ -148,7 +148,7 @@ export default function BrandLogoField({ use = 'guidelines' }) {
     setError('')
     if (!file) return
     if (!ACCEPT_TYPES.includes(file.type)) {
-      setError(`That is a ${file.type || 'file of unknown type'}. Upload ${ACCEPT_LABEL}.`)
+      setError(`That file won’t work as a logo. Use ${ACCEPT_LABEL}.`)
       return
     }
     setBusy(true)

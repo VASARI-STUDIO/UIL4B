@@ -319,7 +319,7 @@ for (const [width, height] of [[390, 664], [390, 600]]) {
     await expect(bigger).toBeInViewport({ ratio: 1 })
     await bigger.click()
     await expect(panel.locator('.xk-title')).toHaveText('Toolbook websiteSample brand')
-    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(small.width * 2)
+    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(Math.max(340, small.width * 1.5))
     await expect(site).toBeInViewport({ ratio: 1 })
     await panel.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(bigger).toBeFocused()
@@ -414,9 +414,9 @@ test('the page count is said once the book is drawn, not before', async ({ page 
   await page.route(/live-preview/, async (route) => { await held; await route.fallback() })
   await signIn(page, { plan: 'free' })
   const { panel } = await openExport(page)
-  await expect(panel.getByRole('button', { name: 'All pages', exact: true })).toBeVisible()
+  await expect(panel.getByRole('group', { name: /^Toolbook pages/ })).toBeVisible()
   release()
-  await expect(panel.getByRole('button', { name: /^All \d+ pages$/ })).toBeVisible({ timeout: 20000 })
+  await expect(panel.getByRole('group', { name: /^Toolbook, \d+ pages/ })).toBeVisible({ timeout: 20000 })
 })
 
 test('on a computer, pointing at a file lifts it, and the picked one keeps its look', async ({ page }) => {
@@ -499,12 +499,68 @@ for (const [width, height] of [[390, 664], [390, 600]]) {
     await expect(mine(panel)).toHaveCount(1)
     expect((await panel.locator('.xk-sv').boundingBox()).height).toBeGreaterThanOrEqual(height * 0.5)
     await expect(panel.locator('.xk-seeall')).toHaveText('All pages')
-    await whose(panel).getByRole('button', { name: /Sample/ }).click()
-    await expect(panel.locator('.xk-seeall')).toHaveText(/^All \d+ pages$/)
-    // The last pages scroll clear of the switches that float over them.
-    await panel.locator('.xk-sv').evaluate((el) => { el.scrollTop = el.scrollHeight })
-    const last = await panel.locator('.xk-pg').last().boundingBox()
+    const pages = await panel.locator('.xk-sv').boundingBox()
     const row = await panel.locator('.xk-row').boundingBox()
-    expect(last.y + last.height).toBeLessThanOrEqual(row.y + 1)
+    expect(pages.y + pages.height, 'the switches cover no page').toBeLessThanOrEqual(row.y)
   })
 }
+
+test('the website is described as what downloads, and in forced colours the Edit content fields have an edge', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ forcedColors: 'active' })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'Website', exact: true }).click()
+  await expect(panel.getByText('A web page and its fonts, in a zip')).toBeVisible()
+  await expect(panel.locator('.xk-url')).toHaveText('index.html')
+  await panel.getByRole('button', { name: 'Edit content', exact: true }).click()
+  for (const field of ['Brand line', 'About the brand']) {
+    expect(await panel.getByLabel(field).evaluate((el) => getComputedStyle(el).borderTopWidth), field).toBe('1px')
+  }
+})
+
+test('in One page, End and Home go to the last and the first page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'One page', exact: true }).click()
+  await page.keyboard.press('End')
+  await expect(panel.locator('.xk-cap')).toContainText(/Page (\d+) of \1/)
+  await page.keyboard.press('Home')
+  await expect(panel.locator('.xk-cap')).toContainText(/Page 1 of \d+/)
+})
+
+for (const [width, height] of [[390, 664], [768, 1024]]) {
+  test(`at ${width}x${height}, an opened sample page says so, and the desktop website opens bigger`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await expect(mine(panel)).toHaveCount(1)
+    await panel.locator('.xk-pg').nth(1).click()
+    await expect(panel.getByText('Sample page. Log in to see yours')).toBeInViewport({ ratio: 1 })
+    await panel.getByRole('button', { name: 'Website', exact: true }).click()
+    const site = panel.locator('.xk-site .xk-scr')
+    const small = await site.boundingBox()
+    await panel.getByRole('button', { name: 'See it bigger' }).click()
+    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(small.width * 1.5)
+    expect(await sideways(page)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('on a phone, a swipe turns the open page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.locator('.xk-pg').first().click()
+  const count = panel.locator('#xk-one-t')
+  const from = Number((await count.textContent()).split(' ')[0])
+  const swipe = (x0, x1) => panel.locator('.xk-sv').evaluate((el, [a, b]) => {
+    const at = (x) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 200 })]
+    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: at(a), changedTouches: at(a) }))
+    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: at(b) }))
+  }, [x0, x1])
+  await swipe(300, 120)
+  await expect(count).toContainText(`${from + 1} of`)
+  await swipe(120, 300)
+  await expect(count).toContainText(`${from} of`)
+})

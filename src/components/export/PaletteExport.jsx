@@ -79,15 +79,16 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   }
   // Cancel gives its place back to this button, so the second click of a double-click never starts an export.
   const go = (e) => {
-    if (checking || wait || e?.detail > 1) return
+    if (e?.detail > 1) return
     if (code) { copy(); return }
+    if (checking || wait) return
     if (locked) { onClose(); openProModal({ ...KIT_PAGE_PRO, gate: KIT_PAGE_PRO.gate }); return }
     exporter.run({ theme: kit.id, pageId: kitPageFor('palette', kit.id), design, projectName: name })
   }
 
   let label = code ? 'Copy CSS' : 'Download image'
   let msg = code ? 'Free to copy. No login.' : isPro ? 'In your colours, with no credit line.' : `Free. No login. Has ${CREDIT}`
-  if (checking) { label = 'Checking your plan…'; msg = '' }
+  if (checking && !code) { label = 'Checking your plan…'; msg = '' }
   else if (locked) label = 'See Pro plans'
   else if (wait) { label = wait; msg = LIMIT_LINE }
   if (copied) msg = copied
@@ -175,7 +176,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
               <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>
             </section>
           ) : msg && <p className="xk-msg" role="status">{msg}</p>}
-          <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={checking || wait ? true : undefined} onClick={go}>{label}</button>
+          <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(checking && !code) || wait ? true : undefined} onClick={go}>{label}</button>
         </footer>
       </div>
       {panel}

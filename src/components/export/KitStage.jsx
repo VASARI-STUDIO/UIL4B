@@ -47,7 +47,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
 // Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
 const PLAIN_SAMPLE = 'Sample pages, in our brand'
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, fileName, sampleName }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const stRef = useRef(null)
@@ -70,11 +70,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
   // A phone or tablet with room for a whole wide page and a good part of the next runs down too, so nothing is cut to a sliver.
-  const roomy = !a4 && !desk && (phone ? stage >= ((width - 32) * size.h) / size.w + 100 : height >= 360)
+  const roomy = !a4 && !desk && (phone ? stage >= ((width - 32) * size.h) / size.w + 120 : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
-  // On a phone the pages run on behind the switches, and a chip on the first sample page says what the line of words says elsewhere.
-  const float = phone && every && !full
+  // A phone's wall has no line of words under it: a chip on the first sample page says the same.
+  const chip = phone && every && !full
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
   const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
@@ -132,14 +132,16 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     if (to) { setRove(to.n); requestAnimationFrame(() => btns.current[to.n]?.focus()) }
   }
 
-  // One page: the left and right arrows turn the page (the pair, on a wide A4 stage).
+  // One page: the left and right arrows turn the page (the pair, on a wide A4 stage). Home and End go to the first and last.
   useEffect(() => {
     if (!one) return undefined
     const key = (e) => {
-      if (!/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return
+      if (!/^(Arrow(Left|Right)|Home|End)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return
       e.preventDefault()
       const sp = spreadOf(one, count, { pairs })
-      if (e.key === 'ArrowRight') { if (sp[sp.length - 1] < count) setOne(sp[sp.length - 1] + 1) } else if (sp[0] > 1) setOne(sp[0] - 1)
+      if (e.key === 'Home') setOne(1)
+      else if (e.key === 'End') setOne(count)
+      else if (e.key === 'ArrowRight') { if (sp[sp.length - 1] < count) setOne(sp[sp.length - 1] + 1) } else if (sp[0] > 1) setOne(sp[0] - 1)
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
@@ -178,6 +180,20 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const off = to < 1 || to > count
     return <button type="button" className="xk-ib" aria-label={d < 0 ? 'Previous page' : 'Next page'} aria-disabled={off || undefined} onClick={() => !off && setOne(to)}><Icon d={d < 0 ? ICON.l : ICON.r} /></button>
   }
+  // On a touch screen a sideways swipe turns the page.
+  const from = useRef(null)
+  const swipe = one && !web ? {
+    onTouchStart: (e) => { from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null },
+    onTouchEnd: (e) => {
+      const a = from.current, z = e.changedTouches[0]
+      from.current = null
+      if (!a) return
+      const x = z.clientX - a.x
+      if (Math.abs(x) < 40 || Math.abs(x) < 2 * Math.abs(z.clientY - a.y)) return
+      const to = x > 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
+      if (to >= 1 && to <= count) setOne(to)
+    },
+  } : null
   const grid = <Icon d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" size={18} />
 
   // ── what the stage shows
@@ -186,7 +202,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const own1 = own && canLive && signedIn
     const doc = own1 && site.status === 'ok' ? site.html : ''
     const waiting = own1 && !doc && (site.status === 'loading' || site.status === 'idle')
-    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} offline={offline} box={{ w: width, h: height }} fileName={doc || waiting ? fileName : sampleName} />
+    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} offline={offline} big={full} box={{ w: width, h: height }} />
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
@@ -218,7 +234,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           >
             {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
-            {float && yours > 0 && i === 1 && <span className="xk-chip" aria-hidden="true">Sample</span>}
+            {chip && yours > 0 && i === 1 && <span className="xk-chip" aria-hidden="true">Sample</span>}
           </button>
         ))}
       </div>
@@ -230,7 +246,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   )
 
   return (
-    <section className="xk-st" ref={stRef} aria-label="Preview" data-full={full ? '' : undefined} data-float={float ? '' : undefined}>
+    <section className="xk-st" ref={stRef} aria-label="Preview" data-full={full ? '' : undefined}>
       {desk && (
         <div className="xk-sbar">
           {whose}
@@ -239,7 +255,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
         </div>
       )}
       {stageNote && <p className="xk-snote">{stageNote}</p>}
-      <div className="xk-sv" ref={svRef} data-mode={web ? 'web' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
+      <div className="xk-sv" ref={svRef} {...swipe} data-mode={web ? 'web' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
@@ -249,11 +265,11 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       )}
       {!desk && !full && (
         <>
-          {!one && about && <p className={`xk-about ${float || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
-          {one > 0 && one === yours && !web && <p className="xk-about">Your colours. This is page {one} of the book</p>}
+          {!one && about && <p className={`xk-about ${chip || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
+          {one > 0 && !web && !liveOk && !drawing && <p className="xk-about">{one === yours ? `Your colours. This is page ${one} of the book` : !own ? 'Sample page' : !canLive ? 'Sample page. Pro makes it in your brand' : signedIn ? 'Sample page' : 'Sample page. Log in to see yours'}</p>}
           <div className="xk-row">
             {whose}
-            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}{liveOk || !own ? `All ${count} pages` : 'All pages'}</button>}
+            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All pages</button>}
             {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
@@ -277,7 +293,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 // so each shows its own layout at any window size. Desktop carries the name of the file above it.
 const SCREEN = { desk: { w: 1280, h: 800 }, mob: { w: 390, h: 664 } }
 
-function WebFrame({ kit, doc, waiting, device, phone, offline, box, fileName }) {
+function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
   const site = useRef(null)
   const src = sampleSiteUrl(kit)
   // The sample's file that has arrived: offline, it stays, and one that hasn't can't be asked for.
@@ -292,11 +308,15 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, box, fileName }) 
   const mob = device === 'mob'
   const f = SCREEN[mob ? 'mob' : 'desk']
   const bar = mob ? 0 : phone ? 28 : 36
-  const z = Math.max(0, Math.min(room.w / f.w, (room.h - bar) / f.h))
+  const across = room.w / f.w
+  const down = Math.max(0, room.h - bar) / f.h
+  // Seen bigger, a desktop's page takes the full height of an upright screen and slides sideways, instead of staying the width it was.
+  const pan = big && !mob && down > across
+  const z = Math.max(0, pan ? Math.min(1, down) : Math.min(across, down))
   return (
-    <div ref={site} className={`xk-site ${mob ? 'mob' : ''}`}>
+    <div ref={site} className={`xk-site ${mob ? 'mob' : ''} ${pan ? 'is-pan' : ''}`} {...(pan ? { tabIndex: 0, role: 'group', 'aria-label': 'Website, slides sideways' } : {})}>
       <div className="xk-scr" style={{ width: f.w * z, height: f.h * z + bar }}>
-        {!mob && <p className="xk-url">{fileName}</p>}
+        {!mob && <p className="xk-url">index.html</p>}
         <div className="xk-view" style={{ height: f.h * z }}>
           {waiting
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>

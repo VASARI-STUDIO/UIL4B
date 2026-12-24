@@ -23,7 +23,7 @@ const ProTag = () => (
 export const KIT_FILES = [
   { id: 'PDF', name: 'Book', use: 'PDF to send or print', draw: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14' },
   { id: 'PNG', name: 'Page images', use: 'PNGs for slides and posts', draw: 'M7 4h14v10H7zM17 14v6H3V10h4' },
-  { id: 'web', name: 'Website', use: 'One HTML file for any browser', draw: 'M3 4.5h18v15H3zM3 9h18' },
+  { id: 'web', name: 'Website', use: 'A web page and its fonts, in a zip', draw: 'M3 4.5h18v15H3zM3 9h18' },
 ]
 
 export function KitCards({ kitId, onKit, isPro, loading }) {
