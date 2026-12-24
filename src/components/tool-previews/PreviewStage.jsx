@@ -374,6 +374,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {import('react').ReactNode} [props.footerNote] one plain line after the footer trace (index layout, desktop;
  *   on a phone it joins the Colours sheet). Adds no row and no live region.
  * @param {string} [props.note] the line under the rail
+ * @param {boolean} [props.noteWithScenes] phones: `note` sits in the scenes sheet, not the legend's
  * @param {import('react').ReactNode} [props.extra] a host action (a "Use" button) under the rail
  * @param {string} props.sceneName the open scene's name, for the phone picker
  * @param {string} [props.subtitle] index layout: one line after the title (hidden below 1024px)
@@ -389,7 +390,7 @@ export default function PreviewStage({
   themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
-  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
+  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
 }) {
   const phone = layout === 'phone'
@@ -751,6 +752,7 @@ export default function PreviewStage({
                 <ThemeSwitch theme={theme} onTheme={(m) => { onTheme(m); setScenesOpen(false) }} />
               </div>
             )}
+            {noteWithScenes && note && <p className="ps-note">{note}</p>}
           </div>
         )}
         {moreOpen && keyed && devices && (
@@ -776,7 +778,7 @@ export default function PreviewStage({
             <p className="ps-sheet-t">{legendTitle}</p>
             <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} showWhere /></div>
             {footerNote && <p className="ps-note">{footerNote}</p>}
-            {note && <p className="ps-note">{note}</p>}
+            {!noteWithScenes && note && <p className="ps-note">{note}</p>}
           </div>
         )}
       </div>

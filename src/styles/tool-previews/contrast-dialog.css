@@ -14,8 +14,24 @@
 /* Until its type and photo are in, a scene is the pair's plain ground; then it comes up in one go. */
 .ctd .ctd-pg>*,.ctd :is(.ps-rings,.tp-more){transition:opacity .15s var(--ease-out,ease-out)}
 .ctd [data-waiting] .ctd-pg>*,.ctd [data-waiting] :is(.ps-rings,.tp-more){opacity:0;transition:none}
-.ctd .ps-sheet [role="tab"]{text-wrap:balance}
-@media (min-width:1280px) and (max-width:1399.98px){.ctd .ps-ltitle{display:none}}
+/* All three results fit beside the verdict. */
+@media (min-width:1280px){.ctd .ps--index .ps-chips .ps-lg{padding-inline:8px}}
+@media (min-width:1280px) and (max-width:1399.98px){.ctd .ps--index .ps-chips .ps-lg{gap:4px;padding-inline:6px}.ctd .ps-ltitle{display:none}}
+/* A part's three states read apart: a hairline under the pointer, a grey fill once chosen, darker while pressed. */
+.ctd .ps-lg{transition:background-color .12s ease,box-shadow .12s ease}
+@media (hover:hover){
+  .ctd .ps-lg:not(.is-on):hover{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v3-ink) 28%,transparent)}
+}
+.ctd .ps-lg:active,.ctd .ps-lg:not(.is-on):hover:active{background:color-mix(in srgb,var(--v3-ink) 16%,transparent);box-shadow:none}
+/* The open parts list has the foot of the page to itself. */
+.ctd .ps:has(.ps-pop) .tp-more{visibility:hidden}
+/* Phone: one scene to a row, name first and what it shows beside it. */
+.ctd .ps--keyed .ps-sheet .ps-grid{grid-template-columns:minmax(0,1fr);gap:0}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-glabel{margin:var(--s-2) 0 2px}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-tab{min-height:44px;display:flex}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-t{flex:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-n{font-size:15px}
+.ctd .ps--keyed .ps-sheet .ps-grid small.ps-tab-2{font-size:13px}
 /* Legend: ratio and verdict in words, no colour dot. */
 .ctd :is(.ps-lg,.ps-more) s{display:none}
 /* The outline is in the verdict's colour, which the scene keeps readable on the pair. */

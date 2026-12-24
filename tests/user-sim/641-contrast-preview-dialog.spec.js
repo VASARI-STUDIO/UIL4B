@@ -250,14 +250,15 @@ for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]
   })
 }
 
-test('P4 at 1440 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
-  for (const [query, kinds] of [[FAIL, [3, 3, 3, 3, 2]], [PASS, [3, 3, 3, 3, 2]]]) {
-    const { ctx, page } = await open(browser, { width: 1440, height: 900, query })
+test('P4 from 1280 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
+  const kinds = [3, 3, 3, 3, 2]
+  for (const [query, width] of [[FAIL, 1280], [FAIL, 1440], [PASS, 1440], [FAIL, 1600]]) {
+    const { ctx, page } = await open(browser, { width, height: 900, query })
     await openDialog(page)
     for (const [i, scene] of SCENES.entries()) {
       await pickScene(page, scene)
       await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
-      await expect(dialog(page).locator('.ps-lg:visible'), `${scene}: kinds listed`).toHaveCount(kinds[i])
+      await expect(dialog(page).locator('.ps-lg:visible'), `${scene} at ${width}: kinds listed`).toHaveCount(kinds[i])
       await expect(dialog(page).getByRole('button', { name: /^\+\d+ more/ })).toHaveCount(0)
     }
     await ctx.close()
@@ -278,6 +279,50 @@ test('P12 a scene waits for its photo, then shows whole; a photo that never come
   await ctx.close()
 })
 
+test('P13 a part reads apart when pointed at, pressed and chosen', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
+  await openDialog(page)
+  const chip = dialog(page).locator('.ps-lg').nth(1)
+  const look = () => chip.evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor} ${c.boxShadow}` })
+  const settled = async () => { await page.waitForTimeout(300); return look() }
+  await page.mouse.move(5, 5)
+  const looks = [await settled()]
+  await chip.hover(); looks.push(await settled())
+  await page.mouse.down(); looks.push(await settled())
+  await page.mouse.up(); await page.mouse.move(5, 5); looks.push(await settled())
+  expect(new Set(looks).size, looks.join(' | ')).toBe(4)
+  await ctx.close()
+})
+
+test('P13 the open parts list never cuts "More below"', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1024, height: 768, query: PASS })
+  await openDialog(page)
+  await pickScene(page, 'Text')
+  const more = dialog(page).locator('.tp-more-band .tp-more')
+  await expect(more).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'parts checked' }).click()
+  await expect(dialog(page).locator('.ps-pop')).toBeVisible()
+  await expect(more).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeVisible()
+  await ctx.close()
+})
+
+test('P13 the phone scene sheet gives every scene one full row', async ({ browser }) => {
+  for (const [width, height] of [[320, 568], [390, 664]]) {
+    const { ctx, page } = await open(browser, { width, height, query: PASS })
+    await openDialog(page)
+    await dialog(page).locator('.ps-pick').click()
+    const sheet = page.getByRole('dialog', { name: 'Previews' })
+    const rows = await sheet.getByRole('tab').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)] }))
+    expect(rows).toHaveLength(5)
+    expect(new Set(rows.map(String)).size, JSON.stringify(rows)).toBe(1)
+    expect(rows[0][2]).toBeGreaterThanOrEqual(44)
+    await expect(sheet.getByText('Sample branding projects.')).toBeInViewport()
+    await ctx.close()
+  }
+})
+
 test('P12 every outline is closed: none runs under the end of the page', async ({ browser }) => {
   for (const [width, height] of [[390, 664], [768, 1024], [1440, 900]]) {
     const { ctx, page } = await open(browser, { width, height, query: PASS })
@@ -286,7 +331,7 @@ test('P12 every outline is closed: none runs under the end of the page', async (
       await dialog(page).locator('.ps-pick').click()
       await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: /^Text/ }).click()
       await dialog(page).locator('.ps-dock .ps-quiet').click()
-      await page.locator('.ps-sheet .ps-lg').filter({ hasText: /^16 px/ }).click()
+      await page.locator('.ps-sheet .ps-lg').filter({ hasText: /^Normal text/ }).click()
     } else { await pickScene(page, 'Text'); await showParts(page).click() }
     await expect(rings(page).first()).toBeVisible()
     await expect.poll(() => page.evaluate(() => {
@@ -541,7 +586,7 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
 }
 
 test('at 800 the footer gives the result in words and leaves the size note to screen readers', async ({ browser }) => {
-  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, /^Every part passes, [\d.]+:1$/]]) {
+  for (const [query, words] of [[FAIL, /^Normal text fails at [\d.]+:1$/], [PASS, /^Every part passes, [\d.]+:1$/]]) {
     const { ctx, page } = await open(browser, { width: 800, height: 900, query })
     await openDialog(page)
     const foot = dialog(page).locator('.ps-foot')

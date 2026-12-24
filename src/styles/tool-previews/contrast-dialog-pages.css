@@ -41,7 +41,7 @@
 .ctd-pg{--ps-ring-pad:4}
 .ctd-pg [data-role~="large"]{--ps-ring-pad:8}
 /* Close neighbours: a tighter outline keeps each one clear of the next. */
-.ctd-pg :is(.tx-toc li,.tx-toc-h,.pc-price span){--ps-ring-pad:2}
+.ctd-pg :is(.tx-toc li,.tx-toc-h,.pc-price span,.su-lab,.fm-lab){--ps-ring-pad:2}
 .pg-nav{align-self:center}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
@@ -174,12 +174,13 @@
 .ctd[data-layout="strip"] .is-narrow .su-form{margin-top:20px}
 /* Short phones: tighter gaps, so the first field or the alert shows whole. */
 @media (max-height:620px){
-  .ctd[data-layout="strip"] .is-narrow .su-photo{height:32px}
-  .ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:14px}
-  .ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:10px}
-  .ctd[data-layout="strip"] .is-narrow .su-form{margin-top:14px}
+  .ctd[data-layout="strip"] .is-narrow .su-photo{height:64px}
+  .ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:12px}
+  .ctd[data-layout="strip"] .is-narrow .su-copy h1{font-size:28px}
+  .ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:8px;font-size:14px}
+  .ctd[data-layout="strip"] .is-narrow .su-form{margin-top:12px}
   .ctd[data-layout="strip"] .is-narrow .pg-top{height:48px}
-  .ctd[data-layout="strip"] .is-narrow .pc-band{height:32px}
+  .ctd[data-layout="strip"] .is-narrow .pc-band{display:none}
   .ctd[data-layout="strip"] .is-narrow .al-acct h1{font-size:28px}
   .ctd[data-layout="strip"] .is-narrow .fm-main{padding-top:14px}
   .ctd[data-layout="strip"] .is-narrow .al-main{padding-top:12px}

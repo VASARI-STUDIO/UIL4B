@@ -26,6 +26,11 @@ function endOf(stage, whole) {
       range.selectNodeContents(words.currentNode)
       ;[...range.getClientRects()].forEach(add)
     }
+    // A narrow strip of the alert's photo says nothing, so the page ends before the photo instead.
+    if (whole) page.querySelectorAll('.is-narrow .al-photo').forEach((el) => {
+      const { top, bottom } = el.getBoundingClientRect()
+      if (limit - top < 96) add({ top, bottom, height: bottom - top })
+    })
     if (whole) page.querySelectorAll(BLOCKS).forEach((el) => {
       // A field is its label and its box; the help under it is a line of its own.
       const { top, bottom } = el.getBoundingClientRect()

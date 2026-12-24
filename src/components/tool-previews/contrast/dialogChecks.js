@@ -11,9 +11,9 @@ export const JOBS = {
 
 /** The jobs of the reused Text scene, as its own rows name them. */
 export const TEXT_JOBS = [
-  { key: 'large', name: '24 px text', needs: LARGE_NEEDS },
-  { key: 'body', name: '16 px text', needs: TEXT_NEEDS },
-  { key: 'bold', name: '18.66 px bold', needs: LARGE_NEEDS },
+  { key: 'large', name: 'Large text', needs: LARGE_NEEDS },
+  { key: 'body', name: 'Normal text', needs: TEXT_NEEDS },
+  { key: 'bold', name: 'Large bold', needs: LARGE_NEEDS },
 ]
 /** The jobs of the reused Form scene. */
 export const FORM_JOBS = [

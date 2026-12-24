@@ -25,7 +25,7 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
-const NOTE = 'Branding projects with sample content.'
+const NOTE = 'Sample branding projects.'
 const KEY = 'ctd-show-parts'
 const WAIT = 900 // the longest a scene is held back for its type and photo
 const PRODUCT_GROUP = 'Product screens'
@@ -100,7 +100,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   // From 768 to 1023 a mixed result is long, so it is short on screen, with the full sentence kept
   // for screen readers and the title.
   const flag = roomy && !phoneLayout ? { ...flagFull, text: flagFull.brief } : !phoneLayout && !wide && !flagFull.icon
-    ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.short}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
+    ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.brief}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
     : flagFull
 
   // Pinning a chip brings the first element doing that job into view (the stage scrolls, nothing
@@ -178,8 +178,9 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           legend={legend}
           flag={flag}
           flagShort={flagFull.text}
-          footerNote={phoneLayout ? 'Choose a part to outline it in the scene.' : undefined}
+          footerNote={phoneLayout ? 'Tap a part to outline it. Tap it again to clear.' : undefined}
           note={NOTE}
+          noteWithScenes
         />
       </div>
     </div>
