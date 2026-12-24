@@ -150,7 +150,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
   // What the pages on show are, said in one line.
-  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? 'Log in to see every page in your brand' : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
+  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? (spread.includes(yours) ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours') : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>

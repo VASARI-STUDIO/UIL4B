@@ -547,6 +547,19 @@ for (const [width, height] of [[390, 664], [768, 1024]]) {
   })
 }
 
+test('on a computer, an opened sample page says so, and your own does not', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+  await panel.locator('.xk-pg').nth(1).click()
+  await expect(panel.getByText('Sample page. Log in to see yours')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await panel.locator('.xk-pg').first().click()
+  await expect(panel.locator('.xk-cap')).toContainText('in your colours')
+  await expect(panel.getByText('Sample page. Log in to see yours')).toHaveCount(0)
+})
+
 test('on a phone, a swipe turns the open page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
   await routeKitPage(page)
