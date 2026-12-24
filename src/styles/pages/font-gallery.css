@@ -750,7 +750,7 @@ html.fg-tray { --fg-tray-h: 60px; }
 .fg-page .fg-compare-tray--names .fg-compare-tray-names { display: flex; flex-direction: column; justify-content: center; }
 .fg-page .fg-compare-tray-actions { margin-left: auto; gap: 12px; }
 
-/* Clear is an outline pill; Compare N is the one ink pill, with its Go arrow. */
+/* Clear is an outline pill; Compare N is the one ink pill. */
 .fg-page .fg-compare-tray .fg-dock-ghost,
 .fg-page .fg-compare-tray .fg-dock-ink {
   box-sizing: border-box;
@@ -768,8 +768,7 @@ html.fg-tray { --fg-tray-h: 60px; }
   transition: background-color 150ms ease, transform 120ms var(--fg-ease);
 }
 .fg-page .fg-compare-tray .fg-dock-ghost { gap: 8px; padding: 0 18px; color: var(--tl-ink); background: transparent; border: 1px solid color-mix(in srgb, var(--tl-ink) 20%, transparent); }
-.fg-page .fg-compare-tray .fg-dock-ink { gap: 10px; padding: 0 6px 0 16px; color: var(--tl-page); background: var(--tl-ink); border: 0; }
-.fg-page .fg-dock-ink .mi-go { width: 24px; height: 24px; border-radius: 999px; }
+.fg-page .fg-compare-tray .fg-dock-ink { padding: 0 20px; color: var(--tl-page); background: var(--tl-ink); border: 0; }
 @media (hover: hover) and (pointer: fine) {
   .fg-page .fg-compare-tray .fg-dock-ghost:hover:not(:disabled) { background: var(--tl-wash-2); border-color: color-mix(in srgb, var(--tl-ink) 20%, transparent); }
   /* The shared button hover sets the ink colour; the pill is filled with it, so the label must stay the page colour. */
@@ -778,30 +777,6 @@ html.fg-tray { --fg-tray-h: 60px; }
 .fg-page .fg-compare-tray .fg-dock-ghost:focus-visible,
 .fg-page .fg-compare-tray .fg-dock-ink:focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
 
-/* The Go arrow: it turns inside its round tint while the button is hovered or
-   focused. The second arrow is spare and stays hidden. */
-.fg-page .mi-go { position: relative; display: inline-grid; place-items: center; overflow: hidden; --mi-r: 45deg; transition: background-color 150ms ease; }
-.fg-page .mi-go > svg { grid-area: 1 / 1; }
-.fg-page .mi-go > .mi-b { display: none; }
-.fg-page .mi-go > .mi-a { transition: transform 260ms cubic-bezier(.25, 1, .5, 1); }
-.fg-page .mi-go--ink { background: color-mix(in srgb, var(--tl-page) 8%, transparent); }
-.fg-page .mi-go--paper { background: rgba(239, 238, 234, .08); }
-@media (hover: hover) and (pointer: fine) {
-  .fg-page :hover > .mi-go > .mi-a { transform: rotate(var(--mi-r)); transition: transform 320ms cubic-bezier(.25, 1, .5, 1); }
-  .fg-page :hover > .mi-go--ink { background: color-mix(in srgb, var(--tl-page) 12%, transparent); }
-  .fg-page :hover > .mi-go--paper { background: rgba(239, 238, 234, .14); }
-}
-.fg-page :focus-visible > .mi-go > .mi-a { transform: rotate(var(--mi-r)); transition: transform 320ms cubic-bezier(.25, 1, .5, 1); }
-html[data-reduced-motion="true"] .fg-page .mi-go > .mi-a,
-html[data-reduced-motion="true"] .fg-page :hover > .mi-go > .mi-a,
-html[data-reduced-motion="true"] .fg-page :focus-visible > .mi-go > .mi-a { transition: none; transform: none; }
-html[data-reduced-motion="true"] .fg-page .mi-go > .mi-b { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .fg-page .mi-go > .mi-a,
-  html:not([data-reduced-motion="false"]) .fg-page :hover > .mi-go > .mi-a,
-  html:not([data-reduced-motion="false"]) .fg-page :focus-visible > .mi-go > .mi-a { transition: none; transform: none; }
-  html:not([data-reduced-motion="false"]) .fg-page .mi-go > .mi-b { visibility: hidden; }
-}
 html.fg-tray body .toast { bottom: calc(var(--fg-tray-h, 60px) + 24px + var(--toast-lift) + env(safe-area-inset-bottom, 0px)); }
 html.fg-tray body .global-feedback-btn { bottom: calc(var(--fg-tray-h, 60px) + 20px + env(safe-area-inset-bottom, 0px)); }
 /* The page and the scroll snap both leave room for the tray, so the last band
