@@ -120,8 +120,10 @@ async function open(browser, view, { media = 'no-preference', settings } = {}) {
 const hm = (page, fn, arg) => page.evaluate(fn, arg)
 const ran = (page, name) => page.evaluate((n) => window.__hm.anims.filter((a) => a.name === n), name)
 
-/** The panel's entrance has finished (it is the one finite animation this page adds on load). */
+/** The panel's entrance has finished (it is the one finite animation this page adds on load). A phone's
+ *  panel has no entrance: it is settled once the demo is drawn. */
 const settled = (page) => page.waitForFunction(() => {
+  if (window.innerWidth < 768) return !!document.querySelector('.hh-fig[data-ready] .phd')
   const mine = window.__hm.objs.filter((a) => /^hh-panel-(in|fade)$/.test(a.animationName))
   return mine.length > 0 && mine.every((a) => a.playState === 'finished')
 }, null, { timeout: 8000 })
@@ -169,7 +171,7 @@ const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
 
-for (const view of [1440, 768, 390]) {
+for (const view of [1440, 768]) {
   test.describe(`T1 the cold-load hero at ${view}px`, () => {
     test('only the loop panel enters, and it rests at its real values', async ({ browser }) => {
       const { ctx, page } = await open(browser, view)
@@ -221,6 +223,33 @@ for (const view of [1440, 768, 390]) {
     })
   })
 }
+
+test('T1 on a phone the served page already shows the palette, and the demo lands on it without moving', async ({ browser }) => {
+  const { ctx, page } = await open(browser, 390)
+  let served = null
+  await goHoldingApp(page, '/', async () => {
+    served = await page.evaluate(() => {
+      const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
+      const frame = getComputedStyle(document.querySelector('.boot-shell .hh-hero'), '::after')
+      const cta = document.querySelector('.hh-cta').getBoundingClientRect()
+      return { picture: frame.backgroundImage, height: Math.round(parseFloat(frame.height)), top: Math.round(cta.bottom + parseFloat(frame.marginTop)), copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost'].map((q) => at(document.querySelector(q))) }
+    })
+  })
+  expect(served.picture, 'the served frame is empty').toContain('rgb(42, 96, 232)')
+  await settled(page)
+  await page.evaluate(() => document.fonts.ready)
+  const now = await page.evaluate(() => {
+    const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
+    const fig = document.querySelector('.hh-fig')
+    return { fig: at(fig), opacity: getComputedStyle(fig).opacity, copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost'].map((q) => at(document.querySelector(q))) }
+  })
+  expect(now.copy, 'the headline block moved when the app arrived').toEqual(served.copy)
+  expect([now.fig[1], now.fig[3]], 'the demo is not where its picture was').toEqual([served.top, served.height])
+  expect(now.opacity).toBe('1')
+  const names = (await hm(page, () => window.__hm.anims)).map((a) => a.name)
+  expect(names.filter((n) => /^hh-panel-/.test(n)), 'the panel entered over its own picture').toEqual([])
+  await ctx.close()
+})
 
 test('T1 arriving in-session, the panel enters and the headline stays plain', async ({ browser }) => {
   const { ctx, page } = await open(browser, 1440)
@@ -295,7 +324,9 @@ for (const [label, opts] of Object.entries(REDUCED)) {
       const anims = await hm(page, () => window.__hm.anims)
       expect(anims.filter((a) => a.name === 'hh-panel-in').map((a) => a.cls), `with ${label}, the rising entrance still ran`).toEqual([])
       const fade = anims.filter((a) => a.name === 'hh-panel-fade')
-      expect(fade.length, `with ${label}, the 200ms fade did not run`).toBeGreaterThan(0)
+      // A phone's panel is in place from first paint, so it has no fade either.
+      if (view < 768) expect(fade).toEqual([])
+      else expect(fade.length, `with ${label}, the 200ms fade did not run`).toBeGreaterThan(0)
       for (const a of fade) expect(a).toMatchObject({ cls: 'hh-fig', dur: 200, delay: 80 })
       expect(anims.filter((a) => BOOKMARK_MOTION.test(a.name)).map((a) => a.name), `with ${label}, the bookmark motion still ran`).toEqual([])
       // And the content is settled in plain CSS, not waiting on a run.
@@ -310,7 +341,7 @@ for (const [label, opts] of Object.entries(REDUCED)) {
 }
 
 test('T3 an explicit Settings opt-in to motion wins over the OS preference (the rise runs)', async ({ browser }) => {
-  const { ctx, page } = await open(browser, 390, { media: 'reduce', settings: false })
+  const { ctx, page } = await open(browser, 768, { media: 'reduce', settings: false })
   await go(page, '/')
   await settled(page)
   expect((await ran(page, 'hh-panel-in')).length).toBeGreaterThan(0)
