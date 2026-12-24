@@ -51,7 +51,6 @@
 .psc-words p{margin:var(--s-3) 0 0;font-size:16px;line-height:24px;color:var(--v3-sec);text-wrap:pretty}
 .ps .psc-words .psc-btn{flex:none;min-height:52px;margin-top:var(--s-6);font-size:16px;line-height:1.25;padding-block:10px;text-align:center}
 .psc-terms>span{display:block}
-.psc-terms>span>span{white-space:nowrap}
 .psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px;text-align:center}
 .ps .psc-no{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:var(--s-5);padding:0 var(--s-4);border:1px solid color-mix(in srgb,var(--v3-ink) 28%,transparent);border-radius:999px;background:transparent;color:var(--v3-ink);font:500 14px/20px var(--font,inherit);cursor:pointer}
 .ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
@@ -75,8 +74,8 @@
   .psc-words h3{font-size:22px}
   .psc-words p{margin-top:6px;font-size:14px;line-height:19px}
   .ps .psc-words .psc-btn{min-height:48px;margin-top:var(--s-3)}
-  .psc-words .psc-terms{line-height:18px}
-  .ps .psc-no{margin-top:var(--s-2)}
+  .psc-words .psc-terms{margin-top:var(--s-1);line-height:18px}
+  .ps .psc-no{margin-top:14px}
 }
 /* A phone on its side: the piece stays upright, and every control fits without scrolling. */
 @container psc (max-height:379.98px){

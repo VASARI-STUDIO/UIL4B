@@ -242,7 +242,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
   })
 }
 
-for (const [width, height] of [[1440, 900], [390, 664]]) {
+for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const dialog = await setupPiece(page)
@@ -251,6 +251,8 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
       for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
+    const wide = await card.locator('.psc-words').evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(wide, 'nothing runs off the side').toBeLessThanOrEqual(0)
     // Nothing sits on top of the line above it.
     const gaps = await card.locator('.psc-words').evaluate((el) => {
       const kids = [...el.children].filter((n) => n.getClientRects().length)

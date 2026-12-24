@@ -56,7 +56,7 @@ function ProPiece({ src, colors, onStills, onFail }) {
     return () => clearTimeout(late)
   }, [drawn, onFail])
   return (
-    <div className="psc-piece" data-drawn={drawn} aria-hidden="true">
+    <div className="psc-piece" data-drawn={drawn} aria-hidden="true" style={{ background: colors[0] }}>
       {html && <iframe ref={ref} srcDoc={html} onLoad={send} title="One piece in your palette" tabIndex={-1} sandbox="allow-scripts" referrerPolicy="no-referrer" />}
     </div>
   )
