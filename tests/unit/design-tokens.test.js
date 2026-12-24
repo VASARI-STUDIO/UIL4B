@@ -79,6 +79,7 @@ const RUNTIME_FAMILIES = [
 //
 // The homepage sections hand their data to the stylesheet the same way, one inline property per value:
 //   HomeBookmarks    --l --nl --fd   (a connector's path length, its dash offset and its flow delay)
+//   PhoneBookmarks   --mark --mark-light   (a bookmark's folder colour on a dark and a light page)
 //   BookmarkPanes / BookmarkPhonePane   --g   (a gradient swatch's colour stops)
 //   HomeExports      --px --chars --pos --pos-phone --w-px --w-k --w-pxp --proj
 //                    (a type specimen's size and length, a photo's focal point, a word mark's size, the tile strip's offset)
@@ -96,7 +97,7 @@ const RUNTIME_EXACT = new Set(['--mx-hue', '--mx-letter', '--mx-picture-circle',
   '--l', '--nl', '--fd', '--g', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
-  '--scale', '--offset', '--pass-paint'])
+  '--scale', '--offset', '--pass-paint', '--mark', '--mark-light'])
 
 test('no stylesheet token is used without being defined or set at runtime', () => {
   const defined = definedTokens()

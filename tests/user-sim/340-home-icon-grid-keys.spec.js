@@ -4,7 +4,8 @@
 // visitor tabbed through every icon to reach the next section. It is now a listbox with a
 // roving tabindex: Tab lands on the picked icon, the next Tab leaves, arrows move by one
 // cell or one row, Home and End by the row, Ctrl+Home and Ctrl+End by the grid, and Enter or
-// Space picks as a click does. Run at 1440 (nine rows) and 390 (four rows, fewer columns).
+// Space picks as a click does. Run at 1440 (nine rows) and 768 (fewer columns).
+// Under 768 the homepage has its own short icon panel (721-home-phone-sections.spec.js).
 //
 //   1. Exactly one icon is in the tab order. Tab from the control before the grid lands on
 //      the picked icon, and the next Tab leaves the grid.
@@ -69,7 +70,7 @@ async function openIcons(page) {
   await expect(page.locator(CELLS).first()).toBeVisible({ timeout: 15000 })
 }
 
-for (const [width, height] of [[1440, 900], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
   test.describe(`home icon grid keys at ${width}`, () => {
     test.use({ viewport: { width, height } })
 

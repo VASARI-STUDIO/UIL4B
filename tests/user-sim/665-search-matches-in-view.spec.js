@@ -2,15 +2,16 @@
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
 
-const SHORT = { viewport: { width: 390, height: 340 }, hasTouch: true, isMobile: true }
+const SHORT = { hasTouch: true, isMobile: true }
 
-for (const [path, input, hit, term] of [
-  ['/', 'input.hcmd-input', '.hcmd-row', 'tint'],
+for (const [path, input, hit, term, width = 390] of [
+  // The homepage's search is on wider screens only: a phone on its side.
+  ['/', 'input.hcmd-input', '.hcmd-row', 'tint', 844],
   ['/tools', '#tm-q', '.tm-row', 'tint'],
   ['/learn/help', '#hlf-q', '.hlr-hit', 'export'],
 ]) {
-  test(`${path}: a match is in view at 390x340`, async ({ browser }) => {
-    const context = await browser.newContext(SHORT)
+  test(`${path}: a match is in view at ${width}x340`, async ({ browser }) => {
+    const context = await browser.newContext({ ...SHORT, viewport: { width, height: 340 } })
     const page = await context.newPage()
     await go(page, path)
     // Put the field on the bottom edge and focus it without scrolling, so only the search itself

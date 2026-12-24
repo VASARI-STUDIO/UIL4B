@@ -2316,6 +2316,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                     disabled={editLocked}
                     onDisabledClick={guardEdit}
                     portal
+                    beside
                   />
                 </span>
                 <button

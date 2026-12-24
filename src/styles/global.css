@@ -1636,8 +1636,14 @@ html[data-reduced-motion="true"] .fg-loader{animation:none}
   .fnote{max-width:100%;max-height:min(92dvh,calc(100dvh - env(safe-area-inset-top,0px)));border-radius:var(--radius-l) var(--radius-l) 0 0;border-bottom:none}
   .fnote-foot{gap:12px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .fnote-actions{width:100%}
+  .fnote-title{font-size:22px;letter-spacing:-.02em}
+  .fnote-close{width:44px;height:44px;margin:-8px -12px 0 0}
+  .fnote-para{font-size:16px;line-height:1.5}
+  .fnote-sign a{color:var(--t0);text-decoration:underline;text-underline-offset:3px}
+  .fnote .fnote-action.btn-accent{background:var(--t0);border-color:var(--t0);color:var(--bg-1)}
   .fnote-action{flex:1 1 0;min-width:max-content;min-height:44px;padding-inline:8px;white-space:nowrap;justify-content:center;text-align:center}
 }
+@media (min-width:360px) and (max-width:640px){.fnote-action{font-size:15px}}
 /* REDUCED MOTION, both directions of the contract.
    The global clamp at the top of this file forces durations and delays to near
    zero but CANNOT reach `opacity` or `transform` — and opacity and transform are

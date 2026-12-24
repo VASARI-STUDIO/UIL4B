@@ -213,6 +213,8 @@ export default function ColorPickerPop({
   // Close with an X at every size, for a tool whose other windows do.
   closeX = false,
   portal = false,
+  // From a tool's side column on a wide screen: open beside the column, not over its controls.
+  beside = false,
 }) {
   const [open, setOpen] = useState(false)
   const [format, setFormat] = useState(readNotation)
@@ -623,7 +625,8 @@ export default function ColorPickerPop({
           <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
-        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
+        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined}
+          data-pop-beside={beside ? 'true' : undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
           {/* The panel says which colour it is editing, in the shared .pop-head
               voice. Near-free on a surface with one picker; the difference
               between usable and guesswork on a gradient with five stops, a

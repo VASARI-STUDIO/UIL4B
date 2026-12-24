@@ -239,6 +239,13 @@ const ALLOWED = {
   'pages/home-exports.css': {
     '.hx-mono': 'value',
   },
+  'pages/home-phone.css': {
+    '.pho-pal-c code': 'hex',
+    '.pho-ramp li': 'hex',
+  },
+  'pages/home-hero.css': {
+    '.hh-loop .phd-cols code': 'hex',
+  },
   'pages/home-tool-index.css': {
     '.hti-route': 'code',
   },
