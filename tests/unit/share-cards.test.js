@@ -48,6 +48,9 @@ import {
   parentOf,
 } from '../../scripts/route-schema.mjs'
 import { readTokens } from '../../scripts/og-cards.mjs'
+import { CREATE_GROUPS } from '../../src/data/toolTree.js'
+import { ICON_PACK_COUNTS } from '../../src/data/iconPackCounts.generated.js'
+import { iconsOpenTo } from '../../src/utils/iconEndBand.js'
 
 const REPO = process.cwd()
 const ORIGIN = 'https://uil4b.com'
@@ -113,6 +116,21 @@ test('THE ONE THAT MATTERS: no prerendered route unfurls as the wrong picture', 
   assert.ok(carded >= 15,
     `only ${carded} of ${routes.length} routes get a section card — the section map has `
     + 'shrunk and most tools are back to unfurling as the homepage')
+})
+
+test('a card names only tools on the site, and no icon count above what a free account opens', () => {
+  const hidden = CREATE_GROUPS.flatMap((g) => g.tools).filter((t) => t.hidden || t.soon).map((t) => t.label)
+  assert.ok(hidden.length > 0, 'no hidden tool left to check against')
+  const open = iconsOpenTo(Object.keys(ICON_PACK_COUNTS), 'free')
+  for (const section of SECTIONS) {
+    for (const name of toolNamesFor(section)) assert.ok(!hidden.includes(name), `the ${section.id} card names ${name}, which is hidden`)
+    assert.doesNotMatch(section.blurb, /prompt/i, `the ${section.id} card promises a prompts tool`)
+    const claim = /([\d,]+) icons/.exec(section.blurb)
+    if (claim) {
+      const n = Number(claim[1].replace(/,/g, ''))
+      assert.ok(n <= open && n > open - 1000, `the ${section.id} card says ${n} icons; a free account opens ${open}`)
+    }
+  }
 })
 
 test('every route a section claims is actually prerendered', () => {
