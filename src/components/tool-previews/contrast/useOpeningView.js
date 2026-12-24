@@ -20,10 +20,13 @@ export default function useOpeningView(cardRef, key) {
     }
     const sizes = new ResizeObserver(measure)
     sizes.observe(stage)
-    const page = stage.querySelector('.tp-viewport')
-    if (page) sizes.observe(page)
+    // A new scene arrives after this runs and can be shorter, so each one is watched as it lands.
+    const watch = () => stage.querySelectorAll('.tp-viewport, .ctd-pg').forEach((el) => sizes.observe(el))
+    const scenes = new MutationObserver(() => { watch(); measure() })
+    scenes.observe(stage, { childList: true, subtree: true })
+    watch()
     stage.addEventListener('scroll', measure, { passive: true })
     measure()
-    return () => { sizes.disconnect(); stage.removeEventListener('scroll', measure) }
+    return () => { sizes.disconnect(); scenes.disconnect(); stage.removeEventListener('scroll', measure) }
   }, [cardRef, key])
 }

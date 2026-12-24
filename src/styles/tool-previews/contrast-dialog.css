@@ -19,8 +19,8 @@
 .ctd .ctd-lg-p{color:var(--ok-strong,var(--ok))}
 .ctd .ctd-lg-f{color:var(--err-strong)}
 /* The toast rides higher while "More below" and its fade are there. */
-.ctd .al-lane{bottom:calc(72px / var(--al-scale,1))}
-.ctd .ctd-card[data-opening] .al-lane{bottom:calc(112px / var(--al-scale,1))}
+.ctd .al-lane{bottom:var(--al-rest,32px)}
+.ctd .ctd-card[data-opening] .al-lane{bottom:var(--al-opening,112px)}
 /* In the footer's row the limit stands alone, so every part fits beside the result. */
 .ctd .ps-chips .ctd-lg-verb{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* The pinned part is marked in the row itself; its line is left to screen readers. */

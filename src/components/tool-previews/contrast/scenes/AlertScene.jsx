@@ -8,8 +8,9 @@ import { part } from './sceneParts.js'
 // Stand-in photo until the real one lands: swap this one constant.
 const PHOTO = { src: '/samples/from-image/leaf.webp', thumb: '/samples/from-image/leaf-thumb.webp' }
 
-// The toast rides the bottom of the visible stage. The scene is scaled to fit, so its sticky offset is
-// in scene pixels: 112 screen pixels clears "More below" and the fade behind it. It waits at the foot of the page instead on a
+// The toast rides the bottom of the visible stage: 32 screen pixels up, or 112 while "More below" and
+// its fade are there. The scene is scaled to fit and a sticky offset is in unscaled pixels, so each
+// offset is worked out from where the toast should show. It waits at the foot of the page instead on a
 // phone stage too short to hold it under the alert's button, and on a scaled one, where a sticky offset
 // drifts as the page scrolls.
 function useToastLane() {
@@ -22,10 +23,15 @@ function useToastLane() {
       const scale = page.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
       const index = lane.closest('.ctd')?.dataset.layout === 'index'
       const clear = 112
-      lane.style.setProperty('--al-scale', scale || 1)
       const stage = lane.closest('.tp-stage')
       const act = page.querySelector('.al-act')
-      if (!stage || !act) return
+      if (!stage) return
+      // How much of the unscaled page the stage shows before any scroll.
+      const shown = stage.clientHeight - (page.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop)
+      const offset = (up) => `${Math.round(shown - (shown - up) / (scale || 1))}px`
+      lane.style.setProperty('--al-rest', offset(32))
+      lane.style.setProperty('--al-opening', offset(clear))
+      if (!act) return
       const actFoot = (act.getBoundingClientRect().bottom - page.getBoundingClientRect().top) + 8
       const toastTop = stage.clientHeight - clear - lane.firstElementChild.getBoundingClientRect().height
       lane.toggleAttribute('data-foot', !index && (scale < 0.99 || toastTop < actFoot))
