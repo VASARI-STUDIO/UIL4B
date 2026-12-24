@@ -1821,80 +1821,10 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    Slice 2 (replaced by .cs-ctx / .cs-sw), but .cs-undo-toast below still
    animates with this keyframe, so it stays. */
 @keyframes ci-fade{from{opacity:0}to{opacity:1}}
-
-
-/* ─── Onboarding ─── */
-.onb{display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:var(--bg-0)}
-/* The app file's panel: 18px radius over a hairline, no lift. */
-/* No outer panel at any width: the option rows are the panels, in a 560px column on the page ground. */
-.onb-card{width:100%;max-width:560px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;position:relative;overflow:visible}
-.onb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.onb-brand{font-family:var(--display);font-size:var(--fs-18);font-weight:600;letter-spacing:-.02em;color:var(--t0)}
-.onb-brand .brand-logo{display:block;height:1.1em}
-
-
-.onb-step{animation:onb-fade var(--dur-3) var(--ease-entrance)}
-@keyframes onb-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-.onb-greeting{font-size:var(--fs-14);color:var(--t2);margin-bottom:6px}
-.onb-greeting em{font-style:normal;color:var(--t0);font-weight:600}
-/* The verification line carries an address with no break points, so it wraps
-   anywhere; a failed send is the one thing here that has to be read, so it
-   takes the normal text colour rather than the muted greeting one. */
-.onb-verify-line{overflow-wrap:anywhere}
-.onb-verify-line--failed{color:var(--t0)}
-.onb-q{font-family:var(--display);font-size:clamp(var(--fs-22),3vw,var(--fs-28));font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px;color:var(--t0)}
-.onb-sub{font-size:var(--fs-13);color:var(--t2);margin-bottom:20px}
-/* The question is a focus TARGET, not a control: Onboarding focuses it on each
-   step so the new question is announced. Same rule as .ui-modal[tabindex="-1"]
-   further down; the options below keep their rings. */
-.onb-q[tabindex="-1"]:focus-visible{outline:none}
 /* <main> takes focus from script (Dismiss, the skip link) so focus stays on the
    page; it is a landing point, not a control, and a ring round the whole page is
    noise. The first real control inside keeps its ring. */
 main[tabindex="-1"]:focus-visible{outline:none}
-
-.onb-options{display:flex;flex-direction:column;gap:8px}
-.onb-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--t0);font-family:var(--font);font-size:var(--fs-14);font-weight:500;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out);text-align:left}
-.onb-option:active{background:var(--hvr)}
-.onb-option-arrow{color:var(--t3);transition:color var(--dur-2) var(--ease-standard),transform var(--dur-2) var(--ease-standard)}
-@media (hover:hover){
-  .onb-option:hover{border-color:var(--bh);background:var(--hvr)}
-  .onb-option:hover .onb-option-arrow{color:var(--accent-mid);transform:translateX(3px)}
-}
-
-.onb-back{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:16px;padding:0 16px;background:none;border:1px solid var(--border);border-radius:var(--btn-radius);color:var(--t0);font-weight:500;font-size:var(--fs-14);font-family:var(--font);cursor:pointer;transition:color var(--dur-2) var(--ease-standard)}
-@media (hover:hover){
-  .onb-back:hover{color:var(--t0)}
-}
-.onb-back:disabled{opacity:.4;cursor:default}
-
-/* The first-win step, where the pricing table used to be. Three real
-   starting points; picking one ends onboarding and opens that tool. The
-   two-column tier grid and the billing toggle went with the step. */
-.onb-firstwin-step .onb-q{margin-bottom:6px}
-.onb-firstwin-options{gap:10px}
-.onb-firstwin-option{align-items:flex-start;padding:16px}
-/* From 521px the rows sit on the page ground with a hairline and no fill; the phone keeps its card fill. */
-@media(min-width:521px){.onb-firstwin-option{background:transparent}}
-.onb-firstwin-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.onb-firstwin-label{font-size:var(--fs-15);font-weight:600;color:var(--t0);letter-spacing:-.01em}
-.onb-firstwin-blurb{font-size:var(--fs-13);font-weight:400;line-height:1.5;color:var(--t2)}
-.onb-firstwin-option .onb-option-arrow{flex:none;margin-top:3px}
-/* The tier truth, kept as one line rather than a table in front of someone
-   who has not made anything yet. */
-.onb-firstwin-foot{margin:18px 0 0;font-size:var(--fs-13);color:var(--t3)}
-.onb-firstwin-foot a{color:var(--t1);text-decoration:underline;text-underline-offset:2px}
-@media (hover:hover){
-  .onb-firstwin-foot a:hover{color:var(--accent-mid)}
-}
-
-
-/* On a phone the page gutter narrows so the blurbs get the width. */
-@media(max-width:520px){
-  .onb{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
-  .onb-sub{font-size:var(--fs-14)}
-}
 
 /* ─── UI Builder: Code tabs ─── */
 
