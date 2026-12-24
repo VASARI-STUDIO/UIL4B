@@ -329,9 +329,8 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 @media (max-width: 1199px) { .sp-footer.sp-footer--themed { --gutter-x: 40px; } }
 @media (max-width: 767px) { .sp-footer.sp-footer--themed { --gutter-x: 16px; } }
 
-/* Plain and centred, with no arrow. The hover is the colour ring, 3px off the edge because the pill is filled. */
+/* Plain and centred, with no arrow. Filled, so the hover is a small change of tone. */
 .sp-footer.sp-footer--themed .sp-footer-cta {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -339,45 +338,17 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
   margin-top: 24px;
   padding: 0 28px;
   border-radius: 999px;
-  background: #EFEEEA;
-  color: #0B0C0E;
+  background: var(--v3-ink);
+  color: var(--v3-on-ink);
   font-family: inherit;
   font-size: calc(16px * var(--ws-t, 1));
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
-.sp-footer--themed .sp-footer-cta::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  padding: var(--chroma-w);
-  border-radius: inherit;
-  background: conic-gradient(from var(--chroma-angle), hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-  --chroma-angle: 0deg;
-  --chroma-w: .5px;
-  transition: opacity 280ms cubic-bezier(.25, 1, .5, 1), --chroma-w 0s linear 280ms, --chroma-angle 0s linear 280ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  .sp-footer--themed .sp-footer-cta:hover::before {
-    opacity: 1;
-    --chroma-w: 1.5px;
-    --chroma-angle: 140deg;
-    transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
-  }
-}
-.sp-footer--themed .sp-footer-cta:focus-visible::before { content: none; }
-html[data-reduced-motion="true"] .sp-footer--themed .sp-footer-cta::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .sp-footer--themed .sp-footer-cta::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-}
-@media (forced-colors: active) { .sp-footer--themed .sp-footer-cta::before { content: none; } }
-[data-theme="light"] .sp-footer.sp-footer--themed .sp-footer-cta { background: var(--v3-ink); color: var(--v3-on-ink); }
+.sp-footer.sp-footer--themed .sp-footer-cta:active { transform: scale(.97); }
+@media (hover: hover) { .sp-footer.sp-footer--themed .sp-footer-cta:hover { background: var(--v3-ink-hover); color: var(--v3-on-ink); } }
 
 /* ── Light theme: every page but the homepage and /plans ────────────────────────────────────────────
    The homepage's closing block stays dark in every theme (see the top of this

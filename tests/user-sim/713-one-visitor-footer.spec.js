@@ -29,6 +29,7 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
         }
         await expect(button).toHaveAttribute('href', '/projects')
         await expect(button.locator('svg'), 'a plain button').toHaveCount(0)
+        expect(await button.evaluate((el) => getComputedStyle(el, '::before').content), 'a filled button wears no ring').toBe('none')
         const pad = await button.evaluate((el) => { const c = getComputedStyle(el); return [c.paddingLeft, c.paddingRight, el.getBoundingClientRect().height] })
         expect(pad[0], 'the words are centred').toBe(pad[1])
         expect(pad[2]).toBeGreaterThanOrEqual(44)
