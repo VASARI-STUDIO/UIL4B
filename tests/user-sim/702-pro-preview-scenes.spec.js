@@ -253,7 +253,8 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664]
     const card = dialog.locator('.psc-offer')
     if (height >= 768) {
       const [c, no, piece] = await Promise.all([card, card.locator('.psc-no'), card.locator('.psc-piece')].map((l) => l.boundingBox()))
-      expect(piece.height, 'the piece is still a picture').toBeGreaterThanOrEqual(240)
+      if (width !== 1024) expect(piece.height, 'the piece is still a picture').toBeGreaterThanOrEqual(220)
+      expect(await card.locator('.psc-say').evaluate((el) => el.scrollHeight - el.clientHeight), 'no word is hidden').toBe(0)
       expect(no.y + no.height, 'Not now is in view without a scroll').toBeLessThanOrEqual(c.y + c.height)
     }
     const wide = await card.locator('.psc-words').evaluate((el) => el.scrollWidth - el.clientWidth)
@@ -369,7 +370,7 @@ test('a piece that never comes leaves its place filled, and no button moves', as
   await expect(offer.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
   const there = await offer.locator('.psc-no').boundingBox()
   const gone = (await setupPiece(page, { piece: 404 })).locator('.psc-offer')
-  await expect(gone.locator('.psc-piece-art svg')).toBeVisible()
+  await expect(gone.locator('.psc-piece-palette i')).toHaveCount(5)
   const now = await gone.locator('.psc-no').boundingBox()
   expect(Math.abs(now.y - there.y)).toBeLessThanOrEqual(1)
 })

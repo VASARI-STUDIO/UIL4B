@@ -83,8 +83,8 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
   return (
     <section className="psc-offer" data-piece={piece} aria-labelledby="psc-offer-title">
       {piece && !noPiece && <ProPiece src={scene.piece} colors={colors} onStills={onStills} onFail={onNoPiece} />}
-      {/* It never came: the row's own small picture keeps its place, so no button moves under a finger. */}
-      {piece && noPiece && <div className="psc-piece psc-piece-art" aria-hidden="true"><ProSceneKey colors={colors} art={scene.art} /></div>}
+      {/* It never came: the palette keeps its place, so no button moves under a finger. */}
+      {piece && noPiece && <div className="psc-piece psc-piece-palette" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
       <div className="psc-words">
         <div className="psc-say">
           {piece && <div className="psc-chips" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
