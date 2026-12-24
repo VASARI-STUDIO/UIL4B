@@ -16,6 +16,7 @@
 //   icon-style-specimen.css .iss-toolbar flex-wrap:wrap           -> the layout test (buttons stack)
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { answerIconifyBatches } from './iconify-stub.js'
 
 const ROUTE = '/create/icons/ph%3Aheart-bold/styles'
 const open = async (page) => {
@@ -83,6 +84,21 @@ test.describe('icon style specimen', () => {
     const bytes = await (await import('node:fs/promises')).readFile(await download.path())
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG')
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  // MUTATION: drop `!none` from the toolbar in IconStyleSpecimen.jsx and this fails.
+  test('a name no pack draws says so, with a search and no download buttons', async ({ page }) => {
+    watch(page, 'a visitor with a mistyped icon link')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await answerIconifyBatches(page, () => null)
+    await go(page, '/create/icons/nope-zz/styles')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No icon called “nope-zz”')
+    await expect(page.getByRole('button', { name: /Download/ })).toHaveCount(0)
+    const box = page.getByRole('main').getByRole('searchbox', { name: 'Search icons' })
+    await expect(box).toBeInViewport()
+    await box.fill('heart')
+    await box.press('Enter')
+    await expect(page).toHaveURL(/\/create\/icons\?.*q=heart/)
   })
 
   for (const width of [280, 320, 390, 768, 1440]) {
