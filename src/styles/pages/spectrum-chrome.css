@@ -90,13 +90,13 @@ html[data-reduced-motion="true"] .sp-footer .sp-footer-col a{transition:none}
 .sp-footer .sp-footer-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(6,minmax(0,1fr));gap:36px;align-items:start}
 /* Inside the app the footer has no sales close, so five link columns. Footer links are ink, not the
    link colour, everywhere but the homepage's closing footer. */
-.sp-footer--app .sp-footer-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.sp-footer--app .sp-footer-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* The same edges as every other page's footer: 52px from each side of a 1440px window. */
 .sp-footer--app .sp-footer-inner{max-width:calc(1336px * var(--ws,1) + 104px)}
 .sp-footer--app .app-footer-note{font-weight:400}
-/* Six link columns do not fit beside the headline on a small laptop, so it takes its own row. */
+/* The link columns do not fit beside the headline on a small laptop, so it takes its own row. */
 @media(min-width:1001px) and (max-width:1280px){
-  .sp-footer:not(.sp-footer--home) .sp-footer-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:36px 24px}
+  .sp-footer:not(.sp-footer--home) .sp-footer-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:36px 24px}
   .sp-footer:not(.sp-footer--home) .sp-footer-brand{grid-column:1 / -1}
 }
 .sp-footer:not(.sp-footer--home) .sp-footer-col a{color:var(--t1)}

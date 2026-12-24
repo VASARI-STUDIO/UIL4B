@@ -167,3 +167,19 @@ test('at 1440 every footer starts 52px in, and the small print is one weight', a
     expect(weights, route).toEqual(['400'])
   }
 })
+
+// Seen to fail with six tracks for the five columns.
+for (const width of [1024, 1280, 1440]) {
+  test(`app footer at ${width}: the columns fill the row`, async ({ page }) => {
+    watch(page, 'someone at the foot of a tool')
+    await page.setViewportSize({ width, height: 900 })
+    for (const route of ['/create/emoji', '/community']) {
+      await go(page, route)
+      const spare = await page.locator('.sp-footer-grid').evaluate((grid) => {
+        const cols = [...grid.querySelectorAll('.sp-footer-col')].filter((el) => el.checkVisibility())
+        return Math.round(grid.getBoundingClientRect().right - Math.max(...cols.map((el) => el.getBoundingClientRect().right)))
+      })
+      expect(Math.abs(spare), route).toBeLessThanOrEqual(1)
+    }
+  })
+}
