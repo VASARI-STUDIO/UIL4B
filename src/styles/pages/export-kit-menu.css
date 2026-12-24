@@ -87,7 +87,7 @@
 
 /* the foot: the line above, and the one button */
 .xk-msg{min-height:20px;font-size:13px;color:var(--v3-sec);text-wrap:pretty}
-.xk-gate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;color:var(--v3-sec)}.xk .xk-gate p:focus:not(:focus-visible){outline:none}
+.xk-gate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;color:var(--v3-sec)}.xk .xk-gate p:focus:not(:focus-visible){outline:none}.xk .xk-gate p:focus{color:var(--v3-ink);font-weight:600}
 .xk .xk-primary{display:grid;place-items:center;flex:none;width:100%;height:48px;padding:0 var(--s-5);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-size:15px;font-weight:600;transition:transform var(--xk-dur) var(--v3-ease),opacity var(--xk-dur) var(--v3-ease)}
 /* the main button, with Edit content before it on a phone */
 .xk-go{display:flex;gap:8px}.xk-go .xk-primary{flex:1 1 0;min-width:0;width:auto;padding:0 12px}.xk-go .xk-edit{flex:none;height:48px}
@@ -114,7 +114,7 @@
 @media (max-width:1199px){.xk-sbar{row-gap:4px}.xk-sbar .xk-about{flex:0 0 100%;margin-left:0}}
 .xk-rt{position:absolute;top:16px;right:16px}.xk .xk-rt .xk-ib{background:var(--v3-wash)}
 body:has(.xd--kit) .toast{visibility:hidden}
-.xk-snote{flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
+.xk-snote{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
 .xk-sv{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--v3-wash) transparent}
 .xk-sv[data-mode="side"]{display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:12px 0 8px}
 .xk-sv[data-mode="one"]{display:grid;place-items:center;overflow:hidden;margin:4px 0 8px}
@@ -208,14 +208,13 @@ body:has(.xd--kit) .toast{visibility:hidden}
 @media (min-width:768px) and (max-width:1023px){
   .xk-hd{height:72px;padding:0 20px 0 32px}.xk-pk{padding:20px 32px 0}.xk-opt{gap:20px}.xk-ft{padding:4px 32px 24px}.xk-row{padding:0 28px 12px}.xk-about{padding:0 32px 8px}.xk .xk-snote{padding:8px 32px}.xk-run{padding:32px}
 }
-/* below a computer: the plan sits on the kit's picture; on a phone, and the shape on the file's line, so the pages keep half the screen */
+/* below a computer: on a phone, and the shape on the file's line, so the pages keep half the screen */
 @media (max-width:1023px){
   .xk-card{position:relative}
-  .xk-nm .xk-tag{position:absolute;top:4px;right:4px;height:18px;padding:0 6px;border-radius:999px;font-size:11px}
-  .xk-nm .xk-tag:not(.xk-free){background:var(--v3-raised);color:var(--v3-ink)}.xk-nm .xk-tag svg{display:none}
+  .xk .xk-lb--kit{margin-bottom:6px}
   .xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:8px;border-radius:0 0 10px 10px}
 }
-@media (min-width:768px) and (max-width:1023px){.xk-nm .xk-tag{top:8px;right:8px;height:20px;padding:0 8px;font-size:12px}.xk .xk-seg button,.xk .xk-edit{height:44px}}
+@media (min-width:768px) and (max-width:1023px){.xk-nm{flex-direction:row;align-items:center}.xk .xk-seg button,.xk .xk-edit{height:44px}}
 @media (min-width:360px) and (max-width:767px){
   .xk-files{display:flex;gap:8px;align-items:center}.xk-files .xk-big{flex:1 1 auto}.xk-files .xk-two{flex:none;margin:0}
   .xk .xk-files .xk-seg button{height:44px;padding:0 8px;font-size:14px}.xk-files .xk-two .xk-seg i{display:none}
@@ -238,14 +237,18 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk[data-signin] .xk-ch{grid-column:1 / -1}
   .xk-pk{padding:8px 16px 0}.xk-opt{gap:8px}.xk-ft{padding:4px 16px calc(8px + env(safe-area-inset-bottom))}.xk-run{padding:16px}
   .xk-about{padding:0 16px 8px}.xk-row{padding:0 12px 8px}
-  /* the kit pictures are too small here to carry the plan, so it sits under the name */
-  .xk-nm .xk-tag{position:static;height:18px}.xk-nm .xk-tag:not(.xk-free){padding:0;background:none;color:var(--v3-sec)}
 }
 @media (max-width:639px) and (max-height:520px){
   .xk-b{overflow-y:auto}.xk-st{flex:none;height:220px}.xk[data-full] .xk-st{height:auto;flex:1 0 auto}
   .xk-hd{position:sticky;top:0;z-index:2;background:var(--v3-raised)}.xk-ch{flex:none}.xk-pk{overflow:visible;flex:none}
   .xk-ft{position:sticky;bottom:0;background:var(--v3-raised)}.xk[data-run] .xk-st{display:none}
 }
+/* an upright phone: the plan sits on the kit's picture, and the spacing is close, so the pages keep half the screen */
+@media (max-width:767px) and (min-height:521px){
+  .xk-nm .xk-tag{position:absolute;right:4px;top:4px;height:20px;padding:0 6px;border-radius:999px}.xk-nm .xk-tag:not(.xk-free){background:var(--v3-raised);color:var(--v3-ink)}.xk-nm .xk-tag svg{display:none}
+  .xk-im{aspect-ratio:2.2/1}.xk-pk{padding-top:4px}.xk .xk-lb--kit{margin-bottom:5px}.xk-card{gap:3px}.xk-opt{gap:4px}.xk-ft{gap:2px;padding-top:2px}
+}
+@media (max-width:767px) and (min-height:521px) and (max-height:640px){.xk .xk-lb--kit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (min-width:360px) and (max-width:767px) and (max-height:640px){.xk-im{aspect-ratio:2/1}.xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:0}.xk-pk{padding-top:4px}.xk-card{gap:2px}.xk-opt{gap:4px}.xk-ft{gap:4px;padding-top:0}}
 @media (max-width:767px) and (max-height:640px){.xk-fields{gap:14px}.xk-fields .xk-in textarea{min-height:72px}}
 @media (max-width:359px){.xk-nm>span:first-child svg{position:absolute;top:4px;left:4px;width:16px;height:16px;padding:2px;border-radius:999px;background:var(--v3-raised)}.xk-hd{gap:0;padding:0 4px 0 12px}.xk-tabs button{padding:0 11px}}
@@ -256,4 +259,4 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 @media (min-width:1024px){.xk-sv[data-mode="wall"]{margin-top:-4px}}
 .xk .xk-hd{margin:0}
 /* forced colours: the main button keeps an edge, and the picked kit has one outline */
-@media (forced-colors:active){.xk .xk-primary{outline:2px solid ButtonText;outline-offset:-2px}.xk .xk-edit,.xk .xk-rt .xk-ib,.xk .xk-fields .xk-in input,.xk .xk-fields .xk-in textarea{border:1px solid ButtonText}.xk .xk-card[aria-pressed="true"]{outline:0}}
+@media (forced-colors:active){.xk{outline:1px solid CanvasText;outline-offset:-1px}.xk .xk-primary{outline:2px solid ButtonText;outline-offset:-2px}.xk .xk-edit,.xk .xk-rt .xk-ib,.xk .xk-fields .xk-in input,.xk .xk-fields .xk-in textarea{border:1px solid ButtonText}.xk .xk-card[aria-pressed="true"]{outline:0}}

@@ -113,7 +113,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
 
   const kits = !code && (
     <div className="xk-kits" key="kits">
-      {desk && <h3 className="xk-lb">Kit <span>shown on our brand</span></h3>}
+      <h3 className="xk-lb xk-lb--kit">Kit <span>shown in our brand</span></h3>
       <KitCards kitId={kit.id} onKit={pickKit} isPro={isPro} loading={checking} />
     </div>
   )
@@ -153,7 +153,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}><Icon d={STOP} />Your image {error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}</h3>
+          <h3 id="xk-run-h" tabIndex={-1}><Icon d={STOP} />{wait ? 'Too many exports just now' : `Your image ${error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}`}</h3>
           <p>{error === FAILED_LINE ? 'Nothing was downloaded. Try again.' : error}</p>
           <div className="xk-ways"><button type="button" className="xk-link" onClick={() => { reset(); toPrimary() }}>Change file</button></div>
           <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={wait ? true : undefined} onClick={go}>{wait || 'Try again'}</button>

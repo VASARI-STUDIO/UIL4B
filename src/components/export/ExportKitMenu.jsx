@@ -138,7 +138,12 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
   const pickFile = (id) => { runner.reset(); setOne(0); setFile(id) }
+  // The sample pages stand in when their own didn't draw, so asking for their brand again draws it again.
+  const drawn = web ? site : live
   const pickOwn = (v) => {
+    if (v && own && wantLive && drawn.retry) { drawn.retry(); return }
+    // From an opened sample page, "Your brand" goes to the page that is theirs.
+    if (v && own && mine && one && colourNo) { setOne(colourNo); return }
     // Signed out there is no brand to show, so asking for it opens the log-in.
     if (v && canMine && colour.failed) colour.retry()
     if (v && canLive && !user && !canMine) { if (!runner.busy && !signingIn) askToSignIn(); return }
@@ -182,9 +187,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const showGate = blocked && !busy && !done
   const sub = !desk && (view === 'all' || view === 'edit')
   const full = !desk && view === 'all' && !one
-  const phoneEdit = !desk && view === 'edit'
+  const phoneEdit = phone && view === 'edit'
   const count = pages || kit.sample.names.length
-  const brandWords = mine ? 'Log in for the rest in your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
+  const brandWords = mine ? 'Log in to see the rest in your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
   const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
@@ -237,7 +242,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}>{mark('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</h3>
+          <h3 id="xk-run-h" tabIndex={-1}>{mark('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}{wait ? 'Too many exports just now' : <>Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</>}</h3>
           <p>{wait ? error || LIMIT_LINE : failureMessage(error, web)}</p>
           <div className="xk-ways">
             <button type="button" className="xk-link" onClick={() => { runner.reset(); toPrimary() }}>Change file</button>

@@ -149,8 +149,13 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
+  // Whether anything on show is the person's own: the switch says what is on screen, not what was asked for.
+  const answer = web ? site : live
+  const stoodIn = wantLive && (answer.status === 'unavailable' || answer.status === 'upgrade')
+  const showsOwn = own && canLive && (signedIn ? !stoodIn : Boolean(mine) && !(one && yours && !spread.includes(yours)))
+
   // What the pages on show are, said in one line.
-  const about = web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? (spread.includes(yours) ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours') : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
+  const about = offline ? null : web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? (spread.includes(yours) ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours') : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
@@ -163,7 +168,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     if (offline) return <><b>You’re offline.</b> Missing pages load when you’re back.</>
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
-    if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
+    if (stoodIn && answer.status === 'unavailable') return <>{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={answer.retry}>Try again</button>}</>
     if (drawing) return 'Drawing your pages…'
     return null
   })()
@@ -242,7 +247,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   }
 
   const whose = (
-    <Seg label="Whose brand" value={(own && canLive && signedIn) || mine ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
+    <Seg label="Whose brand" value={showsOwn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', canLive ? 'Your brand' : <>Your brand<span className="x"> comes with Pro</span><Icon d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" size={14} /></>], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
   )
 
   return (
@@ -254,7 +259,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           {about && <p className="xk-about">{about}</p>}
         </div>
       )}
-      {stageNote && <p className="xk-snote">{stageNote}</p>}
+      <div role="status">{stageNote && <p className="xk-snote">{stageNote}</p>}</div>
       <div className="xk-sv" ref={svRef} {...swipe} data-mode={web ? 'web' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
       {desk && one > 0 && !web && (
         <div className="xk-cap">
@@ -322,7 +327,7 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
             : !doc && offline && got !== src
             ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
-            : <iframe onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+            : <iframe tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
         </div>
       </div>
     </div>

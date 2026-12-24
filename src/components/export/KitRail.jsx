@@ -84,7 +84,7 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
   const picked = KIT_FILES.find((f) => f.id === file) || KIT_FILES[0]
   const kits = (
     <div className="xk-kits" key="kits">
-      {desk && <h3 className="xk-lb">Kit <span>shown on our brand</span></h3>}
+      <h3 className="xk-lb xk-lb--kit">Kit <span>shown in our brand</span></h3>
       <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} />
     </div>
   )

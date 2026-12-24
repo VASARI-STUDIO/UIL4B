@@ -577,3 +577,77 @@ test('on a phone, a swipe turns the open page', async ({ page }) => {
   await swipe(120, 300)
   await expect(count).toContainText(`${from} of`)
 })
+
+test('the switch says whose pages are on screen, and Your brand goes back to your own page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+  const own = whose(panel).getByRole('button', { name: 'Your brand' })
+  await expect(own).toHaveAttribute('aria-pressed', 'true')
+  await panel.locator('.xk-pg').nth(1).click()
+  await expect(panel.getByText('Sample page. Log in to see yours')).toBeVisible()
+  await expect(own).toHaveAttribute('aria-pressed', 'false')
+  await own.click()
+  await expect(panel.getByText('Your colours. This is page', { exact: false })).toBeVisible()
+  await expect(own).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('signed in, pages that did not draw say so, and Try again draws them', async ({ page }) => {
+  await serveExportRoutes(page)
+  let fail = true
+  await page.route(/\/api\/ai\?export=live-preview/, (route) => (fail ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()))
+  await signIn(page, { plan: 'free' })
+  const { panel } = await openExport(page)
+  const note = panel.locator('.xk-st').getByRole('status').filter({ hasText: 'Your pages didn’t draw' })
+  await expect(note).toBeVisible({ timeout: 20000 })
+  const own = whose(panel).getByRole('button', { name: 'Your brand' })
+  await expect(own).toHaveAttribute('aria-pressed', 'false')
+  fail = false
+  await note.getByRole('button', { name: 'Try again' }).click()
+  await expect(panel.locator('.xk-wall iframe[title$="your brand"]')).toHaveCount(1, { timeout: 20000 })
+  await expect(own).toHaveAttribute('aria-pressed', 'true')
+  await expect(note).toHaveCount(0)
+})
+
+test('Your brand on a Pro kit names the plan and points at the Pro line', async ({ page }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await kitCard(panel, 'Foundry').click()
+  await whose(panel).getByRole('button', { name: /^Your brand\s+comes with Pro$/ }).click()
+  const line = panel.locator('#xk-gate-h')
+  await expect(line).toBeFocused()
+  await expect(line).toHaveCSS('font-weight', '600')
+})
+
+test('the website preview is not a stop for the keyboard', async ({ page }) => {
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'Website', exact: true }).click()
+  await expect(panel.locator('.xk-site iframe')).toHaveAttribute('tabindex', '-1')
+})
+
+test('on a tablet, Edit content keeps the pages in view above the fields', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'Edit content', exact: true }).click()
+  const field = await panel.getByLabel('Brand line').boundingBox()
+  const pages = await panel.locator('.xk-sv').boundingBox()
+  expect(pages.height).toBeGreaterThan(150)
+  expect(pages.y + pages.height).toBeLessThan(field.y)
+  await expect(primaryButton(panel)).toBeInViewport({ ratio: 1 })
+})
+
+test('a wrong logo file is tied to its button, and Remove leaves the keyboard on Add logo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await panel.getByRole('button', { name: 'Edit content', exact: true }).click()
+  const input = panel.locator('.exp-logo input[type="file"]')
+  await input.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') })
+  await expect(panel.getByRole('button', { name: 'Add logo' })).toHaveAccessibleDescription(/That file won’t work as a logo/)
+  await input.setInputFiles({ name: 'mark.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path d="M0 0h64v64H0z"/></svg>') })
+  await panel.getByRole('button', { name: 'Remove' }).click()
+  await expect(panel.getByRole('button', { name: 'Add logo' })).toBeFocused()
+})
