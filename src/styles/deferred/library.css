@@ -1630,7 +1630,14 @@ html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motio
 .lib-surface .ig-try-chip:active{background:var(--v3-rowc)}
 .lib-surface .ig-try-chip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media (pointer:coarse){.lib-surface .ig-try-chip{min-height:44px}}
-.lib-surface .ig-try--empty{justify-content:center;margin:0;padding:0}
+.lib-surface .ig-try--empty{justify-content:center;max-width:340px;margin:0;padding:0}
+.lib-surface .ig-try--empty svg{opacity:1;color:var(--v3-sec)}
+.lib-surface .ig-try--empty .ig-try-chip{gap:8px;min-height:40px;padding:0 14px 0 12px;font-size:14px}
+@media (pointer:coarse){.lib-surface .ig-try--empty .ig-try-chip{min-height:44px}}
+/* Nothing found: the message, searches that work and Clear search, close under the search field. */
+.lib-surface .ig-none{gap:16px;padding:48px 16px;color:var(--v3-ink)}
+.lib-surface .ig-none p{max-width:44ch;font-size:18px;font-weight:600;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
+@media (max-width:767px){.lib-surface .ig-none{gap:12px;padding:12px 0}.lib-surface .ig-none p{font-size:16px}}
 html[data-reduced-motion="true"] .lib-surface .ig-try-chip{transition:none}
 
 /* ── A lighter cap band ──────────────────────────────────────────────────────

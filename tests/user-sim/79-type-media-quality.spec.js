@@ -132,7 +132,7 @@ test.describe('/create/icons · a search that matches nothing says so out loud',
 
       const empty = page.getByRole('status').filter({ hasText: /No icons match/ })
       await expect(empty).toBeVisible()
-      await expect(empty).toHaveText(/No icons match “zzzqqqxyz”\. Try another word, or clear the search to browse everything\./)
+      await expect(empty).toHaveText(/No icons match “zzzqqqxyz”\./)
       await expect(empty).toHaveAttribute('aria-live', 'polite')
 
       await context.close()
