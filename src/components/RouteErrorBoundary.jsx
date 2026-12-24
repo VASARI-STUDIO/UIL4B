@@ -140,6 +140,8 @@ export default class RouteErrorBoundary extends Component {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-    return <ErrorCard outer={this.props.outer} load={isChunkLoadError(error)} />
+    const load = isChunkLoadError(error)
+    // A page that could not be downloaded still has its bar, so there is a way on.
+    return <>{load && this.props.nav}<ErrorCard outer={this.props.outer} load={load} /></>
   }
 }

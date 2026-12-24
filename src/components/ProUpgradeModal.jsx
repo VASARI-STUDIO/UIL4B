@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { usePrices, refreshPrices } from '../hooks/usePrices'
 import { detectCurrency } from '../utils/currency'
-import { PRO_POINTS } from '../config/planFacts'
+import { PRO_POINTS, THEME_FACTS } from '../config/planFacts'
 import {
   formatMoney,
   resolvePlanLadder,
@@ -30,11 +30,12 @@ import '../styles/v3-pro-gate.css'
 //  - Nothing counts down, expires or claims scarcity. Declining is as easy as
 //    accepting.
 //  - Billing errors are logged by the price hook, never shown here.
-//  - A yearly line says what is owed over the year, never "free".
+//  - A yearly line says what is owed over the year. The line beside the button
+//    names the trial days, the amount that follows them and how often.
 //  - Reduced motion is opacity only (v3-pro-gate.css).
 
-const DEFAULT_TITLE = 'Unlock everything with Pro'
-const DEFAULT_SUBTITLE = 'Keep every tool open and every export clean. Free stays free. Pro removes the limits.'
+const DEFAULT_TITLE = 'Take your work further with Pro'
+const DEFAULT_SUBTITLE = `All ${THEME_FACTS.countWord} kits, unlimited projects, and exports without the “Made with UI L4B” line.`
 const DEFAULT_GATE = 'pro-default'
 
 // /plans' Pro lines, word for word (src/config/planFacts.js).
@@ -45,6 +46,8 @@ const STARTING_GIVE_UP_MS = 6000
 
 // USD prints as "US$", as on /plans, never a bare "$" that could read as the
 // visitor's own dollar.
+// The longest name in a heading may break at a hyphen when large text leaves it no room.
+const softBreak = (text) => (typeof text === 'string' ? text.replace(/comple(?=mentary)/i, (part) => `${part}\u00AD`) : text)
 const money = (amount, plan) => formatMoney(amount, plan.currency, { qualify: true })
 
 const addDays = (date, days) => { const d = new Date(date); d.setDate(d.getDate() + days); return d }
@@ -80,10 +83,10 @@ function SystemPane({ opts, meta }) {
   const proName = opts.name || String(opts.system).replace(/[-_]+/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
   return (
     <aside className="pg-pane" aria-hidden="true" data-pane="system">
-      <p className="pg-lbl">Your palette, System Auto</p>
+      <p className="pg-lbl">On Free: Auto</p>
       <Strip colours={free} />
       <p className="pg-hex">{free.map((c) => <span key={c}>{c.toUpperCase()}</span>)}</p>
-      <p className="pg-lbl pg-gap">{proName}, from <span className="pg-seed">{seed.toUpperCase()}</span></p>
+      <p className="pg-lbl pg-gap">With Pro: {proName}</p>
       <Strip colours={pro} blur lock={meta.lock} />
       {meta.caption && <p className="pg-cap">{meta.caption}</p>}
     </aside>
@@ -106,7 +109,7 @@ function ColoursPane({ opts, meta }) {
         <div className="pg-clip"><div className="pg-cols pg-blur">{ghosts.map((c, i) => <span key={i} style={{ background: c }} />)}</div></div>
         <LockPill text={meta.lock} />
       </div>
-      <p className="pg-cap">{meta.caption || `${colours.length} of ${colours.length} colours`}</p>
+      <p className="pg-cap">{meta.caption || (opts.max > opts.limit ? `${opts.limit} colours on Free, ${opts.max} with Pro` : `${colours.length} of ${colours.length} colours`)}</p>
     </aside>
   )
 }
@@ -162,6 +165,16 @@ function ProofPane({ opts, meta }) {
   )
 }
 
+// What is charged and when, for the cadence selected. Live prices only.
+// Cancelling is a term of the offer, so a visitor reads it too, as on /plans.
+function chargeLine(plan) {
+  const total = money(plan.total, plan)
+  const every = plan.months === 12 ? 'a year' : plan.months === 1 ? 'each month' : `every ${plan.months} months`
+  return plan.trialDays > 0
+    ? `Free for ${plan.trialDays} days, then ${total} ${every}. Cancel any time.`
+    : `${total} today, then ${total} ${every}. Cancel any time.`
+}
+
 // The dated steps of the bill for the chosen cadence: what is paid today, when
 // the first charge lands, and what is owed after. Built from the resolved plan
 // (trial length, months, total), never from a fixed cadence.
@@ -172,12 +185,12 @@ function buildStops(plan, signedIn) {
     const first = addDays(now, plan.trialDays)
     const next = addMonths(first, plan.months)
     const span = plan.months === 12 ? 'the year' : `${plan.months} months`
-    const every = plan.months === 12 ? 'every year' : `every ${plan.months} months`
-    const opens = signedIn ? 'Pro opens on this account' : 'Your account is set up and Pro opens on it'
+    const again = plan.months === 12 ? 'each year' : `every ${plan.months} months`
+    const opens = signedIn ? 'Pro opens now' : 'Your account is set up and Pro opens on it'
     return [
       { label: 'Today', fig: money(0, plan), s: `${opens} and your ${plan.trialDays}-day free trial starts.` },
       { label: dayName(first), fig: total, s: `The first payment, for ${span}.` },
-      { label: dayNameYear(next), fig: total, s: `Nothing more to pay for ${plan.months} months. Then ${total} again, ${every} until you cancel.` },
+      { label: dayNameYear(next), fig: total, s: `Then ${total} again ${again} until you cancel.` },
     ]
   }
   const today = { label: 'Today', fig: total, s: 'Monthly has no trial, so the first payment is taken today.' }
@@ -325,19 +338,15 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     ? 'Opening plans…'
     : priceUnavailable
       ? 'Try again'
-      : hasTrial ? `Start your ${shown.trialDays}-day free trial` : 'Upgrade to Pro'
+      : hasTrial ? `Start ${shown.trialDays}-day free trial` : 'Get Pro'
 
   const reasonSub = !user && meta.reason
     ? <>You were about to <b>{meta.reason}</b>. Once your account is set up, you&rsquo;ll come back to this page.</>
     : null
-  // The note sits in the footer on wider screens and at the end of the scrolling
-  // body on phones; CSS shows one copy per breakpoint, so only one is ever read.
-  const note = (where) => (
-    <p className={`pg-note ${where}`}>
-      {user ? 'Cancel any time from Settings. ' : ''}
-      <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
-    </p>
-  )
+  // On wider screens the charge line and the plans link share one line in the footer. On phones
+  // the charge line stays in the fixed footer under the button, and the link ends the scrolling
+  // body. CSS shows one copy of each per breakpoint.
+  const plansLink = <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
   const withPane = pane !== 'none'
   const PaneView = { system: SystemPane, colours: ColoursPane, projects: ProjectsPane, proof: ProofPane }[pane]
 
@@ -361,8 +370,9 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         </button>
         {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
+          {/* Outside the scrolling body, so nothing can scroll or take focus behind it. */}
+          <h2 className="pg-title" id={`${uid}-title`}>{softBreak(title)}</h2>
           <div className="pg-bd">
-            <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
             <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
             {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}
 
@@ -437,7 +447,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
                 </p>
               </div>
             </div>
-            {note('pg-note-bd')}
+            <p className="pg-more">{plansLink}</p>
           </div>
 
           <div className="pg-ft">
@@ -451,8 +461,11 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
               {starting && <span className="pg-spin" aria-hidden="true" />}
               <span>{pillLabel}</span>
             </button>
-            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Maybe later'}</button>
-            {note('pg-note-ft')}
+            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Keep going on Free'}</button>
+            <p className="pg-note">
+              {settled && choice ? `${chargeLine(choice)} ` : ''}
+              {plansLink}
+            </p>
           </div>
         </div>
         {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}

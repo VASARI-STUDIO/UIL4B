@@ -123,7 +123,7 @@ test('Free: Download shows the Pro prompt, links to /plans and saves no file', a
   const cell = await findWave(page)
   await cell.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Download' }).click()
-  const wall = page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })
+  const wall = page.getByRole('dialog', { name: 'Take this emoji with you', exact: true })
   await expect(wall).toBeVisible()
   await expect(wall.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
   await page.waitForTimeout(250)

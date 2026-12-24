@@ -446,7 +446,7 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
         <div className="bs-wall" role="status" data-testid="brand-starter-wall">
           <p className="bs-wall-text">{wallMessage}</p>
           <div className="bs-wall-actions">
-            <Link className="bs-wall-link" to="/plans">See what Pro includes</Link>
+            <Link className="bs-wall-link" to="/plans">See what Pro adds</Link>
             <button type="button" className="bs-wall-close" onClick={() => setDismissedWall(true)}>
               Dismiss
             </button>

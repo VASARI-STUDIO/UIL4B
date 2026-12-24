@@ -35,6 +35,9 @@ async function openFromAToolPage(page) {
   await go(page, '/projects/kerbside')
   await page.locator('.pjv-go').first().click()
   await expect(page, 'the tool page, not the project page').not.toHaveURL(/\/projects\//)
+  // Export is live once the tool itself has arrived.
+  await expect(page.locator('.pjv-go')).toHaveCount(0)
+  await expect(page.locator('.pnav-export.is-live').first()).toBeVisible()
   await page.getByRole('button', { name: /^Export/ }).first().click()
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()

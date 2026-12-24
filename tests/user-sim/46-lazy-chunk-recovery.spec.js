@@ -372,15 +372,18 @@ test.describe('a lazy page that fails to download', () => {
     expect(failed.count, 'the tab file request must actually have been failed').toBeGreaterThan(0)
   })
 
-  test('an overlay: the command palette waits for the reload instead of crashing the page', async ({ page }) => {
+  test('an overlay: search that cannot download keeps the page, says so and offers a reload', async ({ page }) => {
     const seen = watchReports(page)
-    await go(page, '/privacy')
-    await probeDocument(page)
+    // Before the page: the file is also fetched ahead of the press.
     const failed = await failRequests(page, PALETTE_CHUNK)
+    await go(page, '/privacy')
     const held = await holdReloads(page, '/privacy')
-    // The reload is held, so the key press must not wait for a navigation.
     await page.keyboard.press('/')
-    await expectWaitingForReload(page, seen, held, { fallback: false })
+    const box = page.getByRole('dialog', { name: 'Search' })
+    await expect(box).toContainText('Search didn’t load')
+    await expect(box.getByRole('button', { name: 'Reload', exact: true })).toBeVisible()
     expect(failed.count, 'the palette file request must actually have been failed').toBeGreaterThan(0)
+    expect(held, 'the page behind the window was reloaded').toHaveLength(0)
+    expect(seen.reports).toEqual([])
   })
 })

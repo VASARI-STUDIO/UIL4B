@@ -28,6 +28,19 @@ export const ROLE_ARCS = roleHueArcs(STATE_REF_HEX)
 export { STATE_REF_HEX }
 
 // The preset list a role offers: Information's depends on its hue family.
+// In the picker a preset is named by its colour. The company names stay on the sets in Start from.
+const COLOUR_NAMES = {
+  success: { Apple: 'Bright', Material: 'Leaf' },
+  warning: { Apple: 'Tangerine' },
+  error: { Apple: 'Scarlet' },
+  info: { Apple: 'Azure', Material: 'Light' },
+  purple: { Apple: 'Orchid', Material: 'Grape' },
+}
+export const presetColourName = (state, infoHue, name) => COLOUR_NAMES[state === 'info' && infoHue === 'purple' ? 'purple' : state]?.[name] ?? name
+
+// Material's orange and red look the same as Apple's, so the Warning and Error pickers offer one of each. Both stay in Start from and Source.
+export const pickerPresets = (state, infoHue) => presetsFor(state, infoHue).filter((p) => !(['warning', 'error'].includes(state) && p.name === 'Material'))
+
 export const presetsFor = (state, infoHue) => (state === 'info' && infoHue === 'purple' ? INFO_PURPLE : STATE_PRESETS[state])
 
 // One row of hue chips per role. `sel` is the index into the role's preset list;
@@ -48,5 +61,5 @@ export const SCENES = [
   { id: 'states', name: 'States', hint: 'Buttons' },
 ]
 
-export const INTRO = 'Pick your success, warning, error and information colours, then check each one on real components in light and dark.'
-export const BASE_HINT = 'The step each role exports as its plain name, for example'
+export const INTRO = 'Pick your error, warning, success and information colours, then check each one on real components in light and dark.'
+export const BASE_HINT = 'This shade is copied under the plain name, such as'

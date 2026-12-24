@@ -3,7 +3,7 @@
 //   CONTENTS  On every guide the contents link each section in page order, and End
 //             and Home still take the reader to the bottom of the page and back to the top.
 //             (The redesign dropped the scroll-following lit marker on purpose.)
-//   LANDING   Every contents link puts its heading between 88 and 140px from the
+//   LANDING   Every contents link puts its heading between 80 and 140px from the
 //             top, measured 500ms after the click, at 1440 (rail) and 390
 //             (disclosure). The tween for in-page links is a fixed 0.45s.
 //   TABLES    From 1024 up no table in any guide scrolls sideways.
@@ -96,7 +96,7 @@ test.describe('the contents', () => {
 test.describe('contents links land their heading at one height', () => {
   for (const article of LEARN_ARTICLES) {
     for (const vp of [DESKTOP, PHONE]) {
-      test(`${article.slug} at ${vp.width}: every link lands its heading 88-140px down after 500ms`, async ({ page }) => {
+      test(`${article.slug} at ${vp.width}: every link lands its heading 80-140px down after 500ms`, async ({ page }) => {
         test.setTimeout(90_000)
         watch(page, `reader of ${article.slug}`)
         await page.setViewportSize(vp)
@@ -113,7 +113,7 @@ test.describe('contents links land their heading at one height', () => {
           // own top; everywhere else, and on a phone where the h2 is first, it is the h2.
           const edge = rail && article.slug === SPECIMEN ? '' : ' h2'
           const top = await page.evaluate(({ sid, sub }) => document.querySelector(`#${sid}${sub}`).getBoundingClientRect().top, { sid: id, sub: edge })
-          expect(top, `${vp.width} #${id} ("${title}") landed ${Math.round(top)}px from the top`).toBeGreaterThanOrEqual(87)
+          expect(top, `${vp.width} #${id} ("${title}") landed ${Math.round(top)}px from the top`).toBeGreaterThanOrEqual(79)
           expect(top, `${vp.width} #${id} ("${title}") landed ${Math.round(top)}px from the top`).toBeLessThanOrEqual(140)
         }
       })

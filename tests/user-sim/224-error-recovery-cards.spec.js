@@ -31,8 +31,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import {
-  CREDITS_CHUNK, SETTINGS_CHUNK, PALETTE_CHUNK, COMMAND_PALETTE_CHUNK, PROBE, TITLE_CRASH, TITLE_LOAD,
-  pushInApp, spendReload, crashChunk, failChunk, setConnection,
+  CREDITS_CHUNK, SETTINGS_CHUNK, PALETTE_CHUNK, PROBE, TITLE_CRASH, TITLE_LOAD,
+  pushInApp, spendReload, crashChunk, crashSearch, failChunk, setConnection,
 } from './edge-cards.js'
 
 const BODY_CRASH = 'Reloading usually fixes it.'
@@ -99,7 +99,7 @@ async function landChromelessCrash(page, variant) {
 
 /** The home page itself: the command palette's file throws when it opens. */
 async function landHomeCrash(page, variant) {
-  await crashChunk(page, COMMAND_PALETTE_CHUNK)
+  await crashSearch(page)
   await go(page, '/')
   // The homepage follows the visitor's colour scheme like every other page.
   await expectTheme(page, variant)

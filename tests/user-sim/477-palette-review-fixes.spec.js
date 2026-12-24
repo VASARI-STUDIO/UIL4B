@@ -81,7 +81,7 @@ test.describe('From image on a free board that is full', () => {
     await expect(dialog.locator('.plb-imgfoot-note')).toHaveText('Free palettes hold 8 colours. Add shows what Pro holds.')
 
     await add.click()
-    const wall = page.getByRole('dialog', { name: /Go beyond 8 colours/ })
+    const wall = page.getByRole('dialog', { name: /Room for \d+ colours/ })
     await expect(wall, 'pressing Add shows what Pro holds').toBeVisible()
     expect(await boardHexes(page), 'nothing was added to the board').toEqual(asHex(EIGHT))
   })

@@ -12,7 +12,7 @@
 //     assertion goes red;
 //   - drop `disabled={!isEdited(item, live)}` from Reset in ButtonLibraryDialog.jsx:
 //     the Reset-disabled assertion goes red;
-//   - point "See Pro plans" at another route, or drop `white-space:pre` from
+//   - point "See what Pro adds" at another route, or drop `white-space:pre` from
 //     `.blib-pre`: the lock link and code-block assertions go red.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
@@ -118,7 +118,7 @@ test.describe('button library', () => {
 
     const lock = sheet.locator('.blib-lock').filter({ hasText: 'Quick edits' })
     await expect(lock).toHaveCount(1)
-    await expect(lock.getByRole('link', { name: 'See Pro plans' })).toHaveAttribute('href', '/plans')
+    await expect(lock.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(sheet.getByRole('group', { name: 'Quick edits' })).toHaveCount(0)
 
     for (const title of ['HTML', 'CSS']) {

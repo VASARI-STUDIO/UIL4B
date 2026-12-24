@@ -1,8 +1,9 @@
 // Premium-home regression coverage: the public promise, interactive proof and
 // responsive information hierarchy must remain usable without animation.
 import { test, expect } from './base.js'
-import { go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
+import { go, goRaw, homeSectionsLoaded, ready, watch, pastPageSearch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
+import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
 
 const PERSONA = 'prospective UI-system builder'
@@ -242,7 +243,7 @@ test.describe('premium homepage', () => {
     // The hero's second link goes to the plans page, not to a section.
     await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
     // Every bookmark row is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(BOOKMARK_ROWS.length)
+    await expect(page.locator('#bookmarks ul a')).toHaveCount(BOOKMARK_COUNT)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
@@ -256,9 +257,12 @@ test.describe('premium homepage', () => {
 
     // A keycap drawn on a control that does not answer the key is a lie the
     // user only discovers by pressing it.
+    // The bar's search waits until the page's own has scrolled away.
     const keycap = page.locator('.pnav-find-kbd')
+    await pastPageSearch(page)
     await expect(keycap).toBeVisible()
     const label = (await keycap.innerText()).trim()
+    await page.evaluate(() => window.scrollTo(0, 0))
     expect(label, 'the nav keycap no longer names a key').toMatch(/K$/i)
 
     // The hero's command bar owns the chord while it is on the page: the nav

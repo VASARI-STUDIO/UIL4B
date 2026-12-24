@@ -63,9 +63,9 @@ test.describe('the header on the sales pages', () => {
       expect(bar.oldBar, `${route} still draws the retired .spnav bar or its burger`).toBe(0)
       expect(bar.position, 'the header is fixed to the top').toBe('fixed')
       expect(bar.top).toBe(0)
-      // --nav-h is 64 above 768px, and the bar fills it.
-      expect(bar.navH, '--nav-h is the header height').toBe(64)
-      expect(bar.height, `${route}: the header band`).toBe(64)
+      // --nav-h is 56 at every width, and the bar fills it.
+      expect(bar.navH, '--nav-h is the header height').toBe(56)
+      expect(bar.height, `${route}: the header band`).toBe(56)
     })
 
     test(`${route} has the same height, destinations and order as an app page`, async ({ page }) => {
@@ -77,8 +77,8 @@ test.describe('the header on the sales pages', () => {
       expect(sales.labels, 'labels or order differ from an app page').toEqual(app.labels)
       expect(sales.hrefs, 'routes differ from an app page').toEqual(app.hrefs)
       // Hand-checked, so the comparison cannot agree with a header that is wrong on both pages.
-      expect(sales.labels, 'the destinations, in order').toEqual(['Tools', 'Discover', 'Learn', 'Plans'])
-      expect(sales.hrefs).toEqual(['/tools', '/discover', '/learn', '/plans'])
+      expect(sales.labels, 'the destinations, in order').toEqual(['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard'])
+      expect(sales.hrefs).toEqual(['/tools', '/discover', '/learn', '/plans', '/projects'])
     })
 
     test(`${route} never hides on scroll, down or up`, async ({ page }) => {
@@ -99,7 +99,7 @@ test.describe('the header on the sales pages', () => {
           return { top: Math.round(r.top), bottom: Math.round(r.bottom), opacity: getComputedStyle(nav).opacity, hiddenAttr: nav.hasAttribute('data-nav-hidden') }
         })
         expect(shape.top, `the bar left the top at scroll ${y}`).toBe(0)
-        expect(shape.bottom, `the bar slid off screen at scroll ${y}`).toBe(64)
+        expect(shape.bottom, `the bar slid off screen at scroll ${y}`).toBe(56)
         expect(Number(shape.opacity), `the bar faded at scroll ${y}`).toBe(1)
         expect(shape.hiddenAttr, 'the old data-nav-hidden state is back').toBe(false)
       }
@@ -113,7 +113,7 @@ test.describe('the header on the sales pages', () => {
     await page.evaluate(() => window.scrollTo(0, 1200))
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(1000)
     const bottom = await page.locator('nav.pnav').evaluate((el) => Math.round(el.getBoundingClientRect().bottom))
-    expect(bottom, 'the bar left the screen under reduced motion').toBe(64)
+    expect(bottom, 'the bar left the screen under reduced motion').toBe(56)
     await ctx.close()
   })
 
@@ -179,25 +179,25 @@ test.describe('the keyboard shortcuts', () => {
     await expect(page.locator('.cp-panel')).toBeVisible()
   })
 
-  test('the search pill names the shortcut for the platform: Ctrl K, or the command key on an Apple machine', async ({ browser }) => {
+  test('the search tooltip names the shortcut for the platform: Ctrl K, or the command key on an Apple machine', async ({ browser }) => {
     const hint = async (platform) => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
       // The hint reads userAgentData.platform first and navigator.platform second.
       await ctx.addInitScript((p) => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: p }) }), platform)
       const page = await ctx.newPage()
       await go(page, '/home')
-      const text = (await page.locator('.pnav-find kbd').textContent()).trim()
+      const text = await page.locator('.pnav-find').getAttribute('title')
       await ctx.close()
       return text
     }
-    expect(await hint('Win32'), 'a Windows or Linux visitor sees Ctrl K').toBe('Ctrl K')
-    expect(await hint('MacIntel'), 'a Mac visitor sees the command key').toBe('⌘K')
+    expect(await hint('Win32'), 'a Windows or Linux visitor sees Ctrl K').toBe('Search (Ctrl K)')
+    expect(await hint('MacIntel'), 'a Mac visitor sees the command key').toBe('Search (⌘K)')
   })
 })
 
 test.describe('the header at every width', () => {
   // The nav is the most common cause of horizontal overflow on this site: the
-  // destinations fold into "More" and then into the phone menu button.
+  // destinations move to the phone's tab bar below 768.
   for (const w of [320, 360, 390, 414, 430, 480, 560, 768, 834, 1024, 1280, 1440]) {
     test(`no horizontal overflow and one row of bar at ${w}px`, async ({ page }) => {
       watch(page, 'a visitor on a sales page')
@@ -224,8 +224,8 @@ test.describe('the header at every width', () => {
       expect(shape.count, `${w}px: nothing is drawn`).toBeGreaterThan(1)
       // One row: every control shares a centre line.
       expect(shape.spread, `${w}px: the controls are not on one row`).toBeLessThan(2)
-      // --nav-h: 64 from 768px, 56 under it.
-      expect(shape.barHeight, `${w}px: the bar's band`).toBe(w >= 768 ? 64 : 56)
+      // --nav-h: 56 at every width.
+      expect(shape.barHeight, `${w}px: the bar's band`).toBe(56)
     })
   }
 })

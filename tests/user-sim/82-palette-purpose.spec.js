@@ -48,7 +48,8 @@
 // pass on an empty result.
 import { test, expect } from './base.js'
 import { go, watch, signIn, homeSectionsLoaded } from './helpers.js'
-import { openPresets, openSemanticPairs } from './tool-views.js'
+import { openPresets } from './tool-views.js'
+import { openPairs } from './semantic-page.js'
 
 /** Every named node in Chrome's accessibility tree, with its computed role. */
 async function axNodes(page) {
@@ -218,14 +219,12 @@ test('the five sibling colour tools still name their regions by their own headin
     '/create/tint': ['complementary:Tint controls'],
     // The presets and the library entry are in the Presets dialog now: checked once it is open, below.
     '/create/gradient': ['complementary:Gradient controls'],
-    // The rebuilt page: the stage, the role rail and the measured pairs (SPEC 3.2).
-    '/create/semantic-color': ['region:Scenes', 'complementary:Role colours'],
+    // A titled section for each status colour and one for the drawn sample.
+    '/create/semantic-color': ['region:Error', 'region:Warning', 'region:Success', 'region:Information', 'region:Light orders example'],
   }
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)
     await expect(page.locator('h1')).toBeVisible()
-    // The measured pairs are the stage's Contrast pairs view: a region once it is chosen.
-    if (route === '/create/semantic-color') { await openSemanticPairs(page); names.push('region:Contrast pairs') }
     if (route === '/create/gradient') {
       await openPresets(page)
       const open = (await axNodes(page)).filter((n) => n.role === 'region').map((n) => n.name.toLowerCase())
@@ -238,6 +237,11 @@ test('the five sibling colour tools still name their regions by their own headin
     const landmarks = nodes.filter((n) => n.role === 'region' || n.role === 'complementary').map((n) => `${n.role}:${n.name}`.toLowerCase())
     for (const name of names) {
       expect(landmarks, `${route} still exposes "${name}" as a landmark`).toContain(name.toLowerCase())
+    }
+    // The measured pairs are a region inside the Text pairs window.
+    if (route === '/create/semantic-color') {
+      await openPairs(page)
+      await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
     }
   }
 })

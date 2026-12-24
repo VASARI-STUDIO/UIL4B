@@ -160,7 +160,7 @@ test('signing in on a page that needs an account opens that page', async ({ page
 // ── The Pro popup ────────────────────────────────────────────────────────────
 
 const editor = (page) => page.locator('.ied-ground')
-const pro = (page) => page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })
+const pro = (page) => page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })
 
 async function proOverEditor(page) {
   await signIn(page, { plan: 'free' })

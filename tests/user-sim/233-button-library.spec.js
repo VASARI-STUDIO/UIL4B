@@ -56,7 +56,7 @@ test.describe('Button Library', () => {
     await expect(dialog.getByRole('radio')).toHaveCount(0)
     await expect(dialog.getByRole('heading', { name: 'AI prompt' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'Quick edits' })).toBeVisible()
-    const links = dialog.getByRole('link', { name: 'See Pro plans' })
+    const links = dialog.getByRole('link', { name: 'See what Pro adds' })
     await expect(links).toHaveCount(2)
     await expect(links.first()).toHaveAttribute('href', '/plans')
     // The prompt text is not in the page for someone who cannot read it.
@@ -87,7 +87,7 @@ test.describe('Button Library', () => {
     // The prompt carries the same CSS.
     await expect(dialog.getByRole('heading', { name: 'AI prompt' })).toBeVisible()
     await expect(dialog.locator('.blib-pre--wrap')).toContainText('--button-radius: 999px')
-    await expect(dialog.getByRole('link', { name: 'See Pro plans' })).toHaveCount(0)
+    await expect(dialog.getByRole('link', { name: 'See what Pro adds' })).toHaveCount(0)
 
     await dialog.getByRole('button', { name: 'Reset', exact: true }).click()
     await dialog.getByRole('button', { name: 'Copy CSS', exact: true }).click()

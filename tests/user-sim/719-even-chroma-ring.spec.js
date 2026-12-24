@@ -58,3 +58,47 @@ test('on a phone Contact support is a plain text link, so it has no ring', async
   await link.focus()
   expect((await ring(link)).drawn, 'with keyboard focus').toBe(false)
 })
+
+// Seen to fail: draw the ring with `padding` and a content-box mask again in global.css, or take out --chroma-snap.
+for (const scale of [1, 2]) {
+  test.describe(`at ${scale}x`, () => {
+    test.use({ deviceScaleFactor: scale })
+    test('the four sides are equally thick wherever the button lands', async ({ page }) => {
+      watch(page, 'moving the mouse over a quiet button')
+      await go(page, '/learn/help')
+      const btn = page.locator('.hlp-contact-link:visible').first()
+      await btn.scrollIntoViewIfNeeded()
+      const sides = []
+      for (const part of [0, 0.3, 0.5, 0.7]) {
+        // Black on white with straight sides and a white surround, so a side's thickness is a count of dark pixels.
+        await btn.evaluate((el, by) => {
+          el.style.cssText = `position:fixed;left:${200 + by}px;top:${200 + by}px;width:${160 + by}px;height:44px;z-index:9999;border-color:#fff;border-radius:0;background:#fff;color:transparent;outline:0;box-shadow:0 0 0 30px #fff`
+          document.body.append(el)
+          const css = document.createElement('style')
+          css.textContent = '.hlp-contact-link.hlp-contact-link::before{background-image:linear-gradient(#000,#000)!important;transition:none!important}'
+          el.append(css)
+        }, part)
+        await btn.hover()
+        const shot = (await page.screenshot({ clip: { x: 190, y: 190, width: 190, height: 70 } })).toString('base64')
+        sides.push(await page.evaluate(async ({ data, scale }) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${data}`
+          await image.decode()
+          const g = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')
+          g.drawImage(image, 0, 0)
+          const count = (dx, dy) => {
+            let n = 0
+            for (let i = 0; i < 95 * scale; i++) {
+              const x = 95 * scale + dx * i, y = 32 * scale + dy * i
+              if (x < image.width && y >= 0 && y < image.height && g.getImageData(x, y, 1, 1).data[0] < 128) n++
+            }
+            return n
+          }
+          return [count(0, -1), count(1, 0), count(0, 1), count(-1, 0)].join('/')
+        }, { data: shot, scale }))
+      }
+      expect(new Set(sides.map((s) => new Set(s.split('/')).size)), `top/right/bottom/left: ${sides.join(', ')}`).toEqual(new Set([1]))
+      expect(Number(sides[0].split('/')[0]), 'thicker than the 1px it rests at on an ordinary screen').toBeGreaterThanOrEqual(2)
+    })
+  })
+}

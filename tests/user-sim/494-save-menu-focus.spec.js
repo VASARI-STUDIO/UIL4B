@@ -65,7 +65,7 @@ test('at the Free cap the refusal names both ways out, with an underlined link',
   await page.getByRole('textbox', { name: 'Project name' }).fill('A fourth')
   await page.keyboard.press('Enter')
   const refusal = page.getByTestId('palette-save-refusal')
-  await expect(refusal).toHaveText('You’ve used all 3 free projects. Replace one below, or see what Pro adds.')
+  await expect(refusal).toHaveText('Your 3 projects are saved. Replace one below, or see what Pro adds.')
   const link = refusal.getByRole('link', { name: 'see what Pro adds' })
   await expect(link).toHaveAttribute('href', '/plans')
   expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline')

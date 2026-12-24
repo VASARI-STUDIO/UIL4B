@@ -3,26 +3,18 @@
 //  • Nothing renders until a ceiling is low (a quarter left, see utils/aiQuota),
 //    so the count appears when it matters and the page does not carry a meter
 //    from the first visit. The line is the whole meter: no bars, no pill.
-//  • At the wall it says when the allowance comes back, in the viewer's own time
-//    ("Back tomorrow at 10:00 am."), or "Back on the 1st." when the monthly
-//    ceiling is the one that bit. It never says "midnight" for a UTC reset.
-//  • Anyone not on Pro gets one link to the plans, naming what Pro allows.
+//  • At the wall it says when the allowance comes back, on the viewer's own
+//    calendar (utils/aiQuota, nextAllowanceLine).
+//  • Anyone not on Pro gets one link to the plans, naming what Pro allows. A page
+//    with its own plans button passes `planButton`, and the wall line is plain text.
 //  • It does not invent a monthly figure: nothing local counts across days, so
 //    until a server response arrives only the daily ceiling can speak.
 
 import { Link } from 'react-router-dom'
 import { AI_LIMITS } from '../config/plans'
+import { nextAllowanceLine } from '../utils/aiQuota'
 
-function localTime(date) {
-  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit' }).format(date)
-  } catch {
-    return ''
-  }
-}
-
-export default function QuotaMeter({ quota, className = '' }) {
+export default function QuotaMeter({ quota, className = '', planButton = false }) {
   if (!quota?.daily?.limit) return null
   const { daily, monthly, binding, blocked, resetsAt } = quota
   if (!binding) return null
@@ -34,8 +26,8 @@ export default function QuotaMeter({ quota, className = '' }) {
   const tone = blocked ? 'out' : 'low'
   let text
   if (blocked) {
-    const at = localTime(resetsAt)
-    text = isMonth ? 'Back on the 1st.' : `Back tomorrow${at ? ` at ${at}` : ''}.`
+    // The hook's line, which never promises a day more than the month still holds.
+    text = quota.message || nextAllowanceLine({ limit: bucket.limit, resetsAt, isMonth })
   } else {
     text = `${bucket.remaining} of ${bucket.limit} left ${when}.`
   }
@@ -46,9 +38,14 @@ export default function QuotaMeter({ quota, className = '' }) {
       {/* aria-live so someone who has just used their last generation is told,
           rather than discovering it from a button that stopped working. */}
       <span className={`quota-msg quota-msg--${tone}`} aria-live="polite">{text}</span>
-      {!quota.isPro && proLimit > 0 && (
+      {!quota.isPro && proLimit > 0 && (blocked ? (
+        <span className="quota-msg">
+          Pro gives you {AI_LIMITS.pro.daily} a day.
+          {!planButton && <> <Link className="quota-link" to="/plans">See what Pro adds</Link></>}
+        </span>
+      ) : (
         <Link className="quota-link" to="/plans">{`Get ${proLimit} a ${isMonth ? 'month' : 'day'} with Pro`}</Link>
-      )}
+      ))}
     </p>
   )
 }

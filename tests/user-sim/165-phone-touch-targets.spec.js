@@ -37,7 +37,7 @@ test.describe('chip rows show there is more', () => {
 
 test.describe('header avatar on its own page', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: PHONE })
-  test('the capsule sits under the avatar and the hit area stays 44px', async ({ page }) => {
+  test('the edge of the disc marks the page and the hit area stays 44px', async ({ page }) => {
     watch(page, 'a signed-in person opening Settings on a phone')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -46,15 +46,13 @@ test.describe('header avatar on its own page', () => {
     await expect(btn).toBeVisible()
     const geo = await btn.evaluate((el) => {
       const box = el.getBoundingClientRect()
-      const after = getComputedStyle(el, '::after')
-      const before = getComputedStyle(el, '::before')
-      return { boxBottom: box.bottom, afterW: parseFloat(after.width), afterH: parseFloat(after.height), capsuleH: parseFloat(before.height), capsuleBottom: parseFloat(before.bottom) }
+      const disc = getComputedStyle(el.querySelector('.pnav-av'))
+      return { w: box.width, h: box.height, edge: disc.borderTopColor, width: disc.borderTopWidth, ink: getComputedStyle(el).color }
     })
-    expect(geo.afterW).toBeGreaterThanOrEqual(44)
-    expect(geo.afterH).toBeGreaterThanOrEqual(44)
-    expect(geo.capsuleH).toBe(3)
-    // bottom: -10px puts the capsule below the button's box, clear of the avatar.
-    expect(geo.capsuleBottom).toBeLessThan(0)
+    expect(geo.w).toBeGreaterThanOrEqual(44)
+    expect(geo.h).toBeGreaterThanOrEqual(44)
+    expect(geo.width).toBe('1px')
+    expect(geo.edge, 'the disc edge takes the ink colour on its own page').toBe(geo.ink)
   })
 })
 
@@ -70,26 +68,18 @@ test.describe('tool fixes with a mouse', () => {
     expect(border).toBe('0px')
     expect(shadow).not.toBe('none')
   })
-  // RETIRED wording: the old `.sc-key` line ("text 800 6.9:1 · icon 700 4.4:1") went with the scene
-  // redesign. The promise that survives is that the ratios the stage prints (its legend chips) are
-  // 12px and whole.
-  test('the Semantic Colour legend shows every ratio whole at 12px', async ({ page }) => {
+  // Each colour band prints the measured ratio of its own label text.
+  test('the Semantic Colour bands show every ratio whole at 12px', async ({ page }) => {
     watch(page, 'someone checking status colours on a laptop')
     await go(page, '/create/semantic-color')
     await expectRendered(page)
-    await page.locator('.ps-lg').first().waitFor()
-    const read = () => page.$$eval('.ps-lg', (els) => els.filter((e) => e.offsetHeight > 0).map((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), over: e.scrollWidth - e.clientWidth, text: e.textContent })))
-    // The footer keeps its legend on one row and folds the chips that do not fit behind a "+N more" button.
-    const more = page.getByRole('button', { name: /^\+\d+ more/ })
-    await expect(more).toBeVisible()
-    const inline = await read()
-    await more.click()
-    const rows = [...inline, ...(await read())].filter((r, i, all) => all.findIndex((x) => x.text === r.text) === i)
-    expect(rows.length, 'four roles between the row and the More popover').toBe(4)
+    await expect(page.locator('.sc-colour-ratio')).toHaveCount(4)
+    const rows = await page.$$eval('.sc-colour-ratio', (els) => els.map((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), over: e.scrollWidth - e.clientWidth, shown: e.checkVisibility(), text: e.textContent })))
     for (const r of rows) {
+      expect(r.shown).toBe(true)
       expect(r.size).toBeGreaterThanOrEqual(12)
       expect(r.over).toBeLessThanOrEqual(1)
-      expect(r.text).toMatch(/\d+\.\d:1$/)
+      expect(r.text).toMatch(/\d+\.\d:1/)
     }
   })
   test('Tint slider values are 12px', async ({ page }) => {

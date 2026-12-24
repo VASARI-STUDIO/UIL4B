@@ -55,7 +55,7 @@ for (const vw of [1920, 2560]) {
     test('frame: Tools and Learn are 1680px, Discover 1000px, all at the logo edge and under the bar', async ({ browser }) => {
       const { ctx, page } = await open(browser, vw)
       const bar = await rect(page.locator('.pnav').first())
-      const logo = await rect(page.locator('.pnav-logo').first())
+      const logo = await rect(page.locator('.pnav-logo svg:visible').first())
       for (const name of ['Create', 'Discover', 'Learn']) {
         await trig(page, name).click()
         await expect(panel(page)).toBeVisible()

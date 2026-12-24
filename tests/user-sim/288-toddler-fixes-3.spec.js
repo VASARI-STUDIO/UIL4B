@@ -1,6 +1,6 @@
 // Small fixes found by a hands-on test of the tool and library pages, one describe each.
 //
-//   1. The Suggest variations "See Pro plans" button closes its panel and goes
+//   1. The Suggest variations "See what Pro adds" button closes its panel and goes
 //      to /plans, like every other upgrade call to action. It does not stack a
 //      second dialog over the first.
 //   2. A Soon tool's URL still redirects, but the arrival says so in a toast.
@@ -23,7 +23,7 @@
 //   * delete the skip link or the `pgl-after-grid` marker in PaletteGallery.jsx
 //       -> "the skip link moves focus past the palettes"
 //   * make the "Go beyond" wall in PaletteBuilder.jsx pass the saved history's colours
-//       instead of the board's -> "after a randomise, the "Keep 9 colours" catch shows the board, not the saved history"
+//       instead of the board's -> "after a randomise, the "Keep all 9 colours" catch shows the board, not the saved history"
 //   * put `onOpen={openVariationGate}` back on the Suggest ProBlock in PaletteBuilder.jsx
 //       -> "the Suggest Pro button goes to /plans with no dialog left open"
 //   * delete the `soonNote` effect in CreateTool.jsx
@@ -52,7 +52,7 @@ test.describe('Suggest variations: the Pro button', () => {
 
         const block = panel.locator('.plb-sw-problock')
         await expect(block, 'Free sees the Pro block at the end of the list').toBeVisible()
-        await block.getByRole('link', { name: 'See Pro plans' }).click()
+        await block.getByRole('link', { name: 'See what Pro adds' }).click()
 
         await expect(page).toHaveURL(/\/plans$/)
         await expect(page.getByRole('dialog'), 'no dialog survives the trip to /plans').toHaveCount(0)
@@ -104,7 +104,7 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
   const STALE = '#010203'
   const EIGHT = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B,6B7280,10B981,F97316'
 
-  test('after a randomise, the "Keep 9 colours" catch shows the board, not the saved history', async ({ page }) => {
+  test('after a randomise, the "Keep all 9 colours" catch shows the board, not the saved history', async ({ page }) => {
     watch(page, 'a free member hitting the colour cap after a randomise')
     await signIn(page, { plan: 'free' })
     await go(page, EIGHT)
@@ -127,7 +127,7 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     expect(onScreen.toLowerCase()).not.toBe(STALE)
 
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    const wall = page.getByRole('dialog').filter({ hasText: 'Keep 9 colours' })
+    const wall = page.getByRole('dialog').filter({ hasText: 'Keep all 9 colours' })
     await expect(wall).toBeVisible()
     // The wall's pane draws the colours on the board: the free eight solid, then the ninth
     // leading the blurred Pro side. None is the stale one.
@@ -284,7 +284,7 @@ test.describe('Brand Starter: the allowance line', () => {
     watch(page, 'a signed-out visitor reading the Brand Starter allowance')
     await go(page, '/create/auto-builder')
     const line = page.getByTestId('brand-starter-allowance')
-    await expect(line).toContainText('Sign in to use your 1 generation.')
+    await expect(line).toContainText('Your first brand starter is free with an account.')
     await expect(line).not.toContainText('once per account')
   })
 
