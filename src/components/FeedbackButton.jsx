@@ -146,7 +146,7 @@ export default function FeedbackButton() {
       {showButton && (
         <button
           type="button"
-          className={'global-feedback-btn' + (onForm ? ' global-feedback-btn--form' : '') +
+          className={'global-feedback-btn ui-ring' + (onForm ? ' global-feedback-btn--form' : '') +
             (Object.hasOwn(WIDER, path) ? ` global-feedback-btn--${WIDER[path]}` : '')}
           onClick={openFromButton}
           onPointerEnter={warmFeedbackModal}

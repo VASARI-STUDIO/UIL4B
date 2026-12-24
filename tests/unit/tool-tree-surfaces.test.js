@@ -305,7 +305,7 @@ test('the footer names Create groups rather than typing their URLs', () => {
 
 
 
-test('Brand Starter is hidden from lists while its direct route stays live', async () => {
+test('Brand Starter is hidden from lists and its direct route is held at the edge', async () => {
   const route = '/create/auto-builder'
   const { tool, group } = resolveTool(route)
   assert.equal(tool.hidden, true)
@@ -323,7 +323,9 @@ test('Brand Starter is hidden from lists while its direct route stays live', asy
   const { advertisedRoutes } = await import('../../scripts/sync-sitemap.mjs')
   const { prerenderRoutes } = await import('../../scripts/route-matrix.mjs')
   assert.ok(!advertisedRoutes().includes(route))
-  assert.ok(prerenderRoutes().includes(route))
+  assert.ok(!prerenderRoutes().includes(route))
+  const { HELD_ROUTES } = await import('../../src/data/legacyRoutes.js')
+  assert.ok(HELD_ROUTES.some(([from, to]) => from === route && to === '/tools'))
 })
 
 // The four unbuilt tools: in the tree, flagged hidden, listed nowhere, redirecting.

@@ -26,6 +26,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  HELD_ROUTES,
   LEGACY_REDIRECTS,
   CREATE_ROUTE_MIGRATION,
   CLIENT_REDIRECT_ROUTES,
@@ -53,7 +54,7 @@ const PRE_MIGRATION_CREATE_ROUTES = [
   '/color', '/color/palette', '/color/semantic', '/color/tint', '/color/gradient',
   '/color/contrast', '/icons-emoji', '/icons', '/emoji', '/typography',
   '/fontgallery', '/fontpairs', '/typescale', '/ui-builder-cat', '/ui-builder',
-  '/box-shadow', '/auto-builder', '/imagery', '/file-converter', '/ratio',
+  '/box-shadow', '/imagery', '/file-converter', '/ratio',
   '/ai-tools', '/alt-text', '/ai-prompt', '/landing-prompts',
 ]
 // Aliases added to the migration after the first sweep. They get the same 301 check,
@@ -94,17 +95,35 @@ test('every retired URL redirects exactly once', () => {
   const duplicated = [...seen].filter(([, n]) => n > 1).map(([s]) => s)
   assert.deepEqual(duplicated, [],
     `these paths have more than one redirect rule, so which one fires depends on order: ${duplicated.join(', ')}`)
-  assert.equal(sources.length, LEGACY_REDIRECTS.length)
+  assert.equal(sources.length, LEGACY_REDIRECTS.length + HELD_ROUTES.length)
 })
 
-test('every redirect is permanent', () => {
+test('every redirect is permanent, except a page held back for now', () => {
   // Vercel spells 308 as `permanent: true`. It is NOT the default: omit it, or
   // set it false, and Vercel emits a 307/302, which tells Google the old URL is
   // still the canonical one and to keep it indexed — the exact opposite of what
   // a permanent rename needs, and a failure that looks identical in a browser.
-  for (const r of vercel().redirects) {
+  const held = new Set(HELD_ROUTES.map(([from]) => from))
+  for (const r of vercel().redirects.filter((r) => !held.has(r.source))) {
     assert.equal(r.permanent, true,
       `${r.source} is not permanent — it would keep the old URL indexed`)
+  }
+})
+
+test('a held page is sent to the tools by a temporary redirect and is advertised nowhere', async () => {
+  const { prerenderRoutes, clientOnlyRoutes } = await import('../../scripts/route-matrix.mjs')
+  const config = vercel()
+  const sitemap = read('public/sitemap.xml'), llms = read('public/llms.txt')
+  const tables = new Set([...LEGACY_REDIRECTS.map(([from]) => from), ...HELD_ROUTES.map(([from]) => from)])
+  for (const from of ['/auto-builder', '/create/auto-builder', '/compare/coolors', '/compare/guideit']) {
+    const to = HELD_ROUTES.find(([source]) => source === from)?.[1]
+    assert.equal(to, '/tools', `${from} is held`)
+    assert.ok(!tables.has(to), `${from} would chain`)
+    assert.deepEqual(config.redirects.filter((r) => r.source === from), [{ source: from, destination: to, permanent: false }])
+    assert.ok(!config.rewrites.some((r) => r.source === from), `${from} is still served`)
+    assert.ok(!prerenderRoutes().includes(from) && !clientOnlyRoutes().includes(from), `${from} still gets a page`)
+    assert.ok(!sitemap.includes(`uil4b.com${from}<`), `${from} is in sitemap.xml`)
+    assert.ok(!llms.includes(`uil4b.com${from})`), `${from} is in llms.txt`)
   }
 })
 
@@ -158,7 +177,9 @@ test('the edge and the client answer the same question the same way', () => {
   // 301s. Two implementations of one decision is how they drift, so both come
   // off the same table — and the split has to stay complete.
   const covered = [...CLIENT_REDIRECT_ROUTES.map(([from]) => from), ...EARLY_RETURN_REDIRECTS].sort()
-  assert.deepEqual(covered, LEGACY_REDIRECTS.map(([from]) => from).sort(),
+  // A held Create page is dispatched above the router, so only the edge can hold it.
+  const held = HELD_ROUTES.map(([from]) => from).filter((from) => !from.startsWith('/create/'))
+  assert.deepEqual(covered, [...LEGACY_REDIRECTS.map(([from]) => from), ...held].sort(),
     'a retired path is redirected at the edge but has no client-side fallback (or vice versa)')
 
   // …and App.jsx has to actually render them. Checked against the source
@@ -382,11 +403,15 @@ test('every listed prerendered route is indexable and serves the runtime\'s own 
   }
 })
 
-test('every hidden-tool shell is noindex,follow with no canonical', {
+test('every hidden tool is held offline, or served noindex,follow with no canonical', {
   skip: !built && 'run `npm run build` first',
 }, () => {
   const hiddenRoutes = prerenderRoutes().filter((route) => resolveTool(route).tool?.hidden)
-  assert.ok(hiddenRoutes.length > 0, 'no hidden-tool shells were checked')
+  const held = new Set(HELD_ROUTES.map(([from]) => from))
+  const hiddenTools = CREATE_GROUPS.filter((g) => !g.soon).flatMap((g) => g.tools).filter((t) => t.hidden && !t.soon).map((t) => t.route)
+  for (const path of hiddenTools) {
+    assert.ok(held.has(path) || hiddenRoutes.includes(path), `${path} is hidden but is neither held nor served as a noindex shell`)
+  }
   for (const route of hiddenRoutes) {
     const html = read(`dist${route}/index.html`)
     const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/)?.[1]

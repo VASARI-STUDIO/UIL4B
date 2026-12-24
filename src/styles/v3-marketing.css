@@ -44,43 +44,11 @@
 .mkt .mk-mono { font-family: var(--mono, "Geist Mono", ui-monospace, monospace); font-size:calc(12px * var(--ws-t,1)); font-variant-numeric: tabular-nums; }
 
 /* ── the filled pill ──
-   Plain and centred. Its hover is the colour-band ring, drawn 3px off the pill's edge
-   because the pill is filled: it thickens, turns once to 140deg, then holds. */
-.mkt .mk-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--sp-ink); color: var(--sp-page); font-size:calc(16px * var(--ws-t,1)); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
+   Plain and centred. Filled, so its hover is a small change of tone, never the colour ring. */
+.mkt .mk-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--sp-ink); color: var(--sp-page); font-size:calc(16px * var(--ws-t,1)); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
 .mkt .mk-pill:active { transform: scale(.97); }
 .mkt .mk-intro-copy .mk-pill { margin-top: 24px; }
-.mkt .mk-pill::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  padding: var(--chroma-w);
-  border-radius: inherit;
-  background: conic-gradient(from var(--chroma-angle), hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-  --chroma-angle: 0deg;
-  --chroma-w: .5px;
-  transition: opacity 280ms cubic-bezier(.25, 1, .5, 1), --chroma-w 0s linear 280ms, --chroma-angle 0s linear 280ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  .mkt .mk-pill:hover { background: var(--sp-ink-hover); color: var(--sp-page); }
-  .mkt .mk-pill:hover::before {
-    opacity: 1;
-    --chroma-w: 1.5px;
-    --chroma-angle: 140deg;
-    transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
-  }
-}
-/* The ink focus ring takes the same place, so the two never draw together. */
-.mkt .mk-pill:focus-visible::before { content: none; }
-html[data-reduced-motion="true"] .mkt .mk-pill::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .mkt .mk-pill::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-}
-@media (forced-colors: active) { .mkt .mk-pill::before { content: none; } }
+@media (hover: hover) and (pointer: fine) { .mkt .mk-pill:hover { background: var(--sp-ink-hover); color: var(--sp-page); } }
 .mkt :is(.mk-pill, a, button, input):focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
 
 /* ── intro ── */

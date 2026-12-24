@@ -84,4 +84,14 @@
 }
 
 .iss-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.iss-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 16px}
+.iss-head [role="status"] .iss-meta{margin-top:8px;font-size:15px;line-height:1.5}
+.iss-search{display:flex;gap:8px;width:100%;max-width:520px;margin-top:16px}
+.iss-search-input{
+  flex:1 1 0;min-width:0;height:44px;padding:0 14px;box-sizing:border-box;
+  border:1px solid var(--field-line);border-radius:var(--btn-radius);background:var(--field-fill);color:var(--iss-ink);
+  font:inherit;font-size:16px;
+}
+.iss-search-input::placeholder{color:var(--iss-dim)}
+.iss-search-input:focus-visible{outline:2px solid var(--iss-ink);outline-offset:2px}
+.iss-btn--main{flex:0 0 auto;min-height:44px;padding:0 18px;border-color:transparent;background:var(--v3-ink);color:var(--v3-on-ink)}
+@media(hover:hover){.iss-btn--main:hover:not(:disabled){background:var(--v3-ink-hover);color:var(--v3-on-ink)}}
