@@ -212,9 +212,8 @@
 .hsc .hsc-cta {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 50px;
-  padding: 0 6px 0 22px;
+  padding: 0 22px;
   border: 1px solid var(--hsc-line-cta);
   border-radius: 999px;
   background: transparent;
@@ -225,13 +224,6 @@
 }
 @media (hover: hover) {
   .hsc .hsc-cta:hover { background: transparent; border-color: var(--hsc-line-cta); color: var(--hsc-ink); }
-}
-.hsc .hsc-cta .mi-go {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: rgba(var(--hm-ink-rgb), .08);
-  font-size:calc(14px * var(--ws-t,1));
 }
 
 /* Under 880 the eight tabs sit in a 4 x 2 grid. */
@@ -288,8 +280,7 @@
   .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); white-space: nowrap; }
   .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); white-space: nowrap; }
   .hsc-foot { display: block; margin-top: 40px; padding-top: 20px; }
-  .hsc .hsc-cta { display: flex; justify-content: space-between; height: 54px; margin-top: 20px; }
-  .hsc .hsc-cta .mi-go { width: 40px; height: 40px; }
+  .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; margin-top: 20px; }
 }
 @media (max-width: 374px) {
   .hsc { --hsc-rail-1: 152px; --hsc-rail-2: 236px; }

@@ -231,9 +231,7 @@ const ALLOWED = {
   },
   // the homepage boards: hex, size, byte and file-name values
   'pages/home-bookmarks.css': {
-    '.bm-mono': 'value',
-    '.bmp-mono': 'value',
-    '.bmp-dms': 'kit', // the font card's mono specimen line: a sample of the kit's own mono face
+    '.bt code': 'hex', // the kit colours' hex values and the type scale's sizes, in the tool pictures
   },
   'pages/home-exports.css': {
     '.hx-mono': 'value',
