@@ -885,7 +885,7 @@ for (const height of [768, 900, 1100]) {
     await routeKitPage(page)
     const { panel } = await openExport(page)
     const top = (await panel.boundingBox()).y
-    const words = await page.locator('.pnav-export').first().boundingBox()
+    const words = await page.locator('.pnav-export').first().evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { y: b.y, height: b.height } })
     expect(top <= words.y || top >= words.y + words.height, `window at ${top}, words ${words.y} to ${words.y + words.height}`).toBe(true)
   })
 }
