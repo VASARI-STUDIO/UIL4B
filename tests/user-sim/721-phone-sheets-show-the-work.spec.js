@@ -42,6 +42,9 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) test(`Type S
     const row = await box(page.locator('.tsc-row').first())
     return (await box(sheet)).y - row.y
   }, { message: 'how much of the first step shows' }).toBeGreaterThanOrEqual(48)
+  // Its sample is whole, not cut through the last line.
+  const sample = await box(page.locator('.tsc-row-text--heading').first())
+  expect(sample.y + sample.height, 'the sample ends above the sheet').toBeLessThanOrEqual((await box(sheet)).y)
 })
 
 // Seen to fail: pass `portal={inMenu}` alone to the seed's picker in PaletteBuilder.jsx.

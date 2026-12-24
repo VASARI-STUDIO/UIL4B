@@ -1801,7 +1801,7 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
   .fb-actions{flex-direction:column-reverse}
   .fb-actions .btn{width:100%;justify-content:center}
   /* The report form is taller than a phone, so Send stays in view while its fields scroll behind it. */
-  .rp-overlay .fb-body{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .rp-overlay .fb-body{scroll-padding-top:16px;scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .rp-overlay .fb-body .fb-actions{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));z-index:1;flex-direction:row;margin:0 -22px calc(-22px - env(safe-area-inset-bottom,0px));padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:inherit}
   .rp-overlay .fb-body{background:inherit}
 }
