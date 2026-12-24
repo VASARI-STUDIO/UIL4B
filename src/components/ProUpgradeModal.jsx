@@ -184,7 +184,7 @@ function buildStops(plan, signedIn) {
     const next = addMonths(first, plan.months)
     const span = plan.months === 12 ? 'the year' : `${plan.months} months`
     const again = plan.months === 12 ? 'each year' : `every ${plan.months} months`
-    const opens = signedIn ? 'Pro opens on this account' : 'Your account is set up and Pro opens on it'
+    const opens = signedIn ? 'Pro opens now' : 'Your account is set up and Pro opens on it'
     return [
       { label: 'Today', fig: money(0, plan), s: `${opens} and your ${plan.trialDays}-day free trial starts.` },
       { label: dayName(first), fig: total, s: `The first payment, for ${span}.` },
@@ -368,8 +368,9 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         </button>
         {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
+          {/* Outside the scrolling body, so nothing can scroll or take focus behind it. */}
+          <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
           <div className="pg-bd">
-            <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
             <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
             {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}
 
