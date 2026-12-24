@@ -152,7 +152,17 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     return () => cancelAnimationFrame(raf)
   }, [viewKey, bigPage, dialogRef])
   // The large-text layout scrolls as one column, so a new view starts at its top.
-  useEffect(() => { dialogRef.current?.querySelector('.xk-b')?.scrollTo(0, 0) }, [viewKey, tab, signingIn, dialogRef])
+  // Back from the log-in, the control that has the focus is brought on screen instead.
+  const wasSigningIn = useRef(signingIn)
+  useEffect(() => {
+    const left = wasSigningIn.current && !signingIn
+    wasSigningIn.current = signingIn
+    const root = dialogRef.current
+    if (!root?.hasAttribute('data-large')) return undefined
+    if (!left) { root.querySelector('.xk-b')?.scrollTo(0, 0); return undefined }
+    const t = setTimeout(() => { if (root.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }) }, 60)
+    return () => clearTimeout(t)
+  }, [viewKey, tab, signingIn, dialogRef])
 
   const pickKit = (id) => { if (runner.busy || signingIn) return; runner.reset(); setOne(0); onKit(id) }
   const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
@@ -207,6 +217,13 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     const raf = requestAnimationFrame(() => (run ? document.getElementById('xk-run-h') : primaryRef.current)?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(raf)
   }, [run, primaryRef])
+  // In the large-text layout the panel can start below the screen: show it down to its button.
+  const running = tool ? toolRun : run
+  useEffect(() => {
+    if (!running || !dialogRef.current?.hasAttribute('data-large')) return undefined
+    const raf = requestAnimationFrame(() => dialogRef.current?.querySelector('.xk-run')?.scrollIntoView({ block: 'end' }))
+    return () => cancelAnimationFrame(raf)
+  }, [running, dialogRef])
 
   const showGate = blocked && !busy && !done
   const back = signingIn && !desk

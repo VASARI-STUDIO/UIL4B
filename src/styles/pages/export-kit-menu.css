@@ -98,7 +98,7 @@
 
 /* making, done, failed: in the choices' place */
 .xk-run{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px;overflow-y:auto}
-.xk .xk-run h3{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:600;line-height:24px;letter-spacing:-.01em}.xk .xk-run h3:focus{outline:none}
+.xk .xk-run h3{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:600;line-height:24px;letter-spacing:-.01em}.xk .xk-run h3:focus{outline:none}.xk .xk-run h3{text-wrap:balance}
 .xk-run h3 svg{flex:none}.xk-run.done h3 svg{color:var(--xk-ok)}.xk-run.failed:not(.is-wait) h3 svg{color:var(--xk-danger)}
 .xk .xk-run p{margin-top:4px;color:var(--v3-sec);overflow-wrap:anywhere}
 .xk .xk-run .xk-primary{margin-top:24px}.xk .xk-run .xk-ways+.xk-primary{margin-top:12px}
@@ -295,7 +295,7 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
    "some" keeps the main button in reach at the foot; "more" needs the room, so everything scrolls */
 .xk[data-large] :is(.xk-primary,.xk-edit,.xk-seeall,.xk-seg button,.xk-tile,.xk-link){height:auto!important;min-height:44px;padding-block:6px;white-space:normal;line-height:1.2;text-align:center}
 .xk[data-large] .xk-seg{flex-wrap:wrap;height:auto;border-radius:24px}
-.xk[data-large] .xk-seg button{min-width:0;padding-inline:12px!important}
+.xk[data-large] .xk-seg button{min-width:44px;padding-inline:12px!important}
 .xk[data-large] .xd-title{white-space:normal;font-size:16px}
 .xk[data-large] .xk-b{grid-template-rows:auto minmax(0,1fr)}
 .xk[data-large] .xk-hd{height:auto;min-height:56px;padding-block:6px}
@@ -307,6 +307,7 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 .xk[data-large] :is(.xk-msg,.xk-gate,.xk-about,.xk-nm,.xk-lb,.xk-url){height:auto;min-height:0;line-height:1.25!important;white-space:normal}
 .xk[data-large] .xk-nm{flex-flow:row wrap;align-items:center;gap:2px 8px}
 .xk[data-large] .xk-nm .xk-tag{position:static!important;order:0;width:auto!important;height:auto!important;padding:2px 8px!important;clip-path:none}
+.xk[data-large] .xk-nm{column-gap:4px}.xk[data-large] .xk-nm .xk-tag:not(.xk-free){padding:0!important}
 @media (max-width:1023px){
   .xk[data-large] .xk-b{display:flex;flex-direction:column;height:100%;overflow-y:auto;scroll-padding:120px 0 16px}.xk[data-large] .xk-b>*{flex:none}
   .xk[data-large] .xk-hd{position:sticky;top:0;z-index:3;background:var(--v3-raised)}.xk[data-large][data-full] .xk-hd{background:var(--wall)}
@@ -314,6 +315,19 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
   .xk[data-large] .xk-b>.xk-ch,.xk[data-large] .xk-ch-in{display:flex;flex-direction:column;flex:1 0 auto;height:auto}.xk[data-large] .xk-ft{margin-top:auto}
   .xk[data-large="some"] .xk-ft{position:sticky;bottom:0;z-index:2;padding-top:8px;box-shadow:0 -1px 0 var(--v3-hair);background:var(--v3-raised)}.xk[data-large="some"] .xk-b{scroll-padding-bottom:170px}.xk[data-large][data-run] .xk-ch-in{display:none}
   .xk[data-large]:not([data-full]) .xk-tv{flex:none;height:240px}
-  .xk[data-large] .xk-pk{flex:none;overflow:visible}
+  .xk[data-large] .xk-pk{flex:none;overflow:visible;padding-bottom:8px}
+  .xk[data-large="some"]:not([data-run],[data-signin]) :is(.xk-ch,.xk-ch-in){display:contents}
+  .xk[data-large][data-signin] .xk-ft{position:static;box-shadow:none}
+  .xk[data-large][data-run]:not([data-full]) .xk-st{flex:1 0 auto}.xk[data-large][data-run]:not([data-full]) .xk-sv[data-mode]{flex:1 0 240px;height:auto}.xk[data-large][data-run] .xk-b>.xk-ch{flex:none}
   .xk[data-large] .xk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+/* a phone on its side with slightly larger text keeps the pages beside the choices, which scroll above the main button */
+@media (max-width:1023px) and (max-height:520px) and (min-width:640px){
+  .xk[data-large="some"]:not([data-signin],[data-full]) .xk-b{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+  .xk[data-large="some"]:not([data-signin],[data-full]) .xk-st{min-height:0}.xk[data-large="some"]:not([data-signin],[data-full]) :is(.xk-sv[data-mode],.xk-tv){flex:1 1 0;height:auto;min-height:0}
+  .xk[data-large="some"][data-run]:not([data-signin],[data-full]) .xk-sv[data-mode]{flex:1 1 0;min-height:0}
+  .xk[data-large="some"]:not([data-signin],[data-full]) .xk-ch{display:block;min-height:0;overflow-y:auto}
+  .xk[data-large="some"]:not([data-signin],[data-full],[data-run]) .xk-ch{overflow:hidden}.xk[data-large="some"]:not([data-signin],[data-full],[data-run]) .xk-ch-in{display:flex;height:100%}
+  .xk[data-large="some"]:not([data-signin],[data-full]) .xk-pk{flex:1 1 0;min-height:0;overflow-y:auto}
+  .xk[data-large="some"]:not([data-signin],[data-full]) .xk-ft{position:static;gap:4px}.xk[data-large="some"]:not([data-signin],[data-full]) .xk-go{flex-direction:row}.xk[data-large="some"]:not([data-signin],[data-full]) .xk-go>*{flex:1 1 auto!important;width:auto}
 }

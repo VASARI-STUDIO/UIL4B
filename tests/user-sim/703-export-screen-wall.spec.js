@@ -954,3 +954,45 @@ test.describe('a phone with larger text', () => {
     }
   }
 })
+
+test.describe('larger text on a phone, upright and on its side', () => {
+  test.use({ isMobile: true, hasTouch: true })
+  const larger = (page, percent) => page.addStyleTag({ content: `.xk, .xk * { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
+  const whole = (locator, name) => expect(locator, name).toBeInViewport({ ratio: 1 })
+
+  for (const [width, height, percent] of [[320, 568, 115], [320, 568, 130], [390, 664, 130], [664, 390, 115], [664, 390, 130], [844, 390, 105], [844, 390, 130]]) {
+    test(`at ${width}x${height} and ${percent}%, the main button shows without scrolling, every choice is 44px wide, and Cancel shows while a file is made`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await signIn(page, { plan: 'free' })
+      await serveExportRoutes(page)
+      await page.route(/\/api\/ai\?export=(?!live-preview|kit-page)/, () => {})
+      const { panel } = await openExport(page)
+      await larger(page, percent)
+      await expect(panel).toHaveAttribute('data-large', 'some')
+      await tab(panel, 'Whole brand kit').click()
+      await whole(primaryButton(panel), 'the main button')
+      expect(Math.round((await panel.getByRole('button', { name: 'A4', exact: true }).boundingBox()).width)).toBeGreaterThanOrEqual(44)
+      if (width > height) {
+        const [pages, kits] = [await panel.locator('.xk-st').boundingBox(), await panel.locator('.xk-grid').boundingBox()]
+        expect(kits.x, 'the choices sit beside the pages').toBeGreaterThanOrEqual(pages.x + pages.width)
+      }
+      await panel.getByRole('button', { name: 'Website', exact: true }).click()
+      await primaryButton(panel).click()
+      await whole(panel.getByRole('button', { name: 'Cancel', exact: true }), 'Cancel')
+      await whole(panel.getByRole('button', { name: 'See it bigger' }), 'See it bigger')
+    })
+  }
+
+  test('at 200%, going back from the log in shows the button that has the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await larger(page, 200)
+    await expect(panel).toHaveAttribute('data-large', 'more')
+    await panel.getByRole('button', { name: 'Save as PDF' }).click()
+    await expect(panel.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+    await panel.getByRole('button', { name: 'Back', exact: true }).click()
+    await expect(panel.getByRole('button', { name: 'Save as PDF' })).toBeVisible()
+    await whole(panel.locator(':focus'), 'what has the focus')
+  })
+})
