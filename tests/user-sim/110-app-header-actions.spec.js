@@ -44,7 +44,7 @@ test.describe('app header actions', () => {
       await page.getByRole('button', { name: 'Account and settings' }).click()
       const pop = page.locator('#pnav-account-pop')
       await expect(pop.getByText('Back to the site')).toHaveCount(0)
-      await expect(pop.getByRole('link', { name: 'Get Pro' })).toBeVisible()
+      await expect(pop.getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
       await expect(pop.locator('.theme-seg')).toBeVisible()
     })
   }

@@ -69,18 +69,18 @@ async function pickFieldwork(page, panel) {
   await chooseFormat(panel, 'guidelines', 'Fieldwork')
 }
 
-test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and Get Pro, which goes to /plans`, async ({ page }) => {
+test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and Upgrade to Pro, which goes to /plans`, async ({ page }) => {
   watch(page, 'a free account trying Fieldwork guidelines')
   const { panel, answers } = await openExport(page, 'free')
   await pickFieldwork(page, panel)
 
   const prompt = panel.locator('.xk-gate')
   await expect(prompt, 'the kit prompt is shown').toBeVisible()
-  await expect(prompt.locator('h2')).toHaveText('Take your Fieldwork kit with you')
+  await expect(prompt.locator('h2')).toHaveText('Fieldwork is part of Pro')
   await expect(prompt, 'no page count: a customer book varies').not.toContainText(/\d+\s*pages?/i)
   await expect(prompt, 'no shorter Free edition is promised').not.toContainText(/\b7\b|free edition/i)
   await expect(primaryButton(panel)).toBeEnabled()
-  await expect(primaryButton(panel)).toHaveText('Get Pro')
+  await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
 
   await primaryButton(panel).click()
   await expect(page, 'the way on is the plans page').toHaveURL(/\/plans(\?|$)/)

@@ -793,7 +793,7 @@ test.describe('at the free cap, New project explains the cap instead of opening'
     const refusal = page.getByTestId('project-create-refusal')
     await expect(refusal).toBeVisible()
     await expect(refusal).toHaveRole('dialog')
-    await expect(refusal).toContainText(`Your ${FREE_SAVE_LIMITS.projects} projects are saved.`)
+    await expect(refusal).toContainText(`The Free plan saves up to ${FREE_SAVE_LIMITS.projects} projects. Pro saves as many as you like.`)
     const plans = refusal.getByRole('link', { name: 'See plans' })
     await expect(plans, 'every upgrade CTA goes to /plans').toHaveAttribute('href', '/plans')
     await expect(plans, 'focus moves into the dialog, onto the way out').toBeFocused()

@@ -549,7 +549,7 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
       const refusal = page.locator('[data-testid="project-create-refusal"]')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Your ${CAP} projects are saved.`)
+      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
       await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
 
       await context.close()

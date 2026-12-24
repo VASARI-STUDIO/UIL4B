@@ -193,7 +193,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
 
       const refusal = page.getByTestId('project-create-refusal')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Your ${CAP} projects are saved.`)
+      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
       await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
@@ -576,10 +576,10 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await expect(exportPanel(page)).toBeVisible()
     // A Pro kit in the brand kits menu: the document is locked for a free account and the button is the one Upgrade offer.
     await chooseFormat(page, 'guidelines', 'Foundry')
-    await expect(primaryButton(page)).toHaveText('Get Pro')
+    await expect(primaryButton(page)).toHaveText('Upgrade to Pro')
     // The wall goes to /plans, and asks
     // for nothing on the way.
-    await page.getByRole('button', { name: /^Get Pro$/ }).click()
+    await page.getByRole('button', { name: /Upgrade to Pro/i }).click()
     await expect(page).toHaveURL(/\/plans(\?|$)/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await context.close()
