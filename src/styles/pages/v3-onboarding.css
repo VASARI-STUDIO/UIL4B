@@ -379,6 +379,11 @@
   .ob-col-h { height: 32px; margin-bottom: 4px; font-size: 12px; line-height: calc(16em / 12); }
   .ob-col-x { height: auto; margin-top: 0; font-size: 11px; line-height: calc(14em / 11); }
   .ob-chip { margin-top: 6px; height: 20px; padding: 0 6px; font-size: 11px; line-height: 20px; background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+  /* Large phone text: five names and codes do not fit five columns, so they stay for a screen reader alone. */
+  .ob-pal { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .ob-col-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
   .ob-shade,
   .ob-right--b1 .ob-shade { display: flex; position: static; margin: auto -6px 0; align-self: stretch; }
   .ob-shade i { height: 8px; }
@@ -423,18 +428,18 @@
   .ob-left--b3 .ob-lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
   .ob-fld { margin-top: 24px; }
   .ob-left--b3 .ob-fld { margin-top: 16px; }
-  .ob-lab { margin-bottom: 4px; line-height: 16px; }
+  .ob-lab { margin-bottom: 4px; line-height: calc(16em / 13); }
   .ob-field { gap: 4px; padding: 0 16px 0 4px; }
   .ob-field.is-name { padding-left: 16px; }
   .ob-well { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
   .ob-well-sw { width: 36px; height: 36px; }
   .ob-well-in { inset: 0; width: 100%; height: 100%; }
-  .ob-help { height: auto; min-height: 20px; margin-top: 0; line-height: 20px; }
+  .ob-help { height: auto; min-height: 20px; margin-top: 0; line-height: calc(20em / 12); }
   .ob-try { margin-top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-  .ob-lab2 { margin: 0; line-height: 16px; }
+  .ob-lab2 { margin: 0; line-height: calc(16em / 13); }
   .ob-pairs { margin-top: 24px; }
   .ob-pair { height: auto; min-height: 52px; padding: 6px 16px; }
-  .ob-pair-n { line-height: 22px; }
+  .ob-pair-n { line-height: calc(22em / 17); }
   .ob-pair-n,
   .ob-pair-d { white-space: normal; overflow-wrap: anywhere; }
   .ob-foot,
@@ -444,7 +449,7 @@
   .ob:has(.ob-hex:focus) .ob-foot { position: sticky; bottom: 0; }
   .ob:has(.ob-hex:focus) .ob-right--b1 .ob-sheet { position: sticky; top: 0; z-index: 2; box-shadow: 0 0 0 var(--ob-gut) var(--v3-ground); }
   .ob-pill { display: flex; width: 100%; }
-  .ob-status { height: 20px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ob-status { height: calc(20em / 13); margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .ob-status.is-err { height: auto; min-height: 20px; overflow: visible; white-space: normal; }
   .ob-other { margin-top: 12px; display: block; }
   .ob-other .ob-lab2 { font-size: 13px; line-height: calc(16em / 13); }
@@ -460,6 +465,7 @@
 @media (max-width: 359px) {
   .ob { --ob-gut: 12px; --ob-band: 120px; --ob-xh: 72px; }
   .ob-bar { margin-bottom: 4px; }
+  .ob-skip { line-height: 1.1; }
   .ob-segs { position: absolute; left: 0; right: 0; top: 56px; gap: 2px; }
   .ob-seg { flex: 1; width: auto; border-radius: 0; }
   .ob-lock svg { width: 80px; height: auto; }
@@ -467,11 +473,6 @@
   .ob-sheet { border-radius: 0; }
   .ob-right--b1 .ob-sheet { border-radius: 0; }
   .ob-col { padding: 10px 4px 0; }
-  /* Large phone text: five names do not fit five columns, so they stay for a screen reader alone. */
-  .ob-pal { container-type: inline-size; }
-  @container (max-width: 17em) {
-    .ob-col-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  }
   .ob-col-x,
   .ob-chip { display: none; }
   .ob-left { padding: 0 var(--ob-gut) 0; }
@@ -487,8 +488,8 @@
   .ob-left--b3 .ob-foot { position: sticky; bottom: 0; height: 84px; margin: 16px calc(var(--ob-gut) * -1) 0; padding: 8px var(--ob-gut) 0; border-top: 1px solid var(--v3-hair); }
   /* The alert makes the bar 25px taller; at scroll 0 the bar is held by its column top (the 16px margin), so drop that margin to keep the alert on screen. */
   .ob-foot:has(.ob-status.is-err) { height: auto; min-height: 84px; margin-top: 0; padding-bottom: 8px; }
-  .ob-status { height: 24px; line-height: calc(24em / 12); font-size: 12px; }
-  .ob-status.is-err { height: auto; line-height: 20px; }
+  .ob-status { height: calc(24em / 12); line-height: calc(24em / 12); font-size: 12px; }
+  .ob-status.is-err { height: auto; line-height: calc(20em / 12); }
   .ob-pair { padding: 6px 12px; }
   .ob-pair-n { font-size: 16px; line-height: calc(20em / 16); }
   .ob-spec,

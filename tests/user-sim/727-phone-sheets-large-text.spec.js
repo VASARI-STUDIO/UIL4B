@@ -38,7 +38,7 @@ const faults = (scope) => scope.evaluate((root) => {
   for (const [name, r] of words) if (r.right > innerWidth + 1 || r.left < -1) out.push(`${name} runs off the screen`)
   words.forEach(([a, r, ea, pa], i) => words.slice(i + 1).forEach(([b, s, eb, pb]) => {
     // The page scrolls behind a pinned bar.
-    if (ea === eb || pa !== pb) return
+    if (pa !== pb) return
     const x = Math.min(r.right, s.right) - Math.max(r.left, s.left), y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top)
     if (x > 2 && y > Math.min(r.height, s.height) * 0.35) out.push(`${a} is over ${b}`)
   }))
@@ -119,7 +119,7 @@ for (const [width, height] of SIZES) {
         await doubleText(page)
         expect(await faults(page.locator('.ob-bar')), `top row, step ${step}`).toEqual([])
         expect(await faults(page.locator('.ob-left')), `step ${step}`).toEqual([])
-        expect(await page.locator('.ob-col-h').evaluateAll((all) => all.filter((el) => el.offsetWidth > 1 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)), `colour names, step ${step}`).toEqual([])
+        expect(await page.locator('.ob-col-h').evaluateAll((all) => all.filter((el) => el.closest('.ob-col-t').offsetWidth > 1 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)).map((el) => el.textContent)), `colour names, step ${step}`).toEqual([])
         if (step < 3) await page.locator('[data-go]').click()
       }
     })
