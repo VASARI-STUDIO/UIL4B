@@ -186,6 +186,11 @@
   .ctd[data-layout="strip"] .is-narrow .al-main{padding-top:12px}
   .ctd[data-layout="strip"] .is-narrow .al-alert{margin-top:14px;padding-block:14px}
 }
+/* The narrowest phones have room to spare under the page, so its heading keeps clear of what is around it. */
+@media (max-width:359.98px) and (max-height:620px){
+  .ctd[data-layout="strip"] .is-narrow :is(.al-main,.fm-main){padding-top:22px}
+  .ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:12px}
+}
 .is-narrow .su-stats{display:block;padding:0 var(--gut) 40px}
 .is-narrow .su-stats p{display:none}
 .is-narrow .su-copy{padding:32px var(--gut)}
@@ -210,7 +215,7 @@
 .pc-row1{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:16px;border-top:4px solid var(--accent)}
 .pc-phone .pc-name{font-size:26px}
 .pc-phone .pc-price b{font:400 38px/1 var(--display);letter-spacing:-.02em}
-.pc-phone .pc-price span{font-size:14px}
+.pc-phone .pc-price span{margin-left:4px;font-size:14px}
 .pc-phone .pc-for{margin-top:6px}
 .pc-card dl{margin-top:16px;border-top:1px solid var(--pair-fg)}
 .pc-card dl>div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}

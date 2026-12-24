@@ -308,6 +308,21 @@ test('P13 the open parts list never cuts "More below"', async ({ browser }) => {
   await ctx.close()
 })
 
+test('P13 on a tablet the parts button shows it opens, and the brands note is there', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 768, height: 1024, query: PASS })
+  await openDialog(page)
+  await expect(dialog(page).getByText('Branding projects. Sample content.')).toBeVisible()
+  const button = dialog(page).getByRole('button', { name: 'parts checked' })
+  const fill = () => button.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await button.evaluate((el) => getComputedStyle(el, '::after').width), 'the up and down marks').toBe('16px')
+  await page.mouse.move(5, 5)
+  const closed = await fill()
+  await button.press('Enter')
+  await expect(dialog(page).locator('.ps-pop')).toBeVisible()
+  await expect.poll(fill, 'filled while the list is open').not.toBe(closed)
+  await ctx.close()
+})
+
 test('P13 the phone scene sheet gives every scene one full row', async ({ browser }) => {
   for (const [width, height] of [[320, 568], [390, 664]]) {
     const { ctx, page } = await open(browser, { width, height, query: PASS })

@@ -23,11 +23,15 @@
   .ctd .ps-lg:not(.is-on):hover{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v3-ink) 28%,transparent)}
 }
 .ctd .ps-lg:active,.ctd .ps-lg:not(.is-on):hover:active{background:color-mix(in srgb,var(--v3-ink) 16%,transparent);box-shadow:none}
+/* The button that opens the parts list says so: the scene button's up and down marks, and a fill while it is open. */
+.ctd .ps-more-wrap>.ps-more::after{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--ctd-updown) center/16px no-repeat;mask:var(--ctd-updown) center/16px no-repeat}
+.ctd{--ctd-updown:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7.5 15.75 4.5 4.5 4.5-4.5M7.5 8.25l4.5-4.5 4.5 4.5'/%3E%3C/svg%3E")}
+.ctd .ps-more-wrap>.ps-more[aria-expanded="true"]{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 /* The open parts list has the foot of the page to itself. */
 .ctd .ps:has(.ps-pop) .tp-more{visibility:hidden}
 /* Phone: one scene to a row, name first and what it shows beside it. */
 .ctd .ps--keyed .ps-sheet .ps-grid{grid-template-columns:minmax(0,1fr);gap:0}
-.ctd .ps--keyed .ps-sheet .ps-grid .ps-glabel{margin:var(--s-2) 0 2px}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-glabel{margin:var(--s-2) 0 6px}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab{min-height:44px;display:flex}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-t{flex:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-n{font-size:15px}
@@ -118,6 +122,8 @@
 /* 768 to 1023: a names-only rail, one row per scene. */
 @media (min-width:768px) and (max-width:1023.98px){
   .ctd .ps--index{grid-template-columns:180px minmax(0,1fr)}
+  .ctd .ps--index .ps-ifoot{display:block;margin-top:auto}
+  .ctd .ps--index .ps-ifoot .ps-note{margin:0;padding:var(--s-3)}
   .ctd .ps--index .ps-list .ps-tab{height:48px;flex-direction:row;align-items:center;justify-content:flex-start;padding:0 var(--s-3);text-align:left}
   .ctd .ps--index .ps-tab-t{flex:1}
   .ctd .ps--index .ps-tab-n{display:block;font-size:14px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
