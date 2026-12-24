@@ -2216,7 +2216,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                   Copy. Copy's margin-left:auto keeps it at the right edge either way. */}
               <button
                 type="button"
-                className={`grd-copy${copied ? ' is-copied' : ''}`}
+                className={`grd-copy ui-ring${copied ? ' is-copied' : ''}`}
                 onClick={copyCode}
                 aria-label={copied ? 'Copied' : `Copy ${fmtLabel}`}
               >

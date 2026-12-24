@@ -1182,7 +1182,7 @@ function EmptySearchSteps({ query, onTry, onClear }) {
     <>
       <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
         {suggestIconQueries(query).filter((word) => word !== 'cold').slice(0, 6).map((word) => (
-          <button key={word} type="button" className="ig-try-chip" onClick={() => onTry(word)}>
+          <button key={word} type="button" className="ig-try-chip ui-ring" onClick={() => onTry(word)}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={builtinIconFor(word, set)?.d || GLASS} />
             </svg>
@@ -6628,7 +6628,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
           <div className="ig-try" role="group" aria-label="Popular searches" data-testid="ig-try">
             <span className="ig-try-label">Try</span>
             {POPULAR_ICON_QUERIES.map((word) => (
-              <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
+              <button key={word} type="button" className="ig-try-chip ui-ring" onClick={() => handleTrySynonym(word)}>{word}</button>
             ))}
           </div>
         )}
