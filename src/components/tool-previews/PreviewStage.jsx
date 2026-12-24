@@ -604,7 +604,7 @@ export default function PreviewStage({
 
   const flagNode = flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
-      <ToolIcon name={flagObj.tone === 'ok' ? 'check' : 'warning'} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">{flagShort}</span></span> : flagObj.text}
+      <ToolIcon name={flagObj.icon || (flagObj.tone === 'ok' ? 'check' : 'warning')} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">{flagShort}</span></span> : flagObj.text}
     </span>
   )
 

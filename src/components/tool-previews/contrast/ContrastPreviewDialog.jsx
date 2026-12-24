@@ -32,7 +32,7 @@ const SCENES = [
   { id: 'pricing', name: 'Pricing', subtitle: 'Bluedoor Rooms', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'alert', name: 'Alert', subtitle: 'Understorey', group: PRODUCT_GROUP, line2: 'Alert, toast, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextPageScene, jobs: TEXT_JOBS },
-  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormPageScene, jobs: FORM_JOBS },
+  { id: 'form', name: 'Form', subtitle: 'Ledgerly', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormPageScene, jobs: FORM_JOBS },
 ]
 
 const readCheck = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
@@ -74,7 +74,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     [theme, paletteColors],
   )
 
-  const legend = useMemo(() => legendRows(scene.jobs, ratio).map((r) => ({
+  // From 1280 the result beside the legend gives the ratio; below that the legend does, and the result is short.
+  const legend = useMemo(() => legendRows(scene.jobs, ratio).filter((r) => !roomy || r.key !== 'pair').map((r) => ({
     key: r.key,
     name: (
       <span className="ctd-lg" data-key={r.key}>
@@ -84,7 +85,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
       </span>
     ),
     swatch: 'transparent',
-  })), [scene, ratio])
+  })), [scene, ratio, roomy])
   const flagFull = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
   // From 768 to 1023 the footer is one row: a short flag on screen, the full sentence kept for
   // screen readers and the title.
@@ -149,7 +150,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           legendTitle="Parts in this scene"
           legendLabel="Parts"
           legend={legend}
-          flag={flag}
+          flag={!phoneLayout && wide && !roomy ? { ...flagFull, text: flagFull.short || 'Every part passes' } : flag}
           flagShort="Passes"
           note={NOTE}
         />

@@ -135,6 +135,8 @@
   .su-copy{grid-column:1 / span 6}
   .su-visual{grid-column:7 / -1}
   .su-copy h1{font-size:46px}
+  .su-copy{padding-top:32px}
+  .su-form{margin-top:32px}
   .su-fields{grid-template-columns:1fr}
   .su-dl{gap:24px}
   .su-stats{grid-template-columns:1fr;row-gap:12px}
@@ -155,7 +157,7 @@
 .is-narrow .su-visual{order:-1;padding:0}
 .is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
 /* A real phone: the photo gives way, so the first screen shows the pair in words, not a picture. */
-.ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(88px,calc(100dvh - 510px),260px)}
+.ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(72px,calc(100dvh - 526px),260px)}
 .is-narrow .su-stats{display:block;padding:16px var(--gut) 0}
 .is-narrow .su-stats p{display:none}
 .is-narrow .su-copy{padding:32px var(--gut) 48px}

@@ -119,6 +119,7 @@
 .cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
 .cc-swatch span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); }
 .cc-swatch[aria-pressed="true"] { background: var(--cc-chosen); }
+.cc .tf-strip .tf-b[aria-pressed="true"] { background: var(--cc-chosen); }
 .cc-lede a { color: var(--v3-ink); text-decoration: underline; text-underline-offset: 3px; }
 .cc-lede a:hover { text-decoration-thickness: 2px; }
 @media (pointer: coarse) { .cc-lede a { display: inline-block; padding-block: 11px; margin-block: -11px; } }
@@ -133,7 +134,7 @@
 .cc-start-dialog :is(button, a):focus-visible, .cc-levels-dialog a:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .cc-start-dialog button:active { transform: scale(.97); }
 @media (hover: hover) { .cc-start-dialog button:not([aria-pressed="true"], .ov-dialog-x):hover { background: var(--v3-l2); } }
-.cc-levels-dialog p { font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
+.cc-levels-dialog p { text-wrap: pretty; font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
 .cc-levels-dialog a { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--v3-ink); font-size: 14px; text-underline-offset: 3px; }
 @media (min-width: 1200px) { .cc .cc-start { margin-left: 16px; } .cc .cc-swap { margin-right: 8px; } }
 /* On a tablet the sliders take their own row, so each is long enough to aim. */

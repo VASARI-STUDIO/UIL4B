@@ -35,7 +35,7 @@ export default function FormPageScene({ fg, bg, ratio, theme, check, narrow, chr
           </div>
           <div className="fm-f" data-group="f-filled">
             <span className="fm-lab" {...p('text', TEXT)}>ABN</span>
-            <span className="fm-in" {...p('text edge', TEXT, EDGE)}>51 824 753 556</span>
+            <span className="fm-in" {...p('text edge', TEXT, EDGE)}>12 345 678 901</span>
           </div>
           <div className="fm-f" data-group="f-error">
             <span className="fm-lab" {...p('text', TEXT)}>Email for receipts</span>

@@ -22,7 +22,11 @@
 /* The outline goes round the page itself, so "More below" sits under it, not in an empty strip inside it. */
 .ctd .ps--index .ps-panes{outline:0}
 .ctd .ps--index .tp-stage{box-shadow:inset 0 0 0 1px var(--v3-hair)}
+.ctd .ps--index .tp-frame{gap:6px}
+.ctd .ps--index .ps-stagewrap:has(.tp-more-band){padding-bottom:12px}
 .ctd .ps--index .tp-more-band{padding-top:6px;align-items:center}
+.ctd .ps--phone .tp-more-band{padding-bottom:8px}
+.ctd .tp-viewport :is(h1,h2,h3){text-wrap:balance}
 /* One look for "chosen" in the window, clear in light and dark. */
 .ctd :is(.ps-seg button[aria-pressed="true"],.ps-list .ps-tab.is-on){background:color-mix(in srgb,var(--v3-ink) 12%,transparent);color:var(--v3-ink)}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
