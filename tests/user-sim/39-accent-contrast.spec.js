@@ -235,7 +235,7 @@ test.describe('accent-family text clears its AA floor', () => {
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'light',
     })
     const page = await ctx.newPage()
-    const failures = []
+    const failures = [], empty = []
     let measured = 0
     for (const route of ['/', '/plans', '/create/gradient', '/sitemap']) {
       await go(page, route)
@@ -244,10 +244,14 @@ test.describe('accent-family text clears its AA floor', () => {
       await page.waitForTimeout(150)
       const res = await page.evaluate(INK_WALK)
       measured += res.measured
+      if (res.walked < 20) empty.push(`${route} (${res.walked} text nodes in main)`)
       if (res.bad.length) failures.push(report(route, '390', res.bad))
     }
     await ctx.close()
-    expect(measured, 'no accent-family text was found to measure at 390px').toBeGreaterThan(10)
+    // The same guard as the loop above: each page must have arrived with its text. A low count of blue words is fine,
+    // but none at all would mean the walk no longer recognises accent ink.
+    expect(empty.join('\n'), 'routes with no text to walk at 390px').toBe('')
+    expect(measured, 'no accent-family text was found to measure at 390px').toBeGreaterThan(0)
     expect(failures.join('\n'), 'accent text under AA at 390px').toBe('')
   })
 

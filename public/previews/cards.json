@@ -41,7 +41,7 @@
     {
       "id": "icons",
       "label": "Icons & Emoji",
-      "blurb": "200,000 icons and every emoji, copy-ready",
+      "blurb": "114,000 icons with a free account, and every emoji",
       "tools": [
         "Icon Library",
         "Emoji Library"
@@ -60,10 +60,9 @@
     {
       "id": "ai",
       "label": "AI Tools",
-      "blurb": "Alt text and prompts, metered honestly",
+      "blurb": "Describes your images for screen readers",
       "tools": [
-        "Alt Text",
-        "Brand Starter"
+        "Alt Text"
       ]
     },
     {
