@@ -126,7 +126,7 @@ async function shrinkRaster(dataUrl) {
 const USE_COPY = {
   guidelines: {
     set: 'Used on the cover, the mark page, every brand ground and the clear-space rule.',
-    empty: 'Optional. It adds the mark, the mark on every brand ground, and the clear-space rule. Without one, those pages show a placeholder mark.',
+    empty: 'Optional. Without one, the logo pages show a placeholder mark.',
     grounds: true,
   },
   kit: {
@@ -235,8 +235,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
         </span>
       </div>
       <p className="exp-logo-note">
-        {ACCEPT_LABEL}, up to {MAX_LOGO_LABEL}. SVG is best: vector, sharp at any size, always fits.
-        {copy.grounds && ' Your mark is set on white, on black and on every palette colour, so give it a transparent background.'}
+        {ACCEPT_LABEL}, up to {MAX_LOGO_LABEL}. SVG is sharpest.
+        {copy.grounds && ' Use a transparent background.'}
       </p>
       {error && <p className="exp-logo-error" role="alert">{error}</p>}
       <input

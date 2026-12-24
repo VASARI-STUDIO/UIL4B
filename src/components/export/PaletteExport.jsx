@@ -168,6 +168,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           <div className="xk-opt">{desk ? [files, kits] : [kits, files]}</div>
         </section>
         <footer className="xk-ft">
+          <p className="xk-sr" role="status">{locked ? `${kit.name} comes with Pro.` : ''}</p>
           {locked ? (
             <section className="xk-gate" aria-labelledby="xk-gate-h">
               <p id="xk-gate-h" tabIndex={-1}>{kit.name} comes with Pro.</p>

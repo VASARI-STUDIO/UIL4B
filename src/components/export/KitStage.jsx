@@ -213,7 +213,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
             onClick={() => setOne(b.n)}
           >
             {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
-            <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
+            <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
           </button>
         ))}
       </div>
@@ -238,7 +238,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
-          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {yours && spread.includes(yours) ? 'Your colours, page ' : ''}{spread.join(' and ')}{!drawing && ` of ${count}`}</span></p>
+          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {spread.length > 1 ? 'Pages' : 'Page'} {spread.join(' and ')}{!drawing && ` of ${count}`}{yours > 0 && spread.includes(yours) && (spread.length > 1 ? `. Yours is ${yours}` : ', in your colours')}</span></p>
           {turn(1)}
         </div>
       )}

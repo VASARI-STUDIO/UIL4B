@@ -99,13 +99,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     return () => onStop(null)
   }, [one, view, onStop])
 
-  // Picking a locked kit moves focus to the prompt in the foot, as the prototype does.
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    if (locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
-  }, [locked, kit.id])
-
   // Focus on a view change: into the new view's heading, and back to the control the person came from when they leave it. The control
   // is remembered when a view opens (a page button is found again by its number, as the wall is drawn afresh).
   const opener = useRef(null)
@@ -126,6 +119,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       if (!root) return
       const o = opener.current
       const back = !viewKey || prev === 'one'
+      // The All pages / One page switch stays on screen, so it keeps the focus it was pressed with.
+      const on = document.activeElement
+      if (back && root.contains(on) && on.closest('.xk-seg[aria-label="View"]')) { opener.current = null; return }
       let to
       if (back) {
         opener.current = null
@@ -248,7 +244,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           <p>{wait ? error || LIMIT_LINE : failureMessage(error, web)}</p>
           <div className="xk-ways">
             <button type="button" className="xk-link" onClick={() => { runner.reset(); toPrimary() }}>Change file</button>
-            {!web && <button type="button" className="xk-link" onClick={() => { pickFile('web'); toPrimary() }}>Get the website instead</button>}
+            {!web && !wait && <button type="button" className="xk-link" onClick={() => { pickFile('web'); toPrimary() }}>Get the website instead</button>}
           </div>
           <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} onClick={go}>{wait || 'Try again'}</button>
         </>
@@ -311,6 +307,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 />
               </section>
               <footer className="xk-ft">
+                <p className="xk-sr" role="status">{showGate && !signingIn ? `${kit.name} comes with Pro.` : ''}</p>
                 {signingIn ? (
                   <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} /></div>
                 ) : (
