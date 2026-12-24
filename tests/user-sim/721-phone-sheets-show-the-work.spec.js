@@ -31,7 +31,7 @@ test('Tint: the ramp changes in view while its controls are open', async ({ page
 })
 
 // Seen to fail: show `.tsc-use` while the sheet is open, or put the sheet's least height back to 300px.
-for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) test(`Type Scale at ${width}x${height}: the largest step is in view above the open settings`, async ({ page }) => {
+for (const [width, height] of [[390, 701], [390, 664], [390, 645], [390, 600], [320, 600]]) test(`Type Scale at ${width}x${height}: the largest step is in view above the open settings`, async ({ page }) => {
   await page.setViewportSize({ width, height })
   watch(page, 'someone choosing a ratio on a phone')
   await go(page, '/create/type-scale')
@@ -43,6 +43,8 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) test(`Type S
     return (await box(sheet)).y - row.y
   }, { message: 'how much of the first step shows' }).toBeGreaterThanOrEqual(48)
   // Its sample is whole, not cut through the last line.
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  await page.waitForTimeout(400)
   const sample = await box(page.locator('.tsc-row-text--heading').first())
   expect(sample.y + sample.height, 'the sample ends above the sheet').toBeLessThanOrEqual((await box(sheet)).y)
 })

@@ -409,7 +409,7 @@
   .tsc-page:has(.tsc-sheet[data-open="true"]) .tsc-use { display: none; }
   /* Shorter still, with the browser's bars showing: the width tabs wait too, and the sheet gives up a little.
      Only upright: a phone on its side scrolls here, and a row that goes would move the page. */
-  @media (max-height: 640px) and (orientation: portrait) {
+  @media (max-height: 700px) and (orientation: portrait) {
     .tsc-page:has(.tsc-sheet[data-open="true"]) .tsc-width-bar { display: none; }
     .tsc-page { --tsc-sheet-min: 212px; }
   }
