@@ -4269,21 +4269,18 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .offline-banner svg{color:var(--warn);flex-shrink:0;margin-top:1px}
 .offline-banner-text{margin:0;font-size:var(--fs-13);line-height:1.55;color:var(--t1)}
 .offline-banner-text strong{color:var(--t0);font-weight:700}
-.bill-banner{position:fixed;left:max(20px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:flex-start;gap:10px;width:min(360px,calc(100vw - 40px));padding:14px 12px 14px 16px;background:var(--card);border:1px solid var(--bh);border-left:3px solid var(--t3);border-radius:var(--radius);box-shadow:var(--shadow-m);animation:bill-rise var(--dur-3) var(--ease-entrance)}
-.bill-banner--urgent{border-left-color:var(--err)}
+.bill-banner{position:fixed;left:max(20px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:flex-start;gap:10px;width:min(360px,calc(100vw - 40px));padding:14px 12px 14px 16px;background:var(--card);border:1px solid var(--bh);border-radius:var(--radius);box-shadow:var(--shadow-m);animation:bill-rise var(--dur-3) var(--ease-entrance)}
 .bill-banner-body{flex:1;min-width:0}
 .bill-banner-title{margin:0;font-size:var(--fs-13);font-weight:650;line-height:1.4;color:var(--t0)}
 .bill-banner--urgent .bill-banner-title{color:var(--err-strong)}
 .bill-banner-text{margin:4px 0 0;font-size:var(--fs-13);line-height:1.5;color:var(--t1)}
 .bill-banner-err{margin:6px 0 0;font-size:var(--fs-12);line-height:1.45;color:var(--err-strong)}
 .bill-banner-actions{display:flex;align-items:center;gap:12px;margin-top:11px;flex-wrap:wrap}
-/* The .btn-accent pair: --accent-mid under --accent-ink (5.18:1 light, 9.17:1
-   dark), --accent-text on hover (5.73 / 9.65). Bare --accent would be 4.14:1
-   at this 12.5px label, and --accent-strong is a literal a premium accent does
-   not reach. This banner tells someone their payment failed; it is the last
-   CTA in the product that should be hard to read. */
-.bill-banner-cta{padding:7px 14px;border-radius:var(--btn-radius);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-13);font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
-.bill-banner-cta:hover:not(:disabled){background:var(--accent-fill-hover);border-color:var(--accent-fill-hover);color:var(--accent-ink)}
+/* Quiet beside the page's own filled button, and filled only when a payment needs fixing. */
+.bill-banner-cta{padding:7px 14px;border-radius:var(--btn-radius);border:1px solid var(--bh);background:transparent;color:var(--t0);font-family:var(--font);font-size:var(--fs-13);font-weight:500;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
+.bill-banner-cta:hover:not(:disabled){background:var(--hvr)}
+.bill-banner--urgent .bill-banner-cta{background:var(--v3-ink);border-color:var(--v3-ink);color:var(--v3-on-ink)}
+.bill-banner--urgent .bill-banner-cta:hover:not(:disabled){background:var(--v3-ink-hover);border-color:var(--v3-ink-hover)}
 .bill-banner-cta:disabled{opacity:.6;cursor:progress}
 .bill-banner-link{font-size:var(--fs-13);font-weight:550;color:var(--t2);text-decoration:none}
 .bill-banner-link:hover{color:var(--t0);text-decoration:underline}
@@ -4301,6 +4298,12 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
    it instead of under it. The 74px in both leaves a toast its own row below. */
 @media (max-width:767px){
   html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
+  /* A thumb gets 44px. The cross keeps its place: its larger box runs into the card's own padding. */
+  .bill-banner-cta{min-height:44px;padding-inline:18px}
+  .bill-banner-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  .bill-banner-x{width:44px;height:44px;margin:-10px -8px -8px 0}
+  /* The buttons may run under the cross's column, so both fit one row at 320. */
+  .bill-banner-actions{margin-right:-46px}
 }
 html[data-reduced-motion="true"] .bill-banner{animation:none}
 @media (prefers-reduced-motion:reduce){

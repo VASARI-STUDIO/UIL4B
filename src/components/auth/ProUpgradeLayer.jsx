@@ -34,7 +34,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
   const state = priceState({ price, offers, selectedId: offer.id, retrying })
   const live = canCheckout(state)
   const other = offers.find((o) => o.id !== offer.id && o.amountLabel)
-  const copy = priceStateCopy(state, { currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: other?.label })
+  const copy = priceStateCopy(state, { surface: 'plans', currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: other?.label })
   const money = (n) => formatMoney(n, price.currency, { qualify: true })
   const waiting = state === 'loading' || state === 'retrying'
   const titleRef = useRef(null)
@@ -45,8 +45,9 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
   let line1 = ''
   let line2 = ''
   if (!live) {
-    line1 = copy.line1 || ''
-    line2 = copy.line2 || ''
+    // What went wrong first, then what it means for them.
+    line1 = copy.bar || copy.line1 || ''
+    line2 = (copy.bar ? copy.line1 : copy.line2) || ''
   }
   const ledger = live
     ? buildLedger({ months: offer.months, trialDays: offer.trialDays, total: offer.total, now: new Date(), locale: undefined, money })
@@ -68,9 +69,9 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
     retry()
   }
   const showAction = state !== 'no-currency'
-  const actionLabel = live
-    ? (offer.trialDays ? t('auth.proAuth.startTrial', { days: offer.trialDays }) : t('auth.proAuth.upgrade'))
-    : (waiting ? (copy.button || t('auth.proAuth.upgrade')) : copy.button)
+  // "Get Pro" is for a plan with no trial, so a trial plan keeps its own words while its price is checked.
+  const buyLabel = offer.trialDays ? t('auth.proAuth.startTrial', { days: offer.trialDays }) : t('auth.proAuth.upgrade')
+  const actionLabel = live ? buyLabel : (waiting ? (copy.button || buyLabel) : copy.button)
 
   return (
     <div className="auth-form-root pl-root" data-step="3">
@@ -121,7 +122,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
           </p>
         </div>
       ) : (
-        <div className="pl-lines" aria-live="polite">
+        <div className={`pl-lines${waiting ? '' : ' pl-lines--out'}`} aria-live="polite">
           {line1 && <p>{line1}</p>}
           {line2 && <p>{line2}</p>}
         </div>

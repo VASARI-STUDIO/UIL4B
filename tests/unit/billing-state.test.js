@@ -13,6 +13,7 @@ import {
   billingAlert, isWithinPastDueGrace, graceEndsAt, daysBetween,
   PAST_DUE_GRACE_MS, TRIAL_WARN_MS,
 } from '../../src/utils/billingState.js'
+import { billingOpenError } from '../../src/utils/hostedBillingNotice.js'
 import { planForUser, PAST_DUE_GRACE_MS as SERVER_GRACE_MS } from '../../api/_lib/plans.js'
 
 const DAY = 86_400_000
@@ -177,7 +178,7 @@ test('a trial that already ended never warns, even with the flag still set', () 
 
 // ── Scheduled cancellation ──────────────────────────────────────────────────
 
-test('a scheduled cancellation states the date and that nothing is deleted', () => {
+test('a scheduled cancellation states the date and that saved projects stay', () => {
   const alert = billingAlert({
     status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: NOW + 12 * DAY,
   }, { now: NOW })
@@ -187,7 +188,7 @@ test('a scheduled cancellation states the date and that nothing is deleted', () 
   // Downgrade genuinely does not delete anything (ProjectContext blocks new
   // saves only). The copy in BillingBanner.jsx must keep saying so.
   const banner = read('src/components/BillingBanner.jsx')
-  assert.ok(/Nothing is deleted/.test(banner),
+  assert.ok(/Your saved projects stay/.test(banner),
     'the cancel-scheduled copy must keep promising that saved work survives')
 })
 
@@ -283,4 +284,14 @@ test('daysBetween rounds up and never goes negative', () => {
   assert.equal(daysBetween(NOW, NOW + DAY + 1), 2)
   assert.equal(daysBetween(NOW, NOW + 1), 1)
   assert.equal(daysBetween(NOW, NOW - 5 * DAY), 0)
+})
+
+test('when billing will not open, only the server\'s own sentence is shown, never a library error', () => {
+  const ours = 'Billing could not be opened, so nothing about your plan has changed. Please try again in a moment.'
+  const fail = (message, extra) => billingOpenError(Object.assign(new Error(message), extra))
+  assert.equal(fail('Please contact support.', { status: 403, code: 'billing-unlinked' }), 'Please contact support.')
+  assert.equal(fail('Firebase: Error (auth/network-request-failed).', { code: 'auth/network-request-failed' }), ours)
+  assert.equal(fail('Portal failed (server returned 500)', { status: 500 }), ours)
+  assert.equal(fail('Not authenticated'), ours)
+  assert.equal(billingOpenError(undefined), ours)
 })

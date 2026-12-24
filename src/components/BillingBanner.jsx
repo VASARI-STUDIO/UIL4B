@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../contexts/SubscriptionContext'
+import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBillingNotice'
 
 // The front end for billing state the Stripe webhook has always collected and
 // nothing ever read. See src/utils/billingState.js for the rules; this file
@@ -51,7 +52,7 @@ function plural(n, one, many) {
 // Copy per alert kind. Every string states what happened, what it costs, and
 // what fixes it — in that order — because a billing notice that only says
 // "there was a problem" sends the user to support instead of to their card.
-function contentFor(alert) {
+function contentFor(alert, cancelled) {
   const { kind, daysLeft } = alert
   // A refund or chargeback. Deliberately does NOT say "update your card": the
   // money came back, which is a different situation from a card that declined,
@@ -86,7 +87,8 @@ function contentFor(alert) {
       title: daysLeft === 0
         ? 'Your free trial ends today'
         : `Your free trial ends in ${daysLeft} ${plural(daysLeft, 'day', 'days')}`,
-      body: on
+      // A cancelled trial is never charged, so it must not be told billing starts.
+      body: cancelled ? 'You cancelled it, so you won’t be charged. Your saved projects stay.' : on
         ? `Pro billing starts on ${on}. Cancel any time before then and you won’t be charged.`
         : 'Cancel any time before it ends and you won’t be charged.',
       cta: 'Manage billing',
@@ -96,22 +98,25 @@ function contentFor(alert) {
   const on = formatDate(alert.endsAt)
   return {
     title: on ? `Pro ends on ${on}` : 'Pro is scheduled to end',
-    body: 'Nothing is deleted — your saved projects stay. You just won’t be able to add new ones past the free limit.',
+    body: 'Your saved projects stay. After that, new ones follow Free’s limit.',
     cta: 'Keep Pro',
   }
 }
 
 export default function BillingBanner() {
-  const { billingAlert: alert, openPortal } = useSubscription()
+  const { billingAlert: alert, openPortal, subscription } = useSubscription()
   const navigate = useNavigate()
+  const hostedKey = useHostedBillingNotice()
   const [dismissedKey, setDismissedKey] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   if (!alert) return null
+  // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
+  if (alert.kind === 'cancel-scheduled' && hostedKey === alert.key) return null
   if (dismissedKey === alert.key || readDismissed(alert.key)) return null
 
-  const { title, body, cta } = contentFor(alert)
+  const { title, body, cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd))
   const urgent = alert.severity === 'urgent'
 
   const dismiss = () => {
@@ -142,7 +147,7 @@ export default function BillingBanner() {
       await openPortal()
     } catch (err) {
       setBusy(false)
-      setError(err?.message || 'Could not open billing. Try Settings → Plan and billing.')
+      setError(billingOpenError(err))
     }
   }
 

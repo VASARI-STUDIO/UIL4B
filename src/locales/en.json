@@ -558,7 +558,7 @@
     },
     "proAuth": {
       "title": "Create your account for Pro",
-      "sub": "Pro is attached to your account, so payment needs one.",
+      "sub": "Your account keeps Pro and your projects together.",
       "loginTitle": "Log in to continue",
       "planTitle": "Choose how you pay",
       "loggedInAs": "Logged in as {email}.",
@@ -567,7 +567,7 @@
       "yearlySave": "Yearly · {saving}",
       "cadence": "Billing",
       "startTrial": "Start {days}-day free trial",
-      "upgrade": "Upgrade to Pro",
+      "upgrade": "Get Pro",
       "figYear": "a year, or {perMonth} a month",
       "figMonth": "a month",
       "ledgerLabel": "What you pay and when",

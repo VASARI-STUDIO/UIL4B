@@ -10,6 +10,7 @@ import { FreeFigure, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
+import { billingOpenError, useHostBillingNotice } from '../utils/hostedBillingNotice'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
 import { digitRuns } from '../utils/digitRuns'
@@ -157,9 +158,40 @@ const ctaLabel = (offer) => (offer.trialDays ? `Start ${offer.trialDays}-day fre
 
 const SEG_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
+// Under "Pro ends on ..." in the Pro card: the button that undoes it. It makes the same
+// call as BillingBanner's, and mounting this is what tells the banner to stand down.
+function EndingNotice({ alertKey, line, openPortal, children }) {
+  useHostBillingNotice(alertKey)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const keep = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await openPortal()
+    } catch (err) {
+      setBusy(false)
+      setError(billingOpenError(err))
+    }
+  }
+  return (
+    <div className="pa-ending">
+      <div className="pa-ending-go">
+        <button type="button" className="hpl-btn hpl-go pa-go pa-go--plain" onClick={keep} aria-disabled={busy || undefined}>
+          <span>{busy ? 'Opening…' : 'Keep Pro'}</span>
+        </button>
+        {children}
+      </div>
+      {error && <p className="pa-ending-err" role="alert">{error}</p>}
+      <div className="pa-foot pa-foot--date"><p>{line}</p></div>
+    </div>
+  )
+}
+
 export default function Pricing() {
   const { user, loading: authLoading } = useAuth()
-  const { isPro, loading: subLoading, subscription } = useSubscription()
+  const { isPro, loading: subLoading, subscription, billingAlert, openPortal } = useSubscription()
   const location = useLocation()
   // Seeded from `?billing=`, validated against the options the switch can
   // show, so a stale `?billing=quarterly` falls back rather than putting the
@@ -324,6 +356,10 @@ export default function Pricing() {
   const onTrial = isPro && subscription?.status === 'trialing' && (trialEnd === null || trialEnd > openedAt)
   const ending = isPro && !!subscription?.cancelAtPeriodEnd
   const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
+
+  // The scheduled end is said in the card with its own Keep Pro (EndingNotice), so the floating
+  // notice does not cover the card it is about.
+  const endAlert = ending && endsOn && billingAlert?.kind === 'cancel-scheduled' ? billingAlert : null
 
   // The date stands where a price would: no amount is known, and the date is the news.
   const dateSay = endsOn ? ['Pro ends on', endsOn] : !ending && onTrial && trialEnd ? ['Free until', dayMonth(trialEnd)] : null
@@ -554,8 +590,7 @@ export default function Pricing() {
           </div>
           <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
           {switchByPrice && billingSwitch}
-          {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
-              no live price, and nothing when its record names no cadence. */}
+          {/* A Pro account has nothing to buy: it reads the plan it is on, or the date that plan ends. */}
           {isPro ? (
             <p className="pa-price"><span className="pa-amt pa-amt--word pa-amt--date"><span>{dateSay ? <>{dateSay[0]} <span className="pa-sentence">{dateSay[1]}</span></> : planName}</span></span></p>
           ) : (
@@ -573,12 +608,16 @@ export default function Pricing() {
         )}
         <PlanFigure />
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
+          {endAlert ? (
+            <EndingNotice key={endAlert.key} alertKey={endAlert.key} line={foot1} openPortal={openPortal}>{proCta}</EndingNotice>
+          ) : <>
           {hasAction && <div className="pa-cta">{proCta}</div>}
           <div key={`foot-${fxKey}`} className={`pa-foot${onTrial || ending ? ' pa-foot--date' : ''}${fx}`}>
             {/* A sentence that does not fit moves down whole. */}
             <p>{(foot1 ? foot1.split(/(?<=\.)\s+/) : []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
             <p>{foot2}</p>
           </div>
+          </>}
         </div>
       </div>
       <ProList collapsed={!allRows} />
