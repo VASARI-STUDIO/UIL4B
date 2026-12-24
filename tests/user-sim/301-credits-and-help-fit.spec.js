@@ -60,3 +60,15 @@ test.describe('help at 768', () => {
     expect((await grid.boundingBox()).width).toBeLessThanOrEqual(760)
   })
 })
+
+// Seen to fail: take the <span> out of the summary in Credits.jsx, and its words become three columns.
+test('at 1024 the line about the packages Firebase installs reads as one sentence', async ({ page }) => {
+  watch(page, 'someone checking the package credits on a small laptop')
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await go(page, '/credits')
+  const line = page.locator('.crd-more summary')
+  await line.evaluate((el) => { for (let d = el.parentElement.parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true })
+  await expect(line).toBeVisible()
+  expect(await line.evaluate((el) => el.childElementCount), 'one block of words').toBe(1)
+  expect((await line.boundingBox()).height).toBeLessThanOrEqual(56)
+})
