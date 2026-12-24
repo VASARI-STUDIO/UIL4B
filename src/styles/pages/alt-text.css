@@ -459,6 +459,8 @@ html[data-reduced-motion="true"] .alt-page .alt-swap .tl-ico { transition: none;
 @media (max-width: 767px) {
   .alt-page .alt-sheet-wrap, .alt-page .alt-brief-col { grid-template-columns: minmax(0, 1fr); }
   .alt-page .alt-seg { flex-wrap: wrap; }
+  .alt-page .ai-image-consent { container-type: inline-size; }
+  @container (max-width: 15em) { .alt-page .ai-image-consent a { white-space: normal; } }
   .alt-page .alt-row-problem { flex-wrap: wrap; }
   .alt-page .alt-row-problem > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 }

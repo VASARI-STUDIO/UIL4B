@@ -58,3 +58,17 @@ test('3D converter: a long file name with no spaces is shown whole', async ({ pa
   expect(box[0]).toBeLessThanOrEqual(1)
   expect(box[1]).toBeLessThanOrEqual(0)
 })
+
+test('SEO at 320: each tab holds its own words', async ({ page }) => {
+  watch(page, 'someone with large phone text')
+  await go(page, '/seo')
+  await doubleText(page)
+  const spilled = await page.locator('.seo-tab').evaluateAll((tabs) => tabs.filter((tab) => {
+    const range = document.createRange()
+    range.selectNodeContents(tab)
+    const words = range.getBoundingClientRect()
+    const box = tab.getBoundingClientRect()
+    return words.left < box.left || words.right > box.right || words.bottom > box.bottom
+  }).map((tab) => tab.textContent))
+  expect(spilled).toEqual([])
+})

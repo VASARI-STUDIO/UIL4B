@@ -456,6 +456,11 @@
 
 /* Large phone text. */
 @media (max-width: 767px) {
+  .seo-page .seo-tabs-box { container-type: inline-size; }
+  /* Three words no longer fit side by side, so the switch stands up. */
+  @container (max-width: 12em) {
+    .seo-page .seo-tabs { grid-template-columns: minmax(0, 1fr); border-radius: 26px; }
+  }
   .seo-page .seo-grid { container-type: inline-size; }
   @container (max-width: 17em) {
     .seo-page .seo-preview-head { flex-wrap: wrap; }

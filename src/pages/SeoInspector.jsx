@@ -58,24 +58,26 @@ export default function SeoInspector({ onCopy, toast }) {
   // and the page's h1; the three tools are a row of tabs under it.
   return (
     <ToolLayout className="seo-page" title={active.title} titleId="seo-title">
-      <div className="seo-tabs" role="tablist" aria-label="SEO tools">
-        {TABS.map(tp => (
-          <button
-            key={tp.id}
-            id={`seo-tab-${tp.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === tp.id}
-            /* Only the SELECTED tab names a panel: a panel that has not been
-               opened is not in the DOM, and an IDREF that resolves to nothing
-               is worse than none. */
-            aria-controls={tab === tp.id ? `seo-panel-${tp.id}` : undefined}
-            tabIndex={tab === tp.id ? 0 : -1}
-            className={`seo-tab${tab === tp.id ? ' is-active' : ''}`}
-            onClick={() => setTab(tp.id)}
-            onKeyDown={onTabKeyDown}
-          >{tp.label}</button>
-        ))}
+      <div className="seo-tabs-box">
+        <div className="seo-tabs" role="tablist" aria-label="SEO tools">
+          {TABS.map(tp => (
+            <button
+              key={tp.id}
+              id={`seo-tab-${tp.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === tp.id}
+              /* Only the SELECTED tab names a panel: a panel that has not been
+                 opened is not in the DOM, and an IDREF that resolves to nothing
+                 is worse than none. */
+              aria-controls={tab === tp.id ? `seo-panel-${tp.id}` : undefined}
+              tabIndex={tab === tp.id ? 0 : -1}
+              className={`seo-tab${tab === tp.id ? ' is-active' : ''}`}
+              onClick={() => setTab(tp.id)}
+              onKeyDown={onTabKeyDown}
+            >{tp.label}</button>
+          ))}
+        </div>
       </div>
 
       <p className="seo-about">{active.desc}</p>
