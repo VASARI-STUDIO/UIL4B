@@ -295,6 +295,29 @@ test.describe('who is asking, and what the money lines say', () => {
     }
   })
 
+  test('phone: the heading covers nothing at rest and stays beside the close button on scroll', async ({ browser }) => {
+    for (const size of [[390, 664], [320, 568]]) {
+      const { ctx, dialog } = await open(browser, size)
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      const box = (sel) => dialog.locator(sel).boundingBox()
+      const title = await box('.pg-title')
+      expect((await box('.pg-sub')).y, `the heading covers the line under it at ${size[0]}`).toBeGreaterThanOrEqual(title.y + title.height)
+      await dialog.locator('.pg-bd').evaluate((el) => { el.scrollTop = el.scrollHeight })
+      const after = await box('.pg-title')
+      const close = await box('.pg-x')
+      expect(Math.abs(after.y - title.y), 'the heading moved').toBeLessThanOrEqual(1)
+      expect(after.y + after.height, 'text can slide under the close button').toBeGreaterThanOrEqual(close.y + close.height - 1)
+      await ctx.close()
+    }
+  })
+
+  test('tablet: the lock line and every colour code show in full', async ({ browser }) => {
+    const { ctx, dialog } = await open(browser, [768, 1024])
+    const cut = await dialog.locator('.pg-lock span, .pg-hex span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))
+    expect(cut).toEqual([])
+    await ctx.close()
+  })
+
   test('reduced motion: the popup enters on opacity alone', async ({ browser }) => {
     const { ctx, page } = await context(browser, DESK, { reducedMotion: 'reduce' })
     await stubPrices(page)

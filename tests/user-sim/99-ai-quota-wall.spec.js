@@ -46,3 +46,20 @@ test('Pro at the wall is told when it resets, and is not sold the plan they have
   await expect(page.locator('.quota-msg')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(page.locator('.quota-link')).toHaveCount(0)
 })
+
+test('the wall never promises more than the month still holds', async ({ page }) => {
+  const { daily, monthly } = AI_LIMITS.free
+  await signIn(page, { plan: 'free' })
+  await page.route('**/api/ai', (route) => route.fulfill({
+    status: 429,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Daily limit reached', usage: { used: daily, limit: daily, monthUsed: monthly - 3, monthLimit: monthly } }),
+  }))
+  await go(page, '/create/alt-text')
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: 'dot.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+  })
+  await page.getByRole('button', { name: /^Write alt text/ }).filter({ visible: true }).first().click()
+  await expect(page.locator('.quota-msg--out')).toHaveText(/^Your next 3 AI generations arrive /)
+})

@@ -1765,7 +1765,7 @@ function ProVisual({ kind, src, plate, cellSrc }) {
     )
   }
   return (
-    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations are Pro.">
+    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations come with Pro.">
       <div className="vz-mini">
         {LINE_CORNERS.flatMap((c) => LINE_ENDS.map((o) => {
           const pro = isProLineStyle(o.v, c.v)

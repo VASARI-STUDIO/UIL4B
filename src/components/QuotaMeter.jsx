@@ -26,7 +26,8 @@ export default function QuotaMeter({ quota, className = '', planButton = false }
   const tone = blocked ? 'out' : 'low'
   let text
   if (blocked) {
-    text = nextAllowanceLine({ limit: bucket.limit, resetsAt, isMonth })
+    // The hook's line, which never promises a day more than the month still holds.
+    text = quota.message || nextAllowanceLine({ limit: bucket.limit, resetsAt, isMonth })
   } else {
     text = `${bucket.remaining} of ${bucket.limit} left ${when}.`
   }
