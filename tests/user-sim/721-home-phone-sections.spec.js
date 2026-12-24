@@ -296,6 +296,26 @@ test('a kit page that fails to load offers another try', async ({ browser }) => 
   await ctx.close()
 })
 
+test('a window crossing between computer and phone width swaps the sections without an error', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  for (let i = 0; i < 3; i += 1) {
+    await page.locator('.kb-strip').first().scrollIntoViewIfNeeded()
+    await page.setViewportSize({ width: 390, height: 664 })
+    await expect(page.locator('.pho-strip')).toBeAttached()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.locator('.pho-strip')).toHaveCount(0)
+    await homeSectionsLoaded(page)
+  }
+  // Mutation: drop the stripRef.current check from fit() in HomeKitBook.jsx.
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('the plans say what is free and what is Pro', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   const section = page.locator('#plans')
