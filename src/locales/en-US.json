@@ -53,7 +53,7 @@
     "switchToDark": "Switch to dark mode"
   },
   "cmd": {
-    "placeholder": "Search tools, jump to a page, or run an action…",
+    "placeholder": "Search tools and guides",
     "noResults": "No results for \"{query}\"",
     "recent": "Recent",
     "allTools": "All tools",
@@ -145,7 +145,7 @@
     },
     "emojiLibrary": {
       "label": "Emoji Library",
-      "description": "Browse and copy emojis organized by category."
+      "description": "Browse and copy emoji."
     }
   },
   "color": {

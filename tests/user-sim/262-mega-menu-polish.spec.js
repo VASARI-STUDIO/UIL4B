@@ -253,12 +253,12 @@ for (const theme of THEMES) {
 
 // ── 768: no drawer ───────────────────────────────────────────────────────────
 // The 768 hamburger and its 520px drawer were removed on purpose (one header): at 768 the destinations sit in the
-// bar and More, and a menu arrow opens the same panel as on desktop. This replaces the drawer's geometry guard.
+// bar, and a menu arrow opens the same panel as on desktop. This replaces the drawer's geometry guard.
 // Fixed in 322d0dd25: the panel now opens as one column at 768 to 899, so this is a plain test again.
 test('at 768 there is no menu button and the Tools arrow opens a panel that fits the screen', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, TABLET, 'light', '/discover')
   await expect(page.locator('.pnav-mobile'), 'no hamburger at 768').toBeHidden()
-  await expect(page.locator('.pnav-dest-arrow')).toHaveCount(2)
+  await expect(page.locator('.pnav-dest-arrow')).toHaveCount(3)
   await openMenu(page, TABLET, 'Create')
   const box = await page.locator('#pnav-mega').boundingBox()
   expect(box.x, 'inside the left edge').toBeGreaterThanOrEqual(0)

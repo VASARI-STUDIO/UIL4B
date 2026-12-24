@@ -78,6 +78,10 @@ const EXEMPT = [
   '.maint-head :: padding:var(--nav-top) max(clamp(16px,2vw,22px),env(safe-area-inset-right,0px)) 0 max(clamp(16px,2vw,22px),env(safe-area-inset-left,0px))',
   // The strip's own top. A strip offset by its own height walks down the page.
   '.notice-stack :: top:calc(var(--nav-top) + var(--nav-h))',
+  // An open header menu is joined to the bar's own edge and lies over the notice until it closes. At
+  // --chrome-h it would hang below the notice, cut off from the tab that opened it.
+  '.pnav-menu.mx-panel :: top:calc(var(--nav-top) + var(--nav-h))',
+  '.pnav-bridge.pnav-bridge :: top:calc(var(--nav-top) + var(--nav-h) - 2px)',
 ]
 
 test('--chrome-h folds the notice height into the nav offset', () => {

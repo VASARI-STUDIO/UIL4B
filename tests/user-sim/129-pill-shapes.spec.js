@@ -131,6 +131,9 @@ for (const width of [1440, 390]) {
       const selectors = route !== '/' ? listed : width === 390 ? [HEADER_SEARCH] : [...listed, HEADER_SEARCH]
       await go(page, route)
       for (const selector of selectors) {
+        if (route === '/' && selector === HEADER_SEARCH) {
+          await expect(page.locator(selector)).toBeVisible()
+        }
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})
         const found = await page.locator(selector).evaluateAll(measure, selector)
         if (!found.length) { missing.push(`${route} ${selector}`); continue }
@@ -146,7 +149,7 @@ for (const width of [1440, 390]) {
           // The icon bar's search sits inside the 56px bubble bar (7px padding, 1px border), so it is 40px, not the page search's 44px.
           if (selector === '.lbry-search' && route === '/create/icons') { bubbleHeights.add(f.height); continue }
           if (selector === '.lbry-search' && f.inV3Tray) { trayHeights.set(`${route} ${selector}`, f.height); trayBorders.add(f.border); continue }
-          if (SEARCH.has(selector)) searchBorders.add(f.border)
+          if (SEARCH.has(selector) && selector !== HEADER_SEARCH) searchBorders.add(f.border)
           if (selector === HEADER_SEARCH) {
             // A header search narrower than it is tall is the collapsed icon button.
             if (f.width <= f.height + 1) circles.push(`${route}: ${f.width}x${f.height}`)
@@ -176,10 +179,10 @@ for (const width of [1440, 390]) {
     expect([...toolbarSearchHeights], 'searches that sit on a tool toolbar')
       .toEqual(width === 1440 ? [['/create/font-gallery .lbry-search', TOOLBAR_SEARCH_H]] : [])
     expect(circles.filter((c) => c.split(': ')[1] !== `${CIRCLE}x${CIRCLE}`), 'the collapsed header search is a 44px circle').toEqual([])
-    // The header search: a 44px pill at 1440 (collapsed to the 44px circle at 390), one hairline.
+    // The header search: a 44px field with a hairline at 1440, the 44px circle at 390 (its hairline is transparent).
     expect([...headerHeights], 'the open header search height').toEqual(width === 1440 ? [HEADER_SEARCH_H] : [])
     expect(circles.length > 0, 'the header search is the circle exactly when the page is the phone width').toBe(width === 390)
-    expect([...headerBorders], 'the header search wears the outline hairline').toEqual(['1px solid'])
+    expect([...headerBorders], 'the header search field has one hairline').toEqual(['1px solid'])
     expect([...searchBorders], 'every bordered search carries the same hairline').toEqual(['1px solid'])
     expect([...new Set(familyColours.values())], `search border colours: ${JSON.stringify([...familyColours])}`).toHaveLength(1)
     expect([...new Set(familyFills.values())], `search fills: ${JSON.stringify([...familyFills])}`).toHaveLength(1)

@@ -37,7 +37,7 @@ test.describe('chip rows show there is more', () => {
 
 test.describe('header avatar on its own page', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: PHONE })
-  test('the capsule sits under the avatar and the hit area stays 44px', async ({ page }) => {
+  test('the edge of the disc marks the page and the hit area stays 44px', async ({ page }) => {
     watch(page, 'a signed-in person opening Settings on a phone')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -46,15 +46,13 @@ test.describe('header avatar on its own page', () => {
     await expect(btn).toBeVisible()
     const geo = await btn.evaluate((el) => {
       const box = el.getBoundingClientRect()
-      const after = getComputedStyle(el, '::after')
-      const before = getComputedStyle(el, '::before')
-      return { boxBottom: box.bottom, afterW: parseFloat(after.width), afterH: parseFloat(after.height), capsuleH: parseFloat(before.height), capsuleBottom: parseFloat(before.bottom) }
+      const disc = getComputedStyle(el.querySelector('.pnav-av'))
+      return { w: box.width, h: box.height, edge: disc.borderTopColor, width: disc.borderTopWidth, ink: getComputedStyle(el).color }
     })
-    expect(geo.afterW).toBeGreaterThanOrEqual(44)
-    expect(geo.afterH).toBeGreaterThanOrEqual(44)
-    expect(geo.capsuleH).toBe(3)
-    // bottom: -10px puts the capsule below the button's box, clear of the avatar.
-    expect(geo.capsuleBottom).toBeLessThan(0)
+    expect(geo.w).toBeGreaterThanOrEqual(44)
+    expect(geo.h).toBeGreaterThanOrEqual(44)
+    expect(geo.width).toBe('1px')
+    expect(geo.edge, 'the disc edge takes the ink colour on its own page').toBe(geo.ink)
   })
 })
 

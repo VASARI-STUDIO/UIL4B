@@ -9,7 +9,7 @@
 // MUTATIONS (each should fail the named test, then be put back):
 //   · In v3-shell.css change `.pnav{...height` / the bar's `--chrome-h` read: "the bar is 64px" fails.
 //   · Delete `.pnav-upgrade::before{...}`: "Start for free ... chroma ring" fails.
-//   · Show the keycap below 1100: "search ladder" fails.
+//   · Show the words below 1024: "search ladder" fails.
 //   · Change the 999px symbol-wordmark query to 939px: "wordmark" fails at 960.
 //   · Remove the `.skip-link` focus rule that brings it on screen: "skip link" fails.
 //   · Remove `aria-current` from the current phone tab (PhoneTabBar.jsx): "phone tab bar" fails.
@@ -38,10 +38,10 @@ const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect()
 const arrow = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name} menu"]`)
 
 test.describe('desktop bar at 1440', () => {
-  test('the bar is 64px, one row, with the logo, destinations, search, export and account in order', async ({ browser }) => {
+  test('the bar is 56px, one row, with the logo, destinations, search, export and account in order', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const bar = await box(page.locator('nav.pnav, .pnav').first())
-    expect(Math.round(bar.h)).toBe(64)
+    expect(Math.round(bar.h)).toBe(56)
     const xs = []
     for (const sel of ['.pnav-logo', '.pnav-dest-link >> nth=0', '.pnav-find', '.pnav-export', '.pnav-avatar-btn']) {
       xs.push((await box(page.locator(sel).first())).x)
@@ -128,8 +128,12 @@ test.describe('desktop bar at 1440', () => {
       await page.keyboard.press('Tab')
       order.push(await page.evaluate(() => {
         const el = document.activeElement
-        const cs = getComputedStyle(el)
-        return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none' }
+        // A word with a menu arrow is marked as one whole item, on the item itself.
+        const cs = getComputedStyle(el.matches('.pnav-dest--menu > .pnav-dest-link') ? el.parentElement : el)
+        // A menu arrow draws its mark around the arrow, not around its whole box.
+        const own = getComputedStyle(el, '::after')
+        const circle = own.content !== 'none' && own.borderTopStyle === 'solid' && parseFloat(own.borderTopWidth) >= 2 && parseFloat(own.width) >= 18
+        return { name: el.getAttribute('aria-label') || el.textContent.trim(), ring: circle || (parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none') }
       }))
     }
     expect(order.map((o) => o.name)).toEqual([expect.stringMatching(/UI L4B/), 'Tools', 'Tools menu', 'Discover', 'Discover menu'])
@@ -185,37 +189,34 @@ test.describe('desktop bar at 1440', () => {
         const kids = [...document.querySelectorAll('.pnav-inner > *')].map((e) => e.getBoundingClientRect())
         return { h: bar.height, right: Math.max(...kids.map((k) => k.right)), vw: innerWidth, sw: document.documentElement.scrollWidth }
       })
-      expect(Math.round(m.h), `bar height at ${w}`).toBe(64)
+      expect(Math.round(m.h), `bar height at ${w}`).toBe(56)
       expect(m.right, `content inside the bar at ${w}`).toBeLessThanOrEqual(m.vw + 0.5)
       expect(m.sw, `no sideways scroll at ${w}`).toBeLessThanOrEqual(m.vw)
     }
     await ctx.close()
   })
 
-  test('search ladder: keycap from 1140, text-only 1100 to 1139, icon below 1100', async ({ browser }) => {
+  test('search ladder: a field from 1024, icon alone below', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const read = async (w) => {
       await page.setViewportSize({ width: w, height: 900 })
       await page.waitForTimeout(120)
       return page.evaluate(() => {
         const f = document.querySelector('.pnav-find').getBoundingClientRect()
-        const k = document.querySelector('.pnav-find-kbd')
         const t = document.querySelector('.pnav-find-text')
-        return { w: f.width, kbd: !!k && getComputedStyle(k).display !== 'none', text: !!t && getComputedStyle(t).display !== 'none' }
+        return { w: f.width, h: f.height, text: !!t && getComputedStyle(t).display !== 'none' }
       })
     }
-    const a = await read(1440); expect(a.kbd, 'keycap at 1440').toBe(true); expect(a.text).toBe(true)
-    const wide = a.w
-    const b = await read(1099)
-    expect(b.kbd, 'no keycap below 1100').toBe(false)
-    expect(b.w, 'the field narrows as the ladder steps down').toBeLessThan(wide)
-    const c = await read(900)
-    expect(c.text, 'icon only at 900').toBe(false)
-    expect(Math.round(c.w), 'the icon button is the 44px target').toBeGreaterThanOrEqual(36)
+    for (const w of [1440, 1100, 1024]) expect((await read(w)).text, `the word shows at ${w}`).toBe(true)
+    for (const w of [1023, 768]) {
+      const icon = await read(w)
+      expect(icon.text, `icon only at ${w}`).toBe(false)
+      expect([Math.round(icon.w), Math.round(icon.h)], `a 44px target at ${w}`).toEqual([44, 44])
+    }
     await ctx.close()
   })
 
-  test('wordmark: the symbol shows from 768 to 999, the full lockup from 1000', async ({ browser }) => {
+  test('wordmark: the symbol shows from 768 to 899, the full lockup from 900', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     const shown = async (w) => {
       await page.setViewportSize({ width: w, height: 900 })
@@ -225,8 +226,8 @@ test.describe('desktop bar at 1440', () => {
         narrow: getComputedStyle(document.querySelector('.pnav-word .brand-logo-narrow')).display !== 'none',
       }))
     }
-    expect(await shown(960)).toEqual({ wide: false, narrow: true })
-    expect(await shown(1000)).toEqual({ wide: true, narrow: false })
+    expect(await shown(899)).toEqual({ wide: false, narrow: true })
+    expect(await shown(900)).toEqual({ wide: true, narrow: false })
     await ctx.close()
   })
 

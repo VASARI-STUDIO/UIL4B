@@ -18,7 +18,7 @@
 // The footer rows hold hand-checked values (11px mono, 700, margin 0 0 3px,
 // line-height 1.65 x 11px), not values read back from the stylesheet.
 import { test, expect } from './base.js'
-import { go, homeSectionsLoaded, signIn, watch } from './helpers.js'
+import { go, signIn, watch, pastPageSearch } from './helpers.js'
 
 const SIZES = [
   { name: '390 touch', width: 390, height: 844, touch: true },
@@ -117,6 +117,9 @@ for (const size of SIZES) {
         // focus into it, so the press is released off the control: the press
         // focuses it (as a pointer does) and no click follows.
         const search = page.locator('.pnav-find')
+        // On Home it shows once the page's own search has scrolled away.
+        if (await page.locator('.hcmd').count()) await pastPageSearch(page)
+        await expect(search).toBeVisible()
         const box = await search.boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await page.mouse.down()
@@ -237,6 +240,13 @@ for (const size of SIZES) {
       if (size.touch) await trigger.tap()
       else await trigger.click()
       const name = 'Account and settings'
+      // A phone opens the one account sheet instead, the same as the You tab.
+      if (size.width < 768) {
+        await expect(page.getByRole('dialog', { name: 'Your account', exact: true })).toBeVisible()
+        await expect(page.locator('#pnav-account-pop')).toHaveCount(0)
+        await ctx.close()
+        return
+      }
       const pop = page.locator('#pnav-account-pop')
       await expect(pop).toBeVisible()
       await expect(pop).toHaveAttribute('role', 'group')
@@ -265,15 +275,14 @@ const TAB_ROUTES = [
   { url: '/projects', current: 'Dashboard' },
   { url: '/create/palette', current: 'Tools' },
   { url: '/discover', current: 'Discover' },
-  { url: '/settings', current: null },
+  { url: '/settings', current: 'You' },
 ]
 for (const account of [FREE, PRO]) {
   for (const { url, current } of TAB_ROUTES) {
-    test(`on ${url} ${current ? `only the ${current} tab is current` : 'no tab is current'}, ${account.name}`, async ({ browser }) => {
+    test(`on ${url} only the ${current} tab is current, ${account.name}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, PHONE, account, url)
       await expect(page.locator('.pnav-tabs')).toBeVisible()
-      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(current ? 1 : 0)
-      if (!current) { await expect(page.locator('.pnav-tab.is-current')).toHaveCount(0); await ctx.close(); return }
+      await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveCount(1)
       await expect(page.locator('.pnav-tab[aria-current="page"]')).toHaveText(current)
       await expect(page.locator('.pnav-tab.is-current')).toHaveText(current)
       await ctx.close()
@@ -304,29 +313,4 @@ for (const size of SIZES) {
       await ctx.close()
     })
   }
-}
-
-// ── menu hash jump (the More menu, below 1100) ──────────────────────────────
-{
-  const size = SIZES[1]
-  test(`a same-page section link in More lands focus on the section at ${size.name}`, async ({ browser }) => {
-    const { ctx, page } = await openPage(browser, size, SIGNED_OUT, '/')
-    await homeSectionsLoaded(page)
-    await page.locator('.pnav-dest-link--more').click()
-    await page.locator('#pnav-more-pop').getByRole('link', { name: 'Try the tools' }).click()
-    await expect(page.locator('#pnav-more-pop')).toHaveCount(0)
-    // The section itself does come on screen (this part holds today).
-    await expect.poll(() => page.evaluate(() => {
-      const r = document.querySelector('#try').getBoundingClientRect()
-      return r.top < innerHeight && r.bottom > 0
-    }), { message: 'the Try the tools section is not on screen' }).toBe(true)
-    // Focus lands on the section's heading, and the heading is on screen.
-    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName === 'H2' && !!document.activeElement.closest('#try')),
-      { message: 'focus did not land on the Try the tools heading', timeout: 3000 }).toBe(true)
-    await expect.poll(() => page.evaluate(() => {
-      const r = document.activeElement.getBoundingClientRect()
-      return r.top >= 0 && r.bottom <= innerHeight
-    }), { message: 'the heading is not on screen' }).toBe(true)
-    await ctx.close()
-  })
 }
