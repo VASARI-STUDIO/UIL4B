@@ -493,6 +493,31 @@ test.describe('home converter tabs', () => {
     await expect(link).toHaveAttribute('href', '/create/file-converter')
   })
 
+  for (const [what, picks, carried] of [['a damaged photo', ['broken.jpg'], 0], ['a damaged photo, then a text file', ['broken.jpg', 'notes.txt'], 0], ['a good photo', ['good.png'], 1]]) {
+    test(`${what}: only a photo that opened goes on to the full tool`, async ({ page }) => {
+      const FILES = {
+        'broken.jpg': { mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+        'notes.txt': { mimeType: 'text/plain', buffer: Buffer.from('notes') },
+        'good.png': { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') },
+      }
+      watch(page, PERSONA)
+      await go(page, '/')
+      await homeSectionsLoaded(page)
+      await openTool(page, 3)
+      const tool = page.locator('#ht-s-3')
+      for (const name of picks) {
+        await tool.locator('input[type="file"]').first().setInputFiles({ name, ...FILES[name] })
+        await expect(tool.locator('.ht-cvt')).toContainText(carried ? 'larger' : /open|JPG|PNG/)
+        await page.waitForTimeout(400)
+      }
+      await tool.locator('.ht-go').click()
+      await expect(page).toHaveURL(/file-converter/)
+      await expect(page.locator('[class^="fc-"]').first()).toBeVisible()
+      // Mutation: hand on pick.file in useTryMeasure.js whether or not it opened.
+      await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(carried)
+    })
+  }
+
   test('each tab draws its own preview in place of the Image card', async ({ page }) => {
     watch(page, PERSONA)
     await go(page, '/')

@@ -57,7 +57,7 @@ export default function ConverterTool() {
   const quality = QUALITIES[qi]
   const [fmtName, type] = FORMATS[fmt]
   const png = type === 'image/png'
-  const { pick, failed, src, out, takeImage } = useTryMeasure({ near, source: SOURCE, format: type, quality, limit: LIMITS[lim] })
+  const { pick, file, failed, src, out, takeImage } = useTryMeasure({ near, source: SOURCE, format: type, quality, limit: LIMITS[lim] })
 
   const before = src?.before ?? null
   // A reading counts only for the format and size it was encoded at.
@@ -84,8 +84,8 @@ export default function ConverterTool() {
   // quality on screen as its starting settings. The slot is staged only when this
   // tab will navigate (a modified click opens a tab that would never read it).
   const carry = (e) => {
-    if (!pick?.file || !navigatesThisTab(e)) return
-    setImageHandoff([pick.file], {
+    if (!file || !navigatesThisTab(e)) return
+    setImageHandoff([file], {
       resolution: 'original',
       format: type,
       compression: png ? 'lossless' : quality >= 90 ? 'high' : 'balanced',
