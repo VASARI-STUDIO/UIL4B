@@ -300,7 +300,7 @@ test('the CTA number is derived from the data, never written as a literal', () =
   const PAGE_CALLS = {
     'src/pages/PaletteGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
     'src/pages/GradientGallery.jsx': [/countGallery\(rows, split,/, /opens=\{opens\}/],
-    'src/components/prompt/PromptGate.jsx': [/copy\.pro\.heading\(more\)/, /copy\.anon\.heading\(accountOpens\)/],
+    'src/components/prompt/PromptGate.jsx': [/copy\.pro\.heading\(more\)/, /copy\.anon\.heading\(accountOpens - shown\)/],
   }
   for (const [file, patterns] of Object.entries(PAGE_CALLS)) {
     const src = stripComments(read(file))
