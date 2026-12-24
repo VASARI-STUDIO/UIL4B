@@ -177,7 +177,7 @@ for (const { width, height } of WIDTHS) {
     const shelvesNormal = await page.locator('[id^="pl-shelf-"]').evaluateAll((els) => els.map((e) => e.id))
     expect(shelvesNormal.length, 'the control page has shelves to compare').toBeGreaterThan(3)
     const normalPad = await page.locator('main#main').evaluate((el) => parseFloat(getComputedStyle(el).paddingTop))
-    // The nav gap is --nav-h: 64 from 768 up, 56 on a phone.
+    // The nav gap is --nav-h: 56 at every width.
     const navH = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')))
     expect(navH, 'the normal page declares its nav height').toBeGreaterThanOrEqual(56)
 

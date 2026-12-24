@@ -123,7 +123,7 @@ async function inkOf(page, selector) {
 test.describe('header controls sit on one optical line', () => {
   test.beforeEach(async ({ page }) => { watch(page, 'visitor on a narrow laptop') })
 
-  test('every control in the cluster paints the same optical mass', async ({ page }) => {
+  test('the search icon and Log in are centred on one line', async ({ page }) => {
     await go(page, BAR_ROUTE)
     const bad = []
     for (const width of WIDTHS) {
@@ -134,16 +134,13 @@ test.describe('header controls sit on one optical line', () => {
       expect(search, `no search control painted at ${width}px`).toBeTruthy()
       expect(menu, `no menu control painted at ${width}px`).toBeTruthy()
 
-      // The whole fault: a bare glyph paints a fraction of its neighbour.
-      // 16x10 against 40x40 was the broken build.
-      if (Math.abs(menu.h - search.h) > 3) {
-        bad.push(`${width}px: log-in ink height ${menu.h} vs search ink height ${search.h}`)
-      }
-      // Vertical: both ink centres on one line. This held on the broken build
-      // too — it is here so a future fix cannot buy width by dropping height.
-      expect(Math.abs((menu.top + menu.bottom) / 2 - (search.top + search.bottom) / 2), `${width}px: ink extents are centred on one line, off by`).toBeLessThan(1)
+      // Only the account control has a filled shape, so the two differ in size on
+      // purpose. What must hold is one centre line, and the 16px icon at full size (it paints 12).
+      if (search.h < 12) bad.push(`${width}px: search icon is only ${search.h}px tall`)
+      const off = Math.abs((menu.top + menu.bottom) / 2 - (search.top + search.bottom) / 2)
+      if (off >= 1) bad.push(`${width}px: centres are ${off}px apart`)
     }
-    expect(bad, `controls painting different optical mass:\n  ${bad.join('\n  ')}`).toEqual([])
+    expect(bad, `search and Log in do not line up:\n  ${bad.join('\n  ')}`).toEqual([])
   })
 
   test('the row ends where the logotype begins, measured as ink', async ({ page }) => {

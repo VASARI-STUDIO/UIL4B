@@ -33,6 +33,8 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
   const [pick, setPick] = useState(null)
   // false, or why it failed: 'type' for a file that isn't a picture, 'open' for one that won't open.
   const [failed, setFailed] = useState(false)
+  // Whether the picked photo itself won't open. It outlasts `failed`, which a later rejected file replaces.
+  const [broken, setBroken] = useState(false)
   // { w, h, before } for the image being measured, and the latest AFTER reading.
   const [src, setSrc] = useState(null)
   const [out, setOut] = useState(null)
@@ -60,9 +62,9 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
       if (cancelled) return
       // A zero-size image, or one past the browser's canvas limit, cannot be
       // measured; it reports as unsupported rather than waiting for a figure.
-      if (!img.naturalWidth || !img.naturalHeight || !before) { setSrc(null); setFailed('open'); return }
+      if (!img.naturalWidth || !img.naturalHeight || !before) { setSrc(null); setFailed('open'); setBroken(!!pick); return }
       setSrc({ w: img.naturalWidth, h: img.naturalHeight, before })
-    }).catch(() => { if (!cancelled) { setSrc(null); if (pick) setFailed('open') } })
+    }).catch(() => { if (!cancelled) { setSrc(null); if (pick) { setFailed('open'); setBroken(true) } } })
     return () => { cancelled = true }
   }, [near, pick, source])
 
@@ -74,7 +76,10 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
       const canvas = limited(canvasRef.current, limit)
       const size = await encode(canvas, format, format === 'image/png' ? undefined : quality / 100)
       if (cancelled) return
-      if (size == null) { setFailed('open'); return }
+      if (size == null) { setFailed('open'); setBroken(true); return }
+      // A photo too large for one format can still be saved in the next.
+      setBroken(false)
+      setFailed((was) => (was === 'open' ? false : was))
       setOut({ size, type: format, limit, w: canvas.width, h: canvas.height })
     }, 150)
     return () => { cancelled = true; clearTimeout(timer) }
@@ -87,8 +92,12 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
     setOut(null)
     setSrc(null)
     setFailed(false)
+    setBroken(false)
     setPick({ name: file.name, size: file.size, url: URL.createObjectURL(file), file })
   }
 
-  return { pick, failed, src, out, takeImage }
+  // The chosen photo, to go with a link to the full tool; null when it won't open.
+  const file = broken ? null : pick?.file ?? null
+
+  return { pick, file, failed, src, out, takeImage }
 }

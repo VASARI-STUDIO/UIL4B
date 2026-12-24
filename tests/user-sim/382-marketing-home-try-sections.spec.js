@@ -493,6 +493,53 @@ test.describe('home converter tabs', () => {
     await expect(link).toHaveAttribute('href', '/create/file-converter')
   })
 
+  for (const [what, picks, carried] of [['a damaged photo', ['broken.jpg'], 0], ['a damaged photo, then a text file', ['broken.jpg', 'notes.txt'], 0], ['a good photo', ['good.png'], 1]]) {
+    test(`${what}: only a photo that opened goes on to the full tool`, async ({ page }) => {
+      const FILES = {
+        'broken.jpg': { mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+        'notes.txt': { mimeType: 'text/plain', buffer: Buffer.from('notes') },
+        'good.png': { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') },
+      }
+      watch(page, PERSONA)
+      await go(page, '/')
+      await homeSectionsLoaded(page)
+      await openTool(page, 3)
+      const tool = page.locator('#ht-s-3')
+      for (const name of picks) {
+        await tool.locator('input[type="file"]').first().setInputFiles({ name, ...FILES[name] })
+        await expect(tool.locator('.ht-cvt')).toContainText(carried ? 'larger' : /open|JPG|PNG/)
+        await page.waitForTimeout(400)
+      }
+      // The words agree with what is handed on. Mutation: test `pick` in place of `file` in ConverterTool.jsx.
+      await expect(tool.getByText(/Your photo carries over as/).filter({ visible: true })).toHaveCount(carried)
+      await tool.locator('.ht-go').click()
+      await expect(page).toHaveURL(/file-converter/)
+      await expect(page.locator('[class^="fc-"]').first()).toBeVisible()
+      // Mutation: hand on pick.file in useTryMeasure.js whether or not it opened.
+      await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(carried)
+    })
+  }
+
+  test('a photo one format cannot save works again in the next', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.toBlob
+      HTMLCanvasElement.prototype.toBlob = function (done, type, q) { return type === 'image/jpeg' ? done(null) : real.call(this, done, type, q) }
+    })
+    watch(page, PERSONA)
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await openTool(page, 3)
+    const tool = page.locator('#ht-s-3')
+    await tool.locator('input[type="file"]').first().setInputFiles({ name: 'good.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') })
+    const line = tool.getByText(/Your photo carries over as/).filter({ visible: true })
+    await expect(line).toHaveCount(1)
+    await tool.getByRole('radio', { name: 'JPEG' }).filter({ visible: true }).first().click()
+    await expect(line, 'a photo that failed is still promised').toHaveCount(0)
+    await tool.getByRole('radio', { name: 'PNG' }).filter({ visible: true }).first().click()
+    // Mutation: drop setBroken(false) after the encode in useTryMeasure.js.
+    await expect(line).toHaveCount(1)
+  })
+
   test('each tab draws its own preview in place of the Image card', async ({ page }) => {
     watch(page, PERSONA)
     await go(page, '/')
