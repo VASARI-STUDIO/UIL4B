@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -6,11 +6,31 @@ import { useCloseOnBack, useInertBehind } from '../../../hooks/useCloseOnBack'
 import { samplePageUrl } from '../../../config/exportKitMenu'
 
 // EVERY PAGE OF ONE KIT, full width, one under the other. Closes with its button, Escape or the
-// phone's own Back. The count follows the page at the middle of the screen.
+// phone's own Back. The count follows the page at the middle of the screen. A tap makes a page large
+// enough to read, about the point tapped, to be moved sideways; another tap puts it back.
+
+const LARGE = 2.8
 
 function KitPage({ kit, n, total }) {
   const [state, setState] = useState('')
   const [tries, setTries] = useState(0)
+  const [large, setLarge] = useState(false)
+  const frame = useRef(null)
+  const tapped = useRef(null)
+  useLayoutEffect(() => {
+    if (!tapped.current) return
+    const { x, y } = tapped.current
+    tapped.current = null
+    const by = large ? LARGE - 1 : 1 / LARGE - 1
+    frame.current.scrollLeft = large ? x * by : 0
+    frame.current.parentElement.scrollTop += y * by
+  }, [large])
+  const onTap = (e) => {
+    const box = frame.current.getBoundingClientRect()
+    // A key press has no point: the page's own top left corner stays put.
+    tapped.current = e.detail ? { x: e.clientX - box.left, y: e.clientY - box.top } : { x: 0, y: 0 }
+    setLarge(!large)
+  }
   const name = kit.sample.names[n - 1]
   if (state === 'failed') {
     return (
@@ -22,16 +42,21 @@ function KitPage({ kit, n, total }) {
   }
   const src = samplePageUrl(kit, '16x9', n)
   return (
-    <img
-      className="phv-page"
-      src={tries ? `${src}?try=${tries}` : src}
-      alt={`${kit.name}, page ${n} of ${total}: ${name}`}
-      width="1280"
-      height="720"
-      loading={n < 4 ? 'eager' : 'lazy'}
-      decoding="async"
-      onError={() => setState('failed')}
-    />
+    <div className="phv-frame" ref={frame} data-large={large || undefined} style={{ '--large': LARGE }}>
+      <button type="button" aria-pressed={large} onClick={onTap}>
+        <span className="sr-only">Make larger: </span>
+        <img
+          className="phv-page"
+          src={tries ? `${src}?try=${tries}` : src}
+          alt={`${kit.name}, page ${n} of ${total}: ${name}`}
+          width="1280"
+          height="720"
+          loading={n < 4 ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={() => setState('failed')}
+        />
+      </button>
+    </div>
   )
 }
 
@@ -45,8 +70,9 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
   const onScroll = (e) => {
     const box = e.currentTarget
     const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 2
-    const step = box.scrollHeight / total
-    setAt(end ? total : box.scrollTop < 8 ? 1 : Math.min(total, Math.floor((box.scrollTop + box.clientHeight / 2) / step) + 1))
+    const middle = box.scrollTop + box.clientHeight / 2
+    const here = [...box.children].filter((el) => el.offsetTop - box.offsetTop <= middle).length
+    setAt(end ? total : box.scrollTop < 8 ? 1 : here)
   }
   return createPortal(
     <div className="phv" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
@@ -60,7 +86,7 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
       <div className="phv-pages" role="group" aria-label={`${kit.name} pages`} tabIndex={0} onScroll={onScroll}>
         {kit.sample.names.map((name, i) => <KitPage key={name} kit={kit} n={i + 1} total={total} />)}
       </div>
-      <footer><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
+      <footer><p>Tap a page to read it up close.</p><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
     </div>,
     document.body,
   )

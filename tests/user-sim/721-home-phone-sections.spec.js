@@ -59,6 +59,24 @@ test('the demo moves on by itself, stops on Pause, and stays on a chosen tab', a
   await ctx.close()
 })
 
+test('every colour the demo shows has a name that fits its column', async ({ browser }) => {
+  const { ctx, page } = await phone(browser, { width: 320, loaded: false })
+  await page.getByRole('tab', { name: 'Palette' }).tap()
+  const seen = new Set()
+  // Mutation: change a hue in PhoneDemo.jsx without naming its colours.
+  for (let i = 0; i < 30 && seen.size < 3; i += 1) {
+    const now = await page.locator('.phd-cols > *').evaluateAll((els) => els.map((el) => {
+      const b = el.querySelector('b')
+      return { name: b?.textContent || '', fits: Boolean(b) && b.getClientRects().length === 1 && b.scrollWidth <= b.clientWidth && b.offsetHeight < 24 }
+    }))
+    expect(now.filter((c) => !c.name || !c.fits), 'a column has no name, or a cut one').toEqual([])
+    seen.add(now[1].name)
+    await page.waitForTimeout(400)
+  }
+  expect([...seen].sort()).toEqual(['Amber', 'Ink', 'Teal'])
+  await ctx.close()
+})
+
 test('with reduced motion the demo starts paused and one name is already lit', async ({ browser }) => {
   const { ctx, page } = await phone(browser, { reducedMotion: 'reduce' })
   await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible()
@@ -162,9 +180,12 @@ test('a photo that won’t open leaves the sample in place and says what to try'
   await expect(panel.locator('.pho-res')).toContainText('smaller', { timeout: 15000 })
   await panel.locator('input[type="file"]').setInputFiles({ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') })
   await expect(panel.locator('.pho-res')).toContainText('That file won’t open')
+  await expect(panel.locator('.pho-res')).toContainText('too large or damaged')
   // Mutation: draw the picked photo whether or not it opened.
   await expect(panel.locator('img.pho-photo')).toHaveAttribute('alt', /riders/)
   expect(await panel.locator('img.pho-photo').evaluate((el) => el.naturalWidth), 'a broken picture is on show').toBeGreaterThan(0)
+  await panel.locator('input[type="file"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') })
+  await expect(panel.locator('.pho-res')).toContainText('Try a JPG, PNG or WebP')
   await ctx.close()
 })
 
@@ -219,6 +240,27 @@ test('a kit opens on every one of its pages, and closes by its button, Escape an
     await expect(dialog).toHaveCount(0)
     expect(new URL(page.url()).pathname, 'closing the kit left the page').toBe('/')
   }
+  await ctx.close()
+})
+
+test('a tap makes a kit page large about the point tapped, and another puts it back', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.locator('.pho-strip button').nth(1).tap()
+  const frame = page.locator('.phv-frame').nth(1)
+  await expect(frame).toBeVisible()
+  const small = await frame.boundingBox()
+  const press = { x: small.x + 300, y: small.y + 100 }
+  await page.touchscreen.tap(press.x, press.y)
+  await expect(frame.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
+  // The same spot of the page is still under the finger. Mutation: drop the scroll in KitPage's effect.
+  const at = await frame.locator('img').boundingBox()
+  expect(at.width).toBeGreaterThan(small.width * 2.5)
+  expect(Math.abs((press.x - at.x) / at.width - 300 / small.width), 'it moved sideways').toBeLessThan(0.01)
+  expect(Math.abs((press.y - at.y) / at.height - 100 / small.height), 'it moved up or down').toBeLessThan(0.01)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page itself scrolls sideways').toBe(390)
+  await page.touchscreen.tap(press.x, press.y)
+  await expect(frame.getByRole('button')).toHaveAttribute('aria-pressed', 'false')
+  expect((await frame.locator('img').boundingBox()).width).toBe(small.width)
   await ctx.close()
 })
 

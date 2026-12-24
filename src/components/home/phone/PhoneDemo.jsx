@@ -19,6 +19,12 @@ const BEATS = 3
 const BEAT_MS = 1700
 // The hues the palette shows between returns to the kit's own five colours.
 const HUES = [null, 24, 158]
+// Those hues' colours, named in one short word each: a column is 50px wide on the smallest phone.
+const NAMES = {
+  ...COLOUR_NAMES,
+  '#9F4C49': 'Brick', '#CF7A3D': 'Amber', '#FC98D4': 'Pink', '#FFE5DE': 'Blush', '#351C1A': 'Cocoa',
+  '#1E7C50': 'Fern', '#1BA79F': 'Teal', '#B5CA4E': 'Lime', '#D9F2E7': 'Mint', '#112A1C': 'Pine',
+}
 const ICONS = KIT_ICONS.slice(0, 12)
 const FACES = [
   { name: 'Instrument Sans', family: "'Instrument Sans', sans-serif" },
@@ -43,13 +49,13 @@ function Palette({ beat }) {
           key={ROLES[i]}
           type="button"
           aria-pressed={locked[i]}
-          aria-label={`${locked[i] ? 'Unlock' : 'Lock'} ${COLOUR_NAMES[hex] || ROLES[i]}, ${hex}`}
+          aria-label={`${locked[i] ? 'Unlock' : 'Lock'} ${NAMES[hex] || ROLES[i]}, ${hex}`}
           style={{ background: hex, color: inkOn(hex) }}
           onClick={() => setLocked((was) => was.map((v, n) => (n === i ? !v : v)))}
         >
           <LockIcon on={locked[i]} />
           <span>
-            {COLOUR_NAMES[hex] && <b>{COLOUR_NAMES[hex]}</b>}
+            {NAMES[hex] && <b>{NAMES[hex]}</b>}
             <code>{hex.slice(1)}</code>
           </span>
         </button>

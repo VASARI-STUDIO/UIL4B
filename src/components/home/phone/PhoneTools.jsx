@@ -188,7 +188,7 @@ function ConverterPanel({ name }) {
         )}
       <div className="pho-res" aria-live="polite" data-wait={!failed && pct == null}>
         <p>{failed ? 'That file won’t open' : figure}</p>
-        <p>{failed ? (src ? 'Try a JPG, PNG or WebP.' : 'It may be too large or damaged. Try another photo.') : `${pct == null ? '' : `${formatBytes(src.before)} to ${formatBytes(size)}. `}Your photo stays on your phone.`}</p>
+        <p>{failed ? (failed === 'type' ? 'Try a JPG, PNG or WebP.' : 'It may be too large or damaged. Try another photo.') : `${pct == null ? '' : `${formatBytes(src.before)} to ${formatBytes(size)}. `}Your photo stays on your phone.`}</p>
       </div>
       <Choices label="Output format" items={FORMATS.map(([label]) => label)} value={fmt} onPick={setFmt} />
       <div className="pho-ft">
