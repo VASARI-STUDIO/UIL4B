@@ -208,24 +208,6 @@
 }
 .ed :is(a, button):focus-visible { outline: 2px solid var(--ed-ink); outline-offset: 2px; }
 
-/* The go arrow: the old one slides out, a new one slides in. */
-.ed-go {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  overflow: hidden;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  --ed-x: 18px;
-}
-.ed-go > svg { grid-area: 1 / 1; }
-.ed-go > .ed-go-b { transform: translateX(calc(-1 * var(--ed-x))); }
-@media (hover: hover) {
-  .ed-pill:hover .ed-go > .ed-go-a, .ed-pill:focus-visible .ed-go > .ed-go-a { transform: translateX(var(--ed-x)); transition: transform 200ms cubic-bezier(.4, 0, 1, 1); }
-  .ed-pill:hover .ed-go > .ed-go-b, .ed-pill:focus-visible .ed-go > .ed-go-b { transform: none; transition: transform 240ms var(--ed-ease) 60ms; }
-}
-
 /* Quiet links under the pills. */
 .ed-trail { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .ed-tl {
@@ -411,14 +393,10 @@ body:has(.ed--lean) .sp-footer { display: none; }
   html:not([data-reduced-motion="false"]) .ed-num { animation: ed-fade 200ms linear both; }
   html:not([data-reduced-motion="false"]) :is(.ed-pill, .ed-row) { transition: none; }
   html:not([data-reduced-motion="false"]) :is(.ed-pill, .ed-row):active { transform: none; }
-  html:not([data-reduced-motion="false"]) .ed-go > .ed-go-b { display: none; }
-  html:not([data-reduced-motion="false"]) .ed-pill:is(:hover, :focus-visible) .ed-go > .ed-go-a { transform: none; transition: none; }
 }
 html[data-reduced-motion="true"] .ed-num { animation: ed-fade 200ms linear both; }
 html[data-reduced-motion="true"] :is(.ed-pill, .ed-row) { transition: none; }
 html[data-reduced-motion="true"] :is(.ed-pill, .ed-row):active { transform: none; }
-html[data-reduced-motion="true"] .ed-go > .ed-go-b { display: none; }
-html[data-reduced-motion="true"] .ed-pill:is(:hover, :focus-visible) .ed-go > .ed-go-a { transform: none; transition: none; }
 
 /* ── Forced colours ───────────────────────────────────────────────────────── */
 

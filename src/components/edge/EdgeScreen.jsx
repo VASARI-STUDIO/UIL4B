@@ -16,31 +16,10 @@ import { Link } from 'react-router-dom'
 // The numeral is decoration, so it is hidden from assistive tech and never
 // takes a click from the controls above it.
 
-const ARROW = <path d="M5 12h14M13 6l6 6-6 6" />
-
-function Arrow({ cls }) {
-  return (
-    <svg className={cls} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      {ARROW}
-    </svg>
-  )
-}
-
 /** The filled pill: a link when it has `to`, a button when it has `onClick`. */
-export function EdgePill({ to, onClick, go = false, reload = false, disabled = false, children, ...rest }) {
-  const inner = (
-    <>
-      {children}
-      {go && (
-        <span className="ed-go" aria-hidden="true">
-          <Arrow cls="ed-go-a" />
-          <Arrow cls="ed-go-b" />
-        </span>
-      )}
-    </>
-  )
-  if (to) return <Link className="ed-pill" to={to} reloadDocument={reload} {...rest}>{inner}</Link>
-  return <button type="button" className="ed-pill" onClick={onClick} disabled={disabled} {...rest}>{inner}</button>
+export function EdgePill({ to, onClick, reload = false, disabled = false, children, ...rest }) {
+  if (to) return <Link className="ed-pill" to={to} reloadDocument={reload} {...rest}>{children}</Link>
+  return <button type="button" className="ed-pill" onClick={onClick} disabled={disabled} {...rest}>{children}</button>
 }
 
 /** The outline pill beside it: the app's own `.ui-pill-out`, with its ring. */
