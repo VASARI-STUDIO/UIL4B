@@ -17,8 +17,9 @@ export const TEXT_JOBS = [
 ]
 /** The jobs of the reused Form scene. */
 export const FORM_JOBS = [
-  { key: 'text', name: 'Text', needs: TEXT_NEEDS },
-  { key: 'edge', name: 'Edges and ring', many: true, needs: LARGE_NEEDS },
+  { key: 'text', name: 'Normal text', needs: TEXT_NEEDS },
+  { key: 'heading', name: 'Large text', needs: LARGE_NEEDS },
+  { key: 'edge', name: 'UI parts', many: true, needs: LARGE_NEEDS },
 ]
 
 /** True when the pair fails this job. */

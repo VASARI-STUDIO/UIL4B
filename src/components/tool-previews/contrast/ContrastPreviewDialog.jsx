@@ -25,7 +25,7 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
-const NOTE = 'Sample branding projects.'
+const NOTE = 'Branding projects. Sample content.'
 const KEY = 'ctd-show-parts'
 const WAIT = 900 // the longest a scene is held back for its type and photo
 const PRODUCT_GROUP = 'Product screens'

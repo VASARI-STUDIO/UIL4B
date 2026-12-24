@@ -52,7 +52,11 @@
 .ctd :is(.ps-pop,.ps-sheet-chips) .ctd-lg{display:flex}
 .ctd :is(.ps-pop,.ps-sheet-chips) .ctd-lg-j{margin-left:auto}
 /* The phone sheets share one left edge, and their controls one right edge. */
+.ctd .ps-note{text-wrap:balance}
 .ctd .ps-sheet .ps-note{padding-inline:var(--s-3)}
+/* The chosen row looks the same in both phone sheets. */
+.ctd .ps-sheet-chips .ps-lg{border-radius:12px}
+.ctd .ps-sheet-chips .ps-lg.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ctd .ps-sheet .ps-note{margin-top:var(--s-2);padding-block:0}
 .ctd .ps-sheet .ps-note + .ps-note{margin-top:var(--s-3)}
 .ctd .ps-sheet-x{top:var(--s-4)}

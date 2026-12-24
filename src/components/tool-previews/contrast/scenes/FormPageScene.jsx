@@ -21,7 +21,7 @@ export default function FormPageScene({ fg, bg, ratio, theme, narrow }) {
 
       <div className="fm-main">
         <div className="fm-form" data-role="pair">
-          {/* 24px, so it only has to reach 3:1: it isn't one of the "Text" parts. */}
+          {/* 24px, so it only has to reach 3:1: it is the page's one piece of large text. */}
           <h1 {...p('heading')}>Business details</h1>
           <div className="fm-f">
             <span className="fm-lab" {...p('text')}>Business name</span>

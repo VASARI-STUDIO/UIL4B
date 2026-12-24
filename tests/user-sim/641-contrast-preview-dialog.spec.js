@@ -251,7 +251,7 @@ for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]
 }
 
 test('P4 from 1280 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
-  const kinds = [3, 3, 3, 3, 2]
+  const kinds = [3, 3, 3, 3, 3]
   for (const [query, width] of [[FAIL, 1280], [FAIL, 1440], [PASS, 1440], [FAIL, 1600]]) {
     const { ctx, page } = await open(browser, { width, height: 900, query })
     await openDialog(page)
@@ -318,7 +318,7 @@ test('P13 the phone scene sheet gives every scene one full row', async ({ browse
     expect(rows).toHaveLength(5)
     expect(new Set(rows.map(String)).size, JSON.stringify(rows)).toBe(1)
     expect(rows[0][2]).toBeGreaterThanOrEqual(44)
-    await expect(sheet.getByText('Sample branding projects.')).toBeInViewport()
+    await expect(sheet.getByText('Branding projects. Sample content.')).toBeInViewport()
     await ctx.close()
   }
 })
