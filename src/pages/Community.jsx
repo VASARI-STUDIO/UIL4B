@@ -114,8 +114,9 @@ export default function Community({ toast }) {
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.ask('pick')} disabled={busy} aria-busy={busy || undefined}>Share your work</button>
   )
 
-  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: SHOWN_KINDS }
-  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: 'All' }, ...SHOWN_TOPICS.map((t) => ({ id: t, label: t }))] }
+  // On a phone both lists share one sheet, so each "All" says what it is all of.
+  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: SHOWN_KINDS.map((k) => (phone && k.id === 'all' ? { ...k, label: 'All kinds' } : k)) }
+  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: phone ? 'All topics' : 'All' }, ...SHOWN_TOPICS.map((t) => ({ id: t, label: t }))] }
   const sortGroup = { id: 'sort', value: sort, onChange: setSort, options: SORTS }
 
   let empty = null

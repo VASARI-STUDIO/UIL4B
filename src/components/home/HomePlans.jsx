@@ -70,16 +70,6 @@ function PlanFigure() {
   )
 }
 
-function GoArrow() {
-  return (
-    <span className="mi-go hpl-go-icon" aria-hidden="true">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M7 17L17 7M8 7h9v9" />
-      </svg>
-    </span>
-  )
-}
-
 export default function HomePlans() {
   const sectionRef = useRef(null)
   const [near, setNear] = useState(false)
@@ -132,7 +122,6 @@ export default function HomePlans() {
           </div>
 
           <div className="hpl-card hpl-pro">
-            <span className="hpl-edge" aria-hidden="true" />
             <div className="hpl-prohead">
               <div className="hpl-protext">
                 <div className="hpl-planrow">
@@ -171,8 +160,7 @@ export default function HomePlans() {
 
             <div className="hpl-foot">
               <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
-                <span>{facts?.cta || 'Start Pro'}</span>
-                <GoArrow />
+                {facts?.cta || 'Start Pro'}
               </Link>
               <p className="hpl-small">
                 Cancel any time. You pick yearly or monthly on the next page.{' '}

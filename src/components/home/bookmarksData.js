@@ -29,7 +29,7 @@ export const FAV = ['#9FB7C9', '#C9B79F', '#B7C99F', '#C99FB0', '#9FC9C0', '#C9C
 // bookmarkFolders.js (the proof bar quotes the same total); a test holds the
 // two lists to the same length.
 const ITEMS = [
-  [['Palette generator', 0], ['Trending palettes', 0], ['UI colour roles', 1], ['Light and dark theme colours', 1], ['Tints and shades', 2], ['Colour scale maker', 2], ['Gradient generator', 3], ['CSS gradients', 3], ['Contrast checker', 4], ['Accessible colour pairs', 4]],
+  [['Palette generator', 0], ['Brand colour palettes', 0], ['UI colour roles', 1], ['Light and dark theme colours', 1], ['Tints and shades', 2], ['Colour scale maker', 2], ['Gradient generator', 3], ['CSS gradients', 3], ['Contrast checker', 4], ['Accessible colour pairs', 4]],
   [['Free font library', 5], ['Font previews', 5], ['Font pairings', 6], ['Heading and body pairs', 6], ['Type scale calculator', 7], ['Modular scale', 7]],
   [['Free SVG icons', 8], ['Icon search', 8], ['Emoji copy and paste', 9], ['Emoji search', 9]],
   [['PNG to WebP converter', 10], ['Image compressor', 10], ['Aspect ratio calculator', 11], ['Screen PPI calculator', 11], ['Alt text generator', 12], ['Image description writer', 12]],

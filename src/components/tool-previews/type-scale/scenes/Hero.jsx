@@ -28,7 +28,7 @@ export default function Hero({ steps, vars, theme, marks, layout }) {
   const { by: j } = resolveJobs(steps, JOBS)
   return (
     <Root vars={vars} theme={theme} marks={marks} layout={layout}
-      label="The first screen of a made-up rostering product's landing page, set on your type scale: navigation, eyebrow, headline, subhead, a button and a link, a photograph with a sample roster, then a section heading, a figure and two short features.">
+      label="The first screen of a rostering product's landing page, sample content set on your type scale: navigation, eyebrow, headline, subhead, a button and a link, a photograph with a sample roster, then a section heading, a figure and two short features.">
       <div className="tsd-hero">
         <div className="tsd-wrap">
           <div className="tsd-hnav">

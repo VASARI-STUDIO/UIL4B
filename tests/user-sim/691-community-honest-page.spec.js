@@ -45,3 +45,34 @@ test('the page says whose work it is, and that is true of every piece', async ({
   await expect(page.locator('.cm-head .cm-sample-line')).toHaveText(LINE)
   expect([...new Set(SHOWCASE_PIECES.map((p) => p.maker))], 'someone else has a piece on show: the line is no longer true').toEqual(['uil4b'])
 })
+
+for (const [width, height] of [[390, 664], [1440, 900]]) {
+  test.describe(`small links at ${width}`, () => {
+    test.use({ viewport: { width, height }, ...(width < 768 && { hasTouch: true, isMobile: true }) })
+    // MUTATION: delete the `.cm-hit::before` or `.cm-back::before` rule in community.css and this fails.
+    test('the maker link and the back link take a press 24px high, and leave the title its own', async ({ page }) => {
+      watch(page, 'a visitor pressing a small link')
+      const reach = (sel) => page.locator(sel).first().evaluate((el) => {
+        el.scrollIntoView({ block: 'center' })
+        const b = el.getBoundingClientRect()
+        const x = b.x + b.width / 2
+        const hits = (y) => { const at = document.elementFromPoint(x, y); return !!at && el.contains(at) }
+        let up = 0, down = 0
+        const mid = b.y + b.height / 2
+        while (up < 40 && hits(mid - up - 1)) up += 1
+        while (down < 40 && hits(mid + down + 1)) down += 1
+        return up + down + 1
+      })
+      await go(page, '/community')
+      await expect(page.locator('.cm-grid .cm-tile').first()).toBeVisible()
+      expect(await reach('.cm-maker-link'), 'maker link').toBeGreaterThanOrEqual(24)
+      expect(await page.locator('.cm-tile-title').first().evaluate((el) => {
+        const b = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(b.x + 20, b.bottom - 3))
+      }), 'the title keeps its own area').toBe(true)
+      await go(page, '/u/uil4b')
+      await expect(page.locator('.cm-back')).toBeVisible()
+      expect(await reach('.cm-back'), 'back link').toBeGreaterThanOrEqual(24)
+    })
+  })
+}
