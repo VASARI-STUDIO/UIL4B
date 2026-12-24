@@ -866,3 +866,61 @@ for (const height of [768, 900, 1100]) {
     expect(top <= words.y || top >= words.y + words.height, `window at ${top}, words ${words.y} to ${words.y + words.height}`).toBe(true)
   })
 }
+
+for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`with text drawn at twice the size at ${width}x${height}, Close stays on screen, kit names stand apart and no button cuts its words`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await expect(panel).not.toHaveAttribute('data-large')
+    await panel.evaluate((el) => {
+      const all = [el, ...el.querySelectorAll('*')].map((e) => { const s = getComputedStyle(e); return [e, parseFloat(s.fontSize), parseFloat(s.lineHeight)] })
+      for (const [e, size, line] of all) { e.style.setProperty('font-size', `${size * 2}px`, 'important'); if (line) e.style.setProperty('line-height', `${line * 2}px`, 'important') }
+    })
+    await expect(panel).toHaveAttribute('data-large', '')
+    const close = panel.getByRole('button', { name: 'Close', exact: true })
+    await expect(close).toBeInViewport({ ratio: 1 })
+    const box = await close.boundingBox()
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+    const faults = await panel.evaluate((el) => {
+      const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
+      const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+      const names = [...el.querySelectorAll('.xk-nm > span:first-child')].map(words)
+      const out = names.flatMap((a, i) => names.slice(i + 1).filter((b) => over(a, b)).map(() => 'two kit names overlap'))
+      for (const b of el.querySelectorAll('.xk-primary, .xk-edit, .xk-seeall, .xk-tabs button')) {
+        const box = b.getBoundingClientRect(), text = words(b)
+        if (box.width && (text.left < box.left - 1 || text.right > box.right + 1 || text.bottom > box.bottom + 1 || b.scrollWidth > b.clientWidth + 1 || box.right > window.innerWidth)) out.push(`cut: ${b.innerText}`)
+      }
+      const tabs = el.querySelector('.xk-tabs').getBoundingClientRect()
+      if (tabs.top < el.getBoundingClientRect().top) out.push('the tabs pass the top')
+      return out
+    })
+    expect(faults).toEqual([])
+    const main = primaryButton(panel)
+    await main.scrollIntoViewIfNeeded()
+    await expect(main).toBeInViewport({ ratio: 1 })
+  })
+}
+
+for (const [how, media, look] of [
+  ['with less motion, the bar is full and faint, not stuck part of the way', { reducedMotion: 'reduce' }, (bar) => bar.full && bar.opacity < 0.5],
+  ['in forced colours, the bar can be seen', { forcedColors: 'active' }, (bar) => bar.fill !== bar.ground && bar.edge === 'solid'],
+]) {
+  test(`while the website is being made ${how}`, async ({ page }) => {
+    await page.emulateMedia(media)
+    await signIn(page, { plan: 'free' })
+    await serveExportRoutes(page)
+    await page.route(/\/api\/ai\?export=(?!live-preview|kit-page)/, () => {})
+    const { panel } = await openExport(page)
+    await tab(panel, 'Whole brand kit').click()
+    await panel.getByRole('button', { name: 'Website', exact: true }).click()
+    await expect(primaryButton(panel)).toHaveText('Download website')
+    await primaryButton(panel).click()
+    await expect(panel.locator('.xk-bar')).toBeVisible()
+    const bar = await panel.locator('.xk-bar').evaluate((el) => {
+      const s = getComputedStyle(el.firstElementChild)
+      return { full: el.firstElementChild.offsetWidth >= el.clientWidth, opacity: Number(s.opacity), fill: s.backgroundColor, ground: getComputedStyle(el.closest('.xk')).backgroundColor, edge: getComputedStyle(el).borderTopStyle }
+    })
+    expect(look(bar), JSON.stringify(bar)).toBe(true)
+  })
+}

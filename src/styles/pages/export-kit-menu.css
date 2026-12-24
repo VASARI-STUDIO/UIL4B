@@ -9,7 +9,8 @@
 .xk:focus,.xk-title:focus{outline:none}
 .xk *{box-sizing:border-box}
 :where(.xk button,.xk select){font:inherit;color:inherit;cursor:pointer}
-.xk h2,.xk p,.xk dl,.xk dd{margin:0}
+.xk h2,.xk p,.xk dl,.xk dd{margin:0}.xk p{text-wrap:pretty}
+.xk-probe{position:absolute;visibility:hidden;font-size:16px;line-height:1;pointer-events:none}
 .xk img{display:block}
 .xk :focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .xk-primary:focus-visible{outline-offset:-4px;outline-color:var(--v3-on-ink)}
@@ -104,6 +105,9 @@
 .xk-ways{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}
 .xk-bar{flex:none;height:4px;margin-top:16px;border-radius:2px;background:var(--v3-wash);overflow:hidden}
 .xk-bar span{display:block;width:36%;height:100%;border-radius:2px;background:var(--v3-ink);animation:xk-run 1400ms linear infinite}
+html[data-reduced-motion="true"] .xk .xk-bar span{width:100%;opacity:.35}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .xk .xk-bar span{width:100%;opacity:.35}}
+@media (forced-colors:active){.xk .xk-bar{height:6px;border:1px solid CanvasText}.xk .xk-bar span{background:CanvasText}}
 @keyframes xk-run{from{transform:translateX(-100%)}to{transform:translateX(280%)}}
 
 /* the wall */
@@ -286,4 +290,28 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 @media (min-width:1024px){
   .xk[data-run] .xk-ch-in{visibility:visible}.xk[data-run] .xk-pk{opacity:.4;overflow:hidden}.xk[data-run] .xk-ft{visibility:hidden}
   .xk-run{inset:auto 0 0;max-height:100%;padding:20px 24px 24px;background:var(--v3-raised);box-shadow:0 -1px 0 var(--v3-hair)}
+}
+/* text drawn much larger than asked for (a phone's own text size): nothing keeps a fixed height, kits go two across, buttons stack */
+.xk[data-large] :is(.xk-primary,.xk-edit,.xk-seeall,.xk-seg button,.xk-tile,.xk-link){height:auto!important;min-height:44px;padding-block:6px;white-space:normal;line-height:1.2;text-align:center}
+.xk[data-large] .xk-seg{flex-wrap:wrap;height:auto;border-radius:24px}
+.xk[data-large] .xk-seg button{min-width:0;padding-inline:12px!important}
+.xk[data-large] .xd-title{white-space:normal;font-size:16px}
+.xk[data-large] .xk-b{grid-template-rows:auto minmax(0,1fr)}
+.xk[data-large] .xk-hd{height:auto;min-height:56px;padding-block:6px}
+.xk[data-large] .xk-hd .xk-ib{flex:none;margin-left:auto}.xk[data-large] .xk-hd.sub .xk-ib:first-child{margin-left:0}
+.xk[data-large] .xk-tabs{flex:1 1 0;min-width:0}
+.xk[data-large] :is(.xk-row,.xk-files,.xk-two,.xk-edits,.xk-sbar,.xk-cap){flex-wrap:wrap;height:auto;gap:8px}
+.xk[data-large] .xk-pager p{white-space:normal}
+.xk[data-large] .xk-go{flex-direction:column}.xk[data-large] .xk-go>*{flex:none!important;width:100%}
+.xk[data-large] :is(.xk-msg,.xk-gate,.xk-about,.xk-nm,.xk-lb,.xk-url){height:auto;min-height:0;line-height:1.25!important;white-space:normal}
+.xk[data-large] .xk-nm{flex-flow:row wrap;align-items:center;gap:2px 8px}
+.xk[data-large] .xk-nm .xk-tag{position:static!important;order:0;width:auto!important;height:auto!important;padding:2px 8px!important;clip-path:none}
+@media (max-width:1023px){
+  .xk[data-large] .xk-b{display:block;height:100%;overflow-y:auto}
+  .xk[data-large] .xk-hd{position:sticky;top:0;z-index:3;background:var(--v3-raised)}.xk[data-large][data-full] .xk-hd{background:var(--wall)}
+  .xk[data-large]:not([data-full]) .xk-st{height:auto;min-height:0}.xk[data-large]:not([data-full]) .xk-sv{flex:none;height:240px}
+  .xk[data-large] :is(.xk-ch,.xk-ch-in){display:block;height:auto}.xk[data-large][data-run] .xk-ch-in{display:none}
+  .xk[data-large]:not([data-full]) .xk-tv{flex:none;height:240px}
+  .xk[data-large] .xk-pk{overflow:visible}
+  .xk[data-large] .xk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }

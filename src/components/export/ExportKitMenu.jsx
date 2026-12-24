@@ -4,6 +4,7 @@ import { useSubscription } from '../../contexts/SubscriptionContext'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useAfter from '../../hooks/useAfter'
 import useSettled from '../../hooks/useSettled'
+import useLargeText from '../../hooks/useLargeText'
 import { KIT_MENU } from '../../config/exportKitMenu'
 import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
@@ -49,6 +50,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const desk = useMediaQuery('(min-width: 1024px)')
   const upright = useMediaQuery('(orientation: portrait)')
   const online = useOnline()
+  const probeRef = useRef(null)
+  const large = useLargeText(probeRef)
   const checking = planKnown === false
   syncPreviewOwner(user?.uid, isPro)
 
@@ -179,7 +182,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const run = busy ? 'making' : done ? 'done' : error && !blocked ? 'failed' : ''
   let label = web ? 'Download website' : isPdf ? 'Save as PDF' : 'Download images'
   let disabled = false
-  let msg = isPro ? 'Every page, in your brand, with no credit line.' : 'Free with login. Has a “Made with UI L4B” credit.'
+  let msg = isPro ? 'Every page, in your brand, with no credit line.' : `Free${user ? '' : ' with login'}. Has a “Made with UI L4B” credit.`
   // A phone has one line for it all: what the pages on show are, and how to see your own. The log-in names the credit.
   const line = phone && !user && !tool && pagesLine({ web, canLive, mine, one, yoursShown: Boolean(colour.html) && one === colourNo })
   if (line && (mine ? colour.html : web)) msg = `${line}.`
@@ -210,7 +213,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const brandWords = mine ? 'Log in to see the rest' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
   // An opened page on a phone is a step in: its way back takes the tabs' place.
   const pageView = phone && one > 0 && !web && !sub && !tool
-  const fullTitle = back ? 'Export your kit' : toolBig ? <>{locked ? `${kit.name} sample` : 'Your colours'}<span>Slide to see it all</span></> : bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span>Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name}<span>{device === 'desk' && upright ? 'Slide to see it all' : own && canLive && user ? 'Your website' : 'Sample website'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
+  const fullTitle = back ? 'Export your kit' : toolBig ? <>{locked ? `${kit.name} sample` : 'Your colours'}<span> Slide to see it all</span></> : bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span> Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name}<span>{device === 'desk' && upright ? 'Slide to see it all' : own && canLive && user ? 'Your website' : 'Sample website'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
@@ -289,10 +292,12 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       ref={dialogRef}
       data-phone={desk ? undefined : ''}
       data-full={full ? '' : undefined}
+      data-large={large ? '' : undefined}
       data-run={(tool ? toolRun : run) || undefined}
       data-signin={signingIn ? '' : undefined}
       data-edit={editing && !tool ? '' : undefined}
     >
+      <span className="xk-probe" ref={probeRef} aria-hidden="true">Aa</span>
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
           {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => { if (back) onSignIn(false); else { setToolZoom(false); setView('') } }}><Icon d={ICON.l} /></button>}
