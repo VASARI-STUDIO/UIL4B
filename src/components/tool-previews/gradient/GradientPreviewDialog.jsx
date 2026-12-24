@@ -18,6 +18,8 @@ import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import '../../../styles/tool-previews/gradient-preview-dialog.css'
 
 const NAV = { desktop: 76, phone: 60 }
+const HERO_MIN = 260 // the phone hero's shortest height: below it the text would not fit, so the stage scrolls
+const HERO_SHORT = 520 // below this the phone hero drops its second line, so the text keeps clear of the gradient's end
 const MORE_BAND = 56 // the "More below" band under a phone's scene; the check's ring and panel stop above it
 const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from your gradient.'
 
@@ -37,7 +39,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const theme = preview.mode
   const hero = scene.id === 'hero'
 
-  const [check, setCheck] = useState(true)
+  const [checkPick, setCheck] = useState(null) // null until the person uses the switch
   const [moved, setMoved] = useState(false)
   const [scrimOn, setScrimOn] = useState(false)
   const [top, setTop] = useState(null)
@@ -46,6 +48,19 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
   const host = useRef(null)
+
+  // On a phone the hero is as tall as its stage, so the whole gradient shows at once.
+  const [stageH, setStageH] = useState(0)
+  useLayoutEffect(() => {
+    const stage = phone && hero ? host.current?.querySelector('.tp-stage') : null
+    if (!stage) return undefined
+    const measure = () => setStageH(stage.clientHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(stage)
+    return () => ro.disconnect()
+  }, [phone, hero])
+  const heroH = Math.min(700, Math.max(HERO_MIN, stageH || 700))
 
   const onBlock = useCallback((next) => {
     setGeom((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
@@ -59,6 +74,11 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const aspect = geom ? geom.width / geom.height : 1
   const scrim = useMemo(() => (scrimOn && heroBox ? chooseScrim(g, heroBox, aspect) : null), [scrimOn, heroBox, aspect, g])
   const result = useMemo(() => (heroBox ? textCheck(g, heroBox, aspect, scrim) : null), [heroBox, aspect, g, scrim])
+
+  // The check opens by itself only when there is something to fix, so a gradient that passes is seen uncovered.
+  // The footer line gives the result either way.
+  const failing = Boolean(result && !result.ok)
+  const check = checkPick ?? (failing || moved || scrimOn)
 
   const nav = phone ? NAV.phone : NAV.desktop
   const toggleMove = () => {
@@ -108,15 +128,14 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
   const Scene = { hero: HeroScene, social: SocialScene, icon: IconScene, spec: SpecScene }[scene.id]
   const sceneNode = hero
-    ? <HeroScene g={g} phone={phone} top={top} scrim={scrim} onBlock={onBlock} />
+    ? <HeroScene g={g} phone={phone} short={phone && heroH < HERO_SHORT} top={top} scrim={scrim} onBlock={onBlock} />
     : <Scene g={g} theme={theme} phone={phone} name={name} />
-  const viewport = phone && scene.id !== 'social' ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const viewport = phone && scene.id !== 'social' ? { width: 390, height: hero ? heroH : 700 } : { width: scene.width, height: scene.height }
 
-  const failing = Boolean(result && !result.ok)
   const showFixes = hero && check && result && (failing || moved || scrimOn)
   const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH : true
 
-  const flag = hero && result && check ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
+  const flag = hero && result ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
   const inDock = phone && showFixes
   const copyLabel = hero && scrim ? 'Copy CSS with scrim' : 'Copy CSS'
   const copyButton = (
@@ -140,7 +159,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   ) : copyButton
   useEscapeLayer(Boolean(inDock && fixing), closeFixes)
   const overlay = hero && check && ring ? (
-    <div className="gpv-layer" style={phone ? { bottom: MORE_BAND, overflow: 'hidden' } : undefined}>
+    <div className="gpv-layer" style={phone ? { bottom: heroH > stageH ? MORE_BAND : 0, overflow: 'hidden' } : undefined}>
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
       {phone ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
       <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
