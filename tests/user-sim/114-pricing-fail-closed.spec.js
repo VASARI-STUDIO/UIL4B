@@ -117,7 +117,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
     if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
     await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-    const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
+    const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
     await expect(modal).toBeVisible()
     return modal
   }

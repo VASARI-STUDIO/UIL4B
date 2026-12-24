@@ -53,7 +53,7 @@ test.describe('Pro catch on the palette: try first, keep asks', () => {
     await go(page, EIGHT)
     await expect(page.locator('.plb-hex')).toHaveCount(8)
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    const catchDialog = page.getByRole('dialog', { name: /Keep 9 colours/ })
+    const catchDialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(catchDialog).toBeVisible()
     await expect(catchDialog.getByRole('button', { name: 'Undo' })).toBeVisible()
     await catchDialog.getByRole('button', { name: 'Undo' }).click()
@@ -105,7 +105,7 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     // Let the eight be saved and recorded before the trial.
     await page.waitForTimeout(1200)
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    const dialog = page.getByRole('dialog', { name: /Keep 9 colours/ })
+    const dialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(dialog).toBeVisible()
     await expect(page.locator('.plb-hex')).toHaveCount(9)
     // Longer than both the save (0.2s) and the History (0.9s) debounces.

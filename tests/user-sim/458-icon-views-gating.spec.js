@@ -191,7 +191,7 @@ test('768: signed out, each of the eight newest packs asks for a free account', 
   await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
   for (const p of NEW_PACKS) {
     await pickPack(page, p.prefix)
-    await expect(page.locator(WALL), `${p.label} is behind the free-account wall`).toContainText(`${p.label} needs a free account`, { timeout: 10000 })
+    await expect(page.locator(WALL), `${p.label} is behind the free-account wall`).toContainText(`Open ${p.label} with a free account`, { timeout: 10000 })
     await expect(page.locator(REAL_CELL)).toHaveCount(0)
   }
   expect(NEW_PACKS.filter((p) => prefixes.has(p.prefix)).map((p) => p.prefix), 'no request for a walled pack').toEqual([])

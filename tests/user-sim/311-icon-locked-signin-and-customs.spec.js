@@ -65,7 +65,7 @@ test.describe('(a) a Pro pack for a signed-out visitor', () => {
     await expect(page.locator('.ic').first()).toBeVisible({ timeout: 20_000 })
     await chooseIconPack(page, 'solar')
     const wall = page.locator('.ig-gate')
-    await expect(wall).toContainText('needs a free account')
+    await expect(wall).toContainText('with a free account')
     await expect(wall.getByRole('link', { name: 'See what Pro adds' }), 'the free wall has no plans link').toHaveCount(0)
     await wall.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()

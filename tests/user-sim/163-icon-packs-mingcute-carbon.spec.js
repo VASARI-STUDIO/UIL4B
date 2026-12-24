@@ -118,7 +118,7 @@ for (const width of WIDTHS) {
       const after = iconifyUrls(page)
       for (const [pack, label] of [['mingcute', 'MingCute'], ['carbon', 'Carbon']]) {
         await pickPack(page, pack)
-        await expect(page.locator('.ig-gate')).toContainText(`${label} needs a free account`)
+        await expect(page.locator('.ig-gate')).toContainText(`Open ${label} with a free account`)
       }
       expect(after, `choosing a gated pack made ${after.length} request(s)`).toEqual([])
     })
