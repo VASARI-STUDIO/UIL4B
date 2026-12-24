@@ -62,7 +62,9 @@
 // inventing a "Legal" card for them would be drawing seven images to say
 // nothing. /seo is a real tool with no section of its own — flagged rather than
 // forced into a category it does not belong to.
-import { CREATE_GROUPS } from '../src/data/toolTree.js'
+import { CREATE_GROUPS, isListedTool } from '../src/data/toolTree.js'
+import { ICON_PACK_COUNTS } from '../src/data/iconPackCounts.generated.js'
+import { iconsOpenTo } from '../src/utils/iconEndBand.js'
 import { LEARN_ARTICLES, LEARN_ARTICLE_ROUTES, TOPICS } from '../src/data/learnIndex.js'
 import { HOME_SHARE_IMAGE } from '../src/data/routeMetaMap.js'
 import { COMMUNITY_PIECE_DESCRIPTIONS } from '../src/data/communityPieceMetaMap.js'
@@ -105,6 +107,12 @@ const listOf = (items) => items.length < 2
 export const learnBlurb = () =>
   `${LEARN_ARTICLES.length} guides on ${listOf(TOPICS.map((t) => t.toLowerCase()))}`
 
+/** Icons a free account can open, the same count the Icon Library quotes, rounded down to a whole thousand. */
+export const iconBlurb = () => {
+  const open = iconsOpenTo(Object.keys(ICON_PACK_COUNTS), 'free')
+  return `${(Math.floor(open / 1000) * 1000).toLocaleString('en-AU')} icons with a free account, and every emoji`
+}
+
 export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'colour',
@@ -132,7 +140,7 @@ export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'icons',
     label: 'Icons & Emoji',
-    blurb: '200,000 icons and every emoji, copy-ready',
+    blurb: iconBlurb(),
     hue: 'icons',
     group: 'icons',
     routes: Object.freeze(['/create/icons', '/create/icons/groups', '/create/emoji']),
@@ -148,7 +156,7 @@ export const SECTIONS = Object.freeze([
   Object.freeze({
     id: 'ai',
     label: 'AI Tools',
-    blurb: 'Alt text and prompts, metered honestly',
+    blurb: 'Describes your images for screen readers',
     hue: 'ai',
     group: 'ai',
     routes: Object.freeze(['/create/alt-text']),
@@ -193,9 +201,8 @@ export function toolNamesFor(section) {
   if (section.tools) return [...section.tools]
   const group = CREATE_GROUPS.find((g) => g.id === section.group)
   if (!group) return []
-  // Only the tools that actually exist today — a card advertising a Soon tool
-  // would promise a page that renders the workshop state.
-  return group.tools.filter((t) => !t.soon).map((t) => t.label)
+  // Only the tools a visitor can find today: a Soon tool renders the workshop state, and a hidden one is on no list.
+  return group.tools.filter((t) => !t.soon && isListedTool(t)).map((t) => t.label)
 }
 
 const norm = (p) => {

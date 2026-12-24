@@ -189,25 +189,18 @@ const ADDED_SELECTORS = {
     '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
     '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
     '.pnav-export', '.pnav-dests', '.pnav-dest'],
-  // Contrast: the field row and hint, the preview frame (`.ps-*`, `.tp-*`), the scene (`.cs-*`), the
-  // toolbar (`.tl-*`), the tests and fixes panels (`.cc-*`) and the page nav. State classes (`.is-*`),
-  // pass/fail tones and the toast are left out because they follow the colours entered.
-  '/create/contrast': ['.tl-dock', '.cc', '.cc-field-short', '.cc-field-full', '.cc-field-row', '.cc-hint', '.cc-ratio--strip',
-    '.cc-ratio-unit', '.cc-ratio-note', '.cc-frame', '.cc-stage', '.cc-details',
-    '.cc-tests-sec', '.cc-tests', '.cc-explain', '.cc-note-link', '.cc-fixes-sec', '.cc-fixes-body', '.cc-lede', '.cc-fixes',
-    '.cc-fix-desc', '.cc-fix-line', '.cc-fix-ratio', '.cc-fix-use', '.cc-fix-copy', '.cc-fix-apply',
-    '.ps', '.ps--phone', '.ps--tabs', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage',
-    '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab', '.ps-stagewrap', '.ps-tog', '.ps-pick', '.ps-dock', '.ps-foot', '.ps-legend',
-    '.ps-lg', '.ps-flag', '.ps-label',
-    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport',
-    '.cs', '.cs-text', '.cs--phone', '.cs-top', '.cs-wm', '.cs-top-l', '.cs-menu', '.cs-body', '.cs-side', '.cs-col', '.cs-row',
-    '.cs-tag', '.cs-cell', '.cs-t', '.cs-t--large', '.cs-t--body', '.cs-t--bold', '.cs-fill', '.cs-gutter', '.cs-note', '.cs-n',
-    '.cs-res',
-    '.tl', '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent',
-    '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse',
-    '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
-    '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
-    '.pnav-export', '.pnav-dests', '.pnav-dest'],
+  // Contrast: the one-screen frame (`.tf-*`), its own parts (`.cc-*`) and the page nav, on the opening pair. State
+  // classes (`.is-*`) and tones are left out because they follow the colours entered.
+  '/create/contrast': [
+    '.tf', '.cc', '.tf-bar', '.tf-b', '.tf-b--plain', '.cc-start', '.cc-swap', '.tf-b--icon', '.cc-preview', '.tf-more',
+    '.tf-work', '.cc-stage', '.cc-sample', '.cc-num', '.cc-ratio-num', '.cc-sample-form', '.cc-cap', '.cc-sample-field',
+    '.cc-sample-send', '.cc-sample-large', '.cc-sample-bold', '.cc-sample-body', '.cc-body-long', '.cc-body-hue',
+    '.cc-details', '.cc-row-ratio', '.cc-row-long', '.cc-row-more', '.cc-phone-actions', '.cc-dot', '.cc-pick-code',
+    '.cc-pick-caret', '.tf-b--fill', '.cc-copy-codes', '.tf-b--out', '.tf-side', '.cc-verdict', '.cc-verdict-t',
+    '.cc-tests', '.cc-check', '.cc-check--pass', '.cc-check-need', '.cc-check--fail', '.cc-fixes-sec', '.cc-fix',
+    '.cc-fix-chip', '.cc-fix-desc', '.cc-fix-use', '.cc-levels', '.tf-strip', '.cc-pick', '.cc-field', '.cc-field-row',
+    '.cc-hex-input', '.cc-picker', '.tf-slide', '.tf-slide-k', '.tf-slide-v', '.brand-logo', '.brand-logo--lockup',
+    '.brand-logo-wide', '.pnav-find', '.pnav-act', '.pnav-export', '.pnav-dests', '.pnav-dest'],
   '/create/alt-text': ['.tl-dock', '.alt-dropzone', '.ai-image-consent', '.alt-brief', '.alt-guide'],
   // Font Gallery: the phone's single filter bar (`.fg-bar2`) and the desktop's second row of
   // category pills, preview field and selects (`.fg-row2`), plus the grid and the title.
