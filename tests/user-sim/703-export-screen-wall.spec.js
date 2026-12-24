@@ -849,6 +849,27 @@ test('at 320 the picked kit has a tick, in the lock’s place on a Pro kit, and 
   }
 })
 
+for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [640, 360], [667, 375], [844, 390]]) {
+  test(`at ${width}x${height} a picked kit's name stays on its own card, even where letters draw a little wider`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    for (const name of ['Toolbook', 'Foundry', 'Fieldwork', 'Daybook']) {
+      const card = kitCard(panel, name)
+      await card.click()
+      await expect(card).toHaveAttribute('aria-pressed', 'true')
+      const over = await card.evaluate((el) => {
+        const r = document.createRange()
+        r.selectNodeContents(el.querySelector('.xk-nm>span:first-child'))
+        const words = r.getBoundingClientRect()
+        // Another system draws the same letters up to about 4% wider.
+        return words.right + words.width * 0.04 - el.getBoundingClientRect().right
+      })
+      expect(over, name).toBeLessThanOrEqual(1)
+    }
+  })
+}
+
 for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]]) {
   test(`at ${width}x${height} the bigger website opens with its whole headline on screen`, async ({ page }) => {
     await page.setViewportSize({ width, height })

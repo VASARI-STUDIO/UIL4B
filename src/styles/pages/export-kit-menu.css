@@ -337,3 +337,9 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
 /* on a computer with much larger text the progress panel needs the whole column, so the choices behind it step back */
 @media (min-width:1024px){.xk[data-large="more"][data-run] .xk-pk{visibility:hidden}.xk[data-large="more"][data-run] .xk-run{inset:0;box-shadow:none}}
 @media (max-width:379px){.xk[data-large="more"] input[type="email"]::placeholder{font-size:.68em}}
+/* the smallest cards: the outline and the tick mark the picked kit, so its name keeps its weight and always has room beside it */
+@media (max-width:379px) and (min-height:521px),(min-width:640px) and (max-width:767px) and (max-height:520px){
+  .xk:not([data-large]) .xk-nm{font-size:12px;letter-spacing:-.02em}.xk:not([data-large]) .xk-card[aria-pressed="true"] .xk-nm{font-weight:500}
+  .xk:not([data-large]) .xk-nm>span:first-child{gap:1px}.xk:not([data-large]) .xk-nm>span:first-child svg{width:12px;height:12px}
+  .xk:not([data-large]) .xk-grid{column-gap:6px}
+}
