@@ -35,8 +35,8 @@ test('no popup label is uppercase', () => {
 })
 
 test('mono in the popup is for literal values only', () => {
-  // A hex, the seed hex, a size in the subtitle and a size in a caption.
-  const allowed = new Set(['.pg-cap code, .pg-hex', '.pg-seed', '.pg-sub code'])
+  // A hex, a size in the subtitle and a size in a caption.
+  const allowed = new Set(['.pg-cap code, .pg-hex', '.pg-sub code'])
   const mono = rules
     .filter(({ body }) => /font-family\s*:\s*var\(--mono\)/.test(body))
     .map((r) => r.selector.replace(/\s+/g, ' '))
@@ -52,11 +52,14 @@ test('the saving reads "Save N%" and the popup copy has no em dash', () => {
 test('the money lines say what is charged and when', () => {
   assert.match(MODAL, /label: 'Today', fig: money\(0, plan\)/)
   assert.match(MODAL, /The first payment, for \$\{span\}\./)
-  // A yearly line is "nothing more to pay", never "free".
-  assert.match(MODAL, /Nothing more to pay for \$\{plan\.months\} months\./)
+  // A yearly line says what is owed again, never that the year is free.
+  assert.match(MODAL, /Then \$\{total\} again \$\{again\} until you cancel\./)
   assert.ok(!/12 months[^`']*\bfree\b/i.test(MODAL), 'a yearly line calls the year free')
   assert.match(MODAL, /Monthly has no trial, so the first payment is taken today\./)
-  assert.match(MODAL, /Keep every tool open and every export clean\. Free stays free\. Pro removes the limits\./)
+  assert.match(MODAL, /All \$\{THEME_FACTS\.countWord\} kits, unlimited projects, and exports without the “Made with UI L4B” line\./)
+  // The line beside the button: trial days, the amount that follows and how often.
+  assert.match(MODAL, /`Free for \$\{plan\.trialDays\} days, then \$\{total\} \$\{every\}\. Cancel any time\.`/)
+  assert.match(MODAL, /`\$\{total\} today, then \$\{total\} \$\{every\}\. Cancel any time\.`/)
 })
 
 test('a title or subtitle a caller passes wins, and the default stands in otherwise', () => {

@@ -129,6 +129,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   font-size: 13px;
   line-height: 1.4;
   color: var(--pg-ter);
+  text-wrap: balance;
 }
 .pg-cap code, .pg-hex { font-family: var(--mono); font-size: 11px; color: var(--pg-ter); }
 .pg-cap code { font-size: .93em; }
@@ -137,7 +138,6 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 /* A label sits 8px over its strip, and the second group opens 24px down. */
 .pg-lbl { margin: 0 0 -4px; font-size: 12px; line-height: 18px; color: var(--pg-sec); }
 .pg-lbl.pg-gap { margin-top: 12px; }
-.pg-seed { font-family: var(--mono); }
 
 .pg-clip {
   position: relative;
@@ -166,7 +166,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   color: var(--t0);
   font-size: 13px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.3;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
@@ -230,15 +230,17 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 .pg-bd {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 56px 32px 24px;
+  padding: 0 32px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .pg-ft { flex: none; padding: 0 32px 24px; }
 
 .pg-title {
+  flex: none;
   margin: 0;
-  max-width: 384px;
+  max-width: 448px;
+  padding: 56px 32px 0;
   font-size: 28px;
   font-weight: 600;
   line-height: 1.15;
@@ -292,15 +294,16 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 /* Billing switch */
 .pg-seg {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  height: 44px;
+  /* Side by side while each label has room, one above the other when large text takes it. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  min-height: 44px;
   margin-top: 16px;
   padding: 4px;
   border-radius: 999px;
   background: var(--pg-l2);
 }
 .pg-sg {
-  height: 36px;
+  min-height: 36px;
   min-width: 0;
   padding: 0 8px;
   border: 0;
@@ -365,8 +368,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 52px;
-  padding: 0 20px;
+  min-height: 52px;
+  padding: 8px 20px;
   border: 0;
   border-radius: 999px;
   background: var(--pg-ink);
@@ -414,8 +417,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 .pg-later:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
 
 .pg-note { margin: 4px 0 0; font-size: 12px; line-height: 1.5; text-align: center; color: var(--pg-ter); }
-/* One copy per breakpoint: the footer's on wider screens, the body's on phones. */
-.pg-note-bd { display: none; }
+/* The plans link ends the scrolling body on phones; wider screens show the one in the footer note. */
+.pg-more { display: none; }
 .pg-link {
   display: inline-flex;
   align-items: center;
@@ -439,9 +442,13 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 /* ── Narrow desktop ─────────────────────────────────────────────────────── */
 @media (min-width: 768px) and (max-width: 959px) {
   .pg-dialog { grid-template-columns: 300px minmax(0, 1fr); }
-  .pg-dialog.pg-vr { grid-template-columns: minmax(0, 1fr) 260px; }
+  /* Wide enough for "Complementary comes with Pro" and five whole colour codes. */
+  .pg-dialog.pg-vr { grid-template-columns: minmax(0, 1fr) 304px; }
+  /* Each code gets 49px: Linux rounds every character up to a whole pixel. */
+  .pg-hex { gap: 2px; }
   .pg-pane { padding: 40px 24px; }
-  .pg-bd { padding: 56px 24px 24px; }
+  .pg-title { max-width: 432px; padding: 56px 24px 0; }
+  .pg-bd { padding: 0 24px 24px; }
   .pg-ft { padding: 0 24px 24px; }
 }
 
@@ -484,10 +491,10 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-pane[data-pane="system"] .pg-clip { border-radius: 0; outline: 0; }
   .pg-pane[data-pane="system"] .pg-strip { height: 72px; }
   .pg-pane[data-pane="system"] .pg-blur { height: 56px; }
-  /* The note scrolls with the body, so the sticky footer holds only the two actions. */
-  .pg-note-ft { display: none; }
-  .pg-note-bd { display: block; margin: 16px 0 0; text-align: left; }
-  .pg-note-bd .pg-link { padding: 0; }
+  /* The charge line stays under the button; the plans link scrolls with the body. */
+  .pg-note .pg-link { display: none; }
+  .pg-more { display: block; margin: 16px 0 0; font-size: 12px; line-height: 1.5; }
+  .pg-more .pg-link { padding: 0; }
   .pg-cols-wrap { min-height: 0; max-height: 128px; }
   .pg-cols { min-height: 0; }
   .pg-proj li:nth-child(n+3) { display: none; }
@@ -495,14 +502,44 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-proof .ui-pro-proof-art { width: 80px; height: 80px; border-radius: 12px; }
   .pg-proof .ui-pro-proof-art > svg, .pg-proof .ui-pro-proof-art > img { width: 52px; height: 52px; }
 
-  .pg-main { flex: 1 1 auto; min-height: 0; }
-  .pg-bd { padding: 20px 16px; }
-  .pg-nr .pg-bd { padding-top: 64px; }
-  .pg-title { max-width: none; padding-right: 44px; font-size: 24px; }
-  .pg-pane ~ .pg-main .pg-title { padding-right: 0; }
-  .pg-seg { height: 52px; }
-  .pg-sg { height: 44px; }
+  /* The body scrolls on its own until it would drop under 96px, as on a sideways phone with
+     large text. Then the whole sheet scrolls, so the terms under the buttons stay in reach. */
+  .pg-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .pg-bd { min-height: 96px; padding: 0 16px 16px; scroll-padding: 12px 0; }
+  .pg-title {
+    position: relative;
+    z-index: 1;
+    max-width: none;
+    padding: 20px 60px 8px 16px;
+    font-size: 24px;
+    background: var(--pg-surface);
+  }
+  .pg-sub { margin-top: 4px; }
+  /* Text fades out where it meets the heading or the buttons, which also shows there is more. */
+  .pg-title::after,
+  .pg-ft::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  .pg-title::after { top: 100%; height: 12px; background: linear-gradient(var(--pg-surface), transparent); }
+  .pg-ft::before { bottom: 100%; height: 12px; background: linear-gradient(transparent, var(--pg-surface)); }
+  .pg-pane ~ .pg-main .pg-title { padding-right: 16px; }
+  .pg-seg { min-height: 52px; }
+  .pg-sg { min-height: 44px; }
+  .pg-main { container-type: inline-size; }
+  /* Very large text: the two choices stack, and only the heading's first line keeps clear of
+     the close button, so a long word has the full width before it has to break. */
+  @container (max-width: 13em) {
+    .pg-title { padding-right: 6px; overflow-wrap: break-word; }
+    .pg-title::before { content: ""; float: right; width: 54px; height: 1em; }
+    .pg-go { line-height: 1.2; }
+    .pg-seg { border-radius: 26px; }
+    .pg-sg { white-space: normal; }
+  }
   .pg-ft {
+    position: relative;
     padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px));
     background: var(--pg-surface);
   }
@@ -511,7 +548,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-dialog.is-out > .pg-pane,
   .pg-dialog.is-out .pg-seg,
   .pg-dialog.is-out .pg-ly.is-off { display: none; }
-  .pg-dialog.is-out .pg-title { padding-right: 44px; }
+  .pg-dialog.is-out .pg-title { padding-right: 60px; }
 }
 @media (max-width: 767px) and (min-height: 700px) {
   .pg-dialog.pg-vr > .pg-pane[data-pair] { display: flex; }
@@ -529,6 +566,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 @media (max-width: 359px) {
   .pg-title { font-size: 22px; }
   .pg-amt { font-size: 36px; }
+  /* One short heading line: this keeps the first payment row whole above the buttons. */
+  .pg-dialog[data-gate="palette-colour-cap"] .pg-blk { margin-top: 12px; }
 }
 
 /* ── Reduced motion: opacity only ───────────────────────────────────────── */

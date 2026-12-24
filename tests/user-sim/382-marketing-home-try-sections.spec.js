@@ -21,7 +21,7 @@ import { test, expect } from './base.js'
 import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded } from './helpers.js'
 
 const PERSONA = 'a visitor scrolling the home page to try the tools'
-const NAMES = ['Palette Builder', 'Icon Library', 'Font Gallery', 'File Converter']
+const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
 
 async function openTool(page, i) {
   await page.locator('#try').scrollIntoViewIfNeeded()

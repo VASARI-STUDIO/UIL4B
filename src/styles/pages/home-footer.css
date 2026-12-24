@@ -72,6 +72,12 @@
   .hm-close-cta:hover .hm-close-icon { background: rgba(11, 12, 14, .12); }
 }
 .hm-close-cta:active { transform: scale(.97); }
+/* The section's own button is a plain pill beside a computer's heading. The buttons row another page
+   hands in keeps its arrow. */
+@media (min-width: 768px) {
+  .hm-close-in > .hm-close-cta { padding: 0 26px; }
+  .hm-close-in > .hm-close-cta > .hm-close-icon { display: none; }
+}
 .hm-close-btns {
   margin-top: 36px;
   display: flex;

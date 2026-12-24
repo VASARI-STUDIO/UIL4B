@@ -22,7 +22,7 @@ const YEARLY = LADDER.find((p) => p.id === 'yearly')
 const MONTHLY = LADDER.find((p) => p.id === 'monthly')
 
 const GATE = 'palette-harmony-system'
-const TITLE = /Keep the Analogous system/i
+const TITLE = /Keep your Analogous palette/i
 
 const stubPrices = (page, body = LIVE, status = 200) =>
   page.route('**/api/get-prices*', (r) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
@@ -69,7 +69,7 @@ test.describe('desktop, 1440', () => {
     await expect(dialog).toHaveAttribute('data-gate', GATE)
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
     await expect(dialog.locator('[data-pane="system"]')).toBeVisible()
-    await expect(dialog.locator('.pg-pane .pg-lock')).toContainText('Analogous is a Pro colour system')
+    await expect(dialog.locator('.pg-pane .pg-lock')).toContainText('Analogous comes with Pro')
     const box = await dialog.boundingBox()
     expect(Math.round(box.width), 'the two-pane dialog is 880px').toBe(880)
     const pane = await dialog.locator('.pg-pane').boundingBox()
@@ -84,10 +84,10 @@ test.describe('desktop, 1440', () => {
     const perMonth = formatMoney(YEARLY.perMonth, YEARLY.currency, { qualify: true })
     await expect(dialog.locator('[data-layer="yearly"] .pg-amt')).toHaveText(perMonth)
     await expect(dialog.locator('[data-seg="yearly"]')).toContainText(/Save \d+%/)
-    await expect(pillOf(dialog)).toHaveText(`Start your ${YEARLY.trialDays}-day free trial`)
+    await expect(pillOf(dialog)).toHaveText(`Start ${YEARLY.trialDays}-day free trial`)
     const stops = dialog.locator('[data-layer="yearly"] .pg-stops')
     await expect(stops).toContainText(formatMoney(YEARLY.total, YEARLY.currency, { qualify: true }))
-    await expect(stops).toContainText('Nothing more to pay for 12 months')
+    await expect(stops).toContainText('again each year until you cancel')
     expect(await dialog.innerText(), 'the yearly line must never say free').not.toMatch(/12 months[^.]*free/i)
     await ctx.close()
   })
@@ -137,7 +137,7 @@ test.describe('desktop, 1440', () => {
     await expect(dialog.locator('[data-seg="yearly"]')).toHaveAttribute('aria-checked', 'false')
     await expect(dialog.locator('[data-layer="monthly"] .pg-amt')).toHaveText(formatMoney(MONTHLY.perMonth, MONTHLY.currency, { qualify: true }))
     await expect(dialog.locator('[data-layer="monthly"] .pg-stops')).toContainText('Monthly has no trial')
-    await expect(pillOf(dialog)).toHaveText(MONTHLY.trialDays > 0 ? `Start your ${MONTHLY.trialDays}-day free trial` : 'Upgrade to Pro')
+    await expect(pillOf(dialog)).toHaveText(MONTHLY.trialDays > 0 ? `Start ${MONTHLY.trialDays}-day free trial` : 'Get Pro')
     await pillOf(dialog).click()
     await page.waitForURL(/\/plans\?plan=monthly&gate=palette-harmony-system/)
     await ctx.close()
@@ -227,18 +227,31 @@ test.describe('closing, focus and the keyboard', () => {
 })
 
 test.describe('who is asking, and what the money lines say', () => {
-  test('signed out: says what they were about to do, omits the Settings line', async ({ browser }) => {
+  // Typed by hand from the stubbed prices above: US$48 a year with 7 free days, US$7 a month with none.
+  for (const [who, plan] of [['signed out', null], ['signed in', 'free']]) {
+    test(`${who}: each cadence says exactly what is charged and that it can be cancelled`, async ({ browser }) => {
+      const { ctx, dialog } = await open(browser, DESK, { plan })
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await expect(note).toHaveText('Free for 7 days, then US$48 a year. Cancel any time. See all plans')
+      await dialog.locator('[data-seg="monthly"]').click()
+      await expect(note).toHaveText('US$7 today, then US$7 each month. Cancel any time. See all plans')
+      await ctx.close()
+    })
+  }
+
+  test('signed out: says what they were about to do and that they can cancel, without naming Settings', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK, { plan: null })
     await expect(dialog.locator('.pg-sub')).toContainText('You were about to build with the Analogous colour system')
     await expect(dialog.locator('.pg-sub')).toContainText('you’ll come back to this page')
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).not.toContainText('Cancel any time from Settings')
+    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
+    await expect(dialog.locator('.pg-note').filter({ visible: true })).not.toContainText('Settings')
     await expect(dialog.locator('.pg-link').filter({ visible: true })).toHaveAttribute('href', '/plans')
     await ctx.close()
   })
 
-  test('signed in: the note names Settings and See all plans goes to plain /plans', async ({ browser }) => {
+  test('signed in: the note says they can cancel and See all plans goes to plain /plans', async ({ browser }) => {
     const { ctx, page, dialog } = await open(browser, DESK)
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time from Settings.')
+    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
     await dialog.getByRole('link', { name: 'See all plans' }).click()
     await page.waitForURL((u) => u.pathname === '/plans' && !u.search.includes('gate='))
     await ctx.close()
@@ -252,6 +265,8 @@ test.describe('who is asking, and what the money lines say', () => {
     expect(await dialog.locator('.pg-blk').innerText(), 'no amount beside the error').not.toMatch(/[$€£]\s?\d/)
     expect(await dialog.innerText(), 'a raw network error must not reach the screen').not.toMatch(/failed to fetch/i)
     await expect(dialog.getByRole('link', { name: 'See all plans' })).toBeVisible()
+    await expect(dialog.locator('.pg-note').filter({ visible: true }), 'no charge line without a live price').toHaveText('See all plans')
+    expect(await dialog.innerText(), 'no amount anywhere in the popup').not.toMatch(/[$€£]\s?\d/)
     await ctx.close()
   })
 
@@ -261,8 +276,90 @@ test.describe('who is asking, and what the money lines say', () => {
     await page.unroute('**/api/get-prices*')
     await stubPrices(page)
     await pillOf(dialog).click()
-    await expect(pillOf(dialog)).toHaveText(`Start your ${YEARLY.trialDays}-day free trial`)
+    await expect(pillOf(dialog)).toHaveText(`Start ${YEARLY.trialDays}-day free trial`)
     await expect(dialog.locator('.pg-out')).toHaveText('')
+    await ctx.close()
+  })
+
+  test('phone: the charge line sits with the button, on screen without scrolling', async ({ browser }) => {
+    for (const size of [[390, 664], [390, 600], [320, 568]]) {
+      const { ctx, dialog } = await open(browser, size)
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await expect(note).toContainText('Cancel any time.')
+      for (const [what, el] of [['charge line', note], ['button', pillOf(dialog)], ['dismiss', dialog.locator('.pg-later')]]) {
+        await expect(el, `${what} at ${size.join('x')}`).toBeInViewport({ ratio: 1 })
+      }
+      expect((await note.boundingBox()).y).toBeGreaterThan((await pillOf(dialog).boundingBox()).y)
+      expect(await dialog.locator('.pg-bd').evaluate((el) => el.scrollTop), 'nothing had to be scrolled').toBe(0)
+      await ctx.close()
+    }
+  })
+
+  test('phone: the heading covers nothing at rest and stays beside the close button on scroll', async ({ browser }) => {
+    for (const size of [[390, 664], [320, 568]]) {
+      const { ctx, dialog } = await open(browser, size)
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      const box = (sel) => dialog.locator(sel).boundingBox()
+      const title = await box('.pg-title')
+      expect((await box('.pg-sub')).y, `the heading covers the line under it at ${size[0]}`).toBeGreaterThanOrEqual(title.y + title.height)
+      await dialog.locator('.pg-bd').evaluate((el) => { el.scrollTop = el.scrollHeight })
+      const after = await box('.pg-title')
+      const close = await box('.pg-x')
+      expect(Math.abs(after.y - title.y), 'the heading moved').toBeLessThanOrEqual(1)
+      expect(after.y + after.height, 'text can slide under the close button').toBeGreaterThanOrEqual(close.y + close.height - 1)
+      await ctx.close()
+    }
+  })
+
+  test('sideways phone: the terms under the button can be reached, at normal and double text size', async ({ browser }) => {
+    for (const scale of [1, 2]) {
+      const { ctx, page, dialog } = await open(browser, [390, 664])
+      await page.setViewportSize({ width: 664, height: 360 })
+      await dialog.evaluate((el, n) => {
+        const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+        for (const [node, px] of sizes) node.style.fontSize = `${px * n}px`
+      }, scale)
+      // The sheet itself clips and nobody can scroll it, so nothing may run past its edge.
+      const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)
+      expect(hidden, `content out of reach at ${scale}x text`).toBeLessThanOrEqual(1)
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await note.scrollIntoViewIfNeeded()
+      await expect(note, `the terms at ${scale}x text`).toBeInViewport({ ratio: 0.99 })
+      const [n, d] = [await note.boundingBox(), await dialog.boundingBox()]
+      expect(n.y + n.height, 'the terms are cut by the sheet').toBeLessThanOrEqual(d.y + d.height + 1)
+      if (scale === 1) await expect(pillOf(dialog)).toBeInViewport({ ratio: 1 })
+      await ctx.close()
+    }
+  })
+
+  for (const width of [320, 360, 390]) {
+    test(`phone ${width}: text at twice the size is never cut off`, async ({ browser }) => {
+      const { ctx, dialog } = await open(browser, [width, 664])
+      await dialog.evaluate((el) => {
+        const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+        for (const [node, px] of sizes) node.style.fontSize = `${px * 2}px`
+      })
+      const cut = await dialog.evaluate((el) => {
+        const bad = []
+        for (const n of el.querySelectorAll('.pg-title, .pg-sub, .pg-fold-btn, .pg-sg, .pg-price, .pg-stop > *, .pg-go, .pg-later, .pg-note')) {
+          if (!n.checkVisibility({ checkVisibilityCSS: true })) continue
+          const range = document.createRange(); range.selectNodeContents(n)
+          const text = range.getBoundingClientRect(); const box = n.getBoundingClientRect()
+          const tall = n.matches('.pg-go, .pg-sg') && text.height > box.height + 1
+          if (text.right > Math.min(box.right, innerWidth) + 1 || text.left < Math.max(box.left, 0) - 1 || tall) bad.push(n.textContent.trim().slice(0, 40))
+        }
+        return bad
+      })
+      expect(cut).toEqual([])
+      expect(await dialog.locator('.pg-bd').evaluate((el) => el.scrollWidth - el.clientWidth), 'the body scrolls sideways').toBeLessThanOrEqual(1)
+      await ctx.close()
+    })
+  }
+
+  test('tablet: the lock line and every colour code show in full', async ({ browser }) => {
+    const { ctx, dialog } = await open(browser, [768, 1024])
+    const cut = await dialog.locator('.pg-lock span, .pg-hex span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))
+    expect(cut).toEqual([])
     await ctx.close()
   })
 

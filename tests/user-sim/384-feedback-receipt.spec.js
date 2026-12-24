@@ -51,14 +51,16 @@ test.describe('the receipt of what was sent', () => {
     expect(posted[0].subject, 'the receipt shows what the request carried').toBe(SUBJECT)
   })
 
-  test('a message with no subject shows the [type] Submission fallback', async ({ page }) => {
+  test('a message with no subject goes up with one for the inbox, and the receipt leaves it out', async ({ page }) => {
     watch(page, 'a visitor who sent a message without a subject')
-    await standIn(page)
+    const posted = await standIn(page)
     await go(page, '/feedback')
     await page.locator('#fb-email').fill('visitor@uil4b.test')
     await page.locator('#fb-message').fill(MESSAGE)
     await page.locator('.fb-page button[type="submit"]').click()
-    await expect(page.locator('.fb-page .fb-receipt')).toContainText('[feature] Submission')
+    await expect(page.locator('.fb-page .fb-receipt')).toContainText(MESSAGE)
+    await expect(page.locator('.fb-page .fb-receipt')).not.toContainText('Submission')
+    await expect.poll(() => posted[0]?.subject).toBe('[feature] Submission')
   })
 
   test('Submit another brings the picker back and empties the form', async ({ page }) => {

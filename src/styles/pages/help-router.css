@@ -365,6 +365,7 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
 
 .hlp .hlr{margin-top:calc(72px - var(--cpg-sec))}
 .hlp .hlr-q{margin-bottom:var(--s-6);font-size:32px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.hlp .hlr-clear{min-height:44px;margin-bottom:var(--s-6);padding:0 20px;font-size:14px}
 .hlp .hlr-rc{margin:0 0 var(--s-4);font:600 13px/1.4 var(--font);color:var(--cpg-ink);overflow-wrap:anywhere}
 @media(max-width:767px){
   .hlp .hlr{margin-top:calc(88px - var(--cpg-sec))}

@@ -202,7 +202,7 @@ test('text formats are recognised by their own first lines', () => {
   assert.equal(F.signatureProblem('ply', bytesOf('ply\nformat ascii 1.0\n')), null)
   assert.equal(F.signatureProblem('step', bytesOf('ISO-10303-21;\nHEADER;\n')), null)
   assert.equal(F.signatureProblem('iges', bytesOf(`${' '.repeat(72)}S      1\n`)), null)
-  assert.match(F.signatureProblem('obj', bytesOf('hello world\n')), /no vertex/)
+  assert.match(F.signatureProblem('obj', bytesOf('hello world\n')), /no shape/)
 })
 
 // ── Real conversions through the real loaders and exporters ─────────────────
@@ -412,8 +412,8 @@ test('the IFC worker answers only its own verified wasm, and refuses every other
 test('cancelling is not an error, and every other failure is a sentence', () => {
   const abort = Object.assign(new Error('cancelled'), { name: 'AbortError' })
   assert.equal(E.describeLoadError(abort, input('stl')), null)
-  const said = E.describeLoadError(new Error('signature: it is neither a binary STL nor a text STL'), input('stl'), 'part.stl')
-  assert.equal(said, 'part.stl could not be read as STL: it is neither a binary STL nor a text STL.')
+  const said = E.describeLoadError(new Error('signature: what is inside is not STL'), input('stl'), 'part.stl')
+  assert.equal(said, 'part.stl could not be read as STL: what is inside is not STL. Export it from your 3D app again, or choose another file.')
   assert.match(E.describeLoadError(new Error('empty-model'), input('obj'), 'x.obj'), /nothing to draw/)
 })
 

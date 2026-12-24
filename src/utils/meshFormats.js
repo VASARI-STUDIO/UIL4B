@@ -312,7 +312,9 @@ function isBinary(bytes, n = 4096) {
 /** The sentence a failed signature check is shown as: one wording, used both
  *  by the pre-check in ModelConverter.jsx and by meshEngine's describeLoadError. */
 export function describeSignatureProblem(name, format, problem) {
-  return `${name} could not be read as ${format?.label}: ${problem}.`
+  // A reason that already says how to save the file needs no second advice.
+  const next = /save it as/.test(problem) ? '' : ' Export it from your 3D app again, or choose another file.'
+  return `${name} could not be read as ${format?.label}: ${problem}.${next}`
 }
 
 /** Null when the bytes plausibly are `formatId`, otherwise a short reason. */
@@ -324,18 +326,18 @@ export function signatureProblem(formatId, bytes, size = bytes?.length ?? 0) {
   const text = head.replace(/^\xEF\xBB\xBF/, '').trimStart()
   switch (formatId) {
     case 'glb':
-      return head.startsWith('glTF') ? null : 'it does not start with the GLB signature'
+      return head.startsWith('glTF') ? null : 'what is inside is not GLB'
     case 'gltf':
-      return text.startsWith('{') ? null : 'it is not a JSON document'
+      return text.startsWith('{') ? null : 'what is inside is not glTF'
     case 'ply':
-      return /^ply\r?\n/.test(head) ? null : 'it does not start with a PLY header'
+      return /^ply\r?\n/.test(head) ? null : 'what is inside is not PLY'
     case '3mf':
       return isZip(head) ? null : 'it is not a 3MF package (a 3MF is a zip archive)'
     case 'kmz':
       return isZip(head) ? null : 'it is not a KMZ package (a KMZ is a zip archive)'
     case 'fbx':
       if (head.startsWith('Kaydara FBX Binary')) return null
-      return /FBXHeaderExtension|FBXVersion/.test(head) ? null : 'it is neither a binary nor a text FBX'
+      return /FBXHeaderExtension|FBXVersion/.test(head) ? null : 'what is inside is not FBX'
     case 'stl': {
       // Text first: "solid" followed by facets. Some binary files also open
       // with the word "solid" in their header, so the facet check matters.
@@ -348,28 +350,28 @@ export function signatureProblem(formatId, bytes, size = bytes?.length ?? 0) {
         const n = (bytes[80] | (bytes[81] << 8) | (bytes[82] << 16) | (bytes[83] << 24)) >>> 0
         const expected = 84 + n * 50
         if (n > 0 && expected <= size) return null
-        if (n > 0 && expected > size) return `it is cut short: its header promises ${n.toLocaleString('en')} triangles and the file ends before them`
+        if (n > 0 && expected > size) return `it is cut short: it should hold ${n.toLocaleString('en')} triangles and ends before them`
       }
-      return 'it is neither a binary STL nor a text STL'
+      return 'what is inside is not STL'
     }
     case 'obj': {
       if (isBinary(bytes)) return 'it is a binary file, and OBJ is text'
-      return /^\s*v\s+-?[\d.]/m.test(ascii(bytes, 0, 1 << 20)) ? null : 'no vertex lines were found in it'
+      return /^\s*v\s+-?[\d.]/m.test(ascii(bytes, 0, 1 << 20)) ? null : 'no shape was found in it'
     }
     case 'dae':
       return /<COLLADA[\s>]/.test(ascii(bytes, 0, 8192)) ? null : 'it is not a COLLADA document'
     case '3ds':
       // The main chunk: id 0x4D4D, then the chunk's own length.
-      return bytes.length >= 6 && bytes[0] === 0x4d && bytes[1] === 0x4d ? null : 'it does not start with a 3DS main chunk'
+      return bytes.length >= 6 && bytes[0] === 0x4d && bytes[1] === 0x4d ? null : 'what is inside is not 3DS'
     case 'lwo': {
       const tag = ascii(bytes, 8, 12)
-      return head.startsWith('FORM') && /^LW(O2|O3|OB)$/.test(tag) ? null : 'it is not a LightWave object (an IFF FORM of type LWO2 or LWO3)'
+      return head.startsWith('FORM') && /^LW(O2|O3|OB)$/.test(tag) ? null : 'what is inside is not a LightWave object'
     }
     case 'wrl':
       if (/^#VRML V2\.0/.test(text)) return null
-      return /^#VRML V1\.0/.test(text) ? 'it is VRML 1.0, and only VRML 2.0 (VRML97) is read' : 'it does not start with a VRML 2.0 header'
+      return /^#VRML V1\.0/.test(text) ? 'it is VRML 1.0, and only VRML 2.0 (VRML97) is read' : 'what is inside is not VRML 2.0'
     case 'off':
-      return /^(ST)?C?N?4?n?OFF\b/.test(text) ? null : 'it does not start with an OFF header'
+      return /^(ST)?C?N?4?n?OFF\b/.test(text) ? null : 'what is inside is not OFF'
     case 'amf':
       if (isZip(head)) return null
       return /<amf[\s>]/.test(ascii(bytes, 0, 8192)) ? null : 'it is not an AMF document'
@@ -385,27 +387,27 @@ export function signatureProblem(formatId, bytes, size = bytes?.length ?? 0) {
       return /^\s*-?[\d.]+(e[-+]?\d+)?[\s,;]+-?[\d.]+(e[-+]?\d+)?[\s,;]+-?[\d.]+/i.test(line) ? null : 'its first line is not three numbers'
     }
     case 'pcd':
-      return /^(#[^\n]*\n\s*)*(VERSION|FIELDS)\b/m.test(text) && /\bDATA\s+(ascii|binary|binary_compressed)\b/.test(ascii(bytes, 0, 8192)) ? null : 'it does not have a PCD header'
+      return /^(#[^\n]*\n\s*)*(VERSION|FIELDS)\b/m.test(text) && /\bDATA\s+(ascii|binary|binary_compressed)\b/.test(ascii(bytes, 0, 8192)) ? null : 'what is inside is not PCD'
     case 'dxf': {
       if (head.startsWith('AutoCAD Binary DXF')) return 'it is a binary DXF; save it as an ASCII DXF'
       if (isBinary(bytes)) return 'it is a binary file, and DXF is text'
-      return /^\s*0\s*\r?\n\s*SECTION\b/.test(text) || /\n\s*0\s*\r?\n\s*SECTION\b/.test(ascii(bytes, 0, 4096)) ? null : 'it does not start with a DXF section'
+      return /^\s*0\s*\r?\n\s*SECTION\b/.test(text) || /\n\s*0\s*\r?\n\s*SECTION\b/.test(ascii(bytes, 0, 4096)) ? null : 'what is inside is not DXF'
     }
     case 'step':
-      return /ISO-10303-21/.test(head) ? null : 'it does not start with a STEP (ISO 10303-21) header'
+      return /ISO-10303-21/.test(head) ? null : 'what is inside is not STEP'
     case 'ifc':
-      if (!/ISO-10303-21/.test(head)) return 'it does not start with an ISO 10303-21 header'
-      return /FILE_SCHEMA\s*\(\s*\(\s*'IFC/i.test(ascii(bytes, 0, 8192)) ? null : 'its header names no IFC schema'
+      if (!/ISO-10303-21/.test(head)) return 'what is inside is not IFC'
+      return /FILE_SCHEMA\s*\(\s*\(\s*'IFC/i.test(ascii(bytes, 0, 8192)) ? null : 'what is inside is not IFC'
     case 'iges': {
       // Fixed 80-column records; column 73 of the first record is the section
       // letter, and the first section is Start (S) or, for compressed IGES, C.
       const first = head.split(/\r?\n/, 1)[0] || ''
-      return /^.{72}[SC]/.test(first) ? null : 'it is not laid out as IGES 80-column records'
+      return /^.{72}[SC]/.test(first) ? null : 'what is inside is not IGES'
     }
     case 'brep':
       return /^(DBRep_DrawableShape|CASCADE Topology)/.test(text) ? null : 'it is not an OpenCascade BREP file'
     case '3dm':
-      return head.startsWith('3D Geometry File Format ') ? null : 'it does not start with the Rhino 3DM signature'
+      return head.startsWith('3D Geometry File Format ') ? null : 'what is inside is not a Rhino model'
     default:
       return 'no reader handles this format'
   }

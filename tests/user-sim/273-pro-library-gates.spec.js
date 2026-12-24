@@ -113,7 +113,7 @@ for (const width of [390, 1440]) {
     test('its button goes to /plans', async ({ page }) => {
       watch(page, 'a signed-out visitor following the Brand gate')
       const block = await openBrandSignedOut(page)
-      const link = block.getByRole('link', { name: 'See what Pro includes' })
+      const link = block.getByRole('link', { name: 'See what Pro adds' })
       await expect(link).toHaveAttribute('href', '/plans')
       await link.click()
       await expect(page).toHaveURL(/\/plans$/)
@@ -131,7 +131,7 @@ for (const width of [768, 390]) {
       // Positive control: this context really is a coarse pointer, so the rule
       // under test is the one in play and not a desktop fallback.
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'not a coarse pointer').toBe(true)
-      const button = block.getByRole('link', { name: 'See what Pro includes' })
+      const button = block.getByRole('link', { name: 'See what Pro adds' })
       await button.scrollIntoViewIfNeeded()
       // The gate eases its heading, text and button in once seen; measure after it settles,
       // since a part-way transform gives a fractional box.
