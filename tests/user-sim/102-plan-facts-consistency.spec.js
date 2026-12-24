@@ -8,7 +8,7 @@
 // differently (Settings lists points, /plans is a ledger), so the comparison is
 // of facts, not of sentences.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, openComparison, signIn } from './helpers.js'
 import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { FREE_EXCLUSION, MADE_WITH_LINE } from '../../src/config/planFacts.js'
 
@@ -77,6 +77,7 @@ test('every cadence, amount, billed total and plan figure on Settings matches /p
   // Every limit on a Settings line is compared with the /plans cell that holds
   // it, row by row and plan by plan, so a wrong number on one surface cannot be
   // covered by the same digits turning up somewhere else on the other.
+  await openComparison(page)
   const plansText = await page.locator('main').innerText()
   expect(plansText.length, 'read nothing from /plans — this test would pass vacuously').toBeGreaterThan(500)
   const plansCell = async (rowLabel, plan) => {

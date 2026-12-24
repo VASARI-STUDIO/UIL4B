@@ -380,7 +380,7 @@ test('the plans say what is free and what is Pro', async ({ browser }) => {
   await section.scrollIntoViewIfNeeded()
   await expect(section.getByRole('row')).toHaveCount(7)
   await expect(section.getByRole('link', { name: 'Use it free' })).toHaveAttribute('href', '/projects')
-  await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans')
+  await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans#compare')
   for (const n of [0, 1]) expect((await section.locator('.pho-act a').nth(n).boundingBox()).height).toBeGreaterThanOrEqual(44)
   await ctx.close()
 })

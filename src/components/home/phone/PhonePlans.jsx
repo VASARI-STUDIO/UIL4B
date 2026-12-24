@@ -63,7 +63,7 @@ export default function PhonePlans() {
         <Link className="pho-btn pho-btn--fill" to="/plans" onClick={onGo}>{facts?.cta || 'Start Pro'}</Link>
         <Link className="pho-btn ui-pill-out" to="/projects">Use it free</Link>
       </div>
-      <p className="pho-terms">{facts?.terms} Cancel any time. <Link className="pho-link" to="/plans">Compare every limit</Link></p>
+      <p className="pho-terms">{facts?.terms} Cancel any time. <Link className="pho-link" to="/plans#compare">Compare every limit</Link></p>
     </section>
   )
 }

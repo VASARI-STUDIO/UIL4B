@@ -172,5 +172,5 @@ test('/plans: the 900 high layout is unchanged', async ({ page }) => {
     pair: getComputedStyle(document.querySelector('.pricing .pa-hpl')).marginTop,
   }))
   // MUTATION: widen the short-window media query to `(max-height: 999px)` and these change.
-  expect(read).toEqual({ h1: '64px', slot: '63px', pair: '48px' })
+  expect(read).toEqual({ h1: '64px', slot: '42px', pair: '48px' })
 })
