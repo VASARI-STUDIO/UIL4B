@@ -92,7 +92,7 @@ function paletteCard(p) {
     art: paletteBands(p.colors),
     fact: `${p.colors.length} colours`,
     to: paletteBuilderUrl(p.colors),
-    opens: 'Palette Builder',
+    opens: 'Palette',
     copy: { label: 'Copy hex', text: p.colors.map((c) => c.toUpperCase()).join(', ') },
   }
 }
