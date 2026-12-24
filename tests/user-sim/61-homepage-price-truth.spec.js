@@ -116,7 +116,7 @@ test.describe('the homepage price panel only names tiers that can be bought', ()
     // The Free link goes to the toolkit, the trial link and the comparison to /plans.
     await expect(page.locator('#plans').getByRole('link', { name: 'Open the toolkit' })).toHaveAttribute('href', '/projects')
     await expect(page.locator('#plans').getByRole('link', { name: facts.cta })).toHaveAttribute('href', '/plans')
-    await expect(page.locator('#plans').getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans')
+    await expect(page.locator('#plans').getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans#compare')
 
     // Every plan link goes to /plans — never checkout, never the login popup.
     for (const name of [/^View plans$/]) {

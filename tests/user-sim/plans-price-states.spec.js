@@ -77,7 +77,7 @@ for (const [surfaceName, surface] of Object.entries(surfaces)) {
         // Retry fills the slot's width (checkout's design draws it as a ghost button
         // under the outage lines, so there it is a full 44px target instead), and
         // one line holds its label.
-        await expect(button).toHaveText('Retry live pricing')
+        await expect(button).toHaveText(surfaceName === 'plans' ? 'Try again' : 'Retry live pricing')
         const box = await button.boundingBox()
         if (surfaceName === 'checkout') {
           expect(box.height, 'Retry is under 44px tall').toBeGreaterThanOrEqual(44)
