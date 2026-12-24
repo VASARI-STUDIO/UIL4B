@@ -46,3 +46,7 @@ html[data-large-text] .pho-tw :is(thead th:nth-child(3), tbody td:nth-child(3)) 
 html[data-large-text] .pho-tw .pho-ring { display: none; }
 
 html[data-large-text] .phv header { height: auto; min-height: calc(56px + env(safe-area-inset-top, 0px)); padding-block: calc(8px + env(safe-area-inset-top, 0px)) 8px; }
+
+@media (max-width: 374px) {
+  html[data-large-text] .pho-tw thead strong { zoom: .84; }
+}
