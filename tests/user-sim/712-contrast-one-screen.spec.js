@@ -144,14 +144,22 @@ test.describe('links and the address', () => {
   test('a link with a colour that cannot be read says so and names what is shown instead', async ({ page }) => {
     watch(page, 'someone opening a broken link')
     const told = page.locator('.toast.show')
+    await page.clock.install()
     for (const [query, words] of [
-      ['fg=112233&bg=nope', 'The background colour in this link could not be read. Showing #FFFFFF instead.'],
-      ['fg=zz&bg=EEDDCC', 'The text colour in this link could not be read. Showing #6B7280 instead.'],
-      ['fg=zz&bg=nope', 'The colours in this link could not be read. Showing #6B7280 on #FFFFFF instead.'],
+      ['fg=112233&bg=nope', 'This link’s background colour could not be read. Showing #FFFFFF.'],
+      ['fg=zz&bg=EEDDCC', 'This link’s text colour could not be read. Showing #6B7280.'],
+      ['fg=zz&bg=nope', 'This link’s colours could not be read. Showing #6B7280 on #FFFFFF.'],
     ]) {
       await go(page, `/create/contrast?${query}`)
       await expect(told).toContainText(words)
+      // It is an error: announced at once, marked, and there until it is closed.
+      await expect(told).toHaveAttribute('role', 'alert')
+      await expect(told.locator('.toast-ico')).toBeVisible()
     }
+    await page.clock.runFor(60000)
+    await expect(told).toBeVisible()
+    await told.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(told).toHaveCount(0)
     await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
     await expectPair(page, '#112233', '#EEDDCC')
     await expect(told).toHaveCount(0)
@@ -675,8 +683,9 @@ test.describe('the page itself', () => {
     await go(page, '/create/contrast')
     await more(page).focus()
     await page.keyboard.press('Enter')
-    const first = menuItem(page, 'Preview')
+    const first = menuItem(page, 'Copy result')
     await expect(first).toBeFocused()
+    await expect(menuItem(page, 'Preview'), 'Preview is on the toolbar here').toHaveCount(0)
     await page.keyboard.press('ArrowUp')
     await expect(menuItem(page, 'Send feedback')).toBeFocused()
     await page.keyboard.press('ArrowDown')
@@ -740,16 +749,16 @@ test.describe('Preview', () => {
     await expectModal(page, dialog, opener, { behind: false })
   })
 
-  test('on a phone it opens from More, Escape returns focus to More', async ({ browser }) => {
+  test('on a phone it opens from the toolbar, Escape returns focus to Preview', async ({ browser }) => {
     const { ctx, page } = await phone(browser)
     await go(page, '/create/contrast')
-    await more(page).click()
-    await menuItem(page, 'Preview').click()
+    const opener = page.getByRole('button', { name: 'Preview', exact: true })
+    await opener.click()
     const dialog = page.getByRole('dialog', { name: 'Contrast preview' })
     await expect(dialog).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(more(page)).toBeFocused()
+    await expect(opener).toBeFocused()
     await ctx.close()
   })
 
@@ -1062,8 +1071,7 @@ test.describe('Preview on arrival', () => {
   test('on a phone the legend is behind a Parts button', async ({ browser }) => {
     const { ctx, page } = await phone(browser)
     await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
-    await more(page).click()
-    await menuItem(page, 'Preview').click()
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const parts = dialogOf(page).getByRole('button', { name: 'Parts', exact: true })
     await expect(parts).toBeVisible()
     await parts.click()

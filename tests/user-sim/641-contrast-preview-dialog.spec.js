@@ -2,12 +2,12 @@
 // parts a pair fails, the legend names the pair, pinning draws rings, Escape gives focus back, and the
 // dialog never scrolls as a whole (only the stage may) at five viewports in both themes.
 //
-//   P1  Preview opens the dialog: from the toolbar at tablet and desktop, from More on a phone
+//   P1  Preview opens the dialog: from the toolbar from 390 wide, from More below that
 //   P2  the five scenes are tabs and the arrow keys move between them
 //   P3  Show parts is off at rest; a failing pair outlines one group per real scene, a passing pair none, and no label text appears
 //   P4  the legend's first chip names the pair's ratio
 //   P5  pinning a chip draws rings and shows no tag
-//   P6  Escape and Close shut it and focus goes back to what opened it (Preview, or More on a phone)
+//   P6  Escape and Close shut it and focus goes back to what opened it (Preview, or More on a narrow phone)
 //   P8  the Alert toast covers no text in the first view
 //   P9  the toolbar button reads Preview at 800
 //   P7  the dialog body never scrolls, and neither does the page behind it
@@ -37,10 +37,10 @@ const dialog = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
 const previewButton = (page) => page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'Preview', exact: true })
 const moreButton = (page) => page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'More', exact: true })
 const previewItem = (page) => page.getByRole('menuitem', { name: 'Preview', exact: true })
-// A phone keeps Preview in the More menu; wider windows have it on the toolbar.
-const isPhone = (page) => page.viewportSize().width <= 767
+// Under 390 wide Preview is in the More menu; from 390 it is on the toolbar.
+const inMore = (page) => page.viewportSize().width < 390
 async function openDialog(page) {
-  if (isPhone(page)) {
+  if (inMore(page)) {
     await moreButton(page).click()
     await previewItem(page).click()
   } else await previewButton(page).click()
@@ -49,20 +49,27 @@ async function openDialog(page) {
 }
 const showParts = (page) => dialog(page).getByRole('button', { name: 'Show parts' })
 
-for (const [width, height] of [[768, 1024], [1440, 900]]) {
+for (const [width, height] of [[390, 844], [430, 746], [768, 1024], [1440, 900]]) {
   test(`P1 the Preview button opens the dialog at ${width}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     const btn = previewButton(page)
     const box = await btn.boundingBox()
     expect(box.x >= 0 && box.x + box.width <= width && box.width >= 24 && box.height >= 24, `the button sits on screen at a tappable size at ${width}`).toBe(true)
     await expect(btn).toHaveAttribute('aria-expanded', 'false')
+    if (width < 768) {
+      // On the toolbar, so not repeated in More.
+      await moreButton(page).click()
+      await expect(page.getByRole('menuitem').first()).toBeVisible()
+      await expect(previewItem(page)).toHaveCount(0)
+      await page.keyboard.press('Escape')
+    }
     await openDialog(page)
     await expect(page.locator('.cc .tf-bar button[aria-haspopup="dialog"]', { hasText: 'Preview' })).toHaveAttribute('aria-expanded', 'true')
     await ctx.close()
   })
 }
 
-for (const width of [320, 360, 390, 430]) {
+for (const width of [320, 360, 389]) {
   test(`P1 at ${width} Preview is the first More item, opens the dialog with focus inside, and focus returns to More on close`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 640 })
     await expect(previewButton(page)).toHaveCount(0)
@@ -308,7 +315,7 @@ for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'],
     if (how === 'Escape') await page.keyboard.press('Escape')
     else await dialog(page).getByRole('button', { name: 'Close' }).first().click()
     await expect(dialog(page)).toBeHidden()
-    await expect(width <= 767 ? moreButton(page) : previewButton(page)).toBeFocused()
+    await expect(width < 390 ? moreButton(page) : previewButton(page)).toBeFocused()
     await ctx.close()
   })
 }

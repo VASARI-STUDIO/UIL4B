@@ -57,11 +57,8 @@ async function open(page, route) {
   }
   // Type Scale's frame lives in a dialog: the Preview button opens it.
   if (route === 'type-scale') await openTypeScalePreview(page)
-  // So does Contrast's, behind More on a phone.
-  if (route === 'contrast') {
-    await page.getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Preview', exact: true }).click()
-  }
+  // So does Contrast's, from its toolbar at this width.
+  if (route === 'contrast') await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.locator('.ps--phone').first()).toBeVisible()
 }
 

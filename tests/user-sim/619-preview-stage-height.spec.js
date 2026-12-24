@@ -77,7 +77,7 @@ async function inlinePreview(page, url, host) {
   return page.locator(host)
 }
 
-// Contrast's Preview is on the toolbar from 768 and in More on a phone.
+// Contrast's Preview is on the toolbar from 390 wide and in More below that.
 async function contrastPreview(page) {
   await go(page, '/create/contrast')
   const direct = page.getByRole('button', { name: 'Preview', exact: true })
