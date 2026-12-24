@@ -285,7 +285,9 @@
 }
 .pv3 .crd-search-input::placeholder { color: var(--plv-3); }
 .pv3 .crd-search-status { margin: 8px 0 0; font-size: 14px; color: var(--plv-3); }
-.pv3 .crd-empty { font-size: 17px; line-height: 1.65; color: var(--plv-2); }
+.pv3 .crd-empty { margin: -32px 0 48px; }
+.pv3 .crd-empty .ui-pill { min-height: 44px; padding: 0 20px; font-size: 14px; }
+.pv3 .crd-search-status { overflow-wrap: anywhere; }
 
 .pv3 .crd-sec { margin-bottom: 72px; }
 .pv3 .crd-sec-head { max-width: none; margin-bottom: 24px; }

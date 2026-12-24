@@ -87,7 +87,7 @@
   font-size: var(--fs-caption);
   color: var(--t2);
 }
-.crd-empty { margin: 0 0 var(--s-7); font-size: var(--fs-body); color: var(--t1); }
+.crd-empty { margin: 0 0 var(--s-7); }
 
 /* ── Sections ── */
 .crd-sec { margin-bottom: var(--s-8); }
