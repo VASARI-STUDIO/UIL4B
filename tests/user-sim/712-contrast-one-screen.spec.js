@@ -227,7 +227,7 @@ test.describe('the number, the verdict and the five tests', () => {
     await expect(dialog.locator('p')).toHaveText([
       'AA is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.',
       'AAA is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.',
-      /^Large text is 24\spx and up, or 18\.66\spx bold and up\.$/,
+      /^Large text starts at 24\spx, or 18\.66\spx bold\.$/,
     ])
     await expect(dialog).not.toContainText(/\b19\s?px/)
     const link = dialog.getByRole('link', { name: 'How contrast is measured (opens in a new tab)' })
