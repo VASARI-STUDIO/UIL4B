@@ -318,7 +318,8 @@
   .lib-surface.lib-v3[class] .lbry-empty{gap:4px;padding:16px 20px 20px}
   .lib-surface.lib-v3[class] .lbry-empty>svg{display:none}
   .lib-surface.lib-v3[class] .lbry-empty-clear{height:44px;min-height:44px}
-  .lib-surface.lib-v3[class] .drh-head:has(+ .lbry-empty){display:none}
+  /* Still in the page for a screen reader, and for focus to land on once the search is cleared. */
+  .lib-surface.lib-v3[class] .drh-head:has(+ .lbry-empty){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 
 /* ── The page's end: the blurred rows, the heading, the pill ────────────────
