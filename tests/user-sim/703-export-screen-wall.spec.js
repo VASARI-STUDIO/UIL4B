@@ -818,7 +818,18 @@ for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]])
     const frame = panel.locator('.xk-view iframe')
     const heading = panel.frameLocator('.xk-view iframe').locator('h1').first()
     await expect(heading).toBeVisible({ timeout: 15000 })
-    const words = await heading.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(...[...r.getClientRects()].map((b) => b.right)) })
+    // The letters only: a line's own box runs the full width of the page.
+    const words = await heading.evaluate((el) => {
+      const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      let right = 0
+      while (texts.nextNode()) {
+        const r = document.createRange()
+        r.selectNodeContents(texts.currentNode)
+        for (const b of r.getClientRects()) right = Math.max(right, b.right)
+      }
+      return right
+    })
+    expect(words).toBeGreaterThan(300)
     const at = await frame.evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.x, z: b.width / el.offsetWidth } })
     expect(at.x + words * at.z).toBeLessThanOrEqual(width - 8)
   })
