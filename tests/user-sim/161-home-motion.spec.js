@@ -136,7 +136,8 @@ async function scrollThrough(page, step = 600, pause = 70) {
   await page.waitForTimeout(400)
 }
 
-const FOLDER_NAMES = ['Fonts', 'Icons and emoji', 'Image tools', 'Colours']
+// The phone's four folders share one line, so there "Icons and emoji" is "Icons" and "Image tools" is "Images".
+const FOLDER_NAMES = ['Fonts', 'Icons', 'Image', 'Colours']
 /** The bookmarks section's folder buttons that are drawn (the desktop stage or the phone layout, never both). */
 const folderButton = (page, name) => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button')
   .filter({ hasText: name }).and(page.locator(':visible')).first()

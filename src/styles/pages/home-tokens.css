@@ -82,7 +82,10 @@
 }
 @media (max-width: 374px) {
   .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); --t-sub: calc(24px * var(--ws-t, 1)); }
+  /* The same lines for every tool, so the four share one spot */
+  .spectrum.spectrum-home .ht-lead { font-size: var(--t-note); }
 }
+@media (max-width: 335px) { .spectrum.spectrum-home .ht-lead { min-height: 66px; } }
 
 /* The 104px that clears the sticky nav lives on the page scroller, so it holds
    for an anchor jump, a Lenis glide and keyboard focus alike (focus is kept
