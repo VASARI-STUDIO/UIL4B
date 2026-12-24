@@ -28,11 +28,11 @@ function counted(one, many, proTail = '') {
   return {
     anon: {
       // `opens` is what a free account opens in all, not what is on screen.
-      heading: (more) => `Open ${n(more)} more, free`,
+      heading: (opens) => `Log in to access ${n(opens)} ${noun(opens)}`,
       // `shown` is what the viewer has now, `total` the whole library.
       body: (shown, total, opens) => `You're seeing ${n(shown)} of the ${n(total)} ${noun(total)}. A free account opens ${n(opens)}; Pro opens all ${n(total)}.`,
-      action: 'Create a free account',
-      secondary: 'Log in',
+      action: 'Log in',
+      secondary: 'See the plans',
     },
     pro: {
       // `more` is how many Pro opens beyond what the viewer has.
