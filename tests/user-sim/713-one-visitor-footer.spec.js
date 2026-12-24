@@ -128,3 +128,42 @@ for (const [how, css, fault] of [
     expect((await faultsAtDoubleText(page)).filter((line) => fault.test(line)).length).toBeGreaterThan(0)
   })
 }
+
+// Seen to fail on /, /learn, /privacy and /tools with `overflow-anchor: none` taken off `.sp-footer`.
+for (const [width, height] of [[390, 664], [320, 600]]) {
+  test(`${width}x${height}: a footer row stays where it was tapped`, async ({ page }) => {
+    watch(page, 'someone opening the footer rows on a phone')
+    await page.setViewportSize({ width, height })
+    for (const route of ['/', '/learn', '/privacy', '/tools', '/create/emoji']) {
+      await go(page, route)
+      for (const name of ['Tools', 'Learn', 'Community', 'Support']) {
+        const row = page.locator('.sp-fold').getByRole('button', { name })
+        // At the foot of the page, where the text under the rows is on screen too.
+        const foot = () => page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
+        await foot()
+        await page.waitForTimeout(300)
+        await foot()
+        if ((await row.boundingBox()).y < 70) await row.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 200))
+        const before = (await row.boundingBox()).y
+        await row.focus()
+        await page.keyboard.press('Enter')
+        await expect(row).toHaveAttribute('aria-expanded', 'true')
+        await page.waitForTimeout(150)
+        expect(Math.abs((await row.boundingBox()).y - before), `${name} on ${route}`).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+}
+
+// Seen to fail with `.sp-footer--app .sp-footer-inner` back at its old width.
+test('at 1440 every footer starts 52px in, and the small print is one weight', async ({ page }) => {
+  watch(page, 'someone moving between a page and a tool')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const route of ['/learn', '/discover', '/community', '/create/emoji']) {
+    await go(page, route)
+    const foot = page.locator('.sp-footer')
+    expect(await foot.locator('.sp-footer-inner').evaluate((el) => Math.round(el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft))), route).toBe(52)
+    const weights = await foot.locator('.sp-footer-legal a, .app-footer-note').evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).fontWeight))])
+    expect(weights, route).toEqual(['400'])
+  }
+})

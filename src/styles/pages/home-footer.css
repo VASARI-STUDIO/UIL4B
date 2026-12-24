@@ -345,6 +345,7 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
   transition: background-color 150ms ease, transform 150ms ease;
 }
 .sp-footer.sp-footer--themed .sp-footer-cta:active { transform: scale(.97); }
+@media (forced-colors: active) { .sp-footer.sp-footer--themed .sp-footer-cta { border: 1px solid; } }
 @media (hover: hover) { .sp-footer.sp-footer--themed .sp-footer-cta:hover { background: var(--v3-ink-hover); color: var(--v3-on-ink); } }
 
 /* ── Light theme: every page but the homepage and /plans ────────────────────────────────────────────
@@ -418,6 +419,8 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 .sp-fold { grid-column: 1 / -1; --fold-ink: #EFEEEA; --fold-link: rgba(239, 238, 234, .74); --fold-sign: rgba(239, 238, 234, .62); --fold-line: rgba(239, 238, 234, .12); }
 [data-theme="light"] :is(.mkt *, .sp-footer--themed) .sp-fold,
 .sp-footer--app .sp-fold { --fold-ink: var(--v3-ink); --fold-link: var(--v3-sec); --fold-sign: var(--v3-sec); --fold-line: var(--v3-hair); }
+/* An opened row stays under the thumb: without this the browser keeps the text below it still instead. */
+.sp-footer { overflow-anchor: none; }
 .sp-fold h3 { margin: 0; }
 .sp-fold > div { border-top: 1px solid var(--fold-line); }
 .sp-fold button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: var(--fold-ink); font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1.3; text-align: left; cursor: pointer; }
