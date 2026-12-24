@@ -94,6 +94,8 @@
 }
 .arc-page .rc-dim small { font-family: var(--font); font-size: var(--fs-caption); font-weight: 400; letter-spacing: normal; color: var(--tl-dim); }
 .arc-page .rc-times { font-size: 20px; color: var(--tl-faint); }
+.arc-page .rc-result-ratio,
+.arc-page .rc-result-dims--empty { display: none; }
 
 .arc-page .arc-stats {
   display: grid;
@@ -337,7 +339,7 @@
   background: var(--tl-card);
 }
 
-/* Phone: the picker comes straight after the shape, the stats after the picker. */
+/* Phone: the size leads, then the shape, the picker and the stats. */
 @media (max-width: 767px) {
   .arc-page .tl-grid { display: flex; flex-direction: column; gap: var(--tl-gap); }
   .arc-page .arc-main { display: contents; }
@@ -345,8 +347,37 @@
   /* min-width 0: a flex item will not shrink below its content, which pushed the
      panel's right edge to 327px at 320 wide. */
   .arc-page .arc-panel { order: 1; align-self: stretch; width: auto; min-width: 0; max-width: 100%; }
-  .arc-page .rc-out { order: 2; min-width: 0; }
-  .arc-page .rc-vis-stage { min-height: 112px; padding: 6px; }
+  /* Dissolved, so the size row can lead and stick for the whole page while its stats stay last. */
+  .arc-page .rc-out { display: contents; }
+  .arc-page .arc-stats { order: 2; min-width: 0; }
+  /* One height with or without a chosen size, so the fields below do not shift. */
+  .arc-page .arc-select-btn { min-height: 54px; }
+  .arc-page .rc-result-dims {
+    order: -1;
+    align-self: stretch;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    box-sizing: border-box;
+    height: 54px;
+    margin: calc(var(--tl-gap) * -1) calc(var(--tl-pad) * -1) 0;
+    padding: 4px var(--tl-pad);
+    border-bottom: 1px solid var(--tl-line);
+    background: var(--v3-ground);
+  }
+  .arc-page .rc-result-ratio { display: block; min-width: 0; margin-left: auto; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tl-dim); }
+  .arc-page .rc-vis-stage { min-height: 147px; padding: 6px; }
+}
+
+@media (max-width: 767px) and (min-height: 480px) {
+  .arc-page .rc-result-dims { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) - 1px); z-index: 5; }
+  .arc-page .arc-panel :is(input, button) { scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + 72px); }
+}
+
+/* Five-digit sizes and the ratio share one row on the narrowest phones. */
+@media (max-width: 360px) {
+  .arc-page .rc-dim { font-size: 25px; padding-inline: 2px; }
+  .arc-page .rc-times { font-size: 16px; }
 }
 
 /* Ratio and Orientation are the answer: they get a double cell and the larger
