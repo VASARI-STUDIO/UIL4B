@@ -11,6 +11,7 @@ import { addRecentColor, getRecentColors } from '../utils/recentColors'
 import { useProject } from '../contexts/ProjectContext'
 import { lockScroll } from '../utils/scrollLock'
 import '../styles/deferred/colour-picker.css'
+import ToolIcon from './tool/ToolIcon'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
 
 // ── ColorPickerPop ────────────────────────────────────────────────────────────
@@ -187,6 +188,8 @@ export default function ColorPickerPop({
   onChange,
   onClose,
   ariaLabel = 'Custom colour',
+  // The heading's own words, when the full name is too long for it.
+  title = null,
   swatches = DEFAULT_SWATCHES,
   // The section's name is BOTH the visible label and the listbox's accessible
   // name. It used to be "Presets" on screen and "Preset colours" to a screen
@@ -203,6 +206,10 @@ export default function ColorPickerPop({
   // For a tool that restyles its own picker's panel; a portalled panel sits
   // outside the tool's wrapper, so a descendant selector cannot reach it.
   popClassName = '',
+  // What the colour does, kept in the heading while the panel covers it (a contrast ratio, say).
+  headNote = null,
+  // Close with an X at every size, for a tool whose other windows do.
+  closeX = false,
   portal = false,
 }) {
   const [open, setOpen] = useState(false)
@@ -575,6 +582,7 @@ export default function ColorPickerPop({
         type="button"
         className={`cpk-trigger${triggerClassName ? ` ${triggerClassName}` : ''}`}
         ref={triggerRef}
+        id={`${ids}-trigger`}
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -612,7 +620,7 @@ export default function ColorPickerPop({
           <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
-        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
+        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
           {/* The panel says which colour it is editing, in the shared .pop-head
               voice. Near-free on a surface with one picker; the difference
               between usable and guesswork on a gradient with five stops, a
@@ -620,13 +628,14 @@ export default function ColorPickerPop({
               this same panel. Reference: Google AI Studio, Adobe Express and
               Stitch all title theirs. */}
           <p className="pop-head cpk-head">
-            <span className="cpk-head-name">{ariaLabel}</span>
+            <span className="cpk-head-name">{title || ariaLabel}</span>
+            {headNote}
             <span className="cpk-chip" style={{ '--cpk-chip-color': liveHex }} aria-hidden="true" />
             {/* The sheet has no trigger in reach and no Escape key, so it carries
                 its own way out, and puts focus back on the trigger like Escape does. */}
-            {sheet && (
-              <button type="button" className="cpk-close" onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
-                Close
+            {(sheet || closeX) && (
+              <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined} onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
+                {closeX ? <ToolIcon name="x" size={18} /> : 'Close'}
               </button>
             )}
           </p>

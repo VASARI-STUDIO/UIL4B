@@ -127,6 +127,7 @@
 
 @media (max-width: 767px) {
   .hm-close { --hm-close-gap: 88px; }
+  .spectrum-home .hm-close { --hm-close-gap: 56px; }
   .hm-close-in { text-align: left; }
   .hm-close h2 { margin: 0; max-width: 11ch; }
   .hm-close p { margin: 18px 0 0; max-width: none; font-size:calc(16px * var(--ws-t,1)); line-height: 1.55; }

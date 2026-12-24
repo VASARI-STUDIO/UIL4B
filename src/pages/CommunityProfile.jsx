@@ -11,6 +11,7 @@ import { isInspiration, makerByHandle, piecesBy } from '../data/communityShowcas
 import { gradientCss } from '../data/gradientGallery'
 import { PAGE_TITLES } from '../data/routeMetaMap'
 import useTryAgain from '../hooks/useTryAgain'
+import { UPLOADS_OPEN } from '../config/communityUploads'
 import '../styles/pages/community.css'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -154,10 +155,10 @@ function Submissions({ hub }) {
       {rows.length === 0 ? (!hub.readFailed && read && (
         <div className="cm-empty cm-empty-left">
           <h3 className="cm-empty-h">{hub.live.length > 0 ? 'Nothing waiting for review' : 'Nothing shared yet'}</h3>
-          <p className="cm-empty-t">Share a project from your dashboard, or upload an image that shaped your work.</p>
+          <p className="cm-empty-t">{UPLOADS_OPEN ? 'Share a project from your dashboard, or upload an image that shaped your work.' : 'Share a project from your dashboard.'}</p>
           <div className="cm-row">
             <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.ask('pick')}>Share your work</button>
-            <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('upload')}>Upload inspiration</button>
+            {UPLOADS_OPEN && <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('upload')}>Upload inspiration</button>}
           </div>
         </div>
       )) : (
@@ -223,6 +224,8 @@ function Profile({ hub, person, own, toast }) {
   const all = own ? [] : piecesBy(person.handle)
   const shown = all.filter((p) => (tab === 'inspiration') === isInspiration(p))
   const counts = { made: all.filter((p) => !isInspiration(p)).length, inspiration: all.filter(isInspiration).length }
+  // With no inspiration there is one list, so there is nothing to switch between.
+  const tabs = counts.inspiration > 0
   // Everything sent from this account: rows hold what is waiting, live what is approved.
   const rowIds = new Set(hub.rows.map((r) => r.id))
   const n = hub.rows.length + hub.live.filter((r) => !rowIds.has(r.id)).length
@@ -240,10 +243,13 @@ function Profile({ hub, person, own, toast }) {
         {own && <Link to="/settings" className="cm-btn cm-btn-tonal cm-p-edit">Edit profile</Link>}
       </header>
 
-      <Tabs value={tab} onChange={setTab} counts={own ? null : counts} />
-      <div role="tabpanel" id="cm-tabpanel" aria-labelledby={`cm-tab-${tab}`} className="cm-tabpanel">
+      {tabs && <Tabs value={tab} onChange={setTab} counts={own ? null : counts} />}
+      <div id="cm-tabpanel" className="cm-tabpanel" {...(tabs && { role: 'tabpanel', 'aria-labelledby': `cm-tab-${tab}` })}>
         {own && tab === 'made' && hub.live.length > 0 ? (
-          <LiveList rows={hub.live} hub={hub} />
+          <>
+            <h2 className={tabs ? 'sr-only' : 'cm-h2'}>Made</h2>
+            <LiveList rows={hub.live} hub={hub} />
+          </>
         ) : own && tab === 'made' && hub.readFailed ? (
           null // Your submissions, below, says so once
         ) : shown.length > 0 ? (
@@ -254,7 +260,7 @@ function Profile({ hub, person, own, toast }) {
         ) : (
           <div className="cm-empty cm-empty-left">
             <h2 className="cm-empty-h">{tab === 'made' ? 'Nothing made here yet' : 'No inspiration here yet'}</h2>
-            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here and in the libraries. What is still waiting is under Your submissions below.' : 'UI L4B has nothing in this section.'}</p>
+            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here, and approved palettes and gradients join the libraries. What is still waiting is under Your submissions below.' : 'UI L4B has nothing in this section.'}</p>
           </div>
         )}
       </div>

@@ -165,15 +165,10 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
   // used to be an inline popover that forced the 'clamp' branch; nothing on
   // these two routes forces that branch now.
   //
-  // /create/palette's seed trigger used to sit 79px from the left, behind the
-  // 15px `h1.plb-title` in the toolbar. That h1 moved into a heading area above
-  // the toolbar, so the trigger is now the first thing in the row
-  // and starts at the 12px gutter. Measured at 320x844 after: trigger 12..52,
-  // panel 12..256 of 320, "PICK SEED COLOUR" complete. usePopover picks 'start'
-  // because start now fits — which is the better outcome, not a regression, and
-  // asserting 'clamp' there would be asserting that the trigger stays crowded.
+  // /create/palette at 320 keeps the seed chip in the Extra tools sheet, whose scroll edge cut an inline
+  // picker off, so there it is the same portalled bottom sheet, with no alignment either.
   for (const [route, trigger, what, align] of [
-    ['/create/palette', '.plb-seedpick .cpk-trigger', 'the seed colour', 'start'],
+    ['/create/palette', '.plb-seedpick .cpk-trigger', 'the seed colour', null],
     ['/create/gradient', '.grd-stop-swatch', 'a gradient stop', null],
   ]) {
     test(`${route} · the picker for ${what} at 320`, async ({ browser }) => {
@@ -461,7 +456,7 @@ test('/create/gradient · a saved project’s preset meta line is not truncated 
 // Targets under the 24px floor
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the colour picker’s hue slider is a 24px target on /create/contrast and /create/tint', async ({ browser }) => {
+test('the colour picker’s hue slider is a 24px target on /create/tint', async ({ browser }) => {
   // `.cpk-instrument .cpk-hue` was 22px tall on all four tools that mount the
   // picker. It is the one control in the picker a phone user drags.
   //
@@ -469,7 +464,7 @@ test('the colour picker’s hue slider is a 24px target on /create/contrast and 
   // report 22.
   test.setTimeout(60_000)
   const failures = []
-  for (const route of ['/create/contrast', '/create/tint']) {
+  for (const route of ['/create/tint']) {
     const { ctx, page } = await at(browser, 390)
     watch(page, 'someone dragging the hue slider with a thumb')
     await go(page, route)

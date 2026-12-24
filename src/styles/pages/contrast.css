@@ -1,636 +1,279 @@
-/* contrast.css — /create/contrast.
- *
- * The toolbar, the grid, the side card and its section labels come from the
- * shared tool layout (pages/tool-layout.css); this sheet is the pair bar, the
- * preview frame, the ratio, the tests, the fixes, and the "Your palette" strip
- * (swatches, then the pair cards by job). Scoped `.cc …` throughout.
- *
- * Verdict colours are the app's own state tokens (global.css): `-strong` for
- * words (AA text on the card in both themes), the base token for icons and
- * marks. They NEVER paint with the pair under test (--cc-fg / --cc-bg): a
- * verdict drawn in the failing pair is unreadable exactly when it is needed.
- *
- * Layout: the pair bar is the first thing in the main column at every width.
- * From 901px the result panel takes the right column for two rows, the palette
- * strip under the preview; it follows the page (sticky) only on a window tall enough to
- * hold it (980px), and never scrolls inside itself. At 900px and below
- * the ratio is a strip under the pair bar and the order is pair bar, ratio,
- * views, legend, preview, caption and switch, palette strip, result panel: the
- * strip follows the picture it changes.
- *
- * The page does not change height with the view or the pair: the preview sits in
- * a frame of fixed height, the ratio strip is a fixed height, and the sections
- * whose content varies (the legend lede, the nearest passing colours) reserve
- * the room of their longest state. */
-
-.cc .cc-tone--ok { color: var(--ok-strong); }
-.cc .cc-tone--warn { color: var(--warn-strong); }
-.cc .cc-tone--err { color: var(--err-strong); }
-.cc .cc-ico--ok { color: var(--ok); }
-.cc .cc-ico--warn { color: var(--warn); }
-.cc .cc-ico--err { color: var(--err); }
-
-/* ── Pair bar: Text colour · Swap · Background colour ──────────────────── */
-.cc .cc-pairbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--s-3);
-  align-items: start;
+﻿.cc.tf { min-height: 0; --cc-ring: color-mix(in srgb, var(--v3-ink) 30%, transparent); --cc-chosen: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
+/* The dialogs are drawn outside the page root. */
+.cc-start-dialog { --cc-ring: color-mix(in srgb, var(--v3-ink) 30%, transparent); --cc-chosen: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
+.cc .tf-work { min-width: 0; }
+/* A window too short for every sample scrolls them here; nothing is ever cut. */
+.cc-stage { flex: 1; min-width: 0; min-height: 0; container: cc-stage / size; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--cc-fg) transparent; background: var(--cc-bg); color: var(--cc-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
+.cc-stage:focus-visible { outline: 2px solid var(--cc-caption); outline-offset: -4px; }
+/* The largest the number may be, measured on the stage. */
+@property --cc-num { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.cc-sample { min-height: 100%; padding: 40px 48px; display: grid; grid-template-columns: 276px minmax(0, 1fr) minmax(0, 1fr) 264px; grid-template-rows: minmax(76px, 1fr) auto; gap: 32px; --cc-num: min(54cqw, 82cqh); }
+.cc-sample:has(.cc-ratio-num--wide) { --cc-num: min(42cqw, 82cqh); }
+/* The samples take their height first. The number fills the row that is left, however they wrap. */
+.cc-num { grid-column: 1 / -1; min-width: 0; container-type: size; }
+.cc .cc-ratio-num { font-size: min(var(--cc-num), 118cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
+.cc-sample-large { text-wrap: balance; font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
+.cc-sample-bold { text-wrap: balance; font-size: 18.66px; line-height: 1.35; font-weight: 700; }
+.cc-sample-body { text-wrap: balance; font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
+.cc-cap { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cc-caption); margin-bottom: 6px; }
+.cc-body-short { display: none; }
+.cc-sample-form { align-self: start; order: 1; }
+.cc-sample-form > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-sample-field, .cc-sample-send { height: 48px; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-size: 16px; white-space: nowrap; }
+.cc-sample-field { flex: 1 1 auto; min-width: 0; border: 1px solid var(--cc-fg); font-weight: 400; overflow: hidden; }
+.cc-sample-send { background: var(--cc-fg); color: var(--cc-bg); font-weight: 600; }
+@container cc-stage (900px <= width < 1110px) { .cc-sample { padding-inline: 32px; column-gap: 20px; grid-template-columns: 236px 176px minmax(0, 1fr) 256px; } .cc-sample-field, .cc-sample-send { padding-inline: 12px; } }
+@container cc-stage (width >= 900px) and (height < 560px) { .cc-sample { padding-block: 24px; row-gap: 16px; } }
+@container cc-stage (width < 900px) {
+  .cc-sample-form { order: 0; }
+  .cc-sample { padding: 32px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(76px, 1fr) repeat(4, auto); gap: 20px; --cc-num: 54cqw; }
+  .cc-sample:has(.cc-ratio-num--wide) { --cc-num: 40cqw; }
 }
-.cc .cc-field { display: grid; min-width: 0; }
-.cc .cc-field-k {
-  margin-bottom: 6px;
-  font-family: var(--font);
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--tl-dim);
+@container cc-stage (430px <= width < 900px) and (height < 650px) { .cc-sample { padding: 24px 28px; gap: 12px; } }
+/* Wide and short: the samples pair up, so the number keeps its size. */
+@container cc-stage (620px <= width < 900px) and (height < 560px) { .cc-sample { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(76px, 1fr) auto auto; gap: 16px 32px; } }
+/* A tablet on end: the samples sit together under the number. */
+@container cc-stage (430px <= width < 900px) and (height >= 640px) {
+  .cc-sample { grid-template-rows: none; align-content: space-between; gap: 24px; }
+  .cc-num { container-type: normal; }
+  .cc .cc-ratio-num { font-size: min(var(--cc-num), (100cqh - 424px) / .84); }
 }
-.cc .cc-field-short { display: none; }
-/* The role after the word ("Text colour · Deep") on one line that gives way with
-   an ellipsis, so a long name never adds a row. A phone puts it under the word. */
-@media (min-width: 560px) {
-  .cc .cc-field-k:has(.cc-field-role) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container cc-stage (width < 430px) {
+  .cc-sample { padding: 16px 20px; grid-template-rows: none; align-content: space-between; gap: 12px; }
+  .cc-num { container-type: normal; }
+  .cc-sample-form { order: 1; }
+  .cc-cap { margin-bottom: 2px; }
+  .cc-sample-field, .cc-sample-send { height: 44px; }
+  .cc .cc-ratio-num { font-size: min(30cqw, 30cqh); }
+  .cc .cc-ratio-num--wide { font-size: min(26cqw, 30cqh); }
 }
-.cc .cc-field-row { display: flex; gap: var(--s-2); min-width: 0; }
-.cc .cc-field .cpk-wrap { flex: 0 0 auto; }
-.cc .cc-picker {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  border-radius: 12px;
-  border: 1px solid var(--tl-line);
-  scroll-margin-top: calc(var(--chrome-h) + 72px);
+@container cc-stage (width < 430px) and (height < 340px) {
+  .cc-sample { padding: 12px 20px; gap: 8px; }
+  .cc-cap { margin-bottom: 0; }
+  .cc-body-hue { display: none; }
 }
-.cc .cc-hex-input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--tl-line);
-  border-radius: 12px;
-  background: var(--tl-card);
-  color: var(--tl-ink);
-  font: 500 14px/1 var(--mono);
-  font-variant-numeric: tabular-nums;
-  text-transform: uppercase;
-  scroll-margin-top: calc(var(--chrome-h) + 72px);
+@container cc-stage (width < 430px) and (height < 400px) { .cc-body-hue { display: none; } }
+@container cc-stage (width < 385px) and (height < 400px) { .cc-body-long { display: none; } .cc-body-short { display: inline; } }
+/* The smallest phones: every sample on one line. */
+@container cc-stage (width < 430px) and (height < 290px) {
+  .cc-sample { padding-block: 8px; gap: 5px; }
+  .cc-body-long { display: none; }
+  .cc-body-short { display: inline; }
 }
-/* One ring: the tool ring (tool-layout.css) draws on :focus-visible, so the
-   global input halo is switched off here. */
-.cc .cc-hex-input:focus { border-color: var(--tl-line-on); box-shadow: none; }
-.cc .cc-hex-input--bad,
-.cc .cc-hex-input--bad:focus { border-color: var(--err); }
-.cc .tl-btn.cc-swap {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  /* Lines the button up with the control row: label (18) + gap (6). */
-  margin-top: 24px;
+/* Every sample stays, whatever the height: the rest scrolls. */
+@container cc-stage (width < 430px) and (height < 440px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(26cqw, 84px); } }
+@container cc-stage (width < 385px) and (height < 400px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 74px; } }
+@container cc-stage (width < 430px) and (height < 340px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 52px; } }
+@container cc-stage (width < 430px) and (height < 290px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 44px; } }
+/* With a panel open only whole samples stay, so none is sliced by the panel. */
+@container cc-stage (width < 430px) and (height < 280px) { .cc[data-panel] .cc-sample-form { display: none; } }
+@container cc-stage (width < 430px) and (height < 210px) { .cc[data-panel] .cc-sample-body { display: none; } }
+@container cc-stage (width < 430px) and (height < 154px) { .cc[data-panel] .cc-sample-bold { display: none; } .cc[data-panel] .cc-ratio-num { font-size: 72px; } }
+@container cc-stage (width < 430px) and (height < 110px) { .cc[data-panel] .cc-sample-large { display: none; } }
+.cc-tone--ok { color: var(--tf-ok, var(--ok-strong)); }
+.cc-tone--warn { color: var(--tf-warn, var(--warn-strong)); }
+.cc-tone--err { color: var(--tf-err, var(--err-strong)); }
+.cc-verdict { display: flex; gap: 10px; font-size: 18px; line-height: 24px; }
+.cc-verdict > svg { flex: none; align-self: flex-start; margin-top: 2px; }
+.cc-verdict b { font-weight: 600; }
+.cc-verdict-t { border-radius: 4px; }
+.cc-verdict-t:focus { outline: 0; }
+.cc-verdict-t:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 3px; }
+.cc-verdict small { display: block; font-size: 14px; font-weight: 500; color: var(--t1); line-height: 20px; margin-top: 2px; }
+/* Only where the strip drops the names. */
+.cc-verdict .cc-verdict-roles { display: none; }
+.cc-tests { list-style: none; padding: 0; margin: 0; }
+.cc-check { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(58px, auto); column-gap: 14px; align-items: center; min-height: 34px; font-size: 14px; }
+.cc-check-need { color: var(--t1); font-variant-numeric: tabular-nums; text-align: right; }
+.cc-check b { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.cc-fixes-sec h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.cc-fix { display: flex; align-items: center; gap: 4px; min-height: 60px; }
+.cc-fix-chip, .cc-pair-chip { font-variant-numeric: tabular-nums; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 14px; font-weight: 600; flex: none; margin-right: 4px; box-shadow: inset 0 0 0 1px var(--cc-ring); background: var(--cc-bg); color: var(--cc-fg); }
+.cc-fix-desc { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.cc-fix-desc small { display: block; font-size: 13px; white-space: nowrap; color: var(--t1); }
+.cc .cc-fix-use { padding-inline: 12px; }
+/* The icon, not its button, meets the column's edge. */
+@media (min-width: 768px) { .cc-fix { gap: 2px; } .cc-fix > .tf-b:last-child { margin-right: -10px; } }
+@media (min-width: 768px) and (pointer: fine) { .cc .cc-fix-use { padding-inline: 10px; } .cc .cc-fix > .tf-b:last-child { width: 32px; height: 32px; margin: 0 -8px 0 4px; } }
+.cc .cc-levels { color: var(--v3-ink); background: none; border: 0; padding: 0; font: inherit; font-size: 14px; text-underline-offset: 3px; text-decoration: underline; display: inline-flex; align-items: center; align-self: start; min-height: 24px; cursor: pointer; }
+.cc .cc-levels:hover { text-decoration-thickness: 2px; }
+.cc-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.cc-dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); flex: none; }
+.cc-pick-role { font-size: 13px; color: var(--t1); }
+.cc-field { position: relative; min-width: 0; margin-left: 8px; }
+.cc-field-row { display: flex; align-items: center; border: 1px solid var(--bh); border-radius: 10px; background: var(--v3-raised); }
+.cc .cc-hex-input { width: max(88px, calc(7ch + 20px)); height: 34px; min-height: 0; padding: 0 8px; background: transparent; border: 0; border-radius: 9px; color: var(--v3-ink); font: 400 14px/1.3 var(--mono); letter-spacing: -.03em; }
+.cc-field-row:has(.cc-hex-input:focus-visible) { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
+.cc .cc-hex-input:focus-visible { outline: 0; }
+.cc .cc-picker { width: 30px; height: 30px; min-height: 0; flex: none; margin-right: 2px; border-radius: 8px; }
+.cc-field-row:has([aria-invalid="true"]) { border-color: var(--tf-err); }
+.cc-hint { position: absolute; top: calc(100% + 4px); left: 0; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; font-weight: 500; line-height: 17px; white-space: nowrap; color: var(--tf-err); }
+.cc-hint > svg { flex: none; }
+.cc-details, .cc-phone-actions { display: none; }
+/* The note reads on from its heading, so the pairs start sooner. */
+.cc-start-dialog .cc-pair-group > :is(h3, h3 + .cc-lede) { display: inline; }
+.cc-start-dialog .cc-pair-group > h3 { margin-right: 8px; }
+.cc-start-dialog .cc-pair-grid { margin-top: 8px; }
+/* The picker: one surface under the hue bar, codes in capitals like the rest of the page. */
+.cc-pop .cpk-head { padding-inline: 0; }
+.cc-pop .cpk-head-name { font-weight: 600; color: var(--v3-ink); }
+/* The field or the pair already shows the colour; the result takes the room. */
+.cc-pop .cpk-head .cpk-chip { display: none; }
+.cc-pop:not([data-pop-fixed="true"]) .cc-picker-result { font-size: 13px; }
+.cc-pop .cpk-instrument { background: transparent; border-bottom-color: transparent; }
+.cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
+.cc-start-dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.cc-start-dialog .ov-dialog-title, .cc-levels-dialog .ov-dialog-title { padding-right: 36px; }
+.cc-start-dialog .ov-dialog-title { margin-bottom: 18px; }
+@media (min-width: 768px) { .ov-dialog.cc-start-dialog { max-height: calc(100dvh - 64px); } }
+.cc-start-dialog .cc-targets { display: flex; gap: 4px; }
+.cc-start-dialog .cc-targets button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; cursor: pointer; }
+@media (pointer: coarse) { .cc-start-dialog .cc-targets button { min-height: 44px; padding: 0 14px; } }
+.cc-start-dialog .cc-targets [aria-pressed="true"] { background: var(--cc-chosen); font-weight: 600; }
+.cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px -6px 14px; }
+.cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
+.cc-swatch span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); }
+.cc-swatch[aria-pressed="true"] { background: var(--cc-chosen); }
+.cc .tf-strip .tf-b[aria-pressed="true"] { background: var(--cc-chosen); }
+.cc-lede a { color: var(--v3-ink); text-decoration: underline; text-underline-offset: 3px; }
+.cc-lede a:hover { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .cc-lede a { display: inline-block; padding-block: 11px; margin-block: -11px; } }
+.cc-pairs-summary, .cc-lede { font-size: 14px; line-height: 1.5; color: var(--t1); margin: 6px 0; }
+.cc-pair-group { margin-top: 18px; }
+.cc-pair-grid { margin-inline: -8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.cc-pair { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 8px; border: 0; border-radius: 12px; text-align: left; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.cc-pair > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.cc-pair small { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-top: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cc-pair-chip { font-size: 17px; }
+.cc-pair[aria-pressed="true"] { background: var(--cc-chosen); }
+.cc-start-dialog :is(button, a):focus-visible, .cc-levels-dialog a:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
+.cc-start-dialog button:active { transform: scale(.97); }
+@media (hover: hover) { .cc-start-dialog button:not([aria-pressed="true"], .ov-dialog-x):hover { background: var(--v3-l2); } }
+.cc-levels-dialog p { text-wrap: pretty; font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
+.cc-levels-dialog a { text-decoration: underline; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--v3-ink); font-size: 14px; text-underline-offset: 3px; }
+@media (min-width: 1200px) { .cc .cc-start { margin-left: 16px; } .cc .cc-swap { margin-right: 8px; } }
+/* On a tablet the sliders take their own row, so each is long enough to aim. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .cc .tf-strip { padding: 12px 28px 14px; }
+  .cc .tf-strip .cc-pick { margin-left: -12px; }
+  .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
+  .cc .cc-field { flex: 1 1 0; display: flex; align-items: center; gap: 12px; }
+  .cc-field-row { flex: none; }
+  .cc-hint { position: static; flex: 1 1 0; min-width: 0; white-space: normal; text-wrap: balance; }
 }
-
-.cc .cc-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--tl-dim); }
-/* A field's hint is a live region that is empty until it has something to say,
-   so it takes no room (and no margin) until then. */
-.cc .cc-hint--bad:not(:empty) {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 6px;
-  color: var(--err-strong);
+/* A tablet on end: the colours take the full width, with the result in two columns under them. */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
+  .cc .tf-work { flex-direction: column; }
+  .cc .tf-side { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 14px 32px; padding: 24px 28px 12px; }
+  .cc .tf-side > .cc-verdict { grid-area: 1 / 1; }
+  .cc .tf-side > .cc-tests { grid-area: 2 / 1 / 4 / 2; }
+  .cc .tf-side > .cc-fixes-sec { grid-area: 1 / 2 / 3 / 3; }
+  .cc .tf-side > .cc-levels { grid-area: 3 / 2; margin-top: 6px; }
 }
-.cc .cc-hint-ico { flex: 0 0 auto; margin-top: 2px; color: var(--err); }
-.cc .cc-pairs-summary { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
-.cc .cc-lede { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--tl-dim); }
-
-/* ── Preview frame: one height per width, whatever is inside ───────────── */
-/* The frame owns the edge (--tl-line, so a white pair on a near-white page and a
-   black one in the dark theme still have one) and the view fills it. */
-.cc .cc-frame {
-  height: var(--cc-frame-h, 520px);
-  overflow: hidden;
-  contain: layout paint;
-  border: 1px solid var(--tl-line);
-  border-radius: 18px;
+@media (min-width: 768px) and (pointer: coarse) {
+  .cc .cc-picker { width: 44px; height: 44px; margin-right: 0; }
+  .cc .cc-hex-input { height: 44px; }
+  .cc .cc-levels { min-height: 44px; }
 }
-@media (max-width: 1023px) { .cc .cc-frame { --cc-frame-h: 480px; } }
-@media (max-width: 767px) { .cc .cc-frame { --cc-frame-h: 440px; } }
-
-/* ── Your palette: swatches that set a side, then the pairs to check ───── */
-.cc .cc-strip { display: grid; gap: var(--s-5); min-width: 0; }
-.cc .cc-strip-pick { display: grid; gap: var(--s-2); min-width: 0; }
-/* One row that scrolls (the .rail-overflow utility): a 64px swatch leaves a
-   fraction of the next one showing, so the row reads as continuing. */
-.cc .cc-swatches { display: flex; flex-wrap: nowrap; gap: var(--s-2) var(--s-3); padding-bottom: var(--s-1); }
-.cc .cc-swatches .cc-swatch { flex: 0 0 auto; min-width: 64px; }
-/* The swatch is the chip with its role name under it. The button keeps a 44px
-   target on every pointer; the chip itself is 32px (44px on a coarse pointer). */
-.cc .cc-swatch {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--s-1);
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px var(--s-1) var(--s-1);
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--tl-dim);
-  font-family: var(--font);
-  cursor: pointer;
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cc-pick-role { display: none; }
+  .cc-verdict .cc-verdict-roles { display: block; }
 }
-.cc .cc-swatch-chip {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: 2px solid var(--tl-line-2);
-  background: var(--cc-sw, transparent);
+/* The frame already leaves the tab bar's height; under 480px high the bar sits in the page. */
+@media (max-width: 767px) and (min-height: 480px) { html.has-tabbar:has(.cc.tf) body { padding-bottom: 0; } }
+/* The app's message sits at the foot of the right column, clear of the sliders and the samples. */
+@media (min-width: 768px) and (min-height: 480px) {
+  html:has(.cc.tf) { --toast-dock: 68px; }
+  html:has(.cc.tf) .toast.toast { left: calc(100vw - 160px); width: max-content; max-width: 296px; }
 }
-/* The chosen swatch: the ink border, and a ring outside it with a 2px gap in the
-   page's own ground, so a chip as dark as the ink still shows which is on. */
-.cc .cc-swatch.is-on .cc-swatch-chip { border-color: var(--tl-ink); box-shadow: 0 0 0 2px var(--tl-page), 0 0 0 4px var(--tl-ink); }
-.cc .cc-swatch.is-on { color: var(--tl-ink); }
-.cc .cc-swatch-name { max-width: 9em; font-size: 12px; line-height: 1.25; text-align: center; overflow-wrap: break-word; }
-.cc .cc-pairs { display: grid; gap: var(--s-3); min-width: 0; }
-.cc .cc-pair-group { display: grid; gap: var(--s-2); min-width: 0; }
-.cc .cc-pair-group-title { margin: 0; font-size: 12.5px; font-weight: 500; line-height: 1.4; color: var(--tl-soft); }
-.cc .cc-pair-group-note { margin-left: var(--s-2); font-weight: 400; color: var(--tl-dim); }
-.cc .cc-pairs-more { justify-self: start; }
-.cc .cc-pair-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-  gap: var(--s-2);
+.cc-pop .cpk-close--x { flex: none; width: 36px; height: 36px; min-width: 0; min-height: 0; margin: -6px -6px -6px 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--v3-ink); cursor: pointer; }
+@media (hover: hover) { .cc-pop .cpk-close--x:hover { background: var(--v3-l2); } }
+@media (max-width: 767px) { .cc-pop .cpk-close--x { width: 44px; height: 44px; } }
+.cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
+.cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cc-picker-pair { display: grid; place-items: center; width: 32px; height: 32px; margin-right: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 30%, transparent); font-size: 14px; font-weight: 600; }
+@media (max-width: 359px) { .cc-picker-pair { display: none; } }
+@media (max-width: 767px) {
+  .cc .tf-b { padding-inline: 10px; }
+  .cc .tf-bar .tf-b--icon { padding: 0; }
+  .cc .cc-swap { min-width: 44px; }
+  .cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { width: 44px; height: 44px; }
+  .cc .cc-details { flex: none; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 20px; font: 500 15px/1.3 var(--font); color: var(--v3-ink); text-align: left; width: 100%; background: transparent; border: 0; cursor: pointer; }
+  .cc-details > svg { flex: none; }
+  .cc-details b { flex: 1; min-width: 0; font-weight: 600; }
+  .cc-row-ratio { margin-right: 4px; font-variant-numeric: tabular-nums; }
+  .cc-row-short { display: none; }
+  .cc-details b > small, .cc-note-roles { display: block; }
+  .cc-details b > small { font-size: 13px; line-height: 17px; font-weight: 400; color: var(--t1); }
+  .cc .cc-preview { padding-inline: 6px; }
+  .cc-details > .cc-row-more { flex: none; font-weight: 500; color: var(--t1); display: flex; align-items: center; gap: 2px; }
+  @media (hover: hover) { .cc .cc-details:hover { background: var(--tf-soft); } }
+  .cc .cc-details:active { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); }
+  .cc-phone-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px 8px; }
+  .cc-phone-actions .cc-copy-codes { flex: 1 0 auto; min-height: 52px; padding: 0 16px; }
+  /* Drawn as fields: the code to change is in view, and the arrow says it opens. */
+  .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { flex: 1 1 0; min-width: min-content; min-height: 52px; justify-content: flex-start; gap: 6px; padding: 0 6px 0 9px; border: 1px solid var(--bh); border-radius: 12px; background: var(--v3-raised); text-align: left; }
+  .cc-pick-code { flex: 1; font-size: 13px; line-height: 17px; color: var(--t1); }
+  .cc-pick-code b { display: block; font: 500 15px/19px var(--mono); letter-spacing: -.05em; color: var(--v3-ink); }
+  .cc-phone-actions .cc-dot { width: 20px; height: 20px; }
+  .cc-pick-caret { flex: none; width: 14px; color: var(--t1); }
+  .cc-dot { width: 24px; height: 24px; }
+  .cc-phone-actions .cc-pick-role { display: none; }
+  /* The field's parts join the panel's heading row: the code takes the free width, and what is
+     wrong with it reads on the line below. */
+  .cc-field { display: contents; }
+  .cc-field-row { flex: 1 1 130px; min-width: min-content; }
+  .cc-field-row:has(.cc-hex-input:focus-visible) { outline-offset: 0; }
+  .cc .cc-hex-input { flex: 1; min-width: calc(6.5ch + 10px); width: 0; height: 44px; padding-right: 2px; font-size: 16px; letter-spacing: -.055em; }
+  .cc .cc-picker { width: 44px; height: 44px; margin: 0; }
+  .cc .tf-panel:has(.cc-field) .tf-panel-h { flex-wrap: wrap; row-gap: 0; }
+  .cc .tf-panel:has(.cc-field) .tf-panel-t { flex: none; max-width: 100%; }
+  .cc .tf-panel:has(.cc-field) .tf-done { margin-block: 4px; }
+  .cc .tf-done { padding-inline: 14px; }
+  .cc .cc-details-panel { display: flex; flex-direction: column; gap: 16px; }
+  .cc .cc-details-panel .tf-panel-h { padding-top: 12px; }
+  .cc .cc-panel-ico { order: -1; flex: none; align-self: flex-start; margin-top: 1px; }
+  .cc-pop[data-pop-fixed="true"] .cpk-swatches { grid-template-columns: repeat(5, 1fr); }
+  .cc-pop[data-pop-fixed="true"] .cpk-swatch { width: 100%; height: 44px; aspect-ratio: auto; }
+  .cc-check { min-height: 40px; font-size: 15px; }
+  .cc .cc-levels { min-height: 44px; }
+  .cc-hint { position: static; order: 1; flex: 0 0 100%; align-items: flex-start; white-space: normal; }
+  .cc-hint:not(:empty) { padding: 2px 0 6px; }
+  .cc-hint > svg { margin-top: 1px; }
+  .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 16px; font-weight: 600; color: var(--v3-ink); }
+  .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
+  /* The picker's sheet takes the height it needs, whatever is under it. */
+  .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 24px no-repeat; }
+  .cc-pop .cpk-instrument .cpk-hue::-webkit-slider-runnable-track { height: 44px; }
+  .cc-pop .cpk-instrument .cpk-hue::-moz-range-track { height: 44px; }
+  .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
-.cc .cc-pair {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--tl-line);
-  border-radius: 12px;
-  background: var(--tl-card);
-  color: var(--tl-ink);
-  font-family: var(--font);
-  text-align: left;
-  cursor: pointer;
-  transition: transform .14s var(--tl-ease), border-color .16s ease;
+@media (min-width: 768px) { .cc .tf-bar { padding-block: 4px; } }
+/* Room under the field for what is wrong with it. */
+@media (min-width: 1024px) { .cc .tf-strip { padding-block: 0 16px; } }
+@media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
+@media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
+/* A phone's Swap is its icon, which leaves room for Preview. */
+@media (max-width: 767px) { .cc .cc-swap span { display: none; } .cc .cc-start { padding-inline: 4px; } }
+@media (max-width: 375px) { .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }
+@media (max-width: 359px) { .cc .cc-phone-actions { padding-inline: 8px; gap: 4px; } .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { padding-inline: 8px; gap: 6px; } .cc-phone-actions .cc-dot { width: 18px; height: 18px; } .cc-phone-actions .cc-copy-codes { padding-inline: 12px; } }
+/* Under 480px high (a phone on its side, a zoomed screen) the frame grows and the page scrolls,
+   so every sample can be reached. */
+@media (max-height: 479px) {
+  .cc.tf { height: auto; min-height: 0; }
+  .cc :is(.tf-work, .cc-stage) { flex: none; }
+  .cc .tf-work > .cc-stage { flex: 1; container-type: inline-size; overflow: visible; }
+  .cc .cc-num { container-type: normal; grid-column: auto; }
+  .cc .cc-sample { min-height: 0; padding: 20px 28px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; }
+  .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(30cqw, 128px); }
+  .cc .tf-side, .cc .tf-panel--scroll { max-height: none; overflow: visible; }
 }
-.cc .cc-pair:active { transform: scale(.97); }
-/* The pair being checked right now. */
-.cc .cc-pair[aria-pressed="true"] { border-color: var(--sel-edge); background: var(--tl-wash-on); }
-.cc .cc-pair-chip {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--tl-line);
-  background: var(--cc-bg, #FFFFFF);
-  color: var(--cc-fg, #000000);
-  font-size: 14px;
-  font-weight: 600;
-}
-.cc .cc-pair-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.cc .cc-pair-label {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--tl-ink);
-}
-.cc .cc-pair-meta { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; }
-.cc .cc-pair-ratio { font-family: var(--font); font-size: 12px; color: var(--tl-dim); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.cc .cc-pair-mark { font-family: var(--font); font-size: 12px; font-weight: 500; white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) {
-  .cc .cc-pair:hover { border-color: var(--tl-line-on); }
-}
-
-/* ── Ratio + verdict ────────────────────────────────────────────────────── */
-.cc .cc-ratio { gap: 6px; padding: 18px 16px; }
-.cc .cc-ratio-num {
-  font-size: clamp(34px, 5vw, 46px);
-  font-weight: 600;
-  letter-spacing: -.02em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.cc .cc-ratio-unit { font-size: .42em; font-weight: 500; color: var(--tl-dim); }
-.cc .cc-ratio-verdict {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--tl-ink);
-}
-.cc .cc-ratio-verdict .tl-ico { flex: 0 0 auto; margin-top: 3px; }
-.cc .cc-ratio-note { margin: 0; padding-left: 24px; font-size: 13px; line-height: 1.4; color: var(--tl-dim); }
-/* At 900px and below the ratio sits under the fields as a strip: the numeral on
-   the left, the verdict and its note on the right. One fixed height, taller on
-   the narrowest phones where the longest wordings take a line more. */
-.cc .cc-ratio--strip {
-  display: grid;
-  grid-template-columns: 3.7em minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  column-gap: var(--s-4);
-  row-gap: 1px;
-  height: 72px;
-  padding: 0 var(--s-4);
-  border: 1px solid var(--tl-line);
-  border-radius: 12px;
-  background: var(--tl-card);
-  font-size: 34px;
-}
-.cc .cc-ratio--strip .cc-ratio-num { grid-row: 1 / span 2; font-size: 1em; }
-.cc .cc-ratio--strip .cc-ratio-verdict { margin: 0; font-size: 14px; line-height: 1.3; }
-.cc .cc-ratio--strip .cc-ratio-verdict .tl-ico { margin-top: 1px; }
-.cc .cc-ratio--strip .cc-ratio-note { font-size: 12.5px; line-height: 1.35; }
-/* The four text levels sit beside the verdict from 768px (the strip is 900px and below); a phone
-   keeps the numeral and verdict only. */
-.cc .cc-badges { display: none; }
-@media (min-width: 768px) {
-  .cc .cc-ratio--strip { grid-template-columns: 3.7em minmax(0, 1fr) auto; }
-  .cc .cc-badges {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 2px var(--s-5);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-  .cc .cc-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-}
-@media (max-width: 389px) { .cc .cc-ratio--strip { height: 80px; } }
-@media (max-width: 359px) {
-  .cc .cc-ratio--strip { height: 104px; column-gap: var(--s-3); }
-}
-
-/* ── The five tests ─────────────────────────────────────────────────────── */
-.cc .cc-tests { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-.cc .cc-check {
-  display: grid;
-  /* Fixed tracks, so the needs and the Pass/Fail words line up row to row. */
-  grid-template-columns: 16px minmax(0, 1fr) 3.4em 2.5em;
-  align-items: center;
-  gap: var(--s-2);
-}
-.cc .cc-check-name { font-size: 13px; line-height: 1.35; color: var(--tl-soft); }
-.cc .cc-check-need { font-family: var(--font); font-size: 12px; color: var(--tl-dim); font-variant-numeric: tabular-nums; letter-spacing: 0; text-align: right; }
-.cc .cc-check-mark { font-size: 12px; font-weight: 500; text-align: right; }
-/* The AA/AAA explainer: static copy, so its height never moves with the colours. */
-.cc .cc-note { display: grid; gap: 4px; margin-top: 2px; }
-.cc .cc-explain { display: grid; gap: 2px; margin: 0; padding-left: 1.1em; list-style: disc; font-size: 12.5px; line-height: 1.4; color: var(--tl-soft); text-wrap: pretty; }
-.cc .cc-explain strong { font-weight: 600; color: var(--tl-ink); }
-.cc .cc-note-link { position: relative; display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 24px; font-size: 13px; line-height: 1.5; color: var(--tl-link); }
-.cc .cc-note-link:visited { color: var(--tl-link); }
-@media (hover: hover) { .cc .cc-note-link:hover { text-decoration: underline; } }
-@media (pointer: coarse) { .cc .cc-note-link { min-height: 44px; } }
-
-/* ── Nearest passing colours ────────────────────────────────────────────── */
-.cc .cc-fixes { display: grid; gap: var(--s-3); }
-/* The reserved state sets the section's height; the live content shares its cell
-   and stays at the top. The hidden copy uses the live rows' own classes, so it
-   wraps exactly where they do. */
-.cc .cc-fixes-body { display: grid; }
-.cc .cc-fixes-ghost { grid-area: 1 / 1; display: grid; gap: 10px; min-width: 0; visibility: hidden; pointer-events: none; }
-.cc .cc-fixes-live { grid-area: 1 / 1; align-self: start; display: grid; gap: 10px; min-width: 0; }
-.cc .cc-fixes-ghost [data-t]::before { content: attr(data-t); }
-.cc .cc-fix {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  gap: var(--s-2) var(--s-3);
-  align-items: center;
-}
-.cc .cc-fix-chip {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid var(--tl-line);
-  background: var(--cc-bg, #FFFFFF);
-  color: var(--cc-fg, #000000);
-  font-size: 14px;
-  font-weight: 600;
-}
-.cc .cc-fix-desc { display: grid; gap: 2px; min-width: 0; }
-.cc .cc-fix-line { font-size: 13px; line-height: 1.35; color: var(--tl-ink); }
-.cc .cc-fix-line strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-.cc .cc-fix-ratio { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-
-/* The Text / Background target is two pills; from 901px a wide column would
-   stretch each to half of it. */
-@media (min-width: 901px) {
-  .cc .cc-strip-pick .tl-pills { max-width: 360px; }
-}
-
-/* ── Desktop: result panel on the right, following the page ─────────────── */
-@media (min-width: 901px) {
-  /* The card is as tall as its content and never scrolls inside itself: a
-     capped card cut its last section off at the bottom with no cue. It is
-     shorter than the main column, so the page height is the main column's. */
-  .cc .tl-panel {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    /* Sized by the main column, never the other way round: size containment gives
-       the card no height of its own, so a long fix list cannot lengthen the page.
-       It fills the column and scrolls inside, with a visible thin scrollbar. */
-    align-self: stretch;
-    contain: size;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--tl-line) transparent;
-  }
-  /* It follows the page only where the whole card fits under the toolbar (its
-     tallest state is about 815px): on a shorter window a pinned card would hide
-     its own bottom until the end of the page. */
-  @media (min-height: 980px) {
-    .cc .tl-panel { position: sticky; top: calc(var(--chrome-h) + 64px); }
-  }
-  /* From here the reserve is the lede and one row; the second row only counts
-     where the card is in the page flow (900px and below). */
-  .cc .cc-fixes-ghost .cc-lede { max-height: 1.5em; overflow: hidden; }
-  .cc .cc-fixes-ghost .cc-fix:nth-child(2) { display: none; }
-  .cc .cc-strip { grid-column: 1; grid-row: 2; align-self: start; }
-  /* The panel spans both rows; its extra height goes to the second, so the strip
-     sits right under the preview and does not move as the fix list grows. */
-  .cc .tl-grid { grid-template-rows: auto; }
-  /* The frame gives up height on a shorter screen, but never below what the Interface
-     preview needs (about 458px), so it never scrolls inside itself; a short window scrolls the page. */
-  .cc .cc-frame { --cc-frame-h: clamp(464px, calc(100dvh - 410px), 520px); }
-}
-
-/* ── Touch: every control reaches 44px ──────────────────────────────────── */
-@media (pointer: coarse) {
-  .cc .cc-swatch-chip { width: 44px; height: 44px; }
-  .cc .cc-pairs-more { min-height: 44px; }
-  .cc .cc-picker { width: 44px; height: 44px; min-height: 44px; }
-  .cc .cc-hex-input { height: 44px; font-size: 16px; }
-  .cc .tl-btn.cc-swap { width: 44px; height: 44px; min-height: 44px; margin-top: 24px; }
-  .cc .cc-pair { min-height: 44px; }
-}
-
-/* ── Phone: fields stacked label-left, Swap down the right edge ─────────── */
-@media (max-width: 559px) {
-  /* The four view names share one row. Each pill takes an equal share and its
-     label never wraps; 6px sides leave slack for a wider face. If the row is
-     still too narrow (large text), it scrolls sideways instead of running past
-     the edge. */
-  .cc .cc-pairbar {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-rows: auto auto;
-    gap: var(--s-2);
-  }
-  .cc .cc-pairbar > .cc-field:first-child { grid-column: 1; grid-row: 1; }
-  .cc .cc-pairbar > .cc-field:last-child { grid-column: 1; grid-row: 2; }
-  .cc .tl-btn.cc-swap {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    margin-top: 0;
-  }
-  .cc .cc-field { grid-template-columns: 88px minmax(0, 1fr); column-gap: var(--s-1); align-items: center; }
-  .cc .cc-field-k { margin: 0; font-size: 13px; }
-  .cc .cc-field-short { display: inline; }
-  /* The role goes under the word, held to two lines: both fit in the 44px the
-     control takes, so a role or a long name never changes the field's height. */
-  .cc .cc-field-k:has(.cc-field-role) { line-height: 1.2; }
-  .cc .cc-field-role { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11.5px; line-height: 1.15; overflow-wrap: anywhere; }
-  .cc .cc-field-sep { display: none; }
-  /* The full label stays the input's name for a screen reader. */
-  .cc .cc-field-full {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  .cc .cc-field-row { grid-column: 2; }
-  .cc .cc-hint--bad:not(:empty) { grid-column: 1 / -1; }
-  .cc .cc-picker { width: 44px; height: 44px; min-height: 44px; }
-  /* iOS zooms the page when a focused field is under 16px. */
-  .cc .cc-hex-input { height: 44px; font-size: 16px; }
-
-  .cc .cc-pair-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); }
-}
-@media (max-width: 380px) {
-  .cc .cc-field { grid-template-columns: 72px minmax(0, 1fr); }
-  .cc .cc-field-k { font-size: 12.5px; }
-}
-@media (max-width: 359px) {
-  .cc .cc-pair-grid { grid-template-columns: 1fr; }
-  /* Four view pills sit at their narrowest here; 8px sides leave room for a
-     font that sets a little wider than the one they were measured in. */
-}
-
-:where(html[data-reduced-motion="true"]) .cc .cc-pair { transition: none !important; }
-:where(html[data-reduced-motion="true"]) .cc .cc-pair:active { transform: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .cc .cc-pair { transition: none !important; }
-  :where(html:not([data-reduced-motion="false"])) .cc .cc-pair:active { transform: none !important; }
-}
+html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .cc-start-dialog button:active { transform: none; } }
 @media (forced-colors: active) {
-  .cc .cc-frame,
-  .cc .cc-pair-chip,
-  .cc .cc-fix-chip,
-  .cc .cc-swatch-chip { forced-color-adjust: none; }
-  .cc .cc-swatch.is-on .cc-swatch-chip { outline: 2px solid Highlight; }
-  .cc .cc-pair[aria-pressed="true"] { outline: 2px solid Highlight; }
-}
-
-/* ── The preview on the shared stage ─────────────────────────────────────── */
-/* The stage fills the frame (the frame's height is set from the room under it, in the page). */
-.cc .cc-frame { background: var(--tl-card); }
-.cc .cc-stage { height: 100%; }
-/* The footer legend gets its own line when the size note and status leave it no room, so no chip clips. */
-.cc .cc-stage .ps-foot { flex-wrap: wrap; }
-.cc .cc-stage .ps-foot .ps-trace { flex: 1 0 auto; }
-.cc .cc-stage[hidden] { display: none; }
-/* The 960 px scene is shown at actual size in a wider stage: centre it so the canvas reads as one block. */
-.cc .cc-stage .ps--tabs .ps-panes .tp-frame--bare .tp-stage { place-items: start center; }
-.cc .cc-pairs-view { display: grid; gap: var(--s-3); height: 100%; overflow: auto; overscroll-behavior: contain; padding: var(--s-4); }
-.cc .cc-pairs-view .cc-back { justify-self: start; height: 44px; }
-.cc .ps-acts .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }
-.cc .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
-/* "Preview on real screens": an outlined button with its own class (not a quiet ToolButton), no
-   louder than Copy. */
-.cc .cc-preview-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; height: 44px; padding: 0 var(--s-4); border: 1px solid var(--v3-ink); border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
-@media (hover: hover) { .cc .cc-preview-btn:hover { background: var(--v3-l2); } }
-/* At 320 the toolbar row has no room for the word: the eye icon stays, named for screen readers. */
-@media (max-width: 359px) { .cc .cc-preview-btn { width: 44px; padding: 0; } .cc .cc-preview-btn .cc-preview-txt { display: none; } }
-/* 360 to 429 on the toolbar: the icon alone, so a long tool name keeps its two lines beside the arrow-only Back. */
-@media (max-width: 429px) { .cc .tl-toolbar .cc-preview-btn { width: 44px; padding: 0; } .cc .tl-toolbar .cc-preview-btn .cc-preview-txt { display: none; } }
-/* 430 to 479 on the toolbar, opened from the palette: the named Back, the name and "Preview" share one row. The
-   row is tightened (6px gaps, 8px edges, a 12px button inset) so that Preview stays inline even when the page
-   font fails to load and a wider fallback face sets the labels. Below 430 the icon-only rules above apply. */
-@media (min-width: 430px) and (max-width: 479px) {
-  .cc .tl-toolbar[data-tool-toolbar] { gap: 6px; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
-  .cc .tl-toolbar .cc-preview-btn { padding-inline: var(--s-3); }
-}
-/* 768 to 1023 the footer shares its row with the legend chips and the flag: the label shortens to "Preview" (the button keeps its full accessible name). */
-@media (min-width: 768px) and (max-width: 1023.98px) { .cc .cc-preview-btn .cc-preview-more { display: none; } }
-.cc .cc-preview-btn:active { background: var(--v3-hl20); }
-.cc .cc-preview-btn:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
-
-/* ── Phone: Details pill in the dock, and the bottom sheet it opens ─────── */
-/* The sheet holds the WCAG list, the nearest passing colours and the colour strip, so the page
-   itself never scrolls. It rides above the dock; the tab bar sits under it. */
-.cc .cc-details {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 44px;
-  padding: 0 var(--s-4);
-  border-radius: 999px;
-  border: 1px solid var(--tl-line);
-  background: transparent;
-  color: var(--tl-ink, inherit);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cc .cc-details[aria-expanded="true"] { background: var(--tl-line); }
-@media (max-width: 767px) { .cc .tl-dock { gap: 8px; } }
-.cc .cc-sheet {
-  --cc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
-  position: fixed;
-  inset-inline: 0;
-  bottom: var(--cc-sheet-bottom);
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  max-height: min(72dvh, 560px);
-  border: 1px solid var(--tl-line);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  background: var(--tl-card);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
-}
-.cc .cc-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
-.cc .cc-sheet-x {
-  position: absolute; top: var(--s-2); right: var(--s-2);
-  width: 44px; height: 44px; display: grid; place-items: center;
-  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
-}
-.cc .cc-sheet-body {
-  display: grid;
-  gap: var(--s-5);
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--s-4) var(--s-5);
-}
-
-/* Phone: the frame is the only thing under the result line, so its own chrome is kept slim. The
-   scale and result words are already in the result line above, so the info row is dropped. */
-@media (max-width: 767px) {
-  .cc .ps--phone .ps-info { display: none; }
-  .cc .ps--phone .ps-head { height: 52px; }
-  .cc .ps--phone .ps-dock { padding: 6px var(--s-3); }
-}
-@media (max-width: 767px) {
-  /* The tool already clears the tab bar itself (the dock rides above it), so the page does not
-     add the bar's height again below it: that was the page scroll. */
-  html.has-tabbar:has(.cc) body { padding-bottom: 0; }
-}
-
-/* The scene fills the viewport's minimum height (a percentage min-height on the scene cannot resolve against it), so the page
-   chrome runs to the foot of the stage instead of leaving an empty block under it. Only the tablet range has the gap. */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  .cc .cc-stage .tp-viewport { display: flex; flex-direction: column; }
-  .cc .cc-stage .tp-viewport > .cs { flex: 1 0 auto; }
-}
-
-/* On a phone the dock holds up to three buttons in 270px at 320. "On your palette" becomes a 44px icon button (its
-   name stays on the button as an aria-label) so the scene button keeps a readable name and
-   "Check sizes" is not clipped. Tablet and desktop keep the words. */
-.cc .ps-quiet .cc-around-icon { display: none; }
-@media (max-width: 767.98px) {
-  .cc .ps--phone .ps-dock .cc-around { flex: none; width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; align-self: center; }
-  .cc .ps--phone .ps-dock .cc-around .cc-around-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .cc .ps--phone .ps-dock .cc-around .cc-around-icon { display: block; }
-}
-
-/* Short phone (700px tall and under): the frame takes what the page leaves, so the page spends less
-   around it. Tighter gaps and body padding, a one-line ratio card (the note is the AA/AAA line the
-   Details explainer already carries) and a closer pair bar. Fields, ratio, verdict and the dock all
-   stay, at 44px targets. */
-@media (max-width: 767px) and (max-height: 700px) {
-  .cc .tl-body { padding-top: var(--s-2); }
-  .cc .tl-grid, .cc .tl-main { gap: var(--s-2); }
-  .cc.tl--docked .tl-body, .cc .tl.tl--docked .tl-body { padding-bottom: calc(var(--s-2) + var(--tl-dock-h) + var(--tool-dock-bottom)); }
-  .cc .cc-pairbar { gap: var(--s-1); }
-  .cc .cc-ratio--strip { height: 64px; column-gap: var(--s-3); }
-  .cc .cc-ratio--strip .cc-ratio-note { display: none; }
-}
-
-/* Very short (600px and under): 4px off the top keeps the page scroll within 40px. */
-@media (max-width: 767px) and (max-height: 600px) { .cc .tl-body { padding-top: var(--s-1); } }
-
-/* Compact preview (useFitFrame: a phone without room for the full sample). The peek into the sample
-   is all colour: its header bar goes, the "More below" button moves into the corner, the size line is tighter, and Form's heading
-   block still shows 72px of colour when the sample is scaled down to 320. */
-@media (max-width: 767px) {
-  .cc .cc-frame[data-compact] .cs-top { display: none; }
-  .cc .cc-frame[data-compact] .cs--phone .cs-tag { padding-block: var(--s-1); }
-  .cc .cc-frame[data-compact] .cs-form.cs--phone .cs-row:first-child .cs-cell { min-height: 88px; align-content: center; }
-  /* The band gives its row to the sample; its button stays, as a round one in the corner. Nothing is
-     laid over the sample's colours: a fade there made a passing pair look weak. */
-  .cc .cc-frame[data-compact] .tp-frame { position: relative; }
-  .cc .cc-frame[data-compact] .tp-more-band { position: absolute; right: var(--s-1); bottom: var(--s-1); z-index: 2; min-height: 0; }
-  .cc .cc-frame[data-compact] .tp-more { width: 44px; padding: 0; justify-content: center; }
-  .cc .cc-frame[data-compact] .tp-more > span { display: none; }
-  /* Room for that button beside the words and the field (the sample is scaled down to 320). */
-  .cc .cc-frame[data-compact] .cs--phone .cs-cell { padding-inline-end: 58px; }
-}
-
-/* While the Details sheet is open everything behind it is inert, the Details and Copy bar included
-   (a tap there only closes the sheet), so the bar looks switched off. The buttons dim, not the bar:
-   a see-through bar would show the page through it. */
-.cc [inert] :is(.cc-details, .tl-export-btn), .cc :is(.cc-details, .tl-export-btn)[inert] { opacity: .35; filter: grayscale(1); }
-
-/* Short phone (840px tall and under, CLOSED_TO in ContrastChecker.jsx): the preview's room comes from the chrome above it. The two
-   fields sit side by side with their words over them, the ratio card is one slim row, and the toolbar,
-   gaps, scene row and the Form sample's rows close up. Every control stays, at 44px. */
-@media (max-width: 767px) and (max-height: 840px) {
-  .cc .tl-toolbar { padding-block: var(--s-1); }
-  .cc .tl-grid, .cc .tl-main { gap: var(--s-1); }
-  .cc .cc-pairbar { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); grid-template-rows: auto; gap: 2px; align-items: start; }
-  .cc .cc-pairbar > .cc-field:first-child { grid-column: 1; grid-row: 1; }
-  .cc .tl-btn.cc-swap { grid-column: 2; grid-row: 1; align-self: start; margin-top: 16px; } /* 16px: the word over each field, so Swap sits on the inputs' row whatever a message adds under one */
-  .cc .cc-pairbar > .cc-field:last-child { grid-column: 3; grid-row: 1; }
-  .cc .cc-field { grid-template-columns: minmax(0, 1fr); }
-  .cc .cc-field-k, .cc .cc-field-k:has(.cc-field-role) { line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cc .cc-field-role, .cc .cc-field-sep { display: inline; }
-  @media (max-width: 359px) { .cc .cc-field-k, .cc .cc-field-role { font-size: 11px; letter-spacing: -.01em; } }
-  .cc .cc-field-row { grid-column: 1; gap: 2px; }
-  .cc .cc-hex-input { padding: 0 3px; letter-spacing: -.03em; }
-  .cc .cc-ratio--strip { height: 48px; }
-  .cc .ps--phone .ps-dock { padding-block: 2px; }
-  .cc .cc-frame[data-compact] .cs--phone .cs-tag { padding-block: 2px; }
-  .cc .cc-frame[data-compact] .cs-form.cs--phone .cs-row:nth-child(2) .cs-cell { padding-block: var(--s-1); }
-  .cc .cc-frame[data-compact] .cs-form.cs--phone .cs-row:nth-child(2) .cs-field { gap: var(--s-1); }
+  .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot, .cc-picker .cpk-trigger-chip { forced-color-adjust: none; }
+  .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot { box-shadow: inset 0 0 0 1px CanvasText; }
+  .cc-picker .cpk-trigger-chip { border-color: CanvasText; }
 }

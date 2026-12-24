@@ -74,12 +74,12 @@ export default function NotFound() {
 
   const actions = !ready ? null : signedIn ? (
     <>
-      <EdgePill to="/projects" go>Open your workspace</EdgePill>
+      <EdgePill to="/projects">Open your workspace</EdgePill>
       <EdgeOutline to="/sitemap">See every page</EdgeOutline>
     </>
   ) : (
     <>
-      <EdgePill to="/" go>Back to the homepage</EdgePill>
+      <EdgePill to="/">Back to the homepage</EdgePill>
       <EdgeOutline to="/sitemap">See every page</EdgeOutline>
     </>
   )

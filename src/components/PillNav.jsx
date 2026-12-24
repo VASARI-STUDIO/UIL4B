@@ -343,7 +343,8 @@ function AppHeader() {
       const panel = menuRef.current
       if (!panel) return
       const vw = window.innerWidth
-      panel.style.left = `${Math.max(vw >= 1100 ? 32 : 24, (vw - 1680) / 2)}px`
+      // clientWidth leaves out the scrollbar, as the bar's own centring does.
+      panel.style.left = `${Math.max(vw >= 1100 ? 32 : 24, (document.documentElement.clientWidth - 1680) / 2)}px`
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }

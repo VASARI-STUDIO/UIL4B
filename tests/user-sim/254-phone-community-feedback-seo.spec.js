@@ -43,6 +43,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { SHOWCASE_PIECES, isInspiration } from '../../src/data/communityShowcase.js'
+
+// Inspiration is offered only once a piece is in it.
+const KINDS_ON_OFFER = ['All', 'Kits', 'Exports', 'Icons', ...(SHOWCASE_PIECES.some(isInspiration) ? ['Inspiration'] : [])]
 
 const SHOTS = path.join(process.cwd(), '.claude', 'scratch', 'phcomm1')
 fs.mkdirSync(SHOTS, { recursive: true })
@@ -141,7 +145,7 @@ for (const view of VIEWS) {
 
           // THE FILTERS ARE ONE LINE. On a phone the kind and sort filters are two
           // pickers side by side (there is no chip row to wrap or scroll); at 768 the
-          // five kind chips are one joined switch.
+          // kind chips are one joined switch.
           if (phone) {
             const selects = await page.locator('.cm-toolbar .cm-select').evaluateAll((els) => els.map((e) => {
               const r = e.getBoundingClientRect()
@@ -159,7 +163,7 @@ for (const view of VIEWS) {
             const chips = await kind.locator('label').evaluateAll((els) => els.map((e) => ({
               text: e.textContent.trim(), top: Math.round(e.getBoundingClientRect().top),
             })))
-            expect(chips.map((c) => c.text), 'the five kinds are all there').toEqual(['All', 'Kits', 'Exports', 'Icons', 'Inspiration'])
+            expect(chips.map((c) => c.text), 'every kind with a piece in it is there').toEqual(KINDS_ON_OFFER)
             expect(new Set(chips.map((c) => c.top)).size, 'the kind chips wrap onto more than one line').toBe(1)
             expect(await kind.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'a kind chip is cut off').toBe(true)
           }

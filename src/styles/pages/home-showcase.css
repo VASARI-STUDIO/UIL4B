@@ -7,7 +7,7 @@
 .hsc {
   --hsc-ink: var(--hm-ink);
   --hsc-ink-2: rgba(var(--hm-ink-rgb), .68);
-  --hsc-ink-3: rgba(var(--hm-ink-rgb), .56);
+  --hsc-ink-3: rgba(var(--hm-ink-rgb), .62);
   --hsc-line: rgba(var(--hm-ink-rgb), .1);
   --hsc-line-ctl: rgba(var(--hm-ink-rgb), .16);
   --hsc-line-cta: rgba(var(--hm-ink-rgb), .24);

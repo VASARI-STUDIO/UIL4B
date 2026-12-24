@@ -257,7 +257,7 @@ export const PALETTE_SCENES = [
   },
   {
     // Painted from `roles`; the stage draws a browser bar over it on desktop. Two photographs, UI L4B's own samples.
-    id: 'tidemark', name: 'Hotel site', hint: 'Tidemark', width: 1280, height: 900, fill: true, Scene: TidemarkHotel, usesRoles: true, painted: tidemarkPainted, note: 'Tidemark House is a made-up hotel.',
+    id: 'tidemark', name: 'Hotel site', hint: 'Tidemark', width: 1280, height: 900, fill: true, Scene: TidemarkHotel, usesRoles: true, painted: tidemarkPainted, note: 'Branding project: Tidemark House. Sample content.',
     frame: { kind: 'browser', address: 'tidemark.example' },
     group: 'Web', line2: 'Tidemark House, 1280 px', subtitle: 'Tidemark House, hotel website',
     where: { primary: 'booking bar', secondary: 'tint behind Slow days', accent: 'room prices', subtle: 'page', deep: 'close band, footer', status: NOT_USED },
@@ -265,7 +265,7 @@ export const PALETTE_SCENES = [
   {
     // Desktop only, like the card: no Device switch, and the stage shows its width as text. Below 1440 the
     // 390 px layout (cards instead of a table) is drawn at actual size, so no text is scaled under 12 px.
-    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, painted: tradePainted, note: 'Kettlebird Trade is a made-up wholesale account.',
+    id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, painted: tradePainted, note: 'Branding project: Kettlebird Trade. Sample content.',
     group: 'Web', line2: 'Kettlebird Trade, 1280 px', subtitle: 'Kettlebird Trade, orders dashboard',
     where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
   },
@@ -273,13 +273,13 @@ export const PALETTE_SCENES = [
     // A printed sheet: `fixed` means one medium at one size (no Device switch, never the 390 layout), drawn whole and
     // scaled to fit like the card. The stage's label reads "1190 × 1684 px, shown at N%"; `medium` names the sheet.
     id: 'lowtide', name: 'Poster', hint: 'Low Tide', width: 1190, height: 1684, fill: false, Scene: LowTidePoster, usesRoles: true, fixed: true, medium: 'A2 poster',
-    painted: lowTidePainted, textRoles: ['secondary'], note: 'Low Tide Sessions is a made-up festival.',
+    painted: lowTidePainted, textRoles: ['secondary'], note: 'Branding project: Low Tide Sessions. Sample content.',
     group: 'Print and social', line2: 'Low Tide Sessions, A2', subtitle: 'Low Tide Sessions, A2 poster',
     where: { primary: 'sun, reflection', secondary: 'sky, title', accent: 'tide line', subtle: NOT_USED, deep: 'sea, line-up', status: NOT_USED },
   },
   {
     id: 'margins', name: 'Social post', hint: 'Margins', width: 1080, height: 1350, fill: false, Scene: MarginsPost, usesRoles: true, fixed: true, medium: '1080 × 1350 post',
-    painted: marginsPainted, textRoles: ['primary', 'secondary'], note: 'Margins Books is a made-up bookshop.',
+    painted: marginsPainted, textRoles: ['primary', 'secondary'], note: 'Branding project: Margins Books. Sample content.',
     group: 'Print and social', line2: 'Margins Books, 1080 × 1350', subtitle: 'Margins Books, 1080 × 1350 post',
     where: { primary: 'book cover, link', secondary: 'post background', accent: 'year line, July dot', subtle: NOT_USED, deep: NOT_USED, status: NOT_USED },
   },

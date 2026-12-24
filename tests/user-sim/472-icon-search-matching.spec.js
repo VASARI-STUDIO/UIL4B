@@ -129,19 +129,23 @@ test.describe('icon search matching', () => {
     await expect(field(page)).not.toBeFocused()
   })
 
+  // MUTATION: the search field's onKeyDown without its Enter case -> red.
   test('Enter searches without waiting for the debounce', async ({ page }) => {
     watch(page, 'an impatient typist')
     const searches = mainSearches(page)
+    // The debounce is a 300 ms timer. Held for a minute, only Enter can send the search,
+    // however slow the machine is.
+    await page.addInitScript(() => {
+      const real = window.setTimeout.bind(window)
+      window.setTimeout = (fn, ms, ...rest) => real(fn, window.holdDebounce && ms === 300 ? 60_000 : ms, ...rest)
+    })
     await open(page)
     const before = searches.length
+    await page.evaluate(() => { window.holdDebounce = true })
     await field(page).fill('heart')
-    // Timed from the key press, so a slow fill() on a busy runner is not counted against Enter.
-    const started = Date.now()
+    await page.waitForTimeout(600)
+    expect(searches.slice(before).map((s) => s.query), 'the debounce was not held').not.toContain('heart')
     await field(page).press('Enter')
-    await expect.poll(() => searches.length, { timeout: 5_000 }).toBeGreaterThan(before)
-    const first = searches.slice(before).find((s) => s.query === 'heart')
-    expect(first, 'no search for the typed words').toBeTruthy()
-    // The debounce is 300 ms from the last keystroke, so a search that left well inside that (250 ms) was sent by Enter.
-    expect(first.at - started, 'the search waited for the debounce').toBeLessThan(250)
+    await expect.poll(() => searches.slice(before).map((s) => s.query), { timeout: 10_000 }).toContain('heart')
   })
 })

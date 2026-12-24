@@ -269,6 +269,7 @@ test('a pasted emoji finds itself, whatever its skin tone', () => {
 test('words run together, or joined by marks, still find the emoji', () => {
   for (const typed of ['thumbsup', 'thumbs_up', ':thumbs-up:']) assert.equal(first(typed), '👍', typed)
   assert.equal(first('hotdog'), '🌭')
+  assert.deepEqual(find('highfive'), ['✋'], 'a word for it that is not its name')
   assert.deepEqual(find('zzzzqqq'), [])
   assert.deepEqual(find('!!!!'), [])
 })

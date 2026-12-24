@@ -1,6 +1,6 @@
 /* The studio kits on the homepage: the book and its page strip in the exports card, and the Studio kits row and the
    contact sheet in the showcase. Opacity and transform only; reduced motion keeps a 120ms fade on the page step. */
-.kb-art, .kb-sheet { --kb-ink: var(--hm-ink); --kb-text: rgba(var(--hm-ink-rgb), .68); --kb-quiet: rgba(var(--hm-ink-rgb), .56); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
+.kb-art, .kb-sheet { --kb-ink: var(--hm-ink); --kb-text: rgba(var(--hm-ink-rgb), .68); --kb-quiet: rgba(var(--hm-ink-rgb), .62); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
 @keyframes kb-step { from { opacity: 0; transform: translateX(calc(16px * var(--dir, 1))); } }
 @keyframes kb-fade { from { opacity: 0; } }
 

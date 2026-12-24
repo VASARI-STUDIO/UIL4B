@@ -23,7 +23,7 @@ export default function Order({ steps, vars, theme, marks, layout }) {
   const { by: j } = resolveJobs(steps, JOBS)
   return (
     <Root vars={vars} theme={theme} marks={marks} layout={layout}
-      label="An order-tracking screen from a made-up delivery app, set on your type scale: arrival time, status, a four-stop stepper, the rider, the shop, an item list with the total, and a map of the route.">
+      label="An order-tracking screen for a delivery app, sample content set on your type scale: arrival time, status, a four-stop stepper, the rider, the shop, an item list with the total, and a map of the route.">
       <div className="tsd-o">
         <header className="tsd-o-bar">
           <span className="tsd-o-word"><i aria-hidden="true" /><T s={j.body} as="span" className="tsd-o-w6">Kerbside</T></span>

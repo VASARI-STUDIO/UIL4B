@@ -22,6 +22,10 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { readSeed, seedChip } from './palette-helpers.js'
+import { SHOWCASE_PIECES, isInspiration } from '../../src/data/communityShowcase.js'
+
+// Inspiration is offered only once a piece is in it.
+const KINDS_ON_OFFER = ['All', 'Kits', 'Exports', 'Icons', ...(SHOWCASE_PIECES.some(isInspiration) ? ['Inspiration'] : [])]
 
 const LOCKED_MSG = 'Every colour is locked. Unlock one to shuffle.'
 const HEX_HINT = 'Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().'
@@ -117,7 +121,7 @@ test.describe('Hex fields that refuse what was typed', () => {
     await expect(field).toHaveValue('#010203')
   })
 
-  test('the contrast field says why a short wrong value went back', async ({ page }) => {
+  test('the contrast field keeps a short wrong value to be corrected, says why, and Escape brings the colour back', async ({ page }) => {
     watch(page, 'someone typing a word that is not a colour')
     await go(page, '/create/contrast')
     const input = page.locator('.cc input.cc-hex-input').first()
@@ -126,9 +130,13 @@ test.describe('Hex fields that refuse what was typed', () => {
     await input.fill('zzz')
     await expect(hint, 'three characters is not yet a finished attempt').toHaveText('')
     await input.press('Enter')
-    await expect(input).toHaveValue(kept)
+    await expect(input).toHaveValue('zzz')
     await expect(hint).toContainText(CONTRAST_HINT)
     await expect(input).toHaveAccessibleDescription(new RegExp(CONTRAST_HINT))
+    expect(new URL(page.url()).search, 'the pair is untouched').not.toMatch(/zzz/i)
+    await input.press('Escape')
+    await expect(input).toHaveValue(kept)
+    await expect(hint).toHaveText('')
     await input.fill('#1F2937')
     await expect(hint).toHaveText('')
   })
@@ -259,8 +267,10 @@ for (const width of [320, 390]) {
       await kind.tap()
       const menu = page.getByRole('menu', { name: 'Kind' })
       await expect(menu).toBeVisible()
-      const kinds = await menu.getByRole('menuitemradio').evaluateAll((els) => els.slice(0, 5).map((e) => e.textContent.trim()))
-      expect(kinds, 'every kind is reachable from the sheet').toEqual(['All', 'Kits', 'Exports', 'Icons', 'Inspiration'])
+      const kinds = await menu.getByRole('menuitemradio').evaluateAll((els) => els.map((e) => e.textContent.trim()))
+      expect(kinds.slice(0, KINDS_ON_OFFER.length), 'every kind is reachable from the sheet').toEqual(['All kinds', ...KINDS_ON_OFFER.slice(1)])
+      expect(new Set(kinds).size, 'two choices in the sheet have the same name').toBe(kinds.length)
+      expect(kinds.includes('Inspiration'), 'a kind with nothing in it is offered').toBe(KINDS_ON_OFFER.includes('Inspiration'))
       await menu.getByRole('menuitemradio', { name: 'Kits' }).tap()
       await expect(menu).toBeHidden()
       await expect(kind).toContainText('Kind: Kits')

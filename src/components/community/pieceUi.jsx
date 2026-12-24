@@ -77,7 +77,7 @@ export function PieceTile({ piece, saved, onSave, onOpenMenu, showMaker = true }
       </div>
       <h3 className="cm-tile-title">{piece.title}</h3>
       <p className="cm-tile-meta">
-        {showMaker && maker && <><Link to={`/u/${maker.handle}`} className="cm-maker-link">{maker.name}</Link>{' · '}</>}
+        {showMaker && maker && <><Link to={`/u/${maker.handle}`} className="cm-maker-link"><span className="cm-hit">{maker.name}</span></Link>{' · '}</>}
         {piece.kind}
         <span className="cm-sample"> · Sample</span>
       </p>
@@ -106,7 +106,7 @@ export function PieceGrid({ pieces, actions, tileMenu, showMaker = true, label }
 export function SampleLine() {
   return (
     <p className="cm-sample-line">
-      Every piece here is a sample: UI L4B’s own kit, made with its own exports. Work shared by members will appear beside them.
+      Every piece here is a sample made by UI L4B; members’ work isn’t shown yet.
     </p>
   )
 }

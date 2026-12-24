@@ -21,7 +21,7 @@ export default function ProjectMissing() {
       title="That project isn’t in your account"
       body="It may have been deleted, here or on another device."
       safe={rows.length ? 'Your other projects are saved.' : undefined}
-      actions={<EdgePill to="/projects" go>Open your workspace</EdgePill>}
+      actions={<EdgePill to="/projects">Open your workspace</EdgePill>}
       trail={[
         { to: '/', label: 'Back to the homepage' },
         { to: '/learn/help', label: 'Help centre' },

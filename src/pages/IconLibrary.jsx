@@ -18,7 +18,7 @@ import ColorPickerPop from '../components/ColorPickerPop'
 import IconFacetBar from '../components/library/IconFacetBar'
 import { SORT_KEYS, setLibrarySort, sortLibraryList, sortOptions, useLibrarySort } from '../utils/librarySort'
 import useMediaQuery from '../hooks/useMediaQuery'
-import { useBackOnPhone } from '../hooks/useCloseOnBack'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import useInViewPlayback, { allowsAnimatedPreview } from '../hooks/useInViewPlayback'
 import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
@@ -38,7 +38,7 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
-import { expandQuery, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
+import { expandQuery, builtinIconFor, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
 import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse'
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
@@ -55,7 +55,7 @@ import {
   parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
-import { MITER_LIMIT, applyBake, measureBake, namesAStroke, viewBoxText } from '../utils/iconBake'
+import { MITER_LIMIT, applyBake, dotCap, measureBake, namesAStroke, takeDots, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
@@ -247,7 +247,7 @@ const logodevUrl = (ref, size = 128, theme) => {
 let sessionStroke = null
 const rememberStroke = (v) => { sessionStroke = v }
 
-// Edits left unsaved when Back closed the editor on a phone, for this page session: opening
+// Edits left unsaved when Back closed the editor, for this page session: opening
 // the same icon again picks them up. Keyed by account, so one person's never reach another.
 const keptEdits = new Map()
 
@@ -1166,6 +1166,34 @@ const iconCellKey = (icon) => `${icon.pack || ''}|${icon.name}|${icon.custom ? '
 const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
+
+// What to do when a search finds nothing: a few searches that do work, each with its icon, and a way
+// back to everything. The icons are the built-in set; a word without one wears the search glass.
+const GLASS = 'M11 3a8 8 0 100 16 8 8 0 000-16zM21 21l-4.35-4.35'
+function EmptySearchSteps({ query, onTry, onClear }) {
+  const [set, setSet] = useState(() => builtinIcons()?.icons)
+  useEffect(() => {
+    if (set) return undefined
+    let live = true
+    loadBuiltinIcons().then((data) => { if (live) setSet(data.icons) })
+    return () => { live = false }
+  }, [set])
+  return (
+    <>
+      <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
+        {suggestIconQueries(query).filter((word) => word !== 'cold').slice(0, 6).map((word) => (
+          <button key={word} type="button" className="ig-try-chip" onClick={() => onTry(word)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={builtinIconFor(word, set)?.d || GLASS} />
+            </svg>
+            {word}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="lib-btn ig-none-clear" onClick={onClear}>Clear search</button>
+    </>
+  )
+}
 
 const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onCopy, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
@@ -2153,6 +2181,9 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         if (k !== 1) el.style.setProperty('--ig-k', String(k))
       }
     }
+    // A dot takes the end the exported file gives it.
+    const art = host.querySelector('svg')
+    if (art) for (const el of takeDots(art)) el.style.setProperty('--ig-cap', 'var(--ig-dot-cap)')
   }, [rendersInline, baseSvgText, color, isColoredPack])
 
   // Live preview via the ONLY permitted inline-style channel: setProperty.
@@ -2188,6 +2219,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     stage.style.setProperty('--ig-stroke', String(strokeAttr ?? STROKE_PX.default))
     stage.style.setProperty('--ig-color', color || themeInk)
     stage.style.setProperty('--ig-cap', cap)
+    stage.style.setProperty('--ig-dot-cap', dotCap(cap))
     stage.style.setProperty('--ig-join', join)
     stage.style.setProperty('--ig-miter', String(join === 'miter' ? MITER_LIMIT : 4))
     const tf = []
@@ -2841,16 +2873,24 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     || rotate !== CUSTOMISER_DEFAULTS.rotate || flipH !== CUSTOMISER_DEFAULTS.flipH
     || flipV !== CUSTOMISER_DEFAULTS.flipV
 
-  // On a phone Back steps out of an open picker first, then closes the editor and stays in the
-  // library. Unsaved edits are kept for the next time this icon is opened.
-  useBackOnPhone(true, () => {
-    if (savePickerOpen) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName(''); return }
-    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return }
+  // Back steps out of an open picker first (false: the editor stays open), then closes the editor
+  // and stays in the library. Unsaved edits are kept for the next time this icon is opened.
+  useCloseOnBack(true, () => {
+    // A popup over the editor has a Back step of its own on a phone only; elsewhere it closes as on Escape.
+    const at = document.activeElement
+    const over = at?.closest(CHILD_OVERLAY)
+    if (over && !over.contains(panelRef.current) && !panelRef.current?.contains(over)) {
+      at.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      return false
+    }
+    if (savePickerOpen) { closeSavePicker(); return false }
+    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return false }
     if (savedState !== 'saved' && (touched || edited || pasted || pasteText)) {
       keptEdits.set(keptKey, { size, color, stroke, absStroke, cap, join, rotate, flipH, flipV, pasted, pasteText })
     }
     onClose()
-  }, panelRef)
+    return true
+  })
 
   const savedProjectName = useMemo(() => {
     if (!savedProjectId) return null
@@ -3193,7 +3233,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         >
           {!activeIcon ? (
             <div className="ied-paste">
-              <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it, or save it to Custom Icons with Pro.</p>
+              <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it or save it to a project.</p>
               <textarea
                 className="ied-ta"
                 value={pasteText}
@@ -5274,6 +5314,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     doSearch(word, { pack, group })
   }
 
+  // From the nothing-found block, whose button goes away with it: focus moves to the search field.
+  const clearFromEmpty = () => { handleClearSearch(); searchInputRef.current?.focus({ preventScroll: true }) }
+
   const handleClearSearch = () => {
     setQuery('')
     clearTimeout(timer.current)
@@ -5782,6 +5825,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const gateSample = gated ? gateSampleKind({ category, group, pack }) : null
   const phone = useMediaQuery('(max-width: 640px)')
   const tablet = useMediaQuery('(max-width: 1099px)')
+  const tinyPhone = useMediaQuery('(max-width: 359px)')
   const barMode = phone ? 'phone' : tablet ? 'tablet' : 'wide'
 
   // The bubble toolbar's facets, read off the scope state above (category, weight, group, pack). One applyScope
@@ -6537,7 +6581,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             onFocus: preloadIconLexicon,
             onKeyDown: handleSearchKeyDown,
             inputRef: searchInputRef,
-            placeholder: 'Search icons…',
+            // The smallest phones have room for one word; the label still says what is searched.
+            placeholder: tinyPhone ? 'Search' : 'Search icons…',
             label: 'Search icons',
           }}
           style={{ valueLabel: styleValue === 'any' ? '' : labelOf(styleOptions, styleValue), onClear: () => handleStyle('any'), options: styleOptions, value: styleValue, onChange: handleStyle }}
@@ -6839,13 +6884,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 carries the only Try again; when it also says this category has no built-in
                 icons, an empty line under it would repeat the same failure. */}
             {searchEmpty && teaseBand !== 'empty' && !(loadError && !query.trim() && !hasBuiltins(category)) && (
-              <div className="pl-empty" role="status" aria-live="polite">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+              <div className="pl-empty ig-none" role="status" aria-live="polite">
                 <>
                   <p>{query.trim()
-                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
+                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”.`)
                     : loadError
                       ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
                       : 'No icons to show — try another pack or search.'}</p>
@@ -6854,14 +6896,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
                   )}
                 </>
-                {query.trim() && (
-                  <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
-                    <span className="ig-try-label">Try</span>
-                    {suggestIconQueries(query).map((word) => (
-                      <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
-                    ))}
-                  </div>
-                )}
+                {query.trim() && <EmptySearchSteps query={query} onTry={handleTrySynonym} onClear={clearFromEmpty} />}
               </div>
             )}
 
@@ -6911,7 +6946,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 onAction={() => (teaseNeed === 'paid' ? reportUpgradeGate('icon-search-pro') : openGate('free'))}
               />
             )}
-            {endKind === 'anon' && (
+            {/* Not under the "couldn't reach the icon service" notice: logging in would not bring the icons back. */}
+            {endKind === 'anon' && !loadError && (
               <IconEndBand
                 kind="anon"
                 heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
@@ -6931,7 +6967,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 )}
               />
             )}
-            {endKind === 'free' && teaseBand !== 'end' && (
+            {endKind === 'free' && teaseBand !== 'end' && !loadError && (
               <IconEndBand
                 kind="free"
                 heading={ICON_GATE_COPY.end.free.heading}

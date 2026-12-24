@@ -186,20 +186,12 @@ test('/info makes no client-side promise while the AI tools send work to the ser
 
 test('the /info Preview link goes to the tool that has a Preview control', () => {
   const builder = stripComments(read('src/pages/PaletteBuilder.jsx'))
-  // The control is real, and it is on ONE page — both halves, so the assertion
-  // below is about something.
-  //
-  // The negative half used to read ColorLanding.jsx, the page the link wrongly
-  // named. That page was deleted on 2026-09-18 when Spectrum became `/`, so the
-  // counter-example is now the tool the link would most plausibly drift to
-  // instead: /create/contrast is the other colour surface with a swatch and no
-  // Preview control of its own.
-  const contrast = stripComments(read('src/pages/ContrastChecker.jsx'))
+  // The control is real. Other colour tools have a Preview of their own, so what makes this link right is its
+  // sentence: Space rolls a new set "on the palette", which only the Palette Builder does.
   // The control is the Preview button on the toolbar row (a row in Extra tools if it ever leaves) since the drawn
   // toolbar.
   assert.ok(builder.includes("label: 'Preview', icon: 'eye'"), 'PaletteBuilder.jsx has lost its Preview control')
-  assert.ok(!contrast.includes("label: 'Preview'") &&!contrast.includes('aria-label="Preview"'),
-    'ContrastChecker.jsx now has a Preview control too, so the link target is ambiguous; revisit this test')
+  assert.match(INFO, /<kbd>Space<\/kbd> on the palette[^<]*<Link/, 'the Preview link has left the sentence about the palette')
 
   const link = INFO.match(/<Link to=(\{[^}]+\}|"[^"]+")>Preview<\/Link>/)
   assert.ok(link, '/info no longer renders a Preview link')
@@ -333,4 +325,18 @@ test('the export clauses deleted on 2026-09-15 are not quietly back', () => {
   }
   assert.ok(!/export to CSS/i.test(INFO),
     'InfoCentre.jsx says "export to CSS" again — that clause was deleted because the CSS export is Soon')
+})
+
+/* ── Community shows samples: no page may promise that sent work is shown ───── */
+
+test('nothing says visitors can share or publish their work on Community while it shows only samples', () => {
+  const makers = [...new Set([...read('src/data/communityShowcase.js').matchAll(/handle: '([^']+)'/g)].map((m) => m[1]))]
+  assert.deepEqual(makers, ['uil4b'], 'members\' work is on show now: these words, and this check, can change')
+  const words = ['src/data/toolTree.js', 'src/data/toolIndex.js', 'src/data/routeMetaMap.js', 'src/pages/SiteMap.jsx',
+    'src/components/home/HomeProof.jsx', 'src/pages/Community.jsx', 'src/pages/CommunityProfile.jsx',
+    'scripts/shell-copy.mjs', 'public/llms.txt']
+  for (const file of words) {
+    // Mutation: put any of the old lines back.
+    assert.doesNotMatch(stripComments(read(file)), /Share your designs|submit your own|Share designs and|for everyone to use|Share and Find Ideas|community inspiration|exports and inspiration|shows here and in the libraries/i, file)
+  }
 })

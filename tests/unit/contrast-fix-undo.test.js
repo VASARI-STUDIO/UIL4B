@@ -1,5 +1,5 @@
 // undoFixOnPalette: what Undo does after "Apply to palette". The browser spec
-// (tests/user-sim/474-contrast-apply-undo.spec.js) drives the toast; this file
+// (tests/user-sim/712-contrast-one-screen.spec.js) drives the toast; this file
 // holds the cases a page cannot reach cheaply: a later edit and the order of undos.
 import test from 'node:test'
 import assert from 'node:assert/strict'

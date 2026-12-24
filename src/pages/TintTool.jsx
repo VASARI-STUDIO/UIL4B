@@ -237,9 +237,9 @@ export default function TintTool({ onCopy, toast }) {
   const [selectedId, setSelectedId] = useState(() => sources[working?.selected || 0].id)
   const [steps, setSteps] = useState(working?.steps || opened?.steps || 11)
   const [curve, setCurve] = useState(working ? working.curve : opened?.curve || 0)
-  const [spacing, setSpacing] = useState(working?.spacing || 'perceived')
-  const [lightness, setLightness] = useState(working?.lightness || 0)
-  const [saturation, setSaturation] = useState(working ? working.saturation : 100)
+  const [spacing, setSpacing] = useState(working?.spacing || opened?.tune?.spacing || 'perceived')
+  const [lightness, setLightness] = useState(working ? working.lightness : opened?.tune?.lightness || 0)
+  const [saturation, setSaturation] = useState(working ? working.saturation : opened?.tune?.saturation ?? 100)
   // The contrast tooltip: which tint is open, whether a tap pinned it (shown
   // inline under the note), whether it opens leftward (a note near the right
   // edge) and whether it opens above the note (it opens below by default).
@@ -746,7 +746,7 @@ export default function TintTool({ onCopy, toast }) {
   // saved, so the project keeps exactly what is on screen and copied. Where it
   // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
-    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, hasPalette: ownColours, ownTints: ownTintsRef.current })
+    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, tune: { spacing, lightness, saturation }, hasPalette: ownColours, ownTints: ownTintsRef.current })
     saveProject(name, { patch })
     ownTintsRef.current = patch.tints
     setSaveOpen(false)

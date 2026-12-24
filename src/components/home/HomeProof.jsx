@@ -7,7 +7,7 @@ import '../../styles/pages/home-proof.css'
 // the home page does not load, so the band shows the ways in and a share card,
 // with no empty places standing in for work.
 const WAYS = [
-  { to: '/community', icon: 'export', label: 'Share your work with the community' },
+  { to: '/community', icon: 'export', label: 'Send in your work for review' },
   { to: '/discover', icon: 'magnifying-glass', label: 'Browse Discover' },
   { to: '/feedback', icon: 'swatches', label: 'Send feedback' },
 ]
@@ -34,7 +34,7 @@ export default function HomeProof() {
         <div className="hp-share">
           <div>
             <p className="hp-share-h">Share yours.</p>
-            <p className="hp-share-p">Send a palette, gradient or icon to the community. Approved work joins the library for everyone to use.</p>
+            <p className="hp-share-p">Send in your work for review. Approved palettes and gradients join the Discover libraries for signed-in members.</p>
           </div>
           <Link className="hp-pill" to="/community">Share your work</Link>
         </div>
