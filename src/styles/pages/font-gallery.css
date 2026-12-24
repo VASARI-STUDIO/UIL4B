@@ -1035,10 +1035,11 @@ html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet
 .fg-page .fg-sheet-field::placeholder { color: var(--tl-dim); }
 .fg-page .fg-sheet-foot { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--tl-line); }
 .fg-page .fg-sheet-btn { min-height: 48px; }
-/* Large phone text runs to two or three lines: a squarer corner keeps the words inside the button. */
-.fg-page .fg-sheet-foot { container-type: inline-size; }
+/* Large phone text: the two buttons stack, so their words stay inside the pill. */
+.fg-page .fg-sheet { container-type: inline-size; }
 @container (max-width: 17em) {
-  .fg-page .fg-sheet-foot .fg-sheet-btn { padding: 8px 12px; border-radius: 28px; }
+  .fg-page .fg-sheet-foot { flex-wrap: wrap; gap: 8px; }
+  .fg-page .fg-sheet-foot .fg-sheet-btn { flex: 1 1 100%; }
 }
 
 /* While the preview text is being typed the sheet shrinks to its field, so the
