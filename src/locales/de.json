@@ -120,7 +120,7 @@
       "description": "Durchsuche Open-Source-Icon-Packs und kopiere SVG oder JSX."
     },
     "altText": {
-      "label": "Alt Text Generator",
+      "label": "Alt Text",
       "description": "Generate accessible alt text for images in batch using Gemini."
     },
     "docsDesign": {

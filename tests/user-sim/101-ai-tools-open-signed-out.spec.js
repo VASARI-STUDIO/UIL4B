@@ -51,7 +51,7 @@ for (const width of [390, 1440]) {
     const calls = await countAi(page)
     await go(page, '/create/alt-text')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Alt Text Generator' })).toBeAttached()
+    await expect(page.getByRole('heading', { level: 1, name: 'Alt Text' })).toBeAttached()
     await expect(page.locator('.auth-gate-prompt')).toHaveCount(0)
     const zone = page.locator('.alt-dropzone')
     await expect(zone).toBeVisible()

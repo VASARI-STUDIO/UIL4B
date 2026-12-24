@@ -85,7 +85,7 @@ test.describe('header search · rows land on real pages', () => {
   })
 
   const ROWS = [
-    { label: 'Design Principles', path: '/learn/principles' },
+    { label: 'Design principles', path: '/learn/principles' },
     { label: 'UI Design Themes', path: '/learn/theme-systems' },
     { label: 'Brand Colour Guide', path: '/learn/brand-colour' },
   ]
@@ -123,7 +123,7 @@ test.describe('header search · rows land on real pages', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     const dialog = await openSearch(page)
-    for (const label of ['Design Principles', 'Brand Colour Guide']) {
+    for (const label of ['Design principles', 'Brand Colour Guide']) {
       const row = rowByLabel(dialog, label)
       await expect(row, `"${label}" is in the search list`).toHaveCount(1)
       await expect(row.locator('.cp-item-cat'), `"${label}" is badged with a category that is not a page`).toHaveCount(0)

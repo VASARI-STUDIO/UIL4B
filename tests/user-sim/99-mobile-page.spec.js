@@ -147,7 +147,8 @@ test.describe('the nav reaches /mobile and says where you are', () => {
     watch(page, PERSONA)
     await go(page, '/mobile')
     await expect(page.locator('.pnav-dests')).toBeHidden()
-    await menuTab(page).click()
+    // The menus open from Tools; the You tab opens the account.
+    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
     const sheet = page.locator('.pnav-sheet')
     await expect(sheet).toBeVisible()
     await expect(sheet.locator('.pnav-acc-trigger')).toHaveText(['Tools', 'Discover', 'Learn'])
@@ -211,10 +212,27 @@ test.describe('the back gesture and the sheet', () => {
     await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/)
   })
 
-  test('the Tools tab opens the /tools page', async ({ page }) => {
+  // MUTATION: give the Tools tab the plain link handler in PhoneTabBar: it leaves the page.
+  // Drop the key from .mx-sheet-scroll in PillNav: Discover opens part-way down.
+  test('the Tools tab opens the sheet of tools, each section starts at its top, and All tools goes to /tools', async ({ page }) => {
     await go(page, '/mobile')
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
+    // Short enough that the tools have to scroll: at 664 they all fit.
+    await page.setViewportSize({ width: 390, height: 500 })
+    const tab = page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true })
+    await tab.click()
+    const sheet = page.locator('.mx-sheet:not([data-closing])')
+    await expect(sheet.locator('.mx-tool')).toHaveCount(14)
+    await expect(page).toHaveURL(/\/mobile$/)
+    const scroll = page.locator('.mx-sheet-scroll')
+    await scroll.evaluate((el) => { el.scrollTop = el.scrollHeight })
+    expect(await scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(40)
+    await sheet.getByRole('button', { name: 'Discover', exact: true }).click()
+    expect(await scroll.evaluate((el) => el.scrollTop)).toBe(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(tab).toBeFocused()
+    await tab.click()
+    await page.locator('.mx-sheet').getByRole('link', { name: 'All tools', exact: true }).click()
     await expect(page).toHaveURL(/\/tools$/)
   })
 

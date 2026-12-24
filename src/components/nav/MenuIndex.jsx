@@ -1,51 +1,79 @@
-import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { menuColumns, menuFamilies, menuFootLinks, menuFootNote, menuPromo } from './menuModel'
-import { INTENT_MS, MOMENT_OF, finePointer, warmFaces } from './menuMoments'
-import { useMenuBrand } from './menuBrand'
-import { MenuGlyph, MenuName, MenuStill } from './MenuVisuals'
+import useOnline from '../../hooks/useOnline'
+import { ONLINE_ONLY, artOf, menuFamilies, menuFootLinks, menuShelf, menuViewAll, shortToolName } from './menuModel'
 import { MenuPins } from './MenuStage'
-import KitSwatches from './KitSwatches'
+import ToolArt from '../ToolArt'
 
 const ARROW = <svg className="mx-arr" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" /></svg>
 
-export function MenuFoot({ section, phone = false, onPick, onBrandKit }) {
-  return <div className={phone ? 'mx-sh-foot' : 'mx-foot'}>{!phone && <span className="mx-note">{menuFootNote(section)}</span>}{menuFootLinks(section, { phone }).map((link) => link.brandKit ? <button key={link.label} type="button" onClick={onBrandKit} data-pnav-menuitem>{link.label}</button> : <Link key={link.label} className="mx-foot-link" to={link.href} onClick={onPick} data-pnav-menuitem>{link.label}{!phone && ARROW}</Link>)}</div>
+/** The strip at the foot of the phone sheet. */
+export function MenuFoot({ section, start = false, onPick, onBrandKit }) {
+  return <div className="mx-sh-foot">{menuFootLinks(section).map((link) => link.brandKit ? <button key={link.label} type="button" className="pnav-ring" onClick={onBrandKit}>{link.label}</button> : <Link key={link.label} to={link.href} onClick={onPick}>{link.label}{ARROW}</Link>)}{start && <Link className="pnav-upgrade mx-start" to="/projects" onClick={onPick}>Start for free</Link>}</div>
+}
+
+const rowLabel = (row) => (row.soon ? `${row.label} (coming soon)` : row.beta ? `${row.label} (beta)` : row.label)
+
+/** Tools and Discover as pictures. */
+function ToolShelf({ section, showSoon, path, onPick, phone = false }) {
+  const { families, soon } = menuShelf(section, { showSoon })
+  const online = useOnline()
+  return (
+    <div className="mx-shelf" data-shelf={section.id}>
+      {(phone && section.id === 'create' ? ['Colour', 'Typography', 'Icons', 'Media', 'AI'].map((l) => families.find((f) => f.label === l)).filter(Boolean) : families).map((family) => (
+        <section key={family.label} className="mx-fam" data-fam={family.label} style={{ '--mx-n': family.tools.length }}>
+          {section.id === 'create' && <h3>{family.label}</h3>}
+          <ul>
+            {family.tools.map((row) => (
+              <li key={row.id}>
+                <Link className="mx-tool" to={row.route} data-row-id={row.id} aria-current={path === row.route || row.views?.includes(path) ? 'page' : undefined} aria-label={!online && ONLINE_ONLY.has(row.id) ? `${row.label} (online only)` : rowLabel(row)} onClick={onPick} data-pnav-menuitem>
+                  <span className="mx-pic pnav-ring"><ToolArt id={artOf(row)} /></span>
+                  <span className="mx-nm">{section.id === 'create' ? shortToolName(row) : row.label}</span>
+                  {!online && ONLINE_ONLY.has(row.id) ? <small className="mx-tag">Online only</small> : row.beta && <small className="mx-tag">Beta</small>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {soon.length > 0 && (
+        <section className="mx-fam mx-fam-soon">
+          <h3>Soon</h3>
+          <ul>{soon.map((row) => <li key={row.id}><Link className="mx-soon" to={row.route} data-row-id={row.id} data-soon="" aria-label={rowLabel(row)} onClick={onPick} data-pnav-menuitem>{row.label}</Link></li>)}</ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** Learn is names only: a guide has nothing to show before it is read. */
+function GuideNames({ section, showSoon, path, onPick }) {
+  const { families } = menuFamilies(section, { showSoon })
+  return (
+    <div className="mx-names">
+      {families.map((family) => (
+        <section key={family.label} className="mx-fam" data-fam={family.label}>
+          <h3>{family.label}</h3>
+          <ul>{family.tools.map((row) => <li key={row.id}><Link className="mx-row" to={row.route} data-row-id={row.id} aria-current={path === row.route ? 'page' : undefined} onClick={onPick} data-pnav-menuitem><span className="mx-nm">{row.label}</span></Link></li>)}</ul>
+        </section>
+      ))}
+    </div>
+  )
 }
 
 export function MenuPhoneRows({ section, showSoon, path, onPick }) {
-  const brand = useMenuBrand()
-  const { families } = menuFamilies(section, { showSoon })
-  return <><MenuPins onPick={onPick} />{families.map((family) => <section className="mx-sh-fam" key={family.label}><h3>{family.label}</h3><ul>{family.tools.map((row) => <li key={row.id}><Link className="mx-sh-row" to={row.route} onClick={onPick} data-soon={row.soon || undefined} aria-current={path === row.route ? 'page' : undefined} aria-label={row.soon ? `${row.label} (coming soon)` : row.beta ? `${row.label} (beta)` : undefined}><MenuGlyph row={row} /><span>{row.label}{row.beta && <small className="mx-tag"> Beta</small>}{row.soon && <small className="mx-tag"> Soon</small>}</span><MenuStill row={row} brand={brand} /></Link></li>)}</ul></section>)}</>
+  const Body = section.id === 'learn' ? GuideNames : ToolShelf
+  return <>{section.id === 'create' && <MenuPins onPick={onPick} />}<Body section={section} showSoon={showSoon} path={path} onPick={onPick} phone /></>
 }
 
 export default function MegaMenu({ ref, section, closing, entrance, path, showSoon, onMouseEnter, onMouseLeave, onKeyDown, onPick, onBrandKit }) {
-  const columns = menuColumns(section, { showSoon })
-  const promo = menuPromo(section)
-  const [live, setLive] = useState(null)
-  const intent = useRef(null)
-  useEffect(() => { warmFaces(); return () => clearTimeout(intent.current) }, [])
-  const activate = (row) => {
-    clearTimeout(intent.current)
-    setLive(row.soon ? null : row.id)
-  }
-  const leave = (event) => {
-    clearTimeout(intent.current)
-    if (!event.currentTarget.contains(document.activeElement)) setLive(null)
-  }
-  const item = (row) => <li key={row.id}><Link className="mx-row" to={row.route} data-row-id={row.id} data-moment={!row.soon ? MOMENT_OF[row.id] : undefined} data-live={live === row.id ? '' : undefined} data-soon={row.soon || undefined} aria-current={path === row.route || row.views?.includes(path) ? 'page' : undefined} aria-label={row.soon ? `${row.label} (coming soon)` : row.beta ? `${row.label} (beta)` : undefined} onClick={onPick} onFocus={() => activate(row)} onBlur={leave} onPointerEnter={(event) => { if (finePointer() && event.pointerType !== 'touch') { clearTimeout(intent.current); intent.current = setTimeout(() => activate(row), INTENT_MS) } }} onPointerLeave={leave} data-pnav-menuitem><MenuGlyph row={row} animated /><MenuName row={row} />{row.beta && <span className="mx-tag">Beta</span>}{row.soon && <span className="mx-tag">Soon</span>}</Link></li>
+  const Body = section.id === 'learn' ? GuideNames : ToolShelf
   return <div ref={ref} id="pnav-mega" className="pnav-menu mx-panel" data-menu={section.id} data-closing={closing || undefined} data-swapping={!entrance || undefined} inert={closing || undefined} aria-hidden={closing || undefined} role="region" aria-label={`${section.label} menu`} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onKeyDown={onKeyDown}>
     <div className="mx-panel-in">
-      <div className="mx-cols">{columns.map((col, i) => <div className="mx-col" key={i}>{col.map((family) => <section key={family.label} className="mx-fam" style={{ '--mx-hue': `var(--mx-h-${family.hue})` }}><h3>{family.label}</h3><ul>{family.tools.map(item)}</ul></section>)}</div>)}</div>
-      <aside className="mx-promo">
-        <h3>{promo.title}</h3>
-        <p>{promo.blurb}</p>
-        {section.id === 'create' && <KitSwatches />}
-        {promo.href
-          ? <Link className="ui-pill ui-pill-out mx-promo-cta" to={promo.href} onClick={onPick} data-pnav-menuitem>{promo.cta}{ARROW}</Link>
-          : <button type="button" className="ui-pill ui-pill-out mx-promo-cta" onClick={onBrandKit} data-pnav-menuitem>{promo.cta}{ARROW}</button>}
-      </aside>
-      <MenuFoot section={section} onPick={onPick} onBrandKit={onBrandKit} />
+      <Body section={section} showSoon={showSoon} path={path} onPick={onPick} />
+      <div className="mx-side">
+        {section.id === 'create' && <button type="button" className="ui-pill ui-pill-out mx-promo-cta" onClick={onBrandKit} data-pnav-menuitem>Build a brand kit</button>}
+        <Link className="mx-foot-link" to={section.viewAllHref} onClick={onPick} data-pnav-menuitem>{menuViewAll(section)}{ARROW}</Link>
+      </div>
     </div>
   </div>
 }

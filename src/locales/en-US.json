@@ -124,7 +124,7 @@
       "description": "Modular type scale calculator with CSS export."
     },
     "fontPairs": {
-      "label": "Font Pair Finder",
+      "label": "Font Pair",
       "description": "Curated font pairings for headlines and body."
     },
     "fontGallery": {
@@ -136,11 +136,11 @@
       "description": "Search open-source icon packs, then copy SVG or JSX."
     },
     "altText": {
-      "label": "Alt Text Generator",
+      "label": "Alt Text",
       "description": "Generate accessible alt text for images in batch using Gemini."
     },
     "docsDesign": {
-      "label": "Design Principles",
+      "label": "Design principles",
       "description": "Visual hierarchy, balance, and design psychology."
     },
     "emojiLibrary": {

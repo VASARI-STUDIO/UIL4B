@@ -82,6 +82,8 @@ const EXEMPT = [
   // --chrome-h it would hang below the notice, cut off from the tab that opened it.
   '.pnav-menu.mx-panel :: top:calc(var(--nav-top) + var(--nav-h))',
   '.pnav-bridge.pnav-bridge :: top:calc(var(--nav-top) + var(--nav-h) - 2px)',
+  // The shade behind that menu starts at the same edge.
+  '.mx-shade :: inset:calc(var(--nav-top) + var(--nav-h)) 0 0',
 ]
 
 test('--chrome-h folds the notice height into the nav offset', () => {

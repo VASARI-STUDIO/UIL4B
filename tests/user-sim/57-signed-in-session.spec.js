@@ -373,7 +373,7 @@ test('a signed-in session makes no request to any Firebase host', async ({ page 
   // /create/alt-text's actual tool — named in `audit-coverage-not-run` as
   // unreachable, and unreachable is what it was.
   await go(page, '/create/alt-text')
-  await expect(page.getByRole('heading', { name: /Alt Text Generator/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Alt Text$/ })).toBeVisible()
 
   expect(seen, `requests reached Firebase hosts: ${seen.join(', ')}`).toHaveLength(0)
 })

@@ -570,7 +570,7 @@ export default function AltTextGenerator({ toast }) {
   )
 
   return (
-    <ToolLayout className={items.length === 0 ? "alt-page alt-page--empty" : "alt-page"} title="Alt Text Generator" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
+    <ToolLayout className={items.length === 0 ? "alt-page alt-page--empty" : "alt-page"} title="Alt Text" titleId="alt-title" items={tbItems} primary={regionBlocked ? null : primaryNode}>
       <ToolMain className="alt-main alt-sheet-wrap">
         {regionBlocked ? (
           <>

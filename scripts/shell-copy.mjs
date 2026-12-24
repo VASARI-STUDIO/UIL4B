@@ -45,7 +45,7 @@ export const SHELL_COPY = {
   '/tools': row('Tools', 'display', 1336, TOOLS_LEAD),
   '/seo': row('Meta & SERP Inspector', 'label', 1312),
   '/create/3d-converter': row('3D Model Converter', 'label', 1312),
-  '/create/alt-text': row('Alt Text Generator', 'label', 1312),
+  '/create/alt-text': row('Alt Text', 'label', 1312),
   '/create/aspect-ratio': row('Aspect & Resolution', 'label', 1312),
   '/create/auto-builder': row('Brand Starter', 'label', 1312),
   '/create/contrast': row('Contrast Checker', 'label', 1312),
