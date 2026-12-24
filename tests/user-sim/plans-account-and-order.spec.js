@@ -145,3 +145,49 @@ test.describe('with no Pro action', () => {
     expect(kinds, 'Pro comes first although it has no action').toEqual(['free', 'pro'])
   })
 })
+
+test.describe('the two panels line up, and Pro has one outline', () => {
+  const states = [
+    ['signed out', null],
+    ['a Free account', { plan: 'free' }],
+    ['a Pro account with a known cadence', { plan: 'pro', subscription: active({ interval: 'monthly' }) }],
+    ['a Pro account with no cadence', { plan: 'pro', subscription: active() }],
+  ]
+  for (const [who, account] of states) {
+    test(`${who}: the tops, the lists and the bottoms share a line at 1200 and 1440`, async ({ page }) => {
+      watch(page, 'someone comparing the two panels')
+      await stub(page)
+      if (account) await signIn(page, account)
+      for (const width of [1200, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await go(page, '/plans')
+        await expect(page.locator('.pa-pair .pa-cta')).toBeVisible()
+        const edge = await page.evaluate(() => Object.fromEntries(['.hpl-free', '.hpl-pro', '.hpl-freelist', '.hpl-prolist'].map((s) => {
+          const r = document.querySelector(`.pa-pair ${s}`).getBoundingClientRect()
+          return [s, { top: r.top, bottom: r.bottom }]
+        })))
+        for (const side of ['top', 'bottom']) {
+          expect(Math.abs(edge['.hpl-free'][side] - edge['.hpl-pro'][side]), `the panels' ${side}s differ at ${width}`).toBeLessThan(1)
+          expect(Math.abs(edge['.hpl-freelist'][side] - edge['.hpl-prolist'][side]), `the lists' ${side}s differ at ${width}`).toBeLessThan(1)
+        }
+      }
+    })
+  }
+
+  test('the outline is the only coloured line on the Pro panel: it turns, and holds still with reduced motion', async ({ page }) => {
+    watch(page, 'someone looking at the Pro panel')
+    await stub(page)
+    await go(page, '/plans')
+    await expect(pro(page).locator('.hpl-edge')).toHaveCount(0)
+    const angle = () => pro(page).evaluate((el) => getComputedStyle(el).getPropertyValue('--chroma-angle'))
+    const first = await angle()
+    await expect.poll(angle, { message: 'the outline does not turn' }).not.toBe(first)
+    await pro(page).hover()
+    const hovered = await angle()
+    await expect.poll(angle, { message: 'the outline stops on hover' }).not.toBe(hovered)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(angle).toBe('140deg')
+    expect(await pro(page).evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  })
+})
