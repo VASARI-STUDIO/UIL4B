@@ -56,7 +56,7 @@ test.describe('Icon groups: equal cards, locked cards link to /plans', () => {
       await go(page, '/create/icons/groups')
       const cards = page.locator('.igp-cards:not(.geg-fade *) > li:not(.geg-fade *)')
       await expect(cards.first()).toBeVisible()
-      const boxes = await page.evaluate(() => [...document.querySelectorAll('.igp-cards > li')]
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('.igp-cards > li:not(.igp-fill)')]
         .filter((li) => !li.closest('.geg-fade'))
         .map((li) => { const b = li.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), top: Math.round(b.top) } }))
       expect(boxes.length).toBeGreaterThan(3)
@@ -76,7 +76,7 @@ test.describe('Icon groups: equal cards, locked cards link to /plans', () => {
     await expect(locked).toHaveAttribute('href', '/plans')
     await expect(locked).toHaveAccessibleName(/, \d+ icons\. Pro: see plans$/)
     await expect(locked.locator('.lockt-tag')).toHaveText('Pro')
-    await expect(page.getByRole('link', { name: /^Upgrade to Pro to open/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Open this .* prompt with Pro/ })).toHaveCount(0)
     await locked.click()
     await expect(page).toHaveURL(/\/plans/)
   })

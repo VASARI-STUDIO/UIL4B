@@ -36,6 +36,7 @@ import { barRef, colRef } from '../utils/paletteBoard'
 import { VISION_HUES, VISION_MODES, VISION_NOTE, visionAnnouncement, visionMode } from '../utils/visionModes'
 import { BRAND_ROWS, LIBRARY_PALETTE_ROWS } from '../data/paletteLibrary'
 import { LIBRARY_TOTALS } from '../data/libraryTotals'
+import { numberWord } from '../config/planFacts'
 import { LIBRARY_RULES } from '../utils/libraryRules'
 import { useProLibrary } from '../hooks/useProLibrary'
 import ProLibraryStatus from '../components/library/ProLibraryStatus'
@@ -1791,14 +1792,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       try { gen = generateHarmony(seed, h.id) } catch { gen = null }
       const modal = { eyebrow: 'Pro colour tools', seed: shownSeed, system: h.id, name: h.label, dismissLabel: 'Undo', caption: `Also Pro: ${HARMONIES.filter(x => !x.free && x.id !== h.id).map(x => x.label).join(', ')}` }
       if (!gen || catching) {
-        openProModal({ gate: 'palette-harmony-system', title: 'Unlock every colour system', subtitle: 'Analogous, complementary, triadic, tetradic and custom harmonies build richer palettes than the free Auto and Monochromatic systems.', ...modal })
+        openProModal({ gate: 'palette-harmony-system', title: `Build this palette with ${h.label}`, subtitle: `Pro adds ${numberWord(HARMONIES.filter(x => !x.free).length)} more ways to build a palette, from analogous to custom.`, ...modal })
         return
       }
       catchSnap.current = { colors, locked, harmony }
       setCatching(true)
       setHarmony(h.id)
       setColors(prev => prev.map((c, i) => (i < gen.length && !locked.has(i) ? normaliseHex(gen[i]) || c : c)))
-      tryPro({ gate: 'palette-harmony-system', title: `Keep the ${h.label} system`, subtitle: `Your palette is built on ${h.label}. It's part of Pro.`, modal }, rollBackTrial)
+      tryPro({ gate: 'palette-harmony-system', title: `Keep your ${h.label} palette`, subtitle: `Pro keeps it and opens all ${numberWord(HARMONIES.length)} colour systems.`, modal }, rollBackTrial)
       return
     }
     setHarmony(h.id)
@@ -2205,13 +2206,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // The picture carries the colour being added: the free eight, then this one on the Pro side.
       const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
       if (catching) {
-        openProModal({ gate: 'palette-colour-cap', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, ...modal })
+        openProModal({ gate: 'palette-colour-cap', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, ...modal })
         return false
       }
       // Try first: the colour is added, and the catch asks whether to keep it.
       catchSnap.current = { colors, locked, harmony }
       setCatching(true)
-      tryPro({ gate: 'palette-colour-cap', title: `Keep ${colors.length + 1} colours`, subtitle: `Your palette goes past the free ${PRO_MAX}. Pro keeps every colour you add.`, modal }, rollBackTrial)
+      tryPro({ gate: 'palette-colour-cap', title: `Keep all ${colors.length + 1} colours`, subtitle: `Pro takes a palette up to ${HARD_MAX} colours.`, modal }, rollBackTrial)
     }
     setColors(prev => { const n = [...prev]; n.splice(idx, 0, hex); return n })
     setLocked(prev => {
@@ -2242,7 +2243,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const ceiling = isPro ? HARD_MAX : PRO_MAX
     const room = ceiling - colors.length
     if (n > room) {
-      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
+      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, colors, limit: PRO_MAX, max: HARD_MAX })
       return
     }
     const a = colors[i]
@@ -2278,8 +2279,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       openProModal({
         gate: 'palette-hct-picker',
         eyebrow: 'Pro colour tools',
-        title: 'Fine-tune any colour in HCT',
-        subtitle: 'Edit hue, chroma and tone on each colour individually with the HCT picker — perceptual control the free tier keeps read-only.',
+        title: 'Tune this colour by eye',
+        subtitle: 'Pro gives each colour its own sliders for hue, strength and lightness.',
         visualRight: true,
         proof: hctToneRamp(adjusted[i]) ? <HctProofRamp hex={adjusted[i]} /> : undefined,
       })
@@ -2720,7 +2721,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (mode === 'add') {
       // A free board at its ceiling is told what Pro holds instead of being refused.
       if (!isPro && imgAddRoom <= 0 && colors.length < HARD_MAX) {
-        openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
+        openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, colors, limit: PRO_MAX, max: HARD_MAX })
         return
       }
       const add = appendPicks(colors, imgPicks, imgCeiling)
@@ -2962,7 +2963,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     toast?.('Last palette restored')
   }
 
-  const openVariationGate = () => openProModal({ gate: 'palette-variation-apply', eyebrow: 'Pro colour tools', title: 'Every variation, unlocked', subtitle: 'Free covers the first set of generated variations; Pro unlocks the full range of alternates for any palette.' })
+  const openVariationGate = () => openProModal({ gate: 'palette-variation-apply', eyebrow: 'Pro colour tools', title: 'Use any variation of your palette', subtitle: `Pro opens all ${variations.length}, ready to apply in one press.` })
   // The board as it was before the first apply from EITHER panel. Moving from
   // one row to another (in Suggest, in Explore, or across them) never replaces it,
   // so going back always lands on the user's own palette. This only reads the
@@ -3073,7 +3074,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }, [colors, JSON.stringify(adjust), importedGalleryId])
   const pickBrand = (b) => {
     if (!b.free && !isPro) {
-      openProModal({ gate: 'palette-brand-system', eyebrow: 'Pro colour tools', title: 'Load any brand system', subtitle: 'Free covers a handful of starter brands; Pro unlocks the full set — each one applies the brand’s whole colour system, not just its swatches.', name: b.name })
+      openProModal({ gate: 'palette-brand-system', eyebrow: 'Pro colour tools', title: `Load ${b.name}’s colours`, subtitle: `Pro opens all ${LIBRARY_TOTALS.brandPalettes} brand palettes, each with its whole colour system.`, name: b.name })
       return
     }
     // Selecting a brand applies its WHOLE system. Pro users keep the brand's
@@ -3554,8 +3555,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       {collapsedSystem && (
         <div className="plb-collapsed" role="status">
           <span>
-            <strong>{collapsedSystem}</strong> is a Pro system — this board is
-            using <strong>Auto</strong>. Nothing you saved has changed.
+            Your saved palette is safe. It’s shown in Auto here;
+            Pro shows it in <strong>{collapsedSystem}</strong>.
           </span>
           <button
             type="button"
@@ -3976,7 +3977,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                                   slots={v.colors.length}
                                   applied={active}
                                   mine={mineColors}
-                                  ariaLabel={gated ? `${v.label}, Pro only. Opens Pro plans.` : rowLabel(v.label, v.desc, active)}
+                                  ariaLabel={gated ? `${v.label}, comes with Pro. Opens Pro plans.` : rowLabel(v.label, v.desc, active)}
                                   // eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render.
                                   onPress={() => pickVariation(v, gated)}
                                 />
@@ -3989,7 +3990,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                     {!isPro && variations.length > freeVarIds.size && (
                       <ProBlock
                         heading={`${variations.length - freeVarIds.size} more ${variations.length - freeVarIds.size === 1 ? 'variation' : 'variations'} with Pro`}
-                        body="Free covers the three best-balanced variations for your palette."
+                        body={`The ${freeVarIds.size} best-balanced ones are yours free.`}
                         gate="palette-variation-apply"
                         onNavigate={() => setGalleryOpen(false)}
                       />
@@ -4105,7 +4106,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                     const at = ctxMenu.i
                     setCtxMenu(null)
                     if (gated) {
-                      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Go beyond ${PRO_MAX} colours`, subtitle: `Free palettes hold up to ${PRO_MAX} colours. Pro palettes grow to ${HARD_MAX} so you can build full multi-role systems.`, colors, limit: PRO_MAX, max: HARD_MAX })
+                      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, colors, limit: PRO_MAX, max: HARD_MAX })
                       return
                     }
                     insertBetweenMany(at, n)

@@ -60,6 +60,45 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
   })
 }
 
+// Seen to fail: take scoreCopy out of MetaInspector.jsx.
+for (const [width, height] of [[390, 664], [320, 568]]) {
+  test.describe(`${width}x${height}, the score`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    test('is repeated in the tool bar only once it has scrolled away', async ({ page }) => {
+      watch(page, 'filling in the last fields on a phone')
+      await go(page, '/seo')
+      const fields = page.locator('.seo-field :is(input, textarea)')
+      await fields.first().fill('Handmade mugs and plates | Clay Lane')
+      const copy = page.locator('.seo-score-copy'), score = page.locator('.seo-score')
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await expect(copy).toHaveCount(0)
+      await fields.last().tap()
+      await expect(copy).toBeVisible()
+      await expect(copy.locator('b')).toHaveText(await score.locator('.seo-score-num').textContent())
+      const c = await box(page, '.seo-score-copy'), bar = await box(page, '.tl-toolbar')
+      expect(c.top).toBeGreaterThanOrEqual(bar.top)
+      expect(c.bottom).toBeLessThanOrEqual(bar.bottom)
+      const side = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.right] })
+      expect((await side('.seo-score-copy'))[0], 'clear of the tool name').toBeGreaterThanOrEqual((await page.locator('#seo-title').evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right })) - 1)
+      const down = page.locator('.seo-score-copy')
+      for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight); y += 20) {
+        await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
+        await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))) }))
+        const stray = await down.evaluateAll(([el]) => {
+          if (!el) return null
+          const c = el.getBoundingClientRect(), b = document.querySelector('.tl-toolbar').getBoundingClientRect(), nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')) || 56
+          return c.bottom > nav && (c.top < b.top - 1 || c.bottom > b.bottom + 1) ? [c.top, c.bottom, b.top, b.bottom] : null
+        })
+        expect(stray, `at ${y} the score has left the tool bar`).toBeNull()
+      }
+      await fields.last().tap()
+      expect((await side('.seo-score-copy'))[1], 'clear of More').toBeLessThanOrEqual((await side('.tl-more-btn'))[0])
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await expect(copy).toHaveCount(0)
+    })
+  })
+}
+
 test.describe('a phone on its side', () => {
   test.use({ viewport: { width: 664, height: 390 }, isMobile: true, hasTouch: true })
   test('nothing is pinned over the fields', async ({ page }) => {

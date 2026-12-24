@@ -1099,6 +1099,13 @@ export async function ready(page, what) {
   }
 }
 
+/** /plans: open the line-by-line comparison, which is closed at rest. */
+export async function openComparison(page) {
+  const button = page.getByRole('button', { name: 'Compare Free and Pro line by line' })
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+}
+
 /**
  * ASSERT that the route rendered its own content. Throws; it does not report.
  *
@@ -1643,4 +1650,15 @@ export async function outsideGradientControls(page, fn) {
   const out = await fn()
   if (wasOpen) await openGradientControls(page)
   return out
+}
+
+/**
+ * Scrolls Home until its own search has gone under the header. The sections below load on the
+ * first scroll, so one jump can stop short of it.
+ */
+export async function pastPageSearch(page) {
+  await expect.poll(() => page.locator('.hcmd').evaluate((el) => {
+    if (el.getBoundingClientRect().bottom > 0) window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY + 1)
+    return el.getBoundingClientRect().bottom <= 0
+  })).toBe(true)
 }

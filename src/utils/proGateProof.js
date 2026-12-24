@@ -93,23 +93,23 @@ const fill = (text, opts) => text.replace('{name}', opts.name || '')
 // Both can be overridden by the caller (`lock`, `reason`). `{name}` is the
 // harmony, brand or scene the caller passes as `name`.
 const GATE_META = {
-  'palette-harmony-system': { lock: '{name} is a Pro colour system', reason: 'build with the {name} colour system' },
-  'palette-colour-cap': { lock: 'More colours are Pro', reason: 'add another colour' },
-  'palette-hct-picker': { lock: 'HCT editing is Pro', reason: 'fine-tune a colour in HCT' },
-  'palette-variation-apply': { lock: 'More variations with Pro', reason: 'apply a colour variation' },
-  'palette-brand-system': { lock: '{name} is a Pro brand system', reason: 'load the {name} brand system' },
-  'palette-system-collapse': { lock: '{name} is a Pro colour system', reason: 'build with the {name} colour system' },
-  'palette-preview-scene': { lock: '{name} is a Pro preview', reason: 'open the {name} preview' },
-  'gradient-gallery-edit': { lock: 'Editing this gradient is Pro', reason: 'edit a gallery gradient' },
-  'gradient-stop-tints': { lock: 'Applying a tint is Pro', reason: 'tint a gradient stop' },
-  'gradient-guided': { lock: 'Guided gradients are Pro', reason: 'build a guided gradient' },
-  'icon-copies': { lock: 'More copies are Pro', reason: 'copy another icon' },
-  'icon-projects': { lock: 'More saved icon projects are Pro', reason: 'save another icon project' },
-  'icon-png': { lock: 'PNG export is Pro', reason: 'export an icon as a PNG' },
-  'type-save-type-scale': { lock: 'Another saved type system is Pro', reason: 'save another type system' },
+  'palette-harmony-system': { lock: '{name} comes with Pro', reason: 'build with the {name} colour system' },
+  'palette-colour-cap': { lock: 'More colours come with Pro', reason: 'add another colour' },
+  'palette-hct-picker': { lock: 'Colour sliders come with Pro', reason: 'tune a colour with sliders' },
+  'palette-variation-apply': { lock: 'More variations come with Pro', reason: 'apply a colour variation' },
+  'palette-brand-system': { lock: '{name} comes with Pro', reason: 'load the {name} brand system' },
+  'palette-system-collapse': { lock: '{name} comes with Pro', reason: 'build with the {name} colour system' },
+  'palette-preview-scene': { lock: '{name} preview comes with Pro', reason: 'open the {name} preview' },
+  'gradient-gallery-edit': { lock: 'Editing this gradient comes with Pro', reason: 'edit a gallery gradient' },
+  'gradient-stop-tints': { lock: 'Applying a tint comes with Pro', reason: 'tint a gradient stop' },
+  'gradient-guided': { lock: 'Guided gradients come with Pro', reason: 'build a guided gradient' },
+  'icon-copies': { lock: 'More copies come with Pro', reason: 'copy another icon' },
+  'icon-projects': { lock: 'More saved icon projects come with Pro', reason: 'save another icon project' },
+  'icon-png': { lock: 'PNG export comes with Pro', reason: 'export an icon as a PNG' },
+  'type-save-type-scale': { lock: 'Another saved type system comes with Pro', reason: 'save another type system' },
 }
 
-const UI_SYSTEM_META = { lock: 'Editing the UI system is Pro', reason: 'change the UI system' }
+const UI_SYSTEM_META = { lock: 'Editing the UI system comes with Pro', reason: 'change the UI system' }
 
 const ordinal = (n) => {
   const v = n % 100
@@ -125,11 +125,11 @@ function countMeta(opts, gate) {
   if (gate === 'palette-colour-cap' && typeof max === 'number' && max > limit) {
     const span = max - limit
     return {
-      lock: span === 1 ? `Colour ${max} is Pro` : span === 2 ? `Colours ${limit + 1} and ${max} are Pro` : `Colours ${limit + 1} to ${max} are Pro`,
+      lock: span === 1 ? `Colour ${max} comes with Pro` : span === 2 ? `Colours ${limit + 1} and ${max} come with Pro` : `Colours ${limit + 1} to ${max} come with Pro`,
       reason: `add a ${ordinal(limit + 1)} colour`,
     }
   }
-  if (gate === 'type-save-type-scale') return { lock: `A ${ordinal(limit + 1)} project needs Pro` }
+  if (gate === 'type-save-type-scale') return { lock: `A ${ordinal(limit + 1)} project comes with Pro` }
   if (gate === 'icon-projects') return { lock: `${limit} of ${limit} projects` }
   if (gate === 'icon-copies') return { lock: `${limit} of ${limit} copies today` }
   return null
@@ -143,7 +143,7 @@ export function proGateMeta(opts = {}) {
   const gate = typeof opts.gate === 'string' ? opts.gate : ''
   const base = GATE_META[gate] || (gate.startsWith('ui-system-') ? UI_SYSTEM_META : null)
   const counted = countMeta(opts, gate) || {}
-  const lock = opts.lock || counted.lock || (base ? fill(base.lock, opts) : 'This is a Pro feature')
+  const lock = opts.lock || counted.lock || (base ? fill(base.lock, opts) : 'This comes with Pro')
   const reason = opts.reason || counted.reason || (base ? fill(base.reason, opts) : '')
   return { lock: lock.replace(/^\s+/, ''), reason, caption: opts.caption || '' }
 }

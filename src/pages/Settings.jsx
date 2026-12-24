@@ -7,6 +7,7 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProPrice, usePrices, usePriceRetry } from '../hooks/usePrices'
+import { AI_LIMITS } from '../config/plans'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useOnline from '../hooks/useOnline'
 import useModalDialog from '../hooks/useModalDialog'
@@ -1592,7 +1593,7 @@ export default function Settings({ toast }) {
   ) : (
     <div className="stg-field stg-field--empty">
       <p>Your brand colour shows here once you save a palette.</p>
-      <Link className="settings-linkbtn" to="/create/palette">Open in Palette Builder</Link>
+      <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
     </div>
   )
   const tierPro = (
@@ -1617,7 +1618,7 @@ export default function Settings({ toast }) {
       {priceStatus === 'live' && !subLoading ? (
         // Every upgrade starts at /plans, which reads ?billing= for the period
         // picked here and carries on to checkout from there.
-        <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>Upgrade to Pro<GoArrow /></Link>
+        <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>{offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro'}<GoArrow /></Link>
       ) : priceStatus === 'cadence-missing' ? (
         <button type="button" className="btn btn-accent sub-tier-btn" onClick={() => setBilling(otherOffer.id)}>{priceCopy.button}</button>
       ) : (
@@ -1628,7 +1629,7 @@ export default function Settings({ toast }) {
           aria-busy={priceStatus === 'retrying' ? 'true' : undefined}
           onClick={() => { if (priceStatus === 'unreachable' || priceStatus === 'no-currency') retry() }}
         >
-          {priceCopy.button || 'Upgrade to Pro'}
+          {priceCopy.button || 'Get Pro'}
         </button>
       )}
     </div>
@@ -1735,7 +1736,7 @@ export default function Settings({ toast }) {
           <section id="set-support" className="settings-section" role="tabpanel" aria-labelledby="settab-support" hidden={active !== 'support'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Plan and billing</h2>
-              <p>{planPending ? 'Your plan and billing.' : isPro ? 'You’re on UI L4B Pro. Thanks for supporting the project.' : 'Free covers the essentials. Upgrade to Pro when you need more AI.'}</p>
+              <p>{planPending ? 'Your plan and billing.' : isPro ? 'You’re on UI L4B Pro. Thanks for supporting the project.' : `Free covers the essentials. Pro gives you as many projects as you like, and ${AI_LIMITS.pro.daily} AI generations a day.`}</p>
             </div>
 
             {withdrawNotice && (

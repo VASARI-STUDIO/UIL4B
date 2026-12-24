@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
+import FooterFold from './FooterFold'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import PhGlyph from './PhGlyph'
 import { PH_ARROW_UP_RIGHT } from './phosphorNav'
@@ -64,15 +65,10 @@ const PROJECT = [
 
 // PRODUCT and LEARN: the destinations the drawn columns do not reach, sorted by
 // kind. The sitemap sits in the baseline row, not in a column.
-// The two comparison pages are named as their share cards name them, and written
-// out: scripts/compare-copy.mjs is 11KB of page copy the footer would drag into
-// the entry chunk.
 const PRODUCT = [
   ['/discover', 'Discover'],
   ['/plans', 'Plans'],
   ...(TOOL_VOTES_ON ? [['/roadmap', 'Roadmap']] : []),
-  ['/compare/coolors', 'UI L4B vs Coolors'],
-  ['/compare/guideit', 'UI L4B vs Guideit'],
 ]
 const LEARN = [
   ['/learn', 'Learn'],
@@ -185,8 +181,9 @@ function Sky() {
 // "Save time" line without a second call to action (the final call above has
 // it), and the Legal column kept at every width. Every other page leaves it off.
 // `inApp` is the footer inside the app: no sales close, and links in ink rather than the link colour.
+// `fold` turns the link columns into rows that open, for the homepage on a phone.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
-export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme }) {
+export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme, fold = false }) {
   const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
@@ -223,6 +220,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               while still sitting inside a Footer navigation landmark. */}
           <nav className="sp-footer-links" aria-label="Footer">
             <h2 className="sr-only">Site links</h2>
+            {fold ? <FooterFold tools={TOOLS} learn={LEARN} product={PRODUCT} support={SUPPORT} legal={LEGAL} /> : (<>
             <Column heading="Tools">
               <li><NavLink to="/tools">All tools</NavLink></li>
               {TOOLS.map(([groupId, label]) => (
@@ -268,6 +266,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
+            </>)}
           </nav>
         </div>
 

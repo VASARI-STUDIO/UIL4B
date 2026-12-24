@@ -117,7 +117,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
     if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
     await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-    const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
+    const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
     await expect(modal).toBeVisible()
     return modal
   }
@@ -135,7 +135,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
     await expect(modal.locator('.pg-seg'), 'the switch is still drawn with no live price').toBeHidden()
     await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch is still reachable with no live price').toHaveCount(0)
     expect(await modal.locator('.pg-main').innerText(), 'a default amount was printed as a price').not.toMatch(/[$€£]\s?\d/)
-    await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
+    await expect(modal.getByRole('button', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveCount(0)
   })
 
   test('with one live cadence it lists that one and quotes no default beside it', async ({ page }) => {
@@ -195,12 +195,12 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
       await sw.click()
       await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
       await expect(group.getByRole('radio', { name: /^Monthly/ })).toBeChecked()
-      await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+      await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Get Pro/ })).toBeFocused()
       expect(await topOf(page), 'the Pro button did not return').toBe(live)
     })
   }
 
-  test('while the price is checked, the Pro button and the closing Choose Pro are not links to checkout', async ({ page }) => {
+  test('while the price is checked, the Pro button and the closing Pro button are not links to checkout', async ({ page }) => {
     watch(page, 'a visitor on a slow connection')
     let release
     const held = new Promise((resolve) => { release = resolve })
@@ -209,11 +209,11 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
     await expect(pro(page).locator('.pa-amt')).toHaveText('—')
     await expect(pro(page).locator('.pa-cta').getByRole('link'), 'a checkout link while the price is unknown').toHaveCount(0)
     await expect(pro(page).locator('.pa-cta button')).toHaveAttribute('aria-disabled', 'true')
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }), 'closing Choose Pro links to checkout before a price').toHaveCount(0)
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' }), 'closing Pro button links to checkout before a price').toHaveCount(0)
     release()
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
     await expect(pro(page).locator('.pa-cta').getByRole('link')).toHaveAttribute('href', '/checkout?plan=yearly')
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' })).toHaveAttribute('href', '/checkout?plan=yearly')
   })
 
   test('with prices already cached, Retry live pricing fetches again and lands on the buy link', async ({ page }) => {
@@ -234,15 +234,15 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
     await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
-    await expect(pro(page).locator('#pricing-noprice')).toContainText('Stripe didn’t answer')
+    await expect(pro(page).locator('#pricing-noprice')).toContainText('We couldn’t load the price. Nothing has been charged.')
     expect(calls, 'opening /plans refetched cached prices').toBe(1)
-    const retry = pro(page).locator('.pa-cta').getByRole('button', { name: 'Retry live pricing' })
+    const retry = pro(page).locator('.pa-cta').getByRole('button', { name: 'Try again' })
     await expect(retry, 'Retry is not in the Pro button slot').toBeVisible()
     await retry.click()
 
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
     expect(calls, 'Retry made no request').toBe(2)
     await expect(retry).toHaveCount(0)
-    await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+    await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Get Pro/ })).toBeFocused()
   })
 })

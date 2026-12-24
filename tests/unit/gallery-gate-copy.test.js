@@ -3,6 +3,7 @@
 // To see it fail: type a number into a heading or body in src/data/galleryGateCopy.js.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { GALLERY_GATE_COPY, libraryGateCopy } from '../../src/data/galleryGateCopy.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 
@@ -15,25 +16,27 @@ const MORE = TOTAL - SHOWN
 for (const name of ['iconGroups', 'prompts']) {
   test(`${name}: the signed-out gate states the counts it is given`, () => {
     const { anon } = GALLERY_GATE_COPY[name]
-    assert.match(anon.heading(OPENS), /^Log in to access 8,419 /)
+    assert.equal(anon.heading(OPENS - SHOWN), 'Open 1,108 more, free')
     const body = anon.body(SHOWN, TOTAL, OPENS)
     assert.match(body, /^You're seeing 7,311 of the 9,127 /)
     assert.ok(body.includes('A free account opens 8,419'), body)
-    assert.equal(anon.action, 'Log in')
-    assert.equal(anon.secondary, 'See the plans')
+    assert.equal(anon.action, 'Create a free account')
+    assert.equal(anon.secondary, 'Log in')
   })
 
   test(`${name}: the Pro gate states the counts it is given and links to the plans`, () => {
     const { pro } = GALLERY_GATE_COPY[name]
     assert.equal(pro.heading(MORE), `Pro opens 1,816 more ${pro.heading(MORE).split(' ').slice(4).join(' ')}`)
     const body = pro.body(SHOWN, TOTAL, MORE)
-    assert.ok(body.includes('7,311 of the 9,127') && body.includes('remaining 1,816'), body)
-    assert.equal(pro.action, 'See what Pro includes')
+    assert.ok(body.includes('7,311 of the 9,127'), body)
+    // The icon groups heading already says how many Pro opens, so its body does not repeat it.
+    assert.equal(body.includes('1,816'), name !== 'iconGroups', body)
+    assert.equal(pro.action, 'See what Pro adds')
   })
 
   test(`${name}: one item reads as a singular`, () => {
     const { anon, pro } = GALLERY_GATE_COPY[name]
-    assert.doesNotMatch(anon.heading(1), /s$/)
+    assert.equal(anon.heading(1), 'Open 1 more, free')
     assert.doesNotMatch(pro.heading(1), /s$/)
   })
 }
@@ -69,10 +72,10 @@ for (const kind of ['palettes', 'gradients']) {
     const free = libraryGateCopy(kind, { variant: 'more', anonymous: false, ...COUNTS })
     assert.equal(free.heading, '7,311 of 9,127 things')
     assert.equal(free.body, 'Pro shows every thing.')
-    assert.deepEqual(free.primary, { label: 'Upgrade to Pro', action: 'plans' })
+    assert.deepEqual(free.primary, { label: 'See what Pro adds', action: 'plans' })
     assert.equal(free.secondary, undefined)
     const out = libraryGateCopy(kind, { variant: 'more', anonymous: true, ...COUNTS })
-    assert.deepEqual(out.primary, { label: 'See what Pro includes', action: 'plans' })
+    assert.deepEqual(out.primary, { label: 'See what Pro adds', action: 'plans' })
     assert.deepEqual(out.secondary, { label: 'Log in', action: 'login' })
   })
 
@@ -90,7 +93,7 @@ for (const kind of ['palettes', 'gradients']) {
     assert.equal(out.body, `A free account opens 8,419 of the ${total} ${kind} in the library; Pro opens all ${total}.`)
     assert.equal(libraryGateCopy(kind, { variant: 'unknown', anonymous: true, ...COUNTS, S: 0 }).heading, 'No open things')
     const free = libraryGateCopy(kind, { variant: 'unknown', anonymous: false, ...COUNTS })
-    assert.deepEqual(free.primary, { label: 'Upgrade to Pro', action: 'plans' })
+    assert.deepEqual(free.primary, { label: 'See what Pro adds', action: 'plans' })
     assert.ok(free.body.includes('opens 7,311 that match') && free.body.includes(`all ${total} ${kind}`), free.body)
     assert.ok(!libraryGateCopy(kind, { variant: 'unknown', anonymous: false, ...COUNTS, S: 0 }).body.includes('opens 0'))
   })
@@ -100,7 +103,7 @@ for (const kind of ['palettes', 'gradients']) {
     const out = libraryGateCopy(kind, { variant: 'unknown', anonymous: true, accountAdds: false, ...COUNTS, S: 0 })
     assert.equal(out.heading, `Pro opens every ${kind.slice(0, -1)}`)
     assert.ok(out.body.startsWith(`Pro opens all ${total} ${kind}`), out.body)
-    assert.deepEqual(out.primary, { label: 'See what Pro includes', action: 'plans' })
+    assert.deepEqual(out.primary, { label: 'See what Pro adds', action: 'plans' })
     assert.deepEqual(out.secondary, { label: 'Log in', action: 'login' })
     assert.ok(!JSON.stringify(out).includes('signup'), 'no sign-up offer')
     const some = libraryGateCopy(kind, { variant: 'unknown', anonymous: true, accountAdds: false, ...COUNTS })
@@ -110,8 +113,29 @@ for (const kind of ['palettes', 'gradients']) {
 
 test('icon groups: a locked group names its own icon count and sets', () => {
   const { locked } = GALLERY_GATE_COPY.iconGroups
-  assert.equal(locked.pro.heading('Commerce'), 'Commerce is Pro')
+  assert.equal(locked.pro.heading('Commerce'), 'Commerce comes with Pro')
   assert.equal(locked.pro.body(24, 'Solar · Phosphor'), '24 icons from Solar · Phosphor. Pro opens it.')
-  assert.equal(locked.free.heading('Commerce'), 'Commerce needs a free account')
+  assert.equal(locked.free.heading('Commerce'), 'Open Commerce with a free account')
   assert.equal(locked.free.body(1, 'Solar'), '1 icon from Solar. A free account opens it.')
 })
+
+// The three signed-out gates a page wires by hand: the number is what a free
+// account opens beyond the screen, and the main button creates the account.
+const source = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8')
+const SIGNUP = "requireLogin\\('[a-z ]+', \\{ free: true, signup: true \\}\\)"
+
+for (const [file, count] of [
+  ['pages/IconGroups.jsx', /copy\.anon\.heading\(opens - shown\)/],
+  ['components/prompt/PromptGate.jsx', /copy\.anon\.heading\(accountOpens - shown\)/],
+  ['pages/IconLibrary.jsx', /ICON_GATE_COPY\.end\.anon\.heading\(freeIconCount, icons\.length\)/],
+]) {
+  test(`${file}: the signed-out gate counts opens minus shown and opens the create-account view`, () => {
+    const src = source(file)
+    assert.match(src, count)
+    const button = file.endsWith('IconLibrary.jsx')
+      ? new RegExp(`action=\\{ICON_GATE_COPY\\.end\\.anon\\.action\\}\\s+onAction=\\{\\(\\) => ${SIGNUP}\\}`)
+      : new RegExp(`label: copy\\.anon\\.action, onClick: \\(\\) => ${SIGNUP}`)
+    assert.match(src, button)
+  })
+}
+

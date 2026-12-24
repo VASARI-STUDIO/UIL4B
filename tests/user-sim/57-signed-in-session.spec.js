@@ -84,7 +84,7 @@ test.describe('a signed-in free account', () => {
 
     const said = await saveAProject(page, 'One Too Many')
     expect(said, 'the cap must refuse the save in the product’s own words')
-      .toContain(`You’ve used all ${CAP} free projects`)
+      .toContain(`Your ${CAP} projects are saved.`)
 
     // And it must have refused rather than merely complained: the store is
     // still at the cap.

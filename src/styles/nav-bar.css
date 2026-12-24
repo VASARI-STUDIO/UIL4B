@@ -1,17 +1,25 @@
-/* THE HEADER BAR, 768 and up: split triggers, location mark, search field.
-   Loaded after global.css and v3-shell.css; the doubled `.pnav.pnav` wins over
-   their older shell rules. Tokens only. The one gradient is the chroma ring on
-   a hovered trigger pair (global.css, "THE CHROMATIC OUTLINE"). */
+/* THE HEADER BAR: a stone ground, the current page as a tab in the page's own
+   colour, search, Export, then you. Loaded by main.jsx right after global.css;
+   the doubled `.pnav.pnav` wins over the older shell rules. Tokens only. The
+   chroma ring is global.css's own (`.pnav-ring`): search, Log in and the
+   account disc, never a menu item. */
+
+
+
+.pnav.pnav{--join:var(--bg-0);background:var(--bar);border-bottom:0}
+.pnav.pnav.is-tool{--join:var(--card)}
 
 /* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680; 16 below 768. */
-.pnav.pnav .pnav-inner{padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px))}
-@media(min-width:768px){.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
-@media(min-width:1100px){.pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2))}}
-/* The live build links global.css after this file, so its equal rule won and the bar ran to the screen
-   edge past 1744, out of line with the menu. The third class settles it in either order. */
+/* The live build links global.css after this file, so an equal rule there would win. The third class
+   settles it in either order, and keeps the bar in line with its menu past 1744. */
+.pnav.pnav.pnav .pnav-inner{gap:0;padding-inline:max(var(--s-4,16px),env(safe-area-inset-left,0px)) max(var(--s-4,16px),env(safe-area-inset-right,0px))}
+@media(min-width:768px){.pnav.pnav.pnav .pnav-inner{padding-inline:max(var(--s-5,24px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-5,24px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
 @media(min-width:1100px){.pnav.pnav.pnav .pnav-inner{padding-inline:max(var(--s-6,32px),env(safe-area-inset-left,0px),calc((100% - 1680px) / 2)) max(var(--s-6,32px),env(safe-area-inset-right,0px),calc((100% - 1680px) / 2))}}
-@media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:var(--s-5,24px)}}
-@media(min-width:1100px){.pnav.pnav .pnav-logo{margin-right:28px}}
+.pnav.pnav .pnav-logo{min-width:44px;min-height:44px;margin-left:-4px}
+.pnav.pnav .pnav-word .brand-logo{height:16px}
+@media(min-width:768px){.pnav.pnav .pnav-logo{margin-right:12px}}
+@media(min-width:900px){.pnav.pnav .pnav-logo{margin-right:16px}}
+@media(min-width:1100px){.pnav.pnav .pnav-logo{margin-right:20px}}
 
 /* Labels: 14/20 at 500, 600 for the current one, with the 600 width held. */
 .pnav-label{display:grid;position:relative;font:500 14px/20px var(--font)}
@@ -19,59 +27,278 @@
 .pnav-label>span{grid-area:1/1;text-align:center}
 .pnav.pnav .pnav-dest-link[data-label]::after{content:none}
 .pnav-dest.is-active .pnav-label,.pnav-dest.is-active .pnav-label>span{font-weight:600}
-.pnav-dest.is-active .pnav-dest-link::before{content:none}
+.pnav-dest.is-active,.pnav-dest.is-active>*{color:var(--t0)}
+.pnav.pnav .pnav-dest-link:hover{text-decoration:none}
 
-/* Location: a 28 x 3 capsule under the label text, flush with the bar's
-   bottom edge, with a 34%-41% slit. No fill. */
-.pnav-dest.is-active{background:none}
-.pnav-dest.is-active .pnav-label::after,.pnav.pnav .pnav-avatar-btn.is-active::before{content:"";position:absolute;left:calc(50% - 14px);bottom:-22px;width:28px;height:3px;border-radius:var(--radius-pill);background:var(--t0);clip-path:polygon(0 0,34% 0,34% 100%,41% 100%,41% 0,100% 0,100% 100%,0 100%);pointer-events:none}
-.pnav.pnav .pnav-avatar-btn.is-active{background:none}
-/* The avatar's capsule is its ::before: on touch its ::after is the 44px hit area
-   (global.css), and sharing it put the capsule across the avatar. */
-.pnav.pnav .pnav-avatar-btn.is-active::before{bottom:-10px}
-
-/* Split pair: link 16 left / 4 right, then a 44 square chevron, no gap. */
-.pnav-dest--menu{border-radius:var(--btn-radius)}
-.pnav-dest--menu>.pnav-dest-link{padding:0 var(--s-1,4px) 0 var(--s-4,16px)}
-.pnav-dest--dash .pnav-dest-link{flex-direction:row;gap:var(--s-2,8px)}
-.pnav-dest-link--more{gap:14px}
-.pnav-dest-link--more .pnav-chev{width:12px;height:12px}
-.pnav-dest-arrow,.pnav-find,.pnav-loginpill{transition:background-color var(--dur-1) var(--ease-entrance),color var(--dur-1) var(--ease-entrance)}
-.pnav-dest-link{transition:none}
-
-/* Hover uses --hvr; pressed --bg-3; open --bg-1 with an inset hairline. */
-@media(hover:hover) and (pointer:fine){
-  .pnav-dest:hover,.pnav-find:hover{background:var(--hvr);color:var(--t0)}
-  .pnav-dest--menu:hover>*{color:var(--t0)}
+/* One item is 12, the word, 8, the arrow, 12. A menu keeps two controls (the
+   word goes to the section, the arrow opens its menu). On touch
+   the arrow is 44 wide and every item has 15 at its sides, so the words stay
+   evenly spaced and no two targets overlap. */
+.pnav.pnav .pnav-dest-link{padding:0 var(--s-3,12px);transition:none}
+.pnav.pnav .pnav-dest--menu>.pnav-dest-link{padding-right:0}
+.pnav.pnav .pnav-dest-arrow{position:relative;width:32px;justify-items:start;padding-left:var(--s-2,8px);transition:color var(--dur-1) var(--ease-entrance)}
+@media(pointer:coarse){
+  .pnav.pnav .pnav-dests{gap:0}
+  .pnav.pnav .pnav-dest-link{padding-inline:15px}
+  .pnav.pnav .pnav-dest-arrow{width:44px;padding-left:15px}
 }
-.pnav-dest:active,.pnav-find:active{background:var(--bg-3);color:var(--t0)}
-.pnav-dest--menu.is-open,.pnav-dest:has(.pnav-dest-link--more[aria-expanded="true"]){background:var(--bg-1);box-shadow:inset 0 0 0 1px var(--border);color:var(--t0)}
-.pnav-dest--menu.is-open>*{color:var(--t0)}
 .pnav-dest-arrow .pnav-chev{transition:transform var(--dur-2) var(--ease-entrance)}
-.pnav-dest:focus-within:has(:focus-visible){position:relative;z-index:1}
 
-/* Chroma ring around the whole pair (and More) while hovered or keyboard
-   focused. Entering another trigger drops the previous ring at once. */
-.pnav-dest--menu::before,.pnav-dest:has(.pnav-dest-link--more)::before{content:"";position:absolute;inset:0;padding:var(--chroma-w);border-radius:inherit;background:conic-gradient(from var(--chroma-angle),hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1),--chroma-w 280ms cubic-bezier(.25,1,.5,1),--chroma-angle 280ms cubic-bezier(.25,1,.5,1)}
-@media(hover:hover) and (pointer:fine){
-  .pnav-dest--menu:hover::before,.pnav-dest:has(.pnav-dest-link--more):hover::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
-  .pnav-dests:has(.pnav-dest:hover) .pnav-dest:not(:hover)::before{opacity:0!important;transition:none!important}
+/* Hover changes the ink only. */
+@media(hover:hover) and (pointer:fine){.pnav-dest:hover,.pnav-dest--menu:hover>*{color:var(--t0)}}
+.pnav-dest--menu.is-open,.pnav-dest--menu.is-open>*{color:var(--t0)}
+
+/* Pressed: the word or the arrow under the pointer dims. Nothing moves. */
+:is(.pnav-dest-link:active .pnav-label,.pnav-dest-arrow:active .pnav-chev,.pnav-export:active .pnav-act-label,.pnav-tab:active>*){opacity:.6}
+/* The current phone tab has its ink and heavier word; a tap never leaves an underline behind. */
+.pnav-tabs .pnav-tab,.pnav-tabs .pnav-tab:hover{text-decoration:none}
+
+/* THE TAB: 50 tall, 6 from the top, down to the page, with two feet flaring into
+   it, each lapping the tab by 1 so no seam shows. An open menu's tab takes the panel's colour. */
+.pnav-dest.is-active::after,.pnav-dest.is-open::after{content:"";position:absolute;z-index:-1;inset:0 0 -6px;border-radius:12px 12px 0 0;background:var(--join)}
+.pnav-dest.is-open::after{background:var(--card)}
+.pnav-foot{display:none;position:absolute;bottom:-6px;width:11px;height:10px;background:var(--join);pointer-events:none}
+.pnav-foot--l{left:-10px;clip-path:path('M10 0H11V10H0A10 10 0 0 0 10 0Z')}
+.pnav-foot--r{right:-10px;clip-path:path('M1 0H0V10H11A10 10 0 0 1 1 0Z')}
+.pnav-dest.is-active:not(.is-open) .pnav-foot{display:block}
+/* An open menu's tab flares into its panel the same way, scrolled or not. */
+.pnav.pnav .pnav-dest.is-open .pnav-foot{display:block;background:var(--card)}
+/* One tab at a time: while another menu is open the current page keeps only its heavier word. */
+.pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open)::after{background:transparent}
+.pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open) .pnav-foot{display:none}
+/* With content scrolled under the bar there is no page to open into: the tab closes. */
+.pnav.is-under .pnav-dest.is-active:not(.is-open)::after{inset:4px 0;border-radius:12px}
+.pnav.is-under .pnav-dest.is-active .pnav-foot{display:none}
+@media(forced-colors:active){.pnav-dest.is-active{outline:2px solid CanvasText;outline-offset:-4px}}
+html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}
+
+/* Focus: 2px --t0. A word with an arrow is marked as one whole item. */
+.pnav-dest-link:focus-visible{outline:2px solid var(--t0);outline-offset:-2px;border-radius:12px}
+.pnav.pnav .pnav-dest--menu>.pnav-dest-link:focus-visible{outline:none}
+.pnav-dest--menu:has(>.pnav-dest-link:focus-visible){outline:2px solid var(--t0);outline-offset:-2px;border-radius:12px}
+/* The arrow's mark is 18 wide, centred on the glyph, so it stops short of the word. */
+.pnav.pnav .pnav-dest-arrow:focus-visible{outline:none}
+@media(pointer:coarse){.pnav-dest-arrow:focus-visible{--mark-x:12px}}
+.pnav-dest-arrow:focus-visible::after{content:"";position:absolute;left:var(--mark-x,5px);top:8px;width:18px;height:28px;border:2px solid var(--t0);border-radius:var(--btn-radius)}
+
+/* The open menu hangs from the bar, so its tab runs straight into it. */
+.pnav-menu.mx-panel{top:calc(var(--nav-top) + var(--nav-h));border-top:0;border-radius:0 0 var(--radius-2xl) var(--radius-2xl)}
+
+/* THE RIGHT SIDE (HeaderActions): search, Export, then you. Every control is a
+   44 box. Export is a word like the menu items; search (from 1024), Log in and
+   the account disc are the outlined ones. */
+.pnav.pnav .pnav-actions{position:relative;gap:var(--s-1,4px);margin-left:auto}
+/* The Export popover hangs from the page margin, like the account menu. */
+.pnav.pnav .pnav-export-wrap{position:static}
+.pnav-act{--edge:color-mix(in srgb,var(--t0) 18%,transparent);position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;min-width:44px;height:44px;margin:0;padding:0 var(--s-3,12px);border:1px solid transparent;border-radius:var(--radius-pill);background:none;color:var(--t1);font:500 var(--fs-14,14px)/20px var(--font);white-space:nowrap;cursor:pointer;transition:color var(--dur-1) linear,background-color var(--dur-1) linear,transform var(--dur-1) var(--ease-entrance)}
+.pnav-act-ico{flex:0 0 auto}
+.pnav-find .pnav-act-ico{width:18px;height:18px;stroke-width:1.9}
+.pnav-export{border:0}
+.pnav-find{width:44px;margin-right:calc(-1 * var(--s-1,4px));padding:0}
+.pnav-find-text,.pnav-find-kbd{display:none}
+/* A bare search icon has no outline for the ring to stand on. */
+@media(max-width:1023.98px){
+  .pnav.pnav .pnav-find.pnav-ring::before{content:none!important}
+  @media(hover:hover) and (pointer:fine){.pnav-find:hover{background:color-mix(in srgb,var(--t0) 6%,transparent)}}
 }
-.pnav-dest--menu:has(:focus-visible)::before,.pnav-dest:has(.pnav-dest-link--more:focus-visible)::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity var(--dur-1) linear}
-html[data-reduced-motion="true"] .pnav-dest::before{transition:opacity 120ms linear!important}
-@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pnav-dest::before{transition:opacity 120ms linear!important}}
-@media(forced-colors:active){.pnav-dest::before{content:none}.pnav-dest.is-active .pnav-label::after{background:CanvasText}}
+@media(min-width:1024px){
+  .pnav-find{justify-content:flex-start;width:216px;margin-right:var(--s-1,4px);padding:0 12px;border-color:var(--edge);background:var(--inp);color:var(--t2)}
+  .pnav-find-text{display:block}
+}
+@media(min-width:1100px){
+  .pnav-find{width:280px;padding:0 var(--s-4,16px)}
+  .pnav-find-kbd{display:block;margin-left:auto;font:500 12px/16px var(--mono);color:var(--t2)}
+}
+@media(min-width:1360px){.pnav-find{width:320px}}
+.pnav-you{margin-left:var(--s-1,4px);padding:0 var(--s-4,16px);border-color:var(--edge);background:var(--inp);color:var(--t0);font-weight:600;letter-spacing:0;word-spacing:.06em}
+.pnav-avatar-btn,.pnav-avatar-slot{width:44px;margin-left:0;margin-right:-6px;padding:0}
+.pnav-avatar-btn{width:auto;min-width:44px;padding:0 6px;border:0;background:none}
+/* A 32 circle that widens to hold its letters when the text is large. */
+.pnav-av{position:relative;display:grid;place-items:center;width:max-content;min-width:32px;height:32px;border:1px solid var(--edge);border-radius:var(--radius-pill);background:var(--inp);font:600 12px/1 var(--font);letter-spacing:.01em}
+span.pnav-avatar.pnav-avatar{width:max-content;min-width:30px;padding-inline:.2em;line-height:1}
+span.pnav-pop-avatar.pnav-pop-avatar{width:max-content;min-width:40px;padding-inline:.3em;line-height:1;white-space:nowrap}
+/* These share one width, so the names beside them share one edge. */
+span.pnav-pop-acct-avatar.pnav-pop-acct-avatar{width:max-content;min-width:max(32px,2.9em);padding-inline:.3em;line-height:1;white-space:nowrap}
+/* Another account's name and email are how people tell accounts apart, so they wrap and are never cut. */
+.pnav-pop-acct .pnav-pop-acct-text{flex:1 1 0;min-width:0;padding-block:6px}
+.pnav-pop-acct .pnav-pop-acct-text>span{white-space:normal;overflow-wrap:anywhere}
+.pnav-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--radius-pill);object-fit:cover}
+/* On an account page, and with its menu open, the disc shows where you are. */
+.pnav-avatar-btn.is-active .pnav-av{border-color:var(--t0);background:var(--t0);color:var(--bg-0)}
+.pnav-avatar-btn[aria-expanded="true"] .pnav-av{border-color:var(--t0);background:var(--t0);color:var(--bg-0)}
+/* The disc's ring follows the whole 44 target. Pro keeps it on. */
+@media(hover:hover) and (pointer:fine){.pnav-avatar-btn:hover .pnav-ring::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg}}
+@media(hover:none){.pnav-avatar-btn:active .pnav-ring::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:none}}
+.pnav-avatar-btn:focus-visible .pnav-ring::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg}
+.pnav-avatar-btn.is-pro .pnav-ring::before{opacity:.92!important;--chroma-w:2px!important;--chroma-angle:140deg!important}
+@media(hover:hover) and (pointer:fine){.pnav-avatar-btn.is-pro:not(.is-active,[aria-expanded="true"]):hover .pnav-av{background:color-mix(in srgb,var(--t0) 10%,var(--inp))}}
+.pnav-avatar-slot{position:relative;display:block;height:44px}
+.pnav-avatar-slot::before{content:"";position:absolute;inset:6px;border-radius:var(--radius-pill);background:var(--inp)}
+.pnav-you-wrap{display:flex;align-items:center}
+/* LARGER TEXT (useBarFit): each step keeps the one before it. */
+.pnav.pnav[data-fit]:not([data-fit=""]) .pnav-find-kbd{display:none}
+.pnav.pnav[data-fit="short"] .pnav-actions{flex:0 1 auto;min-width:0}
+.pnav.pnav[data-fit="short"] .pnav-find{flex:0 1 auto;min-width:160px}
+/* One word in place of a hint cut short; the button keeps its full name. */
+.pnav.pnav[data-fit="short"] .pnav-find-text{display:none}
+.pnav.pnav[data-fit="short"] .pnav-find::after{content:"Search"}
+.pnav.pnav:is([data-fit="icon"],[data-fit="tight"],[data-fit="menu"]) .pnav-find{justify-content:center;width:44px;padding:0}
+.pnav.pnav:is([data-fit="icon"],[data-fit="tight"],[data-fit="menu"]) .pnav-find-text{display:none}
+.pnav.pnav:is([data-fit="tight"],[data-fit="menu"]) .brand-logo-wide{display:none}
+.pnav.pnav:is([data-fit="tight"],[data-fit="menu"]) .brand-logo-narrow{display:block}
+.pnav.pnav:is([data-fit="tight"],[data-fit="menu"]) .pnav-export{padding-inline:6px}
+.pnav.pnav:is([data-fit="tight"],[data-fit="menu"]) .pnav-loginpill{padding-inline:10px}
+.pnav-all{display:none;position:relative}
+/* The account pop-up widens with its text, so the three themes stay apart. */
+@media(min-width:768px){
+  .pnav.pnav .pnav-actions .pnav-pop.pnav-pop--account{width:17.5em;max-width:400px}
+  .pnav-pop--account .theme-seg.theme-seg{grid-template-columns:repeat(3,minmax(min-content,1fr))}
+  .pnav-pop--account :is(.pnav-pop-id-name,.pnav-pop-id-email){white-space:normal;overflow-wrap:anywhere}
+}
+@media(min-width:768px){
+  .pnav.pnav[data-fit="menu"] .pnav-dests{display:none}
+  .pnav.pnav[data-fit="menu"] .pnav-all{display:block}
+}
+.pnav.pnav .pnav-all .pnav-pop{top:calc(100% + 14px);right:auto;left:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto}
+.pnav-all .pnav-pop-item[aria-current]{font-weight:600;color:var(--t0)}
+/* Equal tabs, until a name is too long for its share: then that tab takes what it needs. */
+@media(max-width:767px){.pnav-tabs .pnav-tab{min-width:min-content}.pnav-tab>span{padding-inline:4px;white-space:nowrap}.pnav-tab wbr{display:none}}
+@media(max-width:374px){.pnav-tab>span{padding-inline:2px}}
+@media(max-width:359px){
+  html .pnav-tabs{height:auto;min-height:calc(64px + env(safe-area-inset-bottom,0px))}
+  html .pnav-tabs .pnav-tab{height:auto;min-height:64px}
+  .pnav-tab>span{white-space:normal;text-align:center}
+  .pnav-tab wbr{display:inline}
+}
+@media(hover:hover){.pnav-act:hover{color:var(--t0);text-decoration:none}}
+/* The field's words are a prompt: the ring answers the pointer, the words stay put. */
+@media(min-width:1024px){.pnav.pnav .pnav-find:hover{color:var(--t2)}}
+.pnav-act:active{transform:scale(.97)}
+.pnav-act[aria-expanded="true"]{color:var(--t0)}
+.pnav-act:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pnav-act{transition:none;transform:none}}
+html[data-reduced-motion="true"] .pnav-act{transition:none;transform:none}
 
-/* Focus: 2px --t0, offset 2, on the real link or button. */
-.pnav-dest-link:focus-visible,.pnav-dest-arrow:focus-visible,.pnav-find:focus-visible,.pnav-loginpill:focus-visible,.pnav-avatar-btn:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+/* The header's popovers: 280 wide, 8 under the bar, never taller than the window. */
+.pnav.pnav .pnav-actions .pnav-pop{top:calc(100% + 14px);right:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;overscroll-behavior:contain}
+/* In dark the panel and the page are nearly the same black, so the edge is drawn stronger. */
+@media(min-width:768px){[data-theme=dark] .pnav.pnav .pnav-actions .pnav-pop{box-shadow:0 0 0 1px var(--v3-hl20),var(--v3-shadow)}}
+.pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/20px var(--font)}
+.pnav-pop-note b{display:block;color:var(--t0);font-weight:600}
+/* The way on is an outlined pill, so it reads as something to press. */
+.pnav-pop-cta{position:relative;display:flex;align-items:center;justify-content:center;min-height:36px;margin:12px 8px 0;padding:7px 16px;text-align:center;border:1px solid color-mix(in srgb,var(--t0) 32%,transparent);border-radius:var(--radius-pill);color:var(--t0);font:500 14px/20px var(--font);text-decoration:none}
+.pnav-pop-cta+.pnav-pop-cta{margin-top:8px}
+.pnav-pop-cta:last-child{margin-bottom:8px}
+.pnav-pop-cta:hover{color:var(--t0);text-decoration:none}
+.pnav-pop-cta:active{background:color-mix(in srgb,var(--t0) 8%,transparent)}
+.pnav-pop-cta:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+@media(pointer:coarse){.pnav-pop-cta{min-height:44px}}
+.pnav.pnav .pnav-pop-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Phones: a sheet on the bottom edge. */
+@media(max-width:767px){
+  /* The open sheet covers the phone bar, or its last rows would sit underneath. */
+  .pnav.pnav:has(.pnav-actions .pnav-pop){z-index:51}
+  .pnav.pnav .pnav-actions .pnav-pop{position:fixed;top:auto;right:0;bottom:0;left:0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding-bottom:max(var(--s-4,16px),env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:none}
+  /* The Export sheet: the account sheet's title row and close button, its rows at reading size. */
+  .pnav.pnav .pnav-actions .pnav-pop--export{padding:0 16px max(16px,env(safe-area-inset-bottom,0px))}
+  .pnav-pop-top{display:flex;align-items:center;justify-content:space-between;height:64px;margin:0 -16px 12px;padding:0 16px;border-bottom:1px solid var(--border)}
+  .pnav-pop-top h2{margin:0;font:600 20px/24px var(--font);color:var(--t0)}
+  .pnav-pop-x{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--t0)}
+  .pnav-pop-x:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
+  .pnav-pop--export .pnav-pop-note{padding:0 0 8px;font-size:15px;line-height:22px}
+  .pnav-pop--export .pnav-pop-note b{font-size:16px;line-height:24px}
+  .pnav-pop-cta{min-height:44px;margin-inline:0;font-size:15px}
+  .pnav-pop-cta:last-child{margin-bottom:0}
+  .pnav-scrim{position:fixed;inset:0;z-index:125;background:rgba(10,10,11,.45);touch-action:none}
+}
+@media(max-width:767px),(pointer:coarse){
+  .pnav.pnav .pnav-actions .pnav-pop-item{min-height:44px}
+  .pnav.pnav .pnav-actions .theme-seg{height:auto}
+  .pnav.pnav .pnav-actions .theme-seg-btn{height:44px}
+}
+/* On a short screen the tabs sit at the foot of the page and --tabbar-h is 0 for everything
+   that lifts itself by it, so the bar keeps its own height here. */
+@media(max-width:767px) and (max-height:479px){
+  html.has-tabbar .pnav-tabs{height:calc(64px + env(safe-area-inset-bottom,0px))}
+  html.has-tabbar .pnav-tab{height:64px;min-height:64px}
+}
+/* The theme you are on is a quiet card with an edge, so the one black button in a sheet stays the only one. */
+:is(.pnav-pop,.pnav-sheet) .theme-seg.theme-seg [aria-pressed="true"]{background:var(--card);color:var(--t0);box-shadow:0 0 0 1px var(--border),0 1px 2px rgba(15,15,16,.08)}
+:is(.pnav-pop,.pnav-sheet) .theme-seg.theme-seg [aria-pressed="true"]:focus-visible{outline-color:var(--t0)}
+/* The phone account sheet: every icon, heading and row starts 24px in. */
+.pnav-sheet.mx-sheet--account :is(.pnav-pop-id,.pnav-pop-head,.pnav-sheet-glabel){padding-left:0}
+/* A row's fill reaches 8px past its text, so the text keeps the sheet's edge. */
+.pnav-sheet.mx-sheet--account :is(.pnav-pop-item,.pnav-sheet-row){width:calc(100% + 16px);margin-inline:-8px;padding-inline:8px}
+.pnav-sheet.mx-sheet--account .pnav-pop-item{gap:12px}
+/* One heading style and one row size through the account sheet. */
+.pnav-sheet.mx-sheet--account :is(.pnav-pop-head,.pnav-sheet-glabel){min-height:0;padding-block:4px 6px;font:600 13px/18px var(--font);color:var(--t2)}
+.pnav-sheet.mx-sheet--account .pnav-pop-item.pnav-pop-item{min-height:48px;font-size:15px}
+.pnav-sheet.mx-sheet--account .pnav-sheet-group{gap:0}
+/* A menu opens over the connection notice, never behind it or pushed down by it. */
+body:has(.pnav-pop,.pnav-whynot.is-shown,.mx-sheet,.mx-panel) .notice-stack{z-index:40}
+.pnav-bridge.pnav-bridge{top:calc(var(--nav-top) + var(--nav-h) - 2px)}
 
-/* Search: a field-shaped button, 280 x 44 at 1200 and up, a 44 square below. */
-.pnav-find{background:var(--inp);color:var(--t1)}
-.pnav-find-kbd{margin-left:auto;padding:3px 7px;border:1px solid var(--border);border-radius:var(--radius-xs);font:500 12px/16px var(--mono);color:var(--t2)}
-@media(min-width:1200px){.pnav-find{padding:0 10px 0 var(--s-4,16px)}.pnav-find-text{color:var(--t1)}}
-/* Below 1280 the full field and its shortcut hint push Log in off the edge. */
-@media(min-width:1200px) and (max-width:1279px){.pnav.pnav .pnav-find{width:216px}.pnav.pnav .pnav-find-kbd{display:none}}
+/* Offline, Log in looks asleep and says why when pressed. */
+.pnav-loginpill[aria-disabled="true"]{opacity:.55;cursor:default}
+/* It says why when pressed, on every page: a page's own rule for its sleeping buttons must not reach the bar. */
+:is(.pnav,.pnav-sheet)[class] :is(a,button)[aria-disabled="true"]{opacity:.55;pointer-events:auto}
+.pnav-whynot.is-shown{position:absolute;top:calc(100% + 14px + var(--notice-h));right:0;width:280px;max-width:calc(100vw - 32px);padding:8px;border-radius:16px;background:var(--card);box-shadow:var(--ov-ring),var(--shadow-l)}
+.pnav.pnav .pnav-whynot.is-shown .pnav-switch-status{position:static;width:auto;height:auto;margin:0;padding:8px 12px;overflow:visible;clip-path:none;white-space:normal;background:none;color:var(--t1);font-size:14px;line-height:20px}
 
-/* Log in: an outline pill. Account: a 32 avatar in a 44 button. */
-.pnav-loginpill{padding:0 var(--s-4,16px);color:var(--t0)}
-.pnav.pnav .pnav-avatar-slot{border-radius:var(--btn-radius);background:none}
+/* THE SEARCH WINDOW'S FRAME, drawn while its code loads or when it cannot. Same place and size as the window. */
+.sw-overlay{position:fixed;inset:0;z-index:9998;display:flex;justify-content:center;align-items:flex-start;padding:120px 16px 0;background:var(--scrim)}
+.sw-panel{width:min(640px,100%);overflow:hidden;border-radius:var(--ov-r-pop);background:var(--ov-surface);box-shadow:var(--ov-ring),var(--ov-shadow-modal);font-family:var(--font);outline:0}
+.sw-top{display:flex;align-items:center;gap:16px;height:56px;padding:0 8px 0 20px;border-bottom:1px solid var(--border);color:var(--t2);font-size:17px;line-height:24px}
+.sw-top svg{flex:none}
+.sw-top button{min-width:44px;height:44px;margin-left:auto;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--t0);font:500 15px/20px var(--font);cursor:pointer}
+.sw-top button:focus-visible{outline:2px solid var(--t0);outline-offset:-2px}
+.sw-shut span{display:none}
+.sw-shut kbd{display:block;padding:0 8px;border-radius:999px;background:var(--ov-tone);color:var(--t2);font:400 12px/24px var(--mono)}
+@media(max-width:767px){.sw-shut kbd{display:none}.sw-shut span{display:inline}}
+/* On a phone the reason sits under the bar and its strip, and rises over the strip when it is too tall to end above the tabs. */
+@media(max-width:767px){
+  .pnav.pnav .pnav-whynot.is-shown{position:fixed;top:calc(var(--chrome-h) - var(--notice-h) + 8px);right:16px;bottom:calc(var(--tabbar-h,0px) + 8px + env(safe-area-inset-bottom,0px));left:16px;display:flex;flex-direction:column;width:auto;max-width:none;padding:0;background:none;box-shadow:none;pointer-events:none}
+  .pnav-whynot.is-shown::before{content:"";flex:0 1 var(--notice-h)}
+  .pnav.pnav .pnav-whynot.is-shown .pnav-switch-status{flex:none;padding:16px 20px;border-radius:16px;background:var(--card);box-shadow:var(--ov-ring),var(--shadow-l);pointer-events:auto}
+}
+/* The tabs grow to two lines here with large text, so the reason keeps clear of the taller bar. */
+@media(max-width:359px){.pnav.pnav .pnav-whynot.is-shown{bottom:calc(var(--tabbar-h,0px) + 40px + env(safe-area-inset-bottom,0px))}}
+.sw-rows{padding:8px 20px 16px}
+.sw-rows i{display:flex;align-items:center;gap:12px;height:56px}
+.sw-rows i::before,.sw-rows i::after{content:"";border-radius:8px;background:var(--ov-tone)}
+.sw-rows i::before{width:60px;height:40px}
+.sw-rows i::after{width:38%;height:14px}
+.sw-rows i:nth-child(even)::after{width:28%}
+.sw-note{padding:20px;color:var(--t1);font-size:15px;line-height:22px}
+.sw-note b{display:block;color:var(--t0);font-weight:600}
+.sw-note p{margin:4px 0 0}
+.sw-note button{min-height:44px;margin-top:16px;padding:0 20px;border-color:color-mix(in srgb,var(--t0) 32%,transparent)}
+@media(max-width:767px){.sw-overlay{padding:0;align-items:stretch}.sw-panel{width:100%;border-radius:0;box-shadow:none}.sw-top{height:52px;margin-top:env(safe-area-inset-top,0px);padding-left:16px}.sw-rows,.sw-note{padding-inline:16px}}
+@media(prefers-reduced-motion:no-preference){.sw-rows i{animation:sw-in 160ms ease-out 80ms both}}
+@keyframes sw-in{from{opacity:0}}
+/* Zoomed to 200%, or a phone on its side: the tabs are at the foot of the page, so the bar offers the same menu. */
+@media(min-width:480px) and (max-width:767px) and (max-height:479px){
+  html.has-tabbar .pnav.pnav .pnav-mobile{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:6px;border:0;border-radius:var(--btn-radius);background:none;color:var(--t0)}
+}
+/* The three themes share one track, as they do in the account menu on a computer. */
+/* An address too long for the row wraps, so the rows stay on screen. */
+/* The plan's tag stays whole beside a long name. */
+:is(.pnav-pop,.pnav-sheet) .pnav-pop-tag{flex:none;white-space:nowrap;overflow-wrap:normal}
+.pnav-sheet.mx-sheet--account .pnav-acct-list{grid-template-columns:minmax(0,1fr)}
+.pnav-sheet.mx-sheet--account .pnav-pop-id-text{flex:1 1 0}
+.pnav-sheet.mx-sheet--account .pnav-pop-id-text>*{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+/* With text too large for both, the theme's word takes the icon's room. */
+:is(.pnav-sheet-theme,.pnav-pop--account .pnav-pop-row){container-type:inline-size}
+@container (max-width:11em){:is(.pnav-pop,.pnav-sheet) .theme-seg-btn svg{display:none}}
+.pnav-sheet.mx-sheet--account .pnav-sheet-theme .theme-seg.theme-seg{max-width:none;grid-template-columns:repeat(3,minmax(min-content,1fr));padding:3px;background:color-mix(in srgb,var(--t0) 6%,transparent)}
+[data-theme="dark"] :is(.pnav-pop,.pnav-sheet) .theme-seg.theme-seg [aria-pressed="true"]{background:#2b2c2f;box-shadow:none}
+/* Still shapes in the account's place while it loads, the size of what replaces them. */
+.pnav-sheet-wait i{display:block;border-radius:6px;background:color-mix(in srgb,var(--t0) 8%,transparent)}
+.pnav-wait-id{display:flex;align-items:center;gap:12px;height:62px}
+.pnav-wait-id>i{width:40px;height:40px;border-radius:50%}
+.pnav-wait-id span{display:grid;gap:8px}
+.pnav-wait-id span i{width:112px;height:12px}
+.pnav-wait-id span i:last-child{width:168px;height:10px}
+.pnav-wait-row{display:flex;align-items:center;gap:12px;height:48px}
+.pnav-wait-row i{width:16px;height:16px}
+.pnav-wait-row i:last-child{width:144px;height:12px}

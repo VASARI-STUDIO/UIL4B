@@ -193,7 +193,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
 
       const refusal = page.getByTestId('project-create-refusal')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
       await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
@@ -238,7 +238,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
     if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
     await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-    const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
+    const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
     await expect(modal).toBeVisible()
     return modal
   }
@@ -261,7 +261,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       expect(await modal.locator('.pg-main').innerText(), 'no currency amount may appear beside the error')
         .not.toMatch(/[$€£]\s?\d/)
       // No CTA that makes an offer we cannot price; the way out is still there.
-      await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
+      await expect(modal.getByRole('button', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveCount(0)
       await expect(modal.getByRole('button', { name: 'Try again' })).toBeVisible()
       await context.close()
     })
@@ -286,7 +286,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       const tools = await openPaletteTools(page)
       await chooseMenuOption(page, tools.getByRole('button', { name: 'Colour system' }), 'analogous')
       await expect(tools).toHaveCount(0)
-      const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
+      const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
       await expect(modal).toBeVisible()
       const err = modal.locator('.pg-out')
       await expect(err).toBeVisible()
@@ -363,7 +363,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     // decision. A cadence with no trial must NOT say it.
     const cta = modal.locator('.pg-go')
     await expect(cta).toHaveText(
-      chosen.trialDays > 0 ? `Start your ${chosen.trialDays}-day free trial` : 'Upgrade to Pro',
+      chosen.trialDays > 0 ? `Start ${chosen.trialDays}-day free trial` : 'Get Pro',
     )
 
     // Declining is a real button and it hands focus back to the wall's opener.

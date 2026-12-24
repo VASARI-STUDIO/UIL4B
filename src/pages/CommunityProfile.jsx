@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useCommunityHub from '../components/community/useCommunityHub'
 import ShareDialogs from '../components/community/ShareDialogs'
 import IconSubmissionPreview from '../components/discover/IconSubmissionPreview'
@@ -189,15 +190,21 @@ function Submissions({ hub }) {
   )
 }
 
-function NotFound() {
+function NotFound({ ownHandle }) {
+  const { requireLogin } = useLoginPrompt()
   usePageTitle('Profile not found | UI L4B')
   return (
     <div className="cm-page">
       <BackLink />
       <div className="cm-empty cm-empty-page">
         <h1 className="cm-empty-h">We couldn’t find that profile</h1>
-        <p className="cm-empty-t">Public profiles aren’t open yet. You can see the sample makers, and your own profile when you’re signed in.</p>
-        <Link to="/community" className="cm-btn cm-btn-tonal">Browse the showcase</Link>
+        <p className="cm-empty-t">Only the sample makers have public profiles so far. {ownHandle ? 'Yours is visible to you.' : 'Log in to see your own.'}</p>
+        <div className="cm-row">
+          <Link to="/community" className="cm-btn cm-btn-ink">Browse the showcase</Link>
+          {ownHandle
+            ? <Link to={`/u/${ownHandle}`} className="cm-btn cm-btn-tonal">See your profile</Link>
+            : <button type="button" className="cm-btn cm-btn-tonal" onClick={() => requireLogin('see your profile')}>Log in</button>}
+        </div>
       </div>
     </div>
   )
@@ -210,7 +217,7 @@ export default function CommunityProfile({ toast }) {
   const maker = makerByHandle(handle)
   const own = !maker && !!hub.uid && handle === hub.ownHandle
   if (hub.authLoading && !maker) return <div className="cm-page" aria-busy="true" />
-  if (!maker && !own) return <NotFound />
+  if (!maker && !own) return <NotFound ownHandle={hub.uid ? hub.ownHandle : ''} />
   const person = maker || { handle, name: profileName || `@${handle}`, line: '', mark: 'var(--v3-ink)', on: 'var(--v3-on-ink)' }
   return <Profile key={handle} hub={hub} person={person} own={own} toast={toast} />
 }

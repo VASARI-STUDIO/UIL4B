@@ -22,7 +22,8 @@ const TOOLS = [
     await page.getByRole('menuitem', { name: 'Download tints page', exact: true }).click()
   } },
   { name: 'Semantic', route: '/create/semantic-color', title: 'Download status colours page', open: async (page) => {
-    await page.getByRole('button', { name: /^Download (status colours page|page, status colours)$/ }).first().click()
+    await page.getByRole('button', { name: 'Save or share', exact: true }).filter({ visible: true }).click()
+    await page.getByRole('menuitem', { name: 'Download status colours page', exact: true }).click()
   } },
 ]
 

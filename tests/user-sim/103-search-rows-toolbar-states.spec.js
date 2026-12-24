@@ -129,7 +129,7 @@ test.describe('header search · rows land on real pages', () => {
       await expect(row.locator('.cp-item-cat'), `"${label}" is badged with a category that is not a page`).toHaveCount(0)
     }
     // POSITIVE CONTROL: a row that is a page keeps its pill.
-    await expect(rowByLabel(dialog, 'SEO Specialist').locator('.cp-item-cat')).toHaveText('Documentation')
+    await expect(rowByLabel(dialog, 'Meta & SERP Inspector').locator('.cp-item-cat')).toHaveText('Documentation')
   })
 })
 
@@ -142,7 +142,7 @@ test.describe('header · Dashboard is one target and one label', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/discover/palettes')
     expect(new URL(page.url()).pathname, 'the test starts away from /projects').toBe('/discover/palettes')
-    const button = page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard' })
+    const button = page.locator('.pnav-dests').getByRole('link', { name: 'Dashboard' })
     await expect(button).toBeVisible()
     await expect(button, 'the header carries the word Dashboard').toHaveText('Dashboard')
     await button.click()
@@ -152,7 +152,7 @@ test.describe('header · Dashboard is one target and one label', () => {
   test('at 800 the Dashboard link stays in the header, with no account-menu duplicate', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 })
     await go(page, '/discover/palettes')
-    const button = page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard' })
+    const button = page.locator('.pnav-dests').getByRole('link', { name: 'Dashboard' })
     await expect(button).toBeVisible()
     await expect(button).toHaveText('Dashboard')
     // Signed out there is no account menu; the header is the only place Dashboard is offered.

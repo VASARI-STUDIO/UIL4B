@@ -30,9 +30,11 @@ for (const width of [390, 1440]) {
     await homeSectionsLoaded(page)
     const ids = await page.locator('section[id]').evaluateAll((els, wanted) => els.map((el) => el.id).filter((id) => wanted.includes(id)), SECTION_ORDER)
     expect(ids, `section order in the DOM is ${ids.join(', ')}`).toEqual(SECTION_ORDER)
-    // Drawn in the same order: each section starts below the one before it.
-    const tops = await page.evaluate((order) => order.map((id) => document.getElementById(id).getBoundingClientRect().top + window.scrollY), SECTION_ORDER)
-    tops.forEach((t, i) => { if (i) expect(t, `#${SECTION_ORDER[i]} is drawn above #${SECTION_ORDER[i - 1]}`).toBeGreaterThan(tops[i - 1]) })
+    // Drawn in the same order: each section starts below the one before it. A phone draws no
+    // community band; its links are in the footer.
+    const drawn = SECTION_ORDER.filter((id) => width >= 768 || id !== 'proof')
+    const tops = await page.evaluate((order) => order.map((id) => document.getElementById(id).getBoundingClientRect().top + window.scrollY), drawn)
+    tops.forEach((t, i) => { if (i) expect(t, `#${drawn[i]} is drawn above #${drawn[i - 1]}`).toBeGreaterThan(tops[i - 1]) })
     await ctx.close()
   })
 }

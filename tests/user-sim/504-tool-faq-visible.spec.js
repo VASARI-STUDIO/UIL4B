@@ -1,7 +1,7 @@
 // FAQPage structured data must match what a visitor can see.
 //
 // Tool routes: no About block and no FAQPage (guarded by absence below).
-// Compare pages and Learn guides: every FAQPage question and answer in the
+// Learn guides: every FAQPage question and answer in the
 // served shell is visible on the hydrated page.
 //
 // MUTATION (tools): mount <ToolAbout/> in CreateTool.jsx again, or give a tool
@@ -42,17 +42,15 @@ for (const slug of TOOLS) {
   })
 }
 
-// The same promise on the comparison pages and the Learn guides (SEO part 3).
-// Their shells also declare a FAQPage; src/pages/Compare.jsx (`.cmp-faq`) and
-// src/components/LearnFaq.jsx (`.lart-faq`) draw the same rows. The questions are
+// The same promise on the Learn guides (SEO part 3).
+// Their shells also declare a FAQPage;
+// src/components/LearnFaq.jsx (`.lart-faq`) draws the same rows. The questions are
 // read out of the SERVED structured data, never from source, so a FAQPage that
 // outgrows what the page shows goes red.
 //
-// MUTATION: `.cmp-faq, .lart-faq { display: none }` in src/styles (or remove
+// MUTATION: `.lart-faq { display: none }` in src/styles (or remove
 // <LearnFaq/> from LearnArticle.jsx), rebuild, and every case below goes red.
 const FAQ_PAGES = [
-  ['/compare/coolors', '.cmp-faq'],
-  ['/compare/guideit', '.cmp-faq'],
   ...['colour-contrast', 'type-scales', 'typeface-metrics', 'font-loading', 'colour-spaces',
     'theme-systems', 'brand-colour', 'improving-value-proposition'].map((s) => [`/learn/${s}`, '.lart-faq']),
 ]

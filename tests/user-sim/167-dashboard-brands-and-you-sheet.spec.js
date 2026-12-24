@@ -144,8 +144,9 @@ test.describe('the phone bar and the You sheet at 390', () => {
       await expect(sheet).toBeVisible()
       await expect(you, 'You is lit while its sheet is open').toHaveClass(/is-current/)
       const group = sheet.getByRole('group', { name: 'Learn and help' })
-      await expect(group.locator('a')).toHaveText(['Learn', 'Plans', 'Help centre', 'Send feedback'])
-      await expect(group.getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/plans')
+      await expect(group.locator('a')).toHaveText(['Learn', ...(who ? [] : ['Plans']), 'Help centre', 'Send feedback'])
+      // Signed in on Free, "See what Pro adds" is the row that opens the plans page.
+      await expect(sheet.locator('a[href="/plans"]')).toHaveText([who ? 'See what Pro adds' : 'Plans'])
       await expect(group.getByRole('link', { name: 'Help centre' })).toHaveAttribute('href', '/learn/help')
       for (const h of await group.locator('a').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))) {
         expect(h, 'a sheet row is under 44px').toBeGreaterThanOrEqual(44)
@@ -266,7 +267,8 @@ test.describe('/projects: fix round 2', () => {
       const page0 = await page.locator('.app-page').first().evaluate((el) => getComputedStyle(el).backgroundColor)
       if (theme === 'light') expect(lum(pnav), `header ${pnav} is light`).toBeGreaterThan(0.7)
       else expect(lum(pnav), `header ${pnav} is dark`).toBeLessThan(0.15)
-      expect(Math.abs(lum(pnav) - lum(page0)), `header ${pnav} matches the page ${page0}`).toBeLessThan(0.1)
+      // The bar is one step off the page, so it reads as a bar without a line under it.
+      expect(Math.abs(lum(pnav) - lum(page0)), `header ${pnav} matches the page ${page0}`).toBeLessThan(0.12)
     })
   }
 

@@ -7,7 +7,7 @@
 //   4  `.ps-info` keeps the height it has on main (within 1 px) and does not grow when the trace text appears
 //
 // Checks 2 and 3 apply where the tool has a More button: Palette (header More beside the title) and
-// Semantic colour (dock "More" beside the scene pill). The other three have no More button; the spec says so
+// Semantic colour and two others have no More button; the other three have no More button; the spec says so
 // and checks the scene pill against the dock's other buttons instead. 320 wide is out of scope here.
 // No fullPage screenshots: they turn pointer:coarse off.
 //
@@ -20,6 +20,7 @@ import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { openTypeScalePreview } from './type-scale-view.js'
+import { openPreview } from './semantic-page.js'
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -32,7 +33,7 @@ const INFO_H = { palette: 44, contrast: 44, 'semantic-color': 44, 'font-pair': 4
 const TOOLS = [
   { route: 'palette', more: 'header' },
   { route: 'contrast', more: 'header' },
-  { route: 'semantic-color', more: 'dock' },
+  { route: 'semantic-color', more: null },
   { route: 'font-pair', more: null },
   { route: 'type-scale', more: 'header' },
 ]
@@ -57,6 +58,7 @@ async function open(page, route) {
   }
   // Type Scale's frame lives in a dialog: the Preview button opens it.
   if (route === 'type-scale') await openTypeScalePreview(page)
+  if (route === 'semantic-color') await openPreview(page)
   // So does Contrast's, from its toolbar at this width.
   if (route === 'contrast') await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.locator('.ps--phone').first()).toBeVisible()

@@ -72,7 +72,7 @@ export function roleLegend(measured, tk, baseOf) {
       key: m.role,
       name: STATE_META[m.role].label,
       swatch: tk[m.role]?.rest.fill || baseOf?.(m.role),
-      ratio: tp ? `${needsFix(tp) ? '× ' : ''}${rr(tp.ratio)}` : null,
+      ratio: tp ? `${needsFix(tp) ? '× ' : ''}text ${rr(tp.ratio)}` : null,
       hex: baseOf?.(m.role),
     }
   })
@@ -99,7 +99,7 @@ export function roleFlag(measured, mode) {
   }
   const lost = measured.find((m) => !m.measurable)
   if (lost) return { tone: 'error', text: `${lost.label} couldn't be measured. Pick a base step.` }
-  return { tone: 'ok', text: `All four roles pass in ${mode}` }
+  return { tone: 'ok', text: `Easy to read in ${mode}` }
 }
 
 /** The per-role status for a scene's alt text. */

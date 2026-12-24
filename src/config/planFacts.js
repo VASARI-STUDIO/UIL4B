@@ -26,6 +26,7 @@ import {
 } from './exportFormats.js'
 import { PICKER_THEMES, freeEditionKitList, freeEditionKitNames } from './exportThemePicker.js'
 import { FREE_KIT } from '../data/exportThemes.js'
+import { proMockupCount } from '../data/proScenes.js'
 import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
@@ -207,7 +208,7 @@ export const proValue = () => Object.freeze([
     { label: AI_ROW_LABEL, free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
   ] },
   { group: 'Colour', rows: [
-    { label: 'Colour systems', free: `${SYSTEMS_FREE_COUNT} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus HCT editing` },
+    { label: 'Colour systems', free: `${SYSTEMS_FREE_COUNT} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus sliders to tune each colour` },
   ] },
   { group: 'Libraries', rows: [
     { label: 'Brand palettes', free: `${LIBRARY_TOTALS.freeBrandPalettes} of ${LIBRARY_TOTALS.brandPalettes}`, pro: `All ${LIBRARY_TOTALS.brandPalettes}` },
@@ -263,7 +264,7 @@ export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} kits, with
 export const PRO_POINTS = Object.freeze([
   `${AI.pro.daily} AI generations a day, ${AI.pro.monthly} a month`,
   `All ${SYSTEMS_TOTAL} colour systems, plus HCT editing`,
-  PROMPT_LIBRARY_OPEN ? 'Every palette, gradient, prompt and brand palette' : 'Every palette, gradient and brand palette',
+  PROMPT_LIBRARY_OPEN ? 'Every palette, gradient and prompt, brand palettes included' : 'Every palette and gradient, brand palettes included',
   `${capitalise(joinAnd(PAID_PACK_WORDS))} icons, in any size and line style`,
   'Unlimited saved projects and custom icons',
   `${proDocumentsLine()}, and no ${MADE_WITH_LINE} on anything`,
@@ -301,6 +302,9 @@ export const freeLines = () => Object.freeze([
 ])
 export const FREE_LINES = freeLines()
 
+/** Said beside Free's button to a signed-out reader: the tools open without an account, and what a free one adds. */
+export const FREE_ACCOUNT_LINE = `Start without an account. A free one adds downloads, saving, AI and ${LIBRARY_CAP} of each library.`
+
 // Nothing free in full: every theme is Pro's to add, so the line names them without a count.
 const PRO_ADDS_ALL = PRO_ADDED_THEMES.length === THEME_COUNT
 // ships with the export themes
@@ -322,6 +326,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('white-label', 'shield-check', 'White-label exports', `No ${MADE_WITH_LINE} on any file you hand over.`),
   proRow('export-themes', 'layers', `All ${THEME_COUNT} kits`, THEMES_ROW_SUB, THEMES_ROW_SUB_PHONE),
   proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
+  proRow('mockups', 'picture', 'Premium mockups', `${capitalise(numberWord(proMockupCount()))} mockups in your colours, inside the Palette preview.`),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
   proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles.`),
   proRow(
@@ -329,19 +334,19 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
     Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',
     `${AI.pro.daily} generations a day and ${AI.pro.monthly} a month, up from ${AI.free.daily} and ${AI.free.monthly}.`,
   ),
-  proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus HCT editing.`),
-  proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`),
+  proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus sliders to tune each colour.`),
+  proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.brandPalettes} of them brand palettes, and ${LIBRARY_TOTALS.gradients} gradients.`),
   proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library.`),
   proRow('saves', 'infinity', 'Unlimited saves', 'Projects and custom icons, kept in your account with no cap.'),
 ].map((row) => [row.id, row])))
 
 const PRO_ROW_ORDER = Object.freeze([
-  'white-label', 'export-themes', 'export-documents', 'icon-packs', 'icon-tools',
+  'white-label', 'export-themes', 'export-documents', 'mockups', 'icon-packs', 'icon-tools',
   'ai', 'colour-systems', 'library', 'prompts', 'saves',
 ])
 // The AI row is lifted into the rows shown before the phone's "Show all".
 const PRO_ROW_ORDER_PHONE = Object.freeze([
-  'white-label', 'export-themes', 'export-documents', 'ai', 'icon-tools',
+  'white-label', 'export-themes', 'export-documents', 'ai', 'mockups', 'icon-tools',
   'icon-packs', 'colour-systems', 'library', 'prompts', 'saves',
 ])
 
@@ -352,8 +357,8 @@ const PRO_ROW_ORDER_PHONE = Object.freeze([
  */
 export const proRows = ({ phone = false } = {}) => {
   const byId = proRowsById()
-  // The prompts row only shows while the Prompt Library is open to everyone.
-  const order = (phone ? PRO_ROW_ORDER_PHONE : PRO_ROW_ORDER).filter((id) => PROMPT_LIBRARY_OPEN || id !== 'prompts')
+  // The prompts row only shows while the Prompt Library is open to everyone, the mockups row once a Pro scene is listed.
+  const order = (phone ? PRO_ROW_ORDER_PHONE : PRO_ROW_ORDER).filter((id) => (id !== 'prompts' || PROMPT_LIBRARY_OPEN) && (id !== 'mockups' || proMockupCount() > 0))
   return Object.freeze(order.map((id) => byId[id]))
 }
 
@@ -544,8 +549,22 @@ export const PRICE_STATE_COPY = Object.freeze({
   live: () => ({ word: null, line1: '', line2: '', button: null, under: '' }),
 })
 
-/** The words for one state, from the one table above. */
-export const priceStateCopy = (state, ctx = {}) => PRICE_STATE_COPY[state](ctx)
+/* On /plans nobody has started paying, so an outage says what it means for the reader.
+ *   bar  the line beside the docked bar's button, which sits away from the price. */
+const PLANS_STATE_COPY = Object.freeze({
+  unreachable: {
+    line1: 'We couldn’t load the price. Nothing has been charged.',
+    line2: '',
+    button: 'Try again',
+    bar: 'We couldn’t load the Pro price.',
+  },
+})
+
+/** The words for one state, from the one table above; `surface: 'plans'` takes that page's own. */
+export const priceStateCopy = (state, ctx = {}) => ({
+  ...PRICE_STATE_COPY[state](ctx),
+  ...(ctx.surface === 'plans' ? PLANS_STATE_COPY[state] : null),
+})
 
 /**
  * Which cadence a live subscription is on, or null when the record cannot say.

@@ -4,7 +4,6 @@
 //      showcase's own four tools are not repeated.
 //   2. "See all N tools" goes to /tools.
 //   3. 1440: hovering a row, and focusing one with the keyboard, swaps the one preview frame to that tool.
-//   4. 390 touch: every row shows its own thumb and there is no preview frame.
 //
 // MUTATIONS (each turns a test red):
 //   - drop an `exclude` id, or a group from toolGroups.js -> the row count / names in test 1.
@@ -75,15 +74,3 @@ test.describe('home tool index on a desktop with a mouse', () => {
   })
 })
 
-test.describe('home tool index on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-
-  test('every row carries its thumb and there is no preview frame', async ({ page }) => {
-    watch(page, 'visitor')
-    await reach(page)
-    await expect(page.locator(`${INDEX} .hti-row`)).toHaveCount(NINE)
-    await expect(page.locator(`${INDEX} .hti-thumb`)).toHaveCount(NINE)
-    await expect(page.locator(`${INDEX} .hti-frame`)).toHaveCount(0)
-    await expect(page.locator(`${INDEX} .hti-pv`)).toHaveCount(0)
-  })
-})

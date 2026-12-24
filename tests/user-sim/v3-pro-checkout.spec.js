@@ -506,7 +506,7 @@ for (const vp of VIEWPORTS) {
       await openCheckout(page, vp, '/checkout?plan=yearly', { account: { plan: 'pro' }, rendered: false })
       await expect.poll(() => new URL(page.url()).pathname).toBe('/settings')
       await expectRendered(page)
-      await expect(page.getByRole('heading', { name: 'Upgrade to Pro' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveCount(0)
     })
   })
 }

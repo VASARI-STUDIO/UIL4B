@@ -28,6 +28,8 @@ async function openWindow(page, answer) {
   await signIn(page, { plan: 'pro', projects: [project()] })
   await go(page, '/projects/tidewater')
   await page.locator('.pjv-go').first().click()
+  // Export is live once the tool itself has arrived.
+  await expect(page.getByRole('heading', { level: 1, name: 'Palette Generator' })).toBeVisible()
   await page.getByRole('button', { name: /^Export/ }).first().click()
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()

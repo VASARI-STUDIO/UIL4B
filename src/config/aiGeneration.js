@@ -111,7 +111,9 @@ export function allowanceSentence(planId) {
  */
 export function signedOutAllowanceSentence() {
   const { total } = generationAllowance('free')
-  return `Sign in to use your ${total} ${total === 1 ? 'generation' : 'generations'}.`
+  return total === 1
+    ? 'Your first brand starter is free with an account.'
+    : `Your first ${total} brand starters are free with an account.`
 }
 
 /** What is left, floored at zero. Used by the meter and by the refusal copy. */
@@ -133,8 +135,7 @@ export function exhaustedMessage(planId, used) {
   if (generationsRemaining(planId, used) > 0) return null
   const { total, period } = generationAllowance(planId)
   if (period === 'lifetime') {
-    return `You have used your ${total === 1 ? 'one free generation' : `${total} free generations`}. `
-      + 'Pro raises this to a monthly allowance — everything you have already generated stays where it is.'
+    return `What you made stays where it is. Pro makes ${PRO_MONTHLY_GENERATIONS} brand starters a month.`
   }
   return `You have used all ${total} Brand Starter generations in your plan this month. It resets on the 1st.`
 }
@@ -166,7 +167,7 @@ export const BRAND_STARTER_ARTEFACTS = Object.freeze([
   Object.freeze({
     id: 'palette',
     label: 'Palette',
-    opensIn: 'Palette Builder',
+    opensIn: 'Palette',
     route: '/create/palette',
     part: 'palette',
   }),

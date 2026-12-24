@@ -268,11 +268,11 @@ test.describe('the stop tints menu', () => {
     await button.click()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
     await expect(menu).toBeVisible()
-    await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
+    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
     const items = menu.getByRole('menuitem')
-    // Eleven tint rows, then the one Upgrade to Pro row under them.
+    // Eleven tint rows, then the one See what Pro adds row under them.
     await expect(items).toHaveCount(12)
-    await expect(items.last()).toHaveAccessibleName('Upgrade to Pro')
+    await expect(items.last()).toHaveAccessibleName('See what Pro adds')
     // A locked row is still pressable (it raises the gate) and says so with a lock glyph.
     await expect(items.first().locator('.v3m-tr svg'), 'a lock on a locked row').toHaveCount(1)
     await expect(items.first()).toHaveAccessibleName(/\(Pro\)$/)
@@ -280,7 +280,7 @@ test.describe('the stop tints menu', () => {
     // aria-disabled rows still take a press (it raises the gate); reach one by keyboard.
     await items.nth(4).focus()
     await page.keyboard.press('Enter')
-    const modal = page.getByRole('dialog', { name: 'Tint any stop' })
+    const modal = page.getByRole('dialog', { name: 'Use this tint in your gradient' })
     await expect(modal).toBeVisible()
     await expect(modal, 'the modal leads with tints').toContainText('Eleven tints')
     await expect(modal, 'and drops the unrelated bullets').not.toContainText('Unlimited saved projects')
@@ -300,17 +300,20 @@ test.describe('the stop tints menu', () => {
 
     await page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true }).click()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem'), 'eleven tints and one Upgrade to Pro row').toHaveCount(12)
+    await expect(menu.getByRole('menuitem'), 'eleven tints and one See what Pro adds row').toHaveCount(12)
 
     const read = await menu.evaluate((el) => ({
-      html: el.innerHTML.toUpperCase(),
-      text: el.textContent.toUpperCase(),
+      // The header names the stop's own colour, which is already on screen; everything under it is the ramp.
+      title: el.querySelector('.v3m-h').textContent.trim(),
+      html: [...el.children].filter((c) => !c.matches('.v3m-h')).map((c) => c.outerHTML).join('').toUpperCase(),
+      text: [...el.children].filter((c) => !c.matches('.v3m-h')).map((c) => c.textContent).join('').toUpperCase(),
       names: [...el.querySelectorAll('[role="menuitem"]:not(.pnav-upgrade)')].map((i) => i.getAttribute('aria-label')),
       slots: [...el.querySelectorAll('.v3m-val')].map((s) => {
         const cs = getComputedStyle(s)
         return { hidden: s.getAttribute('aria-hidden'), filter: cs.filter, select: cs.userSelect || cs.webkitUserSelect, text: s.textContent }
       }),
     }))
+    expect(read.title).toBe(`Tints of ${stop}, with Pro`)
     for (const hex of real) {
       // The chip paints its colour as rgb(), so its hex never reaches the markup either.
       expect(read.html, `${hex} is in the locked menu markup`).not.toContain(hex)
@@ -349,7 +352,7 @@ test.describe('the stop tints menu', () => {
     await stopHex(page, 3).click({ button: 'right' })
     const menu = page.getByRole('menu', { name: /^Tints of stop 3,/ })
     await expect(menu).toBeVisible()
-    await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
+    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
     await page.mouse.click(5, 300)
     await expect(menu).toBeHidden()
   })
@@ -523,7 +526,7 @@ test.describe('the generator layout', () => {
       await expect(paint.locator('.grd-chips:not(.grd-chips--shades) .grd-chip'), 'nine slots: eight palette chips and the +N link').toHaveCount(8)
       await expect(paint.locator('.grd-chips--shades .grd-chip'), 'eleven shades').toHaveCount(11)
       // On a fine pointer the count is visible, with its word: "+5 more", not a bare "+5".
-      const more = paint.getByRole('link', { name: /^\+5 .*colours in Palette Builder$/ })
+      const more = paint.getByRole('link', { name: /^\+5 .*colours in Palette$/ })
       await expect(more).toBeVisible()
       await expect(more).toHaveAttribute('href', '/create/palette')
       await expect(more).toContainText('+5 more')

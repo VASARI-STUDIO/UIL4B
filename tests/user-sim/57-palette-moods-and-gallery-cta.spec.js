@@ -316,7 +316,7 @@ test.describe('the end of a capped result offers more access to free, submission
     await page.locator('.pgl-toolbar .lbry-search input').fill('blue')
     const cta = page.locator('.gcta')
     await expect(cta).toHaveCount(1)
-    await expect(cta.locator('a, button')).toHaveText('See what Pro includes')
+    await expect(cta.locator('a, button')).toHaveText('See what Pro adds')
     await expect(cta.locator('a')).toHaveAttribute('href', '/plans')
     await expect(page.getByText('Create and submit your own')).toHaveCount(0)
   })

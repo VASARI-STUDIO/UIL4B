@@ -251,7 +251,7 @@ test.describe('settings hierarchy: Plan and billing', () => {
   
       await expect(section.getByRole('heading', { level: 2, name: 'Plan and billing' })).toBeVisible()
       await expect(section.locator('.sub-tier-free')).toContainText('Your current plan')
-      await expect(section.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', /^\/plans/)
+      await expect(section.getByRole('link', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveAttribute('href', /^\/plans/)
       await expect(section.locator('.settings-row--fact')).toHaveCount(0)
       await expect(section.getByText('Billing cycle')).toHaveCount(0)
       await expect(section.getByText('Next payment')).toHaveCount(0)

@@ -350,23 +350,24 @@ for (const rung of RUNGS) {
         const freeOpens = rungSets(GALLERY_TIER_LIMITS.free).open.length
         await expect(wall.getByRole('heading', { level: 2 })).toHaveText(
           rung.wall === 'account'
-            ? `Log in to access ${freeOpens} community prompts`
+            ? `Open ${freeOpens - OPEN.length} more, free`
             : `Pro opens ${WITHHELD.length} more community prompts`,
         )
         await expect(wall.locator('.geg-p')).toContainText(`You're seeing ${OPEN.length} of the ${total} community prompts.`)
         if (rung.wall === 'account') {
           await expect(wall.locator('.geg-p')).toContainText(`A free account opens ${freeOpens}; Pro opens all ${total}.`)
-          await expect(wall.getByRole('link', { name: 'See the plans' })).toHaveAttribute('href', '/plans')
+          await expect(wall.getByRole('button', { name: 'Log in', exact: true })).toBeVisible()
+          await expect(wall.getByRole('link'), 'the account gate offers no plans link').toHaveCount(0)
         }
         const cta = rung.wall === 'account'
-          ? wall.getByRole('button', { name: 'Log in' })
-          : wall.getByRole('link', { name: /See what Pro includes/ })
+          ? wall.getByRole('button', { name: 'Create a free account' })
+          : wall.getByRole('link', { name: /See what Pro adds/ })
         await cta.focus()
         await expect(cta).toBeFocused()
         await page.keyboard.press('Enter')
         // The canonical dialog for that step, not a second one built for this
         // surface: the app's own sign-in prompt, or the plans page.
-        if (rung.wall === 'account') await expect(page.locator('[role="dialog"]')).toBeVisible()
+        if (rung.wall === 'account') await expect(page.getByRole('dialog', { name: /create your free account/i })).toBeVisible()
         else await expect(page).toHaveURL(/\/plans$/)
       })
     }

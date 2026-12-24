@@ -171,7 +171,7 @@ test.describe('Palette row · the states', () => {
     await open(page)
     expect(await names(paletteChips(page))).toEqual(THIRTEEN.slice(0, 8).map((hex, i) => `${ROLE_NAMES[i]} 500, ${hex}`))
     await expect(moreLink(page)).toContainText('+5')
-    await expect(moreLink(page)).toContainText('colours in Palette Builder')
+    await expect(moreLink(page)).toContainText('colours in Palette')
   })
 
   test('a colour repeated in the palette gets one chip, named for where it first sits', async ({ page }) => {
@@ -303,9 +303,9 @@ test.describe('Palette row · pressing a chip', () => {
     await open(page)
     // POSITIVE CONTROL: the page is the locked one.
     await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
-    await expect(page.getByText('Gallery gradient: free to preview and copy')).toBeVisible()
+    await expect(page.getByText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')).toBeVisible()
     await chip(page, 'Secondary 500').click()
-    await expect(page.getByText('Editing gallery gradients is Pro')).toBeVisible()
+    await expect(page.getByText('Make this gradient your own')).toBeVisible()
     await expect(hexOf(page, 1), 'the free account did not get the edit').toHaveText(SEED_STOPS[0])
     await expect(statusLine(page), 'nothing was announced for an edit that did not happen').not.toContainText('set to')
     await expect(statusLine(page)).toHaveText('Paints stop 1')
@@ -444,7 +444,7 @@ for (const [label, use, slots] of [
         )
         expect(r.moreCount, 'one link in the last place').toBe(1)
         expect(r.moreName, 'the link says how many are left').toMatch(new RegExp(`^\\+${total - (slots - 1)}`))
-        expect(r.moreName, 'and, for a screen reader, where it goes').toContain('colours in Palette Builder')
+        expect(r.moreName, 'and, for a screen reader, where it goes').toContain('colours in Palette')
         expect(r.moreHref).toBe('/create/palette')
         expect(r.names.join()).not.toContain(colours[slots - 1])
         expect(r.row, 'the row is as tall as a full one').toBe(full.row)

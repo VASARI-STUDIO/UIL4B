@@ -7,9 +7,9 @@ import { tryCopy, tryGateId, lineTryKey, PRO_TRY } from '../../src/utils/iconPro
 test('Sharp gets its own heading, sentence and gate id', () => {
   assert.deepEqual(tryCopy('line-sharp'), {
     gate: 'icon-try-line-sharp',
-    title: 'The Sharp line style is Pro',
-    subtitle: 'You just tried the Sharp line style, a Pro feature. Upgrade to keep using it.',
-    lock: 'Sharp is Pro',
+    title: 'Keep the Sharp look',
+    subtitle: 'Pro adds the Sharp and Crisp line styles.',
+    lock: 'Sharp comes with Pro',
     reason: 'use the Sharp line style',
   })
 })

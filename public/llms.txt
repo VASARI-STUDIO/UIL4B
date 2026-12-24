@@ -17,7 +17,7 @@
 - [Aspect Ratio and Resolution Calculator](https://uil4b.com/create/aspect-ratio): Free aspect ratio and resolution calculator. Pick a device, screen, social format or ratio for exact dimensions, PPI, and diagonal with a live shape preview.
 - [3D Model Converter for STEP, FBX, OBJ and STL (beta)](https://uil4b.com/create/3d-converter): View STEP, IGES, FBX, OBJ, STL and 19 more 3D formats in your browser and convert them to GLB, OBJ, PLY, STL, 3MF, glTF, GLB (compressed) and USDZ.
 - [AI Alt Text Generator for Images](https://uil4b.com/create/alt-text): Generate accessible alt text for images using AI. Improve SEO and screen-reader support in seconds.
-- [SEO Specialist](https://uil4b.com/seo): Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.
+- [Meta & SERP Inspector](https://uil4b.com/seo): Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.
 
 ## Learn
 8 published reference guides. Neutral and factual: design education, not documentation for these tools.
@@ -32,13 +32,9 @@
 - [Choosing a brand colour](https://uil4b.com/learn/brand-colour): A brand colour has to be text, a fill and a border in two themes. Why no ramp stop clears 4.5:1 on both grounds, and how far a neutral can be tinted.
 - [Improving your value proposition](https://uil4b.com/learn/improving-value-proposition): Which behavioural ideas hold up in pricing and UI design: defaults and anchoring do; decoys and countdown timers mostly do not. With ACCC, FTC and EU rules.
 
-## Compare
-- [Coolors Alternative for UI Work, Compared](https://uil4b.com/compare/coolors): How UI L4B and Coolors differ. Coolors is a palette generator with apps and plugins. UI L4B adds type scales, tint scales and WCAG fixes in one site.
-- [Guideit Alternative for Brand Guidelines](https://uil4b.com/compare/guideit): Guideit makes brand guideline documents inside Adobe Illustrator. UI L4B is a browser toolkit for colour, type and exports. See which fits.
-
 ## Browse
 - [Design Libraries: Palettes, Gradients and Buttons](https://uil4b.com/discover): The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus sample brand kits.
-- [Color Palette Ideas for UI Design](https://uil4b.com/discover/palettes): Browse curated colour palettes, copy any swatch, or open a complete palette directly in the UI L4B Palette Builder.
+- [Color Palette Ideas for UI Design](https://uil4b.com/discover/palettes): Browse curated colour palettes, copy any swatch, or open a complete palette directly in UI L4B Palette.
 - [CSS Gradient Library and Ideas](https://uil4b.com/discover/gradients): Browse curated gradients, copy the CSS, or open a complete gradient directly in the UI L4B Gradient Generator.
 - [CSS Button Library: Copy-Ready HTML and CSS](https://uil4b.com/discover/buttons): Ten button designs with hover, pressed, focus and disabled states. Copy the HTML and CSS free; edit size, corners and colour, and get an AI prompt, with Pro.
 - [Design Community: Sample Kits and Icons](https://uil4b.com/community): Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.

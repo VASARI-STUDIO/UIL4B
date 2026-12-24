@@ -40,6 +40,7 @@ import path from 'node:path'
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { openTypeScalePreview } from './type-scale-view.js'
+import { openPreview as openSemantic, menu as semanticMenu } from './semantic-page.js'
 
 const WIDTHS = [768, 900, 1024, 1280, 1440]
 const HEIGHT = 800
@@ -106,7 +107,7 @@ const PREVIEWS = [
     open: async (page) => { await go(page, '/create/type-scale'); return openTypeScalePreview(page) },
   },
   { name: 'Font Pair', file: 'components/tool-previews/font-pair/FontPairPreview.jsx', many: true, open: (p) => inlinePreview(p, '/create/font-pair', '.fpr-stage') },
-  { name: 'Semantic Colour', file: 'pages/ColorStudio.jsx', many: true, open: (p) => inlinePreview(p, '/create/semantic-color', '#main') },
+  { name: 'Semantic Colour', file: 'pages/ColorStudio.jsx', many: true, open: async (p) => { await go(p, '/create/semantic-color'); return openSemantic(p) } },
   { name: 'Gradient', file: 'components/tool-previews/gradient/GradientPreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/gradient', '.grd-preview-btn') },
   {
     name: 'Font Gallery in use', file: 'components/font-gallery/FontInUsePreview.jsx', many: true,
@@ -204,7 +205,7 @@ for (const preview of PREVIEWS) {
 
 const DOCKS = [
   { name: 'Font Pair', url: '/create/font-pair', widths: [360, 375, 390, 412, 430, 440], sites: ['light', 'dark'], previews: ['matching', 'opposite'] },
-  { name: 'Semantic Colour', url: '/create/semantic-color', widths: [360, 390, 430], sites: ['light'], previews: ['matching'] },
+  { name: 'Semantic Colour', url: '/create/semantic-color', open: openSemantic, themeInHeader: true, widths: [360, 390, 430], sites: ['light'], previews: ['matching'] },
 ]
 const THEME = { light: 'Light', dark: 'Dark' }
 
@@ -219,6 +220,7 @@ test.describe('the phone dock reads every scene name in full', () => {
           watch(page, `a ${width}px phone reading the scene picker on ${tool.name}, ${site} site`)
           await go(page, tool.url)
           await expect(page.locator('html')).toHaveAttribute('data-theme', site)
+          if (tool.open) await tool.open(page)
           const pick = visible(page, '.ps-dock .ps-pick')
           await expect(pick).toBeVisible()
           await page.evaluate(() => document.fonts.ready)
@@ -236,8 +238,11 @@ test.describe('the phone dock reads every scene name in full', () => {
             for (const preview of tool.previews) {
               const theme = preview === 'matching' ? site : site === 'light' ? 'dark' : 'light'
               const when = `${scene}, ${theme} preview`
-              await openSheet()
+              // Font Pair keeps the theme in the sheet; Semantic Colour's window keeps it in the header, behind the sheet.
               const themeButton = page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: THEME[theme] })
+              if (tool.themeInHeader) {
+                if (await sheet.count()) { await page.getByRole('button', { name: 'Close previews' }).click(); await expect(sheet).toHaveCount(0) }
+              } else await openSheet()
               await themeButton.click()
               await openSheet()
               await expect(themeButton).toHaveAttribute('aria-pressed', 'true')
@@ -383,6 +388,9 @@ async function pressCheck(page, root) {
   await page.getByRole('dialog', { name: 'More', exact: true }).locator('.ps-tog').click()
 }
 
+// Semantic Colour's phone scenes fit whole from 390 by 600 up, so nothing scrolls there: the shortest phone's window.
+const shortWindow = (preview, width) => (width >= 768 ? (preview.name === 'Gradient' ? 600 : HEIGHT) : (preview.name === 'Semantic Colour' ? 568 : HEIGHT))
+
 for (const width of [390, 1440]) {
   test.describe(`at ${width}px another scene opens at its top`, () => {
     for (const preview of scrollTools(width)) {
@@ -391,7 +399,7 @@ for (const width of [390, 1440]) {
         test(`${preview.name}, by ${by}`, async ({ page }) => {
           watch(page, `a visitor changing scene in ${preview.name} at ${width}px with ${by}`)
           // At 1440 by 800 only one Gradient scene scrolls, so nothing could be shown: a shorter window.
-          await page.setViewportSize({ width, height: preview.name === 'Gradient' && width >= 768 ? 600 : HEIGHT })
+          await page.setViewportSize({ width, height: shortWindow(preview, width) })
           const root = await openStage(page, preview)
           const count = await sceneCount(page, root)
           const forward = Array.from({ length: count - 1 }, (_, i) => i + 1)
@@ -418,7 +426,7 @@ for (const width of [390, 1440]) {
     for (const preview of scrollTools(width)) {
       test(`${preview.name}: theme and check switches`, async ({ page }) => {
         watch(page, `a visitor switching theme part way down ${preview.name} at ${width}px`)
-        await page.setViewportSize({ width, height: HEIGHT })
+        await page.setViewportSize({ width, height: preview.name === 'Semantic Colour' ? shortWindow(preview, width) : HEIGHT })
         const root = await openStage(page, preview)
         const count = await sceneCount(page, root)
         // The first scene that scrolls (the Gradient Hero does not at 1440).
@@ -491,52 +499,20 @@ for (const width of [390, 1440]) {
   })
 }
 
-// On a phone the two panes sit side by side and are drawn small enough to show the scene whole, so there is
-// no place to keep: at 390 the check is that nothing is cut off. At 1440 the panes scroll.
-for (const width of [390, 1440]) {
-  test(`at ${width}px Semantic Colour ${width < 768 ? 'shows the whole scene in both panes through' : "keeps the light preview's place through"} Both themes`, async ({ page }) => {
-    watch(page, `a Pro designer comparing both themes part way down a preview at ${width}px`)
-    // At 800 tall the preview fits whole at both widths, so there is no place to keep: a shorter window.
-    await page.setViewportSize({ width, height: width >= 768 ? 600 : 664 })
-    await signIn(page, { plan: 'pro' })
-    const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Semantic Colour'))
-    const stages = root.locator('.tp-stage:visible')
-    const pressBoth = async () => {
-      const direct = visible(page, '.stc-bar-pro button:has-text("Both themes")')
-      if (width >= 768) await direct.click()
-      else {
-        await root.locator('.ps--phone:visible').getByRole('button', { name: 'More', exact: true }).click()
-        await page.getByRole('dialog', { name: 'More', exact: true }).getByRole('button', { name: 'Both themes' }).click()
-      }
-    }
-    const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-
-    await expect(stages).toHaveCount(1)
-    await expect.poll(async () => (await stageState(root))[0].max, 'the light preview scrolls').toBeGreaterThan(0)
-    const [before] = await scrollToEnd(root)
-    expect(before.top, 'started part way down').toBeGreaterThan(0)
-
-    await pressBoth()
-    await expect(stages).toHaveCount(2)
-    await settle()
-    if (width < 768) {
-      await expect.poll(async () => (await stageState(root)).map((r) => r.max), 'both panes show the scene whole').toEqual([0, 0])
-      return
-    }
-    await expect.soft.poll(async () => {
-      const [light] = await stageState(root)
-      return light.top > 0 && Math.abs(light.top - Math.min(before.top, light.max)) <= 1
-    }, { message: `on: the light pane keeps its place from ${before.top}px`, timeout: 3000 }).toBe(true)
-
-    // Scrolled again, so turning it off is judged on its own.
-    const [both] = await scrollToEnd(root)
-    expect(both.top, 'the light pane is scrolled before turning it off').toBeGreaterThan(0)
-    await pressBoth()
-    await expect(stages).toHaveCount(1)
-    await settle()
-    await expect.soft.poll(async () => (await stageState(root))[0].top, { message: `off: not back at the top from ${both.top}px`, timeout: 3000 }).toBeGreaterThan(0)
-  })
-}
+// Both themes is chosen before the preview window opens. On a phone the two panes sit side by side and are
+// drawn small enough to show the scene whole, so nothing may be cut off.
+test('at 390px Semantic Colour shows the whole scene in both panes through Both themes', async ({ page }) => {
+  watch(page, 'a Pro designer comparing both themes on a phone')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await signIn(page, { plan: 'pro' })
+  await go(page, '/create/semantic-color')
+  await semanticMenu(page, 'More', 'Both themes')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  const root = await openSemantic(page)
+  await expect(root.locator('.tp-stage:visible')).toHaveCount(2)
+  await expect.poll(async () => (await stageState(root)).map((r) => r.max), 'both panes show the scene whole').toEqual([0, 0])
+})
 
 // On phones the scene ended 117px short of its 640px frame, so scrolling ran on into blank white.
 test('Tint preview at 390x664: scrolled to the end, the scene reaches the bottom of its viewport', async ({ page }) => {

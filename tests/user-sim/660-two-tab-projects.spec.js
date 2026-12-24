@@ -138,7 +138,7 @@ test.describe('two tabs, one set of saved projects', () => {
       await saveNew(a, 'Three')
       const menu = await openSaveMenu(b)
       await typeAndSave(menu, 'Four')
-      await expect(b.getByTestId('palette-save-refusal')).toContainText('used all 3 free projects')
+      await expect(b.getByTestId('palette-save-refusal')).toContainText('Your 3 projects are saved')
       expect(await names(b)).toEqual(['One', 'Three', 'Two'])
 
       await remove(a, 'seed-1', 'One')

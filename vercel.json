@@ -109,11 +109,6 @@
       "permanent": true
     },
     {
-      "source": "/auto-builder",
-      "destination": "/create/auto-builder",
-      "permanent": true
-    },
-    {
       "source": "/imagery",
       "destination": "/create/file-converter",
       "permanent": true
@@ -317,6 +312,26 @@
       "source": "/create/color",
       "destination": "/create/palette",
       "permanent": true
+    },
+    {
+      "source": "/auto-builder",
+      "destination": "/tools",
+      "permanent": false
+    },
+    {
+      "source": "/create/auto-builder",
+      "destination": "/tools",
+      "permanent": false
+    },
+    {
+      "source": "/compare/coolors",
+      "destination": "/tools",
+      "permanent": false
+    },
+    {
+      "source": "/compare/guideit",
+      "destination": "/tools",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -377,14 +392,6 @@
       "destination": "/community/uil4b-style-guide/index.html"
     },
     {
-      "source": "/compare/coolors",
-      "destination": "/compare/coolors/index.html"
-    },
-    {
-      "source": "/compare/guideit",
-      "destination": "/compare/guideit/index.html"
-    },
-    {
       "source": "/create/3d-converter",
       "destination": "/create/3d-converter/index.html"
     },
@@ -395,10 +402,6 @@
     {
       "source": "/create/aspect-ratio",
       "destination": "/create/aspect-ratio/index.html"
-    },
-    {
-      "source": "/create/auto-builder",
-      "destination": "/create/auto-builder/index.html"
     },
     {
       "source": "/create/contrast",

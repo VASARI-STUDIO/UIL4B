@@ -1765,7 +1765,7 @@ function ProVisual({ kind, src, plate, cellSrc }) {
     )
   }
   return (
-    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations are Pro.">
+    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations come with Pro.">
       <div className="vz-mini">
         {LINE_CORNERS.flatMap((c) => LINE_ENDS.map((o) => {
           const pro = isProLineStyle(o.v, c.v)
@@ -1987,20 +1987,20 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const showProGate = (kind, detail = {}) => {
     const presets = {
       saves: {
-        title: 'This project is full',
-        subtitle: `The free plan saves up to ${detail.limit} icons in each project. Go Pro for unlimited icon saves.`,
+        title: `Your ${detail.used ?? detail.limit} ${(detail.used ?? detail.limit) === 1 ? 'icon is' : 'icons are'} saved. Want room for more?`,
+        subtitle: 'Pro keeps as many as you like in one project.',
         lock: `${detail.used} of ${detail.limit} icons`,
         reason: 'save another icon to this project',
       },
       png: {
-        title: 'PNG export is a Pro feature',
-        subtitle: 'SVG downloads stay free. Go Pro to export PNGs at 1x, 2x and 4x.',
+        title: 'Save it as a PNG with Pro',
+        subtitle: 'Three sizes: 1x, 2x and 4x. SVG downloads stay free.',
       },
       projects: {
-        title: 'You’re at the free project limit',
+        title: `Your ${projects.length} ${projects.length === 1 ? 'project is' : 'projects are'} saved. Want room for more?`,
         projects: projects.map((p) => ({ name: p.name })),
         limit: Number.isFinite(projectLimit) ? projectLimit : FREE_SAVE_LIMITS.projects,
-        subtitle: `The free plan includes ${Number.isFinite(projectLimit) ? projectLimit : FREE_SAVE_LIMITS.projects} projects. Go Pro for unlimited projects and icon saves.`,
+        subtitle: 'Pro gives you as many projects and icons as you like.',
       },
     }
     // `gate` is DERIVED from the kind rather than written into each preset, so
@@ -2015,7 +2015,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // Open the single-click login popup over this page; on success resume the
   // save-picker in place so the edit continues without a tab hop.
   const promptSaveLogin = async () => {
-    const u = await requireLogin('save icons')
+    const u = await requireLogin('save icons', { free: true, signup: true })
     if (u) setSavePickerOpen(true)
   }
   // Per-project custom-icon counts, read fresh each time the picker opens so
@@ -3608,7 +3608,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
                   </Fragment>
                 ))}
               </div>
-              {!isPro && <p className="ied-note">Round ends with round corners are free. Any other mix is Pro.</p>}
+              {!isPro && <p className="ied-note">Round with round is free. Pro opens every other mix.</p>}
               {onSheet && <button type="button" className="ied-pri ied-mx-done" onClick={() => { setSplitOpen(false); endsRowRef.current?.focus() }}><span>Done</span></button>}
             </div>
           </div>
@@ -3624,7 +3624,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             </div>
             <p className="ied-note">
               {Number.isFinite(saveLimit)
-                ? `Pick where this icon lives. The free plan saves up to ${saveLimit} icons per project.`
+                ? <>Pick where this icon lives. {saveLimit} icons in each project, free. <button type="button" className="ig-custom-hint-link" onClick={() => openInNewTab('/plans')}>See what Pro adds</button></>
                 : 'Pick where this icon lives.'}
             </p>
             {projects.map((p) => {
@@ -4053,10 +4053,10 @@ const lockMark = (prefix, tier) => (canSeePack(prefix, tier) ? '' : tierOf(prefi
 // data/iconPackTiers.js, which the entry chunk imports and which sits at the bulk-data budget.
 // "pack" stays out of the wall's words: the pack menu beside it already owns that word.
 const GATE_COPY_PRO_ANON = {
-  heading: (label) => `${label} is Pro`,
-  body: 'Log in to get started. Pro unlocks brand marks, flags and the coloured sets.',
+  heading: (label) => `${label} comes with Pro`,
+  body: 'Log in to get started. Pro opens brand logos, flags, emoji files and the coloured sets.',
   action: 'Log in',
-  secondary: 'See Pro plans',
+  secondary: 'See what Pro adds',
 }
 
 // What the wall says under its heading, per kind of scope. The shared copy names brand marks and flags
@@ -4066,7 +4066,7 @@ const GATE_BODY = {
   animated: 'Pro unlocks the animated sets: Line MD, Spinners and Meteocons.',
 }
 function gateBodyFor({ need, kind, anon, fallback }) {
-  if (need === 'free') return 'A free account opens this set and lifts the signed-out cap.'
+  if (need === 'free') return 'It’s free, and you keep your place.'
   const line = GATE_BODY[kind]
   if (!line) return fallback
   return anon ? `Log in to get started. ${line}` : line
@@ -4165,7 +4165,7 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
    free band leave it empty. A blurred row for free viewers is passed here, as long as it
    holds no markup of a pack that viewer may not load (see
    src/utils/lockedPreview.js). */
-function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, tease }) {
+function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, onSecondary, tease }) {
   return (
     <GalleryEndGate
       kind={kind}
@@ -4175,7 +4175,7 @@ function IconEndBand({ kind, heading, body, names, action, onAction, to, seconda
       detail={names}
       live={kind === 'search' ? 'copy' : kind === 'anon' ? 'body' : undefined}
       primary={{ label: action, to, onClick: onAction }}
-      secondary={secondary ? { label: secondary, to: '/plans' } : undefined}
+      secondary={secondary ? { label: secondary, onClick: onSecondary } : undefined}
       fade={tease || undefined}
     />
   )
@@ -5997,7 +5997,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     if (await writeClipboard(icon.name)) toast(`Copied ${icon.name}`)
   }
   const addTileToGroup = async (icon) => {
-    if (!user && !(await requireLogin('save icons'))) return
+    if (!user && !(await requireLogin('save icons', { free: true, signup: true }))) return
     let svg
     try { svg = await tileSvgText(icon) } catch { toast('Couldn’t load that icon. Try again.', 'error'); return }
     setGroupPick({ entries: [{ ref: icon.pack ? `${icon.pack}:${icon.name}` : icon.name, svg }] })
@@ -6714,8 +6714,8 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
               )}
               {!isPro && (
                 <p className="ig-custom-hint">
-                  Free plan saves up to {customIconLimit} icons per project ·{' '}
-                  <button type="button" className="ig-custom-hint-link" onClick={() => openInNewTab('/plans')}>Go Pro for unlimited</button>
+                  {customIconLimit} icons in each project, free.{' '}
+                  <button type="button" className="ig-custom-hint-link" onClick={() => openInNewTab('/plans')}>See what Pro adds</button>
                 </p>
               )}
             </section>
@@ -6779,7 +6779,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             {animatedNotice && (isAnimatedPack(pack) || group === 'animated') && !gated && (
               <div className="ig-notice" role="status">
                 <span>{animatedNotice === 'forbidden'
-                  ? 'Animated icons need an active Pro plan.'
+                  ? 'Animated icons come back with Pro.'
                   : 'Sign in again to load animated icons.'}</span>
                 {animatedNotice === 'forbidden'
                   ? <button type="button" className="lib-btn ig-notice-btn" onClick={() => openGate('paid')}>{ICON_GATE_COPY.lockedPro.action}</button>
@@ -6950,14 +6950,15 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             {endKind === 'anon' && !loadError && (
               <IconEndBand
                 kind="anon"
-                heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
+                heading={ICON_GATE_COPY.end.anon.heading(freeIconCount, icons.length)}
                 body={teaseBand === 'anon'
                   ? `${ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
                   : ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)}
                 names={(query ? resultPacks.map(packLabel) : anonPackNames).join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
-                onAction={() => openGate('free')}
+                onAction={() => requireLogin('browse every icon pack', { free: true, signup: true })}
                 secondary={ICON_GATE_COPY.end.anon.secondary}
+                onSecondary={() => openGate('free')}
                 tease={teaseCells.length > 0 && (
                   <IconEndTease
                     cells={teaseCells}

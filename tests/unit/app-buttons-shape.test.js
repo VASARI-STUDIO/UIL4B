@@ -44,7 +44,8 @@ const KEEP = {
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
   // colour chip with its role name under it, in one 10px-cornered target)
-  swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
+  // (sc-alert and sc-error-detail: a whole sample message that opens its colour, so it keeps the message's 14px corners)
+  swatch: ['sc-alert', 'sc-error-detail', 'cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
     // the Spectrum page's two contrast swatches: tap to step each colour through the ramp
     'mk-swatch'],
   // rows in a menu, list or popover
@@ -53,6 +54,8 @@ const KEEP = {
     'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'ic-menu-row', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
+    // the phone homepage's four tool rows: a full-width name that opens a panel; its corners only show in the focus outline
+    'pho-row',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
     // The clear layer over an opened page: it has the page's own corners, so its focus ring follows them.
@@ -130,7 +133,7 @@ const KEEP = {
     // open the page; each is a small picture of an exported page, cornered like the page (6px, 3px, 4px)
     'kb-page', 'kb-th', 'kb-tile'],
   // fields drawn as inputs or selects
-  field: ['pnav-search-field', 'typ-picker-trigger', 'snapv-value', 'rc-dim', 'menu-select-trigger', 'tl-select',
+  field: ['typ-picker-trigger', 'snapv-value', 'rc-dim', 'menu-select-trigger', 'tl-select',
     // the From image dialog's mood sheet button at narrow widths: a select-style trigger showing the current mood
     'plb-imgmoodbtn',
     // the preview dialog's phone dock: select-style triggers (the current scene, Colours) that open a sheet, 12px as the board
@@ -167,8 +170,9 @@ const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:
 // a 40px square with 10px corners inside the 12px-cornered search field (index spec, Learn tools row).
 // The V3 library filter sheet reuses the filter class for its 48px full-width option rows.
+// The header's current page and open menu are tabs joined to the page or panel below, not buttons.
 // Contrast on phones: Text and Background are drawn as fields, a dot and a code in a 12px box.
-const KEEP_CONTEXT = ['.cc .cc-phone-actions', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
+const KEEP_CONTEXT = ['.pnav-dest.is-active', '.pnav-dest.is-open', '.cc .cc-phone-actions', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
 // The sales pages are built to their own drawn radii.
 const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 
