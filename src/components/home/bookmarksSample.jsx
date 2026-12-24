@@ -1,8 +1,7 @@
 import { BLUE } from './uil4bKit.js'
 
-// The UI L4B kit sample the window's cards print, shared by the desktop pane
-// (BookmarkPanes.jsx) and the phone pane (BookmarkPhonePane.jsx). Not computed:
-// they show what each tool prints.
+// The UI L4B kit sample the bookmarks section draws, large (BookmarkTool.jsx) and small
+// (BookmarkSample.jsx). Not computed: they show what each tool prints.
 
 /** Semantic colour ramps, 50 to 950; the 500 step is index 5. */
 export const SEMANTIC = [

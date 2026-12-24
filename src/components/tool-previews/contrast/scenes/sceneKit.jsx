@@ -8,29 +8,17 @@
 // role also carries its job's key as a second token: `data-role="label body"`. Pinning a legend chip
 // traces every element whose roles include that key.
 //
-// With Show parts on, an element whose job the pair fails carries `data-fail="on"`, and each
-// `data-group` that holds one carries `data-gfail="on"` and gets ONE outline (see the stylesheet).
-// Groups never nest, and no text label is painted on the page: the footer chips say what fails.
-import { useEffect, useRef } from 'react'
+// Show parts outlines them the same way, and no text label is painted on the page: the footer names the kind.
 import { JOBS, fails } from '../dialogChecks.js'
 import { ratioLabel } from '../checks.js'
 
 /** One page's root: the pair as two custom properties, the verdict as the one image label. */
-export function Page({ scene, name, what, fg, bg, ratio, theme, narrow, chrome, accent, children }) {
-  const ref = useRef(null)
-  // A group is outlined when any part inside it (or the group itself) is marked as failing.
-  useEffect(() => {
-    ref.current?.querySelectorAll('[data-group]').forEach((g) => {
-      if (g.hasAttribute('data-fail') || g.querySelector('[data-fail]')) g.setAttribute('data-gfail', 'on')
-      else g.removeAttribute('data-gfail')
-    })
-  })
+export function Page({ scene, name, what, fg, bg, ratio, theme, narrow, accent, children }) {
   const bad = Object.values(JOBS).filter((j) => fails(j, ratio)).map((j) => j.name.toLowerCase())
   const verdict = bad.length ? `${bad.join(' and ')} fail at ${ratioLabel(ratio)}.` : `Every part passes at ${ratioLabel(ratio)}.`
-  const style = { '--pair-fg': fg, '--pair-bg': bg, '--accent': accent, '--ctd-c-err': chrome.err, '--ctd-c-ok': chrome.ok }
+  const style = { '--pair-fg': fg, '--pair-bg': bg, '--accent': accent }
   return (
     <div
-      ref={ref}
       className={`ctd-pg ctd-pg--${scene}${narrow ? ' is-narrow' : ''}`}
       style={style}
       role="img"

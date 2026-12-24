@@ -1,168 +1,250 @@
-import { Fragment, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BOOKMARK_COUNT } from './bookmarkFolders.js'
-import {
-  DOT, FAV, FOLDERS, GROUPS, SETS, TOOLS, bookmarksOf, groupOf, rowsOf, subTopOf,
-} from './bookmarksData.js'
-import { FolderIcon, Glyph, PauseIcon } from './BookmarkGlyphs.jsx'
-import BookmarkPanes from './BookmarkPanes.jsx'
-import BookmarkPhone from './BookmarkPhone.jsx'
+import { Glyph, PauseIcon } from './BookmarkGlyphs.jsx'
+import BookmarkTool from './BookmarkTool.jsx'
+import { MARKS } from './bookmarkMarks.js'
+import { GROUPS, TOOLS, bookmarksOf } from './bookmarksData.js'
 import { useBookmarkFonts } from './bookmarksFonts.js'
-import { BRAND, KIT_COLOURS } from './uil4bKit.js'
-import { useBookmarkTour } from './useBookmarkTour.js'
+import { preloadToolPictures } from './bookmarkPhotos.js'
+import { linePath, windowLine } from './bookmarkLines.js'
+import { useAutoplaySlot } from './useAutoplaySlot.js'
+import { useReducedMotion } from './useReducedMotion.js'
 import '../../styles/pages/home-bookmarks.css'
 
-// THE BOOKMARKS SECTION (`#bookmarks`).
+// THE BOOKMARKS SECTION (`#bookmarks`) FROM 768px UP. Phones have their own (phone/PhoneBookmarks.jsx).
 //
-// A browser bookmarks menu with four folders sits beside a UI L4B app window
-// holding the tools that replace them. The open folder's bookmarks are joined
-// to their tools by lines. A tour opens the folders in turn (useBookmarkTour.js);
-// pointing at, focusing or clicking a folder takes over from it. A mouse over
-// the section does not pause the tour; the Pause button does.
+// Every bookmark's name stands on one side or the other, and its own line runs into the app in the
+// middle. The app always shows a real tool: the one that does the job of the lit name. One button runs
+// all the names in and opens the app to every tool, each a link.
 //
-// The stage is a fixed 640px frame holding a 1336px composition, so nothing
-// shifts as it changes. Under 1440 the composition is scaled as one piece (CSS
-// zoom). Below 1024 the composition would be too small to read, so narrow
-// screens get a layout of their own (BookmarkPhone.jsx) that shares this
-// section's tour and open folder; CSS shows one of the two.
+// - The names are one set of radio buttons: one Tab stop, arrows to move, a tap or a pointer to light.
+// - The first few tools show by themselves as the section arrives, then it rests. The pause button
+//   holds and replays that, and any other use of the section ends it, so the card's link never
+//   changes under a pointer or a finger.
+// - With reduced motion nothing plays and there is nothing to pause.
 
-const chevron = (
-  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="bm-chev"><path d="M9 6l6 6-6 6" /></svg>
+const STEP_MS = 1700
+const GATHER_MS = 560
+// Between a name and its line, and from there to where the lines bend: less where the page is narrow.
+const gaps = (width) => (width < 860 ? [12, 6] : [16, 12])
+const NAME_PAD = 6 // each side of a name, inside its focus ring (home-bookmarks.css)
+const firstOf = (key) => MARKS.findIndex((m) => m.key === key)
+const SHOW = ['palette', 'gallery', 'icons', 'convert', 'gradient'].map(firstOf)
+// The two sides, as folder numbers: Colours and Icons, then Fonts and Images.
+const SIDES = [[0, 2], [1, 3]]
+const joinAnd = (names) => names.join(' and ')
+const colours = (m) => ({ '--mark': m.dark, '--mark-light': m.light })
+
+// The list is noted in this page's own history entry, so Back from a tool finds it still open.
+const wasOpen = () => typeof window !== 'undefined' && !!window.history.state?.bookmarksOpen
+const noteOpen = (open) => {
+  try { window.history.replaceState({ ...window.history.state, bookmarksOpen: open }, '') } catch { /* Back finds the names */ }
+}
+
+const Logo = () => (
+  <span className="bm-logo" aria-hidden="true">
+    <svg viewBox="0 0 323.61 200" fill="currentColor"><path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z" /><path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z" /></svg>
+  </span>
 )
 
 export default function HomeBookmarks() {
-  const [sectionEl, setSectionEl] = useState(null)
-  const [stageEl, setStageEl] = useState(null)
-  const [phoneStageEl, setPhoneStageEl] = useState(null)
-  const [phonePaneEl, setPhonePaneEl] = useState(null)
-  // The layout that is not showing has no box, so it never counts as in view.
-  const watched = useMemo(() => [stageEl, phoneStageEl, phonePaneEl], [stageEl, phoneStageEl, phonePaneEl])
-  const tour = useBookmarkTour(watched, groupOf, rowsOf)
-  useBookmarkFonts(sectionEl)
+  const reduced = useReducedMotion()
+  const [section, setSection] = useState(null)
+  const [stage, setStage] = useState(null)
+  const playing = useAutoplaySlot('tour', stage)
+  useBookmarkFonts(section)
 
-  const { open, hot, mode } = tour
-  const run = mode === 'run'
-  const cardCls = (j) => `bm-card${hot ? (hot.j === j ? ' hot' : ' dim') : ''}`
-  const rootCls = [
-    'bm',
-    tour.seen ? '' : 'bm-still',
-    tour.paused ? 'bm-paused' : '',
-    tour.away ? 'bm-away' : '',
-    run ? '' : 'bm-once',
-    mode === 'off' ? 'bm-rm' : '',
-  ].filter(Boolean).join(' ')
+  const [lit, setLit] = useState(SHOW[0])
+  const [run, setRun] = useState(() => !wasOpen())
+  const [seen, setSeen] = useState(wasOpen)
+  // Somebody is choosing: the names that are not lit step back.
+  const [choosing, setChoosing] = useState(false)
+  // 'names', 'going' while they run into the app, 'app' once its tools are listed.
+  const [view, setView] = useState(() => (wasOpen() ? 'app' : 'names'))
+  const [lines, setLines] = useState(null)
+  const app = useRef(null)
+  const opened = useRef(false)
+
+  if (playing && !seen) { setSeen(true); preloadToolPictures() }
+
+  const mark = MARKS[lit]
+  const tool = TOOLS.findIndex((t) => t.key === mark.key)
+  const open = view === 'app'
+
+  // Where each line starts and ends, read from the names as they are laid out.
+  const measure = useCallback(() => {
+    if (!stage || !stage.offsetWidth) return
+    const box = stage.getBoundingClientRect()
+    const scale = box.width / stage.offsetWidth
+    const W = stage.offsetWidth
+    const H = stage.offsetHeight
+    const [gap, lead] = gaps(W)
+    // Centred by a transform, so offsetTop is the middle of it.
+    const middle = stage.querySelector(open ? '.bm-win' : '.bm-app')
+    const half = middle.offsetWidth / 2
+    const mid = middle.offsetTop
+    const names = [...stage.querySelectorAll('.bm-name')].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { el, k: Number(el.dataset.k), w: r.width / scale - NAME_PAD * 2, x: (r.left - box.left) / scale + NAME_PAD, y: (r.top - box.top + r.height / 2) / scale }
+    })
+    const next = []
+    SIDES.forEach((folders, side) => {
+      const mine = names.filter((n) => folders.includes(MARKS[n.k].group))
+      const bend = Math.max(...mine.map((n) => n.w)) + gap + lead
+      mine.forEach((n, i) => {
+        const row = i - (mine.length - 1) / 2
+        const at = { W, mid, half, tall: middle.offsetHeight, side, y: n.y, row }
+        n.el.style.setProperty('--dx', `${W / 2 - (n.x + n.w / 2)}px`)
+        n.el.style.setProperty('--dy', `${mid - n.y}px`)
+        next.push(open ? { k: n.k, ...windowLine(at) } : { k: n.k, ...linePath({ ...at, start: n.w + gap, bend }) })
+      })
+    })
+    setLines({ W, H, half, items: next })
+  }, [stage, open])
+
+  useLayoutEffect(() => {
+    if (!stage) return undefined
+    const watch = new ResizeObserver(measure)
+    watch.observe(stage)
+    // The names are wider or narrower once their own face has loaded.
+    stage.querySelectorAll('.bm-side').forEach((el) => watch.observe(el))
+    return () => watch.disconnect()
+  }, [stage, measure])
+
+  // The opening show: each tool in SHOW once, then it rests on the last.
+  const at = SHOW.indexOf(lit)
+  useEffect(() => {
+    if (!run || !playing || reduced || view !== 'names') return undefined
+    const timer = setTimeout(() => {
+      if (at === SHOW.length - 1) setRun(false)
+      else setLit(SHOW[at + 1])
+    }, STEP_MS)
+    return () => clearTimeout(timer)
+  }, [run, playing, reduced, view, at])
+
+  const take = () => setRun(false)
+  const light = (k) => { take(); setChoosing(true); setLit(k) }
+  const isMouse = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen'
+  const toggle = () => {
+    if (!run) { setChoosing(false); setLit(SHOW[0]) }
+    setRun(!run)
+  }
+
+  const gather = () => {
+    take()
+    opened.current = true
+    noteOpen(true)
+    setChoosing(false)
+    setView(reduced ? 'app' : 'going')
+  }
+  useEffect(() => {
+    if (view === 'going') {
+      const timer = setTimeout(() => setView('app'), GATHER_MS)
+      return () => clearTimeout(timer)
+    }
+    if (view === 'app' && opened.current && app.current) {
+      const list = app.current
+      list.focus({ preventScroll: true })
+      // In a short window the list can open with its first row under the page's header.
+      const clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(list).scrollMarginTop)
+      if (list.getBoundingClientRect().top < clear) list.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+    }
+    return undefined
+  }, [view, reduced])
+
+  const isHot = (k) => !open && MARKS[k].key === mark.key
 
   return (
-    <section id="bookmarks" ref={setSectionEl} className={rootCls} aria-labelledby="bm-h" {...tour.section}>
-      <div className="bm-wide">
-        <div className="bm-head">
-          <h2 id="bm-h" className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
-        </div>
+    <section id="bookmarks" ref={setSection} className="bm" aria-labelledby="bm-h">
+      <h2 id="bm-h" className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
 
-        {/* Below 1024px: the folders, pairs and toolkit for a thumb */}
-        <BookmarkPhone tour={tour} stageRef={setPhoneStageEl} paneRef={setPhonePaneEl} />
+      <div
+        ref={setStage}
+        className="bm-stage"
+        data-view={view}
+        data-seen={seen || choosing || reduced || undefined}
+        data-choosing={choosing || undefined}
+        onPointerLeave={(e) => { if (isMouse(e) && !e.currentTarget.contains(document.activeElement)) setChoosing(false) }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setChoosing(false) }}
+      >
+        {lines && (
+          <svg key={open ? 'app' : 'names'} className="bm-lines" width={lines.W} height={lines.H} aria-hidden="true">
+            {lines.items.map((l) => (l.d ? (
+              <g key={l.k} data-hot={isHot(l.k) || undefined} style={{ ...colours(MARKS[l.k]), '--k': l.k }}>
+                <path d={l.d} pathLength="1" />
+                {!open && <circle cx={l.x} cy={l.y} r="2.5" />}
+              </g>
+            ) : null))}
+          </svg>
+        )}
 
-        <div className="bm-frame">
-          <div className="bm-stage" ref={setStageEl} {...tour.stage}>
-            {/* The browser's bookmarks bar, with the design folder open */}
-            <div className="bm-bar" aria-hidden="true">
-              <span><FolderIcon size={14} stroke={1.8} />Graphic design</span>
-            </div>
-
-            {/* The folder's menu. The reader picks the folder. */}
-            <div className="bm-menu">
-              <div className="bm-menu-h">
-                <span>{BOOKMARK_COUNT} bookmarks</span>
-                {mode !== 'off' ? (
-                  <button type="button" className="bm-pause" aria-label={run ? 'Pause the folder tour' : 'Play the folder tour'} title={run ? 'Pause the folder tour' : 'Play the folder tour'} onClick={tour.toggle}>
-                    <PauseIcon stopped={!run} />
-                  </button>
-                ) : null}
-              </div>
-              <div className="bm-run" aria-hidden="true" style={{ gridTemplateColumns: FOLDERS.map((f) => `${f.count}fr`).join(' ') }}>
-                {FOLDERS.map((f, i) => (
-                  <i key={f.name} className={i === open && !run ? 'on' : undefined} style={{ '--c': DOT[i] }}>
-                    {i === open && run ? <b className="bm-fill" onAnimationEnd={tour.folder(i).onFillEnd} /> : null}
-                  </i>
-                ))}
-              </div>
-              <div role="group" aria-label="Folders inside Graphic design">
-                {FOLDERS.map((f, i) => {
-                  const on = i === open
-                  const h = tour.folder(i)
-                  return (
-                    <button key={f.name} type="button" className={on ? 'bm-fold on' : 'bm-fold'} aria-pressed={on} onClick={h.onClick} onFocus={h.onFocus} onPointerEnter={h.onPointerEnter} onPointerLeave={h.onPointerLeave}>
-                      <FolderIcon style={{ flex: 'none', opacity: 0.8 }} />
-                      <span className="bm-fold-n">{f.name}</span>
-                      <span className="bm-dot" aria-hidden="true" style={{ background: DOT[i] }} />
-                      <span className="bm-fold-c">{f.count}<span className="bm-sr"> bookmarks</span></span>
-                      {chevron}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* The open folder's bookmarks */}
-            <div className="bm-sub-menu" role="group" aria-label={`Bookmarks in ${FOLDERS[open].name}`} style={{ transform: `translateY(${subTopOf(open)}px)` }}>
-              {FOLDERS.map((f, i) => (
-                <div key={f.name} className={i === open ? 'bm-list on' : 'bm-list'}>
-                  {f.items.map(([title, j], k) => (
-                    <div key={title} className={i === open && hot && hot.j === j && hot.ks.includes(k) ? 'bm-mk hot' : 'bm-mk'} data-mark="" data-j={j} data-k={k} style={{ animationDelay: `${k * 20}ms` }}>
-                      <span className="bm-fav" aria-hidden="true" style={{ background: FAV[(i * 3 + k) % FAV.length], animationDelay: `${k * 20}ms` }}>{title[0].toUpperCase()}</span>
-                      <span className="bm-mk-t">{title}<span className="bm-sr">, replaced by {TOOLS[j].name}</span></span>
-                    </div>
-                  ))}
+        <fieldset className="bm-names" inert={view !== 'names'}>
+          <legend className="sr-only">Bookmarks, and the tool that does the job of each</legend>
+          {SIDES.map((folders, side) => (
+            <div key={side} className="bm-side">
+              {folders.map((g) => (
+                <div key={g} className="bm-group">
+                  {MARKS.map((m, k) => (m.group === g ? (
+                    <label
+                      key={m.title}
+                      className="bm-name"
+                      data-k={k}
+                      data-hot={isHot(k) || undefined}
+                      style={{ ...colours(m), '--k': k }}
+                      onPointerEnter={(e) => { if (isMouse(e)) light(k) }}
+                      onClick={() => light(k)}
+                    >
+                      <input type="radio" name="bm-name" className="sr-only" checked={k === lit} onChange={() => light(k)} onFocus={() => { take(); setChoosing(true) }} />
+                      {m.title}<span className="sr-only"> replaced by {m.tool}</span>
+                    </label>
+                  ) : null))}
                 </div>
               ))}
             </div>
+          ))}
+        </fieldset>
 
-            {/* One app: the UI L4B toolkit window. Sidebar: the tools. Main pane: the open folder's tools at work. */}
-            <div className="bm-win" role="group" aria-label="UI L4B tools">
-              <div className="bm-win-h">
-                <svg aria-hidden="true" width="26" height="16" viewBox="0 0 323.61 200" fill="currentColor"><path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z" /><path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z" /></svg>
-                UI L4B toolkit
-              </div>
-              <div className="bm-side">
-                {TOOLS.map((tool, j) => (
-                  <Fragment key={tool.id}>
-                    {j === 0 || TOOLS[j - 1].group !== tool.group ? (
-                      <div className={tool.group === open ? 'bm-lab on' : 'bm-lab'} style={{ marginTop: j > 0 ? 8 : 0 }} aria-hidden="true">
-                        <span className="bm-dot" style={{ background: DOT[tool.group] }} />{GROUPS[tool.group]}
-                      </div>
-                    ) : null}
-                    <Link className={`bm-tool${tool.group === open ? ' on' : ''}${hot && hot.j === j ? ' hot' : ''}`} to={tool.href} data-tool={j} aria-describedby={`bm-d-${tool.key}`}>
-                      <span className="bm-g"><Glyph name={tool.key} /></span>
-                      <span>{tool.name}</span>
-                    </Link>
-                    {/* Outside the link, so it describes the tool without becoming part of its name */}
-                    <span id={`bm-d-${tool.key}`} className="bm-sr">Replaces {bookmarksOf(j).join(' and ')}.</span>
-                  </Fragment>
-                ))}
-                <div className="bm-rule" aria-hidden="true" />
-                <div className="bm-brand" aria-hidden="true">
-                  {BRAND}
-                  <span>{KIT_COLOURS.map((c) => <i key={c.hex} style={{ background: c.hex }} />)}</span>
-                </div>
-              </div>
-              <BookmarkPanes open={open} cardCls={cardCls} />
-            </div>
+        <div className="bm-app" inert={view !== 'names'} onPointerEnter={take} onFocus={take}>
+          {/* Pressing the app does what the button under it does. */}
+          <div className="bm-app-h" onClick={gather}><Logo />UI L4B toolkit</div>
+          <Link to={TOOLS[tool].href} className="bm-tool">
+            <span key={mark.key} className="bm-art" aria-hidden="true"><BookmarkTool name={mark.key} /></span>
+            <span className="bm-what">
+              <b>{TOOLS[tool].name}<svg className="mi-nx" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></b>
+              {/* One string, so a shorter line never pulls the end of the last one up. The last two words stay together. */}
+              <span>{`Does the job of ${joinAnd(bookmarksOf(tool))}.`.replace(/ (?=\S+$)/, '\u00A0')}</span>
+            </span>
+          </Link>
+        </div>
 
-            {/* Each bookmark joins the tool that replaces it */}
-            {SETS.map((lines, i) => (
-              <div key={FOLDERS[i].name} className={i === open ? 'bm-set on' : 'bm-set'} aria-hidden="true">
-                {lines.map((l) => (
-                  <svg key={l.k} className={`bm-ln${i === open && hot ? (hot.ks.includes(l.k) && l.j === hot.j ? ' lit' : ' dim') : ''}`} width="198" height="640" viewBox="0 0 198 640">
-                    <path d={l.d} fill="none" stroke={l.stroke} strokeOpacity=".6" strokeWidth="1.25" style={{ '--l': l.len, animationDelay: `${l.delay}ms` }} />
-                    <path className="bm-p2" d={l.d} fill="none" stroke={l.stroke} strokeWidth="1.25" style={{ '--l': l.len, animationDelay: `${l.delay}ms` }} />
-                    <path className="bm-fl" d={l.d} fill="none" stroke={l.stroke} strokeWidth="1.25" style={{ '--l': l.len, '--nl': l.nlen, '--fd': `${l.flow}ms` }} />
-                    <circle cx="0" cy={l.y0} r="2.5" fill={l.stroke} style={{ animationDelay: `${l.delay}ms` }} />
-                    <circle cx="198" cy={l.y1} r="3" fill={l.stroke} style={{ animationDelay: `${l.arrive}ms` }} />
-                  </svg>
-                ))}
+        {open && (
+          <div className="bm-win" ref={app} role="group" aria-label="The tools in UI L4B" tabIndex={-1}>
+            <p className="bm-win-h"><Logo />{`${MARKS.length} bookmarks. One app.`}</p>
+            {GROUPS.map((name, g) => (
+              <div key={name} className="bm-row" style={colours(MARKS.find((m) => m.group === g))}>
+                <h3>{name}</h3>
+                <ul role="list">
+                  {TOOLS.map((t) => (t.group === g ? <li key={t.id}><Link to={t.href}><Glyph name={t.key} />{t.name}</Link></li> : null))}
+                </ul>
               </div>
             ))}
           </div>
+        )}
+
+        {/* The first button is one element with two labels, so focus stays on it when the names come back. */}
+        <div className="bm-acts" inert={view === 'going'}>
+          {open ? (
+            <button type="button" className="bm-act ui-pill-out" onClick={() => { noteOpen(false); setView('names') }}>Show the bookmarks again</button>
+          ) : (
+            <>
+              <button type="button" className="bm-act ui-pill-out" onClick={gather}>Put them in one app</button>
+              {!reduced && (
+                <button type="button" className="bm-pause" aria-label={run ? 'Pause the tools' : 'Play the tools'} title={run ? 'Pause' : 'Play'} onClick={toggle}>
+                  <PauseIcon stopped={!run} />
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </section>
