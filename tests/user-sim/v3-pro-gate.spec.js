@@ -311,6 +311,24 @@ test.describe('who is asking, and what the money lines say', () => {
     }
   })
 
+  test('sideways phone: the terms under the button can be reached, at normal and double text size', async ({ browser }) => {
+    for (const scale of [1, 2]) {
+      const { ctx, page, dialog } = await open(browser, [390, 664])
+      await page.setViewportSize({ width: 664, height: 360 })
+      await dialog.evaluate((el, n) => {
+        const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+        for (const [node, px] of sizes) node.style.fontSize = `${px * n}px`
+      }, scale)
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await note.scrollIntoViewIfNeeded()
+      await expect(note, `the terms at ${scale}x text`).toBeInViewport({ ratio: 0.99 })
+      const [n, d] = [await note.boundingBox(), await dialog.boundingBox()]
+      expect(n.y + n.height, 'the terms are cut by the sheet').toBeLessThanOrEqual(d.y + d.height + 1)
+      if (scale === 1) await expect(pillOf(dialog)).toBeInViewport({ ratio: 1 })
+      await ctx.close()
+    }
+  })
+
   test('tablet: the lock line and every colour code show in full', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, [768, 1024])
     const cut = await dialog.locator('.pg-lock span, .pg-hex span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))

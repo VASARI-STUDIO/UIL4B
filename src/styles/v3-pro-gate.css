@@ -500,8 +500,10 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-proof .ui-pro-proof-art { width: 80px; height: 80px; border-radius: 12px; }
   .pg-proof .ui-pro-proof-art > svg, .pg-proof .ui-pro-proof-art > img { width: 52px; height: 52px; }
 
-  .pg-main { flex: 1 1 auto; min-height: 0; }
-  .pg-bd { padding: 0 16px 16px; scroll-padding: 12px 0; }
+  /* The body scrolls on its own until it would drop under 96px, as on a sideways phone with
+     large text. Then the whole sheet scrolls, so the terms under the buttons stay in reach. */
+  .pg-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .pg-bd { min-height: 96px; padding: 0 16px 16px; scroll-padding: 12px 0; }
   .pg-title {
     position: relative;
     z-index: 1;
