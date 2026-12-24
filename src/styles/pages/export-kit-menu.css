@@ -98,7 +98,7 @@
 /* making, done, failed: in the choices' place */
 .xk-run{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px;overflow-y:auto}
 .xk .xk-run h3{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:600;line-height:24px;letter-spacing:-.01em}.xk .xk-run h3:focus{outline:none}
-.xk-run h3 svg{flex:none}.xk-run.done h3 svg{color:var(--xk-ok)}.xk-run.failed h3 svg{color:var(--xk-danger)}
+.xk-run h3 svg{flex:none}.xk-run.done h3 svg{color:var(--xk-ok)}.xk-run.failed:not(.is-wait) h3 svg{color:var(--xk-danger)}
 .xk .xk-run p{margin-top:4px;color:var(--v3-sec);overflow-wrap:anywhere}
 .xk .xk-run .xk-primary{margin-top:24px}.xk .xk-run .xk-ways+.xk-primary{margin-top:12px}
 .xk-ways{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}

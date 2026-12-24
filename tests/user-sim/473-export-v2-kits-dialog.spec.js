@@ -3,7 +3,7 @@
 // A signed-in account opens a saved project, opens Export and picks Guidelines in Fieldwork. The document route is answered by the real
 // server code (api/_lib/exportDocument.js) with the account's plan read from its user document, so the edition is the one production draws:
 //   - Free: no kit is free, so Fieldwork is Pro only. The dialog shows the kit prompt (name, "28 pages", what Pro adds) in the stage's place,
-//     the primary says See Pro plans and goes to /plans (the guidelines have no gallery pick to resume), and nothing is asked of the document route.
+//     the primary says See what Pro adds and goes to /plans (the guidelines have no gallery pick to resume), and nothing is asked of the document route.
 //   - Pro: PDF, HTML and PNG pages, each with all of the kit's pages and no credit.
 // The PDF is checked in the print window the dialog opens (its iframe holds the route's document).
 //
@@ -69,18 +69,18 @@ async function pickFieldwork(page, panel) {
   await chooseFormat(panel, 'guidelines', 'Fieldwork')
 }
 
-test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and See Pro plans, which goes to /plans`, async ({ page }) => {
+test(`free: Fieldwork is Pro only, so the menu shows its Pro prompt, with no page count, and See what Pro adds, which goes to /plans`, async ({ page }) => {
   watch(page, 'a free account trying Fieldwork guidelines')
   const { panel, answers } = await openExport(page, 'free')
   await pickFieldwork(page, panel)
 
   const prompt = panel.locator('.xk-gate')
   await expect(prompt, 'the kit prompt is shown').toBeVisible()
-  await expect(prompt.locator('#xk-gate-h')).toHaveText('Fieldwork comes with Pro.')
+  await expect(prompt.locator('#xk-gate-h')).toHaveText('Your brand in Fieldwork, with Pro.')
   await expect(prompt, 'no page count: a customer book varies').not.toContainText(/\d+\s*pages?/i)
   await expect(prompt, 'no shorter Free edition is promised').not.toContainText(/\b7\b|free edition/i)
   await expect(primaryButton(panel)).toBeEnabled()
-  await expect(primaryButton(panel)).toHaveText('See Pro plans')
+  await expect(primaryButton(panel)).toHaveText('See what Pro adds')
 
   await primaryButton(panel).click()
   await expect(page, 'the way on is the plans page').toHaveURL(/\/plans(\?|$)/)

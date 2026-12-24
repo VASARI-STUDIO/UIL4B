@@ -184,9 +184,9 @@ test.describe('the export gate, driven', () => {
     await go(page, WORKED_BOARD)
     await openExportPanel(page)
 
-    await expect(page.locator('#xk-gate-h'), 'the Foundry kit is a Pro file for a free account').toHaveText('Foundry comes with Pro.')
+    await expect(page.locator('#xk-gate-h'), 'the Foundry kit is a Pro file for a free account').toHaveText('Your brand in Foundry, with Pro.')
 
-    const action = page.getByRole('button', { name: 'See Pro plans', exact: true })
+    const action = page.getByRole('button', { name: 'See what Pro adds', exact: true })
     await expect(action, 'the button must say what is about to happen').toBeVisible()
 
     const popups = []

@@ -167,7 +167,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> Missing pages load when you’re back.</>
     if (own && !canLive) return null
-    if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
+    if (wantLive && !web && live.status === 'upgrade') return 'These are samples. Pro draws them in your brand.'
     if (stoodIn && answer.status === 'unavailable') return <>{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={answer.retry}>Try again</button>}</>
     if (drawing) return 'Drawing your pages…'
     return null
@@ -247,7 +247,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   }
 
   const whose = (
-    <Seg label="Whose brand" value={showsOwn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', canLive ? 'Your brand' : <>Your brand<span className="x"> comes with Pro</span><Icon d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" size={14} /></>], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
+    <Seg label="Whose brand" value={showsOwn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', canLive ? 'Your brand' : <>Your brand<span className="x"> with Pro</span><Icon d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" size={14} /></>], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
   )
 
   return (

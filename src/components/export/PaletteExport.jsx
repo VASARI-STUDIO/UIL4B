@@ -21,6 +21,7 @@ const FILES = [
 ]
 const TICK = 'm5 12.5 4.5 4.5L19 7'
 const STOP = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1'
+const CLOCK = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2'
 const CREDIT = 'a “Made with UI L4B” credit.'
 
 const Icon = ({ d, size = 20, sw = 2.2 }) => (
@@ -89,7 +90,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   let label = code ? 'Copy CSS' : 'Download image'
   let msg = code ? 'Free to copy. No login.' : isPro ? 'In your colours, with no credit line.' : `Free. No login. Has ${CREDIT}`
   if (checking && !code) { label = 'Checking your plan…'; msg = '' }
-  else if (locked) label = 'See Pro plans'
+  else if (locked) label = 'See what Pro adds'
   else if (wait) { label = wait; msg = LIMIT_LINE }
   if (copied) msg = copied
 
@@ -135,7 +136,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   )
 
   const panel = run && (
-    <section className={`xk-run ${run}`} role={run === 'failed' ? 'alert' : 'status'}>
+    <section className={`xk-run ${run} ${wait ? 'is-wait' : ''}`} role={run === 'failed' ? 'alert' : 'status'}>
       {run === 'making' && (
         <>
           <h3 id="xk-run-h" tabIndex={-1}>Making your image</h3>
@@ -153,7 +154,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}><Icon d={STOP} />{wait ? 'Too many exports just now' : `Your image ${error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}`}</h3>
+          <h3 id="xk-run-h" tabIndex={-1}><Icon d={wait ? CLOCK : STOP} />{wait ? 'A short wait, then export again' : `Your image ${error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}`}</h3>
           <p>{error === FAILED_LINE ? 'Nothing was downloaded. Try again.' : error}</p>
           <div className="xk-ways"><button type="button" className="xk-link" onClick={() => { reset(); toPrimary() }}>Change file</button></div>
           <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={wait ? true : undefined} onClick={go}>{wait || 'Try again'}</button>
@@ -169,10 +170,10 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           <div className="xk-opt">{desk ? [files, kits] : [kits, files]}</div>
         </section>
         <footer className="xk-ft">
-          <p className="xk-sr" role="status">{locked ? `${kit.name} comes with Pro.` : ''}</p>
+          <p className="xk-sr" role="status">{locked ? `Your colours in ${kit.name}, with Pro.` : ''}</p>
           {locked ? (
             <section className="xk-gate" aria-labelledby="xk-gate-h">
-              <p id="xk-gate-h" tabIndex={-1}>{kit.name} comes with Pro.</p>
+              <p id="xk-gate-h" tabIndex={-1}>Your colours in {kit.name}, with Pro.</p>
               <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>
             </section>
           ) : msg && <p className="xk-msg" role="status">{msg}</p>}

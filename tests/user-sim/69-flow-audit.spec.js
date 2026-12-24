@@ -576,10 +576,10 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await expect(exportPanel(page)).toBeVisible()
     // A Pro kit in the brand kits menu: the document is locked for a free account and the button is the one Upgrade offer.
     await chooseFormat(page, 'guidelines', 'Foundry')
-    await expect(primaryButton(page)).toHaveText('See Pro plans')
+    await expect(primaryButton(page)).toHaveText('See what Pro adds')
     // The wall goes to /plans, and asks
     // for nothing on the way.
-    await page.getByRole('button', { name: 'See Pro plans', exact: true }).click()
+    await page.getByRole('button', { name: 'See what Pro adds', exact: true }).click()
     await expect(page).toHaveURL(/\/plans(\?|$)/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await context.close()

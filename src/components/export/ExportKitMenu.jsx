@@ -166,7 +166,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   let disabled = false
   let msg = isPro ? 'Every page, in your brand, with no credit line.' : 'Free with login. Has a “Made with UI L4B” credit.'
   if (checking) { label = 'Checking your plan…'; disabled = true; msg = '' }
-  else if (blocked) label = runner.upgradeTarget?.(fileId, project?.id)?.checkout ? 'Upgrade to Pro' : 'See Pro plans'
+  else if (blocked) label = runner.upgradeTarget?.(fileId, project?.id)?.checkout ? 'Get Pro' : 'See what Pro adds'
   else if (wait) { label = wait; disabled = true; msg = LIMIT_LINE }
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
   if (notice && !done) msg = `${notice.lead} ${notice.detail}`
@@ -224,7 +224,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
 
   const mark = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
   const panel = run && (
-    <section className={`xk-run ${run}`} role={run === 'failed' ? 'alert' : 'status'}>
+    <section className={`xk-run ${run} ${wait ? 'is-wait' : ''}`} role={run === 'failed' ? 'alert' : 'status'}>
       {run === 'making' && (
         <>
           <h3 id="xk-run-h" tabIndex={-1}>Making your {noun}</h3>
@@ -242,7 +242,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       )}
       {run === 'failed' && (
         <>
-          <h3 id="xk-run-h" tabIndex={-1}>{mark('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}{wait ? 'Too many exports just now' : <>Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</>}</h3>
+          <h3 id="xk-run-h" tabIndex={-1}>{mark(wait ? 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2' : 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}{wait ? 'A short wait, then export again' : <>Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</>}</h3>
           <p>{wait ? error || LIMIT_LINE : failureMessage(error, web)}</p>
           <div className="xk-ways">
             <button type="button" className="xk-link" onClick={() => { runner.reset(); toPrimary() }}>Change file</button>
@@ -309,14 +309,14 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 />
               </section>
               <footer className="xk-ft">
-                <p className="xk-sr" role="status">{showGate && !signingIn ? `${kit.name} comes with Pro.` : ''}</p>
+                <p className="xk-sr" role="status">{showGate && !signingIn ? `Your brand in ${kit.name}, with Pro.` : ''}</p>
                 {signingIn ? (
                   <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} /></div>
                 ) : (
                   <>
                     {showGate ? (
                       <section className="xk-gate" aria-labelledby="xk-gate-h">
-                        <p id="xk-gate-h" tabIndex={-1}>{kit.name} comes with Pro.</p>
+                        <p id="xk-gate-h" tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
                         {kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
                       </section>
                     ) : msg && <p className="xk-msg" role="status">{msg}</p>}

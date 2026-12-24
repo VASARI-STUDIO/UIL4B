@@ -93,10 +93,10 @@ test('a Pro kit signed out makes no page request, on the wall or in This palette
 
   await kitCard(panel, 'Foundry').click()
   await expect(mine(panel)).toHaveCount(0)
-  await expect(primaryButton(panel)).toHaveText('See Pro plans')
+  await expect(primaryButton(panel)).toHaveText('See what Pro adds')
   await tab(panel, 'This palette').click()
   await expect(panel.getByText('Sample page from Foundry')).toBeVisible()
-  await expect(primaryButton(panel)).toHaveText('See Pro plans')
+  await expect(primaryButton(panel)).toHaveText('See what Pro adds')
   // a request would leave at once; give it time to reach the route
   await page.waitForTimeout(500)
   expect(seen.map((r) => r.theme)).toEqual([TOOLBOOK])
@@ -455,7 +455,7 @@ test('with the keyboard, a choice in focus does not look picked, and a Pro kit k
   await expect(panel.locator('#xk-gate-h')).toBeVisible()
   await page.waitForTimeout(150)
   await expect(foundry).toBeFocused()
-  await expect(panel.getByRole('status').filter({ hasText: 'Foundry comes with Pro.' })).toHaveCount(1)
+  await expect(panel.getByRole('status').filter({ hasText: 'Your brand in Foundry, with Pro.' })).toHaveCount(1)
 })
 
 test('All pages keeps the focus it was pressed with, and an A4 pair says which page is yours', async ({ page }) => {
@@ -614,7 +614,7 @@ test('Your brand on a Pro kit names the plan and points at the Pro line', async 
   await routeKitPage(page)
   const { panel } = await openExport(page)
   await kitCard(panel, 'Foundry').click()
-  await whose(panel).getByRole('button', { name: /^Your brand\s+comes with Pro$/ }).click()
+  await whose(panel).getByRole('button', { name: /^Your brand\s+with Pro$/ }).click()
   const line = panel.locator('#xk-gate-h')
   await expect(line).toBeFocused()
   await expect(line).toHaveCSS('font-weight', '600')

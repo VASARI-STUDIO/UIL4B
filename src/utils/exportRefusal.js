@@ -11,7 +11,7 @@ export const KIT_PAGE_CONTRAST_LINE = 'Some of your colours are too close on thi
 export const SLOW_LINE = 'Still working. This can take up to two minutes.'
 export const SLOW_AFTER_MS = 15_000
 // Why the button is counting down after a 429.
-export const LIMIT_LINE = 'You’ve made a lot of exports in a short time.'
+export const LIMIT_LINE = 'Nothing was downloaded yet. Your choices are kept.'
 
 /**
  * What a refused server answer says and does. A 403 pro-required is the Pro gate for a Pro kit; for the free kit it is a plan-check
