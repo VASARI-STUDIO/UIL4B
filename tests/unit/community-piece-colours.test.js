@@ -1,4 +1,4 @@
-// A piece's "Open in Palette Builder" carries its colours. Without them the builder opens on a random palette.
+// A piece's "Open in Palette" carries its colours. Without them the builder opens on a random palette.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'

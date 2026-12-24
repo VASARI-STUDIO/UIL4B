@@ -3,7 +3,7 @@
 // Journeys:
 //   1. A tile opens its own page: title, the maker, the facts, a Sample label,
 //      and the browser's Back lands on the hub with the whole grid.
-//   2. An export piece offers "Open in Palette Builder"; a photo piece offers
+//   2. An export piece offers "Open in Palette"; a photo piece offers
 //      Save instead (there is nothing to open it in).
 //   3. The maker's name goes to their profile; the Community link goes back to
 //      the hub.
@@ -13,7 +13,7 @@
 //
 // MUTATION (restore after each; written, not yet run: see the hand-over):
 //   CommunityPiece.jsx: change the `primary` test to `inspiration ? <Link ...Palette Builder> : <button Save>`
-//       -> "2. an export piece offers Open in Palette Builder; the facts carry no photo credit"
+//       -> "2. an export piece offers Open in Palette; the facts carry no photo credit"
 //   CommunityPiece.jsx: remove the `cm-d-sample` paragraph
 //       -> "1. a tile opens its own page"
 //   pieceActions.js: point `pieceHref` at `/community?piece=${piece.id}`
@@ -49,12 +49,12 @@ test.describe('Community piece page', () => {
     await expect(page.getByRole('list', { name: 'Showcase pieces' }).getByRole('article')).toHaveCount(SHOWCASE_PIECES.length)
   })
 
-  test('2. an export piece offers Open in Palette Builder; a photo offers Save', async ({ page }) => {
+  test('2. an export piece offers Open in Palette; a photo offers Save', async ({ page }) => {
     watch(page, 'a visitor choosing what to do with a piece')
     await go(page, `/community/${EXPORT.id}`)
     // MUTATION: swap the two branches of `primary` in CommunityPiece.jsx and this fails.
-    const open = page.getByRole('link', { name: 'Open in Palette Builder' }).first()
-    await expect(open, '2. an export piece offers Open in Palette Builder; a photo offers Save').toBeVisible()
+    const open = page.getByRole('link', { name: 'Open in Palette' }).first()
+    await expect(open, '2. an export piece offers Open in Palette; a photo offers Save').toBeVisible()
     // BREAK: go back to a square with its value on hover only and a touch screen shows none.
     await expect(page.locator('.cm-swatches li'), 'every colour\'s value is on the page').toHaveText(EXPORT.colours)
     await expect(open, 'the link carries the piece\'s colours').toHaveAttribute('href', paletteBuilderUrl(EXPORT.colours))
@@ -68,7 +68,7 @@ test.describe('Community piece page', () => {
     watch(page, 'a visitor taking a piece\'s colours into the builder')
     for (const piece of SHOWCASE_PIECES) {
       await go(page, `/community/${piece.id}`)
-      const open = page.getByRole('link', { name: 'Open in Palette Builder' })
+      const open = page.getByRole('link', { name: 'Open in Palette' })
       if (piece.colours) {
         await expect(open.first(), piece.id).toHaveAttribute('href', paletteBuilderUrl(piece.colours))
       } else {
@@ -77,7 +77,7 @@ test.describe('Community piece page', () => {
       }
     }
     await go(page, `/community/${EXPORT.id}`)
-    await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+    await page.getByRole('link', { name: 'Open in Palette' }).first().click()
     await expect(page).toHaveURL(/\/create\/palette/)
     await expect(page.locator('.plb-col .plb-hex'), 'the builder shows the piece\'s colours, in order').toHaveText(EXPORT.colours.map((hex) => new RegExp(hex.replace('#', ''), 'i')))
   })
@@ -91,7 +91,7 @@ test.describe('Community piece page', () => {
 
     await page.getByRole('link', { name: 'Community', exact: true }).first().click()
     await expect(page).toHaveURL(/\/community$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Community Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Community', exact: true })).toBeVisible()
   })
 
   test('4. a link to a piece that is not there says so and offers the way back', async ({ page }) => {

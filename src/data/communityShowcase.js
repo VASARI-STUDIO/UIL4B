@@ -60,7 +60,7 @@ function piece(id, title, look, image, kind, topic, madeIn, alt) {
 export const SHOWCASE_PIECES = Object.freeze([
   piece('uil4b-foundry-cover', 'Brand guide cover', 'foundry', kitPage('uil4b-foundry', 1), 'Brand guide', 'Branding', 'Brand Kit',
     'UI L4B brand guide cover in the Foundry kit'),
-  piece('uil4b-palette', 'Colour palette', 'toolbook', render('brandkit-palette'), 'Palette', 'Branding', 'Palette Builder',
+  piece('uil4b-palette', 'Colour palette', 'toolbook', render('brandkit-palette'), 'Palette', 'Branding', 'Palette',
     'UI L4B colour page, L4B Blue, Ink, Ivory and White with their values'),
   piece('uil4b-kit-screen', 'Kit screen', 'toolbook', render('kit-screen-light'), 'UI kit', 'Dashboard', 'Brand Kit',
     'A UI L4B screen built from its own UI kit'),
@@ -72,7 +72,7 @@ export const SHOWCASE_PIECES = Object.freeze([
     'UI L4B typefaces page in the Foundry kit'),
   piece('uil4b-book-screen', 'Brand book', 'toolbook', render('book-screen'), 'UI kit', 'Landing', 'Brand Kit',
     'UI L4B brand book page from the Toolbook kit'),
-  piece('uil4b-fieldwork-palette', 'Colour fields', 'fieldwork', kitPage('uil4b-fieldwork', 15), 'Palette', 'Branding', 'Palette Builder',
+  piece('uil4b-fieldwork-palette', 'Colour fields', 'fieldwork', kitPage('uil4b-fieldwork', 15), 'Palette', 'Branding', 'Palette',
     'UI L4B colour page in the Fieldwork kit'),
   piece('uil4b-style-guide', 'Style guide', 'toolbook', render('uil4b-style-guide'), 'Brand guide', 'Branding', 'Brand Kit',
     'UI L4B style guide page, portrait'),

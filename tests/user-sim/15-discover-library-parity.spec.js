@@ -518,7 +518,7 @@ test.describe('the Palette Library carries the brand systems', () => {
     // not about a page that has stopped linking anywhere.
     await page.locator(OPEN_TILE).first().getByRole('button', { name: /^Preview / }).click()
     const preview = page.getByRole('dialog')
-    await expect(preview.getByRole('link', { name: 'Open in Palette Builder' })).toHaveAttribute('href', /^\/create\/palette\?c=/)
+    await expect(preview.getByRole('link', { name: 'Open in Palette' })).toHaveAttribute('href', /^\/create\/palette\?c=/)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
