@@ -62,7 +62,8 @@ test('no toolbar button is cut off on the status colours page in the walkthrough
   for (const width of [320, 360, 390, 399, 400, 402, 412, 430, 479, 480, 559, 560, 600, 767, 768, 820]) {
     await page.setViewportSize({ width, height: 664 })
     await expect.poll(() => save.evaluate(el => Math.ceil(el.getBoundingClientRect().right) <= innerWidth), `inside the screen at ${width}`).toBe(true)
-    expect(await save.evaluate(el => el.getBoundingClientRect().width), `wide enough to tap at ${width}`).toBeGreaterThanOrEqual(44)
+    // Polled: crossing 768 swaps the row that holds the button, and a button that has just left measures 0 wide.
+    await expect.poll(() => save.evaluate(el => el.getBoundingClientRect().width), `wide enough to tap at ${width}`).toBeGreaterThanOrEqual(44)
     await expect.poll(() => lands(save), `a tap lands at ${width}`).toBe(true)
     const cut = await page.locator('.tf-bar button, .sc-phone-actions button').evaluateAll((els) => els
       .filter((el) => el.checkVisibility({ visibilityProperty: true }))
