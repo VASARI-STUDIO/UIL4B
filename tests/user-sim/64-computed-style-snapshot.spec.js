@@ -540,7 +540,12 @@ async function openSettled(browser, route, width, selectors) {
     // full page (421 characters of chrome) and would be snapshotted as one.
     await go(page, route)
     // /plans keeps its comparison closed at rest; it is opened so its rows stay measured.
-    if (route === '/plans') await openComparison(page)
+    // Back at the top after the press, so the docked bar and the stuck head are measured at rest.
+    if (route === '/plans') {
+      await openComparison(page)
+      await page.mouse.move(0, 0)
+      await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
+    }
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {})
     // `fonts.ready` resolves before the Type Scale and Font Pair pages have asked for their
     // catalogue faces (it reads "loaded" ~270ms in, the request goes out ~240ms and lands ~800ms),
@@ -578,10 +583,11 @@ async function openSettled(browser, route, width, selectors) {
  * the Pro card beside it, so the computed value is the height the two cards'
  * text left over (204.125px in the baseline, 204.875px on an unchanged
  * stylesheet since). Below 768px the row's margin is an authored 24px, so
- * AUTO_FROM keeps that width compared. */
-const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'] }
+ * AUTO_FROM keeps that width compared. `.pa-price` is `margin-top: auto` from
+ * 1200, where the height left in the Pro head goes above the price. */
+const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'], '.pa-price': ['margin-top'] }
 /** The narrowest width at which a margin above is `auto`; narrower widths are still compared. */
-const AUTO_FROM = { '.hpl-freefoot': 768 }
+const AUTO_FROM = { '.hpl-freefoot': 768, '.pa-price': 1200 }
 
 const updated = {}
 
