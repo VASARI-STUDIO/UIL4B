@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
 import useMediaQuery from '../../hooks/useMediaQuery'
-import { crossRouteHashClick, salesHref } from './salesLinks'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import { BrandLockup } from '../BrandLogo'
 import '../../styles/pages/spectrum-chrome.css'
@@ -14,7 +13,7 @@ import '../../styles/pages/home-footer.css'
 //
 /// The design's composition, reproduced: the display handoff "Save time, and
 // save your mind." over the ink "Open the toolkit" pill, then link columns
-// headed in the UI sans (Tools / Project / Legal; the mono voice is retired), all in one auto-fit grid
+// headed in the UI sans (Tools / Legal; the mono voice is retired), all in one auto-fit grid
 // of 220px floors, and a mono baseline under a hairline carrying the copyright
 // line, "© 2026 UI L4B." (the year is computed).
 //
@@ -23,13 +22,11 @@ import '../../styles/pages/home-footer.css'
 //   · EXTRA COLUMNS: PRODUCT, LEARN AND SUPPORT. This is the one footer on every
 //     page, and the old app footer's destinations have to stay reachable
 //     (tests/unit/spectrum-structure.test.js holds that). The
-//     three drawn columns have no room for Discover, Plans, Learn, Principles
+//     drawn columns have no room for Discover, Plans, Learn, Principles
 //     or Community, so they sit in PRODUCT and LEARN; Help, Info and
 //     Feedback get their own SUPPORT column, with the old footer's heading and
 //     order, so a person looking for help finds it under that name. Both sit
 //     in the same style, before LEGAL.
-//   · ONE PLANS LINK. Product's /plans is the footer's only Plans link, so the
-//     Project column does not repeat it as a #plans anchor.
 //   · CREDITS SITS IN LEGAL, where Cookies was. There is no cookies page, so
 //     Cookies is dropped; /credits is a licence condition (the CC-BY icon sets
 //     and OFL faces ask for their notices to be reachable).
@@ -50,14 +47,6 @@ const TOOLS = [
   ['type', 'Type'],
   ['icons', 'Assets'],
   ['imagery', 'Imagery'],
-]
-
-// PROJECT — the design's three (1617-1619): sections of the sales page, by anchor.
-const PROJECT = [
-  ['#bookmarks', 'Bookmarks'],
-  ['#try', 'Try the tools'],
-  ['#exports', 'Exports'],
-  ['#examples', 'Examples'],
 ]
 
 // PRODUCT and LEARN: the destinations the drawn columns do not reach, sorted by
@@ -181,7 +170,6 @@ function Sky() {
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
 export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme }) {
   const year = new Date().getFullYear()
-  const { pathname } = useLocation()
   const { reducedMotion } = useAppearance() || {}
   const site = !inApp
   const footerRef = useRef(null)
@@ -222,20 +210,6 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 <li key={groupId}><NavLink to={categoryDestination(groupId)}>{label}</NavLink></li>
               ))}
             </Column>
-            {inApp && (
-              <Column heading="Project">
-                {PROJECT.map(([hash, label]) => {
-                  const href = salesHref(hash, pathname)
-                  return (
-                    <li key={hash}>
-                      {href.startsWith('#')
-                        ? <a href={href}>{label}</a>
-                        : <Link to={href} onClick={crossRouteHashClick(href)}>{label}</Link>}
-                    </li>
-                  )
-                })}
-              </Column>
-            )}
             <Column heading="Product">
               {PRODUCT.map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>

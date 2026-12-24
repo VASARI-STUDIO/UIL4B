@@ -1,7 +1,7 @@
 // Every visitor page closes with the same footer; pages inside the app keep the quiet one.
 //
-// MUTATION: in SpectrumFooter.jsx draw <Sky /> or the wordmark on `home` alone, or bring the Project column
-// back outside the app, and the visitor pages fail. Put an icon back in `.sp-footer-cta` and the plain-button
+// MUTATION: in SpectrumFooter.jsx draw <Sky /> or the wordmark on `home` alone, or add a column,
+// and the pages fail. Put an icon back in `.sp-footer-cta` and the plain-button
 // check fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -43,7 +43,7 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
       watch(page, 'someone working in their projects')
       await go(page, '/projects')
       const footer = page.getByRole('contentinfo')
-      await expect(footer.locator('.sp-footer-col-h').first()).toBeAttached()
+      await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Product', 'Learn', 'Support', 'Legal'])
       await expect(footer.locator('.sp-footer-say')).toHaveCount(0)
       await expect(footer.locator('.sp-footer-mark')).toHaveCount(0)
     })
