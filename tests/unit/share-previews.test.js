@@ -15,7 +15,6 @@ import { guideFor, shellContentFor } from '../../scripts/page-shell.mjs'
 import { applyPhoneBar } from '../../scripts/phone-bar-shell.mjs'
 import { privateShellMeta } from '../../scripts/private-shells.mjs'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
-import { compareCardFor } from '../../scripts/compare-copy.mjs'
 import { renderGuideBodies } from '../../scripts/guide-html.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -65,7 +64,7 @@ test('every public page has its own title and a description under 160 characters
 
 test('every page points at a card that exists at 1200x630', () => {
   for (const route of ROUTES) {
-    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route))
+    const card = route === '/home' ? HOME_CARD : (toolCardFor(route) || cardFor(route))
     const file = path.join(root, 'public', card.path ?? `previews/${card.file}`)
     assert.ok(existsSync(file), `${route}: ${file} is missing`)
     assert.deepEqual(sizeOf(file), [1200, 630], `${route}: ${file}`)
