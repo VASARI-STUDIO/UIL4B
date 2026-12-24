@@ -532,6 +532,8 @@
 .sc-picker-sheet--hue .cpk-instrument .cpk-hue::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: 10px; background: var(--sc-picker-colour, #fff); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .33); }
 .sc-picker-sheet--hue .cpk-instrument .cpk-hue::-moz-range-thumb { width: 18px; height: 18px; background: var(--sc-picker-colour, #fff); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .33); }
 .sc-picker-sheet .cpk-swatches { gap: 8px; }
+/* Five 44px colours end on the same line as the code field above them. */
+@media (min-width: 768px) { .sc-picker-sheet--hue .cpk-swatches.cpk-swatches { column-gap: min(8px, calc((100% - 220px) / 4)); } }
 .sc-picker-sheet .cpk-hex { text-transform: uppercase; }
 .sc-picker-sheet .cpk-chip { display: none; }
 .sc-picker-sheet--hue .cpk-swatches.cpk-swatches { max-width: none; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -594,7 +596,7 @@
 @media (min-width: 768px) and (pointer: coarse) { .sc .sc-role-picker:is(:focus-visible, :focus-within, [aria-expanded="true"]) { outline-offset: -4px; } }
 /* Here the picker covers the page's only Warning message, so it carries its own. */
 @media (min-width: 768px) and (max-width: 999px) { .sc-picker-sheet--hue .sc-picker-result--warning { display: flex; } .sc-picker-result--warning .sc-message-copy :is(b, span) { display: block; text-wrap: balance; } }
-@media (min-width: 768px) and (max-width: 999px) { .sc-editor { padding-left: 24px; } .sc-editor > .sc-editor-note { margin-right: -14px; text-wrap: balance; } .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-editor-summary { grid-area: 2 / 1 / 3 / -1; } }
+@media (min-width: 768px) and (max-width: 999px) { .sc-editor { padding-left: 24px; } .sc-editor > .sc-editor-note { margin-right: -14px; text-wrap: balance; } .sc-edit-code { margin-right: 0; } .sc .sc-edit-code > input { width: 96px; } .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-editor-summary { grid-area: 2 / 1 / 3 / -1; } }
 /* On a touch screen both rows are finger height, so the strip is taller at rest too and nothing moves. */
 @media (min-width: 768px) and (max-width: 1199px) and (pointer: coarse) {
   .sc-bottom { min-height: 96px; }
@@ -856,7 +858,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc > .sc-summary { padding-top: 6px; }
   /* The line sits in Your colour's own band, so the four colours get its height. */
   .sc > .sc-summary--short { position: relative; display: flex; align-items: center; height: 56px; margin: -56px 52px 0 124px; padding: 0; font-size: 13px; line-height: 17px; color: var(--sc-ink); pointer-events: none; }
-  .sc-summary--short button { pointer-events: auto; }
+  .sc .sc-summary--short .sc-vision-off { margin-block: -15px; padding-block: 15px; pointer-events: auto; }
   .sc .sc-brand:not(:has(.sc-brand-error)) input:not([type="color"]) { width: min(100%, 7.5ch); }
   .sc:has(.sc-brand-error) > .sc-summary--short { visibility: hidden; }
   .sc .sc-phone-actions { padding-block: 5px 5px; }
@@ -1008,7 +1010,8 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 @media (min-width: 380px) and (max-width: 767px) { .sc-preview-dialog .ps.ps--phone .ps-dock { padding-inline: 12px 16px; } }
 @media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: var(--s-1); padding-inline: var(--s-2); } }
 @media (max-width: 379.98px) { .stc .ps.ps--phone .ps-dock > .ps-quiet { width: 44px; padding-inline: 0; gap: 0; font-size: 0; justify-content: center; } }
-@media (max-width: 359.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 6px 4px; } }
+@media (max-width: 379.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 12px 0; gap: 2px; } }
+@media (max-width: 359.98px) { .sc-preview-dialog.stc .ss--phone .ss-rad { padding-inline: 11.5px; } }
 
 @media (max-width: 767px) {
   /* The "more" fade sits on the sheet's edge, not above its padding, where it crossed the swatches. */
