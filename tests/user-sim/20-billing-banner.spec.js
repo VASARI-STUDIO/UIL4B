@@ -148,6 +148,19 @@ test.describe('billing banner layout', () => {
     })
   }
 
+  test('on a page with no top bar the banner sits above the page’s own header', async ({ page }) => {
+    watch(page, 'someone back in onboarding on a phone with a failing card')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await signIn(page, { plan: 'pro', onboarded: false, subscription: failingCard() })
+    await go(page, '/onboarding')
+    await expect(page.locator('.bill-banner')).toBeVisible()
+    await expect(page.locator('.ob-bar')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      const card = document.querySelector('.bill-banner').getBoundingClientRect()
+      return card.top >= 0 && card.top <= 20 && document.querySelector('.ob-bar').getBoundingClientRect().top >= card.bottom
+    })).toBe(true)
+  })
+
   test('on a phone Tab reaches the banner straight after the skip link', async ({ page }) => {
     watch(page, 'a keyboard user on a small screen with a failing card')
     await page.setViewportSize({ width: 390, height: 664 })

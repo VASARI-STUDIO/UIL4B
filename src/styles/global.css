@@ -4298,10 +4298,12 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 /* On a phone, or where the browser's text size makes the screen that narrow, it is a card in the
    page: under the top bar, pushing the page down and covering nothing. The page already clears the
    bar itself, so the bottom margin gives that room back. */
-@media (max-width:47.9375em){
+@media (max-width:767px),(max-width:47.9375em){
   /* Over the page's own top padding, which the card hangs into, and under the bar and every sheet. */
   .bill-slot{display:flow-root;position:relative;z-index:30}
   .bill-banner{position:static;width:auto;margin:calc(var(--chrome-h) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(12px - var(--chrome-h)) max(16px,env(safe-area-inset-left,0px));box-shadow:none}
+  /* A page with no bar leaves no room for one. */
+  body:not(:has(.pnav)) .bill-banner{margin-block:12px}
 }
 @media (max-width:767px){
   /* A thumb gets 44px. The cross keeps its place: its larger box runs into the card's own padding. */
