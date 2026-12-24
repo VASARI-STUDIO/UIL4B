@@ -83,7 +83,10 @@ for (const width of [320, 360, 390]) {
         const all = [...foot.querySelectorAll('*')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
         for (const [el, size] of all) el.style.fontSize = `${size * 2}px`
         const links = [...foot.querySelectorAll('a, button')].map((el) => {
-          const text = document.createRange(); text.selectNodeContents(el)
+          // Words kept for a screen reader alone are never drawn, so they are not measured.
+          const text = document.createRange(), hidden = el.querySelector('.sr-only')
+          text.selectNodeContents(el)
+          if (hidden) text.setEndBefore(hidden)
           return [el.textContent.trim(), text.getBoundingClientRect()]
         }).filter(([, r]) => r.width)
         const out = links.filter(([, r]) => r.right > innerWidth || r.left < 0).map(([name]) => `${name} is cut off`)

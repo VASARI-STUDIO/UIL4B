@@ -205,6 +205,8 @@ test.describe('phone bar everywhere, 390', () => {
           const cs = getComputedStyle(el)
           if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed' || Number(cs.opacity) === 0) continue
           if (el.closest('.pnav-tabs,.pnav-sheet,[inert],[aria-hidden="true"],.pl-bar,.db-bar')) continue
+          // Text in a closed panel (hidden="until-found") has a box but is never drawn.
+          if (!el.checkVisibility()) continue
           const b = el.getBoundingClientRect()
           if (b.width < 2 || b.height < 2 || b.bottom > innerHeight + 4000) continue
           const text = el.children.length === 0 && el.textContent.trim().length > 0
