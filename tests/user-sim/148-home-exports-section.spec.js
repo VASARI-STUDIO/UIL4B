@@ -355,7 +355,7 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
     // Red if openAt stops starting the viewer on the page in view, or the viewer stops holding every page of the kit.
     await bookPage(page).click()
     await expect(viewer(page)).toBeVisible()
-    await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines · Pro$/)
+    await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines\s·\sPro$/)
     await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 25')
     await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 25, palette')
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
