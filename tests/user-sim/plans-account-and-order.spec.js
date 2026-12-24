@@ -20,35 +20,80 @@ const stub = (page, body = LIVE) => page.route('**/api/get-prices*', (route) => 
 const active = (extra) => ({ status: 'active', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false, ...extra })
 const pro = (page) => page.locator('.hpl-pro')
 
-test.describe('a Pro account sees the cadence it pays on', () => {
-  test('a monthly subscriber reads US$7 a month', async ({ page }) => {
+test.describe('a Pro account sees the plan it is on, and never a list price as its own', () => {
+  test('a monthly subscriber reads Monthly plan, whatever the page was last set to', async ({ page }) => {
     watch(page, 'a monthly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'monthly' }) })
-    await go(page, '/plans')
+    await go(page, '/plans?billing=yearly')
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
-    await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
-    await expect(pro(page).locator('.pa-per')).toHaveText('a month')
-    await expect(pro(page).locator('.pa-price')).not.toContainText(/yearly|US\$48/)
+    await expect(pro(page).locator('.pa-price')).toHaveText('Monthly plan')
+    await expect(pro(page).locator('.pa-pro-grid'), 'a list price was printed as this account’s charge').not.toContainText('US$')
+    await expect(pro(page).getByRole('link', { name: 'Manage plan' })).toBeVisible()
     await expect(pro(page).locator('.pa-slot'), 'a subscriber is shown terms to buy').toHaveCount(0)
   })
 
-  test('a yearly subscriber reads what they pay, US$48 a year', async ({ page }) => {
+  test('a yearly subscriber reads Yearly plan, whatever the page was last set to', async ({ page }) => {
     watch(page, 'a yearly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'yearly' }) })
-    await go(page, '/plans')
+    await go(page, '/plans?billing=monthly')
     await expectRendered(page)
 
     await expect(page.getByRole('heading', { level: 1 }), 'a subscriber is told to upgrade').toHaveText('You’re on Pro. Every kit and tool is yours.')
     await expect(page.locator('.pa-lead')).toHaveText(/^You have all four kits/)
-    await expect(pro(page).locator('.pa-amt')).toHaveText('US$48')
-    await expect(pro(page).locator('.pa-per')).toHaveText('a year')
+    await expect(pro(page).locator('.pa-price')).toHaveText('Yearly plan')
+    await expect(pro(page).locator('.pa-pro-grid'), 'a list price was printed as this account’s charge').not.toContainText('US$')
+    await expect(pro(page).getByRole('link', { name: 'Manage plan' })).toBeVisible()
   })
 
-  test('a Pro account whose cadence is unknown sees no price, only that Pro is active', async ({ page }) => {
+  const longDay = (page, ms) => page.evaluate((at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), ms)
+
+  test('someone on a trial reads when it ends, and no amount the record cannot back', async ({ page }) => {
+    watch(page, 'someone partway through a free trial')
+    await stub(page)
+    const ends = Date.now() + 5 * 86_400_000
+    await signIn(page, { plan: 'pro', subscription: active({ status: 'trialing', interval: 'yearly', trialEndsAt: ends, currentPeriodEnd: ends }) })
+    await go(page, '/plans')
+    await expectRendered(page)
+
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
+    await expect(pro(page).locator('.pa-price')).toHaveText(`Free until ${await longDay(page, ends)}`)
+    await expect(pro(page).locator('.pa-foot')).toHaveText('Your yearly plan is charged after the trial. Cancel any time before it ends.')
+    await expect(pro(page).locator('.pa-pro-grid'), 'a list price was printed as this account’s charge').not.toContainText('US$')
+  })
+
+  test('a trial with no recorded end date is still called a trial, and names no date', async ({ page }) => {
+    watch(page, 'someone on a trial whose record has no end date')
+    await stub(page)
+    await signIn(page, { plan: 'pro', subscription: active({ status: 'trialing', interval: 'yearly', trialEndsAt: null }) })
+    await go(page, '/plans')
+    await expectRendered(page)
+
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
+    await expect(pro(page).locator('.pa-price')).toHaveText('Yearly plan')
+    await expect(pro(page).locator('.pa-foot')).toHaveText('Your receipts are in Settings.')
+    await expect(pro(page).locator('.pa-pro-grid')).not.toContainText(/US\$|Free until|Invalid/)
+  })
+
+  for (const status of ['active', 'trialing']) {
+    test(`a cancelled plan (${status}) reads the date Pro ends, and no coming charge`, async ({ page }) => {
+      watch(page, 'someone who has cancelled and still has time left')
+      await stub(page)
+      const ends = Date.now() + 20 * 86_400_000
+      await signIn(page, { plan: 'pro', subscription: active({ status, interval: 'yearly', trialEndsAt: status === 'trialing' ? ends : null, currentPeriodEnd: ends, cancelAtPeriodEnd: true }) })
+      await go(page, '/plans')
+      await expectRendered(page)
+
+      await expect(pro(page).locator('.pa-price')).toHaveText(`Pro ends on ${await longDay(page, ends)}`)
+      await expect(pro(page).locator('.pa-foot')).toHaveText('Yearly plan. Your saved projects stay.')
+      await expect(pro(page).locator('.pa-pro-grid'), 'a cancelled plan was told it will be charged').not.toContainText(/US\$|Free until|charged/)
+    })
+  }
+
+  test('a Pro account whose cadence is unknown reads Pro plan and no price', async ({ page }) => {
     watch(page, 'a subscriber whose record names no cadence')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active() })
@@ -56,8 +101,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
-    await expect(pro(page).locator('.pa-amt'), 'a price was printed with no cadence to base it on').toHaveCount(0)
-    await expect(pro(page).locator('.pa-per')).toHaveCount(0)
+    await expect(pro(page).locator('.pa-price'), 'a cadence was guessed').toHaveText('Pro plan')
     await expect(pro(page).locator('.pa-pro-top')).not.toContainText(/US\$|billed/i)
     await expect(pro(page), 'an outage word reached a Pro account').not.toContainText('Unavailable')
   })
@@ -70,9 +114,8 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
-    await expect(pro(page)).not.toContainText(/Unavailable|Stripe|couldn’t load/)
-    await expect(pro(page).locator('.pa-amt')).toHaveCount(0)
-    await expect(pro(page).locator('.pa-per'), 'how often they pay is known without a price').toHaveText('Billed monthly.')
+    await expect(pro(page)).not.toContainText(/Unavailable|not loaded|Stripe|couldn’t load/)
+    await expect(pro(page).locator('.pa-price'), 'the plan is known without a price').toHaveText('Monthly plan')
   })
 })
 
@@ -103,7 +146,7 @@ test.describe('the comparison head offers checkout only for a live price on a Fr
     await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }))
     await go(page, '/plans')
     await expectRendered(page)
-    await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('Price not loaded')
     await expect(page.locator('a.pl-pill')).toHaveCount(0)
     await expect(page.locator('a[href*="/checkout"]')).toHaveCount(0)
   })
