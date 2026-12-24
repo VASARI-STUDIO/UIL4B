@@ -281,6 +281,7 @@ html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(i
 .ps--keyed .ps-grid .ps-key{width:100%;height:64px;border-radius:8px}
 .ps--keyed .ps-grid .ps-tab-n{display:block;font-size:14px;font-weight:500;line-height:18px}
 .ps--keyed .ps-grid .ps-tab.is-on{background:var(--v3-l2)}
+html[data-theme="dark"] .ps--keyed .ps-grid .ps-tab.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ps--keyed .ps-grid .ps-tab.is-on .ps-tab-n{font-weight:600}
 .ps--keyed .ps-grid .ps-tab small.ps-tab-2{display:block;font-size:12px;line-height:16px;color:var(--v3-sec)}
 .ps--keyed .ps-sheet .ps-more-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:48px;padding:0 var(--s-3)}
@@ -307,6 +308,7 @@ html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(i
 .ps--keyed .ps-rows .ps-tab-n{display:block;font-size:15px;line-height:20px}
 .ps--keyed .ps-rows .ps-tab small.ps-tab-2{display:block;font-size:13px;line-height:16px;color:var(--v3-sec)}
 .ps--keyed .ps-rows .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
+html[data-theme="dark"] .ps--keyed .ps-rows .ps-tab.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ps--keyed .ps-rows .ps-tab.is-on .ps-tab-n{font-weight:600}
 /* Footer note (opt-in): one line after the trace, only into leftover width; a phone shows it in the Colours sheet instead. */
 .ps-fnote{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}

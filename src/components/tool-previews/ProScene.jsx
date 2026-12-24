@@ -79,14 +79,18 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
   const { currency, loaded } = useProPrice()
   const { prices } = usePrices()
   const { cta, terms } = proOffer({ prices, currency, loaded })
-  const piece = scene.piece && !noPiece
+  const piece = Boolean(scene.piece)
   return (
-    <section className="psc-offer" data-piece={Boolean(piece)} aria-labelledby="psc-offer-title">
-      {piece && <ProPiece src={scene.piece} colors={colors} onStills={onStills} onFail={onNoPiece} />}
+    <section className="psc-offer" data-piece={piece} aria-labelledby="psc-offer-title">
+      {piece && !noPiece && <ProPiece src={scene.piece} colors={colors} onStills={onStills} onFail={onNoPiece} />}
+      {/* It never came: the row's own small picture keeps its place, so no button moves under a finger. */}
+      {piece && noPiece && <div className="psc-piece psc-piece-art" aria-hidden="true"><ProSceneKey colors={colors} art={scene.art} /></div>}
       <div className="psc-words">
-        {piece && <div className="psc-chips" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
-        <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
-        <p>{scene.line}</p>
+        <div className="psc-say">
+          {piece && <div className="psc-chips" aria-hidden="true">{colors.map((c, i) => <i key={i} style={{ background: c }} />)}</div>}
+          <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
+          <p>{scene.line}</p>
+        </div>
         <Link className="psc-btn" to="/plans">{cta}</Link>
         <p className="psc-terms">{terms.split(/(?<=\.) (?=Cancel)/).map((s, i) => <span key={s}>{i ? ' ' : ''}<span>{s}</span></span>)}</p>
         <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
@@ -95,14 +99,17 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
   )
 }
 
-/** The scene list's small picture: a printed bag in the visitor's own colours, flat like its neighbours. */
-export function ProSceneKey({ colors }) {
+// A picture on a wall, for a row that brings no drawing of its own.
+const PLAIN_ART = ['M9 6h22v18H9z', 'M9 24v-4l6-6 5 5 4-4 7 7v2z']
+
+/** The scene list's small picture, flat like its neighbours: two shapes in the visitor's own colours. */
+export function ProSceneKey({ colors, art = PLAIN_ART }) {
   const [primary, , , light, dark] = colors
   return (
     <svg className="ps-key-art ps-key-pro" viewBox="0 0 40 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <path fill={dark} d="M0 0h40v30H0z" />
-      <path fill={primary} d="M12.5 6.5h15L29 26a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" />
-      <path fill={light} d="M11.8 5h16.4v2.6H11.8zM17.6 12h1.8v16h-1.8zM20.8 12h1.8v16h-1.8z" />
+      <path fill={primary} d={art[0]} />
+      <path fill={light} d={art[1]} />
     </svg>
   )
 }

@@ -3,12 +3,13 @@
 // A row is a name, one line and the address of a still only 64 px wide. The scene itself (its page, artwork and photos) is not in this repository or this
 // bundle: a Pro account asks GET /api/ai?proAsset=scene&id=<id> for it (hooks/useProScene.js).
 //
-//   { id: '<tool>-<name>', name, line2, line, still, stillPhone?, width, height, oneTheme?, piece?, title?, mockups? }
+//   { id: '<tool>-<name>', name, line2, line, still, stillPhone?, width, height, oneTheme?, piece?, title?, mockups?, art? }
 //
 // `oneTheme` is for a photographed scene that has one light, so no Light and Dark switch.
 // `stillPhone` is an upright still for phones.
 // `piece` is a page that draws one object from the scene in the visitor's colours, shown with the offer.
 // `title` is the offer's heading; without one it is the scene's name.
+// `art` is two SVG paths for the row's small picture; without it the row shows a plain one.
 // `mockups` is how many products the scene shows; the Plans page adds them up (config/planFacts.js).
 // `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes both.
 const PRO_SCENES = { palette: [] }

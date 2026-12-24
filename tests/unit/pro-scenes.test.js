@@ -14,11 +14,18 @@ const ROOT = path.resolve(import.meta.dirname, '../..')
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])) : [])
 
 test('a listed scene carries only its name, lines, size and still', () => {
-  const allowed = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'pro', 'group'])
+  const allowed = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'art', 'pro', 'group'])
   for (const scene of proScenesFor('palette')) {
     assert.deepEqual(Object.keys(scene).filter((k) => !allowed.has(k)), [], scene.id)
     for (const still of [scene.still, scene.stillPhone].filter(Boolean)) assert.match(still, /^\/scene-stills\/[a-z0-9-]+\.webp$/)
   }
+})
+
+test('the Pro list keeps its order on phones and computers, whether or not a scene is listed', async () => {
+  const { proRows } = await import('../../src/config/planFacts.js')
+  const order = (phone) => proRows({ phone }).map((r) => r.id).filter((id) => id !== 'mockups' && id !== 'prompts')
+  assert.deepEqual(order(true), ['white-label', 'export-themes', 'export-documents', 'ai', 'icon-tools', 'icon-packs', 'colour-systems', 'library', 'saves'])
+  assert.deepEqual(order(false), ['white-label', 'export-themes', 'export-documents', 'icon-packs', 'icon-tools', 'ai', 'colour-systems', 'library', 'saves'])
 })
 
 test('the Plans page names the mockups only once a scene is listed', async () => {

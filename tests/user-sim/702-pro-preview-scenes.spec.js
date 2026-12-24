@@ -222,13 +222,13 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
       const paint = document.createElement('canvas').getContext('2d')
       paint.drawImage(still, 0, 0, 1, 1)
       const ground = '#' + [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')
-      return { ground, off: Math.abs((card.top + card.bottom) - (cover.top + cover.bottom)) / 2, spill, outside: Math.max(card.bottom - cover.bottom, cover.top - card.top, card.right - cover.right), scrolls: words.scrollHeight - words.clientHeight, area: Math.min(piece.width, piece.height) }
+      return { ground, off: Math.abs((card.top + card.bottom) - (cover.top + cover.bottom)) / 2, spill, outside: Math.max(card.bottom - cover.bottom, cover.top - card.top, card.right - cover.right), scrolls: Math.max(...[words, el.querySelector('.psc-say')].map((n) => n.scrollHeight - n.clientHeight)), area: Math.min(piece.width, piece.height) }
     })
     expect(out.spill, 'every word and button is inside the card').toBeLessThanOrEqual(0)
     expect(out.outside, 'the card is inside the stage').toBeLessThanOrEqual(0)
     expect(out.off, 'the card is in the middle of the stage').toBeLessThanOrEqual(1)
     expect(out.ground, 'the blurred still is in the colours of the palette').toBe((await offer.locator('.psc-chips i').first().evaluate((el) => '#' + getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join(''))))
-    expect(out.scrolls, 'nothing to scroll').toBeLessThanOrEqual(1)
+    expect(out.scrolls, 'nothing to scroll, so no fade').toBe(0)
     expect(out.area, 'the piece is big enough to read').toBeGreaterThanOrEqual(width >= 360 && width < 768 && height >= 660 ? 220 : 110)
     await expect(offer.getByRole('heading', { name: PIECE.title })).toBeVisible()
     // The open row is whole in the scene list, not cut by its edge.
@@ -242,7 +242,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
   })
 }
 
-for (const [width, height] of [[1440, 900], [768, 1024], [390, 664], [320, 568]]) {
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const dialog = await setupPiece(page)
@@ -251,17 +251,20 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 664], [320, 568]]
       for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
-    if (width === 768) {
+    if (height >= 768) {
       const [c, no, piece] = await Promise.all([card, card.locator('.psc-no'), card.locator('.psc-piece')].map((l) => l.boundingBox()))
-      expect(piece.height, 'the piece is still a picture').toBeGreaterThanOrEqual(150)
+      expect(piece.height, 'the piece is still a picture').toBeGreaterThanOrEqual(240)
       expect(no.y + no.height, 'Not now is in view without a scroll').toBeLessThanOrEqual(c.y + c.height)
     }
     const wide = await card.locator('.psc-words').evaluate((el) => el.scrollWidth - el.clientWidth)
     expect(wide, 'nothing runs off the side').toBeLessThanOrEqual(0)
+    if (width >= 1440) expect((await card.boundingBox()).width, 'the card widens for large text').toBeGreaterThan(700)
     // Nothing sits on top of the line above it.
     const gaps = await card.locator('.psc-words').evaluate((el) => {
-      const kids = [...el.children].filter((n) => n.getClientRects().length)
-      return kids.slice(1).map((n, i) => { const r = document.createRange(); r.selectNodeContents(kids[i]); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom) })
+      const say = el.querySelector('.psc-say')
+      const under = (list) => { const kids = list.filter((n) => n.getClientRects().length); return kids.slice(1).map((n, i) => { const r = document.createRange(); r.selectNodeContents(kids[i]); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom) }) }
+      const rest = [...el.children].slice(1)
+      return [...under([...say.children]), ...under(rest), Math.round(rest[0].getBoundingClientRect().top - say.getBoundingClientRect().bottom)]
     })
     expect(Math.min(...gaps), 'gaps between the lines').toBeGreaterThanOrEqual(0)
     for (const sel of ['.psc-terms', '.psc-no']) {
@@ -278,6 +281,7 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
     const dialog = await setupPiece(page, { mockups: 7 })
     await dialog.locator('.psc-btn').click()
     await expect(page).toHaveURL(/\/plans$/)
+    if (width < 768) await page.getByRole('button', { name: /^Show all \d+ Pro features$/ }).first().click()
     const row = page.getByText('Seven mockups in your colours, inside the Palette preview.').locator('visible=true')
     await expect(row).toHaveCount(1)
     await expect(page.getByText('Premium mockups', { exact: true }).locator('visible=true')).toHaveCount(1)
@@ -303,6 +307,17 @@ test('pressing the open row while it is half hidden brings all of it into view',
   const at = await row.boundingBox()
   await page.mouse.click(at.x + at.width / 2, at.y + 10)
   await expect.poll(hidden).toBeLessThanOrEqual(0)
+})
+
+test('a Pro row says Pro and shows a lock without Pro, and a free row does neither', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await setup(page, {})
+  const dialog = await openPreview(page)
+  const mine = dialog.getByRole('tab', { name: /Sample scene/ })
+  const tag = mine.locator('.ps-tab-pro')
+  await expect(tag).toHaveText('Pro')
+  await expect(tag.locator('svg')).toBeVisible()
+  await expect(dialog.getByRole('tab').first().locator('.ps-tab-pro')).toHaveCount(0)
 })
 
 test('Not now goes back to the free scene, and the keyboard stays in the preview', async ({ page }) => {
@@ -348,11 +363,22 @@ test('the offer has one focus mark, and its outline stops turning', async ({ pag
   await expect.poll(mark).toEqual({ outline: 'solid', ring: 'none', turns: '1' })
 })
 
+test('a piece that never comes leaves its place filled, and no button moves', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  const offer = (await setupPiece(page)).locator('.psc-offer')
+  await expect(offer.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+  const there = await offer.locator('.psc-no').boundingBox()
+  const gone = (await setupPiece(page, { piece: 404 })).locator('.psc-offer')
+  await expect(gone.locator('.psc-piece-art svg')).toBeVisible()
+  const now = await gone.locator('.psc-no').boundingBox()
+  expect(Math.abs(now.y - there.y)).toBeLessThanOrEqual(1)
+})
+
 test('without the piece the offer still stands, and without a price it promises no trial', async ({ page }) => {
   const dialog = await setupPiece(page, { piece: 404, prices: false })
-  const offer = dialog.locator('.psc-offer[data-piece="false"]')
+  const offer = dialog.locator('.psc-offer')
   await expect(offer.getByRole('heading', { name: PIECE.title })).toBeVisible()
-  await expect(offer.locator('.psc-piece')).toHaveCount(0)
+  await expect(offer.locator('.psc-piece iframe')).toHaveCount(0)
   await expect(offer.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
   await expect(offer).not.toContainText(/trial|\$/)
 })

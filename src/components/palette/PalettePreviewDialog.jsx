@@ -162,7 +162,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
           onDevice={(d) => onChange({ device: d })}
           medium={fixed ? scene.medium : scene.id === 'card' ? (devicePhone ? cardPhoneSize : '1200 × 630') : scene.desktopOnly ? `${viewport.width} px` : undefined}
           subtitle={scene.id === 'card' && devicePhone ? `Social card, ${cardPhoneSize}` : scene.subtitle}
-          renderKey={(s) => (s.pro ? <ProSceneKey colors={Object.values(slotColours(seen(colors)))} /> : <SceneKey id={s.id} t={t} />)}
+          renderKey={(s) => (s.pro ? <ProSceneKey art={s.art} colors={Object.values(slotColours(seen(colors)))} /> : <SceneKey id={s.id} t={t} />)}
           sceneId={scene.id}
           sceneName={scene.name}
           onScene={(id) => onChange({ scene: id })}

@@ -343,7 +343,7 @@ const PRO_ROW_ORDER = Object.freeze([
 ])
 // The AI row is lifted into the rows shown before the phone's "Show all".
 const PRO_ROW_ORDER_PHONE = Object.freeze([
-  'white-label', 'export-themes', 'mockups', 'ai', 'export-documents', 'icon-tools',
+  'white-label', 'export-themes', 'export-documents', 'ai', 'mockups', 'icon-tools',
   'icon-packs', 'colour-systems', 'library', 'prompts', 'saves',
 ])
 
