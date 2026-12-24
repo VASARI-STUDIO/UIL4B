@@ -402,13 +402,13 @@ test.describe('phone at 390 (touch)', () => {
     })
   }
 
-  test('footer: two columns of links, every link a 44px target', async ({ browser }) => {
+  test('footer: every link and every row that opens is a 44px target', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/privacy' })
     const footer = page.locator('footer.sp-footer')
     await footer.scrollIntoViewIfNeeded()
-    // The Legal column is hidden on a phone (its links sit in the baseline row), so a zero-height box is not a target.
-    const hs = (await footer.locator('.sp-footer-links a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))).filter((h) => h > 0)
-    expect(hs.length).toBeGreaterThan(5)
+    for (const row of await footer.locator('.sp-fold h3 button').all()) await row.tap()
+    const hs = await footer.locator('.sp-footer-links :is(a, button)').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))
+    expect(hs.length).toBeGreaterThan(15)
     for (const h of hs) expect(h).toBeGreaterThanOrEqual(43.5)
     await ctx.close()
   })

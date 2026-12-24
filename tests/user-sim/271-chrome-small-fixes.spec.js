@@ -96,7 +96,8 @@ test.describe('1 · the floating Feedback button on a narrow mouse window', () =
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
-    // The footer's "Send feedback" link goes to the feedback page, which holds the form.
+    // The footer's "Send feedback" link, under Community at this width, goes to the feedback page, which holds the form.
+    await page.locator('footer.sp-footer').getByRole('button', { name: 'Community' }).click()
     const link = page.locator('footer.sp-footer').getByRole('link', { name: 'Send feedback' })
     await link.scrollIntoViewIfNeeded()
     await link.click()
@@ -106,9 +107,9 @@ test.describe('1 · the floating Feedback button on a narrow mouse window', () =
 })
 
 test.describe('2 · the footer content is one centred column on a wide monitor', () => {
-  // The V3 footer (SpectrumFooter) caps its content at 1400px. /plans draws the same footer, so it is not listed twice.
+  // The V3 footer (SpectrumFooter) caps its content at 1336px plus a 52px margin each side. /plans draws the same footer, so it is not listed twice.
   for (const route of ['/learn', '/learn/help', '/privacy']) {
-    test(`${route}: at 1920 the footer content is capped at 1400px, centred`, async ({ page }) => {
+    test(`${route}: at 1920 the footer content is capped at 1440px, centred`, async ({ page }) => {
       watch(page, 'someone on a wide monitor')
       await page.setViewportSize({ width: 1920, height: 1080 })
       await go(page, route)
@@ -116,7 +117,7 @@ test.describe('2 · the footer content is one centred column on a wide monitor',
         const r = el.getBoundingClientRect()
         return { left: r.left, right: r.right, width: r.width, viewport: document.documentElement.clientWidth }
       })
-      expect(Math.round(box.width), `footer content is ${box.width}px wide`).toBe(1400)
+      expect(Math.round(box.width), `footer content is ${box.width}px wide`).toBe(1440)
       expect(Math.abs(box.left - (box.viewport - box.right)),
         `footer content is off-centre: ${box.left}px left, ${box.viewport - box.right}px right`).toBeLessThanOrEqual(1)
     })

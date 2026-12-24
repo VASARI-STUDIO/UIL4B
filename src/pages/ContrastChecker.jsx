@@ -12,6 +12,7 @@ import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandof
 import { failuresFirstGroups, roleName, worstFailingPair } from '../utils/contrastStrip'
 import { useTheme } from '../contexts/ThemeContext'
 import ContrastPreviewDialog from '../components/tool-previews/contrast/ContrastPreviewDialog.jsx'
+import { loadSceneFonts } from '../components/tool-previews/contrast/scenes/sceneParts.js'
 import { applyFixToPalette, columnOfColour, pushPaletteHistory, tintFix, undoFixOnPalette } from '../utils/contrastFixes'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
 import { readTypedColour, stillTyping } from '../utils/typedColour'
@@ -247,6 +248,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           portal={sheet}
           popClassName={`cc-pop${sheet ? ' cc-picker-sheet' : ''}`}
           closeX
+          keepTyped
           headNote={result}
           // Back closes the sheet with focus still inside it, so it goes back to the button.
           onClose={() => requestAnimationFrame(() => {
@@ -615,7 +617,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const chosenName = target === 'text' ? 'Text' : 'Background'
   // The picker can cover the sample and the result, so its heading carries the result.
   // A phone's sheet covers every sample, so there it shows the pair itself.
-  const pickerResult = <span className="cc-picker-result">{phone && <span className="cc-picker-pair" style={{ color: fg, backgroundColor: bg }} aria-hidden="true">Aa</span>}<ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b>{phone && ` ${verdict.brief}`}</span>
+  const pickerResult = <span className="cc-picker-result">{phone && <span className="cc-picker-pair" style={{ color: fg, backgroundColor: bg }} aria-hidden="true">Aa</span>}<ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b><span className="cc-picker-level">{` ${verdict.brief}`}</span></span>
   const editField = (
     <HexField
       key={target}
@@ -711,11 +713,11 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
       <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
-      {phone && roomForPreview && <FrameButton className="cc-preview" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
+      {phone && roomForPreview && <FrameButton className="cc-preview" onPointerDown={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
       {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
       {!phone && <>
-        <FrameButton kind="out" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
+        <FrameButton kind="out" onPointerEnter={loadSceneFonts} onFocus={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
         {copyCodes}
       </>}
     </>
@@ -778,8 +780,8 @@ export default function ContrastChecker({ onCopy, toast }) {
       </Dialog>
       <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog tf-outline">
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
-        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.</p>
-        <p><strong>Large text</strong> is 24&nbsp;px and up, or 18.66&nbsp;px bold and up.</p>
+        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI&nbsp;parts have no AAA&nbsp;level.</p>
+        <p><strong>Large text</strong> starts at 24&nbsp;px, or 18.66&nbsp;px bold.</p>
         <a href="/learn/colour-contrast" target="_blank" rel="noopener">How contrast is measured<ToolIcon name="arrow-square-out" size={14} /><span className="sr-only"> (opens in a new tab)</span></a>
       </Dialog>
       {dialogOpen && <ContrastPreviewDialog fg={fg} bg={bg} ratio={ratio} initialTheme={previewTheme} paletteColors={context ? design?.palette?.colors : null} onClose={closeDialog} />}

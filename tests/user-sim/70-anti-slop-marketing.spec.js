@@ -205,7 +205,7 @@ test.describe('the Plans page reassurance lines', () => {
  * 07-public-shell-library-palette. */
 test.describe('the footer', () => {
   for (const route of ['/learn/help']) {
-    test(`${route} carries the handoff line and the toolkit button, no wordmark block and no tagline`, async ({ page }) => {
+    test(`${route} carries the handoff line, a plain toolkit button and the wordmark, and no tagline`, async ({ page }) => {
       // Was: "The operating workspace for building, validating and exporting
       // interface foundations." under the wordmark on every page, a tagline,
       // the kind of line since retired as AI slop, and a value claim typed outside positioning.js.
@@ -215,7 +215,8 @@ test.describe('the footer', () => {
 
       const footer = page.locator('footer.sp-footer')
       await expect(footer).toHaveCount(1)
-      await expect(footer.locator('.sp-footer-mark'), 'the wordmark block is for the front door only').toHaveCount(0)
+      await expect(footer.locator('.sp-footer-mark'), 'visitor pages share one footer').toHaveCount(1)
+      await expect(footer.locator('.sp-footer-cta svg'), 'the button is plain').toHaveCount(0)
       await expect(footer.locator('.app-footer-tagline'), 'the footer tagline is back').toHaveCount(0)
       await expect(footer.locator('.sp-footer-say')).toHaveText('Save time, and save your mind.')
       await expect(footer.getByRole('link', { name: /Open the toolkit/ })).toHaveAttribute('href', '/projects')

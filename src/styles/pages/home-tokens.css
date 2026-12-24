@@ -105,7 +105,6 @@ html:has(.spectrum-home) .skip-link:focus { outline-color: var(--hm-ink); }
    right arrow (--r, --e) turns 45deg anticlockwise. Keyboard focus turns it too.
    Reduced motion turns nothing; the arrow changes at once. */
 .spectrum :is(.sp-pill, .sp-cta, .sp-disc-cta):focus-visible :is(.sp-pill-icon, .sp-cta-icon) { transform: rotate(45deg); }
-.sp-footer .sp-footer-cta:focus-visible .sp-footer-cta-icon { transform: rotate(45deg); }
 .mi-go { display: inline-grid; place-items: center; transition: transform 320ms cubic-bezier(.25,1,.5,1); }
 @media (hover: hover) and (pointer: fine) {
   :hover > .mi-go { transform: rotate(45deg); }
@@ -121,10 +120,8 @@ html:has(.spectrum-home) .skip-link:focus { outline-color: var(--hm-ink); }
 :focus-visible > .mi-nx { transform: translateX(3px); }
 :active > .mi-nx { transform: translateX(5px); transition-duration: 100ms; }
 html[data-reduced-motion="true"] :is(.mi-go, .mi-nx) { transition: none; transform: none !important; }
-html[data-reduced-motion="true"] .spectrum :is(.sp-pill, .sp-cta, .sp-disc-cta):focus-visible :is(.sp-pill-icon, .sp-cta-icon),
-html[data-reduced-motion="true"] .sp-footer .sp-footer-cta:focus-visible .sp-footer-cta-icon { transform: none; }
+html[data-reduced-motion="true"] .spectrum :is(.sp-pill, .sp-cta, .sp-disc-cta):focus-visible :is(.sp-pill-icon, .sp-cta-icon) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) :is(.mi-go, .mi-nx) { transition: none; transform: none !important; }
-  html:not([data-reduced-motion="false"]) .spectrum :is(.sp-pill, .sp-cta, .sp-disc-cta):focus-visible :is(.sp-pill-icon, .sp-cta-icon),
-  html:not([data-reduced-motion="false"]) .sp-footer .sp-footer-cta:focus-visible .sp-footer-cta-icon { transform: none; }
+  html:not([data-reduced-motion="false"]) .spectrum :is(.sp-pill, .sp-cta, .sp-disc-cta):focus-visible :is(.sp-pill-icon, .sp-cta-icon) { transform: none; }
 }

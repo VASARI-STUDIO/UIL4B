@@ -371,6 +371,11 @@
 .ht-fn-pick:active { transform: scale(.97); }
 .ht-fn-tray { flex: none; margin: 16px 0; height: 36px; display: flex; align-items: center; gap: 8px; }
 .ht-fn-trn { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .86); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The picked families take two lines when they need them, the height of the buttons beside them. */
+@media (min-width: 768px) {
+  .ht-fn-tray .ht-fn-trn { line-height: 18px; white-space: normal; text-wrap: balance; }
+  @container (max-width: 459px) { .ht-fn-tray .ht-fn-trn { font-size: 13px; } }
+}
 .ht-fn-trn[data-empty="true"] { visibility: hidden; }
 .ht-fn-tray .ht-btn { color: rgba(var(--ink), .78); text-decoration: none; }
 .ht-fn-cmp { flex: 1 1 0; min-height: 0; margin-top: 16px; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); overflow: hidden; }

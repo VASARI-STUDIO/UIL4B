@@ -97,7 +97,7 @@ export default function Spectrum() {
       </main>
       </AutoplayOwner>
 
-      <SpectrumFooter toolkitTo="/projects" home fold={phone} />
+      <SpectrumFooter toolkitTo="/projects" home />
     </div>
   )
 }
