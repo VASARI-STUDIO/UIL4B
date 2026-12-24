@@ -41,7 +41,7 @@ export default function Docs({ steps, vars, theme, marks, layout }) {
   const { by: j } = resolveJobs(steps, JOBS)
   return (
     <Root vars={vars} theme={theme} marks={marks} layout={layout}
-      label="An API reference page from a made-up shipping data service, set on your type scale: a top bar, a nav, four heading levels, a parameter list, a code column with a request and a response, and a pager.">
+      label="An API reference page for a shipping data service, sample content set on your type scale: a top bar, a nav, four heading levels, a parameter list, a code column with a request and a response, and a pager.">
       <div className="tsd-d">
         <header className="tsd-d-top">
           <div className="tsd-d-topin">

@@ -93,7 +93,7 @@ export const PAGE_TITLES = {
   '/mobile': 'On mobile | UI L4B',
   '/tools': 'Tools: Colour, Type, Icons, Media and AI | UI L4B',
   '/checkout': 'Checkout | UI L4B',
-  '/community': 'Design Community: Share and Find Ideas | UI L4B',
+  '/community': 'Design Community: Sample Kits and Icons | UI L4B',
   '/feedback': 'Feedback | UI L4B',
   '/compare/coolors': 'Coolors Alternative for UI Work, Compared | UI L4B',
   '/compare/guideit': 'Guideit Alternative for Brand Guidelines | UI L4B',
@@ -159,7 +159,7 @@ export const PAGE_DESCRIPTIONS = {
   '/create/icons/groups': 'Sets of icons from multiple packs that follow a similar style and fit a theme or task. Recolour a whole set and export it in one go.',
   '/create/imagery': 'Image tools for the web. Convert and compress images, extract video frames, and calculate aspect ratios.',
   '/create/icons-emoji': 'Search icons and browse every emoji by category. Copy SVG or emoji to your clipboard instantly.',
-  '/discover': 'The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus community inspiration.',
+  '/discover': 'The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus sample brand kits.',
   '/discover/gradients': 'Browse curated gradients, copy the CSS, or open a complete gradient directly in the UI L4B Gradient Generator.',
   '/discover/palettes': 'Browse curated colour palettes, copy any swatch, or open a complete palette directly in the UI L4B Palette Builder.',
   '/learn': 'Reference guides on colour, typography, accessibility and psychology for people who build interfaces, with the thresholds, formulas and standards behind them.',
@@ -194,11 +194,10 @@ export const PAGE_DESCRIPTIONS = {
   // "follow you across devices", "follow the account" and "the message says
   // so" — none of them a person reaching another person.
   //
-  // The two claims that survive were checked rather than assumed. "Share
-  // designs" is real: the Submit a design dialog publishes to the shared review
-  // queue in utils/communityQueue.js. "Discover inspiration" is the twelve
-  // seeded entries the page renders and openly labels as seeded.
-  '/community': 'Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.',
+  // Every piece shown is a sample by UI L4B (data/communityShowcase.js). Work
+  // sent in goes to the review queue in utils/communityQueue.js and is not shown
+  // on this page, so the line promises a review and nothing more.
+  '/community': 'Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.',
   '/feedback': 'Share your feedback, report bugs, or request features for UI L4B. We read every submission.',
   '/compare/coolors': 'How UI L4B and Coolors differ. Coolors is a palette generator with apps and plugins. UI L4B adds type scales, tint scales and WCAG fixes in one site.',
   '/compare/guideit': 'Guideit makes brand guideline documents inside Adobe Illustrator. UI L4B is a browser toolkit for colour, type and exports. See which fits.',

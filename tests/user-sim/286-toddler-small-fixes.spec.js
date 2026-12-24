@@ -22,6 +22,10 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { readSeed, seedChip } from './palette-helpers.js'
+import { SHOWCASE_PIECES, isInspiration } from '../../src/data/communityShowcase.js'
+
+// Inspiration is offered only once a piece is in it.
+const KINDS_ON_OFFER = ['All', 'Kits', 'Exports', 'Icons', ...(SHOWCASE_PIECES.some(isInspiration) ? ['Inspiration'] : [])]
 
 const LOCKED_MSG = 'Every colour is locked. Unlock one to shuffle.'
 const HEX_HINT = 'Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().'
@@ -259,8 +263,10 @@ for (const width of [320, 390]) {
       await kind.tap()
       const menu = page.getByRole('menu', { name: 'Kind' })
       await expect(menu).toBeVisible()
-      const kinds = await menu.getByRole('menuitemradio').evaluateAll((els) => els.slice(0, 5).map((e) => e.textContent.trim()))
-      expect(kinds, 'every kind is reachable from the sheet').toEqual(['All', 'Kits', 'Exports', 'Icons', 'Inspiration'])
+      const kinds = await menu.getByRole('menuitemradio').evaluateAll((els) => els.map((e) => e.textContent.trim()))
+      expect(kinds.slice(0, KINDS_ON_OFFER.length), 'every kind is reachable from the sheet').toEqual(['All kinds', ...KINDS_ON_OFFER.slice(1)])
+      expect(new Set(kinds).size, 'two choices in the sheet have the same name').toBe(kinds.length)
+      expect(kinds.includes('Inspiration'), 'a kind with nothing in it is offered').toBe(KINDS_ON_OFFER.includes('Inspiration'))
       await menu.getByRole('menuitemradio', { name: 'Kits' }).tap()
       await expect(menu).toBeHidden()
       await expect(kind).toContainText('Kind: Kits')

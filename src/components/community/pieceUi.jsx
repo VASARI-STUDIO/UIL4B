@@ -77,7 +77,7 @@ export function PieceTile({ piece, saved, onSave, onOpenMenu, showMaker = true }
       </div>
       <h3 className="cm-tile-title">{piece.title}</h3>
       <p className="cm-tile-meta">
-        {showMaker && maker && <><Link to={`/u/${maker.handle}`} className="cm-maker-link">{maker.name}</Link>{' · '}</>}
+        {showMaker && maker && <><Link to={`/u/${maker.handle}`} className="cm-maker-link"><span className="cm-hit">{maker.name}</span></Link>{' · '}</>}
         {piece.kind}
         <span className="cm-sample"> · Sample</span>
       </p>

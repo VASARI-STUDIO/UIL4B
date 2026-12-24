@@ -1724,7 +1724,7 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
 .grd .grd-sheet {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
+  bottom: 0;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -1739,9 +1739,9 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
    edited keeps its true colours. */
 .grd .grd-scrim { position: fixed; inset: 0; z-index: 55; background: var(--scrim); }
 .grd:has(.grd-sheet) .grd-stage { position: relative; z-index: 56; }
-.grd .grd-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 60px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.grd .grd-sheet-t { margin: 0; padding: 0 var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
 .grd .grd-sheet-x {
-  position: absolute; top: var(--s-2); right: var(--s-2);
+  position: absolute; top: 4px; right: var(--s-2);
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
 }
@@ -1754,7 +1754,13 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--s-2) var(--s-4) var(--s-5);
+  scroll-padding-block-end: 40px;
+  padding: 0 var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
+}
+/* The bottom edge fades while there is more below it. */
+.grd .grd-sheet-body[data-more="true"] {
+  -webkit-mask-image: linear-gradient(to bottom, Canvas calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, Canvas calc(100% - 40px), transparent);
 }
 .grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; display: flex; flex-direction: column; }
 /* Sheet only: the selected stop's editor sits directly under the stop list; the lock note and the
@@ -1762,7 +1768,6 @@ html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-prev
 .grd .grd-sheet .grd-col, .grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) { display: contents; }
 .grd .grd-sheet .grd-selected-stop { order: 1; }
 .grd .grd-sheet .grd-lock-legend, .grd .grd-sheet .grd-paint { order: 2; }
-.grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > :not(.sr-only) { margin-inline: var(--s-4); }
 .grd .grd-sheet .grd-selected-stop { margin-block: var(--s-3); }
 @media (max-width: 767px) {
   /* The dock rides above the tab bar itself, so the page does not add the bar's height again. */

@@ -178,6 +178,10 @@
 /* ── Piece page ──────────────────────────────────────────────────────────── */
 .cm-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; font-size: 14px; color: var(--v3-sec); text-decoration: none; }
 .cm-back:hover { color: var(--v3-ink); }
+/* Small text links take a tap or click a little beyond their words. */
+.cm-hit, .cm-back { position: relative; }
+.cm-hit::before { content: ""; position: absolute; inset: 0 -6px -12px; }
+.cm-back::before { content: ""; position: absolute; inset: -4px 0; }
 .cm-detail { padding-top: 32px; }
 .cm-d-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .cm-d-render {
