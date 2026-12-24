@@ -242,7 +242,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
   })
 }
 
-for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
+for (const [width, height] of [[1440, 900], [768, 1024], [390, 664], [320, 568]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const dialog = await setupPiece(page)
@@ -251,6 +251,11 @@ for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
       for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
+    if (width === 768) {
+      const [c, no, piece] = await Promise.all([card, card.locator('.psc-no'), card.locator('.psc-piece')].map((l) => l.boundingBox()))
+      expect(piece.height, 'the piece is still a picture').toBeGreaterThanOrEqual(150)
+      expect(no.y + no.height, 'Not now is in view without a scroll').toBeLessThanOrEqual(c.y + c.height)
+    }
     const wide = await card.locator('.psc-words').evaluate((el) => el.scrollWidth - el.clientWidth)
     expect(wide, 'nothing runs off the side').toBeLessThanOrEqual(0)
     // Nothing sits on top of the line above it.
