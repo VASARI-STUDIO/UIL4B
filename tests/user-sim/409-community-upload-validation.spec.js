@@ -21,6 +21,7 @@
 //       -> "1. an empty upload names every missing thing"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { UPLOADS_OPEN } from '../../src/config/communityUploads.js'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -41,6 +42,7 @@ async function openUpload(page) {
 
 test.describe('Community Hub: form validation', () => {
   test('1. an empty upload names every missing thing and puts focus on the first', async ({ page }) => {
+    test.skip(!UPLOADS_OPEN, 'uploading is off: src/config/communityUploads.js')
     watch(page, 'a member pressing Upload with nothing filled in')
     const form = await openUpload(page)
     await form.getByRole('button', { name: 'Upload for review' }).click()
@@ -62,6 +64,7 @@ test.describe('Community Hub: form validation', () => {
   })
 
   test('2. a wrong type and a file over 5 MB are each refused with the reason; a good file clears it', async ({ page }) => {
+    test.skip(!UPLOADS_OPEN, 'uploading is off: src/config/communityUploads.js')
     watch(page, 'a member choosing the wrong file')
     const form = await openUpload(page)
     const input = form.locator('input[type="file"]')
@@ -81,6 +84,7 @@ test.describe('Community Hub: form validation', () => {
   })
 
   test('3. "Someone else made this" asks who made it and where it was found before it will go', async ({ page }) => {
+    test.skip(!UPLOADS_OPEN, 'uploading is off: src/config/communityUploads.js')
     watch(page, 'a member crediting someone else')
     const form = await openUpload(page)
     await form.locator('input[type="file"]').setInputFiles({ name: 'poster.png', mimeType: 'image/png', buffer: PNG })

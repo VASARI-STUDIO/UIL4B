@@ -37,11 +37,11 @@
 - [Guideit Alternative for Brand Guidelines](https://uil4b.com/compare/guideit): Guideit makes brand guideline documents inside Adobe Illustrator. UI L4B is a browser toolkit for colour, type and exports. See which fits.
 
 ## Browse
-- [Design Libraries: Palettes, Gradients and Buttons](https://uil4b.com/discover): The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus community inspiration.
+- [Design Libraries: Palettes, Gradients and Buttons](https://uil4b.com/discover): The UI L4B library of curated colour palettes, CSS gradients and copy-ready buttons, plus sample brand kits.
 - [Color Palette Ideas for UI Design](https://uil4b.com/discover/palettes): Browse curated colour palettes, copy any swatch, or open a complete palette directly in the UI L4B Palette Builder.
 - [CSS Gradient Library and Ideas](https://uil4b.com/discover/gradients): Browse curated gradients, copy the CSS, or open a complete gradient directly in the UI L4B Gradient Generator.
 - [CSS Button Library: Copy-Ready HTML and CSS](https://uil4b.com/discover/buttons): Ten button designs with hover, pressed, focus and disabled states. Copy the HTML and CSS free; edit size, corners and colour, and get an AI prompt, with Pro.
-- [Design Community: Share and Find Ideas](https://uil4b.com/community): Share your designs with the UI L4B community and browse community inspiration for colour, type and interface work.
+- [Design Community: Sample Kits and Icons](https://uil4b.com/community): Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.
 
 ## Plans
 - Free: 5 AI generations a day and 40 a month; every code copy, and one image download from each tool.

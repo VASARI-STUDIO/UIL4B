@@ -326,3 +326,17 @@ test('the export clauses deleted on 2026-09-15 are not quietly back', () => {
   assert.ok(!/export to CSS/i.test(INFO),
     'InfoCentre.jsx says "export to CSS" again — that clause was deleted because the CSS export is Soon')
 })
+
+/* ── Community shows samples: no page may promise that sent work is shown ───── */
+
+test('nothing says visitors can share or publish their work on Community while it shows only samples', () => {
+  const makers = [...new Set([...read('src/data/communityShowcase.js').matchAll(/handle: '([^']+)'/g)].map((m) => m[1]))]
+  assert.deepEqual(makers, ['uil4b'], 'members\' work is on show now: these words, and this check, can change')
+  const words = ['src/data/toolTree.js', 'src/data/toolIndex.js', 'src/data/routeMetaMap.js', 'src/pages/SiteMap.jsx',
+    'src/components/home/HomeProof.jsx', 'src/pages/Community.jsx', 'src/pages/CommunityProfile.jsx',
+    'scripts/shell-copy.mjs', 'public/llms.txt']
+  for (const file of words) {
+    // Mutation: put any of the old lines back.
+    assert.doesNotMatch(stripComments(read(file)), /Share your designs|submit your own|Share designs and|for everyone to use|Share and Find Ideas|community inspiration|exports and inspiration|shows here and in the libraries/i, file)
+  }
+})

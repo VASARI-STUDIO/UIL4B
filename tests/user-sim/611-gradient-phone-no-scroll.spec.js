@@ -58,7 +58,7 @@ for (const [w, h] of SCREENS) {
 // The sheet has no 340px floor: with it open at least 96px of the stage show above it (72px at 340 and
 // narrower), and its body scrolls inside. On the short screens the type bar and preview bar step aside while
 // it is open (html.grd-sheet-tight) and are back, with the stage at its closed height, once it closes.
-// Hand-checked from measurements: 320x568 sheet 200 / stage 104; 360x740 203/150; 390x560 200/96; 390x844 307/150.
+// Hand-checked from measurements: 320x568 sheet 333 / stage 104; 360x740 336/150; 390x560 333/96; 390x844 440/150.
 //
 // BREAK: put `--grd-sheet-max` back on its old floor in GradientGenerator.jsx (a 340px minimum instead of
 // `Math.min(sheetMax, avail - stageMin)`); the stage-room test goes red at 320x568 and 390x560. Drop the
@@ -105,7 +105,7 @@ for (const [w, h, floor] of FIT) {
 test.describe('Gradient dock behind the open sheet', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the dock is inert while the sheet is open, a tap on Copy does nothing, and it is live again after close', async ({ page }) => {
+  test('the dock is inert while the sheet is open, the sheet covers it, and it is live again after close', async ({ page }) => {
     watch(page, 'a designer tapping the dock behind the open sheet')
     await go(page, '/create/gradient')
     await expect(page.locator('.grd-sheet-pill')).toBeVisible()
@@ -114,11 +114,13 @@ test.describe('Gradient dock behind the open sheet', () => {
     await openGradientControls(page)
     await expect(dock).toHaveAttribute('inert', '')
     await expect(dock).toHaveAttribute('aria-hidden', 'true')
-    const box = await dock.locator('button', { hasText: /^Copy/ }).first().boundingBox()
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-    // The tap lands on the sheet's scrim, which closes the sheet (as a tap outside it always does); what
-    // matters is that Copy itself did not run.
-    await expect(page.locator('.grd-copy-done, [aria-label="Copied"]'), 'Copy did nothing').toHaveCount(0)
+    // The sheet stands over the dock, so a finger where Copy was meets the sheet, never Copy.
+    const met = await dock.locator('button', { hasText: /^Copy/ }).first().evaluate((el) => {
+      const b = el.getBoundingClientRect()
+      return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.grd-sheet')
+    })
+    expect(met, 'the sheet covers the dock').toBe(true)
+    await page.locator('.grd-sheet-x').tap()
     await expect(page.locator('.grd-sheet')).toHaveCount(0)
     await expect(dock).not.toHaveAttribute('inert', /.*/)
     await expect(dock).not.toHaveAttribute('aria-hidden', /.*/)

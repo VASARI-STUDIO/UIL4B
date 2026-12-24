@@ -5,6 +5,7 @@ import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 // rules this menu sits in.
 import '../../styles/deferred/colour.css'
 import '../../styles/deferred/save-share-menu.css'
+import scrollCue from '../../utils/scrollCue'
 
 // The Save or share menu the colour tools open from their toolbar's primary
 // button: name a project and save it, overwrite one, then Share and Export rows.
@@ -76,6 +77,9 @@ export default function SaveShareMenu({
       if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true })
     }
   }, [])
+
+  // Rows below the bottom edge fade there, so the last one never looks like the end.
+  useEffect(() => scrollCue(dialogRef.current), [])
 
   // A refused name sends the person back to the field to fix it.
   useEffect(() => {

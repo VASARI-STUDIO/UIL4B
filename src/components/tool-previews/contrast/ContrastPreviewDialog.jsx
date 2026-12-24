@@ -24,7 +24,7 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
-const NOTE = 'Sample content. Every brand here is made up.'
+const NOTE = 'Branding projects. Sample content.'
 const KEY = 'ctd-show-parts'
 const PRODUCT_GROUP = 'Product screens'
 const PLAIN_GROUP = 'Plain pages'

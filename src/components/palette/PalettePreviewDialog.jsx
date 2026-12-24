@@ -79,7 +79,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // sheet) so the one-row footer and the 44px phone info row never grow.
   const lift = roles ? liftNote(roles, scene, painted) : null
   const flag = worst.fails ? (worst.sentence || `${worst.name} ${worst.text} as text`) : { tone: 'ok', text: lift ? 'Primary lifted for text' : 'Brand colours pass as text' }
-  const note = fromRoles ? <>{scene.note || 'Kettlebird is a made-up brand.'}{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
+  const note = fromRoles ? <>{scene.note || 'Branding project: Kettlebird. Sample content.'}{NOTE_BRAND}<span role="status" className="pvd-lift">{lift}</span></> : NOTE
 
   // Device: the web scenes have a 390 layout as well as the 1280 one. `preview.device` is 'auto'
   // (Phone below 1024), 'desktop' or 'phone'. The card has no device switch: it is a fixed 1200 by 630

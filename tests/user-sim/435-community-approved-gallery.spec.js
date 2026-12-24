@@ -109,6 +109,7 @@ test.describe('community · approved work in the libraries', () => {
       'an approved palette leaves Your submissions').toHaveCount(0)
 
     const made = page.locator('#cm-tabpanel')
+    await expect(made.getByRole('heading', { level: 2, name: 'Made' })).toBeVisible()
     await expect(made.getByRole('list', { name: 'Approved work' }).getByText('Tidepool Set'),
       "the approved palette is listed under Made on the owner's profile").toBeVisible()
     await expect(made.getByRole('list', { name: 'Approved work' }).getByText('Harbour Dusk'),

@@ -7,6 +7,7 @@ import useCommunityHub from '../components/community/useCommunityHub'
 import ShareDialogs from '../components/community/ShareDialogs'
 import { PieceGrid, SampleLine } from '../components/community/pieceUi'
 import { usePieceActions, useTileMenu } from '../components/community/pieceActions'
+import { UPLOADS_OPEN } from '../config/communityUploads'
 import { SHOWCASE_PIECES, SHOWCASE_TOPICS, pieceHaystack } from '../data/communityShowcase'
 import '../styles/pages/community.css'
 
@@ -17,6 +18,9 @@ const KINDS = [
   { id: 'icons', label: 'Icons', test: (p) => p.kind === 'Icon' },
   { id: 'inspiration', label: 'Inspiration', test: (p) => p.kind === 'Photo' },
 ]
+// A filter with nothing in it is not offered. It comes back with its first piece.
+const SHOWN_KINDS = KINDS.filter((k) => SHOWCASE_PIECES.some(k.test))
+const SHOWN_TOPICS = SHOWCASE_TOPICS.filter((t) => SHOWCASE_PIECES.some((p) => p.topic === t))
 const SORTS = [{ id: 'newest', label: 'Newest' }, { id: 'saved', label: 'Saved' }]
 const PHONE = '(max-width: 767px)'
 
@@ -110,8 +114,9 @@ export default function Community({ toast }) {
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.ask('pick')} disabled={busy} aria-busy={busy || undefined}>Share your work</button>
   )
 
-  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: KINDS }
-  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: 'All' }, ...SHOWCASE_TOPICS.map((t) => ({ id: t, label: t }))] }
+  // On a phone both lists share one sheet, so each "All" says what it is all of.
+  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: SHOWN_KINDS.map((k) => (phone && k.id === 'all' ? { ...k, label: 'All kinds' } : k)) }
+  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: phone ? 'All topics' : 'All' }, ...SHOWN_TOPICS.map((t) => ({ id: t, label: t }))] }
   const sortGroup = { id: 'sort', value: sort, onChange: setSort, options: SORTS }
 
   let empty = null
@@ -150,15 +155,15 @@ export default function Community({ toast }) {
       <header className="cm-head">
         <div className="cm-head-copy">
           <h1 className="cm-h1">Community Hub</h1>
-          <p className="cm-lead">Brand kits, exports and inspiration made with UI L4B.</p>
+          <p className="cm-lead">Brand kits, icons and exports made with UI L4B.</p>
           <SampleLine />
         </div>
         <div className="cm-head-actions">
           {share}
-          <button type="button" className="cm-btn cm-btn-line" onClick={() => hub.ask('upload')} disabled={busy} aria-busy={busy || undefined}>
+          {UPLOADS_OPEN && <button type="button" className="cm-btn cm-btn-line" onClick={() => hub.ask('upload')} disabled={busy} aria-busy={busy || undefined}>
             {phone && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>}
             Upload inspiration
-          </button>
+          </button>}
         </div>
       </header>
 
@@ -185,7 +190,7 @@ export default function Community({ toast }) {
           </div>
         ) : (
           <>
-            <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
+            <Segmented label="Kind" options={SHOWN_KINDS} value={kind} onChange={setKind} />
             <Picker label="Topic" valueLabel={topic} groups={[{ ...topicGroup, title: null }]} />
           </>
         )}
