@@ -7,12 +7,10 @@ import { THEME_FACTS } from '../../config/planFacts'
 // and two of the kits Pro adds in the Pro panel. Daybook is named in the caption (no UI L4B page of it is made).
 const FREE_SHOT = {
   id: 'toolbook',
-  src: '/home-exports/uil4b-book-screen-1000.webp',
-  srcSet: '/home-exports/uil4b-book-screen-500.webp 500w, /home-exports/uil4b-book-screen-1000.webp 1000w',
-  sizes: '(max-width: 767px) calc(100vw - 84px), (max-width: 1199px) 440px, 340px',
+  src: '/export-kits/toolbook/16x9/p01.webp',
   width: 1000,
-  height: 625,
-  alt: 'The first screen of UI L4B in the Toolbook kit',
+  height: 562,
+  alt: 'The cover of UI L4B in the Toolbook kit',
 }
 const PRO_SHOTS = [
   { id: 'foundry', page: 'p01', alt: 'The cover of UI L4B in the Foundry kit' },
