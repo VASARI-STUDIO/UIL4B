@@ -79,7 +79,7 @@ const THUMB_ICONS = [0, 1, 2, 6, 7, 8]
 function IconsThumb() {
   return (
     <svg viewBox="0 0 160 100">
-      <g className="spt-ln" transform="translate(27 14) scale(1.1)">
+      <g className="spt-ln" transform="translate(36 21) scale(.9)">
         <rect className="spt-mix" x={PICK * PITCH - 6} y="-6" width="36" height="36" rx="9" />
         {THUMB_ICONS.map((i) => (
           <path key={ICON_PLATE[i][0]} d={ICON_PLATE[i][1]} className={i === PICK ? 'spt-hs' : undefined} transform={`translate(${(i % 6) * PITCH} ${Math.floor(i / 6) * 48})`} />
@@ -118,15 +118,15 @@ function Icons({ size }) {
   )
 }
 
+// The small drawings share one 160 x 100 canvas and nothing crosses its 16-unit margin, so a row
+// picture is whole at any width. Each keeps one idea: the full plate carries the detail.
 function ConverterThumb() {
   return (
-    <div className="spt-fct">
-      <span className="spt-fct-n v">−{SAVED}%</span>
-      <svg className="spt-fct-svg" width="100%" height="22">
-        <rect className="spt-bar1" width="100%" height="8" rx="3" />
-        <rect className="spt-bar2" y="14" width={pct(KEPT)} height="8" rx="3" />
-      </svg>
-    </div>
+    <svg viewBox="0 0 160 100">
+      <text className="spt-th-n v" x="80" y="54" textAnchor="middle">−{SAVED}%</text>
+      <rect className="spt-th-track" x="24" y="68" width="112" height="12" rx="6" />
+      <rect className="spt-bar2" x="24" y="68" width={Math.max(12, 112 * KEPT)} height="12" rx="6" />
+    </svg>
   )
 }
 
@@ -215,7 +215,8 @@ function FontPair() {
 
 const EMOJI = ['🎨', '✏️', '🚀']
 
-function Emoji() {
+function Emoji({ size }) {
+  if (size === 'thumb') return <svg viewBox="0 0 160 100"><text className="spt-th-emo" x="80" y="71" textAnchor="middle">{EMOJI[0]}</text></svg>
   return (
     <>
       <svg viewBox="0 0 160 100"><rect className="spt-mix" x="58" y="28" width="44" height="44" rx="10" /></svg>
@@ -239,7 +240,17 @@ function Ratio({ size }) {
   )
 }
 
-function AltText() {
+function AltText({ size }) {
+  if (size === 'thumb') {
+    return (
+      <svg viewBox="0 0 160 100">
+        <rect className="spt-mix" x="34" y="14" width="92" height="44" rx="6" />
+        <path className="spt-fill" d="M34 58l26-22 18 13 15-9 33 18z" />
+        <circle className="spt-sun" cx="108" cy="27" r="6" />
+        <text className="spt-th-alt" x="80" y="86" textAnchor="middle">alt</text>
+      </svg>
+    )
+  }
   return (
     <>
       <svg viewBox="0 0 160 100">
@@ -248,7 +259,6 @@ function AltText() {
         <circle className="spt-sun" cx="110" cy="27" r="7" />
       </svg>
       <Label ink v cls="spt-alt-l">alt="Ridge at dusk"</Label>
-      <Label ink v cls="spt-alt-s">alt</Label>
     </>
   )
 }
@@ -293,7 +303,15 @@ function Palette({ colors }) {
   )
 }
 
-function Contrast() {
+function Contrast({ size }) {
+  if (size === 'thumb') {
+    return (
+      <svg viewBox="0 0 160 100">
+        <rect className="spt-step" x="28" y="18" width="104" height="64" rx="14" fill={CT_BG} />
+        <text className="spt-th-aa" x="80" y="66" textAnchor="middle" fill={CT_FG}>Aa</text>
+      </svg>
+    )
+  }
   return (
     <div className="spt-ct">
       <span className="spt-ct-b" ref={varsRef({ '--ct-bg': CT_BG, '--ct-fg': CT_FG })}>Aa</span>
@@ -314,7 +332,19 @@ function FontGallery() {
   )
 }
 
-function TypeScale() {
+// Steps 0, 2 and 4 of the same scale, on one baseline.
+const SCALE_THUMB = [0, 2, 4].map((n) => 28 * SCALE_RATIO ** n)
+
+function TypeScale({ size }) {
+  if (size === 'thumb') {
+    return (
+      <svg viewBox="0 0 160 100">
+        <text className="spt-th-ts" x="80" y="76" textAnchor="middle">
+          {SCALE_THUMB.map((px, i) => <tspan key={px} fontSize={px} dx={i ? 7 : 0} className={i === SCALE_THUMB.length - 1 ? 'spt-ts-top' : undefined}>A</tspan>)}
+        </text>
+      </svg>
+    )
+  }
   return (
     <div className="spt-ts">
       {SCALE.map((px, i) => <span key={px} className={i === SCALE.length - 1 ? 'spt-ts-top' : undefined} ref={varsRef({ '--ts-px': String(px) })}>A</span>)}
