@@ -1,0 +1,80 @@
+// The SEO tool on a phone: the search result is on the first screen ahead of the fields, and its title and
+// description stay in view under the tool's bar while each field is filled in.
+// Seen to fail: put the preview column back after the fields in MetaInspector.jsx, or drop `position: sticky`
+// from the search result in seo-inspector.css.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+const box = (page, sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height } })
+
+for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
+  test.describe(`${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, isMobile: true, hasTouch: true })
+
+    test('the search result leads and stays in view while typing', async ({ page }) => {
+      watch(page, 'writing a page title and description on a phone')
+      await go(page, '/seo')
+      await expect(page.locator('.seo-serp-title')).toBeVisible()
+      expect((await box(page, '.seo-serp-desc')).bottom, 'the whole result is on the first screen').toBeLessThanOrEqual(height - 60)
+      expect((await box(page, '.seo-serp')).bottom).toBeLessThanOrEqual((await box(page, '.seo-field')).top)
+
+      const fields = page.locator('.seo-field :is(input, textarea)')
+      const words = ['Handmade mugs and plates | Clay Lane', 'Mugs, plates and bowls thrown in a small Brisbane studio, glazed by hand and sent anywhere in Australia within three days of ordering.', 'https://example.com/mugs', 'handmade mugs']
+      await fields.first().focus()
+      for (let i = 0; i < words.length; i += 1) {
+        await page.keyboard.insertText(words[i])
+        await expect(fields.nth(i)).toHaveValue(words[i])
+        const bar = await box(page, '.tl-toolbar'), title = await box(page, '.seo-serp-title')
+        const pinned = await box(page, '.seo-serp'), field = await fields.nth(i).evaluate((el) => el.getBoundingClientRect().top)
+        expect(title.top, `field ${i + 1}: the title clears the tool bar`).toBeGreaterThanOrEqual(bar.bottom - 1)
+        expect(field, `field ${i + 1} is not under the pinned result`).toBeGreaterThanOrEqual(pinned.bottom - 1)
+        if (i < words.length - 1) await page.keyboard.press('Tab')
+      }
+      await expect(page.locator('.seo-serp-title')).toHaveText(words[0])
+
+      // Backwards too: whatever takes focus, from the last button up to the title, clears the pinned result.
+      await page.locator('.seo-btn--primary').focus()
+      for (let i = 0; i < 6; i += 1) {
+        await page.keyboard.press('Shift+Tab')
+        // The field settles a frame after it takes focus.
+        await expect.poll(() => page.evaluate(() => {
+          const el = document.activeElement
+          if (!el.closest('.seo-field')) return ''
+          const gap = el.getBoundingClientRect().top - document.querySelector('.seo-serp').getBoundingClientRect().bottom
+          return gap < -1 ? `"${el.placeholder}" is ${Math.round(-gap)}px behind the pinned result` : ''
+        }), { timeout: 1500 }).toBe('')
+      }
+
+      // Turning the phone mid-word keeps the field, its text and the caret.
+      await fields.nth(1).focus()
+      await page.keyboard.press('End')
+      await page.setViewportSize({ width: 844, height: 390 })
+      await expect(page.locator('.seo-preview-col')).toHaveCount(1)
+      await expect(fields.nth(1)).toBeFocused()
+      await page.keyboard.insertText(' More.')
+      await expect(fields.nth(1)).toHaveValue(`${words[1]} More.`)
+      await page.setViewportSize({ width, height })
+      await expect(page.locator('.seo-preview-col')).toHaveCount(0)
+      await expect(fields.nth(1)).toBeFocused()
+    })
+  })
+}
+
+test.describe('a phone on its side', () => {
+  test.use({ viewport: { width: 664, height: 390 }, isMobile: true, hasTouch: true })
+  test('nothing is pinned over the fields', async ({ page }) => {
+    watch(page, 'filling in the SEO fields sideways')
+    await go(page, '/seo')
+    await expect(page.locator('.seo-serp')).toHaveCSS('position', 'static')
+  })
+})
+
+test.describe('1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test('the result stays beside the fields', async ({ page }) => {
+    watch(page, 'writing a page title at a desk')
+    await go(page, '/seo')
+    const field = await box(page, '.seo-field'), score = await box(page, '.seo-score')
+    expect(Math.abs(field.top - score.top)).toBeLessThanOrEqual(12)
+  })
+})

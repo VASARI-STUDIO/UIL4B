@@ -175,7 +175,12 @@
 .ov-dialog:focus-visible { outline: none; }
 .ov-dialog-strip { display: flex; flex: none; height: 64px; }
 .ov-dialog-strip span { flex: 1 1 0; }
+.ov-dialog-head { display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 8px 24px; }
+.ov-dialog-head .ov-dialog-title { margin: 0; padding-top: 4px; }
+.ov-dialog-x { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; cursor: pointer; }
+@media (pointer: coarse) { .ov-dialog-x { width: 44px; height: 44px; } .ov-dialog-head .ov-dialog-title { padding-top: 9px; } }
 .ov-dialog-body { padding: 20px 24px 24px; overflow-y: auto; }
+.ov-dialog-head + .ov-dialog-body { padding-top: 0; }
 .ov-dialog-title { margin: 0 0 8px; color: var(--t0); }
 .ov-dialog-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--t1); text-wrap: pretty; }
 .ov-dialog-text strong { color: var(--t0); font-weight: 600; }
