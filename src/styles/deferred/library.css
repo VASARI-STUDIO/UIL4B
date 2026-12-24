@@ -1630,7 +1630,7 @@ html[data-reduced-motion="true"] .ic-menu{animation:none}html[data-reduced-motio
 .lib-surface .ig-try-chip:active{background:var(--v3-rowc)}
 .lib-surface .ig-try-chip:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media (pointer:coarse){.lib-surface .ig-try-chip{min-height:44px}}
-.lib-surface .ig-try--empty{justify-content:center;max-width:420px;margin:0;padding:0}
+.lib-surface .ig-try--empty{justify-content:center;max-width:340px;margin:0;padding:0}
 .lib-surface .ig-try--empty svg{opacity:1;color:var(--v3-sec)}
 .lib-surface .ig-try--empty .ig-try-chip{gap:8px;min-height:40px;padding:0 14px 0 12px;font-size:14px}
 @media (pointer:coarse){.lib-surface .ig-try--empty .ig-try-chip{min-height:44px}}
