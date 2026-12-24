@@ -418,7 +418,7 @@ export default function FontBrowseDialog({ title, fonts, value, onPick, onClose,
                   </LibraryGrid>
                   {shown.length < matches.length && (
                     <div className="fbd-more">
-                      <button type="button" className="fg-more-btn" onClick={() => setPage(p => p + 1)}>
+                      <button type="button" className="fg-more-btn ui-ring" onClick={() => setPage(p => p + 1)}>
                         Show more families ({(matches.length - shown.length).toLocaleString()} left)
                       </button>
                     </div>

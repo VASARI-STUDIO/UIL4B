@@ -131,7 +131,7 @@ export default function ButtonLibrary({ onCopy }) {
                       </button>
                       <button
                         type="button"
-                        className="blib-act blib-act--open"
+                        className="blib-act blib-act--open ui-ring"
                         onClick={() => setOpenId(item.id)}
                         aria-label={`Open ${item.name} button`}
                         aria-haspopup="dialog"
