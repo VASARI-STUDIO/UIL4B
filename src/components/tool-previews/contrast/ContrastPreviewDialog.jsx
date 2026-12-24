@@ -3,7 +3,7 @@
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, one
 // kind of part at a time, a failing kind first; the legend says which kind, what it needs and whether
 // it passes, and choosing another kind there moves the outlines to it.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -11,7 +11,7 @@ import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
 import { chromeFor } from './scenes.jsx'
 import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } from './scenes/DialogScenes.jsx'
-import { SCENE_FONTS } from './scenes/sceneParts.js'
+import { loadSceneFonts, SCENE_FONTS } from './scenes/sceneParts.js'
 import useOpeningView from './useOpeningView.js'
 import ToolIcon from '../../tool/ToolIcon'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
@@ -25,8 +25,9 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
-const NOTE = 'Branding projects. Sample content.'
+const NOTE = 'Branding projects with sample content.'
 const KEY = 'ctd-show-parts'
+const WAIT = 900 // the longest a scene is held back for its type and photo
 const PRODUCT_GROUP = 'Product screens'
 const PLAIN_GROUP = 'Plain pages'
 
@@ -65,7 +66,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   useBackClosesDialog(true, onClose)
   const dialogRef = useModalDialog(onClose)
   // The pages' faces start loading as the dialog opens, so no scene waits on a font when it is picked.
-  useEffect(() => { SCENE_FONTS.forEach((f) => document.fonts?.load(f).catch(() => {})) }, [])
+  useEffect(() => { loadSceneFonts() }, [])
 
   const [sceneId, setSceneId] = useState(SCENES[0].id)
   const [theme, setTheme] = useState(initialTheme)
@@ -98,7 +99,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const flagFull = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
   // From 768 to 1023 a mixed result is long, so it is short on screen, with the full sentence kept
   // for screen readers and the title.
-  const flag = !phoneLayout && !wide && !flagFull.icon
+  const flag = roomy && !phoneLayout ? { ...flagFull, text: flagFull.brief } : !phoneLayout && !wide && !flagFull.icon
     ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.short}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
     : flagFull
 
@@ -106,6 +107,18 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   // else moves). The chip's job is read from its own data-key; an unpin click is left alone.
   const cardRef = useRef(null)
   const held = useOpeningView(cardRef, `${layout} ${scene.id} ${device.id}`)
+  // A scene shows once its type and photo are in, so it never appears half drawn and then moves.
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    const photos = [...card.querySelectorAll('.tp-viewport img')]
+    if (photos.every((i) => i.complete) && SCENE_FONTS.every((f) => document.fonts?.check(f) ?? true)) return undefined
+    card.dataset.waiting = ''
+    const show = () => { delete card.dataset.waiting }
+    const timer = window.setTimeout(show, WAIT)
+    let live = true
+    Promise.all([loadSceneFonts(), ...photos.map((i) => i.decode().catch(() => {}))]).then(() => { if (live) show() })
+    return () => { live = false; window.clearTimeout(timer); show() }
+  }, [scene.id, device.id, layout])
   const onPinCapture = (e) => {
     const chip = e.target.closest?.('.ps-lg')
     const key = chip?.querySelector('[data-key]')?.dataset.key

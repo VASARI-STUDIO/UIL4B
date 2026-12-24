@@ -40,6 +40,8 @@
 /* Show parts: how far each outline sits off its part. Large type hangs lower than its box. */
 .ctd-pg{--ps-ring-pad:4}
 .ctd-pg [data-role~="large"]{--ps-ring-pad:8}
+/* Close neighbours: a tighter outline keeps each one clear of the next. */
+.ctd-pg :is(.tx-toc li,.tx-toc-h,.pc-price span){--ps-ring-pad:2}
 .pg-nav{align-self:center}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
@@ -162,12 +164,27 @@
 .is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
 /* A real phone: the photo and headline give way, so the first screen reaches what the scene is for: a field, or a price. */
 .ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(48px,calc(100dvh - 594px),260px)}
+/* In the tablet and desktop window the phone page is shorter than a phone: the photo gives way to the first field. */
+.ctd[data-layout="index"] .is-narrow .su-photo{aspect-ratio:13 / 6}
 .ctd[data-layout="strip"] .is-narrow .su-photo img{object-position:70% 32%}
 .ctd[data-layout="strip"] .is-narrow .pc-band{aspect-ratio:auto;height:clamp(56px,calc(100dvh - 568px),240px)}
 .ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:20px}
 .ctd[data-layout="strip"] .is-narrow .su-copy h1{max-width:none;font-size:32px;line-height:1.08}
 .ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:16px;font-size:15px;line-height:1.45}
 .ctd[data-layout="strip"] .is-narrow .su-form{margin-top:20px}
+/* Short phones: tighter gaps, so the first field or the alert shows whole. */
+@media (max-height:620px){
+  .ctd[data-layout="strip"] .is-narrow .su-photo{height:32px}
+  .ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:14px}
+  .ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:10px}
+  .ctd[data-layout="strip"] .is-narrow .su-form{margin-top:14px}
+  .ctd[data-layout="strip"] .is-narrow .pg-top{height:48px}
+  .ctd[data-layout="strip"] .is-narrow .pc-band{height:32px}
+  .ctd[data-layout="strip"] .is-narrow .al-acct h1{font-size:28px}
+  .ctd[data-layout="strip"] .is-narrow .fm-main{padding-top:14px}
+  .ctd[data-layout="strip"] .is-narrow .al-main{padding-top:12px}
+  .ctd[data-layout="strip"] .is-narrow .al-alert{margin-top:14px;padding-block:14px}
+}
 .is-narrow .su-stats{display:block;padding:0 var(--gut) 40px}
 .is-narrow .su-stats p{display:none}
 .is-narrow .su-copy{padding:32px var(--gut)}

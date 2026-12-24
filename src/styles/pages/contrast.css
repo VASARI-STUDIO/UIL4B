@@ -194,8 +194,10 @@
 .cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
 .cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cc-picker-pair { display: grid; place-items: center; width: 32px; height: 32px; margin-right: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 30%, transparent); font-size: 14px; font-weight: 600; }
-/* On the narrowest phones the sample stays, and the sign beside the ratio gives the result. */
-@media (max-width: 359px) { .cc-picker-level { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); } }
+@media (max-width: 359px) { .cc-picker-result { font-size: 13px; } }
+/* The sheet is solid from its first frame, so no words show through it. */
+.pop.cpk-pop.cc-picker-sheet { animation-name: cc-sheet-in; }
+@keyframes cc-sheet-in { from { transform: translateY(28px); } to { transform: none; } }
 @media (max-width: 767px) {
   .cc .tf-b { padding-inline: 10px; }
   .cc .tf-bar .tf-b--icon { padding: 0; }
@@ -246,6 +248,7 @@
   .cc-hint:not(:empty) { padding: 2px 0 6px; }
   .cc-hint > svg { margin-top: 1px; }
   .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 16px; font-weight: 600; color: var(--v3-ink); }
+  @media (max-width: 359px) { .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 14px; } }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
   .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 36px no-repeat; }

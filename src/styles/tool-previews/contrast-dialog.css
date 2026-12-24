@@ -11,6 +11,11 @@
 /* No floating tag: the selection is an outline in place. */
 .ctd .ps-rtag,.ctd .ps-none{display:none}
 .ctd .ps-stagewrap,.ctd .tp-stage{overscroll-behavior:contain}
+/* Until its type and photo are in, a scene is the pair's plain ground; then it comes up in one go. */
+.ctd .ctd-pg>*,.ctd :is(.ps-rings,.tp-more){transition:opacity .15s var(--ease-out,ease-out)}
+.ctd [data-waiting] .ctd-pg>*,.ctd [data-waiting] :is(.ps-rings,.tp-more){opacity:0;transition:none}
+.ctd .ps-sheet [role="tab"]{text-wrap:balance}
+@media (min-width:1280px) and (max-width:1399.98px){.ctd .ps-ltitle{display:none}}
 /* Legend: ratio and verdict in words, no colour dot. */
 .ctd :is(.ps-lg,.ps-more) s{display:none}
 /* The outline is in the verdict's colour, which the scene keeps readable on the pair. */
@@ -46,13 +51,14 @@
 .ctd .ps-sheet .ps-more-row .ps-tog{flex:1;flex-direction:row-reverse;justify-content:space-between;padding:0;font-size:15px}
 .ctd .ps-sheet .ps-more-row .ps-more-l{font-size:15px;font-weight:500;color:var(--v3-ink)}
 
-/* The first view ends above "More below" in the page's own colour, between two lines (useOpeningView
-   finds where), so no line is cut and no words show behind the button. Once the page scrolls, both go. */
+/* The first view ends above "More below" in the page's own colour, between two blocks (useOpeningView
+   finds where), so nothing is cut and no words show behind the button. Once the page scrolls, both go. */
 .ctd .tp-frame{position:relative}
 .ctd :is(.ps--index,.ps--phone) .tp-more-band{position:absolute;inset:auto 0 0;z-index:3;height:var(--ctd-cover,104px);min-height:0;align-items:flex-end;padding:0 0 16px;pointer-events:none;
-  background:linear-gradient(to top,var(--ctd-page) var(--ctd-solid,68px),transparent) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
+  background:linear-gradient(var(--ctd-page),var(--ctd-page)) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
 .ctd .tp-more-band .tp-more{pointer-events:auto}
-.ctd .ctd-card[data-opening] .ps-rings{clip-path:inset(0 0 calc(var(--ctd-cover,104px) - 7px))}
+@media (max-height:620px){.ctd .ps--phone .tp-more-band{padding-bottom:8px}}
+.ctd .ctd-card[data-opening] .ps-rings{clip-path:inset(0 0 calc(var(--ctd-cover,104px) - 6px))}
 .ctd .ctd-card:not([data-opening]) .tp-more-band{display:none}
 /* The outline goes round the page itself, so "More below" sits under it, not in an empty strip inside it. */
 .ctd .ps--index .ps-panes{outline:0}

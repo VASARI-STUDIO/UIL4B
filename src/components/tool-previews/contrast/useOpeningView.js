@@ -1,13 +1,17 @@
 // Marks the card while its scene is at the top with more to see. The page then ends above "More below",
-// between two lines and never through one; once it scrolls, that and the button go and the page runs to the edge.
+// between two blocks (or two lines of a long one) and never through one; once it scrolls, that and the button go and the page runs to the edge.
 import { useEffect, useState } from 'react'
 
-const FADE = 24 // the longest the fade gets
-const CLEAR = 12 // from the last line to the button
+const CLEAR = 8 // from the last line to the button
 const REACH = 160 // the most that is held back to keep a line whole
 
-/** Where the page ends: `cover` is the height held back from the stage's foot, `solid` the part of it with no fade. */
-function ending(stage) {
+// Fields with their label, and boxes with an edge: half of one looks like a mistake.
+const BLOCKS = '.su-f,.fm-f,.al-alert,.al-toast,.pc-seg'
+
+/** Where the page ends, from the stage's foot: `cover` is the height held back, `rings` where outlines close. */
+function ending(stage) { return endOf(stage, true) || endOf(stage, false) }
+
+function endOf(stage, whole) {
   const foot = stage.getBoundingClientRect().bottom
   const button = stage.closest('.tp-frame')?.querySelector('.tp-more')?.getBoundingClientRect()
   const limit = (button?.height ? button.top : foot - 60) - CLEAR
@@ -22,6 +26,12 @@ function ending(stage) {
       range.selectNodeContents(words.currentNode)
       ;[...range.getClientRects()].forEach(add)
     }
+    if (whole) page.querySelectorAll(BLOCKS).forEach((el) => {
+      // A field is its label and its box; the help under it is a line of its own.
+      const { top, bottom } = el.getBoundingClientRect()
+      const end = el.querySelector(':scope > .su-in, :scope > .fm-in')?.getBoundingClientRect().bottom ?? bottom
+      add({ top, bottom: end, height: end - top })
+    })
     page.querySelectorAll('[data-role~="ui"],[data-role~="edge"],[data-role~="button-label"],.al-toast').forEach((el) => add(el.getBoundingClientRect()))
   })
   spans.sort((a, b) => a[0] - b[0])
@@ -33,11 +43,11 @@ function ending(stage) {
     last = Math.max(last, bottom)
     if (last > limit) break
   }
-  if (from === null || to <= from) return { cover: foot - limit + FADE, solid: foot - limit }
-  return { cover: foot - Math.max(from, to - FADE), solid: foot - to }
+  if (from === null || to <= from) return whole ? null : { cover: foot - limit, rings: foot - limit }
+  return { cover: foot - to + 1, rings: Math.max(foot - to + 1, foot - from - 5) }
 }
 
-/** Returns the height held back, or 0 once the page runs to the edge. */
+/** Returns the height at the foot where no outline is drawn, or 0 once the page runs to the edge. */
 export default function useOpeningView(cardRef, key) {
   const [held, setHeld] = useState(0)
   useEffect(() => {
@@ -55,10 +65,9 @@ export default function useOpeningView(cardRef, key) {
       card.style.setProperty('--ctd-page-x', `${at.left - stage.getBoundingClientRect().left}px`)
       card.style.setProperty('--ctd-page-w', `${at.width}px`)
       if (!opening) { setHeld(0); return }
-      const { cover, solid } = ending(stage)
+      const { cover, rings } = ending(stage)
       card.style.setProperty('--ctd-cover', `${Math.round(cover)}px`)
-      card.style.setProperty('--ctd-solid', `${Math.ceil(solid) + 1}px`)
-      setHeld(Math.round(cover))
+      setHeld(Math.round(rings))
     }
     let live = true
     // The scene's faces land late and move its lines.

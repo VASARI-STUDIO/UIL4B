@@ -12,6 +12,7 @@ import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandof
 import { failuresFirstGroups, roleName, worstFailingPair } from '../utils/contrastStrip'
 import { useTheme } from '../contexts/ThemeContext'
 import ContrastPreviewDialog from '../components/tool-previews/contrast/ContrastPreviewDialog.jsx'
+import { loadSceneFonts } from '../components/tool-previews/contrast/scenes/sceneParts.js'
 import { applyFixToPalette, columnOfColour, pushPaletteHistory, tintFix, undoFixOnPalette } from '../utils/contrastFixes'
 import { autoTonalFromSeed, contrastRatio, generateHarmony, nearestPassingLightness } from '../utils/colors'
 import { readTypedColour, stillTyping } from '../utils/typedColour'
@@ -711,11 +712,11 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
       <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
-      {phone && roomForPreview && <FrameButton className="cc-preview" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
+      {phone && roomForPreview && <FrameButton className="cc-preview" onPointerDown={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
       {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
       {!phone && <>
-        <FrameButton kind="out" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
+        <FrameButton kind="out" onPointerEnter={loadSceneFonts} onFocus={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
         {copyCodes}
       </>}
     </>

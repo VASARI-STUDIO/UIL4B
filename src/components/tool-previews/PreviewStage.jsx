@@ -347,7 +347,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   pin stands on its own (the ring and footer count show while pinned) and the check toggle drives only the host's marks.
  * @param {boolean} [props.pinHolds] with pinSetsCheck and traceOnCheck: a pin stays until it is pressed again
  *   (which turns the check off), on phones too. The check opens on the legend entry marked `lead`, if there is one.
- * @param {number} [props.ringsEnd] px at the stage's foot the host covers: a ring that starts there is not drawn
+ * @param {number} [props.ringsEnd] px at the stage's foot the host covers: a ring that reaches it closes there, and one that starts there is not drawn
  * @param {boolean} [props.check] the check's state, when the host owns it (pair with onCheckChange)
  * @param {(on: boolean) => void} [props.onCheckChange] called whenever the check turns on or off
  * @param {{key: string, label?: string, node: import('react').ReactNode}[]} props.panes one scene, or
@@ -502,7 +502,7 @@ export default function PreviewStage({
     const end = ringsEnd && stage ? stage.getBoundingClientRect().bottom - hr.top - ringsEnd : Infinity
     // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
     const foot = stage ? Math.max(0, Math.round(hr.bottom - stage.getBoundingClientRect().bottom)) : 0
-    const next = { boxes: boxes.filter((b) => b.top < end - 8), count: nodes.length, foot }
+    const next = { boxes: boxes.filter((b) => b.top < end - 8).map((b) => (b.top + b.height > end ? { ...b, height: end - b.top } : b)), count: nodes.length, foot }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
   }, [showing, traced, sceneId, theme, measure, tick, panes, ringsEnd])
 

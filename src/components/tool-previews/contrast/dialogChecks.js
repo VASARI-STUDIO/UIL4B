@@ -29,12 +29,12 @@ export function legendRows(jobs, ratio) {
   return jobs.map((j) => ({ key: j.key, label: j.name, verb: j.many ? 'need' : 'needs', text: needsLabel(j.needs), pass: !fails(j, ratio) }))
 }
 
-/** The footer result for a scene's jobs. */
+/** The footer result for a scene's jobs. `brief` is for a footer that also lists every job and what it needs. */
 export function sceneFlag(jobs, ratio) {
   const r = ratioLabel(ratio)
   const bad = jobs.filter((j) => fails(j, ratio))
-  if (!bad.length) return { tone: 'ok', icon: 'check-circle', text: `Every part passes, ${r}`, short: 'Every part passes' }
+  if (!bad.length) return { tone: 'ok', icon: 'check-circle', text: `Every part passes, ${r}`, short: 'Every part passes', brief: `All pass, ${r}` }
   const first = bad[0]
-  if (bad.length === jobs.length) return { tone: 'error', icon: 'x-circle', text: `Every part fails at ${r}`, short: 'Every part fails' }
-  return { tone: 'error', text: `${first.name} ${first.many ? 'fail' : 'fails'} at ${r}, needs ${needsLabel(first.needs)}`, short: `${first.name} ${first.many ? 'fail' : 'fails'}` }
+  if (bad.length === jobs.length) return { tone: 'error', icon: 'x-circle', text: `Every part fails at ${r}`, short: 'Every part fails', brief: `All fail at ${r}` }
+  return { tone: 'error', text: `${first.name} ${first.many ? 'fail' : 'fails'} at ${r}, needs ${needsLabel(first.needs)}`, short: `${first.name} ${first.many ? 'fail' : 'fails'}`, brief: `${first.name} ${first.many ? 'fail' : 'fails'} at ${r}` }
 }

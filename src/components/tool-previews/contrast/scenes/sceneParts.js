@@ -30,5 +30,8 @@ export const SCENE_FONTS = [
   '400 16px "Ctd Young Serif"', '400 16px "Ctd Schibsted Grotesk"', '700 16px "Ctd Schibsted Grotesk"',
 ]
 
+/** Starts every family loading; settles once each is in or has failed. */
+export const loadSceneFonts = () => Promise.all(SCENE_FONTS.map((f) => Promise.resolve(document.fonts?.load(f)).catch(() => {})))
+
 /** The plain Text and Form pages: their legend jobs (dialogChecks.js) are the roles themselves. */
 export const plainPart = (roles) => ({ 'data-role': roles })

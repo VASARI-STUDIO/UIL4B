@@ -234,6 +234,11 @@ for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]
           range.selectNodeContents(n)
           for (const r of range.getClientRects()) if (r.height && r.top < y - 1 && r.bottom > y + 1) out.push(n.data.slice(0, 30))
         }
+        // Half a field or half a card reads as a mistake too.
+        for (const el of stage.querySelectorAll('.su-in, .fm-in, .al-alert, .pc-seg')) {
+          const r = el.getBoundingClientRect()
+          if (r.top < y - 1 && r.bottom > y + 1) out.push(el.className)
+        }
         return out
       })
       if (await cut() === null) continue
@@ -244,6 +249,53 @@ for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]
     await ctx.close()
   })
 }
+
+test('P4 at 1440 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
+  for (const [query, kinds] of [[FAIL, [3, 3, 3, 3, 2]], [PASS, [3, 3, 3, 3, 2]]]) {
+    const { ctx, page } = await open(browser, { width: 1440, height: 900, query })
+    await openDialog(page)
+    for (const [i, scene] of SCENES.entries()) {
+      await pickScene(page, scene)
+      await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+      await expect(dialog(page).locator('.ps-lg:visible'), `${scene}: kinds listed`).toHaveCount(kinds[i])
+      await expect(dialog(page).getByRole('button', { name: /^\+\d+ more/ })).toHaveCount(0)
+    }
+    await ctx.close()
+  }
+})
+
+test('P12 a scene waits for its photo, then shows whole; a photo that never comes does not hold it for good', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
+  let send
+  const held = new Promise((r) => { send = r })
+  await page.route(/\/samples\/from-image\/coast/, async (route) => { await held; await route.continue().catch(() => {}) })
+  await openDialog(page)
+  const heading = dialog(page).locator('.ctd-pg h1')
+  const shown = () => heading.evaluate((h) => { let o = 1; for (let n = h; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o })
+  expect(await shown(), 'nothing half drawn while the photo loads').toBe(0)
+  await expect.poll(shown, 'the scene shows even with no photo').toBe(1)
+  send()
+  await ctx.close()
+})
+
+test('P12 every outline is closed: none runs under the end of the page', async ({ browser }) => {
+  for (const [width, height] of [[390, 664], [768, 1024], [1440, 900]]) {
+    const { ctx, page } = await open(browser, { width, height, query: PASS })
+    await openDialog(page)
+    if (width < 768) {
+      await dialog(page).locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: /^Text/ }).click()
+      await dialog(page).locator('.ps-dock .ps-quiet').click()
+      await page.locator('.ps-sheet .ps-lg').filter({ hasText: /^16 px/ }).click()
+    } else { await pickScene(page, 'Text'); await showParts(page).click() }
+    await expect(rings(page).first()).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      const y = document.querySelector('.ctd .tp-more-band').getBoundingClientRect().top
+      return [...document.querySelectorAll('.ctd .ps-ring')].filter((r) => r.getBoundingClientRect().bottom > y + 6).length
+    }), `open outlines at ${width}`).toBe(0)
+    await ctx.close()
+  }
+})
 
 for (const [width, height] of [[390, 664], [1440, 900]]) {
   test(`P11 a "Copied" message does not cover the Preview window at ${width}, and a failure still shows`, async ({ browser }) => {
@@ -357,7 +409,7 @@ test('P4 the result and the legend carry the ratio once, then a verdict per job'
   }
   // The result carries the ratio, so the legend has no ratio row.
   const wide = await at(1440, FAIL)
-  await expect(wide.flag).toHaveText(/fails at [\d.]+:1, needs 4\.5:1|Every part fails at [\d.]+:1/)
+  await expect(wide.flag).toHaveText(/^Normal text fails at [\d.]+:1$/)
   await expect(wide.chips.filter({ hasText: /^\s*Pair/ })).toHaveCount(0)
   await expect(wide.chips.filter({ hasText: /Normal text.*4\.5:1.*Fail$/ })).toHaveCount(1)
   await wide.ctx.close()
@@ -371,7 +423,7 @@ test('P4 the result and the legend carry the ratio once, then a verdict per job'
   await mid.ctx.close()
   // 2.54:1 misses every limit.
   const none = await at(1440, '?fg=9CA3AF&bg=FFFFFF')
-  await expect(none.flag).toHaveText('Every part fails at 2.5:1')
+  await expect(none.flag).toHaveText('All fail at 2.5:1')
   await none.ctx.close()
   const pass = await at(1440, PASS)
   await expect(pass.chips.filter({ hasText: /Normal text.*Pass$/ })).toHaveCount(1)
@@ -518,18 +570,18 @@ test('a page narrower than the stage sits in its middle', async ({ browser }) =>
   await ctx.close()
 })
 
-test('the opening view fades under "More below", and both go once the preview is scrolled', async ({ browser }) => {
+test('the opening view ends above "More below", and both go once the preview is scrolled', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 800, height: 700 })
   await openDialog(page)
   const stage = dialog(page).locator('.tp-stage').first()
   const more = dialog(page).getByRole('button', { name: 'Scroll the preview down' })
   const band = dialog(page).locator('.tp-more-band')
   await expect(more).toBeVisible()
-  // The fade lies over the foot of the page, so no line is left cut under the button.
+  // The page's own colour lies over its foot, so no line is left cut under the button.
   await expect(band).toHaveCSS('position', 'absolute')
   await expect(band).toHaveCSS('background-image', /linear-gradient/)
   const [over, under] = [await band.boundingBox(), await stage.boundingBox()]
-  expect(over.y, 'the fade starts inside the page').toBeLessThan(under.y + under.height - 40)
+  expect(over.y, 'the page ends above the button').toBeLessThan(under.y + under.height - 40)
   await more.focus()
   await stage.evaluate((s) => s.scrollTo({ top: 60 }))
   await expect(band).toBeHidden()
