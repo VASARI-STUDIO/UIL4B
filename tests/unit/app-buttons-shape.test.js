@@ -55,6 +55,8 @@ const KEEP = {
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
+    // The clear layer over an opened page: it has the page's own corners, so its focus ring follows them.
+    'xk-grow',
     // the template card's shared class
     'xd-theme-opt',
     // the /tools brand kit entry on phones: a button drawn as one of the map's tool rows (.tm-row, a link), same 12px row corners
