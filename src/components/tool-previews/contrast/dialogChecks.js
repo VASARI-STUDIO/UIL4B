@@ -28,7 +28,7 @@ export const fails = (job, ratio) => !passes(ratio, job.needs)
 export function legendRows(jobs, ratio) {
   return [
     { key: 'pair', label: 'Pair', text: ratioLabel(ratio), pass: null },
-    ...jobs.map((j) => ({ key: j.key, label: j.name, text: needsLabel(j.needs), pass: !fails(j, ratio) })),
+    ...jobs.map((j) => ({ key: j.key, label: j.name, text: `needs ${needsLabel(j.needs)}`, pass: !fails(j, ratio) })),
   ]
 }
 

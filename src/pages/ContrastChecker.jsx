@@ -730,7 +730,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       ) : <FrameStrip label="Colour"><div className="cc-pick">{picks}{editField}</div>{sliders}</FrameStrip>}
       <Dialog open={startOpen} onClose={() => setStartOpen(false)} title="Start from" size="m" closeOnScrim showClose className="cc-start-dialog tf-outline">
         <section>
-          <h3>{hasPalette ? 'Your palette' : 'Generated colours'}</h3>
+          <h3>{hasPalette ? 'Your palette' : 'Sample colours'}</h3>
           <div className="cc-targets" role="group" aria-label="Swatches change the">
             {['text', 'background'].map((side) => <button key={side} type="button" aria-pressed={target === side} onClick={() => setTarget(side)}><span className="cc-dot" style={{ background: side === 'text' ? fg : bg }} aria-hidden="true" />{side === 'text' ? 'Text' : 'Background'}</button>)}
           </div>
@@ -747,7 +747,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           </button>)}</div>
         </section>)}
       </Dialog>
-      <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog">
+      <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog tf-outline">
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
         <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI components have no AAA level.</p>
         <p><strong>Large text</strong> is 24&nbsp;px and up, or 18.66&nbsp;px and up if bold.</p>

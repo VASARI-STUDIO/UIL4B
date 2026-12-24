@@ -23,6 +23,10 @@
 .ctd .ps--index .ps-panes{outline:0}
 .ctd .ps--index .tp-stage{box-shadow:inset 0 0 0 1px var(--v3-hair)}
 .ctd .ps--index .tp-more-band{padding-top:6px;align-items:center}
+/* While there is more to see, the page fades out, so no line is cut through. */
+.ctd .ps--index .tp-frame:has(.tp-more-band .tp-more) .tp-stage{mask-image:linear-gradient(to top,transparent,#000 56px)}
+/* One look for "chosen" in the window: the scene list's grey. */
+.ctd .ps--index .ps-seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--v3-ink) 12%,transparent);color:var(--v3-ink)}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
 /* clip, not hidden: hidden would make the viewport the scroller, and the Alert toast could not stick to the stage. */
 .ctd .tp-viewport{display:flex;flex-direction:column;overflow:clip}

@@ -15,7 +15,7 @@
 .cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
 .cc-sample-large { text-wrap: balance; font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
 .cc-sample-bold { text-wrap: balance; font-size: 18.66px; line-height: 1.35; font-weight: 700; }
-.cc-sample-body { font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
+.cc-sample-body { text-wrap: balance; font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
 .cc-cap { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cc-caption); margin-bottom: 6px; }
 .cc-body-short { display: none; }
 .cc-sample-form { align-self: start; order: 1; }
@@ -114,13 +114,13 @@
 .cc-start-dialog .cc-targets { display: flex; gap: 4px; }
 .cc-start-dialog .cc-targets button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; cursor: pointer; }
 .cc-start-dialog .cc-targets [aria-pressed="true"] { background: var(--cc-chosen); font-weight: 600; }
-.cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 24px; }
+.cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px -6px 14px; }
 .cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
 .cc-swatch span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); }
 .cc-swatch[aria-pressed="true"] { background: var(--cc-chosen); }
 .cc-pairs-summary, .cc-lede { font-size: 14px; line-height: 1.5; color: var(--t1); margin: 6px 0; }
-.cc-pair-group { margin-top: 24px; }
-.cc-pair-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.cc-pair-group { margin-top: 18px; }
+.cc-pair-grid { margin-inline: -8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
 .cc-pair { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 8px; border: 0; border-radius: 12px; text-align: left; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; cursor: pointer; }
 .cc-pair > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .cc-pair small { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-top: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -134,7 +134,8 @@
 @media (min-width: 1200px) { .cc .cc-start { margin-left: 16px; } .cc .cc-swap { margin-right: 8px; } }
 /* On a tablet the sliders take their own row, so each is long enough to aim. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .cc .tf-strip { padding-block: 12px 14px; }
+  .cc .tf-strip { padding: 12px 28px 14px; }
+  .cc .tf-strip .cc-pick { margin-left: -12px; }
   .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
   .cc-field { display: flex; align-items: center; gap: 12px; }
   .cc-hint { position: static; }

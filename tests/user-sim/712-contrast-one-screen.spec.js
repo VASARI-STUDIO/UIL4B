@@ -346,7 +346,7 @@ test.describe('palette and hand-off', () => {
     await expect(page.locator('.cc-pick-role, .cc-verdict-roles')).toHaveCount(0)
     await expect(root(page)).not.toHaveAttribute('data-fg-role', /./)
     await page.getByRole('button', { name: 'Start from' }).click()
-    await expect(page.getByRole('dialog', { name: 'Start from' }).getByRole('heading', { name: 'Generated colours' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Start from' }).getByRole('heading', { name: 'Sample colours' })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Start from' })).not.toContainText('Your palette')
     await page.keyboard.press('Escape')
     await more(page).click()

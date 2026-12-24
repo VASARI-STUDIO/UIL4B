@@ -15,7 +15,7 @@ export const JOBS = ['text', 'fill-label', 'beside']
 export const JOB_GROUPS = {
   text: { title: 'Text on background' },
   'fill-label': { title: 'Labels on fills' },
-  beside: { title: 'Colour beside colour', note: 'Shown side by side as UI parts' },
+  beside: { title: 'Other pairs', note: 'Checked as text on a background' },
 }
 
 const NEUTRAL_ROLES = new Set(['canvas', 'white', 'near-black'])
@@ -70,7 +70,7 @@ export function roleName(role, harmony = 'auto') {
 /**
  * Pairs in groups by job, in the order the strip lists them, each group best
  * ratio first. Nothing is dropped: a pair that does no job in particular lands in
- * "Colour beside colour".
+ * "Other pairs".
  * @param {{fg: string, bg: string, fgRole?: string|null, bgRole?: string|null, ratio: number}[]} pairs
  * @returns {{job: string, title: string, note?: string, pairs: object[]}[]} groups with no pairs are left out
  */
