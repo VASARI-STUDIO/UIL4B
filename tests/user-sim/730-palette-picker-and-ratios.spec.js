@@ -45,6 +45,31 @@ for (const [width, height] of [[390, 664], [390, 600], [360, 740]]) {
   })
 }
 
+test('Close stays on top of the hue handle when the sheet scrolls', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 360, height: 600 }, isMobile: true, hasTouch: true })).newPage()
+  watch(page, 'someone closing the colour picker after scrolling it')
+  await go(page, '/create/palette')
+  await page.locator('.plb-seedchip').first().tap()
+  const panel = page.locator('.cpk-pop')
+  await expect(panel).toBeVisible()
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  // Put the handle's place in the strip under Close, then scroll the strip there.
+  const hit = await panel.evaluate(async (el) => {
+    const hue = el.querySelector('.cpk-hue'), close = el.querySelector('.cpk-close')
+    const c = close.getBoundingClientRect(), x = c.left + c.width / 2, h = hue.getBoundingClientRect()
+    const at = (x - h.left) / h.width
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(hue, String(Math.round(at * Number(hue.max))))
+    hue.dispatchEvent(new Event('input', { bubbles: true }))
+    el.scrollTop += h.top + h.height / 2 - (c.bottom - 8)
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    const now = hue.getBoundingClientRect(), y = now.top + now.height / 2
+    const pinned = close.getBoundingClientRect()
+    return { held: Math.abs(pinned.top - c.top) < 1, under: y > c.top && y < c.bottom, closes: close.contains(document.elementFromPoint(x, y)) }
+  })
+  expect(hit).toEqual({ held: true, under: true, closes: true })
+  await page.context().close()
+})
+
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
