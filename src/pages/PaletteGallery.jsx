@@ -618,7 +618,7 @@ export default function PaletteGallery({ toast }) {
           <GalleryCloseCta
             className="pgl-cta"
             detail={ladderLine}
-            action="See what Pro includes"
+            action="See what Pro adds"
             to="/plans"
           />
         )

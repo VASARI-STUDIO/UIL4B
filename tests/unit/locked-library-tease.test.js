@@ -257,7 +257,7 @@ test('the wall copy invents no scarcity, urgency, testimonial or metric', () => 
   )
   // Positive control: if stripping ever removed the copy as well, every
   // assertion below would pass for the wrong reason.
-  assert.ok(src.includes('See what Pro includes'), 'the CTA copy must survive comment-stripping or this test is vacuous')
+  assert.ok(src.includes('See what Pro adds'), 'the CTA copy must survive comment-stripping or this test is vacuous')
   const banned = [
     /\bonly \d+ (left|remaining|spots)/i, /\bhurry\b/i, /\blimited time\b/i,
     /\bends (soon|today|tonight)\b/i, /\d+% off\b/i, /\bact now\b/i,
