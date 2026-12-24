@@ -163,4 +163,14 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
     }, width))
   }
   expect(cut).toEqual([])
+
+  // The narrowest card, with the letters a little wider than this machine draws them.
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.addStyleTag({ content: '.ht-ln { letter-spacing: .02em }' })
+  const lines = await page.locator('.ht-ln').evaluateAll((els) => els.filter((el) => el.offsetWidth).map((el) => ({
+    text: el.innerText.trim(), cut: el.scrollWidth > el.clientWidth, foot: el.parentElement.offsetHeight, height: el.offsetHeight,
+  })))
+  expect(lines.length).toBeGreaterThan(2)
+  expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
+  expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
 })
