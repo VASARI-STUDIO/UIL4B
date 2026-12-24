@@ -53,7 +53,6 @@ import '../styles/pages/pricing.css'
 // ═════════════════════════════════════════════════════════════════════════════
 
 const AI = AI_LIMITS
-const NBSP = ' '
 
 // A plain line with no price claim, so it stays true whatever the live price or currency is.
 const HEADLINE = PAGE_HEADINGS['/plans']
@@ -330,7 +329,7 @@ export default function Pricing() {
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
       : `${liveTotal} today, then ${liveTotal} each month.`
     if (offer.trialDays) {
-      if (noTrialOffer?.total != null) detail2 = `Or ${money(noTrialOffer.total)} month to month, charged${NBSP}today.`.replace(/ (?!charged)/g, NBSP)
+      if (noTrialOffer?.total != null) detail2 = <><span className="pa-keep">Or {money(noTrialOffer.total)} month to month,</span> <span className="pa-keep">charged today.</span></>
     } else if (bestOffer?.total != null && bestOffer.id !== offer.id) {
       detail2 = `Or ${money(perMonth(bestOffer.total, bestOffer.months))} a month, billed ${BILLED_EVERY[bestOffer.id]}.`
     }
@@ -443,7 +442,7 @@ export default function Pricing() {
   // account has nothing to buy and a missing price means no offer.
   const closePro = isPro || outage ? null : !live ? (
     // Checking the price: the button holds its place and links nowhere.
-    <button type="button" className="hm-close-cta" aria-disabled="true">{label}</button>
+    <button type="button" className="hm-close-cta" aria-disabled="true"><span>{label}</span></button>
   ) : (
     <Link
       className="hm-close-cta"
@@ -451,7 +450,7 @@ export default function Pricing() {
       aria-disabled={proBusy ? 'true' : undefined}
       onClick={openPro}
     >
-      {label}
+      <span>{label}</span>
     </Link>
   )
 

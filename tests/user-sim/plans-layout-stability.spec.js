@@ -186,3 +186,46 @@ for (const [width, height] of [[1200, 900], [1440, 900], [1920, 1080]]) {
     }
   })
 }
+
+// Text at twice the size, on a phone: every line keeps inside its box, and every
+// box inside the screen. Moving pictures are left out.
+const doubleText = (page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll('body *')].filter((n) => !n.dataset.doubled && !n.closest('svg'))
+  const sizes = all.map((n) => parseFloat(getComputedStyle(n).fontSize))
+  all.forEach((n, i) => { n.style.setProperty('font-size', `${sizes[i] * 2}px`, 'important'); n.dataset.doubled = '1' })
+})
+const cutOff = (page, root) => page.evaluate((sel) => {
+  const bad = []
+  for (const n of document.querySelector(sel).querySelectorAll('*')) {
+    if (n.closest('svg, .pw, .pf-h, .sr-only') || !n.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue
+    if (![...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue
+    const range = document.createRange(); range.selectNodeContents(n)
+    const text = range.getBoundingClientRect()
+    const box = (n.closest('a, button') || n).getBoundingClientRect()
+    if (text.width < 2) continue
+    if (text.right > innerWidth + 1 || text.left < -1 || text.right > box.right + 2 || text.left < box.left - 2) {
+      bad.push(`${n.className || n.tagName}: "${n.textContent.trim().slice(0, 40)}"`)
+    }
+  }
+  return bad
+}, root)
+
+for (const width of [320, 360, 390]) {
+  test(`at ${width} text at twice the size is never cut off, on the page or in the payment step`, async ({ page }) => {
+    watch(page, 'someone with large text choosing Pro on a phone')
+    await page.setViewportSize({ width, height: 664 })
+    await stub(page)
+    await signIn(page, { plan: 'free' })
+    await go(page, '/plans')
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    await doubleText(page)
+    expect(await cutOff(page, 'main')).toEqual([])
+    const labels = await page.getByRole('radiogroup', { name: 'Billing' }).getByRole('radio').evaluateAll((all) => all.map((n) => n.scrollWidth - n.clientWidth))
+    expect(labels, 'a billing label is hidden behind its neighbour').toEqual([0, 0])
+    await cta(page).click()
+    const step = page.locator('.pf--layer')
+    await expect(step.locator('.pl-fig-n')).toHaveText(/A\$/)
+    await doubleText(page)
+    expect(await cutOff(page, '.pf--layer')).toEqual([])
+  })
+}

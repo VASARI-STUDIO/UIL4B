@@ -237,6 +237,8 @@
   color: rgba(var(--sp-ink-rgb), .62);
 }
 .pricing .pa-slot p { margin: 0; text-wrap: balance; }
+/* Stays on one line when it fits, and wraps inside itself when it does not. */
+.pricing .pa-keep { display: inline-block; }
 
 .pricing .pa-go { min-width: 240px; }
 .pricing .pa-go--plain {
@@ -246,7 +248,13 @@
   font-family: inherit;
   cursor: pointer;
 }
-.pricing .hm-close-cta { justify-content: center; padding: 0 28px; }
+.pricing .hm-close { container-type: inline-size; }
+@container (max-width: 12em) {
+  .pricing .hm-close h2 { overflow-wrap: break-word; hyphens: auto; }
+}
+.pricing .hm-close-cta { justify-content: center; height: auto; padding: 0 28px; }
+/* A label that wraps stays centred. */
+.pricing :is(.pa-go, .pl-bar-go, .hm-close-cta) > span { text-align: center; }
 
 /* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
@@ -284,15 +292,19 @@
 /* Billing switch: the thumb changes at once (a switch is used often); only the press scales. */
 .pricing .pl-switch {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   box-sizing: border-box;
-  height: 44px;
+  max-width: 100%;
+  min-height: 44px;
   padding: 4px;
   border-radius: 999px;
   background: var(--pa-seg);
 }
 .pricing .pl-seg {
-  height: 36px;
+  /* Heights here are minimums and labels may wrap, so text at twice the size still fits. */
+  max-width: 100%;
+  min-height: 36px;
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
@@ -302,7 +314,6 @@
   font-size:calc(15px * var(--ws-t,1));
   font-weight: 500;
   cursor: pointer;
-  white-space: nowrap;
   transition: transform 150ms var(--pa-ease);
 }
 .pricing .pl-save { color: var(--ok-strong); }
@@ -601,10 +612,11 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     display: flex;
     width: 100%;
     min-width: 0;
-    height: 56px;
+    height: auto;
+    min-height: 56px;
     margin-top: 20px;
     padding: 0 22px;
-    white-space: nowrap;
+    white-space: normal;
   }
   .pricing .pa-act .hpl-ghost { display: flex; justify-content: center; width: 100%; margin-top: 20px; min-height: 52px; }
   /* Two lines held (live: the cancel line and the Stripe line), so an outage or a retry does not pull the page up. */
@@ -651,7 +663,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pl-val {
     margin: 8px 0 0;
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: max(48px, 2em) minmax(0, 1fr);
     gap: 8px;
     align-items: baseline;
   }
@@ -689,7 +701,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     bottom: 0;
     z-index: 20;
     box-sizing: border-box;
-    height: 64px;
+    container-type: inline-size;
+    min-height: 64px;
     padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     display: flex;
     align-items: center;
@@ -705,6 +718,11 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pl-bar[data-on="true"] { opacity: 1; visibility: visible; transition: opacity 150ms ease, visibility 0s; }
   /* The text side may shrink and ends in an ellipsis, so the button never leaves the screen. */
   .pricing .pl-bar-text { flex: 1 1 auto; min-width: 0; }
+  /* With very large text the price line has no room, and the button keeps the row. */
+  @container (max-width: 16em) {
+    .pricing .pl-bar-text { display: none; }
+    .pricing .pl-bar-go { margin-inline: auto; }
+  }
   .pricing .pl-bar-top,
   .pricing .pl-bar-sub { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pricing .pl-bar-top { font-size:calc(15px * var(--ws-t,1)); font-weight: 500; line-height: 1.3; }
@@ -714,14 +732,14 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     display: inline-flex;
     align-items: center;
     flex: none;
-    height: 48px;
+    max-width: 100%;
+    min-height: 48px;
     padding: 0 20px;
     border-radius: 999px;
     background: var(--sp-ink);
     color: var(--sp-page);
     font-size:calc(15px * var(--ws-t,1));
     font-weight: 500;
-    white-space: nowrap;
     text-decoration: none;
     transition: background-color 150ms ease;
   }
@@ -730,13 +748,13 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     flex: 1 1 auto;
     justify-content: center;
     min-width: 0;
-    height: 48px;
+    height: auto;
     min-height: 48px;
     padding: 0 24px;
     font-family: inherit;
     font-size:calc(15px * var(--ws-t,1));
     font-weight: 500;
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
     /* The bar is the page's own ground, not the closing section's dark one. */
     color: var(--sp-ink);
@@ -821,9 +839,14 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .hpl .hpl-freefoot .hpl-ghost { min-height: 56px; }
 
   /* The billing switch runs the width of the panel: a 52 track, 44 segments. */
-  .pricing .pa-proline { display: block; min-height: 0; }
-  .pricing .pl-switch { display: flex; width: 100%; height: 52px; margin-top: 8px; }
-  .pricing .pl-seg { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; }
+  .pricing .pa-proline { container-type: inline-size; display: block; min-height: 0; }
+  /* Very large text stacks the two choices, and a stack takes a rounded box, not a pill. */
+  @container (max-width: 12em) {
+    .pricing .pl-switch { border-radius: 26px; }
+    .pricing .pl-seg { border-radius: 22px; }
+  }
+  .pricing .pl-switch { display: flex; width: 100%; min-height: 52px; margin-top: 8px; }
+  .pricing .pl-seg { flex: 1 1 auto; min-height: 44px; padding: 0 12px; }
 
   .pricing .pa-price { margin-top: 12px; gap: 4px 10px; }
   .pricing .hpl-tagline { margin-top: 12px; }
@@ -847,9 +870,9 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
    lines, and the gaps tighten, so the
    whole Pro button is on a phone's first screen. */
 @media (min-width: 378px) and (max-width: 767px) {
-  .pricing .pa-proline { display: flex; min-height: 44px; }
-  .pricing .pl-switch { width: auto; height: 44px; margin-top: 0; }
-  .pricing .pl-seg { flex: none; height: 36px; padding: 0 11px; }
+  .pricing .pa-proline { display: flex; flex-wrap: wrap; min-height: 44px; }
+  .pricing .pl-switch { width: auto; min-height: 44px; margin-top: 0; }
+  .pricing .pl-seg { min-height: 36px; padding: 0 11px; }
   .pricing .hpl-tagline { margin-top: 14px; }
   .pricing .pa-price { margin-top: 8px; }
   .pricing .pa-slot { min-height: 42px; }
