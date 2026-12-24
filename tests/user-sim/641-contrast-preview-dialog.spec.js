@@ -425,6 +425,19 @@ test('at 800 the footer gives the result in words and leaves the size note to sc
   }
 })
 
+test('a page narrower than the stage sits in its middle', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900 })
+  await openDialog(page)
+  await pickScene(page, 'Form')
+  const middle = () => dialog(page).locator('.tp-fitted').first().evaluate((n) => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.left + r.width / 2)] })
+  const [wide, centre] = await middle() // Desktop fills the stage.
+  for (const device of ['Phone', 'Tablet']) {
+    await dialog(page).getByText(device, { exact: true }).first().click()
+    await expect.poll(async () => { const [width, at] = await middle(); return width < wide - 100 && Math.abs(at - centre) <= 1 }, `${device} is off centre`).toBe(true)
+  }
+  await ctx.close()
+})
+
 test('the opening view fades under "More below", and both go once the preview is scrolled', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 800, height: 700 })
   await openDialog(page)

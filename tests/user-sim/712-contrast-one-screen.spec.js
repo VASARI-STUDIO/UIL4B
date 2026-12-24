@@ -152,11 +152,11 @@ test.describe('links and the address', () => {
     ]) {
       await go(page, `/create/contrast?${query}`)
       await expect(told).toContainText(words)
-      // It is an error: announced at once, marked, and there until it is closed.
+      // It is an error: announced at once, marked, and there for the six seconds every error gets.
       await expect(told).toHaveAttribute('role', 'alert')
       await expect(told.locator('.toast-ico')).toBeVisible()
     }
-    await page.clock.runFor(60000)
+    await page.clock.runFor(5000)
     await expect(told).toBeVisible()
     await told.getByRole('button', { name: 'Dismiss' }).click()
     await expect(told).toHaveCount(0)
@@ -227,7 +227,7 @@ test.describe('the number, the verdict and the five tests', () => {
     await expect(dialog.locator('p')).toHaveText([
       'AA is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.',
       'AAA is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.',
-      /^Large text is 24\spx and up, or 18\.66\spx and up if bold\.$/,
+      /^Large text is 24\spx and up, or 18\.66\spx bold and up\.$/,
     ])
     await expect(dialog).not.toContainText(/\b19\s?px/)
     const link = dialog.getByRole('link', { name: 'How contrast is measured (opens in a new tab)' })
@@ -236,6 +236,23 @@ test.describe('the number, the verdict and the five tests', () => {
     const colours = await link.evaluate((a) => [getComputedStyle(a).color, getComputedStyle(a.querySelector('svg')).stroke])
     expect(colours[1], 'the arrow follows the link colour').toBe(colours[0])
     await expectModal(page, dialog, opener)
+  })
+})
+
+test.describe('the phone picker', () => {
+  test('its heading fits beside the pair and the longest result, from 320 to 430 wide', async ({ page }) => {
+    watch(page, 'someone changing the background on a small phone')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
+    await page.locator('.cc-phone-actions button').filter({ hasText: 'Background' }).click()
+    await page.getByRole('button', { name: 'Pick background colour' }).click()
+    const name = page.locator('.cpk-head-name')
+    await expect(name).toHaveText('Background')
+    await expect(page.locator('.cc-picker-result')).toContainText('3.45:1 Large only')
+    for (const width of [320, 340, 360, 375, 390, 430]) {
+      await page.setViewportSize({ width, height: 664 })
+      await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+    }
   })
 })
 
