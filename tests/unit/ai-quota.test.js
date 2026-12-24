@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  quotaState, quotaMessage, reconcile, isLow, dailyResetAt, monthlyResetAt,
+  quotaState, quotaMessage, nextAllowanceLine, reconcile, isLow, dailyResetAt, monthlyResetAt,
 } from '../../src/utils/aiQuota.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
 
@@ -127,14 +127,12 @@ test('the message names the right period AND the right reset', () => {
   // on by coming back tomorrow to the same wall.
   const month = quotaState({ server: { used: 0, limit: 5, monthUsed: 40, monthLimit: 40 }, ...FREE })
   const msg = quotaMessage(month)
-  assert.match(msg, /this month/)
-  assert.match(msg, /resets on the 1st/)
+  assert.match(msg, /^Your next 40 AI generations arrive on 1 [A-Z][a-z]+\.$/)
   assert.doesNotMatch(msg, /midnight/)
 
   const day = quotaState({ server: { used: 5, limit: 5, monthUsed: 6, monthLimit: 40 }, ...FREE })
   const dmsg = quotaMessage(day)
-  assert.match(dmsg, /today/)
-  assert.match(dmsg, /00:00 UTC/)
+  assert.match(dmsg, /^Your next 5 AI generations arrive (today|tomorrow) at /)
 })
 
 // THE SERVER'S DAY IS UTC. api/ai.js keys the daily bucket on the function's
@@ -144,13 +142,18 @@ test('the message names the right period AND the right reset', () => {
 test('the daily reset is stated in UTC, with the viewer\'s own time beside it', () => {
   const now = new Date(Date.UTC(2026, 8, 24, 3, 0))
   const day = quotaState({ server: { used: 5, limit: 5, monthUsed: 6, monthLimit: 40 }, ...FREE, now })
-  const bne = quotaMessage(day, { timeZone: 'Australia/Brisbane' })
+  assert.match(quotaMessage(day, { timeZone: 'Australia/Brisbane', now }), /^Your next 5 AI generations arrive tomorrow at 10:00\s?am\.$/)
+  // With some left, the line states the UTC reset.
+  const left = quotaState({ server: { used: 4, limit: 5, monthUsed: 6, monthLimit: 40 }, ...FREE, now })
+  const bne = quotaMessage(left, { timeZone: 'Australia/Brisbane' })
   assert.match(bne, /It resets at 00:00 UTC/)
   assert.match(bne, /10:00\s?(am|AM)/, bne)
-  const utc = quotaMessage(day, { timeZone: 'UTC' })
+  const utc = quotaMessage(left, { timeZone: 'UTC' })
   assert.match(utc, /It resets at 00:00 UTC\.$/, 'no "your time" when your time is UTC')
   const month = quotaState({ server: { used: 0, limit: 5, monthUsed: 40, monthLimit: 40 }, ...FREE, now })
-  assert.match(quotaMessage(month, { timeZone: 'Australia/Brisbane' }), /resets on the 1st at 00:00 UTC\.$/)
+  assert.match(quotaMessage(month, { timeZone: 'Australia/Brisbane', now }), /^Your next 40 AI generations arrive on 1 October\.$/)
+  const monthLeft = quotaState({ server: { used: 0, limit: 5, monthUsed: 39, monthLimit: 40 }, ...FREE, now })
+  assert.match(quotaMessage(monthLeft, { timeZone: 'Australia/Brisbane' }), /resets on the 1st at 00:00 UTC\.$/)
 })
 
 test('the message counts down before it blocks', () => {
@@ -226,3 +229,31 @@ test('stale usage keys are actually purged now', () => {
   const app = read('src/App.jsx')
   assert.ok(app.includes('purgeStaleUsage()'), 'purgeStaleUsage must be called on app start')
 })
+
+// The line a viewer with none left reads: what arrives, and when on their calendar.
+const line = (now, timeZone, resetsAt, more = {}) => nextAllowanceLine({
+  limit: 5, resetsAt: resetsAt && new Date(resetsAt), now: new Date(now), timeZone, ...more,
+}).replace(/\s(?=[ap]m)/i, ' ')
+
+test('the next allowance is today before the reset and tomorrow after it', () => {
+  const reset = '2026-09-25T00:00:00Z'
+  // Brisbane is ten hours ahead: 6:00 am on the 25th, then 3:00 pm on the 24th.
+  assert.equal(line('2026-09-24T20:00:00Z', 'Australia/Brisbane', reset), 'Your next 5 AI generations arrive today at 10:00 am.')
+  assert.equal(line('2026-09-24T05:00:00Z', 'Australia/Brisbane', reset), 'Your next 5 AI generations arrive tomorrow at 10:00 am.')
+})
+
+test('the next allowance follows the viewer\'s own zone', () => {
+  assert.equal(line('2026-01-15T12:00:00Z', 'Europe/London', '2026-01-16T00:00:00Z'), 'Your next 5 AI generations arrive tomorrow at 12:00 am.')
+  assert.equal(line('2026-09-24T18:00:00Z', 'America/Los_Angeles', '2026-09-25T00:00:00Z'), 'Your next 5 AI generations arrive today at 5:00 pm.')
+})
+
+test('the next monthly allowance is named by its date', () => {
+  assert.equal(line('2026-09-24T05:00:00Z', 'Australia/Brisbane', '2026-10-01T00:00:00Z', { isMonth: true }), 'Your next 5 AI generations arrive on 1 October.')
+})
+
+test('without a reset time no time is named, and one generation is singular', () => {
+  assert.equal(line('2026-09-24T05:00:00Z', 'UTC', null), 'Your next 5 AI generations are on the way.')
+  assert.equal(line('2026-09-24T05:00:00Z', 'UTC', null, { limit: 1 }), 'Your next AI generation is on the way.')
+  assert.equal(line('2026-09-24T05:00:00Z', 'Australia/Brisbane', '2026-09-25T00:00:00Z', { limit: 1 }), 'Your next AI generation arrives tomorrow at 10:00 am.')
+})
+

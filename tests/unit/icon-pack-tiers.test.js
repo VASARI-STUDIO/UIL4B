@@ -304,12 +304,12 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
     assert.ok(c, `ICON_GATE_COPY.${key} is missing — a wall would render undefined`)
     assert.ok(c.action && c.action.trim(), `ICON_GATE_COPY.${key}.action is empty — the wall would have an unlabelled button`)
   }
-  // "Log in" is the nav trigger's own word and "See what Pro includes" is what
-  // the Palette and Prompt libraries already say. Neither is coined here.
-  assert.equal(ICON_GATE_COPY.end.anon.action, 'Log in')
-  assert.equal(ICON_GATE_COPY.end.free.action, 'See what Pro includes')
+  // The same words as the palette and prompt libraries. Neither is coined here.
+  assert.equal(ICON_GATE_COPY.end.anon.action, 'Create a free account')
+  assert.equal(ICON_GATE_COPY.end.anon.secondary, 'Log in')
+  assert.equal(ICON_GATE_COPY.end.free.action, 'See what Pro adds')
   assert.equal(ICON_GATE_COPY.lockedFree.action, 'Log in')
-  assert.equal(ICON_GATE_COPY.lockedPro.action, 'See what Pro includes')
+  assert.equal(ICON_GATE_COPY.lockedPro.action, 'See what Pro adds')
 
   // NO HARD-CODED NUMBER. Every count in a wall comes from the live table, so
   // moving a pack changes the sentence. A typed number would be a claim that
@@ -318,16 +318,17 @@ test('the gate copy is complete, count-driven, and reuses the app\'s own action 
   assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 1), /across 1 set\./, "one set is singular")
   assert.match(ICON_GATE_COPY.end.anon.body(60, 5, 2), /across 2 sets\./, "two sets are plural")
   assert.match(ICON_GATE_COPY.end.anon.body(65, 5, 12), /65/)
-  assert.equal(ICON_GATE_COPY.end.free.body(16, 10), 'Pro adds 16 more packs, and line caps and joins in the editor.')
+  assert.equal(ICON_GATE_COPY.end.free.body(16, 10), 'Pro adds 16 more packs.')
   assert.match(ICON_GATE_COPY.end.free.body(7, 10), /\b7\b/, 'the free body must render the pack count it is handed')
   assert.doesNotMatch(ICON_GATE_COPY.end.free.body(16, 10), /\b10\b/, 'there is no daily copy cap left to state')
-  // The signed-out heading leads with the icon count a free account opens; the free one is fixed.
-  assert.equal(ICON_GATE_COPY.end.anon.heading(60017), 'Log in to access 60,017 icons')
-  assert.equal(ICON_GATE_COPY.end.anon.heading(1), 'Log in to access 1 icon')
+  // The signed-out heading counts what a free account opens beyond the screen; the free one is fixed.
+  assert.equal(ICON_GATE_COPY.end.anon.heading(60017, 60), 'Open 59,957 more, free')
+  assert.equal(ICON_GATE_COPY.end.anon.heading(61, 60), 'Open 1 more, free')
+  assert.equal(ICON_GATE_COPY.end.anon.heading(60, 60), 'Open every free icon set', 'never "Open 0 more"')
   assert.doesNotMatch(ICON_GATE_COPY.end.free.heading, /\d/,
     'a fixed heading must not quote a count it cannot keep true')
   for (const text of [
-    ICON_GATE_COPY.end.anon.heading(60017), ICON_GATE_COPY.end.anon.body(60, 5, 12),
+    ICON_GATE_COPY.end.anon.heading(60017, 60), ICON_GATE_COPY.end.anon.body(60, 5, 12),
     ICON_GATE_COPY.end.free.heading, ICON_GATE_COPY.end.free.body(16, 10),
   ]) {
     assert.doesNotMatch(text, /—/, 'no em dash in the end band copy')

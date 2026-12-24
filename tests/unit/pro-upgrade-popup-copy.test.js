@@ -56,7 +56,11 @@ test('the money lines say what is charged and when', () => {
   assert.match(MODAL, /Nothing more to pay for \$\{plan\.months\} months\./)
   assert.ok(!/12 months[^`']*\bfree\b/i.test(MODAL), 'a yearly line calls the year free')
   assert.match(MODAL, /Monthly has no trial, so the first payment is taken today\./)
-  assert.match(MODAL, /Keep every tool open and every export clean\. Free stays free\. Pro removes the limits\./)
+  assert.match(MODAL, /All \$\{THEME_FACTS\.countWord\} kits, unlimited projects, and exports without the “Made with UI L4B” line\./)
+  // The line beside the button: trial days, the amount that follows and how often.
+  assert.match(MODAL, /`Free for \$\{plan\.trialDays\} days, then \$\{total\} \$\{every\}\.\$\{cancel\}`/)
+  assert.match(MODAL, /`\$\{total\} today, then \$\{total\} \$\{every\}\.\$\{cancel\}`/)
+  assert.match(MODAL, /const cancel = user \? ' Cancel any time\.' : ''/)
 })
 
 test('a title or subtitle a caller passes wins, and the default stands in otherwise', () => {
