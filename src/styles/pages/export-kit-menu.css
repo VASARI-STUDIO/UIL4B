@@ -246,7 +246,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
 @media (min-width:768px) and (max-width:1023px){.xk .xk-gate .xk-link{margin-block:-12px}}
 /* a phone on its side, or a zoomed window: the wall beside the choices; narrower than that, everything scrolls as one */
 @media (max-width:1023px) and (max-height:520px) and (min-width:640px){
-  .xk-b{display:grid;grid-template:"hd hd" 52px "st ch" minmax(0,1fr) / minmax(0,1fr) minmax(320px,46%)}
+  .xk-b{display:grid;grid-template:"hd hd" 52px "st ch" minmax(0,1fr) / minmax(0,1fr) minmax(332px,46%)}
   .xk-hd{height:52px;padding:0 8px 0 16px}.xk-st{min-height:0}
   .xk-ch-in{height:100%}.xk[data-full] .xk-st{grid-column:1 / -1}
   .xk[data-signin] .xk-ch{grid-column:1 / -1}

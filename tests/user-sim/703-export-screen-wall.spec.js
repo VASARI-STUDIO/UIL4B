@@ -858,13 +858,13 @@ for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [
       const card = kitCard(panel, name)
       await card.click()
       await expect(card).toHaveAttribute('aria-pressed', 'true')
-      const over = await card.evaluate((el) => {
+      const over = await card.evaluate((el, wider) => {
         const r = document.createRange()
         r.selectNodeContents(el.querySelector('.xk-nm>span:first-child'))
         const words = r.getBoundingClientRect()
-        // Another system draws the same letters up to about 4% wider.
-        return words.right + words.width * 0.04 - el.getBoundingClientRect().right
-      })
+        // Linux draws the same letters up to about 4% wider than Windows, so on Windows that much is added.
+        return words.right + words.width * wider - el.getBoundingClientRect().right
+      }, process.platform === 'win32' ? 0.04 : 0)
       expect(over, name).toBeLessThanOrEqual(1)
     }
   })
