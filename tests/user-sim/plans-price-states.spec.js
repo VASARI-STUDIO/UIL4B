@@ -65,7 +65,7 @@ for (const [surfaceName, surface] of Object.entries(surfaces)) {
         }
         const button = page.locator(surface.button).first()
         await expect(button).toBeVisible()
-        await expect(slot).toContainText(/Unavailable/)
+        await expect(slot).toContainText(surfaceName === 'plans' ? 'Price not loaded' : 'Unavailable')
 
         // The Pro button is enabled, there is no "Pricing unavailable" heading, and "unavailable" appears at most twice.
         await expect(page.getByText('Pricing unavailable right now')).toHaveCount(0)

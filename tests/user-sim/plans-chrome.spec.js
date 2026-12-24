@@ -124,7 +124,7 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
     return answer(LIVE)(route)
   })
   await go(page, '/plans')
-  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Unavailable')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Price not loaded')
 
   const bar = page.locator('.pl-bar')
   await page.evaluate(() => window.scrollTo(0, document.querySelector('.pl-panel, .pl-srow')?.getBoundingClientRect().top + window.scrollY))

@@ -48,6 +48,34 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expect(pro(page).locator('.pa-per')).toHaveText('a year')
   })
 
+  const longDay = (page, ms) => page.evaluate((at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), ms)
+
+  test('someone on a trial reads when it ends and what is charged then', async ({ page }) => {
+    watch(page, 'someone partway through a free trial')
+    await stub(page)
+    const ends = Date.now() + 5 * 86_400_000
+    await signIn(page, { plan: 'pro', subscription: active({ status: 'trialing', interval: 'yearly', trialEndsAt: ends, currentPeriodEnd: ends }) })
+    await go(page, '/plans')
+    await expectRendered(page)
+
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
+    await expect(pro(page).locator('.pa-foot')).toContainText(`Free until ${await longDay(page, ends)}, then US$48 a year. Cancel any time before then.`)
+  })
+
+  for (const status of ['active', 'trialing']) {
+    test(`a cancelled plan (${status}) reads the date Pro ends, and no coming charge`, async ({ page }) => {
+      watch(page, 'someone who has cancelled and still has time left')
+      await stub(page)
+      const ends = Date.now() + 20 * 86_400_000
+      await signIn(page, { plan: 'pro', subscription: active({ status, interval: 'yearly', trialEndsAt: status === 'trialing' ? ends : null, currentPeriodEnd: ends, cancelAtPeriodEnd: true }) })
+      await go(page, '/plans')
+      await expectRendered(page)
+
+      await expect(pro(page).locator('.pa-foot')).toContainText(`Pro ends on ${await longDay(page, ends)}. Your saved projects stay.`)
+      await expect(pro(page).locator('.pa-foot'), 'a cancelled plan was told it will be charged').not.toContainText(/then US\$|Free until/)
+    })
+  }
+
   test('a Pro account whose cadence is unknown sees no price, only that Pro is active', async ({ page }) => {
     watch(page, 'a subscriber whose record names no cadence')
     await stub(page)
@@ -70,7 +98,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
-    await expect(pro(page)).not.toContainText(/Unavailable|Stripe|couldn’t load/)
+    await expect(pro(page)).not.toContainText(/Unavailable|not loaded|Stripe|couldn’t load/)
     await expect(pro(page).locator('.pa-amt')).toHaveCount(0)
     await expect(pro(page).locator('.pa-per'), 'how often they pay is known without a price').toHaveText('Billed monthly.')
   })
@@ -103,7 +131,7 @@ test.describe('the comparison head offers checkout only for a live price on a Fr
     await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }))
     await go(page, '/plans')
     await expectRendered(page)
-    await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('Price not loaded')
     await expect(page.locator('a.pl-pill')).toHaveCount(0)
     await expect(page.locator('a[href*="/checkout"]')).toHaveCount(0)
   })

@@ -152,11 +152,11 @@ test.describe('settings on a phone: history and focus', () => {
     // The deep-linked section has no list entry behind it, so the bar replaces
     // its entry with the list. Back from the list then leaves for the page that
     // linked, rather than passing through the section a second time.
-    watch(page, 'a Pro subscriber following View account details on a phone')
+    watch(page, 'a Pro subscriber following Manage plan on a phone')
     await signIn(page, { plan: 'pro' })
     await stubPrices(page)
     await go(page, '/plans')
-    await page.getByRole('link', { name: 'View account details' }).click()
+    await page.getByRole('link', { name: 'Manage plan' }).click()
     await expect(page).toHaveURL(SETTINGS)
     await expect(page.locator('#set-support'), 'the deep link did not open Plan and billing').toBeVisible()
     await expect(page.locator('.settings-nav')).toBeHidden()
@@ -174,7 +174,7 @@ test.describe('settings on a phone: history and focus', () => {
     await signIn(page, { plan: 'pro' })
     await stubPrices(page)
     await go(page, '/plans')
-    await page.getByRole('link', { name: 'View account details' }).click()
+    await page.getByRole('link', { name: 'Manage plan' }).click()
     await expect(page.locator('#set-support')).toBeVisible()
 
     await page.goBack()

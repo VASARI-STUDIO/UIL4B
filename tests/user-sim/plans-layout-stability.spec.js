@@ -117,7 +117,7 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
         await measure('loading')
 
         gates[0].release()
-        await expect(amt).toHaveText('Unavailable')
+        await expect(amt).toHaveText('Price not loaded')
         await measure('outage')
 
         await pro.locator('.pa-cta').getByRole('button', { name: 'Try again' }).click()
@@ -151,7 +151,7 @@ for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800],
     await stub(page, new Promise((resolve) => { release = resolve }))
     await signIn(page, { plan: 'pro', subscription: { status: 'active', interval: 'yearly', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
     await go(page, '/plans')
-    const button = page.getByRole('link', { name: 'View account details' })
+    const button = page.getByRole('link', { name: 'Manage plan' })
     await expect(button).toBeVisible()
     const at = async () => { const r = await button.boundingBox(); return { x: Math.round(r.x), y: Math.round(r.y) } }
     const before = await at()
@@ -241,7 +241,7 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
   expect(await cutOff(page, 'main')).toEqual([])
   await signIn(page, { plan: 'pro' })
   await go(page, '/plans')
-  await expect(page.getByRole('link', { name: 'View account details' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Manage plan' })).toBeVisible()
   await doubleText(page)
   expect(await cutOff(page, 'main')).toEqual([])
 })

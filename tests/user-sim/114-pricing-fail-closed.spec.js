@@ -233,7 +233,7 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
       window.history.pushState({}, '', '/plans')
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
-    await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('Price not loaded')
     await expect(pro(page).locator('#pricing-noprice')).toContainText('We couldn’t load the price. Nothing has been charged.')
     expect(calls, 'opening /plans refetched cached prices').toBe(1)
     const retry = pro(page).locator('.pa-cta').getByRole('button', { name: 'Try again' })

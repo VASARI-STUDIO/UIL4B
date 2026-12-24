@@ -185,6 +185,8 @@
 .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 1; grid-row: 4; align-self: start; display: block; max-width: none; min-height: 0; margin-top: 20px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { margin-top: 0; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 12px; min-height: 0; }
+/* When a trial or a plan ends, and what is charged then, is read at full strength. */
+.pricing .pa-pair .pa-pro-grid--mine .pa-foot--date { color: var(--hpl-ink); }
 .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 3; margin: 16px 0 0; min-height: 40px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 40px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-per { flex-basis: auto; }

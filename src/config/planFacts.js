@@ -553,6 +553,7 @@ export const PRICE_STATE_COPY = Object.freeze({
  *   bar  the line beside the docked bar's button, which sits away from the price. */
 const PLANS_STATE_COPY = Object.freeze({
   unreachable: {
+    word: 'Price not loaded',
     line1: 'We couldn’t load the price. Nothing has been charged.',
     line2: '',
     button: 'Try again',

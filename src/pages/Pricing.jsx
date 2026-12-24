@@ -313,6 +313,14 @@ export default function Pricing() {
     if (price.loaded) keepCtaFocus.current = false
   }, [price.loaded, state, offer.id])
 
+  // What a Pro account is on: a trial, a plan set to end, or neither. Read off the
+  // same fields Settings prints, so the two never disagree.
+  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+  const [openedAt] = useState(() => Date.now())
+  const onTrial = isPro && subscription?.status === 'trialing' && subscription.trialEndsAt > openedAt
+  const ending = isPro && !!subscription?.cancelAtPeriodEnd
+  const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
+
   // The words the price slot prints, by state.
   const bestOffer = offers.find((o) => o.id === DEFAULT_BILLING)
   const noTrialOffer = offers.find((o) => !o.trialDays)
@@ -323,7 +331,9 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    foot1 = 'Manage your plan and receipts in Settings.'
+    if (ending) foot1 = `Pro ends ${endsOn ? `on ${endsOn}` : 'when this billing period does'}. Your saved projects stay.`
+    else if (onTrial) foot1 = `Free until ${dayMonth(subscription.trialEndsAt)}, then ${accountOffer && live ? `${liveTotal} a ${unitOf(offer)}` : 'billing starts'}. Cancel any time before then.`
+    else foot1 = 'Manage your plan and receipts in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
@@ -352,7 +362,7 @@ export default function Pricing() {
   if (isPro) {
     proCta = (
       <Link ref={ctaRef} className="hpl-btn hpl-ghost ui-pill-out" to="/settings" state={{ section: 'support' }}>
-        <span>View account details</span>
+        <span>Manage plan</span>
       </Link>
     )
   } else if (state === 'cadence-missing') {
@@ -527,7 +537,7 @@ export default function Pricing() {
           <div className="pa-proline">
             <div className="pa-planrow">
               <h2 className="hpl-plan">Pro</h2>
-              {isPro && <span className="pa-tag pa-tag--pro">Your plan</span>}
+              {isPro && <span className="pa-tag pa-tag--pro">{onTrial ? 'Free trial' : 'Your plan'}</span>}
             </div>
             {!switchByPrice && billingSwitch}
           </div>
@@ -556,9 +566,9 @@ export default function Pricing() {
         <PlanFigure />
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
           {hasAction && <div className="pa-cta">{proCta}</div>}
-          <div key={`foot-${fxKey}`} className={`pa-foot${fx}`}>
+          <div key={`foot-${fxKey}`} className={`pa-foot${onTrial || ending ? ' pa-foot--date' : ''}${fx}`}>
             {/* A sentence that does not fit moves down whole. */}
-            <p>{(foot1.match(/[^.]+\./g) || []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
+            <p>{(foot1 ? foot1.split(/(?<=\.)\s+/) : []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
             <p>{foot2}</p>
           </div>
         </div>
@@ -591,7 +601,7 @@ export default function Pricing() {
           {isPro || wide
             ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
             : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
-          {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
+          {leftCheckout && <p className="pa-left-note" role="status">No charge made. {offer.label} is still selected.</p>}
         </header>
 
         <div className="pa-wrap">
