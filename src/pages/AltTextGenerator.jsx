@@ -663,7 +663,7 @@ export default function AltTextGenerator({ toast }) {
                 </p>
               </div>
               {quota.message ? (
-                <QuotaMeter quota={quota} className="quota--tool" planButton />
+                <QuotaMeter quota={quota} className="quota--tool" planButton={items.length > 0} />
               ) : (
                 <p className="alt-allowance">
                   {!user

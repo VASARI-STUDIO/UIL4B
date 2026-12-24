@@ -28,13 +28,14 @@ test('Free at the daily wall: the reset in UTC, and a way to the plans', async (
   await expect(msg).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(msg).not.toContainText('midnight')
   const proLine = page.locator('.quota-msg:not(.quota-msg--out)')
-  await expect(proLine).toHaveText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
-  // One Pro control for the meter: the page's own button, under one name.
-  await expect(page.locator('.quota-link')).toHaveCount(0)
-  await page.setViewportSize({ width: 390, height: 664 })
+  await expect(proLine).toContainText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
+  // One Pro control for the meter: the page's button or the link, under one name.
   const plans = page.getByRole('link', { name: 'See what Pro adds' }).filter({ visible: true })
-  await expect(plans).toHaveCount(1)
-  await expect(plans).toHaveAttribute('href', '/plans')
+  for (const size of [{ width: 390, height: 664 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size)
+    await expect(plans, `Pro controls at ${size.width}`).toHaveCount(1)
+    await expect(plans).toHaveAttribute('href', '/plans')
+  }
 })
 
 test('Pro at the wall is told when it resets, and is not sold the plan they have', async ({ page }) => {
