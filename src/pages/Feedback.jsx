@@ -44,6 +44,10 @@ const COUNT_FROM = 4500
 const RECEIPT_SENT = 'What you sent'
 const RECEIPT_FAILED = 'Not sent yet'
 
+// The subject a message goes up with when the person wrote none. It is for the
+// inbox, so the receipt leaves it out.
+const untitled = (type) => `[${type}] Submission`
+
 // A small glyph in front of the error and offline lines, so neither rests on
 // colour alone.
 const NoteGlyph = ({ children }) => (
@@ -266,7 +270,7 @@ export default function Feedback({ toast }) {
     const email = accountEmail || contact.trim()
     const payload = {
       type,
-      subject: subject.trim() || `[${type}] Submission`,
+      subject: subject.trim() || untitled(type),
       message: message.trim(),
       email,
       source: 'feedback-form',
@@ -318,7 +322,7 @@ export default function Feedback({ toast }) {
             <div className="fb-receipt" role="group" aria-labelledby="fb-rc-label">
               <p className="fb-rc-l fb-ln" id="fb-rc-label">{sendError ? RECEIPT_FAILED : RECEIPT_SENT}</p>
               <p className="fb-rc-t fb-ln">{receiptType ? t(receiptType.labelKey) : receipt.type}</p>
-              <p className="fb-rc-s fb-ln">{receipt.subject}</p>
+              {receipt.subject !== untitled(receipt.type) && <p className="fb-rc-s fb-ln">{receipt.subject}</p>}
               {/* A failed send shows the message in the panel beside it, where
                   it can be retried or edited. */}
               {!sendError && <p className="fb-rc-m fb-ln">{receipt.message}</p>}

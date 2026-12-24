@@ -12,7 +12,7 @@ import { go, watch, expectRendered, signIn } from './helpers.js'
 const ring = (loc) => loc.evaluate((el) => {
   const cs = getComputedStyle(el, '::before')
   const box = el.getBoundingClientRect()
-  return { opacity: Number(cs.opacity), animation: cs.animationName, padding: cs.paddingTop, angle: cs.getPropertyValue('--chroma-angle').trim(), content: cs.content, w: box.width, h: box.height, x: box.x, y: box.y }
+  return { opacity: Number(cs.opacity), animation: cs.animationName, width: cs.getPropertyValue('--chroma-w').trim(), angle: cs.getPropertyValue('--chroma-angle').trim(), content: cs.content, w: box.width, h: box.height, x: box.x, y: box.y }
 })
 
 async function openPalette(page) {
@@ -38,8 +38,8 @@ test.describe('the chromatic outline', () => {
     await expect.poll(async () => (await ring(quiet)).opacity).toBeCloseTo(0.92, 2)
     const on = await ring(quiet)
     // It turns once and holds: no animation, 1.5px thick (from .5px at rest), at 140deg.
-    expect(rest.padding, 'the ring starts at .5px').toBe('0.5px')
-    await expect.poll(async () => (await ring(quiet)).padding).toBe('1.5px')
+    expect(rest.width, 'the ring starts at .5px').toBe('0.5px')
+    await expect.poll(async () => (await ring(quiet)).width).toBe('1.5px')
     expect(on.animation).toBe('none')
     await expect.poll(async () => (await ring(quiet)).angle).toBe('140deg')
     expect([on.w, on.h, on.x, on.y], 'hovering moved or resized the button').toEqual([rest.w, rest.h, rest.x, rest.y])
@@ -84,7 +84,7 @@ test.describe('the chromatic outline', () => {
     await quiet.hover()
     await expect.poll(async () => (await ring(quiet)).opacity).toBeCloseTo(0.92, 2)
     expect((await ring(quiet)).animation).toBe('none')
-    expect((await ring(quiet)).padding, 'the still ring is 1.5px').toBe('1.5px')
+    expect((await ring(quiet)).width, 'the still ring is 1.5px').toBe('1.5px')
     await context.close()
   })
 

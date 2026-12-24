@@ -211,7 +211,7 @@ test.describe('saving a gradient to the account', () => {
     await page.keyboard.press('Enter')
 
     const refusal = page.getByTestId('gradient-save-refusal')
-    await expect(refusal).toContainText('You’ve used all 3 free projects. Replace one below, or see what Pro adds.')
+    await expect(refusal).toContainText('Your 3 projects are saved. Replace one below, or see what Pro adds.')
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(menuOf(page), 'the menu stays open over its own refusal').toBeVisible()
     await expect(page.locator('.toast-success.show')).toHaveCount(0)
@@ -1018,7 +1018,7 @@ test.describe('Save or share menu geometry on the gradient', () => {
 // a Pro one never does, so these run as a free member and as a signed-out visitor.
 const LOCK_NOTE = '.grd-note'
 const STOP_SWATCH = '.grd-stop-swatch'
-const PRO_PROMPT = 'Editing gallery gradients is Pro'
+const PRO_PROMPT = 'Make this gradient your own'
 const PALETTE_URL = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 const paletteMenuOf = (page) => page.getByRole('dialog', { name: 'Save, share and export this palette' })
 
@@ -1043,7 +1043,7 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
       watch(page, `${who} opening a gradient from the library`)
       if (who === 'a free member') await signIn(page, { plan: 'free' })
       await go(page, HANDOFF)
-      await expect(page.locator(LOCK_NOTE)).toContainText('Gallery gradient')
+      await expect(page.locator(LOCK_NOTE)).toContainText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')
       // A locked swatch is aria-disabled (Playwright will not click it) but still answers a press with the Pro prompt.
       await page.locator(STOP_SWATCH).first().click({ force: true })
       await expect(page.getByText(PRO_PROMPT)).toBeVisible()
@@ -1054,7 +1054,7 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
     watch(page, 'visitor opening a hand-off with a src that is not link')
     await signIn(page, { plan: 'free' })
     await go(page, `${HANDOFF}&src=gallery`)
-    await expect(page.locator(LOCK_NOTE)).toContainText('Gallery gradient')
+    await expect(page.locator(LOCK_NOTE)).toContainText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')
   })
 
   // MUTATION: GradientGenerator.jsx copyLink `src: fromLibrary ? undefined : 'link'` -> `src: undefined`
@@ -1276,7 +1276,7 @@ test.describe('the sign-up stash when the save is refused', () => {
     await menuOf(page).getByLabel('Project name').fill('One too many')
     await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
     await logInAtTheGate(page)
-    await expect(page.getByTestId('gradient-save-refusal')).toContainText('You’ve used all 3 free projects')
+    await expect(page.getByTestId('gradient-save-refusal')).toContainText('Your 3 projects are saved.')
     await expect(menuOf(page), 'the refusal keeps the menu open').toBeVisible()
     expect(await page.evaluate(() => sessionStorage.getItem('vs-pending-save'))).toBeNull()
   })

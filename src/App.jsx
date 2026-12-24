@@ -861,7 +861,7 @@ export default function App() {
             (the Create tools, `/`, /home, /onboarding, /discover, /learn), so
             a crash is a recovery screen rather than a blank page. The shell
             keeps its own boundary inside <main> so the nav survives there. */}
-        <RouteErrorBoundary resetKey={pathname} outer>
+        <RouteErrorBoundary resetKey={pathname} outer nav={<PillNav />}>
           {maintenanceOn() ? <MaintenanceShell /> : <SaveOverProvider toast={toast}><AppInner toast={toast} /></SaveOverProvider>}
         </RouteErrorBoundary>
         <Toast message={message} visible={visible} type={type} onDismiss={dismiss} action={toastAction} onHold={holdToast} onRelease={releaseToast} />

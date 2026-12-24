@@ -30,7 +30,7 @@ import { go, goHoldingApp, homeSectionsLoaded, watch } from './helpers.js'
 
 const PERSONA = 'a first-time visitor on the front door'
 const ENTRANCE = /^hh-panel-(in|fade)$/
-const BOOKMARK_MOTION = /^bm/
+const BOOKMARK_MOTION = /^(bm|phb-)/
 
 const PROBE = `
 (() => {
@@ -120,8 +120,10 @@ async function open(browser, view, { media = 'no-preference', settings } = {}) {
 const hm = (page, fn, arg) => page.evaluate(fn, arg)
 const ran = (page, name) => page.evaluate((n) => window.__hm.anims.filter((a) => a.name === n), name)
 
-/** The panel's entrance has finished (it is the one finite animation this page adds on load). */
+/** The panel's entrance has finished (it is the one finite animation this page adds on load). A phone's
+ *  panel has no entrance: it is settled once the demo is drawn. */
 const settled = (page) => page.waitForFunction(() => {
+  if (window.innerWidth < 768) return !!document.querySelector('.hh-fig[data-ready] .phd')
   const mine = window.__hm.objs.filter((a) => /^hh-panel-(in|fade)$/.test(a.animationName))
   return mine.length > 0 && mine.every((a) => a.playState === 'finished')
 }, null, { timeout: 8000 })
@@ -140,8 +142,19 @@ const FOLDER_NAMES = ['Fonts', 'Icons and emoji', 'Image tools', 'Colours']
 /** The bookmarks section's folder buttons that are drawn (the desktop stage or the phone layout, never both). */
 const folderButton = (page, name) => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button')
   .filter({ hasText: name }).and(page.locator(':visible')).first()
-/** Press the four folders (a real change each time; Colours is the start). A press stops the tour. */
+/** Press the four folders (a real change each time; Colours is the start). A press stops the tour.
+ *  A phone has no folders: there the slider lights four names. */
 async function switchTools(page) {
+  const slider = page.locator('#bookmarks input[type="range"]')
+  if (await slider.count()) {
+    await slider.focus()
+    for (const [key, name] of [['End', /^Image description writer/], ['ArrowLeft', /./], ['Home', /^Palette generator/], ['ArrowRight', /./]]) {
+      await page.keyboard.press(key)
+      await expect(slider).toHaveAttribute('aria-valuetext', name)
+      await page.waitForTimeout(350)
+    }
+    return
+  }
   for (const name of FOLDER_NAMES) {
     await folderButton(page, name).click()
     await page.waitForTimeout(350)
@@ -158,7 +171,7 @@ const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
 
-for (const view of [1440, 768, 390]) {
+for (const view of [1440, 768]) {
   test.describe(`T1 the cold-load hero at ${view}px`, () => {
     test('only the loop panel enters, and it rests at its real values', async ({ browser }) => {
       const { ctx, page } = await open(browser, view)
@@ -211,6 +224,40 @@ for (const view of [1440, 768, 390]) {
   })
 }
 
+test('T1 on a phone the served page already shows the palette, and the demo lands on it without moving', async ({ browser }) => {
+  const { ctx, page } = await open(browser, 390)
+  // Paused before its first change, so the demo still shows the frame it landed on.
+  await page.addInitScript(() => localStorage.setItem('vs-appearance', JSON.stringify({ rounding: 'default', density: 'cozy', reducedMotion: true })))
+  const frame = () => {
+    const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
+    const all = (q) => [...document.querySelectorAll(q)]
+    return {
+      copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost', '.hh-fig'].map((q) => at(document.querySelector(q))),
+      columns: all('.phd-cols > *').map(at),
+      words: [...all('.phd-bar > div > *'), ...all('.phd-cols b')].map((el) => el.textContent),
+      wordsAt: [...all('.phd-bar > div > *'), ...all('.phd-cols b')].map(at),
+    }
+  }
+  let served = null
+  await goHoldingApp(page, '/', async () => {
+    await page.waitForFunction(() => {
+      const bar = document.querySelector('.boot-shell .hh-still .phd-bar')
+      return bar && bar.getBoundingClientRect().height === 44
+    }, null, { timeout: 8000 })
+    await page.evaluate(() => document.fonts.ready)
+    served = await page.evaluate(frame)
+  })
+  expect(served.words, 'the served frame is empty').toEqual(['Palette', 'Icons', 'Type', 'Export', 'L4B Blue', 'Ink', 'Ivory', 'White', 'Blue 700'])
+  await settled(page)
+  await page.evaluate(() => document.fonts.ready)
+  const now = await page.evaluate(frame)
+  expect(now, 'something moved when the app arrived').toEqual(served)
+  expect(await page.locator('.hh-fig').evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+  const names = (await hm(page, () => window.__hm.anims)).map((a) => a.name)
+  expect(names.filter((n) => /^hh-panel-/.test(n)), 'the panel entered over its own picture').toEqual([])
+  await ctx.close()
+})
+
 test('T1 arriving in-session, the panel enters and the headline stays plain', async ({ browser }) => {
   const { ctx, page } = await open(browser, 1440)
   await go(page, '/plans')
@@ -261,7 +308,8 @@ async function exercise(page) {
   await scrollThrough(page)
   await page.locator('#bookmarks').scrollIntoViewIfNeeded()
   await switchTools(page)
-  await page.locator('#proof').scrollIntoViewIfNeeded()
+  // A phone draws no community band.
+  if (await page.locator('#proof').isVisible()) await page.locator('#proof').scrollIntoViewIfNeeded()
 }
 
 const REDUCED = {
@@ -283,7 +331,9 @@ for (const [label, opts] of Object.entries(REDUCED)) {
       const anims = await hm(page, () => window.__hm.anims)
       expect(anims.filter((a) => a.name === 'hh-panel-in').map((a) => a.cls), `with ${label}, the rising entrance still ran`).toEqual([])
       const fade = anims.filter((a) => a.name === 'hh-panel-fade')
-      expect(fade.length, `with ${label}, the 200ms fade did not run`).toBeGreaterThan(0)
+      // A phone's panel is in place from first paint, so it has no fade either.
+      if (view < 768) expect(fade).toEqual([])
+      else expect(fade.length, `with ${label}, the 200ms fade did not run`).toBeGreaterThan(0)
       for (const a of fade) expect(a).toMatchObject({ cls: 'hh-fig', dur: 200, delay: 80 })
       expect(anims.filter((a) => BOOKMARK_MOTION.test(a.name)).map((a) => a.name), `with ${label}, the bookmark motion still ran`).toEqual([])
       // And the content is settled in plain CSS, not waiting on a run.
@@ -298,7 +348,7 @@ for (const [label, opts] of Object.entries(REDUCED)) {
 }
 
 test('T3 an explicit Settings opt-in to motion wins over the OS preference (the rise runs)', async ({ browser }) => {
-  const { ctx, page } = await open(browser, 390, { media: 'reduce', settings: false })
+  const { ctx, page } = await open(browser, 768, { media: 'reduce', settings: false })
   await go(page, '/')
   await settled(page)
   expect((await ran(page, 'hh-panel-in')).length).toBeGreaterThan(0)
@@ -320,7 +370,7 @@ test('T3 with motion on and a wide window, the same walk does produce the named 
 })
 
 // Headings are plain text: no entrance, reveal or word rise on any h1, h2 or h3.
-for (const view of [1440, 390]) {
+for (const view of [1440, 768]) {
   test(`T3 no animation runs on any h1, h2 or h3 through a full scroll at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -336,7 +386,7 @@ for (const view of [1440, 390]) {
 }
 
 // The bookmarks tour: it runs while its stage is on screen, Pause holds it, and a folder click stops it for good.
-for (const view of [1440, 390]) {
+for (const view of [1440, 768]) {
   test(`T3 the bookmarks tour runs in view, Pause holds it and Play resumes it (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -472,7 +522,13 @@ for (const view of [1440, 768, 390]) {
     await page.locator('#bookmarks').scrollIntoViewIfNeeded()
     const top = () => page.evaluate(() => document.querySelector('#exports-h').getBoundingClientRect().top + window.scrollY)
     const start = await top()
-    for (const name of FOLDER_NAMES) {
+    if (view < 768) {
+      await switchTools(page)
+      expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
+      await page.locator('#bookmarks .phb-all').click()
+      await expect(page.locator('#bookmarks .phb-tools a')).toHaveCount(13)
+      expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
+    } else for (const name of FOLDER_NAMES) {
       await folderButton(page, name).click()
       await page.waitForTimeout(350)
       expect(await top(), `the Exports heading moved after opening ${name}`).toBe(start)
@@ -481,7 +537,7 @@ for (const view of [1440, 768, 390]) {
   })
 }
 
-for (const view of [1440, 390]) {
+for (const view of [1440, 768]) {
   test(`T5 the community band prints no figure, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')

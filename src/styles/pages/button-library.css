@@ -38,6 +38,7 @@
 .blib-page .blib-act--open{color:var(--v3-ink)}
 @media(hover:hover){
   .blib-page .blib-act:hover{color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px}
+  .blib-page .blib-act.blib-act--open:hover{text-decoration:none}
 }
 .blib-page .blib-act:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 @media(pointer:coarse){.blib-page .blib-act{min-height:44px;padding:0 8px}}

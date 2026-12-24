@@ -152,12 +152,12 @@ export function upgradeOffer({ prices, currency, loaded } = {}) {
 /** The design's line was "Pro lifts the three-project limit and keeps ninety days of
  *  version history." There is no version history anywhere in this product;
  *  the second clause is the other thing Pro really raises. */
-export const UPGRADE_LINE = `Pro lifts the ${numberWord(FREE_SAVE_LIMITS.projects)}-project limit and the daily AI cap.`
+export const UPGRADE_LINE = `As many projects as you like, and ${AI_LIMITS.pro.daily} AI generations a day.`
 
 /** The design's four perks, each held to what Pro actually changes (see /plans). */
 export const PRO_PERKS = Object.freeze([
   { icon: 'lightning', label: `${AI_LIMITS.pro.daily} generations a day`, note: `${AI_LIMITS.pro.monthly} a month` },
-  { icon: 'sliders-horizontal', label: 'HCT editing and per-colour contrast', note: 'Tune lightness and chroma per stop' },
+  { icon: 'sliders-horizontal', label: 'Sliders to tune each colour', note: 'Tune lightness and chroma per stop' },
   { icon: 'seal-check', label: 'No mark on exports', note: 'Plus all four export kits' },
   { icon: 'clock-counter-clockwise', label: 'Unlimited projects', note: 'Plus unlimited custom icons' },
 ])

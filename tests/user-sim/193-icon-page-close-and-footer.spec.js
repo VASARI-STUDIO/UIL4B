@@ -92,8 +92,8 @@ for (const [width, ctx] of [
       watch(page, SIGNED_OUT)
       await open(page, '/create/icons')
       await expect(page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }), 'one Log in button in main, and it is the gate’s').toHaveCount(1)
-      await expect(page.locator('.geg .geg-pill')).toHaveText('Log in')
-      await expect(page.locator('.geg'), 'the gate says the new heading').toContainText('Log in to access')
+      await expect(page.locator('.geg .geg-pill')).toHaveText('Create a free account')
+      await expect(page.locator('.geg'), 'the gate says the new heading').toContainText(/Open [\d,]+ more, free/)
     })
 
     test('/create/icons signed out: the licence row names each set with its licence and a link', async ({ page }) => {
@@ -209,12 +209,12 @@ test.describe('at 320', () => {
 test.describe('keyboard', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('Tab runs the gate’s Log in, then See the plans, then on into the footer', async ({ page }) => {
+  test('Tab runs the gate’s Create a free account, then Log in, then on into the footer', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, '/create/icons')
     await page.locator('.geg .geg-pill').focus()
     await page.keyboard.press('Tab')
-    await expect(page.locator(':focus')).toHaveText('See the plans')
+    await expect(page.locator(':focus')).toHaveText('Log in')
     // Anything focusable between the gate and the footer is page content that is not a call to action, so
     // the footer must come within a few more presses.
     let inFooter = false

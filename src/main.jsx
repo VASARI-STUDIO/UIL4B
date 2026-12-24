@@ -18,8 +18,12 @@ import { installGlobalErrorCapture } from './utils/errorReport'
 import { handlePreloadError } from './utils/lazyRoute'
 import { prepareReload } from './components/spectrum/usePageAnchors'
 import { exampleLoading } from './components/palette/examples/loading'
+import { quietMiss } from './utils/quietLoad'
 import { awaitRouteChunks } from './utils/routeChunks'
 import './styles/global.css'
+// Here, not in PillNav: a component's sheet loads before this one in the live build, and the
+// older header rules in global.css then win.
+import './styles/nav-bar.css'
 import './styles/v3-shell.css'
 import './styles/v3-menus.css'
 import './styles/v3-overlays.css'
@@ -41,6 +45,8 @@ window.addEventListener('vite:preloadError', (event) => {
   // A palette preview example that fails to download is answered by its own
   // "This example didn't load" state, and a reload would close the dialog.
   if (exampleLoading()) return
+  // A fetch made ahead of need: nobody is waiting, so the page stays.
+  if (quietMiss(event.payload)) return
   let storage
   // A store that forgets on reload can't remember that it already reloaded: that would loop.
   try { storage = sessionIsTemporary ? null : window.sessionStorage } catch { storage = null }

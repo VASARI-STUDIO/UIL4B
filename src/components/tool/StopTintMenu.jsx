@@ -48,9 +48,9 @@ export default function StopTintMenu({
       ignoreDownOn={ignoreDownOn}
       viaKeyboard={focusFirst}
       label={`Tints of stop ${stopNumber}, ${color.toUpperCase()}`}
-      head={{ chips: [color], title: isPro ? `Tints of ${color.toUpperCase()}` : 'Tints are a Pro tool' }}
+      head={{ chips: [color], title: isPro ? `Tints of ${color.toUpperCase()}` : `Tints of ${color.toUpperCase()}, with Pro` }}
       items={items}
-      foot={isPro ? null : { label: 'Upgrade to Pro', onSelect: () => navigate('/plans') }}
+      foot={isPro ? null : { label: 'See what Pro adds', onSelect: () => navigate('/plans') }}
       className="v3m--tints"
     />
   )

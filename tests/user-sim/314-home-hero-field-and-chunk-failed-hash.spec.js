@@ -22,7 +22,7 @@ import { go, watch } from './helpers.js'
 // hash, so a branch that adds a neighbouring chunk cannot be failed by mistake.
 // failPlansChunk records every distinct URL it matched; each test asserts it is
 // exactly one.
-const PLANS_CHUNK = /\/assets\/HomePlans-[\w-]+\.js(\?.*)?$/
+const PLANS_CHUNK = /\/assets\/(?:HomePlans|PhonePlans)-[\w-]+\.js(\?.*)?$/
 // A ceiling for hanging, not a speed target. The landing is a CPU-bound chain
 // (document, failed fetch, reload, hydrate, section mount, scroll), and the
 // same chain took about 1s on an idle machine and over 8s with the CPU
@@ -130,14 +130,14 @@ for (const vp of VIEWPORTS) {
   })
 }
 
-// The hero search field. 49px at 390 and 320, 57px at 1440: the bar keeps its
+// The hero search field, on every width that has one (a phone's is in the header). 57px at 1440: the bar keeps its
 // height, and the field fills what the bar's padding used to leave empty.
-for (const width of [390, 320]) {
+for (const width of [768]) {
   test.describe(`the hero search field on a coarse pointer, ${width}`, () => {
-    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true })
+    test.use({ viewport: { width, height: 1024 }, isMobile: true, hasTouch: true })
 
     test('is at least 44px tall and fills its bar', async ({ page }) => {
-      watch(page, 'a phone visitor tapping the hero search')
+      watch(page, 'a tablet visitor tapping the hero search')
       await go(page, '/')
       const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
       expect(coarse, 'POSITIVE CONTROL: the context is not a coarse pointer, so the check proves nothing').toBe(true)

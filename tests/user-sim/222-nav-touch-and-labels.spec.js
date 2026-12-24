@@ -114,9 +114,8 @@ test.describe('hover styles', () => {
 })
 
 // ── 3b: the quiet links' size ────────────────────────────────────────────────
-// The one header's destination links (a 44px pill each). Learn and Plans fold into More under 1100.
+// The one header's destination links (44px tall each), all five in the bar from 768.
 const WIDE_LINKS = ['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard']
-const NARROW_LINKS = ['Tools', 'Discover', 'More', 'Dashboard']
 
 const quietBoxes = (page) => page.locator('.pnav-dest-link').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect()
@@ -130,7 +129,7 @@ const ownerAt = (page, x, y) => page.evaluate(
 )
 
 test.describe('quiet links', () => {
-  test('768 touch: each link is a 44px tall target and its box is the one a mouse sees', async ({ browser }) => {
+  test('768 touch: each link is a 44px tall target on the line a mouse sees, never narrower', async ({ browser }) => {
     const touch = await open(browser, TABLET, 'a tablet visitor')
     await go(touch.page, '/')
     expect(await touch.page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'POSITIVE CONTROL: not a coarse pointer').toBe(true)
@@ -140,11 +139,12 @@ test.describe('quiet links', () => {
 
     const drawn = await quietBoxes(touch.page)
     const base = await quietBoxes(mouse.page)
-    expect(drawn.map((b) => b.text)).toEqual(NARROW_LINKS)
+    expect(drawn.map((b) => b.text)).toEqual(WIDE_LINKS)
     drawn.forEach((b, i) => {
       expect(b.h, `${b.text} is not drawn 44px tall`).toBe(44)
-      // The same layout for a finger and a mouse: every edge matches.
-      for (const k of ['x', 'y', 'w', 'h']) expect(b[k], `${b.text} ${k} moved on touch`).toBeCloseTo(base[i][k], 2)
+      // The same line for a finger and a mouse. A finger gets more room at the sides, so x and w grow.
+      for (const k of ['y', 'h']) expect(b[k], `${b.text} ${k} moved on touch`).toBeCloseTo(base[i][k], 2)
+      expect(b.w, `${b.text} is narrower on touch`).toBeGreaterThanOrEqual(base[i].w)
     })
     // Neighbouring links never share a point.
     drawn.slice(1).forEach((b, i) => expect(b.x, `${b.text} overlaps ${drawn[i].text}`).toBeGreaterThanOrEqual(drawn[i].x + drawn[i].w))
@@ -335,22 +335,24 @@ const WIDTHS = [
 ]
 
 // The home-style footer (the front page, /tools and /mobile) keeps the LEGAL column at every width and has no baseline row of them.
+// Under 768 the front page folds its columns into rows, with the legal links in one line below them.
 const HOME_FOOTER_ROUTES = [['/', 'front page'], ['/tools', '/tools'], ['/mobile', '/mobile']]
 for (const [route, label] of HOME_FOOTER_ROUTES) {
   for (const w of WIDTHS) {
     const touch = w.width <= 768
-    test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the LEGAL column`, async ({ browser }) => {
+    const folded = route === '/' && w.width < 768
+    test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the ${folded ? 'line under the rows' : 'LEGAL column'}`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
       await go(page, route)
       const footer = page.locator('footer.sp-footer')
       await footer.scrollIntoViewIfNeeded()
       for (const [name, href] of LEGAL) {
         await expect(footer.locator(`a[href="${href}"]`), `${name} should be in the page once`).toHaveCount(1)
-        await expect(footer.locator(`.sp-footer-col--legal a[href="${href}"]`), `${name} should sit in the LEGAL column`).toBeVisible()
+        await expect(footer.locator(`${folded ? '.sp-fold-line' : '.sp-footer-col--legal'} a[href="${href}"]`), `${name} is not where it belongs`).toBeVisible()
       }
       await expect(footer.locator('.sp-footer-legal-links'), 'the baseline row of legal links is back on the page').toHaveCount(0)
       await expect(footer.getByRole('navigation', { name: 'Legal' })).toHaveCount(0)
-      await expect(footer.locator('.sp-footer-col--legal .sp-footer-col-h')).toHaveText('Legal')
+      if (!folded) await expect(footer.locator('.sp-footer-col--legal .sp-footer-col-h')).toHaveText('Legal')
       await ctx.close()
     })
   }

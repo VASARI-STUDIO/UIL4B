@@ -4,7 +4,7 @@
 //   · the docked bar stays on screen from the Retry press until the price lands
 //   · the headline states no price, so it stays true on any currency, and fits the screen
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -29,18 +29,19 @@ test('the comparison head sits flush under the header, going down and coming bac
   await page.setViewportSize({ width: 1440, height: 900 })
   await stubLive(page)
   await go(page, '/plans')
+  await openComparison(page)
   const nav = page.locator('nav.pnav')
   const head = page.locator('.pl-t thead th').first()
   const headTop = async () => Math.round((await head.boundingBox()).y)
   const navBottom = async () => Math.round((await nav.boundingBox()).y + (await nav.boundingBox()).height)
   const tableTop = await page.locator('.pl-t').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 
-  expect(await navBottom(), 'the header band is --nav-h').toBe(64)
+  expect(await navBottom(), 'the header band is --nav-h').toBe(56)
   // The header never hides, so the sticky head has one resting place: under it.
   for (const y of [tableTop + 600, tableTop + 500, tableTop + 650]) {
     await page.evaluate((to) => window.scrollTo(0, to), y)
     await expect.poll(async () => Math.abs((await headTop()) - (await navBottom())), { message: `the head is not flush under the header at scroll ${y}` }).toBeLessThanOrEqual(1)
-    expect(await navBottom(), 'the header moved').toBe(64)
+    expect(await navBottom(), 'the header moved').toBe(56)
   }
 })
 
@@ -50,6 +51,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     watch(page, 'someone reading the plans in daylight')
     await stubLive(page)
     await go(page, '/plans')
+    await openComparison(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
 
@@ -88,6 +90,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         ['the Free card footnote', '.hpl-freefoot p'],
         ['the comparison head, first cell', '.pl-t thead th:first-child'],
         ['the stacked comparison value label', '.pl-vl'],
+        ['Free’s values in the comparison', '.pl-t .pl-f, .pl-val--free .pl-vv'],
+        ['Free’s numbers in the comparison', '.pl-t .pl-f .pl-n, .pl-val--free .pl-n'],
       ]
       const out = [{ what: '--pa-quiet', quiet, ratio: null }]
       for (const [what, selector] of probes) {
@@ -140,7 +144,8 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
   }
   await onScreen('before Retry')
 
-  await bar.getByRole('button', { name: 'Retry live pricing' }).click()
+  await expect(bar.locator('.pl-bar-say'), 'the bar does not say what failed').toHaveText('We couldn’t load the Pro price.')
+  await bar.getByRole('button', { name: 'Try again' }).click()
   const pressed = bar.getByRole('button')
   await expect(pressed, 'the press has no answer in the bar').toHaveAttribute('aria-busy', 'true')
   await onScreen('while Retry checks')
@@ -170,4 +175,96 @@ for (const width of [320, 390]) {
     expect(fit.overflowX, 'the headline is wider than its box').toBeLessThanOrEqual(0)
     expect(fit.right, 'the headline runs past the screen edge').toBeLessThanOrEqual(fit.vw)
   })
+}
+
+const compareButton = (page) => page.getByRole('button', { name: 'Compare Free and Pro line by line' })
+const nearTop = (page) => page.locator('#compare').evaluate((el) => {
+  const gap = el.getBoundingClientRect().top - document.querySelector('nav.pnav').getBoundingClientRect().bottom
+  return gap >= 0 && gap <= 40
+})
+for (const [width, height] of [[1440, 900], [390, 664]]) {
+  test(`at ${width} the homepage's "Compare every limit" lands on the comparison, already open`, async ({ page }) => {
+    watch(page, 'someone on the homepage who wants the details')
+    await page.setViewportSize({ width, height })
+    await stubLive(page)
+    await go(page, '/')
+    const link = page.locator('#plans').getByRole('link', { name: 'Compare every limit' })
+    // The section arrives as it is scrolled to.
+    await page.locator('#plans').scrollIntoViewIfNeeded()
+    await link.scrollIntoViewIfNeeded()
+    await link.click()
+    await expect(page).toHaveURL(/\/plans#compare$/)
+    await expect(compareButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator(width < 768 ? '.pl-stack' : '.pl-t')).toBeVisible()
+    await expect.poll(() => nearTop(page), { message: 'the comparison is not at the top of the screen' }).toBe(true)
+  })
+}
+
+test('the comparison opens by keyboard, keeps its controls out of Tab while closed, and find-in-page reaches it', async ({ page }) => {
+  watch(page, 'someone using a keyboard on the plans page')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await stubLive(page)
+  await go(page, '/plans')
+  const button = compareButton(page)
+  const body = page.locator('#pl-cmp-body')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(await body.getAttribute('hidden'), 'closed text is out of reach of find-in-page')
+    .toBe(await page.evaluate(() => ('onbeforematch' in document.body ? 'until-found' : '')))
+  await button.focus()
+  await page.keyboard.press('Tab')
+  expect(await body.evaluate((el) => el.contains(document.activeElement)), 'Tab went into the closed comparison').toBe(false)
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.pl-t')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('.pl-t')).toBeHidden()
+  await body.evaluate((el) => el.dispatchEvent(new Event('beforematch', { bubbles: true })))
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('adding #compare to the address of an open plans page opens the comparison, and so does Forward', async ({ page }) => {
+  watch(page, 'someone who pastes a link into the tab they already have')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await stubLive(page)
+  await go(page, '/plans')
+  const button = compareButton(page)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.evaluate(() => { window.location.hash = 'compare' })
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/plans$/)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.goForward()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+})
+
+for (const theme of ['light', 'dark']) {
+  for (const who of ['a visitor while prices are down', 'a visitor with no price in their currency']) {
+    test(`the docked bar's button can be read by ${who}, in ${theme}`, async ({ page }) => {
+      watch(page, who)
+      await page.setViewportSize({ width: 390, height: 664 })
+      await page.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+      await page.route('**/api/get-prices*', who === 'a visitor while prices are down'
+        ? answer({}, 503)
+        : answer({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } }))
+      await go(page, '/plans')
+      await compareButton(page).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const button = page.locator('.pl-bar .pl-bar-ghost')
+      await expect(button).toBeInViewport()
+      const ratio = await button.evaluate((el) => {
+        const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+        const over = (colours) => { px.clearRect(0, 0, 1, 1); for (const c of colours) { px.fillStyle = c; px.fillRect(0, 0, 1, 1) } return [...px.getImageData(0, 0, 1, 1).data] }
+        const lum = (c) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+        const grounds = []
+        for (let n = el; n; n = n.parentElement) grounds.unshift(getComputedStyle(n).backgroundColor)
+        const [a, b] = [lum(over(grounds)), lum(over([...grounds, getComputedStyle(el).color]))].sort((x, y) => y - x)
+        return (a + 0.05) / (b + 0.05)
+      })
+      expect(ratio, 'the button text is too faint on the bar').toBeGreaterThanOrEqual(4.5)
+    })
+  }
 }

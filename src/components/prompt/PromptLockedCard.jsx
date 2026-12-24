@@ -58,7 +58,7 @@ export default function PromptLockedCard({
   const isAccount = kind === 'account'
   const label = isAccount
     ? `Create a free account to open a prompt tagged ${tagLine.replace(' · ', ' and ')}`
-    : `Upgrade to Pro to open a prompt tagged ${tagLine.replace(' · ', ' and ')}`
+    : `Open this ${tagLine.replace(' · ', ' and ')} prompt with Pro`
 
   const inner = (
     <>

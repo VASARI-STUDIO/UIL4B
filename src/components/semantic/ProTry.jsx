@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import { reportUpgradeGate } from '../../contexts/ProModalContext'
 import { lazyRoute } from '../../utils/lazyRoute'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 
 // The same popup every Pro wall in the app raises, loaded the same lazy way.
 const ProUpgradeModal = lazyRoute(() => import('../ProUpgradeModal'))
@@ -30,6 +31,7 @@ export default function useProTry() {
     setOpen(null)
     restore?.()
   }, [])
+  useCloseOnBack(!!open, close)
 
   // The popup opens a frame later: a menu or sheet the press came from has closed and
   // handed focus back to its trigger by then, so the popup's focus is the one that stays.

@@ -2,19 +2,22 @@
 // customiser or the emoji dialog. The control is left as it was; the popup names the one
 // feature they tried. DOM-free so the copy is testable on its own.
 
+import { CUSTOM_SIZE_MIN, CUSTOM_SIZE_MAX } from './iconSize.js'
+
 /**
  * Each key is one Pro control.
- *   phrase  finishes "You just tried ..."
- *   title   the popup heading
- *   lock    the short line on the picture
+ *   phrase    finishes "You were about to use ..."
+ *   title     the popup heading
+ *   subtitle  the line under it
+ *   lock      the short line on the picture
  */
 export const PRO_TRY = Object.freeze({
-  'custom-size': { phrase: 'a custom export size', title: 'Custom export sizes are Pro', lock: 'Custom sizes are Pro' },
-  'line-sharp': { phrase: 'the Sharp line style', title: 'The Sharp line style is Pro', lock: 'Sharp is Pro' },
-  'line-crisp': { phrase: 'the Crisp line style', title: 'The Crisp line style is Pro', lock: 'Crisp is Pro' },
-  'line-ends-corners': { phrase: 'custom ends and corners', title: 'Custom ends and corners are Pro', lock: 'Custom ends and corners are Pro' },
-  'export-png': { phrase: 'PNG export', title: 'PNG export is Pro', lock: 'PNG export is Pro' },
-  'emoji-export': { phrase: 'emoji export', title: 'Emoji export is Pro', lock: 'Emoji export is Pro' },
+  'custom-size': { phrase: 'a custom export size', title: 'Save this icon at any size', subtitle: `Pro exports from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX} pixels.`, lock: 'Custom sizes come with Pro' },
+  'line-sharp': { phrase: 'the Sharp line style', title: 'Keep the Sharp look', subtitle: 'Pro adds the Sharp and Crisp line styles.', lock: 'Sharp comes with Pro' },
+  'line-crisp': { phrase: 'the Crisp line style', title: 'Keep the Crisp look', subtitle: 'Pro adds the Sharp and Crisp line styles.', lock: 'Crisp comes with Pro' },
+  'line-ends-corners': { phrase: 'custom ends and corners', title: 'Mix any ends and corners', subtitle: 'Round with round is free. Pro opens every other mix.', lock: 'Custom ends and corners come with Pro' },
+  'export-png': { phrase: 'PNG export', title: 'Save it as a PNG with Pro', subtitle: 'Three sizes: 1x, 2x and 4x. SVG downloads stay free.', lock: 'PNG export comes with Pro' },
+  'emoji-export': { phrase: 'emoji export', title: 'Take this emoji with you', subtitle: 'Pro saves it as an SVG or PNG, in each art style.', lock: 'Emoji export comes with Pro' },
 })
 
 /** The gate id the upgrade event reports under for a key. */
@@ -33,7 +36,7 @@ export function tryCopy(key) {
   return {
     gate: tryGateId(key),
     title: f.title,
-    subtitle: `You just tried ${f.phrase}, a Pro feature. Upgrade to keep using it.`,
+    subtitle: f.subtitle,
     lock: f.lock,
     reason: `use ${f.phrase}`,
   }

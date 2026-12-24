@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PhIcon from '../../spectrum/PhIcon'
 import MenuSelect from '../../tool/MenuSelect'
+import useMediaQuery from '../../../hooks/useMediaQuery'
 import { route } from '../../spectrum/spectrumFacts'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
@@ -43,6 +44,9 @@ const SIZE_MAX = 72
 const SIZE_STEP = 2
 // Until the visitor changes it, a phone's sample is smaller than a desktop's.
 const SIZE_START = 40
+// Two frames side by side leave the widest face too little room for the sample at 40px.
+const SIZE_START_NARROW = 32
+const NARROW = '(min-width: 1024px) and (max-width: 1215px)'
 const SIZE_START_PHONE = 24
 const PHONE_MODES = ['Words', 'Size', 'Side by side']
 // The list's height inside the frame; the rows share it evenly, as many as fit whole.
@@ -103,6 +107,7 @@ export default function FontTool() {
   const [ready, setReady] = useState({})
   // null until the visitor sets a size, so each width keeps its own starting size.
   const [size, setSize] = useState(null)
+  const start = useMediaQuery(NARROW) ? SIZE_START_NARROW : SIZE_START
   const [mode, setMode] = useState(0)
   const [picks, setPicks] = useState(['Instrument Sans', 'Geist Mono'])
   const [compare, setCompare] = useState(false)
@@ -127,7 +132,7 @@ export default function FontTool() {
   useNear(root, startLoading)
 
   const pickCat = (i) => { setCat(i); setCompare(false); setMsg('') }
-  const step = (by) => setSize((s) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, (s ?? SIZE_START) + by)))
+  const step = (by) => setSize((s) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, (s ?? start) + by)))
   // A fourth pick is refused, in words (the tray is a live region).
   const togglePick = (f) => {
     const on = picks.includes(f)
@@ -142,7 +147,7 @@ export default function FontTool() {
 
   const typed = text.trim()
   const rows = FAMILIES.filter((x) => cat === 0 || x.c === cat)
-  const shown = size ?? SIZE_START
+  const shown = size ?? start
   const fit = Math.max(1, Math.floor(LIST_H / (shown * 1.1 + 51)))
   const pitch = (LIST_H / fit).toFixed(2)
   const tray = msg || (picks.length >= 2 ? `${picks.slice(0, -1).join(', ')} and ${picks[picks.length - 1]}` : '')

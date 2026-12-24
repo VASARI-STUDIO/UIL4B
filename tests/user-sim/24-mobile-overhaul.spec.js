@@ -23,7 +23,7 @@
 // to 390px still reports `hover: hover` and hides this entire class of defect.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openRoles } from './semantic-stage.js'
+import * as sem from './semantic-page.js'
 import { openTypeScalePreview } from './type-scale-view.js'
 
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -837,74 +837,47 @@ test('S9 · opening a panel gives its links back to the keyboard', async ({ brow
 // container's box.
 const STC_VIEWPORTS = [[320, 568], [360, 560], [390, 844], [430, 932], [560, 800], [640, 800], [700, 800], [768, 1024]]
 
-// The rebuilt page (PR #1193, SPEC sections 2 and 4) has no ramps and no bundle cards: the
-// ten-tone ramps are gone, the seven bundles are the entries of a "Start from" menu, and each
-// role is a block in a rail (or an accordion row on a phone). What these two tests held is
-// held for what replaced them: S1, that nothing a role offers is cut off or pushed sideways
-// (its hex, its hue chips, its More button, its three measured chips); S2, that all seven
-// starting sets are reachable without swiping.
+// Each role is a column (a row on a phone) and the seven starting sets are the
+// entries of a "Start from" menu (under More on a phone). S1: nothing a role shows
+// is cut off or pushed sideways. S2: all seven sets are reachable without swiping.
 //
-// MUTATION: give `.stc-hues` `flex-wrap: nowrap; overflow-x: auto` in semantic-color.css and
-// S1 reports a scroller; give `.stc-menu-list` `overflow-x: auto` with `white-space: nowrap` on
-// `.stc-mi` and S2 reports a sideways scroller.
-const ROLE_NAMES = ['Success', 'Warning', 'Error', 'Information']
-const ROLE_HUE_COUNTS = [3, 3, 3, 4]
+// MUTATION: give `.sc-colour-foot` or `.sc-phone-role` a width wider than its block
+// and S1 reports parts outside; give the menu items `white-space: nowrap` with a
+// fixed wide width and S2 reports them outside.
+const ROLE_NAMES = ['Error', 'Warning', 'Success', 'Information']
 
-test('S1 · every role on Semantic Colour is on screen, inside its block, with its ratios in the name', async ({ browser }) => {
+test('S1 · every role on Semantic Colour is on screen, inside its block, with its code and ratio', async ({ browser }) => {
   const damage = []
   for (const [w, h] of STC_VIEWPORTS) {
-    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-start')
-    await openRoles(page)
-    const blocks = page.locator('.stc-rb')
+    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.sc')
+    const blocks = page.locator(w < 768 ? '.sc-phone-role' : '.sc-colour')
     expect(await blocks.count(), `${w}x${h}: expected one block per role`).toBe(4)
-    const seen = []
     for (let i = 0; i < 4; i++) {
-      // On a phone a role is an accordion row and one is open at a time: open this one.
-      const toggle = blocks.nth(i).locator('.stc-rb-toggle')
-      if (await toggle.count()) {
-        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-      }
-      await expect(blocks.nth(i).locator('.stc-chip')).toHaveCount(3)
-      seen.push(await blocks.nth(i).evaluate((rb) => {
-        const rbb = rb.getBoundingClientRect()
-        const parts = [...rb.querySelectorAll('.stc-hue, .stc-hex, .stc-icon-btn, .stc-well--pick, .stc-chip')]
-        let outside = 0, tiny = 0
-        for (const el of parts) {
-          const r = el.getBoundingClientRect()
-          if (r.left < rbb.left - 0.5 || r.right > rbb.right + 0.5) outside++
-          // A chip is a read-out, not a control: only what can be pressed or typed in has a floor.
-          if (!el.matches('.stc-chip') && (r.width < 24 || r.height < 24)) tiny++
-        }
-        const hues = rb.querySelector('.stc-hues')
+      const r = await blocks.nth(i).evaluate((block) => {
+        const b = block.getBoundingClientRect()
+        const parts = [...block.querySelectorAll('button, .sc-phone-code > span, .sc-colour-ratio')].filter((el) => el.checkVisibility())
+        const out = (a, edge) => a.left < edge.left - 0.5 || a.right > edge.right + 0.5 || a.top < edge.top - 0.5 || a.bottom > edge.bottom + 0.5
         return {
-          outside, tiny, parts: parts.length,
-          scrollers: (rb.scrollWidth > rb.clientWidth + 1 ? 1 : 0) + (hues.scrollWidth > hues.clientWidth + 1 ? 1 : 0),
-          hueCount: hues.querySelectorAll('.stc-hue').length,
-          hex: rb.querySelector('.stc-hex').value,
-          chipNames: [...rb.querySelectorAll('.stc-chip .stc-sr')].map((e) => e.textContent.trim()),
+          parts: parts.length,
+          text: block.innerText,
+          outside: parts.filter((el) => out(el.getBoundingClientRect(), b)).length,
+          offScreen: out(b, { left: 0, right: innerWidth, top: 0, bottom: innerHeight }),
+          scrolls: block.scrollWidth > block.clientWidth + 1,
+          tiny: [...block.querySelectorAll('button')].filter((el) => el.checkVisibility()).filter((el) => { const q = el.getBoundingClientRect(); return q.width < 24 || q.height < 24 }).length,
         }
-      }))
+      })
+      const name = `${w}x${h}: ${ROLE_NAMES[i]}`
+      expect(r.parts, `${name} has parts to measure`).toBeGreaterThan(1)
+      expect(r.text, `${name} is named and shows its code`).toMatch(new RegExp(`${ROLE_NAMES[i]}[\\s\\S]*#[0-9A-F]{6}`, 'i'))
+      if (w >= 768) expect(r.text, `${name} states its ratio and verdict`).toMatch(/(White|Black) text \d+(\.\d)?:1 (AAA|AA|Fail)/)
+      if (r.outside) damage.push(`${name}: ${r.outside} of ${r.parts} parts outside the block`)
+      if (r.offScreen) damage.push(`${name} is not wholly on screen`)
+      if (r.scrolls) damage.push(`${name} scrolls sideways`)
+      if (r.tiny) damage.push(`${name}: ${r.tiny} control(s) under 24px`)
     }
-    const page_ = await page.evaluate(() => ({
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      bar: (() => { const b = document.querySelector('[data-tool-toolbar]'); return b.scrollWidth - b.clientWidth })(),
-      frameOutside: (() => { const f = document.querySelector('.stc-frame-box').getBoundingClientRect(); return f.left < -0.5 || f.right > window.innerWidth + 0.5 })(),
-    }))
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     await ctx.close()
-    seen.forEach((r, i) => {
-      const name = ROLE_NAMES[i]
-      if (r.outside) damage.push(`${w}x${h}: ${r.outside} of ${r.parts} ${name} control(s) outside the block`)
-      if (r.scrollers) damage.push(`${w}x${h}: ${name} block or its hue chips scroll sideways`)
-      if (r.tiny) damage.push(`${w}x${h}: ${r.tiny} ${name} control(s) under 24px`)
-      if (r.hueCount !== ROLE_HUE_COUNTS[i]) damage.push(`${w}x${h}: ${name} lists ${r.hueCount} hue chips, expected ${ROLE_HUE_COUNTS[i]}`)
-      if (!/^#[0-9A-F]{6}$/i.test(r.hex)) damage.push(`${w}x${h}: ${name} hex field reads "${r.hex}"`)
-      // `Text 800, 6.9:1, pass`: the ratio and the verdict are in the name, not only in colour.
-      if (r.chipNames.length !== 3 || !r.chipNames.every((t) => /\d+(\.\d+)?:1, (pass|fail)$/.test(t))) damage.push(`${w}x${h}: ${name} chips do not name their ratio and verdict: ${r.chipNames.join(' | ')}`)
-    })
-    if (page_.overflow > 1) damage.push(`${w}x${h}: the page scrolls sideways by ${page_.overflow}px`)
-    if (page_.bar > 1) damage.push(`${w}x${h}: the stage bar is a horizontal scroller`)
-    if (page_.frameOutside) damage.push(`${w}x${h}: the stage frame is outside the viewport`)
+    if (overflow > 1) damage.push(`${w}x${h}: the page scrolls sideways by ${overflow}px`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })
@@ -912,25 +885,26 @@ test('S1 · every role on Semantic Colour is on screen, inside its block, with i
 test('S2 · all seven starting sets are listed inside the Start from menu without swiping', async ({ browser }) => {
   const damage = []
   for (const [w, h] of STC_VIEWPORTS) {
-    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.stc-start')
-    await page.getByRole('button', { name: /^Start from/ }).click()
-    const menu = page.getByRole('dialog', { name: 'Start from' })
-    await expect(menu).toBeVisible()
+    const { ctx, page } = await openTouch(browser, w, h, '/create/semantic-color', w >= 700, '.sc')
+    if (w < 768) await sem.menu(page, 'More', 'Start from')
+    else await page.getByRole('button', { name: /^Start from/ }).click()
+    const menu = page.getByRole('menu').last()
+    await expect(menu.getByRole('menuitemradio', { name: 'Tailwind' })).toBeVisible()
     const r = await menu.evaluate((box) => {
+      const items = [...box.querySelectorAll('[role="menuitemradio"]')]
       const bb = box.getBoundingClientRect()
-      const items = [...box.querySelectorAll('button.stc-mi')]
       const outside = (el, edge) => { const r2 = el.getBoundingClientRect(); return r2.left < edge.left - 0.5 || r2.right > edge.right + 0.5 }
       return {
-        names: items.map((i) => i.querySelector('.tl-menu-row-label').textContent),
+        names: items.map((i) => i.textContent.trim()).filter((n) => n !== 'Your current colours'),
         outsideMenu: items.filter((i) => outside(i, bb)).length,
         outsideViewport: items.filter((i) => outside(i, { left: 0, right: window.innerWidth })).length,
-        scrolls: [box, ...box.querySelectorAll('.stc-menu-list, .stc-menu-group')].some((e) => e.scrollWidth > e.clientWidth + 1),
+        scrolls: [box, ...box.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)),
       }
     })
     await ctx.close()
     expect(r.names, `${w}x${h}: the seven sets`).toEqual(['Balanced', 'Material', 'Vivid', 'Cool', 'Warm', 'Apple', 'Tailwind'])
-    if (r.outsideMenu) damage.push(`${w}x${h}: ${r.outsideMenu} of 7 sets outside the menu`)
-    if (r.outsideViewport) damage.push(`${w}x${h}: ${r.outsideViewport} of 7 sets outside the viewport`)
+    if (r.outsideMenu) damage.push(`${w}x${h}: ${r.outsideMenu} sets outside the menu`)
+    if (r.outsideViewport) damage.push(`${w}x${h}: ${r.outsideViewport} sets outside the viewport`)
     if (r.scrolls) damage.push(`${w}x${h}: the Start from menu is a horizontal scroller`)
   }
   expect(damage, damage.join('\n')).toEqual([])

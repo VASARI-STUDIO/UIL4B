@@ -101,7 +101,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go } from './helpers.js'
+import { go, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 const BASELINE_FILE = path.join(process.cwd(), 'tests', 'user-sim', 'fixtures', 'computed-style-baseline.json')
@@ -119,7 +119,7 @@ const ADDED_SELECTORS = {
   // the sections below load as the visitor nears them, so they are not frozen here.
   '/': ['.sr-only', '.sp-footer-col', '.sp-footer-col-h', '.brand-logo', '.brand-logo--lockup', '.pnav', '.pnav-inner',
     '.pnav-logo', '.pnav-word', '.brand-logo-wide', '.pnav-actions', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
-    '.hh-sub', '.hh-cta', '.hh-go', '.hh-go-disc', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
+    '.hh-sub', '.hh-cta', '.hh-go', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
     '.hcmd-prompt', '.hcmd-input', '.hcmd-kbd', '.sp-search-ghost', '.sp-search-rot', '.hh-fig', '.hh-slot', '.hh-loop',
     '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core'],
   // The guide shell's contents (rail from 1080, disclosure below), the content
@@ -146,29 +146,20 @@ const ADDED_SELECTORS = {
     '.cm-selects', '.cm-select', '.cm-seg', '.cm-grid', '.cm-tile', '.cm-frame', '.cm-frame-link', '.cm-tile-meta',
     '.cm-tile-title', '.cm-discs', '.cm-disc', '.cm-heart', '.cm-more', '.cm-maker-link', '.cm-sample'],
   '/create/palette': ['.tl-dock'],
-  // The rebuilt page (PR 1193): lead, Start from and Base step, the stage with its bar and frame, the role
-  // rail's blocks and measured chips, and the contrast table. The old ramp, cell and bundle classes are gone.
-  '/create/semantic-color': ['.tl-dock', '.stc-page', '.stc-lead', '.stc-controls', '.stc-pill', '.stc-start', '.stc-base', '.stc-label',
-    '.stc-main', '.stc-stage', '.stc-stagewrap', '.stc-bar', '.stc-seg', '.stc-seg-btn', '.stc-frames', '.stc-frame', '.stc-fig',
-    '.stc-rail', '.stc-rail-top', '.stc-h2', '.stc-linkbtn', '.stc-rb', '.stc-rb-head', '.stc-rb-id', '.stc-rb-name', '.stc-rb-hex',
-    '.stc-rb-row', '.stc-rb-toggle', '.stc-status', '.stc-well', '.stc-hex', '.stc-icon-btn', '.stc-hues', '.stc-hue', '.stc-chips-list',
-    '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock',
-    // Re-derived from the rendered page after the preview rebuild: the preview frame (`.ps-*`, `.tp-*`),
-    // the scene (`.ss-*`), the toolbar (`.tl-*`) and the page nav. State classes (`.is-*`, `.r-*`), the
-    // toast and the in-scene toast are left out.
-    '.stc', '.stc-menu', '.stc-pill-k', '.stc-pill-v', '.stc-pill-caret', '.stc-base-btn', '.stc-frame-box', '.stc-rolesbtn',
-    '.stc-hint', '.stc-well--pick', '.stc-bar-pro',
-    '.ps', '.ps--phone', '.ps--tabs', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage',
-    '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab', '.ps-stagewrap', '.ps-tog', '.ps-pick', '.ps-quiet', '.ps-info', '.ps-dock',
-    '.ps-dock-act', '.ps-foot', '.ps-legend', '.ps-lg', '.ps-flag', '.ps-label',
-    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport',
-    '.ss', '.ss--app', '.ss--phone', '.ss-fig', '.ss-fig-in', '.ss-top', '.ss-wm', '.ss-top-l', '.ss-menu', '.ss-body', '.ss-side',
-    '.ss-main', '.ss-head', '.ss-h2', '.ss-h', '.ss-h3', '.ss-btn', '.ss-btn--out', '.ss-banner', '.ss-gl', '.ss-link', '.ss-tbl',
-    '.ss-tr', '.ss-kit', '.ss-parts', '.ss-st', '.ss-bdg', '.ss-act', '.ss-open', '.ss-infoline', '.ss-exp', '.ss-exp-h', '.ss-exp-row',
-    '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent', '.tl-back-sq',
-    '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse', '.tl-pills', '.tl-pill',
-    '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act', '.pnav-export',
-    '.pnav-dests', '.pnav-dest'],
+  // The one-screen page: the action row, the four colours, the sample orders page, Your colour, and on a phone the
+  // colour rows and the actions under them. The old lead, stage, role rail, pairs table and dock are gone from the page.
+  '/create/semantic-color': [
+    '.tl', '.tf', '.sc', '.tf-bar', '.tl-btn', '.tl-btn--square', '.tl-back-sq', '.tl-ico', '.sc-theme', '.tf-b', '.tf-b--plain',
+    '.tf-b--icon', '.tf-space', '.tf-work', '.sc-rows', '.sc-phone-role', '.sc-phone-code', '.sc-phone-halves', '.sc-phone-half',
+    '.sc-phone-message', '.sc-message-copy', '.sc-bottom', '.sc-brand', '.sc-picker-wrap', '.cpk-trigger', '.sc-brand-picker',
+    '.sc-summary', '.sc-phone-actions', '.tf-b--out', '.tf-b--fill', '.tl-btn--quiet', '.tl-btn--back', '.tl-back-pill',
+    '.tl-btn-ico', '.tl-btn-label', '.sc-start-label', '.sc-start-value', '.sc-board', '.sc-colours', '.sc-colour',
+    '.sc-colour-half', '.sc-colour-head', '.sc-colour-name', '.sc-role-more', '.sc-colour-foot', '.sc-copy-code',
+    '.sc-colour-ratio', '.sc-screens', '.sc-orders', '.sc-orders-inner', '.sc-orders-head', '.sc-sample-go', '.sc-alert',
+    '.sc-deliveries', '.sc-order-table', '.sc-order-row', '.sc-order-heading', '.sc-order-error', '.sc-order-status',
+    '.sc-error-detail', '.sc-order-extra', '.sc-order-low', '.sc-order-last', '.sc-order-side', '.sc-stock', '.sc-meter',
+    '.sc-quantity', '.sc-sample-field', '.sc-shipment', '.sc-shipment-note', '.sc-progress', '.sc-pickup',
+  ],
   '/create/gradient': ['.tl-dock'],
   // Tint: the preview on the frame (`.ps-*`, `.tp-*`, the `.tt-pv-*` scene), the stage, the dock pill, then the
   // notes, sources and chart (in the Controls sheet on a phone, so they count at 1440 only). State classes
@@ -532,6 +523,13 @@ async function openSettled(browser, route, width, selectors) {
     // rendered route apart from the lazy-chunk fallback, which measures as a
     // full page (421 characters of chrome) and would be snapshotted as one.
     await go(page, route)
+    // /plans keeps its comparison closed at rest; it is opened so its rows stay measured.
+    // Back at the top after the press, so the docked bar and the stuck head are measured at rest.
+    if (route === '/plans') {
+      await openComparison(page)
+      await page.mouse.move(0, 0)
+      await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
+    }
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {})
     // `fonts.ready` resolves before the Type Scale and Font Pair pages have asked for their
     // catalogue faces (it reads "loaded" ~270ms in, the request goes out ~240ms and lands ~800ms),
@@ -569,10 +567,11 @@ async function openSettled(browser, route, width, selectors) {
  * the Pro card beside it, so the computed value is the height the two cards'
  * text left over (204.125px in the baseline, 204.875px on an unchanged
  * stylesheet since). Below 768px the row's margin is an authored 24px, so
- * AUTO_FROM keeps that width compared. */
-const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'] }
+ * AUTO_FROM keeps that width compared. `.pa-price` is `margin-top: auto` from
+ * 1200, where the height left in the Pro head goes above the price. */
+const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'], '.pa-price': ['margin-top'] }
 /** The narrowest width at which a margin above is `auto`; narrower widths are still compared. */
-const AUTO_FROM = { '.hpl-freefoot': 768 }
+const AUTO_FROM = { '.hpl-freefoot': 768, '.pa-price': 1200 }
 
 const updated = {}
 

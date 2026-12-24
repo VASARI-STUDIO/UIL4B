@@ -451,3 +451,6 @@ html[data-reduced-motion="true"] .alt-page .alt-swap .tl-ico { transition: none;
 }
 .alt-page .alt-examples { display: flex; flex-direction: column; gap: var(--s-3); }
 .alt-page .alt-example-head { margin: 0; font-size: var(--fs-caption); font-weight: 560; color: var(--tl-ink); }
+
+/* On a phone the bottom button already opens the plans. */
+@media (max-width: 767px) { .alt-page .quota--tool .quota-msg .quota-link { display: none; } }

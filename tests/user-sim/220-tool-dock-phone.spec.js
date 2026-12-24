@@ -3,8 +3,8 @@
 // Below 768px ToolLayout (src/components/tool/ToolLayout.jsx) moves each tool's
 // primary out of the top toolbar into a fixed bar, `[data-tl-dock]`, where a
 // thumb reaches it. From 768px the primary stays in the toolbar and there is no
-// dock. For Palette, Gradient, Tint, Aspect & Resolution, Alt Text,
-// Semantic Colour and Type Scale, on a touch screen at 390 and 360:
+// dock. For Palette, Gradient, Tint, Aspect & Resolution, Alt Text and
+// Type Scale, on a touch screen at 390 and 360:
 //   · the dock shows, its button is at least 44px and the primary is not also
 //     in the toolbar; the page does not scroll sideways;
 //   · Type Scale's dock holds three controls, the scale button that opens the
@@ -38,7 +38,7 @@ const PHONES = [
   { width: 360, height: 780 },
 ]
 
-// `field` is a text field to focus for the keyboard (none on Semantic Colour); `open`
+// `field` is a text field to focus for the keyboard; `open`
 // is a tap that makes it appear first (Type Scale keeps Preview text in the settings
 // sheet its dock's scale button opens); `sheet` opens the tool's own sheet where it has one.
 const TOOLS = [
@@ -47,7 +47,6 @@ const TOOLS = [
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
-  { route: '/create/semantic-color', title: 'Semantic Colour', primary: /^Copy /, field: null },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },
 ]
 

@@ -40,6 +40,7 @@ import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 import { useLiftSearch } from '../hooks/useLiftSearch'
 import searchTextUrl from 'virtual:learn-search-text-url'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import { helpTerms, searchHelp } from '../utils/helpSearch'
 import { snippetAround } from '../utils/learnSearch'
 import '../styles/pages/content.css'
@@ -236,20 +237,20 @@ export default function HelpCentre() {
             help request, and sits right under the search. */}
         <p className="hlp-contact">
           <span>Can&rsquo;t find what you need?</span>
-          <Link className="hlp-contact-link" to="/feedback?type=help">Contact support</Link>
+          <Link className="hlp-contact-link ui-ring" to="/feedback?type=help">Contact support</Link>
         </p>
       </div>
 
       {found ? (
         <section className="hlr hlr-found" id="faq" aria-labelledby="hlr-q">
           <p className="hlr-rc" id="hlr-q" role="status">
-            {!found.hits.length && `Nothing matches \u201c${q.trim()}\u201d. Try a tool name, or ask us.`}
+            {!found.hits.length && `Nothing matches \u201c${q.trim()}\u201d. Try a tool name.`}
             {found.hits.length > 0 && (found.closest
               ? `No exact match for \u201c${q.trim()}\u201d. The closest:`
               : `${found.hits.length} ${found.hits.length === 1 ? 'result' : 'results'} for \u201c${q.trim()}\u201d`)}
           </p>
-          {(!found.hits.length || found.closest) && (
-            <Link className="hlp-contact-link" to="/feedback?type=help">Contact support</Link>
+          {!found.hits.length && (
+            <button type="button" className="ui-pill ui-pill-out hlr-clear" onClick={(event) => { setQ(''); focusAfterReset(event, { field: '#hlf-q', landing: 'h1' }) }}>Clear search</button>
           )}
           <ul className="hlr-jobs" id="about">
             {found.hits.map((hit) => (

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeFinalCall from '../components/home/HomeFinalCall'
-import { FreeList, ProList } from '../components/home/PlanLists'
+import { FreeList, ProFigures, ProList } from '../components/home/PlanLists'
 import { PLAN_ICON_PATHS, bandHue } from '../components/home/planListArt'
-import { GoArrow, PlanFigure } from '../components/plans/PlanParts'
+import { FreeFigure, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
@@ -19,7 +20,7 @@ import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 // The offers, cadences and billed lines live in one module that every surface
 // describing Free and Pro reads: Settings, Checkout and the upgrade modal too.
 import {
-  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, MADE_WITH_LINE,PRO_ROWS, PRO_VALUE,
+  BILLED_EVERY, BILLING_OPTIONS, DEFAULT_BILLING, FREE_ACCOUNT_LINE, MADE_WITH_LINE, PRO_ROWS, PRO_VALUE,
   canCheckout, perMonth, priceState, priceStateCopy, resolveOffers, subscriptionCadence,
   THEME_FACTS,
 } from '../config/planFacts'
@@ -52,12 +53,15 @@ import '../styles/pages/pricing.css'
 // ═════════════════════════════════════════════════════════════════════════════
 
 const AI = AI_LIMITS
-const NBSP = ' '
 
 // A plain line with no price claim, so it stays true whatever the live price or currency is.
 const HEADLINE = PAGE_HEADINGS['/plans']
 
-const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, gives you unlimited projects, and removes the ${MADE_WITH_LINE} from your exports.`
+// Someone already on Pro is not told to upgrade.
+const PRO_HEADLINE = 'You’re on Pro. Every kit and tool is yours.'
+const HERO_LEAD = `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, unlimited projects and exports without the ${MADE_WITH_LINE}.`
+// Under 1200px Free sits below Pro, off the first screen, so the intro names it and links down to it.
+const STACKED_LEAD = `, with all ${numberWord(TOOL_COUNT)} tools. Pro adds all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems and unlimited projects.`
 
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
@@ -93,7 +97,7 @@ const FAQS = [
   },
   {
     q: 'Do my files get uploaded?',
-    a: 'Most image and video work runs in the browser. The AI features are the exception: the Alt Text Generator sends your image, and Brand Starter sends the brief you type, to an AI provider.',
+    a: 'Most image and video work runs in the browser. The AI features are the exception: they send what you type or upload to an AI provider. The Alt Text Generator sends your image, for example.',
   },
   {
     q: 'What counts as one generation?',
@@ -109,7 +113,7 @@ function groupArt(group) {
   return { d: PLAN_ICON_PATHS[PRO_ROWS[index].icon], color: bandHue('pro', index, PRO_ROWS.length) }
 }
 
-// Every number in a value is set heavier, so the eye can run down a column.
+// Every number in a Free value is set a little heavier, so the eye can run down a column.
 function Figures({ text }) {
   return (
     <span>
@@ -138,7 +142,8 @@ function FreeValue({ row }) {
   )
 }
 function ProValue({ row }) {
-  if (row.pro !== 'Included') return <Figures text={row.pro} />
+  // What Pro gives is the heaviest thing in the row: its figures, and "Unlimited" and "All 8" whole.
+  if (row.pro !== 'Included') return <span><ProFigures text={row.pro} /></span>
   return (
     <span className="pl-v">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
@@ -148,7 +153,7 @@ function ProValue({ row }) {
 }
 
 const unitOf = (offer) => (offer.months === 12 ? 'year' : 'month')
-const ctaLabel = (offer) => (offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Upgrade to Pro')
+const ctaLabel = (offer) => (offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro')
 
 const SEG_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -188,6 +193,30 @@ export default function Pricing() {
   const [open, setOpen] = useState({})
   // Under 768 the Pro list shows its first rows; this opens the rest.
   const [allRows, setAllRows] = useState(false)
+  // The line-by-line comparison repeats the two cards in more detail, so it is closed at rest.
+  // A link to /plans#compare has asked for it, so it arrives open, there or from this page.
+  const [compareOpen, setCompareOpen] = useState(() => location.hash === '#compare')
+  // The location itself is compared, not its key: a hash typed into the address bar has no key of
+  // its own. A change of query alone (a dialog opening) leaves the comparison as it was.
+  const [compareFor, setCompareFor] = useState(location)
+  if (compareFor !== location) {
+    setCompareFor(location)
+    if (location.hash === '#compare' && (compareFor.hash !== '#compare' || compareFor.search === location.search)) setCompareOpen(true)
+  }
+  // Closed, it stays reachable by find-in-page where the browser has `until-found`. React drops
+  // that value of `hidden`, so it is set on the element; elsewhere it is a plain `hidden`.
+  const compareRef = useRef(null)
+  useLayoutEffect(() => {
+    const body = compareRef.current
+    if (compareOpen) body.removeAttribute('hidden')
+    else body.setAttribute('hidden', 'onbeforematch' in document.body ? 'until-found' : '')
+  }, [compareOpen])
+  useEffect(() => {
+    const body = compareRef.current
+    const onMatch = () => flushSync(() => setCompareOpen(true))
+    body.addEventListener('beforematch', onMatch)
+    return () => body.removeEventListener('beforematch', onMatch)
+  }, [])
   // Under 1200 a docked bar carries the Pro action whenever the page's own
   // action is off screen.
   const [barOn, setBarOn] = useState(false)
@@ -215,13 +244,11 @@ export default function Pricing() {
   // checkout: only 'live' does (planFacts.js priceState).
   const state = priceState({ price, offers, selectedId: offer.id, retrying })
   const live = canCheckout(state)
-  // A Pro account has nothing to buy, so an outage or an unknown cadence prints no price and no outage line.
-  const hidePrice = isPro && !(accountOffer && live)
   const outage = state === 'unreachable' || state === 'no-currency' || state === 'cadence-missing'
   // When another cadence still has a price the service did answer, and only the
   // selected cadence is unavailable; the note says which.
   const otherOffer = offers.find((o) => o.id !== offer.id && o.amountLabel)
-  const stateCtx = { currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: otherOffer?.label || offers.find((o) => o.id !== offer.id)?.label }
+  const stateCtx = { surface: 'plans', currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: otherOffer?.label || offers.find((o) => o.id !== offer.id)?.label }
   const stateCopy = priceStateCopy(state, stateCtx)
   // A visitor in another currency reads "US$4", never a bare "$" that could be their own.
   const money = (amount) => formatMoney(amount, currency, { qualify: true })
@@ -296,16 +323,15 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    if (!hidePrice) detail1 = `${liveTotal} billed ${BILLED_EVERY[offer.id]}.`
     foot1 = 'Manage your plan and receipts in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
-      : `Billed monthly. No free trial on ${offer.label}; billing starts today.`
+      : `${liveTotal} today, then ${liveTotal} each month.`
     if (offer.trialDays) {
-      if (noTrialOffer?.total != null) detail2 = `${noTrialOffer.label} is ${money(noTrialOffer.total)}${NBSP}a${NBSP}month, with no${NBSP}free${NBSP}trial.`
+      if (noTrialOffer?.total != null) detail2 = <><span className="pa-keep">Or {money(noTrialOffer.total)} month to month,</span> <span className="pa-keep">charged today.</span></>
     } else if (bestOffer?.total != null && bestOffer.id !== offer.id) {
-      detail2 = `${bestOffer.label} works out at ${money(perMonth(bestOffer.total, bestOffer.months))} a month.`
+      detail2 = `Or ${money(perMonth(bestOffer.total, bestOffer.months))} a month, billed ${BILLED_EVERY[bestOffer.id]}.`
     }
     foot1 = CANCEL_LINE
     foot2 = STRIPE_LINE
@@ -316,7 +342,6 @@ export default function Pricing() {
   }
   const priceSize = live || state === 'loading' || state === 'retrying' ? 'pa-amt' : 'pa-amt pa-amt--word'
   // Every price state holds the live slot's height, so the Pro button does not move when the price lands.
-  const detailMin = isPro ? ' pa-slot--short' : ''
   const fx = switched ? ' pl-fx' : ''
   const fxKey = switched ? billing : 'first'
 
@@ -327,7 +352,7 @@ export default function Pricing() {
   if (isPro) {
     proCta = (
       <Link ref={ctaRef} className="hpl-btn hpl-ghost ui-pill-out" to="/settings" state={{ section: 'support' }}>
-        View account details
+        <span>View account details</span>
       </Link>
     )
   } else if (state === 'cadence-missing') {
@@ -348,13 +373,12 @@ export default function Pricing() {
     proCta = (
       <Link
         ref={ctaRef}
-        className="hpl-btn hpl-go pa-go"
+        className="hpl-btn hpl-go pa-go pa-go--plain"
         to={proTo}
         aria-disabled={proBusy ? 'true' : undefined}
         onClick={openPro}
       >
         <span key={fxKey} className={fx.trim() || undefined}>{label}</span>
-        <GoArrow />
       </Link>
     )
   } else if (state !== 'no-currency') {
@@ -382,6 +406,8 @@ export default function Pricing() {
   // tab order behind the picture.
   const wide = useMediaQuery('(min-width: 1200px)')
   const proFirst = hasAction && !wide
+  // With the height for it, the switch sits on the price it changes; otherwise it shares the plan's row.
+  const switchByPrice = useMediaQuery('(min-width: 1200px) and (min-height: 800px)')
 
   // The docked bar's one action, by state: Pro's pill when the live price is
   // up, the recovery button when the price is down or missing, Free's toolkit
@@ -412,21 +438,11 @@ export default function Pricing() {
     return () => observer.disconnect()
   }, [hasAction, state, isPro])
 
-  // The closing "Choose Pro" is the same destination as the Pro button. A Pro
+  // The closing Pro button is the same action as the panel's, so it has the same words. A Pro
   // account has nothing to buy and a missing price means no offer.
-  const chooseInner = (
-    <>
-      <span>Choose Pro</span>
-      <span className="mi-go hm-close-icon" aria-hidden="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M7 17L17 7M8 7h9v9" />
-        </svg>
-      </span>
-    </>
-  )
   const closePro = isPro || outage ? null : !live ? (
     // Checking the price: the button holds its place and links nowhere.
-    <button type="button" className="hm-close-cta" aria-disabled="true">{chooseInner}</button>
+    <button type="button" className="hm-close-cta" aria-disabled="true"><span>{label}</span></button>
   ) : (
     <Link
       className="hm-close-cta"
@@ -434,83 +450,115 @@ export default function Pricing() {
       aria-disabled={proBusy ? 'true' : undefined}
       onClick={openPro}
     >
-      {chooseInner}
+      <span>{label}</span>
     </Link>
   )
+
+  // Beside the closing button: what is charged, and when.
+  let closeLead = `Free is ${freeAmount}, with no time limit.`
+  if (closePro && live) {
+    closeLead = offer.trialDays
+      ? `Free is ${freeAmount}. Pro is free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}. Cancel any time.`
+      : `Free is ${freeAmount}. Pro is ${liveTotal} today, then ${liveTotal} each month. Cancel any time.`
+  }
 
   // Free's card is placed in the markup by `proFirst`: Pro first when it has an
   // action and the cards are stacked (its switch and button are the first thing a
   // keyboard reaches, and it is first on the phone and tablet), Free first
   // otherwise. Side by side, the grid seats Free left in either order.
   const freeCard = (
-    <div key="free" className="hpl-card hpl-free">
-      <div className="pa-planrow">
-        <h2 className="hpl-plan">Free</h2>
-        {user && !isPro && !subLoading && <span className="pa-tag pa-tag--free">Your plan</span>}
+    <div key="free" id="free" tabIndex={-1} className="hpl-card hpl-free">
+      <div className="pa-freehead">
+        <div className="pa-planrow">
+          <h2 className="hpl-plan">Free</h2>
+          {user && !isPro && !subLoading && <span className="pa-tag pa-tag--free">Your plan</span>}
+        </div>
+        <p className="hpl-amount">{freeAmount}</p>
+        <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
+        <FreeFigure />
+        <div className="hpl-freefoot">
+          {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
+          <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
+          {!user && <p>{FREE_ACCOUNT_LINE}</p>}
+        </div>
       </div>
-      <p className="hpl-amount">{freeAmount}</p>
-      <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
       <FreeList />
-      <div className="hpl-freefoot">
-        {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
-        <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-        {!user && <p>You don’t need an account to start.</p>}
-      </div>
     </div>
   )
 
   const showSwitch = !isPro && state !== 'no-currency'
+  const billingSwitch = showSwitch && (
+    <div className="pl-switch" role="radiogroup" aria-label="Billing">
+      {offers.map((o, index) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          ref={(node) => { segRefs.current[o.id] = node }}
+          className={`pl-seg${billing === o.id ? ' pl-on' : ''}`}
+          aria-checked={billing === o.id}
+          tabIndex={billing === o.id ? 0 : -1}
+          onClick={() => chooseBilling(o.id)}
+          onKeyDown={(event) => onSegKey(event, index)}
+        >
+          {/* Until the live price gives a saving its room is held, so the switch never changes width. */}
+          <span className="pl-seglab" data-hold={o.months > 1 && !(o.saving > 0) ? `${o.label} · Save 00%` : undefined}>
+            <span>{o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
   const showPill = live && !isPro
-  const stickyPro = stuck && showPill ? `Pro · ${liveAmount} a month, billed ${BILLED_EVERY[offer.id]}` : 'Pro'
+  // The docked bar and the stuck table head: what is charged, and when.
+  const chargeWhen = offer.trialDays ? `After ${offer.trialDays} days free.` : 'Charged today.'
+  // Under 1200 the docked bar carries the price, so the head only names the plan.
+  const headPrice = stuck && showPill && wide
+  const stickyPro = headPrice
+    ? <><span>Pro · <strong className="hpl-num">{liveTotal}</strong> a {unitOf(offer)}</span> <span className="pl-headsub">{chargeWhen} Cancel any time.</span></>
+    : 'Pro'
   const pillOn = stuck && showPill
 
   // The same card, built once so the pair can seat it before or after Free (see `proFirst`).
   const proCard = (
     <div key="pro" className="hpl-card hpl-pro pa-pro">
-      <span className="hpl-edge" aria-hidden="true" />
-      <div className="pa-pro-grid">
+      <div className={`pa-pro-grid${isPro ? ' pa-pro-grid--mine' : ''}`}>
         <div className="pa-pro-top">
           <div className="pa-proline">
             <div className="pa-planrow">
               <h2 className="hpl-plan">Pro</h2>
               {isPro && <span className="pa-tag pa-tag--pro">Your plan</span>}
             </div>
-            {showSwitch && (
-              <div className="pl-switch" role="radiogroup" aria-label="Billing">
-                {offers.map((o, index) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="radio"
-                    ref={(node) => { segRefs.current[o.id] = node }}
-                    className={`pl-seg${billing === o.id ? ' pl-on' : ''}`}
-                    aria-checked={billing === o.id}
-                    tabIndex={billing === o.id ? 0 : -1}
-                    onClick={() => chooseBilling(o.id)}
-                    onKeyDown={(event) => onSegKey(event, index)}
-                  >
-                    {o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            {!switchByPrice && billingSwitch}
           </div>
-          {isPro && <p className="pa-active">Pro is active on this account.</p>}
           <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
-          <p key={fxKey} className={`pa-price${fx}${hidePrice ? ' pa-price--hold' : ''}`} aria-live="polite">
-            {!hidePrice && <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>}
-            {live && !hidePrice && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
-          </p>
+          {switchByPrice && billingSwitch}
+          {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
+              no live price, and nothing when its record names no cadence. */}
+          {isPro ? accountOffer && (
+            <p className="pa-price" aria-live="polite">
+              {live && <span className="pa-amt">{liveTotal}</span>}
+              <span className="pa-per">{live ? `a ${unitOf(offer)}` : `Billed ${BILLED_EVERY[offer.id]}.`}</span>
+            </p>
+          ) : (
+            <p key={fxKey} className={`pa-price${fx}`} aria-live="polite">
+              <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>
+              {live && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
+            </p>
+          )}
         </div>
-        <div key={`slot-${fxKey}`} className={`pa-slot${detailMin}${fx}`} id={outage ? 'pricing-noprice' : undefined}>
-          <p>{detail1}</p>
-          <p>{detail2}</p>
-        </div>
+        {!isPro && (
+          <div key={`slot-${fxKey}`} className={`pa-slot${fx}`} id={outage ? 'pricing-noprice' : undefined}>
+            <p>{detail1}</p>
+            <p>{detail2}</p>
+          </div>
+        )}
         <PlanFigure />
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
           {hasAction && <div className="pa-cta">{proCta}</div>}
           <div key={`foot-${fxKey}`} className={`pa-foot${fx}`}>
-            <p>{foot1}</p>
+            {/* A sentence that does not fit moves down whole. */}
+            <p>{(foot1.match(/[^.]+\./g) || []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
             <p>{foot2}</p>
           </div>
         </div>
@@ -539,8 +587,10 @@ export default function Pricing() {
 
       <main id="main" tabIndex={-1}>
         <header className="pa-wrap pa-head">
-          <h1 className="pa-h1" id="pricing-h1">{HEADLINE}</h1>
-          <p className="pa-lead">{HERO_LEAD}</p>
+          <h1 className="pa-h1" id="pricing-h1">{isPro ? PRO_HEADLINE : HEADLINE}</h1>
+          {isPro || wide
+            ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
+            : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
           {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
         </header>
 
@@ -551,8 +601,23 @@ export default function Pricing() {
             </div>
           </div>
 
-          <section className="pl-panel" aria-labelledby="pl-tbl-h">
-            <h2 id="pl-tbl-h" className="sr-only">Every limit</h2>
+          <section className="pl-panel" id="compare" aria-labelledby="pl-tbl-h">
+            <h2 id="pl-tbl-h" className="pl-cmph">
+              <button
+                type="button"
+                className="pl-q pl-cmp"
+                aria-expanded={compareOpen}
+                aria-controls="pl-cmp-body"
+                onClick={() => setCompareOpen((value) => !value)}
+              >
+                <span>Compare Free and Pro line by line</span>
+                <svg className="pl-pm" aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M2.5 8h11" />
+                  <path className="pl-pmv" d="M8 2.5v11" />
+                </svg>
+              </button>
+            </h2>
+            <div id="pl-cmp-body" ref={compareRef}>
             <table className="pl-t">
               <caption className="sr-only">Free and Pro compared</caption>
               <thead>
@@ -561,7 +626,7 @@ export default function Pricing() {
                   <th scope="col" className="pl-ink">Free</th>
                   <th scope="col" className="pl-ink">
                     <div className="pl-headpro">
-                      <span key={`head-${fxKey}`} className={`pl-headlabel${stuck && showPill ? ' pl-headlabel--price' : ''}${fx}`}>{stickyPro}</span>
+                      <span key={`head-${fxKey}`} className={`pl-headlabel${headPrice ? ' pl-headlabel--price' : ''}${fx}`}>{stickyPro}</span>
                       {/* Only a live price may link to checkout; every other state, and a Pro account, has no pill in the markup. */}
                       {showPill && (
                         <Link
@@ -648,6 +713,7 @@ export default function Pricing() {
                 <p>{SAME_ON_BOTH}</p>
               </section>
             </div>
+            </div>
           </section>
         </div>
 
@@ -693,7 +759,7 @@ export default function Pricing() {
         <HomeFinalCall
           toolkitTo="/projects"
           heading={`Start with all ${numberWord(TOOL_COUNT)} tools.`}
-          lead={`Free is ${freeAmount}. Pro raises the limits and removes the “Made with UI L4B” line.`}
+          lead={closeLead}
           actions={(
             <>
               <Link className="hm-close-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
@@ -708,8 +774,8 @@ export default function Pricing() {
           {barKind === 'price' && (
             <>
               <div key={`bar-${fxKey}`} className={`pl-bar-text${fx}`}>
-                <p className="pl-bar-top"><span className="pl-bar-pro">Pro · </span>{liveAmount} a month</p>
-                <p className="pl-bar-sub">{offer.months > 1 ? `${liveTotal} billed ${BILLED_EVERY[offer.id]}` : `billed ${BILLED_EVERY[offer.id]}`}</p>
+                <p className="pl-bar-top"><span className="pl-bar-pro">Pro · </span><strong className="hpl-num">{liveTotal}</strong> a {unitOf(offer)}</p>
+                <p className="pl-bar-sub"><span>{chargeWhen}</span> <span>Cancel any time.</span></p>
               </div>
               <Link className="pl-bar-go" to={proTo} onClick={openPro} tabIndex={barOn ? 0 : -1}>
                 <span key={`bar-label-${fxKey}`} className={fx.trim() || undefined}>{label}</span>
@@ -717,6 +783,8 @@ export default function Pricing() {
             </>
           )}
           {barKind === 'action' && (
+            <>
+            <p className="pl-bar-text pl-bar-say">{stateCopy.bar || stateCopy.line1}</p>
             <button
               type="button"
               className="hm-close-ghost ui-pill-out pl-bar-ghost"
@@ -726,6 +794,7 @@ export default function Pricing() {
             >
               {stateCopy.button}
             </button>
+            </>
           )}
           {barKind === 'toolkit' && (
             <Link className="hm-close-ghost ui-pill-out pl-bar-ghost" to="/projects" tabIndex={barOn ? 0 : -1}>Open the toolkit</Link>

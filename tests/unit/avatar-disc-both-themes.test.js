@@ -34,9 +34,9 @@ test('--avatar-grad and --avatar-ink are declared for both themes, not one', () 
 
 test('every avatar disc paints its initials in --avatar-ink', () => {
   const users = blocks(css).filter(([, b]) => /background:\s*var\(--avatar-grad\)/.test(b))
-  // POSITIVE CONTROL: the three known discs (nav avatar, account popover,
-  // account switcher) are found.
-  assert.ok(users.length >= 3, `only ${users.length} rules paint the avatar disc`)
+  // POSITIVE CONTROL: the two known discs (account popover,
+  // account switcher) are found. The header avatar is a plain soft fill.
+  assert.ok(users.length >= 2, `only ${users.length} rules paint the avatar disc`)
   const wrong = users.filter(([, b]) => !/(^|;)\s*color:\s*var\(--avatar-ink\)/.test(b)).map(([s]) => s)
   assert.deepEqual(wrong, [], 'these discs paint their initials in something other than --avatar-ink')
 })

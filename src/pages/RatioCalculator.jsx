@@ -680,6 +680,7 @@ export default function RatioCalculator({ onCopy }) {
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.height))} title="Copy height">{out.height}<small>H</small></button>
                 {/* Phones only: this row stays in view while the fields scroll. The shape and the Ratio cell say it too,
                     in full when it is too long for this row. */}
+                <span className="rc-result-shape" aria-hidden="true"><RatioThumb w={ratioW} h={ratioH} big /></span>
                 <span className="rc-result-ratio" aria-hidden="true">{simplified.length > 6 ? `≈${round(ratioW / ratioH)}:1` : simplified}</span>
               </div>
               <div className="arc-stats">

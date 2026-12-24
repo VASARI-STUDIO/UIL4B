@@ -51,7 +51,7 @@ async function downloadEmoji({ emoji, toneId }) {
       say(`Saved ${file}`)
       return
     }
-    if (made.status === 'pro-required') { say('Export needs a Pro plan.', 'error'); return }
+    if (made.status === 'pro-required') { say('Save this emoji with Pro.', 'error'); return }
     if (made.status === 'signed-out') { say('Sign in again to export.', 'error'); return }
     break
   }

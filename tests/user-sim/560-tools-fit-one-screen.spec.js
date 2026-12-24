@@ -10,7 +10,8 @@
 // the fit check goes red; drop the Presets button's onClick and the dialog check goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openPresets, openSemanticPairs, openSemanticAbout } from './tool-views.js'
+import { openPresets } from './tool-views.js'
+import { button, menu, openPairs } from './semantic-page.js'
 
 const PAGES = [
   ['Semantic Colour', '/create/semantic-color'],
@@ -108,42 +109,44 @@ test.describe('Gradient: the Presets dialog', () => {
   })
 })
 
-test.describe('Semantic Colour: Contrast pairs and About this page', () => {
-  test('the Contrast pairs view shows the table, and choosing Dark makes Dark the column in use', async ({ page }) => {
+test.describe('Semantic Colour: Text pairs and About this page', () => {
+  // From 768 the table prints Light and Dark side by side, so only the phone list marks the one in use.
+  test('the pairs are not on the page until asked for, and on a phone choosing Dark makes Dark the column in use', async ({ page }) => {
     watch(page, 'a designer reading the contrast table')
+    await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/semantic-color')
-    await expect(page.locator('.stc-pairs'), 'the table is not under the stage until asked for').toHaveCount(0)
-    await openSemanticPairs(page)
-    await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
-    await expect(page.locator('.stc-pairs-view [data-pair]').first()).toBeVisible()
-    await expect(page.locator('.stc-pairs th.is-now')).toHaveText('Light')
-    // The pairs view replaces the stage, so the theme is chosen on the stage and the table follows it.
-    await page.getByRole('button', { name: 'Back to preview' }).click()
-    await page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: 'Dark' }).click()
-    await openSemanticPairs(page)
-    await expect(page.locator('.stc-pairs th.is-now')).toHaveText('Dark')
+    await expect(page.locator('.stc-pairs'), 'no table on the page until asked for').toHaveCount(0)
+    const dialog = await openPairs(page)
+    await expect(dialog.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
+    await expect(dialog.locator('[data-pair]').first()).toBeVisible()
+    await expect(dialog.locator('th.is-now')).toHaveText('Light')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await button(page, 'Dark').click()
+    await openPairs(page)
+    await expect(dialog.locator('th.is-now')).toHaveText('Dark')
   })
 
-  test('keyboard: the Pairs table button takes Enter, and Back to preview brings the stage back', async ({ page }) => {
+  test('keyboard: the Text pairs button takes Enter, and Escape closes the window and returns to it', async ({ page }) => {
     watch(page, 'a keyboard designer')
     await go(page, '/create/semantic-color')
-    const btn = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Pairs table', exact: true })
+    const btn = button(page, 'Text pairs')
     await btn.focus()
     await page.keyboard.press('Enter')
-    await expect(btn).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.stc-pairs-view')).toBeVisible()
-    await page.getByRole('button', { name: 'Back to preview' }).click()
-    await expect(page.locator('.stc-pairs-view')).toHaveCount(0)
+    const dialog = page.getByRole('dialog', { name: 'Text pairs' })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(btn).toBeFocused()
   })
 
-  test('on a phone the table is in the stage bar More', async ({ browser }) => {
+  test('on a phone the table opens from the action row, and a role group opens and shuts', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     const page = await ctx.newPage()
     watch(page, 'a designer on a phone')
     await go(page, '/create/semantic-color')
-    await openSemanticPairs(page)
-    await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
-    const toggle = page.locator('button.stc-pt-toggle').first()
+    const dialog = await openPairs(page)
+    const toggle = dialog.locator('button.stc-pt-toggle').first()
     const before = await toggle.getAttribute('aria-expanded')
     await toggle.click()
     await expect(toggle, 'a role group opens and shuts').not.toHaveAttribute('aria-expanded', before)
@@ -153,10 +156,10 @@ test.describe('Semantic Colour: Contrast pairs and About this page', () => {
   test('the intro line is in About this page, under More', async ({ page }) => {
     watch(page, 'a designer who wants to know what the page is')
     await go(page, '/create/semantic-color')
-    await expect(page.locator('.stc-lead'), 'no intro line under the heading').toHaveCount(0)
-    const about = await openSemanticAbout(page)
-    await expect(about).toContainText('About this page')
-    await expect(about).toContainText('Pick your success, warning, error and information colours')
+    const intro = 'Pick your error, warning, success and information colours'
+    await expect(page.locator('.sc'), 'no intro line on the page').not.toContainText(intro)
+    await menu(page, 'More', 'About this page')
+    await expect(page.getByRole('dialog', { name: 'About this page' })).toContainText(intro)
   })
 })
 

@@ -204,7 +204,7 @@ test.describe('Free: the locked panel', () => {
     expect(chunks, 'a Free person asked for colour-system data').toEqual([])
 
     // The wall.
-    const wall = panel.getByRole('link', { name: 'Upgrade to Pro' })
+    const wall = panel.getByRole('link', { name: 'See what Pro adds' })
     await expect(wall).toHaveAttribute('href', '/plans')
     // Tab order: "How this works" first, then the Upgrade link (it is after it on the page too).
     await panel.locator('.plb-match-how summary').focus()
@@ -393,7 +393,7 @@ test.describe('On a phone (390)', () => {
     await expect(panel.locator('.plb-match-row--locked')).toHaveCount(5)
     await expectFits(page, panel)
     await expectTargets([
-      ['upgrade', panel.getByRole('link', { name: 'Upgrade to Pro' })],
+      ['upgrade', panel.getByRole('link', { name: 'See what Pro adds' })],
       ['close', panel.getByRole('button', { name: 'Close nearest named colours' })],
     ])
     const { h } = await sizeOf(panel.locator('.plb-match-how summary'))

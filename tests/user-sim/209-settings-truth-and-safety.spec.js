@@ -43,7 +43,7 @@ for (const vp of VIEWPORTS) {
       await go(page, '/settings')
       await openSection(page, 'support')
       const section = page.locator('#set-support')
-      const upgrade = section.getByRole('link', { name: 'Upgrade to Pro' })
+      const upgrade = section.getByRole('link', { name: /^(Get Pro|Start \d+-day free trial)$/ })
       await expect(upgrade).toBeVisible()
       expect(await upgrade.getAttribute('href')).toMatch(/^\/plans\?billing=/)
       const hrefs = await section.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')))

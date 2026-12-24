@@ -35,5 +35,6 @@ test('with the icon service down, the page says so and does not offer a log-in a
   await go(page, '/create/icons')
   await expect(page.getByText('Couldn’t reach the icon service. Showing built-in icons.')).toBeVisible()
   await expect(page.locator('.ic[data-ic]').first()).toBeVisible()
-  await expect(page.getByText(/^Log in to access [\d,]+ icons$/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /^Open ([\d,]+ more, free|every free icon set)$/ })).toHaveCount(0)
+  await expect(page.locator('.geg[data-gate="anon"]')).toHaveCount(0)
 })

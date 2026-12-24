@@ -21,7 +21,7 @@ import { test, expect } from './base.js'
 import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded } from './helpers.js'
 
 const PERSONA = 'a visitor scrolling the home page to try the tools'
-const NAMES = ['Palette Builder', 'Icon Library', 'Font Gallery', 'File Converter']
+const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
 
 async function openTool(page, i) {
   await page.locator('#try').scrollIntoViewIfNeeded()
@@ -30,7 +30,7 @@ async function openTool(page, i) {
   await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
@@ -57,7 +57,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
       await page.locator('#try').scrollIntoViewIfNeeded()
       const gaps = await page.locator('.ht-stage').evaluateAll((els) => els.slice(1).map((el, i) => el.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom))
       expect(gaps).toHaveLength(3)
-      // The values the stylesheet sets (96 from 1024, 80 on a phone).
+      // The values the stylesheet sets (96 from 1024, 80 on a tablet).
       const least = width >= 1024 ? 88 : 72
       for (const g of gaps) expect(g, `a ${Math.round(g)}px gap is too tight at ${width}`).toBeGreaterThanOrEqual(least)
     })
@@ -87,7 +87,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
 // The section's one scroll listener does three jobs: keep the names in step with the
 // tool in view, settle a tool onto its spot when the wheel stops, and leave a name click
 // to scroll to its tool. Each is read here at a desktop and a phone width.
-for (const [width, height] of [[1440, 900], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
   test.describe(`home try section follows the scroll at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -195,7 +195,7 @@ const unmoving = (page, ms) => page.evaluate((hold) => new Promise((resolve) => 
   requestAnimationFrame(tick)
 }), ms)
 
-for (const [width, height] of [[1440, 900], [390, 844]]) {
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
   test.describe(`home try settle at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -284,9 +284,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 
     if (!wide) {
       test('a tool taller than the window below the names row is never settled onto', async ({ page }) => {
-        // The tools are 700-756px tall at 390 now (shorter next lines), so a 844px window fits all of them: use a
-        // shorter window, a small phone in landscape-free portrait, where tool 2 (756px) is still taller than the window less the names row.
-        await page.setViewportSize({ width: 390, height: 720 })
+        // A short window, where tool 2 is taller than the room under the names row.
+        await page.setViewportSize({ width: 768, height: 600 })
         await arrive(page, 1)
         const taller = await page.locator('#ht-s-2').evaluate((el) => el.getBoundingClientRect().height - (window.innerHeight - 60))
         expect(taller, 'tool 2 must still be too tall for this window, or this test proves nothing').toBeGreaterThan(0)
@@ -494,6 +493,53 @@ test.describe('home converter tabs', () => {
     await expect(link).toHaveAttribute('href', '/create/file-converter')
   })
 
+  for (const [what, picks, carried] of [['a damaged photo', ['broken.jpg'], 0], ['a damaged photo, then a text file', ['broken.jpg', 'notes.txt'], 0], ['a good photo', ['good.png'], 1]]) {
+    test(`${what}: only a photo that opened goes on to the full tool`, async ({ page }) => {
+      const FILES = {
+        'broken.jpg': { mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+        'notes.txt': { mimeType: 'text/plain', buffer: Buffer.from('notes') },
+        'good.png': { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') },
+      }
+      watch(page, PERSONA)
+      await go(page, '/')
+      await homeSectionsLoaded(page)
+      await openTool(page, 3)
+      const tool = page.locator('#ht-s-3')
+      for (const name of picks) {
+        await tool.locator('input[type="file"]').first().setInputFiles({ name, ...FILES[name] })
+        await expect(tool.locator('.ht-cvt')).toContainText(carried ? 'larger' : /open|JPG|PNG/)
+        await page.waitForTimeout(400)
+      }
+      // The words agree with what is handed on. Mutation: test `pick` in place of `file` in ConverterTool.jsx.
+      await expect(tool.getByText(/Your photo carries over as/).filter({ visible: true })).toHaveCount(carried)
+      await tool.locator('.ht-go').click()
+      await expect(page).toHaveURL(/file-converter/)
+      await expect(page.locator('[class^="fc-"]').first()).toBeVisible()
+      // Mutation: hand on pick.file in useTryMeasure.js whether or not it opened.
+      await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(carried)
+    })
+  }
+
+  test('a photo one format cannot save works again in the next', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.toBlob
+      HTMLCanvasElement.prototype.toBlob = function (done, type, q) { return type === 'image/jpeg' ? done(null) : real.call(this, done, type, q) }
+    })
+    watch(page, PERSONA)
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await openTool(page, 3)
+    const tool = page.locator('#ht-s-3')
+    await tool.locator('input[type="file"]').first().setInputFiles({ name: 'good.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') })
+    const line = tool.getByText(/Your photo carries over as/).filter({ visible: true })
+    await expect(line).toHaveCount(1)
+    await tool.getByRole('radio', { name: 'JPEG' }).filter({ visible: true }).first().click()
+    await expect(line, 'a photo that failed is still promised').toHaveCount(0)
+    await tool.getByRole('radio', { name: 'PNG' }).filter({ visible: true }).first().click()
+    // Mutation: drop setBroken(false) after the encode in useTryMeasure.js.
+    await expect(line).toHaveCount(1)
+  })
+
   test('each tab draws its own preview in place of the Image card', async ({ page }) => {
     watch(page, PERSONA)
     await go(page, '/')
@@ -540,51 +586,3 @@ test.describe('home converter tabs', () => {
   })
 })
 
-test.describe('home converter tabs on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  test('the Video tab swaps the card for its preview and its link carries the mode', async ({ page }) => {
-    watch(page, PERSONA)
-    await go(page, '/')
-    await homeSectionsLoaded(page)
-    await openTool(page, 3)
-    const stage = page.locator('#ht-s-3')
-    await stage.getByRole('tab').filter({ hasText: /^Video$/ }).click()
-    await expect(stage.locator('.ht-cv-scr')).toBeVisible()
-    await expect(stage.locator('.ht-cv-card')).toHaveCount(0)
-    await expect(stage.locator('.ht-go')).toHaveAttribute('href', '/create/file-converter?mode=video')
-  })
-
-  // The spec line can wrap, so it keeps room for two lines and the preview above it never
-  // moves as the tab or setting changes; and it never runs out of the card.
-  for (const width of [390, 320]) {
-    test(`the spec line keeps two lines of room, stays inside the card and holds the preview still at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 })
-      watch(page, PERSONA)
-      await go(page, '/')
-      await homeSectionsLoaded(page)
-      await openTool(page, 3)
-      const stage = page.locator('#ht-s-3')
-      const seen = []
-      // By position, as a narrow window may show a tab's short name: Image, Animation, Video, Extract frames.
-      for (const at of [1, 2, 3]) {
-        await stage.getByRole('tab').nth(at).click()
-        await expect(stage.getByRole('tab').nth(at)).toHaveAttribute('aria-selected', 'true')
-        seen.push(await page.evaluate(() => {
-          const el = document.querySelector('#ht-s-3 .ht-cv-spec')
-          const spec = el.getBoundingClientRect()
-          const card = document.querySelector('#ht-s-3').getBoundingClientRect()
-          // The preview's distance below the stage's top, so a scroll of the page cannot move it.
-          const screenTop = document.querySelector('#ht-s-3 .ht-cv-scr').getBoundingClientRect().top - card.top
-          return { tab: el.textContent, height: Math.round(spec.height), right: Math.round(spec.right), cardRight: Math.round(card.right), overflow: el.scrollWidth - el.clientWidth, screenTop: Math.round(screenTop) }
-        }))
-      }
-      // Mutation: drop the @container (max-width: 339px) min-height rule in home-try.css -> a one-line spec is 16px high.
-      for (const s of seen) expect(s.height, `"${s.tab}" has room for two lines`).toBeGreaterThanOrEqual(32)
-      for (const s of seen) expect(s.right, `"${s.tab}" stays inside the card`).toBeLessThanOrEqual(s.cardRight)
-      // Mutation: drop overflow-wrap: anywhere from .ht-cv-spec in home-try.css -> a long unbroken run pushes out sideways.
-      for (const s of seen) expect(s.overflow, `"${s.tab}" does not scroll sideways`).toBeLessThanOrEqual(0)
-      expect(new Set(seen.map((s) => s.screenTop)).size, 'the preview does not move between tabs').toBe(1)
-    })
-  }
-})
