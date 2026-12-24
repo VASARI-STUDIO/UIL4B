@@ -448,3 +448,13 @@
   .seo-page .seo-field .menu-select-trigger { min-height: 44px; }
   .seo-page .seo-faq-del { min-width: 44px; min-height: 44px; }
 }
+
+/* Large phone text. */
+@media (max-width: 767px) {
+  .seo-page .seo-grid { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .seo-page .seo-preview-head { flex-wrap: wrap; }
+    /* The tool's name needs the bar's whole width. */
+    .seo-page .seo-score-copy { display: none; }
+  }
+}

@@ -454,3 +454,11 @@ html[data-reduced-motion="true"] .alt-page .alt-swap .tl-ico { transition: none;
 
 /* On a phone the bottom button already opens the plans. */
 @media (max-width: 767px) { .alt-page .quota--tool .quota-msg .quota-link { display: none; } }
+
+/* Large phone text. */
+@media (max-width: 767px) {
+  .alt-page .alt-sheet-wrap, .alt-page .alt-brief-col { grid-template-columns: minmax(0, 1fr); }
+  .alt-page .alt-seg { flex-wrap: wrap; }
+  .alt-page .alt-row-problem { flex-wrap: wrap; }
+  .alt-page .alt-row-problem > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+}
