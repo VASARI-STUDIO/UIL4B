@@ -100,7 +100,7 @@ export default function BookmarkPanes({ open, cardCls }) {
           <div className="bm-chroma" style={{ position: 'relative', marginTop: 10, height: 12 }}>
             <div className="bm-gr bm-gt" style={{ position: 'absolute', left: 0, right: 0, top: 3, height: 6, borderRadius: 3, '--g': gradient }} />
             {[[0, KIT_INK], [73, blue.hex], [132, PALETTE[2].hex]].map(([x, c]) => (
-              <span key={x} style={{ position: 'absolute', left: x, top: 0, width: 12, height: 12, boxSizing: 'border-box', borderRadius: 6, border: '2px solid #EFEEEA', background: c }} />
+              <span key={x} style={{ position: 'absolute', left: x, top: 0, width: 12, height: 12, boxSizing: 'border-box', borderRadius: 6, border: `2px solid ${INK}`, background: c }} />
             ))}
           </div>
           <div className="ink" style={{ marginTop: 10, display: 'flex', alignItems: 'baseline', gap: 6, height: 16, lineHeight: '16px' }}>
