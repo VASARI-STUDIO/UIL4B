@@ -56,7 +56,7 @@
   .hti-all { display: flex; width: 100%; }
   .hti-beta { margin-top: 8px; }
 }
-@media (max-width: 359px) { .hti-text { padding: 0 2px; } .hti-name { letter-spacing: -.02em; } }
+@media (max-width: 359px) { .hti-thumb .spt-ts { zoom: .78; } .hti-text { padding: 0 2px; } .hti-name { letter-spacing: -.02em; } }
 @media (min-width: 768px) {
   .hti-h { font-size: 36px; }
   .hti-groups { column-count: 2; column-gap: var(--s-6); }

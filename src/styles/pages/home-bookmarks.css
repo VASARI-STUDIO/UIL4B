@@ -312,7 +312,7 @@
 .bmp-card + .bmp-card { border-top: 1px solid rgba(var(--hm-ink-rgb), .1); }
 .bmp .bmp-card, .bmp .bmp-card:hover { text-decoration: none; }
 .bmp-card:active { background-color: rgba(var(--hm-ink-rgb), .08); }
-.bmp-card:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -4px; border-radius: 12px; }
+.bmp-card:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -4px; }
 .bmp-art { min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 .bmp-pv { min-width: 0; }
 /* A tall row's output runs the full width, above the words */

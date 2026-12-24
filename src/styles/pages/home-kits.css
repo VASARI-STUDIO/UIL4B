@@ -145,4 +145,7 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
   .hsc .hsc-row--kits .hsc-page { height: auto; aspect-ratio: 16 / 9; }
   .hsc .hsc-row--kits .hsc-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .hsc .hsc-row--kits .hsc-cap2 { margin: 0; }
+  /* A white page needs an edge on the light ground, and the enlarge mark stays light on its dark disc. */
+  .hsc .hsc-row--kits .hsc-open::after { opacity: 1; box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .12); }
+  .hsc .hsc-row--kits .hsc-zoom { color: #EFEEEA; }
 }
