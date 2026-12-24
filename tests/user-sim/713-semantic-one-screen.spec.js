@@ -349,11 +349,13 @@ test.describe('g · typed colours, Undo and Redo', () => {
       await expect(field, raw).not.toHaveAttribute('aria-invalid', 'true')
     }
     expect(await field.inputValue()).not.toBe(start)
-    const kept = await field.inputValue()
+    const shown = await code(page, 'success').innerText()
     await field.fill('bad!')
     await field.press('Enter')
     await expect(field).toHaveAccessibleDescription(/Not a colour|Try /)
-    await expect(field).toHaveValue(kept)
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await expect(field, 'the refused code stays to be corrected').toHaveValue('bad!')
+    await expect(code(page, 'success'), 'the colour does not change').toHaveText(shown)
   })
 
   test('Your colour takes short hex, rgb() and names, and explains a wrong code', async ({ page }) => {
@@ -367,7 +369,9 @@ test.describe('g · typed colours, Undo and Redo', () => {
     await field.fill('bad!')
     await field.press('Enter')
     await expect(field).toHaveAccessibleDescription(/Not a colour\. Try #000080/)
-    await expect(field).toHaveValue('#000080')
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await expect(field, 'the refused code stays to be corrected').toHaveValue('bad!')
+    await expect(page.locator('.sc-bottom'), 'your colour does not change').toHaveAttribute('style', /--sc-fill: ?#000080/i)
   })
 
   test('Undo and Redo walk a set change, by button and keyboard', async ({ page }) => {

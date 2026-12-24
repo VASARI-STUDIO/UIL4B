@@ -519,7 +519,7 @@ test.describe('q · windows, sources and the scene picker', () => {
       }
       return ticked
     }
-    await expect.poll(on).toEqual(['Choose a hue: Red'])
+    await expect.poll(on).toEqual(['Choose a hue: Red', 'Source: UI L4B'])
     await startFrom(page, 'Tailwind')
     await expect.poll(on).toEqual(['Source: Tailwind'])
   })

@@ -19,7 +19,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch, signIn } from './helpers.js'
-import { openRoles } from './semantic-stage.js'
 import { fixturePacks, isLiveIconify, refuseIconify } from './iconify-stub.js'
 import { visiblePacks } from '../../src/data/iconPackTiers.js'
 
@@ -385,43 +384,33 @@ test('/seo · Structured data · every "Remove question" control is at least 24p
 // ─────────────────────────────────────────────────────────────────────────────
 
 test('/create/semantic-color · the Custom controls are 24px targets that still paint the role colour', async ({ browser }) => {
-  // The old test held the custom-hue slider: a 24px transparent <input type=range> over a
-  // drawn 6px track. PR #1193 removed that slider (SPEC section 4.3 lists a hex field and a
-  // colour well for Custom, and no slider), so what is held now is what Custom is made of:
-  // the hex field and the colour well, each at least 24px both ways on a phone, and the well
-  // actually painting the role's colour (a taller control that paints nothing is the same
-  // fault the track check caught). The missing slider itself is flagged in TE_B.md.
+  // Custom is made of the hex field and the colour picker button in the colour editor: each at
+  // least 24px both ways on a phone, and the button painting the role's colour (a taller control
+  // that paints nothing is just as broken).
   //
-  // MUTATION: set `.stc-hex` or `.stc-well--pick` to `height: 14px` in semantic-color.css and
-  // the size read fails; remove the `background` the well takes from the role and the paint
-  // read fails.
+  // MUTATION: set the field or the picker button to `height: 14px` and the size read fails; give
+  // the button another `background` and the paint read fails.
   const { ctx, page } = await at(browser, 390)
   watch(page, 'a designer dialling a custom colour on a phone')
   await go(page, '/create/semantic-color')
-  // On a phone the role rail sits in the Roles sheet; open it, then Success, then choose Custom in its More menu.
-  await openRoles(page)
-  const block = page.locator('.stc-rb[data-role="success"]')
-  await block.locator('.stc-rb-toggle').click()
-  await page.getByRole('button', { name: 'More options for Success' }).click()
-  await page.getByRole('group', { name: 'Source' }).getByRole('button', { name: 'Custom', exact: true }).click()
-  await expect(block.getByText(/^Custom: the hue of your colour/)).toBeVisible()
-  const hex = block.getByRole('textbox', { name: 'Success hex' })
-  const well = block.locator('.stc-well--pick')
-  await hex.scrollIntoViewIfNeeded()
+  await page.locator('#sc-edit-success').click()
+  await page.getByRole('button', { name: 'More for Success' }).click()
+  await page.getByRole('menu').last().getByRole('menuitem', { name: 'Source' }).click()
+  await page.getByRole('menu').last().getByRole('menuitemradio', { name: 'Custom' }).click()
+  const hex = page.getByRole('textbox', { name: 'Success hex' })
+  const well = page.getByRole('button', { name: 'Pick Success colour' })
   await expect(hex).toBeVisible()
   await expect(well).toBeVisible()
   await settle(page)
-  const boxes = {
-    hex: await hex.boundingBox(),
-    well: await well.boundingBox(),
-  }
-  const wellPaint = await well.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const boxes = { hex: await hex.boundingBox(), well: await well.boundingBox() }
+  const value = await hex.inputValue()
+  const paints = await well.evaluate((el) => [el, ...el.querySelectorAll('*')].map((n) => getComputedStyle(n).backgroundColor))
   await ctx.close()
   for (const [name, box] of Object.entries(boxes)) {
-    expect(box.height, `the ${name} is at least 24px tall`).toBeGreaterThanOrEqual(24)
-    expect(box.width, `the ${name} is at least 24px wide`).toBeGreaterThanOrEqual(24)
+    expect(box.width, `${name} width`).toBeGreaterThanOrEqual(24)
+    expect(box.height, `${name} height`).toBeGreaterThanOrEqual(24)
   }
-  expect(wellPaint, 'the colour well paints the role colour').not.toBe('rgba(0, 0, 0, 0)')
+  expect(paints, 'the picker button paints the role colour').toContain(`rgb(${[1, 3, 5].map((k) => parseInt(value.slice(k, k + 2), 16)).join(', ')})`)
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
