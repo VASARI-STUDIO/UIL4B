@@ -87,6 +87,8 @@ for (const [w, h] of [[390, 664], [390, 600], [360, 640], [320, 568], [568, 320]
       const dock = await page.locator('.gpv .ps-dock').evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(dock, 'the dock fits').toBeLessThanOrEqual(1)
       const more = page.locator('.gpv').getByRole('button', { name: 'Scroll the preview down' })
+      // Upright, the hero fits its stage and there is nothing below. On its side it scrolls, and the button shows.
+      if (h > w) { await expect(more).toHaveCount(0); return }
       await expect(more).toBeVisible()
       const free = () => more.evaluate((el) => {
         const r = el.getBoundingClientRect()
