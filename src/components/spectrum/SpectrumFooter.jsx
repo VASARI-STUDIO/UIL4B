@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { categoryDestination } from '../../data/toolTree'
 import FounderNote from '../FounderNote'
+import FooterFold from './FooterFold'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { TOOL_VOTES_ON } from '../../data/toolVotes'
 import { BrandLockup } from '../BrandLogo'
@@ -167,6 +168,7 @@ function Sky() {
 // wordmark. `home` marks a page whose own final call sits right above the footer, so it adds no second
 // button; every other visitor page gets a plain "Open the toolkit" and follows the visitor's theme.
 // `inApp` is the footer inside the app: links and small print only, in ink rather than the link colour.
+// On a phone the link columns become rows that open (FooterFold.jsx), on every page.
 // `theme` pins the footer to one theme's tokens, for a page drawn in that theme whatever the site theme is.
 export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false, notice = null, home = false, inApp = false, theme }) {
   const year = new Date().getFullYear()
@@ -176,6 +178,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
   // A phone's toolbar resizes the window as it scrolls, which would switch the
   // curtain on and off mid-scroll, so a coarse pointer gets a plain footer.
   const coarse = useMediaQuery('(pointer: coarse)')
+  const fold = useMediaQuery('(max-width: 767px)')
   const curtain = useCurtain(footerRef, reveal && !reducedMotion && !coarse)
 
   return (
@@ -204,6 +207,7 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               while still sitting inside a Footer navigation landmark. */}
           <nav className="sp-footer-links" aria-label="Footer">
             <h2 className="sr-only">Site links</h2>
+            {fold ? <FooterFold tools={TOOLS} learn={LEARN} product={PRODUCT} support={SUPPORT} legal={LEGAL} /> : (<>
             <Column heading="Tools">
               <li><NavLink to="/tools">All tools</NavLink></li>
               {TOOLS.map(([groupId, label]) => (
@@ -225,16 +229,12 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
-            {/* The three legal links are in the page twice: here as the fourth
-                column from 761px up, and in the baseline row below on a phone.
-                CSS shows one and hides the other (display:none also drops it from
-                the accessibility tree), so the prerendered tree is right at
-                every width and nothing reflows after hydration. */}
             <Column heading="Legal" className="sp-footer-col--legal">
               {LEGAL.map(([to, label]) => (
                 <li key={to}><NavLink to={to}>{label}</NavLink></li>
               ))}
             </Column>
+            </>)}
           </nav>
         </div>
 
@@ -244,13 +244,6 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
           <span className="sp-footer-copy">© {year} UI L4B.</span>
           <FounderNote />
           <NavLink className="sp-footer-sitemap" to="/sitemap">Sitemap</NavLink>
-          {inApp && (
-            <nav className="sp-footer-legal-links" aria-label="Legal">
-              {LEGAL.map(([to, label]) => (
-                <NavLink key={to} to={to}>{label}</NavLink>
-              ))}
-            </nav>
-          )}
           <span className="sp-footer-place">
             Built in Brisbane by{' '}
             <a
@@ -260,13 +253,9 @@ export default function SpectrumFooter({ toolkitTo = '/projects', reveal = false
               rel="noopener noreferrer"
             >
               Dylan Coleman
-              {site
-                ? (
-                  <span className="mi-go sp-footer-attrib-icon" aria-hidden="true">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M7 17L17 7M8 7h9v9" /></svg>
-                  </span>
-                )
-                : <span aria-hidden="true"> ↗</span>}
+              <span className="mi-go sp-footer-attrib-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M7 17L17 7M8 7h9v9" /></svg>
+              </span>
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </span>

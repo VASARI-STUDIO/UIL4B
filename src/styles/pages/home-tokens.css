@@ -55,6 +55,16 @@
   }
 }
 
+/* On a phone every section heading is one size, and the final call's button is a plain pill. */
+@media (max-width: 767px) {
+  .spectrum.spectrum-home { --t-head: calc(36px * var(--ws-t, 1)); }
+  .spectrum.spectrum-home .hh-sub { text-wrap: balance; }
+  .spectrum.spectrum-home :is(.hm-close h2, .hm-close-in) { font-size: calc(40px * var(--ws-t, 1)); line-height: 1.05; }
+  .spectrum.spectrum-home .hm-close-icon { display: none; }
+  .spectrum.spectrum-home .hm-close-cta { justify-content: center; height: 52px; min-height: 52px; padding: 0 24px; }
+}
+@media (max-width: 374px) { .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); } }
+
 /* The 104px that clears the sticky nav lives on the page scroller, so it holds
    for an anchor jump, a Lenis glide and keyboard focus alike (focus is kept
    clear of the nav, WCAG 2.4.11). A jump lands a target at its scroll-margin-top

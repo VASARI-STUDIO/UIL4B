@@ -22,8 +22,17 @@ export const loadExports = once(() => import('./HomeExports'))
 export const loadShowcase = once(() => import('./HomeShowcase'))
 export const loadPlans = once(() => import('./HomePlans'))
 
+// A phone has its own five, so it never downloads the wide page's.
+export const PHONE = '(max-width: 767px)'
+export const loadPhoneBookmarks = once(() => import('./phone/PhoneBookmarks'))
+export const loadPhoneTools = once(() => import('./phone/PhoneTools'))
+export const loadPhoneExports = once(() => import('./phone/PhoneExports'))
+export const loadPhoneKits = once(() => import('./phone/PhoneKits'))
+export const loadPhonePlans = once(() => import('./phone/PhonePlans'))
+
 // In the order a visitor reaches them.
-const LOADERS = [loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans]
+const WIDE_LOADERS = [loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans]
+const PHONE_LOADERS = [loadPhoneBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans]
 
 // A pause after the load event before the first chunk, so the first screen's
 // own work is finished and the browser is not asked for more while it paints.
@@ -47,16 +56,17 @@ export function prefetchBelowFold() {
   if (typeof window === 'undefined') return () => {}
   if (navigator.connection?.saveData) return () => {}
 
+  const loaders = window.matchMedia?.(PHONE).matches ? PHONE_LOADERS : WIDE_LOADERS
   let cancelled = false
   let cancelStep = () => {}
   let startTimer = 0
   let index = 0
 
   const step = () => {
-    if (cancelled || index >= LOADERS.length) return
+    if (cancelled || index >= loaders.length) return
     // A failed download is not reported here: the section asks for the same
     // chunk when it mounts and handles the failure there.
-    LOADERS[index++]().catch(() => {}).finally(() => {
+    loaders[index++]().catch(() => {}).finally(() => {
       if (!cancelled) cancelStep = whenIdle(step)
     })
   }

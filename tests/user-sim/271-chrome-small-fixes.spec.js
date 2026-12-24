@@ -96,7 +96,8 @@ test.describe('1 · the floating Feedback button on a narrow mouse window', () =
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
-    // The footer's "Send feedback" link goes to the feedback page, which holds the form.
+    // The footer's "Send feedback" link, under Community at this width, goes to the feedback page, which holds the form.
+    await page.locator('footer.sp-footer').getByRole('button', { name: 'Community' }).click()
     const link = page.locator('footer.sp-footer').getByRole('link', { name: 'Send feedback' })
     await link.scrollIntoViewIfNeeded()
     await link.click()
