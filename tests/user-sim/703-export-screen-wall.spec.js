@@ -1112,6 +1112,7 @@ test.describe('larger text on a phone, upright and on its side', () => {
         return at.length > 2 && at.every((b, i) => !i || b.top >= at[i - 1].bottom - 4 || (Math.abs(b.top - at[i - 1].top) < 4 && b.left >= at[i - 1].right))
       })
       expect(inOrder).toBe(true)
+      expect(await link.locator('.auth-link-strong').evaluate((el) => el.getClientRects().length), 'the link itself stays on one line').toBe(1)
     })
   }
 
