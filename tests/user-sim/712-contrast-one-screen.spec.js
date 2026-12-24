@@ -1245,3 +1245,26 @@ test.describe('Preview on arrival', () => {
     await ctx.close()
   })
 })
+
+test.describe('the handle in the colour square', () => {
+  for (const [width, height] of [[390, 664], [1440, 900]]) {
+    for (const [name, hex, x, y] of [['white', 'FFFFFF', 0, 0], ['black', '000000', 0, 1], ['full red', 'FF0000', 1, 0], ['grey', '808080', 0, null]]) {
+      test(`on ${name} at ${width} the whole handle is inside the square`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await go(page, `/create/contrast?fg=1E3A8A&bg=${hex}`)
+        await page.locator('#cc-pick-background').click()
+        await page.locator('.cc .cc-picker').first().click()
+        const pad = page.locator('.cpk-pad')
+        await expect(pad).toBeVisible()
+        const gap = await pad.evaluate((el) => {
+          const p = el.getBoundingClientRect(); const h = el.querySelector('.cpk-pad-thumb').getBoundingClientRect()
+          return { left: h.left - p.left, right: p.right - h.right, top: h.top - p.top, bottom: p.bottom - h.bottom }
+        })
+        for (const edge of Object.values(gap)) expect(edge).toBeGreaterThanOrEqual(0.5)
+        // Still in the right corner, not just somewhere inside.
+        expect(x ? gap.right : gap.left).toBeLessThanOrEqual(2)
+        if (y !== null) expect(y ? gap.bottom : gap.top).toBeLessThanOrEqual(2)
+      })
+    }
+  }
+})

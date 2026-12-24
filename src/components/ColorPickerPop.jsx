@@ -728,7 +728,8 @@ export default function ColorPickerPop({
             >
               <span
                 className="cpk-pad-thumb"
-                style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: liveHex }}
+                // Held 10px inside the edges, its radius plus its ring, so white, black and full colour never cut it in half.
+                style={{ left: `clamp(10px, ${hsv.s * 100}%, calc(100% - 10px))`, top: `clamp(10px, ${(1 - hsv.v) * 100}%, calc(100% - 10px))`, background: liveHex }}
                 aria-hidden="true"
               />
             </div>
