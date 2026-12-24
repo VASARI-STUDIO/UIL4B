@@ -85,6 +85,12 @@ test.describe('Community maker profile', () => {
     watch(page, 'a visitor with a stale profile link')
     await go(page, '/u/no-such-maker')
     await expect(page.getByRole('heading', { name: 'We couldn’t find that profile' })).toBeVisible()
+    // MUTATION: drop the Log in button from NotFound and this fails.
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('link', { name: 'Browse the showcase' }).click()
     await expect(page).toHaveURL(/\/community$/)
   })

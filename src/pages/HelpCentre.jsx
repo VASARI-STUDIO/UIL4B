@@ -236,7 +236,7 @@ export default function HelpCentre() {
             help request, and sits right under the search. */}
         <p className="hlp-contact">
           <span>Can&rsquo;t find what you need?</span>
-          <Link className="hlp-contact-link" to="/feedback?type=help">Contact support</Link>
+          <Link className="hlp-contact-link ui-ring" to="/feedback?type=help">Contact support</Link>
         </p>
       </div>
 
