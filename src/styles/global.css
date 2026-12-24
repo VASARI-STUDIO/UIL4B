@@ -4295,14 +4295,15 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-x svg{width:15px;height:15px}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
 @keyframes bill-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (max-width:520px){
-  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:auto}
+/* On a phone, or where the browser's text size makes the screen that narrow, it is a card in the
+   page: under the top bar, pushing the page down and covering nothing. The page already clears the
+   bar itself, so the bottom margin gives that room back. */
+@media (max-width:47.9375em){
+  /* Over the page's own top padding, which the card hangs into, and under the bar and every sheet. */
+  .bill-slot{display:flow-root;position:relative;z-index:30}
+  .bill-banner{position:static;width:auto;margin:calc(var(--chrome-h) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(12px - var(--chrome-h)) max(16px,env(safe-area-inset-left,0px));box-shadow:none}
 }
-/* Where the phone tab bar is fixed along the bottom, the banner stacks above
-   it instead of under it. The 74px in both leaves a toast its own row below. */
 @media (max-width:767px){
-  /* Never taller than the room under the top bar: at very large text it scrolls, so Close stays in reach. */
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom));max-height:calc(100dvh - var(--nav-h) - var(--tabbar-h) - 86px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
   /* A thumb gets 44px. The cross keeps its place: its larger box runs into the card's own padding. */
   .bill-banner-cta{min-height:44px;padding-inline:18px}
   .bill-banner-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
@@ -5064,7 +5065,6 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   html[data-foot-notice]{--toast-dock:calc(var(--foot-notice-h,0px) + 8px)}
   html.has-tabbar[data-foot-notice]{scroll-padding-bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 16px)}
   html[data-foot-notice] .app-shell{padding-bottom:calc(var(--foot-notice-h,0px) + 16px)}
-  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 82px)}
 }
 /* ONE HEIGHT IN EVERY STATE. The bar keeps the same height whatever it says
    (idle, sending, sent, failed, verified) at a given width: 62px above 520px

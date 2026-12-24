@@ -96,8 +96,9 @@ async function withFailingCard(page) {
   // The stylesheet is still doing the positioning. Kept from the injected
   // version: without it every geometry assertion below could pass against an
   // unstyled static div.
-  const positioned = await banner.evaluate((el) => getComputedStyle(el).position)
-  expect(positioned, 'the .bill-banner rules must still exist in global.css').toBe('fixed')
+  // On a phone it is a card in the page; on a wider screen it floats.
+  const [positioned, width] = await banner.evaluate((el) => [getComputedStyle(el).position, innerWidth])
+  expect(positioned, 'the .bill-banner rules must still exist in global.css').toBe(width < 768 ? 'static' : 'fixed')
 }
 
 test.describe('billing banner layout', () => {
@@ -124,16 +125,37 @@ test.describe('billing banner layout', () => {
     expect(result.horizontalOverflow, 'the banner must not force the page sideways').toBe(false)
   })
 
-  // A phone toast is at least 48px tall and its top sits 54px above the bar's top edge.
-  test('on a phone the banner leaves a toast its own row, so its button is never covered', async ({ page }) => {
-    watch(page, 'a Pro user saving something while a card notice is up')
+  // The page starts under the card, and the card leaves with it. A tool's own bar is the first thing
+  // under the top bar, so it is the one a card would cover.
+  for (const [path, first] of [['/learn/help', 'h1'], ['/plans', 'h1'], ['/home', 'h1'], ['/create/palette', '.tl-toolbar'], ['/create/type-scale', '.tl-toolbar']]) {
+    test(`on a phone the banner sits under the top bar and covers nothing on ${path}`, async ({ page }) => {
+      watch(page, 'a Pro user working on a phone while a card notice is up')
+      await page.setViewportSize({ width: 390, height: 664 })
+      await withFailingCard(page)
+      await go(page, path)
+      const banner = page.locator('.bill-banner')
+      await expect(banner).toBeVisible()
+      await expect(page.locator(first).first()).toBeVisible()
+      const read = () => page.evaluate((sel) => {
+        const box = (s) => document.querySelector(s).getBoundingClientRect()
+        const card = box('.bill-banner')
+        return { bar: box('.pnav').bottom, top: card.top, bottom: card.bottom, next: box(sel).top }
+      }, first)
+      await expect.poll(async () => { const r = await read(); return r.top >= r.bar && r.next >= r.bottom }, 'the card is between the bar and the page').toBe(true)
+      for (const name of ['.bill-banner-cta', '.bill-banner-link', '.bill-banner-x']) await banner.locator(name).click({ trial: true })
+      await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
+      await expect.poll(async () => { const r = await read(); return r.bottom <= r.bar }, 'the card scrolls away with the page').toBe(true)
+    })
+  }
+
+  test('on a phone Tab reaches the banner straight after the skip link', async ({ page }) => {
+    watch(page, 'a keyboard user on a small screen with a failing card')
     await page.setViewportSize({ width: 390, height: 664 })
     await withFailingCard(page)
-    const room = await page.evaluate(() => {
-      const bar = document.querySelector('.pnav-tabs')?.getBoundingClientRect()
-      return (bar && bar.height ? bar.top : window.innerHeight) - document.querySelector('.bill-banner').getBoundingClientRect().bottom
-    })
-    expect(room, 'room under the banner for a toast').toBeGreaterThanOrEqual(56)
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.skip-link')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.bill-banner-cta')).toBeFocused()
   })
 
   test('every control meets the 24px minimum target size', async ({ page }) => {

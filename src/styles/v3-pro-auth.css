@@ -32,6 +32,8 @@
 :root .auth-form-root .auth-msg--err{color:var(--danger)}
 :root .auth-form-root .auth-msg--err svg{color:var(--danger)}
 :root .auth-form-root .auth-msg--quiet{color:var(--v3-sec)}
+:root .auth-form-root .auth-field .auth-msg{margin:6px 0 0;font-size:13px}
+:root .auth-form-root .auth-field .auth-msg svg{margin-top:2px}
 :root .auth-form-root .auth-inline{background:none;border:0;padding:0;font:inherit;font-weight:500;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 :root .auth-form-root .auth-msg--err .auth-inline{color:var(--danger)}
 

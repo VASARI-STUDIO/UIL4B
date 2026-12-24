@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBillingNotice'
@@ -7,7 +8,12 @@ import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBilling
 // nothing ever read. See src/utils/billingState.js for the rules; this file
 // only decides how to SAY them.
 //
-// Placed bottom-LEFT deliberately: bottom-right already holds the toast
+// On a phone, or with very large text, it is a card in the page itself, under
+// the top bar: it pushes the page down, scrolls away with it and covers nothing.
+// For that it needs a place near the top of the document, so it is drawn into a
+// slot straight after the notice strip, where Tab also reaches it first.
+//
+// On a wider screen it floats, bottom-LEFT deliberately: bottom-right already holds the toast
 // (global.css .toast) and the feedback FAB (.global-feedback-btn), and a
 // payment warning that lands underneath a "Copied!" toast is a payment warning
 // nobody reads.
@@ -103,15 +109,30 @@ function contentFor(alert, cancelled) {
   }
 }
 
+function useSlot() {
+  const [slot, setSlot] = useState(null)
+  useLayoutEffect(() => {
+    const el = document.createElement('div')
+    el.className = 'bill-slot'
+    const strip = document.querySelector('.notice-stack')
+    if (strip) strip.after(el)
+    else document.body.prepend(el)
+    setSlot(el)
+    return () => el.remove()
+  }, [])
+  return slot
+}
+
 export default function BillingBanner() {
   const { billingAlert: alert, openPortal, subscription } = useSubscription()
   const navigate = useNavigate()
   const hostedKey = useHostedBillingNotice()
+  const slot = useSlot()
   const [dismissedKey, setDismissedKey] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!alert) return null
+  if (!alert || !slot) return null
   // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
   if (alert.kind === 'cancel-scheduled' && hostedKey === alert.key) return null
   if (dismissedKey === alert.key || readDismissed(alert.key)) return null
@@ -151,7 +172,7 @@ export default function BillingBanner() {
     }
   }
 
-  return (
+  return createPortal(
     <div
       className={`bill-banner${urgent ? ' bill-banner--urgent' : ''}`}
       role="status"
@@ -173,6 +194,7 @@ export default function BillingBanner() {
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
-    </div>
+    </div>,
+    slot,
   )
 }
