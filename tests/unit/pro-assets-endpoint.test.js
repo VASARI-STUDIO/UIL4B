@@ -35,6 +35,7 @@ const PREVIEWS = {
   poster: { 'c-4': IMG.toString('base64') },
   anim: { 'c-4': IMG.toString('base64') },
   page: { 'c-4': PAGE },
+  scene: { 'palette-sample': PAGE },
 }
 
 const proDeps = (extra = {}) => ({
@@ -44,8 +45,8 @@ const proDeps = (extra = {}) => ({
   ...extra,
 })
 
-test('the kinds are poster, anim and page', () => {
-  assert.deepEqual([...PRO_ASSET_KINDS], ['poster', 'anim', 'page'])
+test('the kinds are poster, anim, page and scene', () => {
+  assert.deepEqual([...PRO_ASSET_KINDS], ['poster', 'anim', 'page', 'scene'])
 })
 
 test('no token is a 401 and serves nothing', async () => {
@@ -149,4 +150,43 @@ test('the route is wired into api/ai.js as a GET branch', async () => {
   const src = await readFile(new URL('../../api/ai.js', import.meta.url), 'utf8')
   assert.match(src, /'proAsset' in \(?req\.query/)
   assert.match(src, /import\(['"]\.\/_lib\/library\/proAssets\.js['"]\)/)
+})
+
+// ── Pro preview scenes ──────────────────────────────────────────────────────
+
+for (const [who, auth, user, code] of [['signed out', null, PRO_USER, 401], ['a free account', undefined, FREE_USER, 403]]) {
+  test(`a scene for ${who} is a ${code}, and the scene is never read`, async () => {
+    const res = fakeRes()
+    let loaded = false
+    await serveProAsset(req('scene', 'palette-sample', auth === null ? null : undefined), res, proDeps({
+      verifyIdToken: verifyAs(user),
+      loadPreviews: async () => { loaded = true; return PREVIEWS.scene },
+    }))
+    assert.equal(res.statusCode, code)
+    assert.equal(loaded, false)
+    assert.ok(!JSON.stringify(res.body).includes('demo'))
+    assert.equal(res.headers['Cache-Control'], 'private, no-store')
+  })
+}
+
+test('a Pro account gets the scene page, sandboxed and never cached', async () => {
+  const res = fakeRes()
+  await serveProAsset(req('scene', 'palette-sample'), res, proDeps())
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.body.toString('utf8'), PAGE)
+  assert.equal(res.headers['Content-Type'], 'text/html; charset=utf-8')
+  assert.equal(res.headers['Content-Security-Policy'], 'sandbox allow-scripts')
+  assert.equal(res.headers['X-Robots-Tag'], 'noindex')
+  assert.equal(res.headers['Cache-Control'], 'private, no-store')
+})
+
+test('scene ids and prompt ids do not cross, and a path is refused', async () => {
+  for (const [kind, id] of [['scene', 'c-4'], ['poster', 'palette-sample'], ['scene', '../page'], ['scene', 'palette-'], ['scene', 'palette/sample'], ['scene', '__proto__']]) {
+    const res = fakeRes()
+    await serveProAsset(req(kind, id), res, proDeps())
+    assert.equal(res.statusCode, 400, `${kind} ${id}`)
+  }
+  const missing = fakeRes()
+  await serveProAsset(req('scene', 'palette-none'), missing, proDeps())
+  assert.equal(missing.statusCode, 404)
 })
