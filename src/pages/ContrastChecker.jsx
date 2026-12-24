@@ -615,7 +615,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const chosenName = target === 'text' ? 'Text' : 'Background'
   // The picker can cover the sample and the result, so its heading carries the result.
   // A phone's sheet covers every sample, so there it shows the pair itself.
-  const pickerResult = <span className="cc-picker-result">{phone && <span className="cc-picker-pair" style={{ color: fg, backgroundColor: bg }} aria-hidden="true">Aa</span>}<ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b>{` ${verdict.brief}`}</span>
+  const pickerResult = <span className="cc-picker-result">{phone && <span className="cc-picker-pair" style={{ color: fg, backgroundColor: bg }} aria-hidden="true">Aa</span>}<ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b><span className="cc-picker-level">{` ${verdict.brief}`}</span></span>
   const editField = (
     <HexField
       key={target}

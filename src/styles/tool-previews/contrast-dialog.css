@@ -39,7 +39,8 @@
 /* Under the scene, the chosen part's name and count; its verdict is beside it. */
 .ctd .ps-info .ps-trace .ps-tr-n :is(.ctd-lg-v,.ctd-lg-j){display:none}
 .ctd .ps-info .ps-tr-n{white-space:nowrap}
-/* A failure needs the room, so the count gives way, and on a narrow phone the name does too. */
+/* The result needs the room: the count gives way first, then on a narrow phone the name beside a failure. */
+@media (max-width:374.98px){.ctd .ps-info .ps-tr-c{display:none}}
 .ctd .ps-info:has(.ps-flag:not(.is-ok)) .ps-tr-c{display:none}
 @media (max-width:374.98px){.ctd .ps-info:has(.ps-flag:not(.is-ok)) .ps-tr-vis{display:none}}
 .ctd .ps-sheet .ps-more-row .ps-tog{flex:1;flex-direction:row-reverse;justify-content:space-between;padding:0;font-size:15px}
