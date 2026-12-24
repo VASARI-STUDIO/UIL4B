@@ -1,19 +1,29 @@
-import { useState, useEffect, useId, useRef, useMemo } from 'react'
+import { useState, useEffect, useId, useLayoutEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getCategory, localiseTools, localiseCategories } from '../data/tools'
 import { categoryPillFor, offerableCategories, queryCommandIndex, searchHints } from '../data/toolIndex'
 import { SEARCH_PAGES } from '../data/searchTerms'
+import { LEARN_ARTICLES } from '../data/learnIndex'
+import { DISCOVER_LIBRARIES, NAV_SECTIONS } from '../data/toolTree'
 import { useAuth } from '../contexts/AuthContext'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useIsAdmin } from '../hooks/useIsAdmin'
 import useModalDialog from '../hooks/useModalDialog'
+import { takeHeld } from '../utils/searchHold'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/overlay.css'
 import '../styles/deferred/v3-palette.css'
+
+// The menus' guides and libraries: found by typing, not listed before anything is typed.
+const BOOK = <path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h14" />
+const MORE = [
+  ...LEARN_ARTICLES.map((a) => ({ id: `guide-${a.slug}`, label: a.title, path: `/learn/${a.slug}`, description: a.dek, keywords: [a.topic.toLowerCase(), 'guide'], guide: true, icon: BOOK })),
+  ...DISCOVER_LIBRARIES.map((l) => ({ id: l.id, label: l.label, path: l.route, description: l.desc, keywords: ['library'], library: true })),
+]
 
 // The command bar. V2 gives it a front door in the nav, which makes its
 // keyboard contract load-bearing rather than a power-user extra.
@@ -23,6 +33,10 @@ import '../styles/deferred/v3-palette.css'
 // screen-reader user arrowing through results heard nothing change. It is now a
 // real modal dialog wrapping a real combobox, so the highlighted row is
 // announced through aria-activedescendant as it moves.
+// Tools are listed in the order the Tools menu shows them; anything the menu does not hold follows.
+const MENU_ORDER = NAV_SECTIONS.find((s) => s.id === 'create').columns.flat().flatMap((g) => g.tools.map((tl) => tl.id))
+const menuPlace = (tl) => (MENU_ORDER.includes(tl.id) ? MENU_ORDER.indexOf(tl.id) : MENU_ORDER.length)
+
 export default function CommandPalette({ open, onClose }) {
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
@@ -49,6 +63,24 @@ export default function CommandPalette({ open, onClose }) {
   }, [open])
   const { recent } = useWorkspace()
   const { t } = useI18n()
+  const hint = t('cmd.placeholder')
+  // The hint is one word where larger text leaves no room for all of it.
+  const [hintFits, setHintFits] = useState(true)
+  useLayoutEffect(() => {
+    const field = inputRef.current
+    if (!field || typeof ResizeObserver === 'undefined') return undefined
+    const ink = document.createElement('canvas').getContext('2d')
+    const measure = () => {
+      const style = getComputedStyle(field)
+      ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      const words = ink.measureText(hint).width + hint.length * (parseFloat(style.letterSpacing) || 0)
+      setHintFits(words <= field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(field)
+    return () => watch.disconnect()
+  }, [open, hint])
 
   const { isAdmin } = useIsAdmin()
   const { user } = useAuth()
@@ -56,7 +88,7 @@ export default function CommandPalette({ open, onClose }) {
   // `soon` is toolTree.js's own flag, reaching here through the derived index
   // — the same one the mega-menu dims and CreateTool.jsx renders the 🤫
   // state for. It replaced a hand-set `alpha` that disagreed with all three.
-  const lTools = useMemo(() => localiseTools(t).filter(tl => isAdmin || !tl.soon), [t, isAdmin])
+  const lTools = useMemo(() => localiseTools(t).filter(tl => isAdmin || !tl.soon).sort((a, b) => menuPlace(a) - menuPlace(b)), [t, isAdmin])
   const lCats = useMemo(() => localiseCategories(t), [t])
 
   const quickActions = useMemo(() => [
@@ -88,17 +120,26 @@ export default function CommandPalette({ open, onClose }) {
     // The homepage command bar calls the same function over the same index.
     // Plans and Log in are found by typing, not listed before anything is typed.
     const pages = SEARCH_PAGES.filter(p => !(user && p.id === 'go-login'))
-    const hit = queryCommandIndex(q, { tools: lTools, categories: lCats, actions: [...quickActions, ...pages] })
-    const tools = hit.tools.filter(tl => !tl.guide).map(tl => ({ kind: 'tool', ...tl }))
+    const hit = queryCommandIndex(q, { tools: [...lTools, ...MORE.filter(m => !lTools.some(tl => tl.path === m.path))], categories: lCats, actions: [...quickActions, ...pages] })
+    const tools = hit.tools.filter(tl => !tl.guide && !tl.library).map(tl => ({ kind: 'tool', ...tl }))
+    const libraries = hit.tools.filter(tl => tl.library).map(tl => ({ kind: 'tool', ...tl }))
     const guides = hit.tools.filter(tl => tl.guide).map(tl => ({ kind: 'tool', ...tl }))
     const cats = hit.categories.map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
     const actions = hit.actions.map(a => ({ kind: 'action', ...a }))
 
     const out = []
     if (tools.length) out.push({ label: t('common.tools'), items: tools })
+    if (libraries.length) out.push({ label: 'Libraries', items: libraries })
     if (guides.length) out.push({ label: 'Guides', items: guides })
     if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
     if (actions.length) out.push({ label: t('cmd.actions'), items: actions })
+    // Something called exactly what was typed is what they want: it comes first, and Enter opens it.
+    const named = out.find(g => g.items.some(i => i.label?.toLowerCase() === q))
+    if (named) {
+      const at = named.items.findIndex(i => i.label?.toLowerCase() === q)
+      out.splice(out.indexOf(named), 1)
+      out.unshift({ ...named, items: [named.items[at], ...named.items.filter((_, i) => i !== at)] })
+    }
     // A search that finds nothing still shows where to go next: every tool.
     if (!out.length) out.push({ label: 'Not a match: browse all tools', fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
     return out
@@ -117,7 +158,15 @@ export default function CommandPalette({ open, onClose }) {
 
   // Reset the query per opening. Focus and the body-scroll lock are
   // useModalDialog's job now, so this no longer competes with it for either.
+  // Whatever was typed while this window was loading, taken as it is drawn: keys can
+  // still arrive between its first render and this.
+  useLayoutEffect(() => {
+    const held = takeHeld()
+    if (held) setQuery((q) => q + held)
+  }, [])
+  const first = useRef(true)
   useEffect(() => {
+    if (first.current) { first.current = false; return }
     if (open) {
       setQuery('')
       setHighlight(0)
@@ -183,7 +232,7 @@ export default function CommandPalette({ open, onClose }) {
             autoComplete="off"
             spellCheck="false"
             aria-label={t('cmd.placeholder') || 'Search UI L4B'}
-            placeholder={t('cmd.placeholder')}
+            placeholder={hintFits ? hint : t('common.search')}
             value={query}
             onChange={e => { setQuery(e.target.value); setHighlight(0); setMoved(false) }}
             onKeyDown={onKey}

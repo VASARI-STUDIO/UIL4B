@@ -70,9 +70,9 @@ for (const scale of [1, 2]) {
       await btn.scrollIntoViewIfNeeded()
       const sides = []
       for (const part of [0, 0.3, 0.5, 0.7]) {
-        // Black on white with straight sides, so a side's thickness is a count of dark pixels.
+        // Black on white with straight sides and a white surround, so a side's thickness is a count of dark pixels.
         await btn.evaluate((el, by) => {
-          el.style.cssText = `position:fixed;left:${200 + by}px;top:${200 + by}px;width:${160 + by}px;height:44px;z-index:9999;border-color:#fff;border-radius:0;background:#fff;color:transparent;outline:0`
+          el.style.cssText = `position:fixed;left:${200 + by}px;top:${200 + by}px;width:${160 + by}px;height:44px;z-index:9999;border-color:#fff;border-radius:0;background:#fff;color:transparent;outline:0;box-shadow:0 0 0 30px #fff`
           document.body.append(el)
           const css = document.createElement('style')
           css.textContent = '.hlp-contact-link.hlp-contact-link::before{background-image:linear-gradient(#000,#000)!important;transition:none!important}'

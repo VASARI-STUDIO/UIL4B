@@ -60,6 +60,16 @@ export async function crashChunk(page, glob) {
   return asked
 }
 
+/** The search window's code arrives and throws when it is drawn. A file that throws on arrival
+    is not a crash: the window itself says that search did not load. */
+export async function crashSearch(page) {
+  await page.route(COMMAND_PALETTE_CHUNK, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `function Search() { throw new Error(${JSON.stringify(PROBE)}) }\nexport { Search as default }`,
+  }))
+}
+
 /** Fail `glob`; the count is how often it was asked for. */
 export async function failChunk(page, glob) {
   const asked = { count: 0 }
@@ -78,7 +88,7 @@ export async function setConnection(page, context, online) {
 
 /** The home page itself (`/` or `/home`): the command palette's file throws when it opens. */
 export async function landHomeCrash(page, path = '/') {
-  await crashChunk(page, COMMAND_PALETTE_CHUNK)
+  await crashSearch(page)
   await go(page, path)
   await spendReload(page)
   await page.keyboard.press('/')

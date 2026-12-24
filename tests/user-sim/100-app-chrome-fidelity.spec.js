@@ -1,7 +1,7 @@
 // THE APP CHROME, BUILT TO `UIL4B App.dc.html`.
 //
 // What this file holds:
-//   · the header is one 64px row that never wraps, at any width from 768 up
+//   · the header is one 56px row that never wraps, at any width from 768 up
 // — it folds controls into the account popover instead;
 //   · each mega menu is ONE surface, with its counts derived;
 //   · below 768 it is the phone header plus the bottom tab bar, and Back
@@ -31,15 +31,15 @@ async function headerFits(page) {
 
 test.describe('the app header', () => {
   for (const signed of [true, false]) {
-    test(`is one 64px row that never wraps from 768 up (${signed ? 'signed in' : 'signed out'})`, async ({ page }) => {
+    test(`is one 56px row that never wraps from 768 up (${signed ? 'signed in' : 'signed out'})`, async ({ page }) => {
       if (signed) await signIn(page, { projects: 1 })
       for (const w of WIDTHS) {
         await page.setViewportSize({ width: w, height: 800 })
         await go(page, '/projects')
         const m = await headerFits(page)
-        expect(m.height, `header height at ${w}`).toBe(64)
+        expect(m.height, `header height at ${w}`).toBe(56)
         expect(m.overflow, `header overflows by ${m.overflow}px at ${w}`).toBeLessThanOrEqual(0)
-        expect(m.lowest, `a header control sits below the row at ${w}`).toBeLessThanOrEqual(64)
+        expect(m.lowest, `a header control sits below the row at ${w}`).toBeLessThanOrEqual(56)
       }
     })
   }
@@ -49,7 +49,7 @@ test.describe('the app header', () => {
     await go(page, '/discover/palettes')
     await expect(page.locator('.pnav-logo')).toHaveAttribute('href', '/home')
     await expect(page.locator('.pnav-logo')).toHaveAttribute('aria-label', 'UI L4B, go to the home page')
-    await expect(page.locator('.pnav-actions').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
+    await expect(page.locator('.pnav-dests').getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('href', '/projects')
     await expect(page.getByText('Back to the site')).toHaveCount(0)
   })
 
@@ -63,21 +63,15 @@ test.describe('the app header', () => {
     await expect(page.locator('.pnav-actions').getByText('Appearance')).toHaveCount(0)
   })
 
-  test('below 1100 Learn is not in the bar but is in More; from 1100 it is in the bar', async ({ page }) => {
-    await page.setViewportSize({ width: 1000, height: 900 })
-    await go(page, '/projects')
-    const bar = page.locator('.pnav-dests')
-    await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0)
-    await expect(bar.getByRole('link', { name: 'Plans', exact: true })).toHaveCount(0)
-    await bar.getByRole('button', { name: 'More' }).click()
-    const more = page.locator('#pnav-more-pop')
-    await expect(more.getByRole('link', { name: 'Learn' })).toBeVisible()
-    await expect(more.getByRole('link', { name: 'Plans' })).toBeVisible()
-    await page.keyboard.press('Escape')
-    await page.setViewportSize({ width: 1200, height: 900 })
-    await expect(bar.getByRole('link', { name: 'Learn', exact: true })).toBeVisible()
-    await expect(bar.getByRole('link', { name: 'Plans', exact: true })).toBeVisible()
-    await expect(bar.getByRole('button', { name: 'More' })).toHaveCount(0)
+  test('from 768 Learn and Plans are in the bar, with no More button', async ({ page }) => {
+    for (const width of [768, 999, 1000]) {
+      await page.setViewportSize({ width, height: 900 })
+      if (width === 768) await go(page, '/projects')
+      const bar = page.locator('.pnav-dests')
+      await expect(bar.getByRole('link', { name: 'Learn', exact: true }), `Learn at ${width}`).toBeVisible()
+      await expect(bar.getByRole('link', { name: 'Plans', exact: true }), `Plans at ${width}`).toBeVisible()
+      await expect(bar.getByRole('button', { name: 'More' }), `More at ${width}`).toHaveCount(0)
+    }
   })
 })
 
