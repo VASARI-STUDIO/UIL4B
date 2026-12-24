@@ -623,7 +623,7 @@ html[data-reduced-motion="true"] .ibub-sw::after{transition:none}
 
 /* The first screen (no search yet) shows the "Try" row under the bar: the count line steps aside so the
    bar-to-chips gap is one section step, not three stacked margins. The count is still announced (#ig-result-count). */
-.iel-page .ibub-status:has(~ .ig-try){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iel-page .ibub-status:has(~ .ig-try),.iel-page .ibub-status:has(~ .ig-none){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .iel-page .ibub-status ~ .ig-try{margin-top:var(--s-2)}
 @media(max-width:767px){.iel-page .ibub-status ~ .ig-try{margin-top:var(--s-4)}}
 

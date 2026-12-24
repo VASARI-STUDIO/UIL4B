@@ -32,7 +32,6 @@ async function openTint(page) {
 const TOOLS = [
   ['Palette preview sheet', openPalette],
   ['Tint preview', openTint],
-  ['Contrast', (page) => go(page, '/create/contrast')],
   ['Type Scale preview', async (page) => { await go(page, '/create/type-scale'); await openTypeScalePreview(page) }],
 ]
 

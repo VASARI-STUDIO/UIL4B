@@ -1,0 +1,151 @@
+/* The one-screen tool frame (components/tool/ToolFrame.jsx). Every rule is under .tf,
+   so a page that does not use the frame is untouched. Controls sit on the page colour:
+   groups are split by space, not by lines or cards. */
+.tf {
+  --tf-line: var(--bh);
+  --tf-soft: var(--v3-l2);
+  --tf-ok: var(--ok-strong);
+  --tf-warn: var(--warn-strong);
+  --tf-err: var(--err-strong);
+  height: calc(100dvh - var(--chrome-h));
+  min-height: 560px;
+  background: var(--v3-ground);
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+/* Enlarged text takes a second line here, in the strip and in a slider row, and never leaves the screen. */
+.tf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: none; min-height: 52px; padding: 0 16px 8px; }
+.tf-space { flex: 1; min-width: 0; }
+.tf-bar .tf-b--out + .tf-b--fill { margin-left: 8px; }
+
+/* Three button levels: filled, outlined, plain. */
+.tf .tf-b,
+.tf .tf-bar .tl-btn--back,
+.tf .tf-bar .tl-btn--square {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  min-height: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v3-ink);
+  font: 500 14px/1.3 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s, transform .15s;
+}
+.tf .tf-b--icon,
+.tf .tf-bar .tl-btn--square { width: 36px; padding: 0; }
+
+.tf .tf-bar .tl-btn--back::before,
+.tf .tf-bar .tl-btn--square::before { content: none; }
+@media (max-width: 1099px) { .tf .tf-bar .tl-back-pill { display: none; } }
+@media (min-width: 1100px) { .tf .tf-bar .tl-back-sq { display: none; } }
+.tf .tf-b--out { padding: 0 16px; border-color: var(--tf-line); }
+.tf .tf-b--fill { padding: 0 18px; background: var(--v3-ink); color: var(--v3-on-ink); font-weight: 600; }
+.tf .tf-b[aria-pressed="true"] { background: var(--tf-soft); font-weight: 600; }
+/* aria-disabled keeps a spent Undo in the tab order, so focus stays on it. */
+.tf .tf-b:is(:disabled, [aria-disabled="true"]) { color: var(--v3-t56); opacity: .55; cursor: default; }
+.tf .tf-b:not(:disabled, [aria-disabled="true"]):active { transform: scale(.97); }
+.tf :is(button, a, input):focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
+@media (hover: hover) {
+  .tf .tf-b--plain:not(:disabled, [aria-disabled="true"]):hover,
+  .tf .tf-bar .tl-btn--back:hover,
+  .tf .tf-bar .tl-btn--square:hover { background: var(--tf-soft); }
+  .tf .tf-b--fill:hover { background: var(--v3-ink-hover); }
+}
+
+.tf-work { display: flex; flex: 1; min-height: 0; }
+.tf-side { display: flex; flex-direction: column; gap: 28px; flex: none; width: 320px; padding: 20px 24px; overflow-y: auto; }
+.tf-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; flex: none; min-height: 84px; padding: 8px 24px; }
+.tf-strip > .tf-slide { flex: 1 1 0; min-width: min-content; }
+
+/* Sliders: the whole line is the track. */
+.tf-slide { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; min-width: 0; font-size: 13px; color: var(--t1); }
+.tf-slide input { grid-column: 1 / -1; grid-row: 2; }
+.tf-slide-v { color: var(--v3-ink); font-variant-numeric: tabular-nums; text-align: right; }
+.tf-slide--row { grid-template-columns: minmax(86px, auto) minmax(0, 1fr) minmax(48px, auto); gap: 0; align-items: center; height: 44px; font-size: 14px; }
+.tf-slide--row input { grid-column: 2; grid-row: 1; }
+.tf-slide--row .tf-slide-k { padding-right: 8px; }
+.tf .tf-slide input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.tf .tf-slide--row input { height: 44px; }
+.tf-slide input::-webkit-slider-runnable-track { height: 14px; border-radius: 9px; background: var(--tf-track); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 18%, transparent); }
+.tf-slide input::-moz-range-track { height: 14px; border-radius: 9px; background: var(--tf-track); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 18%, transparent); }
+.tf-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -5px; border: 3px solid #fff; border-radius: 50%; background: var(--tf-thumb); box-shadow: 0 0 0 1px rgba(0, 0, 0, .33); }
+.tf-slide input::-moz-range-thumb { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--tf-thumb); box-shadow: 0 0 0 1px rgba(0, 0, 0, .33); }
+.tf .tf-slide input:focus-visible { outline: 0; }
+.tf-slide input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--v3-ground), 0 0 0 4px var(--v3-ink); }
+.tf-slide input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--v3-ground), 0 0 0 4px var(--v3-ink); }
+
+/* The phone's panel, in the page under the output. */
+.tf-panel { flex: none; padding: 0 16px 12px; }
+.tf-panel-h { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.tf-panel-t { flex: 1; min-width: 0; margin: 0; }
+.tf-panel-t b { display: block; overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tf-panel-t small { display: block; font-size: 13px; color: var(--t1); }
+.tf-panel--scroll { max-height: 60vh; padding: 0 16px 8px 20px; overflow-y: auto; }
+.tf-panel--scroll .tf-panel-h { position: sticky; top: 0; z-index: 1; background: var(--v3-ground); }
+@media (max-height: 620px) { .tf-panel--scroll { max-height: 54vh; } }
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .tf-side { padding: 16px 20px; }
+  .tf-strip { column-gap: 18px; padding-right: 20px; }
+}
+@media (max-width: 767px) {
+  .tf { height: calc(100dvh - var(--chrome-h) - var(--tabbar-h) - env(safe-area-inset-bottom, 0px) - var(--tf-kb, 0px)); min-height: 0; }
+  .tf-bar { gap: 0; padding: 0 8px 4px; }
+  .tf .tf-b,
+  .tf .tf-bar .tl-btn--back,
+  .tf .tf-bar .tl-btn--square { height: 44px; font-size: 15px; }
+  .tf .tf-b--icon,
+  .tf .tf-bar .tl-btn--square { width: 44px; }
+  /* Editing takes the tab bar's place, and gives it back on Done. */
+  html.has-tabbar:has(.tf[data-panel]) { --tabbar-h: 0px; }
+  html.has-tabbar:has(.tf[data-panel]) .pnav-tabs { display: none; }
+  /* With the keyboard up, the code field and the output keep the room. */
+  .tf[data-keyboard] .tf-slide { display: none; }
+}
+@media (max-width: 767px) and (max-height: 479px) { .tf { min-height: 420px; } }
+/* A tablet is pressed with a finger too. */
+@media (min-width: 768px) and (pointer: coarse) {
+  .tf .tf-b,
+  .tf .tf-bar .tl-btn--back,
+  .tf .tf-bar .tl-btn--square { height: 44px; }
+  .tf .tf-b--icon,
+  .tf .tf-bar .tl-btn--square { width: 44px; }
+  .tf .tf-slide input { height: 44px; margin-block: -10px; }
+  .tf .tf-slide--row input { margin-block: 0; }
+}
+
+/* The standing chroma outline: the one panel waiting for the next step. Same hues as the
+   ring in global.css. One on screen at a time. */
+:root .tf-outline {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--v3-raised), var(--v3-raised)) padding-box,
+    conic-gradient(from var(--chroma-angle), hsl(8 58% 56%), hsl(36 62% 58%), hsl(62 44% 52%), hsl(104 30% 45%), hsl(160 30% 44%), hsl(200 38% 50%), hsl(238 32% 56%), hsl(288 26% 52%), hsl(332 40% 56%), hsl(8 58% 56%)) border-box;
+  animation: tf-outline 10s linear infinite;
+}
+@keyframes tf-outline { to { --chroma-angle: 360deg; } }
+html[data-reduced-motion="true"] .tf-outline { animation: none; --chroma-angle: 140deg; }
+html[data-reduced-motion="true"] .tf .tf-b { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .tf-outline { animation: none; --chroma-angle: 140deg; }
+  html:not([data-reduced-motion="false"]) .tf .tf-b { transition: none; }
+}
+@media (forced-colors: active) {
+  :root .tf-outline { animation: none; background: Canvas; border-color: CanvasText; }
+  /* The track and the thumb are the colours being set, so they keep them, with a system edge. */
+  .tf .tf-slide input { forced-color-adjust: none; }
+  .tf-slide input::-webkit-slider-runnable-track { box-shadow: inset 0 0 0 1px CanvasText; }
+  .tf-slide input::-moz-range-track { box-shadow: inset 0 0 0 1px CanvasText; }
+  .tf-slide input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px Canvas, 0 0 0 5px Highlight; }
+  .tf-slide input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px Canvas, 0 0 0 5px Highlight; }
+}

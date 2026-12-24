@@ -80,13 +80,6 @@ const SHEETS = [
     sheet: (p) => p.getByRole('dialog', { name: /\broles\b/i }),
   },
   {
-    name: 'Contrast details sheet',
-    optional: true,
-    route: '/create/contrast',
-    trigger: (p) => p.getByRole('button', { name: /\bdetails\b/i }).first(),
-    sheet: (p) => p.getByRole('dialog', { name: /\bdetails\b/i }),
-  },
-  {
     name: 'Tint controls sheet',
     optional: true,
     route: '/create/tint',

@@ -168,6 +168,7 @@ const ALLOWED = {
   },
   'pages/contrast.css': {
     '.cc .cc-hex-input': 'hex',
+    '.cc-pick-code b': 'hex',
   },
   'pages/credits.css': {
     '.crd-foot code': 'code',

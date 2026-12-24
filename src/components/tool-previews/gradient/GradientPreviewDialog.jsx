@@ -17,8 +17,10 @@ import useModalDialog from '../../../hooks/useModalDialog'
 import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import '../../../styles/tool-previews/gradient-preview-dialog.css'
 
-const NAV = { desktop: 76, phone: 60 }
-const MORE_BAND = 56 // the "More below" band under a phone's scene; the check's ring and panel stop above it
+const NAV = { desktop: 76, phone: 60, short: 44 }
+const HERO_MIN = 190 // a stage shorter than this cannot hold the hero, so it draws full height and scrolls
+const SIDEWAYS = 500 // a phone's stage wider than this is on its side: too short for the hero, so it scrolls there too
+const HERO_SHORT = 560 // below this the phone hero drops its second line, so the text keeps clear of the gradient's end
 const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from your gradient.'
 
 /**
@@ -37,15 +39,29 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const theme = preview.mode
   const hero = scene.id === 'hero'
 
-  const [check, setCheck] = useState(true)
+  const [checkPick, setCheck] = useState(null) // null until the person uses the switch
   const [moved, setMoved] = useState(false)
   const [scrimOn, setScrimOn] = useState(false)
-  const [top, setTop] = useState(null)
   const [fixing, setFixing] = useState(false)
   const [geom, setGeom] = useState(null)
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef(0)
   const host = useRef(null)
+
+  // On a phone the hero is as tall as its stage, so the whole gradient shows at once.
+  const [stageH, setStageH] = useState(0)
+  useLayoutEffect(() => {
+    const stage = phone && hero ? host.current?.querySelector('.tp-stage') : null
+    if (!stage) return undefined
+    const measure = () => setStageH(stage.clientWidth > SIDEWAYS ? 0 : stage.clientHeight / Math.min(1, stage.clientWidth / 390))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(stage)
+    return () => ro.disconnect()
+  }, [phone, hero])
+  // In the scene's own pixels: a phone narrower than 390 draws it smaller.
+  const heroH = stageH >= HERO_MIN ? Math.min(700, Math.floor(stageH)) : 700
+  const short = phone && heroH < HERO_SHORT
 
   const onBlock = useCallback((next) => {
     setGeom((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
@@ -60,17 +76,24 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const scrim = useMemo(() => (scrimOn && heroBox ? chooseScrim(g, heroBox, aspect) : null), [scrimOn, heroBox, aspect, g])
   const result = useMemo(() => (heroBox ? textCheck(g, heroBox, aspect, scrim) : null), [heroBox, aspect, g, scrim])
 
-  const nav = phone ? NAV.phone : NAV.desktop
-  const toggleMove = () => {
-    if (moved) { setMoved(false); setTop(null); return }
-    if (!geom) return
-    const b = geom.block
-    // The block keeps its left edge; it is tried from just under the nav to just above the foot.
-    const best = bestTextTop(g, { width: geom.width, height: geom.height }, b, b.left, nav + 8, geom.height - b.height - 32)
-    if (!best) return
-    setMoved(true)
-    setTop(Math.max(0, Math.round(best.top - nav)))
-  }
+  // The check opens by itself only when there is something to fix, so a gradient that passes is seen uncovered.
+  // The footer line gives the result either way.
+  const failing = Boolean(result && !result.ok)
+  const check = checkPick ?? (failing || moved || scrimOn)
+
+  const nav = short ? NAV.short : phone ? NAV.phone : NAV.desktop
+  // Where the moved text goes: worked out from the scene's own size, so it follows a resize or a turned phone.
+  // The block keeps its left edge; it is tried from just under the nav to just above the foot.
+  const area = geom && { w: geom.width, h: geom.height, bw: geom.block.width, bh: geom.block.height, left: geom.block.left }
+  const areaKey = JSON.stringify(area)
+  const bestTop = useMemo(() => {
+    const a = JSON.parse(areaKey)
+    if (!hero || !a) return null
+    const best = bestTextTop(g, { width: a.w, height: a.h }, { width: a.bw, height: a.bh }, a.left, nav + 8, a.h - a.bh - (phone ? 16 : 32))
+    return best ? Math.max(0, Math.round(best.top - nav)) : null
+  }, [areaKey, g, hero, nav, phone])
+  const top = moved ? bestTop : null
+  const toggleMove = () => setMoved((on) => !on && bestTop !== null)
 
   // The ring and the fixes sit outside the scaled scene so their text stays at 13px or more.
   const [ring, setRing] = useState(null)
@@ -82,15 +105,31 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
       if (!box) { setRing(null); return }
       const p = panes.getBoundingClientRect()
       const r = box.getBoundingClientRect()
-      const next = { left: r.left - p.left, top: r.top - p.top, width: r.width, height: r.height, paneH: p.height, paneW: p.width }
+      const stage = panes.querySelector('.tp-stage')?.getBoundingClientRect()
+      // `clip` is what lies under the stage (the "More below" band), which the ring must not cross.
+      const clip = stage ? Math.max(0, Math.round(p.bottom - stage.bottom)) : 0
+      const next = { left: r.left - p.left, top: r.top - p.top, width: r.width, height: r.height, paneH: p.height, paneW: p.width, clip }
       setRing((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(panes)
+    const stageEl = panes.querySelector('.tp-stage')
+    if (stageEl) ro.observe(stageEl)
     panes.addEventListener('scroll', measure, true)
     return () => { ro.disconnect(); panes.removeEventListener('scroll', measure, true) }
   }, [hero, check, geom, top, scrimOn, layout, theme, scene.id])
+
+  // On a stage that scrolls, moved text can land out of sight: bring it into view.
+  useLayoutEffect(() => {
+    if (!phone || top === null) return
+    const stage = host.current?.querySelector('.tp-stage')
+    const text = stage?.querySelector('.gp-text')
+    if (!text) return
+    const s = stage.getBoundingClientRect()
+    const t = text.getBoundingClientRect()
+    if (t.top < s.top || t.bottom > s.bottom) stage.scrollTop += t.top - s.top - 16
+  }, [phone, top])
 
   const closeFixes = useCallback(() => {
     setFixing(false)
@@ -108,15 +147,14 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
   const Scene = { hero: HeroScene, social: SocialScene, icon: IconScene, spec: SpecScene }[scene.id]
   const sceneNode = hero
-    ? <HeroScene g={g} phone={phone} top={top} scrim={scrim} onBlock={onBlock} />
+    ? <HeroScene g={g} phone={phone} short={short} top={top} scrim={scrim} onBlock={onBlock} />
     : <Scene g={g} theme={theme} phone={phone} name={name} />
-  const viewport = phone && scene.id !== 'social' ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const viewport = phone && scene.id !== 'social' ? { width: 390, height: hero ? heroH : 700 } : { width: scene.width, height: scene.height }
 
-  const failing = Boolean(result && !result.ok)
   const showFixes = hero && check && result && (failing || moved || scrimOn)
   const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH : true
 
-  const flag = hero && result && check ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
+  const flag = hero && result ? { tone: result.ok ? 'ok' : 'error', text: flagText(result) } : null
   const inDock = phone && showFixes
   const copyLabel = hero && scrim ? 'Copy CSS with scrim' : 'Copy CSS'
   const copyButton = (
@@ -140,7 +178,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   ) : copyButton
   useEscapeLayer(Boolean(inDock && fixing), closeFixes)
   const overlay = hero && check && ring ? (
-    <div className="gpv-layer" style={phone ? { bottom: MORE_BAND, overflow: 'hidden' } : undefined}>
+    <div className="gpv-layer" style={phone ? { bottom: ring.clip, overflow: 'hidden' } : undefined}>
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
       {phone ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
       <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
