@@ -168,6 +168,7 @@ const ALLOWED = {
   },
   'pages/contrast.css': {
     '.cc .cc-hex-input': 'hex',
+    '.cc-pick-code b': 'hex',
   },
   'pages/credits.css': {
     '.crd-foot code': 'code',
@@ -352,7 +353,7 @@ const ALLOWED = {
   },
   'pages/spectrum-tools.css': {
     '.spt .spt-art .spt-alt-l': 'code',
-    '.spt .spt-art .spt-alt-s': 'code',
+    '.spt .spt-th-alt': 'code',
   },
   'pages/spectrum.css': {
     '.sp-search .hcmd-kbd kbd': 'kbd',

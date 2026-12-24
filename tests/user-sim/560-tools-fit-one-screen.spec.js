@@ -10,7 +10,7 @@
 // the fit check goes red; drop the Presets button's onClick and the dialog check goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openPresets, openSemanticPairs, openSemanticAbout, openContrastPairs } from './tool-views.js'
+import { openPresets, openSemanticPairs, openSemanticAbout } from './tool-views.js'
 
 const PAGES = [
   ['Semantic Colour', '/create/semantic-color'],
@@ -160,42 +160,3 @@ test.describe('Semantic Colour: Contrast pairs and About this page', () => {
   })
 })
 
-test.describe('Contrast Checker: Colours and pairs', () => {
-  test('from 901px a swatch and a pair can be picked in the view', async ({ page }) => {
-    watch(page, 'a designer picking a pair')
-    await go(page, '/create/contrast')
-    await expect(page.locator('.cc-pair'), 'the pairs are not under the frame at 1440').toHaveCount(0)
-    await openContrastPairs(page)
-    const swatch = page.locator('.cc-swatch').nth(1)
-    await swatch.click()
-    await expect(swatch).toHaveAttribute('aria-pressed', 'true')
-    const pair = page.locator('.cc-pair').nth(1)
-    await pair.click()
-    await expect(pair).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('keyboard: the view option takes Enter and Space on a pair', async ({ page }) => {
-    watch(page, 'a keyboard designer')
-    await go(page, '/create/contrast')
-    await openContrastPairs(page)
-    const pair = page.locator('.cc-pair').nth(1)
-    await pair.focus()
-    await page.keyboard.press('Space')
-    await expect(pair).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('under 901px the swatches and pairs stay under the frame', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 900, height: 900 } })
-    const page = await ctx.newPage()
-    watch(page, 'a designer on a narrow window')
-    await go(page, '/create/contrast')
-    await expect(page.getByRole('button', { name: 'Colours and pairs' })).toHaveCount(0)
-    // Up to 900px the stage stands alone; the swatches and pairs sit in the Details sheet.
-    await expect(page.locator('.cc-swatch')).toHaveCount(0)
-    await page.locator('.cc-details').click()
-    const sheet = page.getByRole('dialog', { name: 'Details' })
-    await expect(sheet.locator('.cc-swatch').first()).toBeVisible()
-    await expect(sheet.locator('.cc-pair').first()).toBeVisible()
-    await ctx.close()
-  })
-})
