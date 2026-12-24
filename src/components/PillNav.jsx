@@ -7,11 +7,13 @@ import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../dat
 import usePopover from '../hooks/usePopover'
 import useExportDesign from '../hooks/useExportDesign'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
+import { holdKeys } from '../utils/searchHold'
+import { searchLine } from '../utils/searchLine'
 import { useBrandKitLaunch } from '../hooks/useBrandKitLaunch'
 import { useProject } from '../contexts/ProjectContext'
+import { SEARCH_EVENT } from '../utils/openSearch'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
-import { holdKeys } from '../utils/searchHold'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
@@ -21,7 +23,7 @@ import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
 import HeaderActions from './nav/HeaderActions'
 import SearchWindow from './nav/SearchWindow'
-import { useWarmSearch } from './nav/searchLoader'
+import { useWarmSearch, warmSearch } from './nav/searchLoader'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
@@ -272,6 +274,13 @@ function AppHeader() {
   const [panelEntrance, setPanelEntrance] = useState(true)
   const [sheetSection, setSheetSection] = useState('create')
   const [searchOpen, setSearchOpen] = useState(false)
+  // What the search starts with when a page opens it.
+  const [searchSeed, setSearchSeed] = useState('')
+  useEffect(() => {
+    const onAsk = (e) => { setSearchSeed(e.detail?.query || ''); setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true) }
+    window.addEventListener(SEARCH_EVENT, onAsk)
+    return () => window.removeEventListener(SEARCH_EVENT, onAsk)
+  }, [])
   const closeSearch = useCallback(() => setSearchOpen(false), [])
   useWarmSearch()
   // Before paint, so the next key after the one that opened it is already held.
@@ -410,16 +419,15 @@ function AppHeader() {
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
         if (document.querySelector('.hcmd-input')) return
         e.preventDefault()
-        setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+        setOpen(null); setMenu(null); setSheet(false); setSearchSeed(''); setSearchOpen(true)
         return
       }
       if (e.key === SEARCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = e.target
         const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-        // The dashboard's own search takes the key there (it focuses its field).
-        if (!typing && !document.getElementById('dc-q')) {
+        if (!typing && !document.querySelector('dialog[open]')) {
           e.preventDefault()
-          setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+          setSearchSeed(''); setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
         }
       }
     }
@@ -554,7 +562,7 @@ function AppHeader() {
   // Spectrum's "Create a free account" opens: the login popup in its signup
   // mode.
   const startSignup = () => { closeAll(); openLogin({ signup: true }) }
-  const openSearch = () => { closeAll(); setSearchOpen(true) }
+  const openSearch = () => { closeAll(); setSearchSeed(''); setSearchOpen(true) }
   // On a project page the dialog holds that project, as the page's own export
   // action does.
   const openExport = () => {
@@ -839,7 +847,7 @@ function AppHeader() {
             menu={menu}
             onToggleMenu={toggleMenu}
             onCloseMenu={closeAccountMenu}
-            search={{ open: searchOpen, shortcut, onOpen: openSearch }}
+            search={{ open: searchOpen, shortcut, onOpen: openSearch, onReach: warmSearch, ask: searchLine(user) }}
             exporter={{ show: !isSalesPage, canExport, hint: exportHint, latest, dialogOpen: exportOpen, onExport: openExport }}
             youRef={accountBtnRef}
             youPopRef={accountPopRef}
@@ -1016,7 +1024,7 @@ function AppHeader() {
       />
 
       {searchOpen && (
-        <SearchWindow onClose={closeSearch} />
+        <SearchWindow initialQuery={searchSeed} onClose={closeSearch} />
       )}
       {exportOpen && (
         <Suspense fallback={null}>

@@ -1,0 +1,41 @@
+/* A project cover. The colours are the project's own, so it looks the same in light and dark. */
+.cover-art { display: flex; position: relative; overflow: hidden; width: 100%; border-radius: 12px; isolation: isolate; container: cover / inline-size; text-align: left; forced-color-adjust: none; }
+.cover-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(15, 15, 16, .1); pointer-events: none; transition: box-shadow 120ms linear; }
+[data-theme="dark"] .cover-art::after { box-shadow: inset 0 0 0 1px rgba(242, 241, 236, .14); }
+/* The name sets its own size: the longest word always fits on one line. With enlarged text the cover grows. */
+.cv-field { display: grid; flex: 1; grid-template-rows: auto minmax(0, 1fr); min-width: 0; overflow: hidden; overflow: clip; padding: clamp(10px, 4.4cqi, 20px) clamp(12px, 5cqi, 20px); font-weight: 600; container: field / inline-size; --s: 18px; }
+.cv-field b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 14; align-self: start; overflow: hidden; font-weight: inherit; font-size: max(10px, min(var(--s), calc(100cqi / var(--w, 5)))); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; padding-bottom: .08em; }
+/* The project's own fonts, named. They add no height, and with no room under the name they wrap out of the frame. */
+.cv-field small { display: flex; flex-flow: column wrap; justify-content: flex-end; overflow: hidden; contain: size; font: 500 12px/16px Switzer, sans-serif; letter-spacing: 0; }
+.cv-field small::before { content: ""; flex: 0 0 1px; width: 100%; }
+.cv-field small i { width: 100%; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.cv-long .cv-field { --s: 14px; }
+.cv-long .cv-field b { line-height: 1.18; letter-spacing: -.01em; }
+.cv-cols { display: flex; flex: 0 0 26%; flex-direction: column; }
+.cv-cols i { flex-basis: 0; }
+.cover-art.cv-band { display: grid; grid-template-rows: 76fr 24fr; }
+/* An empty post holds the shape, so a tall name can push past it. */
+.cover-art::before { content: ""; width: 0; padding-bottom: 62.5%; }
+.cv-band::before { grid-area: 1 / 1 / 3 / 1; }
+.cv-band .cv-field { grid-area: 1 / 1; }
+.cv-band .cv-cols { grid-area: 2 / 1; }
+.cv-band .cv-cols { flex-direction: row; }
+.cover-art.cv-side { flex-direction: row-reverse; }
+.cv-side .cv-cols { flex-basis: 36%; }
+.cv-blank { background: var(--mat, var(--bg-3)); color: var(--t1); }
+@media (max-width: 767px) { .cv-field small span + span { display: none; } .cv-long .cv-field { --s: 13px; } .cv-long .cv-field b { line-height: 1.16; } }
+@media (min-width: 768px) { .cv-field { --s: 22px; } .cv-long .cv-field { --s: 17px; } }
+@media (min-width: 1360px) { .cv-field small { font-size: 13px; line-height: 18px; } .cv-field { --s: 27px; } .cv-long .cv-field { --s: 18px; } }
+/* The longest names step down once more. */
+@media (max-width: 767px) { .cv-full.cv-full .cv-field { --s: 12px; } }
+@media (min-width: 768px) { .cv-full.cv-full .cv-field { --s: 14px; } .cv-full.cv-full .cv-field b { line-height: 1.2; } }
+@media (min-width: 1360px) { .cv-full.cv-full .cv-field { --s: 17px; } }
+/* Only a word too long for its line takes a hyphen; "festival" moves down whole. */
+@supports (hyphenate-limit-chars: 16 6 6) { .cv-field b { hyphens: auto; hyphenate-limit-chars: 16 6 6; } }
+/* Small pictures: the name shrinks, and in a row's thumbnail it goes. */
+/* A long word on a small cover takes some of the colours' room before it takes a smaller size. */
+@container cover (max-width: 280px) { .cv-wide:not(.cv-band).cover-art .cv-cols { flex-basis: 18%; } }
+@container cover (max-width: 200px) { .cv-word:not(.cv-band).cover-art .cv-cols { flex-basis: 22%; } .cv-wide.cv-word:not(.cv-band).cover-art .cv-cols { flex-basis: 14%; } }
+@container cover (max-width: 170px) { .cv-field.cv-field { --s: 12px; } .cv-field small { display: none; } }
+@container cover (max-width: 150px) { .cv-field { padding-inline: 9px; } }
+@container cover (max-width: 90px) { .cv-field b { display: none; } }

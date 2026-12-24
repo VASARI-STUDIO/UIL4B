@@ -1,13 +1,12 @@
-// The example kit shows nothing as done; a bad structured data address is flagged and left out.
+// Signed out, the workspace shows no made-up project; a bad structured data address is flagged and left out.
 import { test, expect } from './base.js'
 import { go } from './helpers.js'
 
-test('the signed-out example kit has no tick and no circle', async ({ page }) => {
+test('signed out, the workspace shows the tools and no example project', async ({ page }) => {
   await go(page, '/projects')
-  const kit = page.getByRole('region', { name: 'Example brand kit' })
-  await expect(kit.locator('.db-part')).toHaveCount(4)
-  // Mutation: remove `example: true` from exampleKit().
-  await expect(kit.locator('.db-tick, .db-circle')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Design tools' })).toBeVisible()
+  await expect(page.locator('main a[href="/create/palette"]').first()).toBeVisible()
+  await expect(page.locator('main a[href^="/projects/"], main [aria-label^="More for"]')).toHaveCount(0)
 })
 
 test('a bad address is flagged beside its field and left out of the code', async ({ page }) => {

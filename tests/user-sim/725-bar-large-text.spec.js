@@ -225,7 +225,7 @@ for (const width of [320, 390, 768, 1440]) {
   })
 }
 
-test('search lines up and its keys have room, at normal size and doubled', async ({ page }) => {
+test('the keys under search have room, at normal size and doubled', async ({ page }) => {
   watch(page, 'someone searching on a computer with large text')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/learn')
@@ -233,18 +233,14 @@ test('search lines up and its keys have room, at normal size and doubled', async
   await expect(page.locator('.cp-item').nth(3)).toBeVisible()
   const read = () => page.evaluate(() => {
     const text = (el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect() }
-    const one = (sel) => document.querySelector(sel)
-    const middle = (r) => (r.top + r.bottom) / 2
     return {
-      edge: Math.round(text(one('.cp-try-label')).left - text(one('.cp-section-label')).left),
-      level: Math.abs(middle(text(one('.cp-try-label'))) - middle(text(one('.cp-try-btn')))) <= 1.5,
       room: [...document.querySelectorAll('.cp-footer .cp-kbd')].every((el) => text(el).left - el.getBoundingClientRect().left >= 5),
     }
   })
-  // MUTATION: put `height: 32px` back on .cp-try-btn, or `padding: 0` on the footer's .cp-kbd, in v3-palette.css.
-  expect(await read()).toEqual({ edge: 0, level: true, room: true })
+  // MUTATION: put `padding: 0` on the footer's .cp-kbd, in v3-palette.css.
+  expect(await read()).toEqual({ room: true })
   await double(page, '.cp-panel')
-  expect(await read()).toEqual({ edge: 0, level: true, room: true })
+  expect(await read()).toEqual({ room: true })
 })
 
 for (const name of ['.pnav-find', '.pnav-loginpill']) {

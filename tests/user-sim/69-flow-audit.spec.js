@@ -54,7 +54,7 @@
 // here types a price, a cap or a route.
 import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn } from './helpers.js'
+import { chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
@@ -154,11 +154,12 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       // A new account starts empty, with no seeded "Default Project";
       // 73-hero-headline-new-account holds the whole of it.
       await expect(page.getByText('Default Project')).toHaveCount(0)
-      await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(1)
+      await expect(page.locator('.ws [data-new]'), 'the empty page offers the first project').toContainText('New project')
+      await expect(page.locator('.ws li[data-project]'), 'nothing is listed as a saved project').toHaveCount(0)
 
       // New project goes straight into the Palette Builder on a new, unsaved
       // project, named when it is saved.
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).focus()
+      await page.locator('.ws [data-new]').focus()
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/\/create\/palette$/)
 
@@ -169,7 +170,7 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       await expect(page.locator('.toast.show')).toContainText('Project saved')
 
       await go(page, '/projects')
-      await expect(page.getByTestId('brand-rows').getByRole('link', { name: 'Brand v1', exact: true })).toHaveCount(1)
+      await expect(projectLink(page, 'Brand v1')).toHaveCount(1)
       await context.close()
     })
   }
@@ -189,12 +190,13 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
       watch(page, `a free account at the cap (${size[0]}px)`)
       const account = await signIn(page, { plan: 'free', projects: CAP })
       await go(page, '/projects')
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+      page.locator('.ws [data-new]').click()
 
-      const refusal = page.getByTestId('project-create-refusal')
+      const refusal = page.getByRole('dialog', { name: `Your ${CAP} projects are saved` })
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
-      await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+      await expect(refusal).toContainText('delete one to make room')
+      await expect(refusal.getByRole('button', { name: 'Delete a project' })).toBeVisible()
+      await expect(refusal.getByRole('link', { name: 'Get Pro' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
       // And it STAYS. The toast this replaced was gone in 1.8 seconds.
@@ -217,9 +219,9 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/projects')
     // The title row's button: the other projects' list has a New project tile of its own while there is room.
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
-    await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: /free projects/ })).toHaveCount(0)
     await context.close()
   })
 })
