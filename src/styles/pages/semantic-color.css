@@ -794,7 +794,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-start-label { margin-right: -3px; }
   .sc .sc-theme button { min-width: 44px; }
 }
-@media (min-width: 768px) and (max-width: 799px) and (pointer: coarse) { .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 4px; } .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 8px; } }
+@media (min-width: 768px) and (max-width: 799px) and (pointer: coarse) { .sc-theme { margin-right: 4px; } .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 4px; } .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 8px; } }
 @media (min-width: 768px) and (pointer: coarse) {
   .sc .sc-brand input:not([type="color"]) { height: 44px; border: 0; font-size: 22px !important; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sc-ink) 50%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .sc .sc-error-detail { min-height: 44px; }

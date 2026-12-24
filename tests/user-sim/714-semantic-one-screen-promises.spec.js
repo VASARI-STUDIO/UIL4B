@@ -793,7 +793,8 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
     })
   }
   // Some systems round every letter up to a whole pixel, so the same words come out wider. A little letter spacing copies that.
-  const WIDER = '.sc *, .sc-preview-dialog * { letter-spacing: 0.4px !important }'
+  // Linux already draws them about this much wider, so only the other systems are widened.
+  const WIDER = process.platform === 'linux' ? '' : '.sc *, .sc-preview-dialog * { letter-spacing: 0.4px !important }'
   for (const touch of [false, true]) {
     test.describe(`words drawn wider, ${touch ? 'touch' : 'mouse'}`, () => {
       test.use({ viewport: { width: 768, height: 1024 }, hasTouch: touch, isMobile: touch })

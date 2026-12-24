@@ -17,7 +17,7 @@ export default function LargeText({ editing }) {
     const root = document.documentElement
     const ink = document.createElement('canvas').getContext?.('2d')
     if (!el || !ink || typeof ResizeObserver === 'undefined') return undefined
-    ink.font = `${SIZE}px monospace`
+    ink.font = `${SIZE}px ${getComputedStyle(el).fontFamily}`
     const usual = ink.measureText(SAMPLE).width
     if (!usual) return undefined
     const read = () => { root.toggleAttribute('data-large-text', el.getBoundingClientRect().width / usual >= LARGE) }
