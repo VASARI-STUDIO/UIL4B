@@ -880,6 +880,27 @@ test.describe('text at 200% on a phone', () => {
           await expect(label).toBeInViewport({ ratio: 1 })
         }
       })
+      test('the picker never hides the hue bar, and Details keeps each result on one line', async ({ page }) => {
+        await open(page, { width, height })
+        await enlarge(page)
+        await page.locator('.sc-phone-role').nth(1).click()
+        await page.getByRole('button', { name: /^Warning colour/ }).click()
+        const sheet = page.locator('.sc-picker-sheet')
+        await expect(sheet).toBeVisible()
+        const hidden = await sheet.evaluate((el) => {
+          const bar = el.querySelector('.cpk-hue').getBoundingClientRect()
+          const head = el.querySelector('.cpk-head-name').getBoundingClientRect()
+          return head.bottom > bar.top + 1 || head.bottom - el.getBoundingClientRect().top > el.clientHeight / 2
+        })
+        expect(hidden).toBe(false)
+        await page.keyboard.press('Escape')
+        await page.getByRole('button', { name: 'More for Warning' }).click()
+        await item(page, /details/i).click()
+        const rows = page.getByRole('dialog', { name: 'Warning details' }).locator('.stc-chip')
+        await expect(rows.first()).toBeVisible()
+        const apart = await rows.evaluateAll((els) => els.filter((e) => { const a = e.querySelector('.stc-chip-ratio').getBoundingClientRect(); const b = e.querySelector(':scope > svg').getBoundingClientRect(); return b.top > a.bottom || b.bottom < a.top }).length)
+        expect(apart).toBe(0)
+      })
       for (const [name, show] of Object.entries(windows)) {
         test(`${name}: every word and control stays on screen`, async ({ page }) => {
           await open(page, { width, height })

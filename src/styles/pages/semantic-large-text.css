@@ -62,7 +62,7 @@
   /* The sample pages go to one column. */
   html[data-large-text] .sc-preview-dialog .ss-tr.ss-tr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   html[data-large-text] .sc-preview-dialog .ss-tr .ss-bdg.ss-bdg { height: auto; padding-block: 2px; }
-  html[data-large-text] .sc-preview-dialog :is(.ss-banner, .ss-fmt, .ss-btns, .ss-note, .sc-one-try) { flex-wrap: wrap; height: auto; }
+  html[data-large-text] .sc-preview-dialog :is(.ss-banner, .ss-fmt, .ss-btns, .sc-one-try) { flex-wrap: wrap; height: auto; }
   html[data-large-text] .sc-preview-dialog .ss-btns > * { flex: 1 0 100%; }
   html[data-large-text] .sc-preview-dialog .sc-one-chips { display: flex; flex-wrap: wrap; }
   html[data-large-text] .sc-preview-dialog .sc-one-chips > button { height: auto; min-height: 44px; }
@@ -91,7 +91,16 @@
   html[data-large-text] .sc .sc-brand .sc-brand-error { white-space: normal; overflow: visible; text-overflow: clip; }
 
   /* Details: each reading wraps inside the window. */
-  html[data-large-text] .sc-info-dialog .stc-chip.stc-chip { flex-wrap: wrap; height: auto; white-space: normal; }
+  html[data-large-text] .sc-info-dialog .stc-chip.stc-chip { display: grid; grid-template-columns: auto auto auto auto minmax(0, 1fr); justify-content: start; gap: 4px 8px; height: auto; padding-block: 10px; white-space: normal; }
+  html[data-large-text] .sc-info-dialog .stc-chip-name { grid-column: 2 / -1; }
+  html[data-large-text] .sc-info-dialog .stc-chip-need { grid-column: 2; white-space: nowrap; }
+
+  /* The picker pins its name and Close only, so the hue bar is never under them. */
+  html[data-large-text] .sc-picker-sheet .cpk-head.cpk-head { display: contents; }
+  html[data-large-text] .sc-picker-sheet .cpk-head-name { position: sticky; top: calc(-1 * var(--s-3)); z-index: 5; flex: none; margin: calc(-1 * var(--s-3)) -16px 0; padding: 12px 68px 8px 16px; background: var(--v3-raised); overflow: visible; white-space: normal; }
+  html[data-large-text] .sc-picker-sheet .cpk-close.cpk-close { position: sticky; top: 0; z-index: 6; order: -1; flex: none; align-self: flex-end; height: 44px; margin-bottom: -56px; }
+  html[data-large-text] .sc-picker-sheet .cpk-swatches.cpk-swatches.cpk-swatches { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-large-text] .sc-picker-sheet .cpk-swatch.cpk-swatch { margin-bottom: 36px; }
 
   /* The Download window: two looks to a row, names in full, and a preview message with room. */
   html[data-large-text]:has(.sc.tf) .kps-sheet * { line-height: 1.3 !important; }
@@ -108,4 +117,19 @@
 
   /* The account window's heading keeps clear of its Close button. */
   html[data-large-text]:has(.sc.tf) .ui-login.pp :is(h1, h2) { padding-right: 44px; }
+}
+
+@media (max-width: 767px) {
+  html[data-large-text] .sc-preview-dialog .ss-note { height: auto; }
+  html[data-large-text] .sc-preview-dialog .ss-banner > p { flex: 1 1 160px; }
+  html[data-large-text] .sc-info-dialog .stc-chip-name small { margin-left: 0; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt-toggle { gap: 6px; padding-inline: 0; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt-toggle .stc-status { padding-inline: 0; }
+
+  /* The actions fill the foot of the page, so a message goes to the top. */
+  html[data-large-text] .sc .sc-reset-message.sc-reset-message, html[data-large-text]:has(.sc.tf) body .toast.toast.toast { inset-block: calc(env(safe-area-inset-top, 0px) + 6px) auto !important; height: auto; max-height: none; }
+}
+@media (max-width: 359px) {
+  html[data-large-text] .sc-menu .sc-set-dots { gap: 2px; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt-toggle { margin-inline: -8px; width: calc(100% + 16px); }
 }
