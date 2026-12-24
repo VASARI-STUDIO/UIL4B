@@ -285,7 +285,7 @@ a.crd-row-link .crd-row-name {
   color: var(--t2);
   border-radius: var(--radius-xs);
 }
-.crd-more summary code { font-family: var(--mono); font-size: inherit; margin: 0 .3em; }
+.crd-more summary code { font-family: var(--mono); font-size: inherit; }
 @media (hover: hover) {
   .crd-more summary:hover { color: var(--t0); }
 }

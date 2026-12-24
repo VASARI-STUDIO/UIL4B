@@ -356,7 +356,7 @@
   .pv3.lgl .lgl-sec:last-child { padding-bottom: 0; }
   /* Reading text keeps a comfortable line; the tables use the whole column. */
   .pv3.lgl .lgl-doc { max-width: none; }
-  .pv3.lgl .lgl-sec :is(.lgl-p, .lgl-list, .lgl-aside) { max-width: 600px; }
+  .pv3.lgl .lgl-sec :is(.lgl-p, .lgl-list, .lgl-aside) { max-width: 560px; }
   .pv3.lgl .lgl-h:focus-visible { outline-offset: 6px; border-radius: 2px; }
 
   .pv3 .crd-search { max-width: 720px; }

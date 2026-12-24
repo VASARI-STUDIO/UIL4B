@@ -439,7 +439,7 @@ export default function Credits() {
                       {dep.name === 'firebase' && (
                         <details className="crd-more" key={`scope:${searching}`} open={searching}>
                           <summary>
-                            …and the {FIREBASE_PACKAGES.length} <code>@firebase/*</code> packages it installs
+                            <span>…and the {FIREBASE_PACKAGES.length} <code>@firebase/*</code> packages it installs</span>
                           </summary>
                           <ul className="crd-scope">
                             {FIREBASE_PACKAGES.map((p) => (
