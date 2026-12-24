@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import ShowcaseViewer from './ShowcaseViewer'
-import { FEATURED_KIT, KITS, kitPageSrc, pageLabel, sheetColumns, shotPage, viewerPagesFor } from './homeKits'
+import { FEATURED_KIT, KITS, inUsePage, kitPageSrc, pageLabel, sheetColumns, shotPage, viewerPagesFor } from './homeKits'
+import { useMediaOn } from '../tools-map/toolIndexHooks'
 import '../../styles/pages/home-kits.css'
 
 // The showcase's kit sections: the Studio kits row (every live kit, each with its own page, not following the
@@ -17,7 +18,7 @@ const ZOOM = (
 const PHONE_TILES = 8
 
 const viewerFor = (kit, start) => ({
-  title: `${kit.name} visual guidelines, Pro`,
+  title: `${kit.name} visual guidelines`,
   tier: 'pro',
   brand: `${kit.name}, ${lowerFirst(kit.business)}`,
   items: viewerPagesFor(kit),
@@ -26,20 +27,21 @@ const viewerFor = (kit, start) => ({
 
 export function KitRow() {
   const labelId = useId()
+  const phone = useMediaOn('(max-width: 767px)')
   const [open, setOpen] = useState(null)
   return (
     <div className="hsc-group" data-kit-row="">
       <p className="hsc-rowlabel" id={labelId}>Studio kits <span className="hsc-rownote">Each kit shows its own page.</span></p>
       <ul className="hsc-row hsc-row--kits" role="list" aria-labelledby={labelId} data-hsc-rail="">
         {KITS.map((kit, i) => {
-          const n = shotPage(kit)
+          const n = phone ? inUsePage(kit) : shotPage(kit)
           const alt = `${kit.kitName} kit, made with UI L4B's own brand`
           return (
             <li key={kit.id} style={{ '--ar': 16 / 9, '--reveal-delay': `${i * 32}ms` }}>
               <figure className="hsc-fig">
                 <button type="button" className="hsc-open" aria-haspopup="dialog" aria-label={`Enlarge ${alt}`} onClick={() => setOpen(viewerFor(kit, n - 1))}>
                   <span className="hsc-page">
-                    <img src={kitPageSrc(kit, n, 'm')} alt={`${kit.name} visual guidelines, page ${n}, ${pageLabel(kit, n).toLowerCase()}`} width="480" height="270" loading="lazy" decoding="async" data-pin-nopin="true" />
+                    <img src={kitPageSrc(kit, n, phone ? 'l' : 'm')} alt={`${kit.name} visual guidelines, page ${n}, ${pageLabel(kit, n).toLowerCase()}`} width="480" height="270" loading="lazy" decoding="async" data-pin-nopin="true" />
                   </span>
                   <span className="hsc-zoom" aria-hidden="true">{ZOOM}</span>
                 </button>

@@ -112,7 +112,7 @@ export default function KitBook({ kit }) {
   }
   const openAt = (n) => {
     setOpen({
-      title: `${kit.name} visual guidelines, Pro`,
+      title: `${kit.name} visual guidelines`,
       tier: 'pro',
       brand: `${kit.name}, ${kit.business.charAt(0).toLowerCase()}${kit.business.slice(1)}`,
       items: viewerPagesFor(kit),

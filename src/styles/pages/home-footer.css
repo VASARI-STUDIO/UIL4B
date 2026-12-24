@@ -290,8 +290,10 @@
   .sp-footer.sp-footer--home .sp-footer-legal a,
   .sp-footer.sp-footer--home .app-footer-note { display: inline-flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a.sp-footer-attrib { padding-block: 0; margin-block: 0; }
+  .sp-footer.sp-footer--home .app-footer-note { font-family: var(--hm-font); }
   .sp-footer--home .sp-footer-place { flex: 1 0 100%; margin-left: 0; gap: .35em; }
-  .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 48px; }
+  /* Whole letters: the page ends at the bottom bar, where a clipped word looks covered */
+  .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 40px; margin-bottom: 20px; transform: none; }
 
   .sp-footer--home .sp-footer-horizon,
   .sp-footer--home .sp-footer-core { height: 280px; }

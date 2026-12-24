@@ -137,6 +137,12 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
   .kb-art[data-show="guide"] .hx-stage { height: auto; padding: 16px 16px 20px; }
   .kb-art[data-show="guide"] .kb-view { position: relative; left: auto; top: auto; width: 100%; }
   .kb-art[data-show="guide"] .kb-bar { display: none; }
+  /* The line above it already says the page and the total. */
+  .kb-sub { display: none; }
+  /* The two kits stand one above the other at the full width, each on a page that shows it in use. */
+  .hsc .hsc-row--kits { flex-direction: column; gap: 24px; overflow: visible; }
+  .hsc .hsc-row--kits > li { width: 100%; }
+  .hsc .hsc-row--kits .hsc-page { height: auto; aspect-ratio: 16 / 9; }
+  .hsc .hsc-row--kits .hsc-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .hsc .hsc-row--kits .hsc-cap2 { margin: 0; }
 }
-/* The line above it already says the page and the total. */
-@media (max-width: 767px) { .kb-sub { display: none; } }

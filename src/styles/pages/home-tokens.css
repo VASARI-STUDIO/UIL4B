@@ -79,6 +79,17 @@
   .spectrum.spectrum-home :is(.bm-h, .ht-h2, .hx-h2, .hsc-h, .hsc-h-line, .hp-h, .hpl-h2) { font-size: var(--t-head); line-height: 1.08; }
   .spectrum.spectrum-home :is(.hpl-amount, .hm-close h2, .hm-close-in) { font-size: calc(40px * var(--ws-t, 1)); line-height: 1.05; }
   .spectrum.spectrum-home .hh-sub { text-wrap: balance; }
+  /* One main button everywhere on the phone page: a plain pill with its words in the middle */
+  .spectrum.spectrum-home :is(.hpl-go-icon, .hm-close-icon) { display: none; }
+  .spectrum.spectrum-home :is(.hpl-go, .hm-close-cta) { justify-content: center; height: 52px; min-height: 52px; padding: 0 24px; }
+  /* The kits' link is a line of text, so the filled button stays the page's one loud control */
+  .spectrum.spectrum-home .hsc-foot { margin-top: 8px; padding-top: 0; border-top: 0; }
+  .spectrum.spectrum-home .hsc-cta { display: inline-flex; justify-content: flex-start; gap: 4px; height: 44px; margin-top: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .spectrum.spectrum-home .hsc-cta .mi-go { width: 24px; height: 24px; background: none; }
+  /* Price, button, then what is in it */
+  .spectrum.spectrum-home .hpl-pro .hpl-foot { margin-top: 0; }
+  .spectrum.spectrum-home .hpl-pro .hpl-prolist { margin-top: 8px; }
+  .spectrum.spectrum-home .hti-beta { text-align: center; }
 }
 @media (max-width: 374px) {
   .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); --t-sub: calc(24px * var(--ws-t, 1)); }

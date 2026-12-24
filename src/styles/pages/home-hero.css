@@ -362,6 +362,20 @@
   .hh-slot { --hm-zoom: .95; }
   .hh-loop { border-radius: 22px; }
 }
+/* A phone's first screen: the claim, one row of buttons and the product, on a flat ground. The search follows
+   the product. (The served page holds the wider layout's search inside the copy; it is not shown here.) */
+@media (max-width: 767px) {
+  .hh-hero { min-height: 0; padding-bottom: 32px; }
+  .hh-glow, .hh-copy .hh-search, .hh-go-disc { display: none; }
+  .hh-copy { padding-top: 24px; }
+  .hh-sub { margin-top: 12px; line-height: 1.4; }
+  .hh-cta { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .hh-go, .hh-ghost { height: 48px; justify-content: center; padding: 0 12px; }
+  .hh-note { margin-top: 12px; }
+  .hh-fig { margin-top: 20px; }
+  .hh-search { box-sizing: border-box; width: auto; margin: 16px 16px 0; }
+  .hh-search .sp-search-rot { color: inherit; }
+}
 /* On the narrowest phones the typed phrase has no room beside the key chip, and
    a phone has no key to name. */
 @media (max-width: 374px) {
