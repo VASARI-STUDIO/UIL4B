@@ -159,10 +159,10 @@ function GroupIndexGate({ groups, tier }) {
       <GalleryEndGate
         kind="anon"
         id="igp-gate-h"
-        heading={copy.anon.heading(opens)}
+        heading={copy.anon.heading(opens - shown)}
         body={copy.anon.body(shown, total, opens)}
-        primary={{ label: copy.anon.action, onClick: () => requireLogin('browse every icon pack') }}
-        secondary={{ label: copy.anon.secondary, to: '/plans' }}
+        primary={{ label: copy.anon.action, onClick: () => requireLogin('browse every icon pack', { free: true, signup: true }) }}
+        secondary={{ label: copy.anon.secondary, onClick: () => requireLogin('browse every icon pack') }}
         fade={fade}
       />
     )

@@ -95,7 +95,7 @@ const fill = (text, opts) => text.replace('{name}', opts.name || '')
 const GATE_META = {
   'palette-harmony-system': { lock: '{name} comes with Pro', reason: 'build with the {name} colour system' },
   'palette-colour-cap': { lock: 'More colours come with Pro', reason: 'add another colour' },
-  'palette-hct-picker': { lock: 'Colour sliders come with Pro', reason: 'fine-tune a colour in HCT' },
+  'palette-hct-picker': { lock: 'Colour sliders come with Pro', reason: 'tune a colour with sliders' },
   'palette-variation-apply': { lock: 'More variations come with Pro', reason: 'apply a colour variation' },
   'palette-brand-system': { lock: '{name} comes with Pro', reason: 'load the {name} brand system' },
   'palette-system-collapse': { lock: '{name} comes with Pro', reason: 'build with the {name} colour system' },

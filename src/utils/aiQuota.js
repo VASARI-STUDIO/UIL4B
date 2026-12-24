@@ -112,8 +112,9 @@ export function quotaState({ server = null, localUsed = 0, dailyLimit = 0, month
 // "tomorrow" at a time for a daily one, the date for a monthly one. Without a
 // reset time the line names neither.
 export function nextAllowanceLine({ limit, resetsAt, isMonth = false, now = new Date(), timeZone } = {}) {
-  const lead = `Your next ${limit} ${limit === 1 ? 'arrives' : 'arrive'}`
-  const unknown = `Your next ${limit} ${limit === 1 ? 'is' : 'are'} on the way.`
+  const what = limit === 1 ? 'Your next AI generation' : `Your next ${limit} AI generations`
+  const lead = `${what} ${limit === 1 ? 'arrives' : 'arrive'}`
+  const unknown = `${what} ${limit === 1 ? 'is' : 'are'} on the way.`
   if (!(resetsAt instanceof Date) || Number.isNaN(resetsAt.getTime())) return unknown
   try {
     const fmt = (options, date) => new Intl.DateTimeFormat('en-AU', { ...options, timeZone }).format(date)

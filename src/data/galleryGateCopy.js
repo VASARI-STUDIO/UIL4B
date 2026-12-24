@@ -8,7 +8,7 @@
  *
  * Two gates per gallery:
  *   anon  a signed-out viewer, where a free account opens more. The primary
- *         action is "Log in"; the secondary link goes to the plans.
+ *         action creates one; the secondary link signs in.
  *   pro   a viewer for whom only Pro opens more. The primary action is the
  *         plans page.
  *
@@ -27,12 +27,12 @@ function counted(one, many, proTail = '') {
   const noun = (v) => (v === 1 ? one : many)
   return {
     anon: {
-      // `opens` is what a free account opens in all, not what is on screen.
-      heading: (opens) => `Log in to access ${n(opens)} ${noun(opens)}`,
+      // `more` is how many a free account opens beyond what is on screen.
+      heading: (more) => `Open ${n(more)} more, free`,
       // `shown` is what the viewer has now, `total` the whole library.
       body: (shown, total, opens) => `You're seeing ${n(shown)} of the ${n(total)} ${noun(total)}. A free account opens ${n(opens)}; Pro opens all ${n(total)}.`,
-      action: 'Log in',
-      secondary: 'See the plans',
+      action: 'Create a free account',
+      secondary: 'Log in',
     },
     pro: {
       // `more` is how many Pro opens beyond what the viewer has.

@@ -77,7 +77,7 @@ function UpgradeLink({ gate, name }) {
     <Link
       className="lockt-upgrade"
       to="/plans"
-      aria-label={name ? `See what Pro adds to open ${name}` : 'See what Pro adds'}
+      aria-label={name ? `See what Pro adds: ${name}` : 'See what Pro adds'}
       onClick={() => { reportUpgradeGate(gate) }}
     >
       <LockGlyph />

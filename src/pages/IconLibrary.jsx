@@ -4165,7 +4165,7 @@ function IconGateWall({ heading, body, action, onAction, kind, secondary, onSeco
    free band leave it empty. A blurred row for free viewers is passed here, as long as it
    holds no markup of a pack that viewer may not load (see
    src/utils/lockedPreview.js). */
-function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, tease }) {
+function IconEndBand({ kind, heading, body, names, action, onAction, to, secondary, onSecondary, tease }) {
   return (
     <GalleryEndGate
       kind={kind}
@@ -4175,7 +4175,7 @@ function IconEndBand({ kind, heading, body, names, action, onAction, to, seconda
       detail={names}
       live={kind === 'search' ? 'copy' : kind === 'anon' ? 'body' : undefined}
       primary={{ label: action, to, onClick: onAction }}
-      secondary={secondary ? { label: secondary, to: '/plans' } : undefined}
+      secondary={secondary ? { label: secondary, onClick: onSecondary } : undefined}
       fade={tease || undefined}
     />
   )
@@ -6950,14 +6950,15 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
             {endKind === 'anon' && !loadError && (
               <IconEndBand
                 kind="anon"
-                heading={ICON_GATE_COPY.end.anon.heading(freeIconCount)}
+                heading={ICON_GATE_COPY.end.anon.heading(freeIconCount, icons.length)}
                 body={teaseBand === 'anon'
                   ? `${ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)} ${SEARCH_TEASE_COPY.sentence(searchTease.total, searchTease.capped, searchTease.query, teaseWhere, searchTease.labels)}`
                   : ICON_GATE_COPY.end.anon.body(icons.length, (query ? resultPacks : anonPackNames).length, freeSetCount)}
                 names={(query ? resultPacks.map(packLabel) : anonPackNames).join(', ')}
                 action={ICON_GATE_COPY.end.anon.action}
-                onAction={() => openGate('free')}
+                onAction={() => requireLogin('browse every icon pack', { free: true, signup: true })}
                 secondary={ICON_GATE_COPY.end.anon.secondary}
+                onSecondary={() => openGate('free')}
                 tease={teaseCells.length > 0 && (
                   <IconEndTease
                     cells={teaseCells}
