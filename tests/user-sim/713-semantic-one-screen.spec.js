@@ -92,6 +92,7 @@ const faint = (page, selector) => page.locator(selector).evaluateAll((hosts) => 
     const icon = el.tagName === 'svg'
     if (!icon && (el.closest('svg') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) continue
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('.sr-only')) continue
+    if (el.closest('.is-disabled')) continue // disabled states are exempt from the contrast minimum
     const bg = ground(icon ? el.parentElement : el)
     const fg = over(rgba(getComputedStyle(el).color), bg)
     const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a)
@@ -190,7 +191,7 @@ test.describe('c · saved projects', () => {
 
   test('opening a project shows its roles and Base step, and a reload keeps them', async ({ page }) => {
     await open(page, { plan: 'free', projects: [HARBOUR] })
-    await menu(page, 'Save or share', 'Open a saved set')
+    await menu(page, 'Save or share', 'Open a project')
     await page.getByRole('dialog', { name: 'Open a project' }).getByRole('button', { name: /^Harbour/ }).click()
     const rose = STATE_PRESETS.error[1].shades[6].toUpperCase()
     await expect(code(page, 'error')).toHaveText(rose)

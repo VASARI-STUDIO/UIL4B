@@ -1,0 +1,581 @@
+// /create/semantic-color: account copies, plan changes, the preview scenes, keyboard order and small targets.
+import { test, expect } from './base.js'
+import { go, watch, signIn } from './helpers.js'
+import { STATE_PRESETS, INFO_PURPLE } from '../../src/data/semanticPresets.js'
+
+const URL_PATH = '/create/semantic-color'
+const ROLES = ['error', 'warning', 'success', 'info']
+const LABEL = { error: 'Error', warning: 'Warning', success: 'Success', info: 'Information' }
+const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900']
+const SET_NAMES = ['Balanced', 'Material', 'Vivid', 'Cool', 'Warm', 'Apple', 'Tailwind']
+const SCENES = [['App screen', 'app'], ['Form', 'form'], ['States', 'states']]
+
+const button = (page, name) => page.getByRole('button', { name, exact: true }).and(page.locator(':not(.pnav-dest-link)')).filter({ visible: true }).first()
+const item = (page, name) => page.getByRole('menu').last().locator('[role^="menuitem"]').filter({ hasText: name }).first()
+const menu = async (page, opener, ...items) => {
+  await button(page, opener).click()
+  for (const name of items) await item(page, name).click()
+}
+const isPhone = (page) => (page.viewportSize()?.width ?? 1440) < 768
+const startFrom = async (page, set) => {
+  if (isPhone(page)) await menu(page, 'More', 'Start from', set)
+  else { await page.getByRole('button', { name: /^Start from/ }).click(); await item(page, set).click() }
+}
+const code = (page, role) => page.locator(`.sc-colour[aria-label="${LABEL[role]}"] .sc-copy-code`).first()
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').states || {})
+const preview = (page) => page.getByRole('dialog', { name: 'Preview' })
+const frameOf = (page) => preview(page).locator('.stc-frame:not(.is-thumb)').first()
+
+async function open(page, { width = 1440, height = 900, plan } = {}) {
+  watch(page, 'a designer picking status colours')
+  await page.addInitScript(() => {
+    window.__clip = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip.push(t) } } })
+  })
+  await page.setViewportSize({ width, height })
+  if (plan) await signIn(page, { plan })
+  await go(page, URL_PATH)
+  await expect(page.locator('.sc')).toBeVisible()
+}
+
+async function openPreview(page) {
+  if (isPhone(page)) await menu(page, 'More', 'Preview')
+  else await button(page, 'Preview').click()
+  await expect(frameOf(page)).toBeVisible()
+}
+
+async function pickScene(page, name, id) {
+  if (isPhone(page)) {
+    await preview(page).locator('.ps-pick').click()
+    await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+  } else await preview(page).getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+  await expect(frameOf(page)).toHaveAttribute('data-scene', id)
+}
+
+/** Text and icons under their contrast floor in the open preview scene. Disabled states are exempt. */
+const faintInScene = (page) => frameOf(page).evaluate(async (host) => {
+  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))
+  const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (c) => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
+  const over = (t, u) => [0, 1, 2].map((i) => t[i] * t[3] + u[i] * (1 - t[3]))
+  const lum = (c) => { const [r, gg, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * gg + 0.0722 * b }
+  const ground = (el) => {
+    const chain = []
+    for (let n = el; n; n = n.parentElement) chain.unshift(rgba(getComputedStyle(n).backgroundColor))
+    return chain.reduce((under, top) => over(top, under), [255, 255, 255])
+  }
+  const out = []
+  let measured = 0
+  for (const el of host.querySelectorAll('*')) {
+    const icon = el.tagName === 'svg'
+    if (!icon && (el.closest('svg') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) continue
+    if (el.closest('.is-disabled, .ss-sr, .sr-only') || !el.getClientRects().length || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const bg = ground(icon ? el.parentElement : el)
+    const [hi, lo] = [lum(over(rgba(getComputedStyle(el).color), bg)), lum(bg)].sort((a, b) => b - a)
+    const ratio = (hi + 0.05) / (lo + 0.05)
+    measured += 1
+    if (ratio < (icon ? 2.99 : 4.49)) out.push(`${icon ? 'icon in ' : ''}${el.parentElement.className} "${el.textContent.trim().slice(0, 24)}" ${ratio.toFixed(2)}`)
+  }
+  return measured > 5 ? out : ['nothing measured']
+})
+
+/** Sends an account copy (Rose errors, Base 600) and, in the same task or not, picks a menu item. */
+const arrive = (page, pick) => page.evaluate((label) => {
+  const d = JSON.parse(localStorage.getItem('vs-current-design') || '{}')
+  d.states = { ...(d.states || {}), error: 1, baseStep: '600' }
+  localStorage.setItem('vs-current-design', JSON.stringify(d))
+  window.dispatchEvent(new CustomEvent('vs-sync-applied', { detail: { keys: ['vs-current-design'] } }))
+  if (label) [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].find((b) => b.textContent.trim() === label).click()
+}, pick || null)
+const rose = STATE_PRESETS.error[1].shades[6].toUpperCase()
+
+test.describe('l · account copies', () => {
+  test('a design that arrives from the account is shown, and the next edit keeps it', async ({ page }) => {
+    await open(page, { plan: 'free' })
+    await arrive(page)
+    await expect(code(page, 'error')).toHaveText(rose)
+    await menu(page, 'More for Success', 'Choose a hue', 'Teal')
+    await expect.poll(async () => (await stored(page)).success).toBe(2)
+    expect(await stored(page)).toMatchObject({ error: 1, baseStep: '600', success: 2 })
+    await expect(code(page, 'error')).toHaveText(rose)
+  })
+
+  test('an edit made in the same task as an arriving copy is kept, and the writing then stops', async ({ page }) => {
+    await open(page)
+    await button(page, 'More for Success').click()
+    await item(page, 'Choose a hue').click()
+    await expect(item(page, 'Teal')).toBeVisible()
+    await page.evaluate(() => {
+      window.__writes = 0
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) { if (k === 'vs-current-design') window.__writes += 1; return set.call(this, k, v) }
+    })
+    await arrive(page, 'Teal')
+    await expect.poll(async () => (await stored(page)).success).toBe(2)
+    await page.waitForTimeout(600) // long enough for two effects swapping values to show
+    const first = await page.evaluate(() => window.__writes)
+    await page.waitForTimeout(600)
+    expect(await page.evaluate(() => window.__writes) - first).toBe(0)
+    await expect(code(page, 'success')).toHaveText(STATE_PRESETS.success[2].shades[5].toUpperCase())
+  })
+})
+
+test.describe('m · a plan that changes, and trials that overlap', () => {
+  const filter = (page) => page.locator('.sc-board').evaluate((el) => getComputedStyle(el).filter)
+
+  test('two views tried before the Pro window loads are both undone by closing it', async ({ page }) => {
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    let asked = 0
+    await page.context().route('**/assets/ProUpgradeModal-*', async (route) => { asked += 1; await held; await route.continue() })
+    await open(page, { plan: 'free' })
+    await menu(page, 'More', 'See as')
+    await expect.poll(() => filter(page)).not.toBe('none')
+    await menu(page, 'More', 'Both themes')
+    await expect(page.locator('.sc-orders')).toHaveCount(2)
+    await expect.poll(() => asked).toBeGreaterThan(0)
+    await expect(page.locator('.pg-dialog')).toHaveCount(0)
+    release()
+    await expect(page.locator('.pg-dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.pg-dialog')).toHaveCount(0)
+    await expect(page.locator('.sc-orders')).toHaveCount(1)
+    expect(await filter(page)).toBe('none')
+  })
+
+  test('Pro views are dropped when the viewer stops being Pro, and See as is said once', async ({ page }) => {
+    await open(page, { plan: 'pro' })
+    await button(page, 'More').click()
+    await item(page, 'See as').click()
+    await item(page, 'Green-weak').click()
+    await expect(page.locator('.sc-summary')).toContainText(/green-weak/i)
+    await expect(page.getByRole('status').filter({ hasText: /green-weak/i })).toHaveCount(1)
+    await menu(page, 'More', 'Both themes')
+    await expect(page.locator('.sc-orders')).toHaveCount(2)
+    expect(await filter(page)).not.toBe('none')
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+    await expect(page.locator('.sc-orders')).toHaveCount(1)
+    expect(await filter(page)).toBe('none')
+    await expect(page.locator('.sc-summary')).not.toContainText(/green-weak/i)
+  })
+})
+
+test.describe('n · the preview scenes', () => {
+  for (const theme of ['light', 'dark']) {
+    test(`every text and icon in every scene clears its floor, every set and both Information hues, ${theme} page`, async ({ page }) => {
+      test.setTimeout(240000)
+      await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
+      await open(page)
+      const out = []
+      for (const hue of ['Blue', 'Purple']) {
+        await menu(page, 'More for Information', 'Choose a hue', hue)
+        for (const set of SET_NAMES) {
+          await startFrom(page, set)
+          for (const mode of ['Light', 'Dark']) {
+            await button(page, mode).click()
+            await openPreview(page)
+            await expect(frameOf(page)).toHaveAttribute('data-theme', mode.toLowerCase())
+            for (const [name, id] of SCENES) {
+              await pickScene(page, name, id)
+              out.push(...(await faintInScene(page)).map((x) => `${hue} ${set} ${mode} ${name}: ${x}`))
+            }
+            await page.keyboard.press('Escape')
+            await expect(preview(page)).toHaveCount(0)
+          }
+        }
+      }
+      expect([...new Set(out)]).toEqual([])
+    })
+  }
+
+  test('each scene carries the chosen colours, paints its roles, and says its measured result', async ({ page }) => {
+    await open(page)
+    await startFrom(page, 'Vivid')
+    const codes = {}
+    for (const role of ROLES) codes[role] = (await code(page, role).textContent()).trim().toLowerCase()
+    await openPreview(page)
+    const shapes = new Set()
+    for (const [name, id] of SCENES) {
+      await pickScene(page, name, id)
+      const read = await frameOf(page).evaluate((f, roles) => {
+        const probe = document.createElement('i'); f.appendChild(probe)
+        const rgb = (c) => { probe.style.color = c; return getComputedStyle(probe).color }
+        const used = new Set()
+        for (const el of f.querySelectorAll('*')) { if (el === probe) continue; const cs = getComputedStyle(el); for (const c of [cs.color, cs.backgroundColor, cs.borderTopColor, cs.borderLeftColor]) used.add(c) }
+        const out = Object.fromEntries(roles.map((r) => {
+          const v = (p) => f.style.getPropertyValue(p + r).trim().toLowerCase()
+          return [r, { fill: v('--b-'), text: v('--t-'), icon: v('--ic-'), painted: ['--w-', '--t-', '--ic-', '--b-'].some((p) => v(p) && used.has(rgb(v(p)))) }]
+        }))
+        probe.remove()
+        return { roles: out, size: f.querySelectorAll('*').length }
+      }, ROLES)
+      shapes.add(read.size)
+      for (const role of ROLES) {
+        const ramp = STATE_PRESETS[role].flatMap((p) => p.shades.map((h) => h.toLowerCase()))
+        expect(read.roles[role].fill, `${name} ${role} fill is the Base colour on the page`).toBe(codes[role])
+        expect(ramp, `${name} ${role} text`).toContain(read.roles[role].text)
+        expect(ramp, `${name} ${role} icon`).toContain(read.roles[role].icon)
+        // The Form scene has no success element.
+        if (!(id === 'form' && role === 'success')) expect(read.roles[role].painted, `${name} paints ${role}`).toBe(true)
+      }
+    }
+    expect(shapes.size, 'each scene has its own layout').toBe(SCENES.length)
+    await pickScene(page, ...SCENES[0])
+    const figure = preview(page).getByRole('img', { name: /App screen scene/ })
+    for (const role of ROLES) await expect(figure).toHaveAccessibleDescription(new RegExp(`${LABEL[role]}: lowest pair \\d+(\\.\\d)?:1, (all pass|\\d+ to fix)`))
+  })
+
+  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 768], [390, 844]]) {
+    test(`every scene draws its text at 11px or more at ${width}x${height}`, async ({ page }) => {
+      await open(page, { width, height })
+      await openPreview(page)
+      for (const [name, id] of SCENES) {
+        await pickScene(page, name, id)
+        await expect.poll(() => frameOf(page).evaluate((f) => {
+          const scale = f.getBoundingClientRect().width / f.offsetWidth
+          const sizes = [...f.querySelectorAll('*')].filter((el) => !el.closest('.ss-sr, .sr-only') && el.getBoundingClientRect().height > 1 && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+            .map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)
+          return sizes.length ? Math.min(...sizes) : 0
+        }), name).toBeGreaterThanOrEqual(10.95)
+      }
+    })
+  }
+
+  // Every element of the preview panes that can scroll, with where it is.
+  const scrollers = (page, to) => preview(page).locator('.ps-panes').evaluate((panes, move) => [panes, ...panes.querySelectorAll('*')]
+    .filter((el) => el.scrollHeight > el.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(el).overflowY))
+    .map((el) => { if (move === 'end') el.scrollTop = el.scrollHeight; if (move === 'mid') el.scrollTop = 40; return Math.round(el.scrollTop) }), to || null)
+
+  test('on a short phone another scene opens at its top, and a light or dark switch keeps the place', async ({ page }) => {
+    await open(page, { width: 320, height: 480 })
+    await openPreview(page)
+    let scrolled = 0
+    for (const [from, to] of [[SCENES[1], SCENES[2]], [SCENES[2], SCENES[0]], [SCENES[0], SCENES[1]]]) {
+      await pickScene(page, ...from)
+      const at = await scrollers(page, 'mid')
+      if (at.some((y) => y > 0)) {
+        scrolled += 1
+        await preview(page).getByRole('button', { name: 'Dark', exact: true }).click()
+        await expect.poll(() => scrollers(page), `${from[0]} keeps its place`).toEqual(at)
+        await preview(page).getByRole('button', { name: 'Light', exact: true }).click()
+        await pickScene(page, ...to)
+        expect((await scrollers(page)).filter((y) => y > 0), `${to[0]} opens at its top`).toEqual([])
+      }
+    }
+    expect(scrolled, 'at least one scene is long enough to scroll').toBeGreaterThan(0)
+  })
+
+  for (const [width, height] of [[320, 568], [390, 600]]) {
+    test(`at the end of a scroll a scene leaves no empty band above the footer at ${width}x${height}`, async ({ page }) => {
+      await open(page, { width, height })
+      await openPreview(page)
+      for (const [name, id] of SCENES) {
+        await pickScene(page, name, id)
+        if (!(await scrollers(page, 'end')).length) continue
+        const blank = await preview(page).evaluate((host) => {
+          const f = host.querySelector('.stc-frame:not(.is-thumb)')
+          const foot = Math.max(...[...f.querySelectorAll('*')].filter((c) => !c.closest('.ss-sr, .sr-only') && !c.children.length).map((c) => c.getBoundingClientRect().bottom))
+          return host.querySelector('.ps-info').getBoundingClientRect().top - foot
+        })
+        expect(blank, `${name}: blank under the content`).toBeLessThanOrEqual(40)
+      }
+    })
+  }
+
+  test('on a phone the footer holds one status line, keeps its height, and does not run into the dock', async ({ page }) => {
+    await open(page, { width: 390, height: 664 })
+    await openPreview(page)
+    const info = preview(page).locator('.ps-info')
+    await expect(preview(page).getByRole('status')).toHaveCount(1)
+    const heights = new Set()
+    for (const [name, id] of SCENES) {
+      await pickScene(page, name, id)
+      heights.add(Math.round((await info.boundingBox()).height))
+    }
+    expect([...heights]).toHaveLength(1)
+    const boxes = await preview(page).evaluate((host) => {
+      const r = (el) => el.getBoundingClientRect()
+      const info = host.querySelector('.ps-info')
+      const texts = [...info.children].map(r).filter((b) => b.width > 1)
+      return {
+        overlap: texts.filter((a, i) => texts.some((b, j) => i < j && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1)).length,
+        underDock: r(info).bottom - r(host.querySelector('.ps-dock')).top,
+        small: [...host.querySelectorAll('.ps-dock button, .ps-head button')].filter((b) => r(b).width < 43.5 || r(b).height < 43.5).map((b) => b.textContent || b.getAttribute('aria-label')),
+      }
+    })
+    expect(boxes.overlap, 'footer words over each other').toBe(0)
+    expect(boxes.underDock).toBeLessThanOrEqual(1)
+    expect(boxes.small).toEqual([])
+  })
+})
+
+test.describe('o · keyboard order and small targets', () => {
+  test('Tab runs the toolbar, then each colour in turn, then Your colour, each with a focus ring', async ({ page }) => {
+    await open(page)
+    await button(page, 'Light').focus()
+    const walked = []
+    const bare = []
+    for (let i = 0; i < 40; i += 1) {
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement
+        const s = getComputedStyle(el)
+        return { name: el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), id: el.id, ring: [el, el.parentElement, el.parentElement.parentElement].some((n) => getComputedStyle(n).outlineStyle !== 'none' || getComputedStyle(n).boxShadow !== 'none') }
+      })
+      walked.push(stop.id?.startsWith('sc-edit-') ? stop.id : stop.name)
+      if (i > 0 && !stop.ring) bare.push(stop.name)
+      if (stop.name === 'Your colour') break
+      await page.keyboard.press('Tab')
+    }
+    const at = (name) => walked.findIndex((w) => w === name || w.startsWith(name))
+    const order = ['Light', 'Dark', 'Start from', 'Undo', 'Redo', 'Text pairs', 'Save or share', 'More', 'Preview', 'Copy CSS', 'sc-edit-error', 'More for Error', 'sc-edit-warning', 'sc-edit-success', 'sc-edit-info', 'More for Information', 'Your colour'].map(at)
+    expect(order, walked.join(' | ')).toEqual([...order].sort((a, b) => a - b))
+    expect(order, walked.join(' | ')).not.toContain(-1)
+    expect(bare, 'stops with no focus ring').toEqual([])
+  })
+
+  const under24 = (page) => page.locator('.sc').evaluate((host) => {
+    const all = [...host.querySelectorAll('button, input, a[href]')].filter((el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('.sr-only'))
+    if (all.length < 6) return ['nothing to measure']
+    return all.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 1 && (r.width < 23.5 || r.height < 23.5))
+      .map(({ el, r }) => `${el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30) || el.type} ${Math.round(r.width)}x${Math.round(r.height)}`)
+  })
+  for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 1920]) {
+    test(`no target under 24px at ${width}, at rest and with a colour being edited`, async ({ page }) => {
+      await open(page, { width, height: width < 768 ? 844 : 800 })
+      expect(await under24(page)).toEqual([])
+      await page.locator('#sc-edit-success').click()
+      await expect(page.locator('.sc-editor')).toBeVisible()
+      expect(await under24(page)).toEqual([])
+    })
+  }
+
+  for (const width of [768, 1024, 1280, 1440]) {
+    test(`the toolbar is one row at ${width}`, async ({ page }) => {
+      await open(page, { width, height: 900 })
+      const tops = await page.getByRole('group', { name: 'Semantic Colour actions' }).getByRole('button').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2) }))
+      expect(tops.length).toBeGreaterThan(5)
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
+    })
+  }
+
+  test('Copy all shades copies the ten steps of one role, in order', async ({ page }) => {
+    await open(page)
+    await menu(page, 'More for Warning', 'Copy all shades')
+    const text = await page.evaluate(() => window.__clip.at(-1))
+    expect(text.match(/--[a-z0-9-]+(?=:)/g)).toEqual(STEPS.map((s) => `--color-warning-${s}`))
+  })
+
+  test('a set picked while Information is Purple uses its own purple, and keeps its name', async ({ page }) => {
+    await open(page)
+    await menu(page, 'More for Information', 'Choose a hue', 'Purple')
+    for (const [set, index] of [['Cool', 0], ['Tailwind', 5], ['Balanced', 0]]) {
+      await startFrom(page, set)
+      await expect(code(page, 'info')).toHaveText(INFO_PURPLE[index].shades[5].toUpperCase())
+      await expect(page.getByRole('button', { name: /^Start from/ })).toContainText(set)
+    }
+  })
+
+  test('choosing Custom again keeps the typed hue, and each refused value says why', async ({ page }) => {
+    await open(page)
+    await page.locator('#sc-edit-success').click()
+    const field = page.getByRole('textbox', { name: 'Success hex' })
+    await field.fill('#14B8A6')
+    await field.press('Enter')
+    const typed = await field.inputValue()
+    for (let i = 0; i < 2; i += 1) {
+      await menu(page, 'More for Success', 'Source', 'Custom')
+      await expect(field, 'Custom keeps the typed hue').toHaveValue(typed)
+    }
+    for (const [raw, words] of [['#FFFFFF', /grey/i], ['gray', /grey|no hue/i], ['transparent', /solid colour/i], ['banana', /Try #/]]) {
+      await field.fill(raw)
+      await field.press('Enter')
+      await expect(field, raw).toHaveAccessibleDescription(words)
+      await expect(field, raw).toHaveValue(typed)
+    }
+  })
+
+  test('Copy CSS is the only filled control on the page, in both site themes', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
+      await open(page)
+      const filled = await page.locator('.sc button').evaluateAll((els) => {
+        const fill = (e) => getComputedStyle(e).backgroundColor
+        const accent = fill(els.find((e) => e.textContent.trim().startsWith('Copy CSS')))
+        return els.filter((e) => e.checkVisibility() && fill(e) === accent).map((e) => e.textContent.trim())
+      })
+      expect(filled, theme).toHaveLength(1)
+    }
+  })
+
+  test('no chosen control marks itself with one odd-coloured left edge', async ({ page }) => {
+    await open(page)
+    await page.locator('#sc-edit-success').click()
+    const odd = await page.locator('.sc [aria-pressed="true"], .sc [data-selected]').evaluateAll((els) => ({
+      n: els.length,
+      bad: els.filter((e) => { const s = getComputedStyle(e); return parseFloat(s.borderLeftWidth) > 0 && s.borderLeftColor !== s.borderTopColor }).map((e) => e.className),
+    }))
+    expect(odd.n).toBeGreaterThan(0)
+    expect(odd.bad).toEqual([])
+  })
+
+  test('each ratio in Text pairs is spoken once', async ({ page }) => {
+    await open(page)
+    await button(page, 'Text pairs').click()
+    const counts = await page.getByRole('dialog', { name: 'Text pairs' }).locator('[data-colour-sample]').evaluateAll((els) => els.map((sample) => {
+      const cell = sample.parentElement.cloneNode(true)
+      cell.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove())
+      return (cell.textContent.match(/\d+(\.\d)?:1/g) || []).length
+    }))
+    expect(counts.length).toBeGreaterThan(0)
+    expect(counts.filter((n) => n !== 1), 'cells that say their ratio other than once').toEqual([])
+  })
+})
+
+test.describe('p · phone menus and the bars below', () => {
+  test('every starting set can be reached and picked from the phone menu on the smallest screen', async ({ page }) => {
+    await open(page, { width: 320, height: 568 })
+    for (const set of SET_NAMES) {
+      await menu(page, 'More', 'Start from')
+      const row = item(page, set)
+      await row.scrollIntoViewIfNeeded()
+      await expect(row).toBeInViewport({ ratio: 1 })
+      await row.click()
+      await expect(page.locator('#sc-edit-error')).toContainText(STATE_PRESETS.error[[0, 4, 1, 2, 0, 3, 5][SET_NAMES.indexOf(set)]].shades[5].toUpperCase())
+    }
+  })
+
+  for (const name of ['Start from', 'Base step']) {
+    test(`phone ${name}: Escape or Back closes the sheet and returns to More`, async ({ page }) => {
+      await open(page, { width: 390, height: 664 })
+      for (const way of ['Escape', 'Back']) {
+        await button(page, 'More').focus()
+        await page.keyboard.press('Enter')
+        await item(page, name).press('Enter')
+        await expect(page.getByRole('menu').last()).toBeVisible()
+        if (way === 'Escape') await page.keyboard.press('Escape'); else await page.goBack()
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await expect(button(page, 'More'), way).toBeFocused()
+        expect(new URL(page.url()).pathname).toBe(URL_PATH)
+      }
+    })
+  }
+
+  test('on a computer Start from is a menu that is not modal and closes when Tab leaves it', async ({ page }) => {
+    await open(page)
+    const opener = page.getByRole('button', { name: /^Start from/ })
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(page.locator('[aria-modal="true"]')).toHaveCount(0)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  })
+
+  for (const [width, height] of [[360, 640], [390, 844]]) {
+    test.describe(`touch ${width}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+    test(`at ${width} the action row sits above the tab bar, and the site menu covers it`, async ({ page }) => {
+      await open(page, { width, height })
+      const nav = page.getByRole('navigation', { name: 'Primary' })
+      const row = page.locator('.sc-phone-actions')
+      const tab = await nav.getByRole('button', { name: 'More', exact: true }).boundingBox()
+      const at = await row.boundingBox()
+      expect(at.y + at.height).toBeLessThanOrEqual(tab.y + 1)
+      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await expect.poll(() => row.locator('button').evaluateAll((els) => els.filter((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit === el || el.contains(hit) }).length)).toBe(0)
+    })
+    })
+  }
+})
+
+test.describe('q · windows, sources and the scene picker', () => {
+  test('the intro is not on the page until About this page is opened', async ({ page }) => {
+    await open(page)
+    const about = page.getByRole('dialog', { name: 'About this page' })
+    await menu(page, 'More', 'About this page')
+    const intro = (await about.locator('p').first().innerText()).trim()
+    expect(intro.length).toBeGreaterThan(30)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sc')).not.toContainText(intro)
+  })
+
+  test('each colour marks which source is on, and it follows a change', async ({ page }) => {
+    await open(page)
+    const on = async () => {
+      await menu(page, 'More for Error', 'Source')
+      const marked = page.getByRole('menu').last().locator('[aria-checked="true"]')
+      await expect(marked).toHaveCount(1)
+      const names = await marked.allInnerTexts()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      return names.map((n) => n.trim())
+    }
+    const before = await on()
+    expect(before).toHaveLength(1)
+    await startFrom(page, 'Tailwind')
+    const after = await on()
+    expect(after).toHaveLength(1)
+    expect(after).not.toEqual(before)
+  })
+
+  test('the colour picker button paints the role colour, and the hue slider names it', async ({ page }) => {
+    await open(page)
+    await page.locator('#sc-edit-success').click()
+    const hex = await page.getByRole('textbox', { name: 'Success hex' }).inputValue()
+    const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+    const paints = await page.getByRole('button', { name: 'Pick Success colour' }).evaluate((el) => [el, ...el.querySelectorAll('*')].map((n) => getComputedStyle(n).backgroundColor))
+    expect(paints).toContain(rgb)
+    const slider = page.locator('#sc-hue-success')
+    await expect(slider).toHaveAttribute('aria-valuetext', /^[A-Z][a-z]+( [a-z]+)?$/)
+    await expect(page.locator('.sc-hue output')).not.toContainText(/\d/)
+  })
+
+  test('Both themes shows a light and a dark scene in Preview', async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await open(page, { width, height: 844, plan: 'pro' })
+      await menu(page, 'More', 'Both themes')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await openPreview(page)
+      const frames = preview(page).locator('.stc-frame:not(.is-thumb)')
+      await expect(frames).toHaveCount(2)
+      expect(await frames.evaluateAll((els) => els.map((e) => e.dataset.theme))).toEqual(['light', 'dark'])
+      for (const f of await frames.all()) expect((await f.boundingBox()).height).toBeGreaterThan(80)
+    }
+  })
+
+  for (const width of [360, 390, 430]) {
+    test(`the phone preview reads every scene name in full at ${width}`, async ({ page }) => {
+      await open(page, { width, height: 780 })
+      await openPreview(page)
+      for (const [name, id] of SCENES) {
+        await pickScene(page, name, id)
+        const label = preview(page).locator('.ps-pick-n')
+        await expect(label).toContainText(name)
+        const shown = await label.evaluate((e, word) => {
+          const text = document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode()
+          const range = document.createRange()
+          range.setStart(text, 0); range.setEnd(text, word.length)
+          return range.getBoundingClientRect().right - e.getBoundingClientRect().right
+        }, name)
+        expect(shown, `${name}: cut off by this many px`).toBeLessThanOrEqual(1)
+      }
+    })
+  }
+
+  test('Text pairs shows the four colours across from 768, and a list on a phone', async ({ page }) => {
+    for (const [width, grid] of [[768, true], [390, false]]) {
+      await open(page, { width, height: 900 })
+      if (width < 768) await page.locator('#sc-edit-error').click()
+      if (width < 768) await menu(page, 'More', 'Text pairs')
+      else {
+        const direct = button(page, 'Text pairs')
+        if (await direct.count()) await direct.click()
+        else await menu(page, 'More', 'Text pairs')
+      }
+      const dialog = page.getByRole('dialog', { name: 'Text pairs' })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.locator('.sc-pair-grid')).toHaveCount(grid ? 1 : 0)
+    }
+  })
+})
