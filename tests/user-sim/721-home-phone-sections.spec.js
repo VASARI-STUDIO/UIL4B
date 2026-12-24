@@ -230,18 +230,18 @@ for (const width of [390, 320]) {
   })
 }
 
-for (const width of [390, 360, 320]) {
-  test(`${width}: with enlarged text every bookmark name stays whole and apart`, async ({ browser }) => {
+for (const [width, by] of [[390, 2], [360, 2], [320, 2], [390, 1.35], [320, 1.35]]) {
+  test(`${width}: with text at ${by} times the size every bookmark name stays whole and apart`, async ({ browser }) => {
     const { ctx, page } = await phone(browser, { width })
-    const double = () => page.evaluate(() => {
+    const enlarge = () => page.evaluate((times) => {
       const all = [...document.querySelectorAll('.phb *, .phone-text-probe')].filter((el) => !el.dataset.twice).map((el) => {
         const cs = getComputedStyle(el)
         return [el, parseFloat(cs.fontSize), parseFloat(cs.lineHeight)]
       })
-      for (const [el, size, line] of all) { el.dataset.twice = 'yes'; el.style.fontSize = `${size * 2}px`; if (line) el.style.lineHeight = `${line * 2}px` }
-    })
+      for (const [el, size, line] of all) { el.dataset.twice = 'yes'; el.style.fontSize = `${size * times}px`; if (line) el.style.lineHeight = `${line * times}px` }
+    }, by)
     await expect(page.locator('.phb-names span')).toHaveCount(26)
-    await double()
+    await enlarge()
     // Mutation: drop the text observer in PhoneBookmarks.jsx, or the data-fit rules in home-phone-bookmarks.css.
     await expect(page.locator('.phb-names')).toHaveAttribute('data-fit', '')
     const slider = page.getByRole('slider', { name: 'Bookmarks' })
@@ -249,7 +249,7 @@ for (const width of [390, 360, 320]) {
     // The slider already stands at 1 before anything is lit, so 1 comes last.
     for (const k of [...Array(25).keys()].map((n) => n + 2).concat(1)) {
       await slider.fill(String(k))
-      await double()
+      await enlarge()
       wrong.push(...await page.evaluate(() => {
         const out = []
         const spans = [...document.querySelectorAll('.phb-names span')]
@@ -260,6 +260,8 @@ for (const width of [390, 360, 320]) {
         // 12px of name and 6px either side: any wider and it covers its neighbours.
         boxes.forEach((box, i) => { if (box.width > 25) out.push(`${spans[i].textContent} is ${Math.round(box.width)}px wide`) })
         const what = document.querySelector('.phb-what')
+        // Mutation: drop the card's bottom margin.
+        if (document.querySelector('.phb-all').getBoundingClientRect().top - document.querySelector('.phb-card a').getBoundingClientRect().bottom < 7.5) out.push(`${what.textContent}: the button touches the card`)
         if (what.querySelector('b').scrollWidth > what.clientWidth + 1) out.push(`${what.textContent} spills out of its card`)
         return out
       }))
