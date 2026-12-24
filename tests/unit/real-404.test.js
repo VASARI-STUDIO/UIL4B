@@ -111,7 +111,8 @@ test('every route the app renders is still served a shell', () => {
   assert.ok(known.length >= 60, `only ${known.length} routes were enumerated`)
   for (const route of known) {
     const r = resolve(route)
-    assert.ok(r.status === 200 || r.status === 301 || r.status === 308,
+    // 307: a page held back for now (HELD_ROUTES in src/data/legacyRoutes.js).
+    assert.ok([200, 301, 307, 308].includes(r.status),
       `${route} answers ${r.status} — a real page would be served the 404 page`)
   }
   // The private and flow pages by name, so this cannot pass by agreeing with a

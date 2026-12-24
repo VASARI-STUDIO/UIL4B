@@ -1,6 +1,6 @@
 // THE READING PAGES SHARE ONE FRAME AND ONE TITLE SIZE.
 //
-// Learn, a guide, help, principles, info, the legal pages, Credits, Compare,
+// Learn, a guide, help, principles, info, the legal pages, Credits,
 // Feedback, the site map and Settings start their H1 on the same left edge and
 // set it at the same size, at each width, with no sideways scroll. The frame is
 // .app-page: at most 1240px of content, padded by 3% of the screen (16 to 36px).
@@ -15,7 +15,7 @@ import { go, watch } from './helpers.js'
 
 const ROUTES = [
   '/learn', '/learn/colour-contrast', '/learn/help', '/learn/principles', '/info',
-  '/privacy', '/terms', '/credits', '/compare/coolors', '/feedback', '/sitemap', '/settings',
+  '/privacy', '/terms', '/credits', '/feedback', '/sitemap', '/settings',
 ]
 // [width, height, shared left edge, shared title size]
 const SIZES = [
