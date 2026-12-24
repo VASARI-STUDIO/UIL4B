@@ -102,7 +102,7 @@ const KEEP = {
     // the icon library's Pack popover rows: one full-width option, switch or nav row at the shared menu row corner (8px), like pop-item
     'ibub-row'],
   // selectable cards and tiles
-  card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'onb-option', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
+  card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
     'fg-card-open', 'arc-stat', 'stc-bundle',
     // the icon editor's size-rail cell is a tile (the icon at its size, the number under it), a line-style
     // tile is a card (the icon in that style, its name and note), a Similar tile is a card, and a Styles
