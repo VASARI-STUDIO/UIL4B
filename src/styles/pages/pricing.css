@@ -262,16 +262,16 @@
 @media (hover: hover) and (pointer: fine) {
   .pricing :is(.pa-go, .hm-close-cta):not([aria-disabled="true"]):hover::before {
     opacity: 1;
-    --chroma-w: 2px;
+    --chroma-w: 1.5px;
     --chroma-angle: 140deg;
     transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
   }
 }
 /* The ink focus ring takes the same place, so the two never draw together. */
 .pricing :is(.pa-go, .hm-close-cta):focus-visible::before { content: none; }
-html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 2px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 2px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+  html:not([data-reduced-motion="false"]) .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
 }
 @media (forced-colors: active) {
   .pricing :is(.pa-go, .hm-close-cta)::before { content: none; }
@@ -338,6 +338,10 @@ html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::be
 @media (max-width: 1343px) {
   .pricing .pl-seg { padding: 0 14px; }
 }
+@media (min-width: 1200px) and (max-width: 1343px) {
+  /* The narrower panel keeps the switch clear of the pictures. */
+  .pricing .pa-pro-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+}
 
 /* 1200 to 1249: the price column is under 303px, so the price label wraps under
    the amount on Yearly; both billing states hold one height so the panels never change height. */
@@ -356,9 +360,13 @@ html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::be
   .pricing .pa-h1 { font-size: calc(52px * var(--ws-t, 1)); }
   .pricing .pa-lead { margin-top: 16px; }
   .pricing .pa-hpl { margin-top: 32px; }
-  .pricing .hpl-pro { padding-top: 28px; padding-bottom: 32px; }
-  .pricing .hpl-tagline { margin-top: 12px; }
-  .pricing .pa-price { margin-top: 16px; }
+  .pricing .pa-pair > .hpl-card { padding-top: 24px; padding-bottom: 32px; }
+  /* Smaller pictures, so the two buttons still share a line above the fold. */
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
+  .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .pa-freefig { width: 236px; margin: 12px 0 16px; }
+  .pricing .pa-hpl .hpl-free .hpl-amount { margin-top: 0; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 12px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: 16px; }
   .pricing .pa-slot { min-height: 42px; }
   .pricing .pa-act:not(.pa-act--none) { margin-top: 16px; }
 }
@@ -731,6 +739,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-pro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; }
   .pricing .pa-pro-top { display: contents; }
   .pricing .pa-proline { grid-column: 1 / -1; grid-row: 1; }
+  /* Three lines held: the outage words run to three here, and the button must not move. */
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) > .pa-slot { min-height: 63px; }
   .pricing .pa-pro-grid > .pa-slot { grid-row: 5; }
   .pricing .pa-pro-grid > .pa-act { grid-row: 6; }
   .pricing .pa-pro-grid > .pa-fig { grid-column: 2; grid-row: 2 / span 5; margin-top: 20px; }
