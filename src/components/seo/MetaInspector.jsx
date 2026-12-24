@@ -189,8 +189,18 @@ export default function MetaInspector({ onCopy, toast }) {
   const [scoreGone, setScoreGone] = useState(false)
   useEffect(() => {
     if (!phone || typeof IntersectionObserver === 'undefined') return undefined
-    const watcher = new IntersectionObserver(([e]) => setScoreGone(!e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top + 1), { rootMargin: '-119px 0px 0px' })
-    watcher.observe(scoreRef.current)
+    // Both are measured from the tool bar's foot: the score card has gone above it, and the column has not.
+    const card = scoreRef.current, column = card.parentElement
+    let above = false, inColumn = true
+    const watcher = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === card) above = !e.isIntersecting && e.boundingClientRect.top < e.rootBounds.top + 1
+        else inColumn = e.isIntersecting
+      }
+      setScoreGone(above && inColumn)
+    }, { rootMargin: '-119px 0px 0px' })
+    watcher.observe(card)
+    watcher.observe(column)
     return () => { watcher.disconnect(); setScoreGone(false) }
   }, [phone])
 

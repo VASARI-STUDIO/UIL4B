@@ -309,6 +309,9 @@
 @media (min-width: 901px) and (min-height: 700px) {
   .arc-page .arc-main { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + var(--tl-gap)); }
 }
+@media (min-width: 901px) {
+  .arc-page .rc-vis-stage { min-height: 264px; }
+}
 @media (min-width: 1100px) and (min-height: 800px) {
   .arc-page .rc-vis-stage { --arc-k: 1.5; min-height: 384px; }
 }
