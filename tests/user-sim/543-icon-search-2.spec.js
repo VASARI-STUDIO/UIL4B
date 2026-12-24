@@ -70,4 +70,31 @@ test.describe('icon search 2.0', () => {
     await expect(field(page)).toHaveValue('home')
     await expect(cells(page).first()).toHaveAttribute('aria-label', /Customise home\b/, { timeout: 20_000 })
   })
+
+  test('Clear search brings the icons back and returns to the field', async ({ page }) => {
+    watch(page, 'a designer giving up on a word')
+    await open(page)
+    await field(page).fill('qzxvw')
+    await page.locator('.ig-none-clear').click()
+    await expect(field(page)).toHaveValue('')
+    await expect(field(page)).toBeFocused()
+    await expect(cells(page).first()).toBeVisible({ timeout: 20_000 })
+  })
+
+  for (const [width, height] of [[390, 664], [390, 600]]) {
+    // MUTATION: put the 80px padding back on .ig-none, or show the empty count row above it -> this fails.
+    test(`nothing found at ${width}x${height}: message, suggestions with icons and the way back clear the tab bar`, async ({ page }) => {
+      watch(page, 'a designer searching on a phone')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/icons?q=qzxvw')
+      const suggest = page.getByTestId('ig-empty-suggest')
+      await expect(suggest).toBeVisible({ timeout: 20_000 })
+      const chips = suggest.getByRole('button')
+      expect(await chips.count()).toBe(6)
+      expect(await chips.locator('svg path').count(), 'each suggestion carries its icon').toBe(6)
+      const clear = await page.locator('.ig-none-clear').boundingBox()
+      const bar = await page.locator('.pnav-tabs').boundingBox()
+      expect(clear.y + clear.height, 'the last control sits above the tab bar').toBeLessThanOrEqual(bar.y)
+    })
+  }
 })
