@@ -367,7 +367,7 @@ for (const width of [390, 768, 1280]) {
       await ctx.close()
     })
 
-    test('the limit reached: See plans on the primary and on the row, both to /plans, and no request sent', async ({ browser }) => {
+    test('the limit reached: See what Pro adds on the primary and on the row, both to /plans, and no request sent', async ({ browser }) => {
       const { ctx, page } = await open(browser, width)
       const bodies = await stubAi(page)
       await page.addInitScript((n) => {
@@ -380,9 +380,9 @@ for (const width of [390, 768, 1280]) {
 
       // The allowance is a line until it has something to say; at the wall it is the meter.
       await expect(page.locator('.quota-msg--out')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
-      await expect(page.locator('.quota-msg:not(.quota-msg--out)')).toHaveText(`Want ${AI_LIMITS.pro.daily} a day? See what Pro adds.`)
+      await expect(page.locator('.quota-msg:not(.quota-msg--out)')).toHaveText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
       const primary = primaryOf(page, width)
-      await expect(primary).toHaveText(/^See plans$/)
+      await expect(primary).toHaveText(/^See what Pro adds$/)
       await expect(primary).toHaveAttribute('href', '/plans')
       await noDeadAccent(page, 'at the limit')
 
@@ -390,7 +390,7 @@ for (const width of [390, 768, 1280]) {
       await row.getByRole('button', { name: 'Write', exact: true }).click()
       const problem = row.locator('.alt-row-problem')
       await expect(problem).toContainText(new RegExp(`^Your next ${AI_LIMITS.free.daily} AI generations arrive (today|tomorrow) at `)) // the row carries the same reset sentence as the meter
-      await expect(problem.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+      await expect(problem.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       expect(bodies.length, 'a request was sent past the limit').toBe(0)
       await shot(page, 'limit', width)
       await ctx.close()

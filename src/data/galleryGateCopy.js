@@ -51,6 +51,11 @@ export const GALLERY_GATE_COPY = {
   // Groups of icons, listed as cards on the index.
   iconGroups: {
     ...counted('icon group', 'icon groups'),
+    // The heading already says how many Pro opens, so the body only says where the viewer is.
+    pro: {
+      ...counted('icon group', 'icon groups').pro,
+      body: (shown, total) => `You're seeing ${n(shown)} of the ${n(total)} now.`,
+    },
     // One group the viewer cannot open. `icons` is how many it holds and
     // `sets` the names of the icon sets they come from.
     locked: {

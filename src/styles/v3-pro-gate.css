@@ -129,6 +129,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   font-size: 13px;
   line-height: 1.4;
   color: var(--pg-ter);
+  text-wrap: balance;
 }
 .pg-cap code, .pg-hex { font-family: var(--mono); font-size: 11px; color: var(--pg-ter); }
 .pg-cap code { font-size: .93em; }
@@ -137,7 +138,6 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 /* A label sits 8px over its strip, and the second group opens 24px down. */
 .pg-lbl { margin: 0 0 -4px; font-size: 12px; line-height: 18px; color: var(--pg-sec); }
 .pg-lbl.pg-gap { margin-top: 12px; }
-.pg-seed { font-family: var(--mono); }
 
 .pg-clip {
   position: relative;
@@ -166,7 +166,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   color: var(--t0);
   font-size: 13px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.3;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
@@ -414,8 +414,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 .pg-later:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
 
 .pg-note { margin: 4px 0 0; font-size: 12px; line-height: 1.5; text-align: center; color: var(--pg-ter); }
-/* One copy per breakpoint: the footer's on wider screens, the body's on phones. */
-.pg-note-bd { display: none; }
+/* The plans link ends the scrolling body on phones; wider screens show the one in the footer note. */
+.pg-more { display: none; }
 .pg-link {
   display: inline-flex;
   align-items: center;
@@ -484,10 +484,10 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-pane[data-pane="system"] .pg-clip { border-radius: 0; outline: 0; }
   .pg-pane[data-pane="system"] .pg-strip { height: 72px; }
   .pg-pane[data-pane="system"] .pg-blur { height: 56px; }
-  /* The note scrolls with the body, so the sticky footer holds only the two actions. */
-  .pg-note-ft { display: none; }
-  .pg-note-bd { display: block; margin: 16px 0 0; text-align: left; }
-  .pg-note-bd .pg-link { padding: 0; }
+  /* The charge line stays under the button; the plans link scrolls with the body. */
+  .pg-note .pg-link { display: none; }
+  .pg-more { display: block; margin: 16px 0 0; font-size: 12px; line-height: 1.5; }
+  .pg-more .pg-link { padding: 0; }
   .pg-cols-wrap { min-height: 0; max-height: 128px; }
   .pg-cols { min-height: 0; }
   .pg-proj li:nth-child(n+3) { display: none; }
@@ -496,8 +496,15 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-proof .ui-pro-proof-art > svg, .pg-proof .ui-pro-proof-art > img { width: 52px; height: 52px; }
 
   .pg-main { flex: 1 1 auto; min-height: 0; }
-  .pg-bd { padding: 20px 16px; }
-  .pg-nr .pg-bd { padding-top: 64px; }
+  /* A line and a soft shade mark that there is more below. The surface-coloured cover rides
+     with the content, so both are hidden once the end is in view. */
+  .pg-bd {
+    padding: 20px 16px;
+    background:
+      linear-gradient(var(--pg-surface), var(--pg-surface)) bottom / 100% 16px no-repeat local,
+      linear-gradient(rgba(var(--pg-rgb), .16), rgba(var(--pg-rgb), .16)) bottom / 100% 1px no-repeat scroll,
+      linear-gradient(transparent, rgba(var(--pg-rgb), .08)) bottom / 100% 16px no-repeat scroll;
+  }
   .pg-title { max-width: none; padding-right: 44px; font-size: 24px; }
   .pg-pane ~ .pg-main .pg-title { padding-right: 0; }
   .pg-seg { height: 52px; }

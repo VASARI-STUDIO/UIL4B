@@ -81,7 +81,7 @@ const GALLERIES = [
     controls: [{ role: 'link', name: 'See what Pro adds' }],
     login: null, signup: null, plans: 'See what Pro adds',
     heading: `Pro opens ${PRO_GROUPS.length} more icon groups`,
-    body: `You're seeing ${FREE_GROUPS.length} of the ${GROUPS.length} icon groups. Pro opens the remaining ${PRO_GROUPS.length}.`,
+    body: `You're seeing ${FREE_GROUPS.length} of the ${GROUPS.length} now.`,
     ready: (page) => expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)')).toHaveCount(FREE_GROUPS.length, { timeout: 15000 }),
   },
 ]

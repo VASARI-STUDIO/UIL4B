@@ -500,7 +500,7 @@ export default function AltTextGenerator({ toast }) {
     write: <ToolButton variant="accent" icon="magic-wand" onClick={() => generateAll()}>{`Write alt text (${readyCount})`}</ToolButton>,
     stop: <ToolButton icon="x" aria-label="Stop after this image" onClick={() => { stopRef.current = true }}>Stop</ToolButton>,
     copy: <ToolButton variant="accent" icon="copy" onClick={copyAll}>Copy all</ToolButton>,
-    plans: <ToolButton as={Link} to="/plans" variant="accent">See plans</ToolButton>,
+    plans: <ToolButton as={Link} to="/plans" variant="accent">See what Pro adds</ToolButton>,
     none: null,
   }[primaryKind]
 
@@ -663,7 +663,7 @@ export default function AltTextGenerator({ toast }) {
                 </p>
               </div>
               {quota.message ? (
-                <QuotaMeter quota={quota} className="quota--tool" />
+                <QuotaMeter quota={quota} className="quota--tool" planButton />
               ) : (
                 <p className="alt-allowance">
                   {!user
@@ -778,7 +778,7 @@ function AltRow({ it, busy, showPlans, blocked, onRemove, onEdit, onWrite, onDec
           <p className="alt-row-problem" role="status" aria-live="polite">
             <ToolIcon name="warning-circle" size={15} />
             <span>{it.error || "That didn't work. Try again, or try a smaller image."}</span>
-            {showPlans && <Link to="/plans">See plans</Link>}
+            {showPlans && <Link to="/plans">See what Pro adds</Link>}
           </p>
         )}
         {it.status === 'ready' && it.error && <p className="alt-row-note" role="status" aria-live="polite">{it.error}</p>}

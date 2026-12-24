@@ -83,42 +83,47 @@ function Glyph({ iconRef, color, stroke }) {
    bars where the name and meta go: the same card, with nothing of any group in it. */
 const STANDIN_SHAPES = ['circle', 'square', 'arrow', 'circle', 'square', 'arrow', 'circle', 'square']
 const GROUP_STANDINS = Array.from({ length: 12 }, (_, i) => ({ key: i }))
-// `items` are the groups this viewer cannot open: their own name and icon count
-// are already printed on the locked cards above, so the fade carries them too
-// (a real label, never a glyph). Past the real groups, a nameless stand-in fills in.
+// `items` are the groups this viewer cannot open: their names are already printed
+// on the locked cards above, so the fade carries them too (a real label, never a
+// glyph). No icon count: under the blur it reads as a stray mark. Past the real
+// groups, a nameless stand-in fills in.
+function GroupStandin({ label }) {
+  return (
+    <span className="igp-card">
+      <span className="igp-card-preview">
+        {STANDIN_SHAPES.map((kind, k) => (
+          <svg key={k} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+            {kind === 'circle' && <circle cx="12" cy="12" r="8" />}
+            {kind === 'square' && <rect x="4" y="4" width="16" height="16" rx="3" />}
+            {kind === 'arrow' && <path d="M5 12h14M13 6l6 6-6 6" />}
+          </svg>
+        ))}
+      </span>
+      <span className="igp-card-foot">
+        {label ? <span className="igp-card-name">{label}</span> : <span className="igp-card-bar" />}
+        <span className="igp-card-bar igp-card-bar--short" />
+      </span>
+    </span>
+  )
+}
+
 function GroupStandinGrid({ items }) {
   return (
     <ul className="igp-cards">
-      {items.map((item) => (
-        <li key={item.key}>
-          <span className="igp-card">
-            <span className="igp-card-preview">
-              {STANDIN_SHAPES.map((kind, k) => (
-                <svg key={k} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-                  {kind === 'circle' && <circle cx="12" cy="12" r="8" />}
-                  {kind === 'square' && <rect x="4" y="4" width="16" height="16" rx="3" />}
-                  {kind === 'arrow' && <path d="M5 12h14M13 6l6 6-6 6" />}
-                </svg>
-              ))}
-            </span>
-            <span className="igp-card-foot">
-              {item.label ? (
-                <>
-                  <span className="igp-card-name">{item.label}</span>
-                  <span className="igp-card-meta">{item.count} icons</span>
-                </>
-              ) : (
-                <>
-                  <span className="igp-card-bar" />
-                  <span className="igp-card-bar igp-card-bar--short" />
-                </>
-              )}
-            </span>
-          </span>
-        </li>
-      ))}
+      {items.map((item) => <li key={item.key}><GroupStandin label={item.label} /></li>)}
     </ul>
   )
+}
+
+// Blurred cards that finish the grid's last row, so the gate's faded rows start on a full one. The
+// grid has two columns from 640px and four from 1024px (icon-groups.css); each cell says which needs it.
+function GroupRowFill({ count }) {
+  const needs = (cols, i) => i < (cols - (count % cols)) % cols
+  return [0, 1, 2].map((i) => (
+    <li key={`fill${i}`} className="igp-fill" aria-hidden="true" inert data-at2={needs(2, i) || undefined} data-at4={needs(4, i) || undefined}>
+      <GroupStandin />
+    </li>
+  ))
 }
 
 function GroupCard({ group, tier }) {
@@ -151,7 +156,7 @@ function GroupIndexGate({ groups, tier }) {
   const withheld = groups
     .filter((g) => groupNeeds(g, tier))
     .slice(0, GROUP_STANDINS.length)
-    .map((g) => ({ key: g.id, label: g.label, count: groupCount(g) }))
+    .map((g) => ({ key: g.id, label: g.label }))
   const fadeItems = [...withheld, ...GROUP_STANDINS.slice(withheld.length)]
   const fade = <GateFadeRows items={fadeItems} render={(slice) => <GroupStandinGrid items={slice} />} />
   if (tier === 'anon' && opens > shown) {
@@ -188,6 +193,7 @@ function GroupIndex({ groups, tier, pro }) {
       <ProLibraryStatus library={pro} noun="icon groups" />
       <ul className="igp-cards" aria-label="Icon groups">
         {groups.map((g) => <GroupCard key={g.id} group={g} tier={tier} />)}
+        {groups.some((g) => groupNeeds(g, tier)) && <GroupRowFill count={groups.length} />}
       </ul>
       <GroupIndexGate groups={groups} tier={tier} />
     </div>

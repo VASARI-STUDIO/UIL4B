@@ -89,8 +89,8 @@ test.describe('Meter: one line, from 3 of 5 used', () => {
     await go(page, '/create/alt-text')
     await expect(page.locator('.quota-msg--out')).toHaveText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
     const proLine = page.locator('.quota-msg:not(.quota-msg--out)')
-    await expect(proLine).toHaveText(`Want ${AI_LIMITS.pro.daily} a day? See what Pro adds.`)
-    await expect(proLine.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
+    await expect(proLine).toHaveText(`Pro gives you ${AI_LIMITS.pro.daily} a day.`)
+    await expect(page.getByRole('link', { name: 'See what Pro adds' }).filter({ visible: true })).toHaveAttribute('href', '/plans')
   })
 })
 

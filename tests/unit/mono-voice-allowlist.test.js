@@ -139,7 +139,6 @@ const ALLOWED = {
   'v3-pro-gate.css': {
     '.pg-cap code': 'code',
     '.pg-hex': 'hex',
-    '.pg-seed': 'hex',
     '.pg-sub code': 'code',
   },
   'pages/alt-text.css': {

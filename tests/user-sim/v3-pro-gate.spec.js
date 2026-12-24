@@ -87,7 +87,7 @@ test.describe('desktop, 1440', () => {
     await expect(pillOf(dialog)).toHaveText(`Start ${YEARLY.trialDays}-day free trial`)
     const stops = dialog.locator('[data-layer="yearly"] .pg-stops')
     await expect(stops).toContainText(formatMoney(YEARLY.total, YEARLY.currency, { qualify: true }))
-    await expect(stops).toContainText('Nothing more to pay for 12 months')
+    await expect(stops).toContainText('again each year until you cancel')
     expect(await dialog.innerText(), 'the yearly line must never say free').not.toMatch(/12 months[^.]*free/i)
     await ctx.close()
   })
@@ -279,6 +279,20 @@ test.describe('who is asking, and what the money lines say', () => {
     await expect(pillOf(dialog)).toHaveText(`Start ${YEARLY.trialDays}-day free trial`)
     await expect(dialog.locator('.pg-out')).toHaveText('')
     await ctx.close()
+  })
+
+  test('phone: the charge line sits with the button, on screen without scrolling', async ({ browser }) => {
+    for (const size of [[390, 664], [390, 600], [320, 568]]) {
+      const { ctx, dialog } = await open(browser, size)
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await expect(note).toContainText('Cancel any time.')
+      for (const [what, el] of [['charge line', note], ['button', pillOf(dialog)], ['dismiss', dialog.locator('.pg-later')]]) {
+        await expect(el, `${what} at ${size.join('x')}`).toBeInViewport({ ratio: 1 })
+      }
+      expect((await note.boundingBox()).y).toBeGreaterThan((await pillOf(dialog).boundingBox()).y)
+      expect(await dialog.locator('.pg-bd').evaluate((el) => el.scrollTop), 'nothing had to be scrolled').toBe(0)
+      await ctx.close()
+    }
   })
 
   test('reduced motion: the popup enters on opacity alone', async ({ browser }) => {

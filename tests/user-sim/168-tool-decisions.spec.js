@@ -56,7 +56,7 @@ test.describe('Icon groups: equal cards, locked cards link to /plans', () => {
       await go(page, '/create/icons/groups')
       const cards = page.locator('.igp-cards:not(.geg-fade *) > li:not(.geg-fade *)')
       await expect(cards.first()).toBeVisible()
-      const boxes = await page.evaluate(() => [...document.querySelectorAll('.igp-cards > li')]
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('.igp-cards > li:not(.igp-fill)')]
         .filter((li) => !li.closest('.geg-fade'))
         .map((li) => { const b = li.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), top: Math.round(b.top) } }))
       expect(boxes.length).toBeGreaterThan(3)

@@ -72,7 +72,7 @@ test.describe('icon groups', () => {
     await expect(groupsTab).toHaveAttribute('aria-selected', 'true')
 
     // Every group is listed; the free ones open, the Pro ones are locked cards.
-    const cards = page.locator('.igp-cards > li:not(.geg-fade *)')
+    const cards = page.locator('.igp-cards > li:not(.igp-fill):not(.geg-fade *)')
     await expect(cards).toHaveCount(GROUPS.length)
     await expect(page.locator('.igp-cards a.igp-card:not(.geg-fade *)')).toHaveCount(FREE.length)
     await expect(page.locator('.igp-cards .lockt-card--group:not(.geg-fade *)')).toHaveCount(PRO.length)
@@ -203,7 +203,7 @@ test.describe('icon groups', () => {
     await expect(gate).toHaveCount(1)
     await expect(gate).toHaveAttribute('data-gate', 'pro')
     await expect(gate.getByRole('heading')).toHaveText(`Pro opens ${PRO.length} more icon groups`)
-    await expect(gate.locator('.geg-p')).toContainText(`You're seeing ${FREE.length} of the ${GROUPS.length} icon groups.`)
+    await expect(gate.locator('.geg-p')).toContainText(`You're seeing ${FREE.length} of the ${GROUPS.length} now.`)
     // One way on, and it is Pro: no Log in, because a free account opens no more groups.
     await expect(gate.locator('a, button')).toHaveCount(1)
     await expect(gate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')

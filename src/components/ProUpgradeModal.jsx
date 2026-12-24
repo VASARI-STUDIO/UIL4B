@@ -81,10 +81,10 @@ function SystemPane({ opts, meta }) {
   const proName = opts.name || String(opts.system).replace(/[-_]+/g, ' ').replace(/^./, (ch) => ch.toUpperCase())
   return (
     <aside className="pg-pane" aria-hidden="true" data-pane="system">
-      <p className="pg-lbl">Your palette, System Auto</p>
+      <p className="pg-lbl">On Free: Auto</p>
       <Strip colours={free} />
       <p className="pg-hex">{free.map((c) => <span key={c}>{c.toUpperCase()}</span>)}</p>
-      <p className="pg-lbl pg-gap">{proName}, from <span className="pg-seed">{seed.toUpperCase()}</span></p>
+      <p className="pg-lbl pg-gap">With Pro: {proName}</p>
       <Strip colours={pro} blur lock={meta.lock} />
       {meta.caption && <p className="pg-cap">{meta.caption}</p>}
     </aside>
@@ -107,7 +107,7 @@ function ColoursPane({ opts, meta }) {
         <div className="pg-clip"><div className="pg-cols pg-blur">{ghosts.map((c, i) => <span key={i} style={{ background: c }} />)}</div></div>
         <LockPill text={meta.lock} />
       </div>
-      <p className="pg-cap">{meta.caption || `${colours.length} of ${colours.length} colours`}</p>
+      <p className="pg-cap">{meta.caption || (opts.max > opts.limit ? `${opts.limit} colours on Free, ${opts.max} with Pro` : `${colours.length} of ${colours.length} colours`)}</p>
     </aside>
   )
 }
@@ -183,12 +183,12 @@ function buildStops(plan, signedIn) {
     const first = addDays(now, plan.trialDays)
     const next = addMonths(first, plan.months)
     const span = plan.months === 12 ? 'the year' : `${plan.months} months`
-    const every = plan.months === 12 ? 'every year' : `every ${plan.months} months`
+    const again = plan.months === 12 ? 'each year' : `every ${plan.months} months`
     const opens = signedIn ? 'Pro opens on this account' : 'Your account is set up and Pro opens on it'
     return [
       { label: 'Today', fig: money(0, plan), s: `${opens} and your ${plan.trialDays}-day free trial starts.` },
       { label: dayName(first), fig: total, s: `The first payment, for ${span}.` },
-      { label: dayNameYear(next), fig: total, s: `Nothing more to pay for ${plan.months} months. Then ${total} again, ${every} until you cancel.` },
+      { label: dayNameYear(next), fig: total, s: `Then ${total} again ${again} until you cancel.` },
     ]
   }
   const today = { label: 'Today', fig: total, s: 'Monthly has no trial, so the first payment is taken today.' }
@@ -341,14 +341,10 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const reasonSub = !user && meta.reason
     ? <>You were about to <b>{meta.reason}</b>. Once your account is set up, you&rsquo;ll come back to this page.</>
     : null
-  // The note sits in the footer on wider screens and at the end of the scrolling
-  // body on phones; CSS shows one copy per breakpoint, so only one is ever read.
-  const note = (where) => (
-    <p className={`pg-note ${where}`}>
-      {settled && choice ? `${chargeLine(choice)} ` : ''}
-      <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
-    </p>
-  )
+  // On wider screens the charge line and the plans link share one line in the footer. On phones
+  // the charge line stays in the fixed footer under the button, and the link ends the scrolling
+  // body. CSS shows one copy of each per breakpoint.
+  const plansLink = <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
   const withPane = pane !== 'none'
   const PaneView = { system: SystemPane, colours: ColoursPane, projects: ProjectsPane, proof: ProofPane }[pane]
 
@@ -448,7 +444,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
                 </p>
               </div>
             </div>
-            {note('pg-note-bd')}
+            <p className="pg-more">{plansLink}</p>
           </div>
 
           <div className="pg-ft">
@@ -463,7 +459,10 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
               <span>{pillLabel}</span>
             </button>
             <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Keep going on Free'}</button>
-            {note('pg-note-ft')}
+            <p className="pg-note">
+              {settled && choice ? `${chargeLine(choice)} ` : ''}
+              {plansLink}
+            </p>
           </div>
         </div>
         {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}

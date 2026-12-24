@@ -28,7 +28,9 @@ for (const name of ['iconGroups', 'prompts']) {
     const { pro } = GALLERY_GATE_COPY[name]
     assert.equal(pro.heading(MORE), `Pro opens 1,816 more ${pro.heading(MORE).split(' ').slice(4).join(' ')}`)
     const body = pro.body(SHOWN, TOTAL, MORE)
-    assert.ok(body.includes('7,311 of the 9,127') && body.includes('remaining 1,816'), body)
+    assert.ok(body.includes('7,311 of the 9,127'), body)
+    // The icon groups heading already says how many Pro opens, so its body does not repeat it.
+    assert.equal(body.includes('1,816'), name !== 'iconGroups', body)
     assert.equal(pro.action, 'See what Pro adds')
   })
 

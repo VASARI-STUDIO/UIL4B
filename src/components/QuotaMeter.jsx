@@ -5,7 +5,8 @@
 //    from the first visit. The line is the whole meter: no bars, no pill.
 //  • At the wall it says when the allowance comes back, on the viewer's own
 //    calendar (utils/aiQuota, nextAllowanceLine).
-//  • Anyone not on Pro gets one link to the plans, naming what Pro allows.
+//  • Anyone not on Pro gets one link to the plans, naming what Pro allows. A page
+//    with its own plans button passes `planButton`, and the wall line is plain text.
 //  • It does not invent a monthly figure: nothing local counts across days, so
 //    until a server response arrives only the daily ceiling can speak.
 
@@ -13,7 +14,7 @@ import { Link } from 'react-router-dom'
 import { AI_LIMITS } from '../config/plans'
 import { nextAllowanceLine } from '../utils/aiQuota'
 
-export default function QuotaMeter({ quota, className = '' }) {
+export default function QuotaMeter({ quota, className = '', planButton = false }) {
   if (!quota?.daily?.limit) return null
   const { daily, monthly, binding, blocked, resetsAt } = quota
   if (!binding) return null
@@ -38,7 +39,8 @@ export default function QuotaMeter({ quota, className = '' }) {
       <span className={`quota-msg quota-msg--${tone}`} aria-live="polite">{text}</span>
       {!quota.isPro && proLimit > 0 && (blocked ? (
         <span className="quota-msg">
-          Want {AI_LIMITS.pro.daily} a day? <Link className="quota-link" to="/plans">See what Pro adds</Link>.
+          Pro gives you {AI_LIMITS.pro.daily} a day.
+          {!planButton && <> <Link className="quota-link" to="/plans">See what Pro adds</Link></>}
         </span>
       ) : (
         <Link className="quota-link" to="/plans">{`Get ${proLimit} a ${isMonth ? 'month' : 'day'} with Pro`}</Link>
