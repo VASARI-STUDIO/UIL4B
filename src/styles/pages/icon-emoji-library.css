@@ -473,6 +473,8 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   /* The ring of page ground hides the glyphs passing between the nav and the bar. */
   .iel-page.lib-surface .lbry-toolbar.emoji-toolbar{position:sticky;top:var(--nav-clear);margin-bottom:16px;box-shadow:var(--shadow-s),0 0 0 9px var(--v3-ground)}
   .iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 16px)}
+  /* Moving back up by keyboard stops below the bar, not behind it. */
+  .iel-page .emoji-cell:focus-visible{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 12px)}
 }
 /* Less room above the masthead on a phone, so the first screen shows more of the library. */
 @media(max-width:767px){.iel-page.lib-surface{margin-top:-12px}}

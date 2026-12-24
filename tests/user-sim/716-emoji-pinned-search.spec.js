@@ -36,6 +36,26 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
       expect(inView.right, 'the chosen chip is clear of the edge fade').toBeGreaterThanOrEqual(24)
       expect(inView.left).toBeGreaterThanOrEqual(0)
     })
+
+    test('moving back up by keyboard never hides the chosen emoji behind the bar', async ({ page }) => {
+      watch(page, 'someone using a keyboard who goes back up the emoji')
+      await go(page, '/create/emoji')
+      await expect(page.locator('.emoji-cell').first()).toBeVisible()
+      await page.evaluate(() => window.scrollTo(0, 1400))
+      await page.waitForTimeout(300)
+      await page.evaluate(() => { const c = [...document.querySelectorAll('.emoji-cell')].filter((el) => el.getBoundingClientRect().top > 400); c[0].focus() })
+      const hidden = []
+      for (let i = 0; i < 60; i += 1) {
+        await page.keyboard.press('Shift+Tab')
+        const at = await page.evaluate(() => {
+          const el = document.activeElement
+          if (!el.classList.contains('emoji-cell')) return null
+          return { top: el.getBoundingClientRect().top, bar: document.querySelector('.emoji-toolbar').getBoundingClientRect().bottom, name: el.getAttribute('aria-label') }
+        })
+        if (at && at.top < at.bar) hidden.push(`${i + 1}: ${at.name}`)
+      }
+      expect(hidden).toEqual([])
+    })
   })
 }
 
