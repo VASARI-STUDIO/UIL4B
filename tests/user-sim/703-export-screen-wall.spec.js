@@ -1091,6 +1091,30 @@ test.describe('larger text on a phone, upright and on its side', () => {
     expect(room).toBeGreaterThanOrEqual(0)
   })
 
+  for (const width of [320, 390]) {
+    test(`at ${width} and 200%, "No account? Create one" reads as one sentence`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 })
+      await routeKitPage(page)
+      const { panel } = await openExport(page)
+      await larger(page, 200)
+      await expect(panel).toHaveAttribute('data-large', 'more')
+      await panel.getByRole('button', { name: 'Save as PDF' }).click()
+      const link = panel.locator('.auth-link:has(.auth-link-strong)')
+      await expect(link).toBeVisible()
+      // Each word starts to the right of the one before it, or on a lower line.
+      const inOrder = await link.evaluate((el) => {
+        const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), at = []
+        while (texts.nextNode()) for (const m of texts.currentNode.data.matchAll(/\S+/g)) {
+          const r = document.createRange()
+          r.setStart(texts.currentNode, m.index); r.setEnd(texts.currentNode, m.index + m[0].length)
+          at.push(r.getBoundingClientRect())
+        }
+        return at.length > 2 && at.every((b, i) => !i || b.top >= at[i - 1].bottom - 4 || (Math.abs(b.top - at[i - 1].top) < 4 && b.left >= at[i - 1].right))
+      })
+      expect(inOrder).toBe(true)
+    })
+  }
+
   test('at 200%, going back from the log in shows the button that has the focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 })
     await routeKitPage(page)

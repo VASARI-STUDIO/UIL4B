@@ -343,3 +343,5 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
   .xk:not([data-large]) .xk-nm>span:first-child{gap:1px}.xk:not([data-large]) .xk-nm>span:first-child svg{width:12px;height:12px}
   .xk:not([data-large]) .xk-grid{column-gap:6px}
 }
+/* with larger text a link of two parts reads on as one sentence, not as two columns */
+.xk[data-large] .auth-form-root .auth-link:has(.auth-link-strong){display:inline-block;padding-block:12px;line-height:1.3}
