@@ -239,8 +239,8 @@ test.describe('the number, the verdict and the five tests', () => {
   })
 })
 
-test.describe('the phone picker', () => {
-  test('its heading fits beside the pair and the longest result, from 320 to 430 wide', async ({ page }) => {
+test.describe('the colour picker', () => {
+  test('on a phone its heading fits beside the pair and the longest result, from 320 to 430 wide', async ({ page }) => {
     watch(page, 'someone changing the background on a small phone')
     await page.setViewportSize({ width: 390, height: 664 })
     await go(page, '/create/contrast?fg=8A8A8A&bg=FFFFFF')
@@ -252,6 +252,21 @@ test.describe('the phone picker', () => {
     for (const width of [320, 340, 360, 375, 390, 430]) {
       await page.setViewportSize({ width, height: 664 })
       await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+    }
+  })
+
+  test('beside the sliders its heading fits next to the ratio', async ({ page }) => {
+    watch(page, 'someone changing the background on a computer')
+    for (const [width, height] of [[1440, 900], [768, 1024]]) {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=000000&bg=FFFFFF')
+      await page.locator('.cc-pick button').filter({ hasText: 'Background' }).click()
+      await page.getByRole('button', { name: 'Pick background colour' }).click()
+      const name = page.locator('.cpk-head-name')
+      await expect(name).toHaveText('Background')
+      expect(await name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+      await page.keyboard.press('Escape')
+      await expect(name).toHaveCount(0)
     }
   })
 })

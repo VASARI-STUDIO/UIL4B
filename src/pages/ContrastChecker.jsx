@@ -242,7 +242,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           value={committed}
           onChange={(hex) => setRaw(hex.toUpperCase())}
           ariaLabel={`Pick ${label.toLowerCase()}`}
-          title={sheet ? label.split(' ')[0] : null}
+          title={label.split(' ')[0]}
           triggerClassName="cc-picker"
           portal={sheet}
           popClassName={`cc-pop${sheet ? ' cc-picker-sheet' : ''}`}

@@ -188,7 +188,7 @@ export default function ColorPickerPop({
   onChange,
   onClose,
   ariaLabel = 'Custom colour',
-  // The heading's own words, when the full name is too long for a phone's.
+  // The heading's own words, when the full name is too long for it.
   title = null,
   swatches = DEFAULT_SWATCHES,
   // The section's name is BOTH the visible label and the listbox's accessible
