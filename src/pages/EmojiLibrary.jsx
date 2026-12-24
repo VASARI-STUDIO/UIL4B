@@ -1,7 +1,8 @@
-import { useState, useMemo, useCallback, useEffect, useDeferredValue } from 'react'
+import { useState, useMemo, useCallback, useEffect, useDeferredValue, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useStored } from '../utils/keptValues'
 import usePopover from '../hooks/usePopover'
+import useResultsScroll from '../hooks/useResultsScroll'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import EmojiGrid from '../components/library/EmojiGrid'
@@ -168,6 +169,9 @@ export default function EmojiLibrary({ onCopy }) {
   // task. `gridStale` is true while the grid still shows the previous list.
   const gridGroups = useDeferredValue(results.groups)
   const gridStale = gridGroups !== results.groups
+  // The toolbar stays pinned, so a category or a word can be chosen from far down the page: the new list starts at its top.
+  const resultsRef = useRef(null)
+  useResultsScroll(resultsRef, [gridGroups])
 
   // A name sort needs the names, so picking one (here, or in the Icon library, which shares the choice) fetches them.
   // A failed fetch leaves the grid in catalogue order; the search box's own retry path is unchanged.
@@ -356,7 +360,7 @@ export default function EmojiLibrary({ onCopy }) {
           belongs to the shared Icon/Emoji wrapper and carries no id to point
           at, and this component has no heading of its own except the category
           bands inside the list. */}
-      <section className="emoji-results" aria-labelledby="emoji-search-status">
+      <section ref={resultsRef} className="emoji-results" aria-labelledby="emoji-search-status">
         {/* The windowed grid and its scroll state live in EmojiGrid, so a scroll
             tick re-renders the grid alone and never this page or its toolbar. */}
         <EmojiGrid

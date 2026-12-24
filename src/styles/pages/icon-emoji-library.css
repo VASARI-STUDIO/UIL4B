@@ -384,7 +384,7 @@ html[data-reduced-motion="true"] .iel-page .emd-style-pick:active{transform:none
 .iel-page .lib-net-wrap{display:contents}
 .iel-page .lib-net-short{display:none}
 @media(max-width:767px){
-  .iel-page.lib-surface .dgh-hero{--hero-pad-y:20px;padding-block:var(--hero-pad-y)}
+  .iel-page.lib-surface .dgh-hero{--hero-pad-y:16px;padding-block:var(--hero-pad-y)}
   .iel-page.lib-surface .dgh-hero--controls{gap:12px}
   /* Static, so the pill below positions against the hero (which is relative)
      and can sit on the title row; the controls stay above the glow. */
@@ -465,6 +465,17 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .iel-page.lib-surface .lbry-filterpop-panel{border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-sheet .lbry-sheet{border-top:0;border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow)}
 .iel-sheet .lbry-sheet-title,.iel-sheet .lbry-sheet-done{font-weight:500}
+
+/* Emoji is one page of 1,655 glyphs, so its search and categories stay under the nav on a phone too (the shared
+   bar scrolls away there; global.css keeps every bar in the page on a screen under 480px high). */
+.iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + 8px + var(--lib-toolbar-h,52px) + 16px)}
+@media(max-width:640px){
+  /* The ring of page ground hides the glyphs passing between the nav and the bar. */
+  .iel-page.lib-surface .lbry-toolbar.emoji-toolbar{position:sticky;top:var(--nav-clear);margin-bottom:16px;box-shadow:var(--shadow-s),0 0 0 9px var(--v3-ground)}
+  .iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 16px)}
+}
+/* Less room above the masthead on a phone, so the first screen shows more of the library. */
+@media(max-width:767px){.iel-page.lib-surface{margin-top:-12px}}
 
 /* E1: at 320 the toolbar stays on one row (toolbars never wrap). The search flexes; the filter button is already
    icon-only, and the skin-tone button drops its label and chevron to a 44px glyph so the field keeps room for "Search emoji". */
